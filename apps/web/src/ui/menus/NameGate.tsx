@@ -15,7 +15,8 @@ export function NameGate() {
   const a = useAccount();
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
-  if (!needsName(a.state)) return null;
+  // The `?preview` table (previewHost.ts) is for looking at the board; naming a profile there would make a real one.
+  if (!needsName(a.state) || (import.meta.env.DEV && new URLSearchParams(location.search).has("preview"))) return null;
   const busy = saving || a.state.isSigningIn;
   const valid = PlayerAccountRules.isValidUsername(name);
   const save = () => {

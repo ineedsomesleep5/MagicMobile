@@ -13,6 +13,7 @@ import { gameAudio } from "../audio";
 import { boxGeometry, DeckArt, DeckBox, type DeckBoxModel } from "./DeckBox";
 import { Caps, CloseButton, Emblem, OptionRow, Pill, Pips, PlayButton, SectionHeader, Seam, Stepper, TabBar } from "./kit";
 import { RankEmblem } from "./TopBar";
+import { TableRow } from "./TableRow";
 
 export type PlayTab = "find" | "friends" | "recent";
 export type ArenaPlayMode = "quick" | "ranked" | "custom";
@@ -36,6 +37,9 @@ export interface PlayModel {
   setQuickBracket: (value: number) => void;
   quickDeckID: string;
   setQuickDeckID: (id: string) => void;
+  /** The table for Advanced games: "random" or a table (TableRow). */
+  tablePick: string;
+  setTablePick: (value: string) => void;
   /** The decks Quick Match can meet at the bracket it resolves to. */
   quickPool: AIDeck[];
   quickResolvedBracket: number;
@@ -294,6 +298,7 @@ function QuickOptions({ model }: { model: PlayModel }) {
           <Caps text={chosen !== undefined ? `Bracket · ${CommanderBracket.name(chosen)}` : "Bracket · Match my deck"} size={9.5} className="mhead" />
           <div className="mbracketgems">{gem("Match", 0, matched)}{brackets.map((b) => gem(String(b), b, CommanderBracket.name(b)))}</div>
           <OpponentDeckRow model={model} />
+          <TableRow pick={model.tablePick} setPick={model.setTablePick} />
         </>
       )}
       <div className="mquickrow">

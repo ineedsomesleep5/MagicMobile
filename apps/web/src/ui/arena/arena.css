@@ -166,6 +166,14 @@
 .apile:disabled { cursor: default; }
 .apile .plean { position: absolute; inset: 0; }
 .apile .pshadow { position: absolute; left: -5%; width: 110%; top: 57%; height: 50%; border-radius: 50%; background: rgba(0,0,0,.55); filter: blur(4px); }
+/* A world's light (tables.ts TABLE_LIGHT): its sun or moon is behind you, so a card's shadow falls away up the table */
+.arena-stage[data-table]:not([data-table=walnut]) .acard .tile .tshadow { left: 3%; right: 3%; top: 3%; bottom: 3%; border-radius: .7em;
+  background: var(--wshadow); filter: blur(var(--wblur)); transform: translate(var(--wshadow-x), var(--wshadow-y)); }
+.arena-stage[data-table]:not([data-table=walnut]) .acard .plain .pface {
+  box-shadow: inset 0 0 0 .47em var(--edge), inset 0 0 0 .55em rgba(0,0,0,.4), 0 0 0 1px rgba(0,0,0,.85), var(--wshadow-x) var(--wshadow-y) var(--wblur) var(--wshadow); }
+.arena-stage[data-table]:not([data-table=walnut]) .apile .pshadow { background: var(--wpile); }
+/* a pale world puts dark glass behind the phase track (ArenaTableTheme.isBright) */
+.arena-stage[data-bright] .aphases::before { content: ""; position: absolute; inset: -2px -4px; border-radius: 12px; background: rgba(20,22,26,.72); }
 .apile .sliver { position: absolute; inset: 0; border-radius: .6em; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.35); }
 .apile .ptop { position: absolute; inset: 0; border-radius: .6em; overflow: hidden; box-shadow: 0 0 0 .5px rgba(0,0,0,.6); }
 .apile .ptop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

@@ -197,6 +197,15 @@ more than a few percent:
 |---|---|---|
 | `public/arena/table.jpg` | 956 x 440 (2.17:1) | the prototype's plate |
 | `table-195.jpg`, `table-169.jpg`, `table-1610.jpg`, `table-43.jpg` | 956 x 490, 538, 598, 717 | `scripts/render_arena_plates.sh` (Blender, the Arena renderer from `claude/arena-mode`, layouts in `scripts/arena_plates.json`) |
+| `world-<slug>.jpg` and `world-<slug>-195.jpg` … `-43.jpg` | the same five | `scripts/world_plates.py`, from the iOS world plates |
+
+**Table worlds.** Every game draws its table from its match ID, exactly as the phones do (`src/ui/arena/tables.ts`,
+iOS `ArenaTableDraw`): Walnut, Radio Night, Utopia, Halloween or Volcano. Quick Match's Advanced and the Custom Table have
+a Table row that picks one for the games they start. A world is painted once, at the phone's shape, so its taller plates
+bend the painting the way the board bends (top band with their side, bottom band with yours, the calm middle stretching)
+instead of being re-rendered. The worlds stand still on the web: their motion and sounds are iOS's. In development,
+`?preview=2p-battlefield&table=volcano` shows a table with real cards (the preview skips the name screen, so no profile is
+made).
 
 ## Hosted on Vercel (unlisted)
 

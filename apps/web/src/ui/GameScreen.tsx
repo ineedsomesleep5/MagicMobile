@@ -37,6 +37,7 @@ import { GameResult } from "./arena/GameResult";
 import { ComboLoopOverlay } from "./arena/ComboLoop";
 import { ORBIT, orbitOffsets, orbitOrder, orbitShown, statusBadges } from "../core/playerStatus";
 import { GameLog } from "./arena/GameLog";
+import { drawTable, isBrightTable, TABLE_LIGHT, tablePlate } from "./arena/tables";
 import { CombatLogReasons } from "../core/gameLog";
 import { TriggerPlan, type TriggerPick } from "./arena/triggerPlan";
 import type { CardChoicePlan } from "../core/cardChoicePlan";
@@ -181,10 +182,12 @@ function phaseIndex(step: string | undefined): number | undefined {
  * chosen decks for the versus intro, when the table itself doesn't know its seats' commanders (a solo game); its
  * `you.tier` frames your seat in every intro, a table's own seats included.
  */
-export function GameScreen({ table, rankChange, rankNote, versus, voiceToken }: {
+export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pickedTable }: {
   table: GameTable; rankChange?: RankChange; rankNote?: string; versus?: { you: VersusSeat; opponents: VersusSeat[] };
   /** Voice chat tokens (PlayerAccount.voiceToken); without it the board has no mic. */
   voiceToken?: VoiceTokenSource;
+  /** The table Quick Match's Advanced or the Custom Table picked; otherwise the game draws one (tables.ts). */
+  pickedTable?: string;
 }) {
   useTable(table);
   const session = table.session;
@@ -200,6 +203,9 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken }: 
   const snapshot = paced.snapshot;
   const wrapRef = useRef<HTMLDivElement>(null);
   const geo = useGeometry(wrapRef);
+  // `?table=volcano` in development shows any table, as iOS's `-magicmobile.arenaTable` does (docs/ARENA_WORLDS.md).
+  const world = drawTable(snapshot?.id, pickedTable ?? (import.meta.env.DEV ? new URLSearchParams(location.search).get("table") ?? undefined : undefined));
+  const light = world === "walnut" ? undefined : TABLE_LIGHT[world];
   /** Plate points to board points: in proportion (the middle), from the top edge (theirs), from the bottom edge (yours). */
   const Y = (y: number) => y * geo.ky;
   const T = (y: number) => y * geo.grow;
@@ -1188,12 +1194,16 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken }: 
       <div className="avignette" ref={vignetteRef} aria-hidden="true" />
       {session && !finished && <ComboLoopOverlay session={session} />}
       <div className="arena-stage" aria-label="Game table" ref={stageRef}
-        style={{ height: geo.height, backgroundImage: `url(${geo.plate})`, transform: `translate(${geo.left}px, ${geo.top}px) scale(${geo.scale})`,
+        data-table={world} data-bright={isBrightTable(world) || undefined}
+        style={{ height: geo.height, backgroundImage: `url(${tablePlate(world, geo.plate)})`, transform: `translate(${geo.left}px, ${geo.top}px) scale(${geo.scale})`,
+          ...(light ? { ["--wshadow" as string]: light.cardShadow, ["--wshadow-x" as string]: `${light.shadowX}px`, ["--wshadow-y" as string]: `${light.shadowY}px`,
+            ["--wblur" as string]: `${light.blur}px`, ["--wpile" as string]: light.pileShadow } : {}),
           // Where a full-table layer's title starts: below the opponent's medallion and its life plaque (ArenaSafeArea.top(50)).
           ["--atop" as string]: `${Math.max(50, T(ARENA.opponentMedallion.y) + ARENA.opponentMedallion.d * geo.grow * 0.6 + 6)}px` }}>
-        <div className="pool-light" data-side={snapshot ? (activeIsMe ? "me" : "opp") : undefined}
-          style={{ height: 220 * geo.ky, top: snapshot ? Y(activeIsMe ? 205 : 15) : undefined }} />
-        <div className="lamp" />
+        {/* The walnut's lamp; a world's light is painted in */}
+        {world === "walnut" && <div className="pool-light" data-side={snapshot ? (activeIsMe ? "me" : "opp") : undefined}
+          style={{ height: 220 * geo.ky, top: snapshot ? Y(activeIsMe ? 205 : 15) : undefined }} />}
+        {world === "walnut" && <div className="lamp" />}
         {me && piles(me, true, 0)}
         {opponents.map((o, i) => piles(o, false, i))}
         <div onClick={stop}>

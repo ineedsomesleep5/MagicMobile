@@ -14,13 +14,13 @@ describe("arena geometry", () => {
       expect(Math.min(Math.abs(STAGE.width * geo.scale - w), Math.abs(geo.height * geo.scale - h))).toBeLessThan(1);
       expect(STAGE.width * geo.scale).toBeLessThanOrEqual(w + 0.5);
       expect(geo.height * geo.scale).toBeLessThanOrEqual(h + 0.5);
-      const plate = PLATES.find((p) => p.src === geo.plate)!;
+      const plate = PLATES.find((p) => p.shape === geo.plate)!;
       expect(Math.abs(plate.height - geo.height) / geo.height).toBeLessThan(0.07);
     }
-    expect(geometry(1440, 900).plate).toBe("/arena/table-1610.jpg");
-    expect(geometry(1920, 1080).plate).toBe("/arena/table-169.jpg");
-    expect(geometry(1024, 768).plate).toBe("/arena/table-43.jpg");
-    expect(geometry(3440, 1440).plate).toBe("/arena/table.jpg");
+    expect(geometry(1440, 900).plate).toBe("-1610");
+    expect(geometry(1920, 1080).plate).toBe("-169");
+    expect(geometry(1024, 768).plate).toBe("-43");
+    expect(geometry(3440, 1440).plate).toBe("");
   });
 
   it("puts creatures and planeswalkers up front, lands and artifacts behind, theirs above yours", () => {

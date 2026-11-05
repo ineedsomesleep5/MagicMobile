@@ -323,6 +323,10 @@ contradicting one.
 
 ## Website
 
+- 2026-11-03 (Claude, web table worlds): the web's `?preview` table can't be reached by clicking through once the name gate
+  is up, and naming the profile makes a real one on the live server. The gate now stays down for `?preview` in development;
+  add `&table=<slug>` to see a world. A table's order in `tables.ts` `ARENA_TABLES` must match iOS `ArenaTableTheme.allCases`,
+  because both draw by `stableHash(match) % count`.
 - 2026-10-23 (Claude, web game speed and inspect): (1) Pacing the board (`core/gameSpeed.ts`,
   `ui/arena/usePacedSnapshot.ts`) delays only what the board shows; the session keeps the live game. Two traps came with
   it: a snapshot the board shows while newer ones wait still carries its prompt, which the engine has already moved past,

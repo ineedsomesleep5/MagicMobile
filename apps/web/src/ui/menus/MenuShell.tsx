@@ -42,6 +42,8 @@ const voiceToken: VoiceTokenSource = (channel, seat) => account.voiceToken(chann
 import { ChallengeBanner } from "./ChallengeBanner";
 import { GuestRoom } from "./GuestRoom";
 import { Conversation } from "./Conversation";
+import { RANDOM_TABLE } from "../arena/tables";
+import { TABLE_PICK_KEY } from "./TableRow";
 import { CustomTable, type AIDeckGroup } from "./CustomTable";
 import { FriendsPanel } from "./FriendsPanel";
 import { Leaderboard } from "./Leaderboard";
@@ -89,6 +91,8 @@ interface ActiveGame {
   table: SoloTable; key: number; mode: PlayMode; deck: AIDeck; deckBracket: number; opponents: AIDeck[]; skill: number;
   /** A ranked game's server ticket: its result settles there with the game record. */
   ticket?: { id: string; seeded: boolean };
+  /** The table Quick Match's Advanced or the Custom Table picked (TableRow); otherwise the game draws one. */
+  pickedTable?: string;
 }
 
 /** A relay table this browser joined or hosts, until it closes (the phones' activeMatch with their multiplayer setup). */
@@ -238,6 +242,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   const [quickSkill, setQuickSkill] = useStored("mm.web.quick.skill", () => readNumber("mm.web.quick.skill", 3, 1, 10));
   // Easy, Medium or Hard pick the AI's deck by Power and set its skill; Advanced keeps the bracket, deck and skill controls.
   const [quickLevel, setQuickLevel] = useStored("mm.web.quick.level", () => read("mm.web.quick.level", "medium"));
+  const [tablePick, setTablePick] = useStored(TABLE_PICK_KEY, () => read(TABLE_PICK_KEY, RANDOM_TABLE));
   const [starting, setStarting] = useStored<"roll" | "choose">("mm.web.solo.starting", () => (read("mm.web.solo.starting", "roll") === "choose" ? "choose" : "roll"));
   const [playerMode, setPlayerMode] = useStored<"ai" | "online">("mm.web.custom.players", () => (read("mm.web.custom.players", "ai") === "online" ? "online" : "ai"));
   /** How many people the table this browser hosts seats (RelayTablePanel's player count). */
@@ -327,7 +332,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     void table.start();
   };
 
-  const begin = (gameMode: PlayMode, opponents: AIDeck[], skill: number, ticket?: RankedAITicket) => {
+  const begin = (gameMode: PlayMode, opponents: AIDeck[], skill: number, ticket?: RankedAITicket, pickedTable?: string) => {
     if (!deck || deckBracket === undefined) return;
     setError(undefined);
     try {
@@ -346,7 +351,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
           gameMode === "ranked" ? () => startRankedAI() : () => open(++gameKey.current));
         const carried = first && ticket ? { id: ticket.id, seeded: true } : undefined;
         first = false;
-        setGame({ table, key, mode: gameMode, deck, deckBracket, opponents, skill, ticket: carried });
+        setGame({ table, key, mode: gameMode, deck, deckBracket, opponents, skill, ticket: carried, pickedTable });
         void table.start();
       };
       setPlayPanel(false); setCustom(false);
@@ -368,7 +373,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     // "Match my deck" at Core or below meets a precon: the Core AI decks are tuned tribal lists.
     const opponent = chosen ?? pool.pick({ bracket: opponentBracket, avoidingCommander: deck.commander, recent: [...record.recentAIDecks],
       preconsOnly: quickBracket === 0 && opponentBracket <= 2 });
-    if (opponent) begin("quick", [opponent], Math.min(10, Math.max(1, quickSkill)));
+    if (opponent) begin("quick", [opponent], Math.min(10, Math.max(1, quickSkill)), undefined, quickLevel === "advanced" ? tablePick : undefined);
   };
 
   /**
@@ -576,7 +581,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
 
   const startCustom = () => {
     const opponents = seats.map((id) => pool.deck(id)).filter((d): d is AIDeck => d !== undefined);
-    if (opponents.length > 0) begin("casual", opponents, aiSkill);
+    if (opponents.length > 0) begin("casual", opponents, aiSkill, undefined, tablePick);
   };
 
   // The finished game goes in the record once, as the phones record theirs.
@@ -668,7 +673,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   const playModel: PlayModel = {
     sections, selectedDeckID, selectDeck: setSelectedDeckID, deckBracket, mode, setMode, tab, setTab,
     quickBracket, setQuickBracket, quickDeckID, setQuickDeckID, quickPool: pool.pool(quickResolvedBracket), quickResolvedBracket,
-    quickSkill, setQuickSkill, quickLevel, setQuickLevel, startingPlayer: starting, setStartingPlayer: setStarting, rank, playerMode, setPlayerMode,
+    quickSkill, setQuickSkill, quickLevel, setQuickLevel, tablePick, setTablePick, startingPlayer: starting, setStartingPlayer: setStarting, rank, playerMode, setPlayerMode,
     friendWays: player.state.username ? ["challenge", "host", "join"] : ["host", "join"], mayStart, status: error ?? engineStatus, recent,
     close: () => setPlayPanel(false), explainBracket: () => setPanel("bracket"),
     startQuick, findRanked, openCustom: () => { setPlayPanel(false); setCustom(true); },
@@ -730,7 +735,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     const versus = { you: { id: "you", name: player.state.username ?? (name.trim() || "You"), commander: game.deck.commander || undefined, tier: shownRank.tier },
       opponents: game.opponents.map((deck, index) => ({ id: `ai-${index}`, name: deck.name, commander: deck.commander || undefined })) };
     return <GameScreen key={game.key} table={game.table} versus={versus} voiceToken={voiceToken} rankChange={rankChange?.key === game.key ? rankChange.change : undefined}
-      rankNote={rankChange?.key === game.key ? rankChange.note : undefined} />;
+      rankNote={rankChange?.key === game.key ? rankChange.note : undefined} pickedTable={game.pickedTable} />;
   }
   if (online) return <OnlineScreen key={online.key} game={online} name={playerName()} tier={shownRank.tier} resolver={data.resolver} leave={() => leaveOnline(online)} cancelWait={() => challenges.cancelOutgoing()} />;
 
@@ -748,7 +753,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
           <CustomTable model={{
             deck: deck ? box(selectedDeckID, deck) : undefined, bracket: deckBracket, name: player.state.username ?? name, setName,
             validName: validPlayerName(player.state.username ?? (name || "Player")), nameLocked: player.state.username !== undefined,
-            playerMode, setPlayerMode, seats, setSeats, aiGroups, aiSkill, setAISkill, starting, setStarting, joinCode, setJoinCode,
+            playerMode, setPlayerMode, seats, setSeats, aiGroups, aiSkill, setAISkill, starting, setStarting, tablePick, setTablePick, joinCode, setJoinCode,
             status: error ?? engineStatus, mayStart, start: startCustom,
             join: () => joinTable(joinCode),
             hostSeats: hostSeats as 2 | 3 | 4, setHostSeats, host: () => { void openOnline({ host: { seats: hostSeats as 2 | 3 | 4, kind: "custom" }, mode: "casual" }); },
