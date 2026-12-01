@@ -39,7 +39,7 @@ export function TopBar({ selected, select, rank, openRank, unread, messages, upd
   );
   return (
     <nav className="mtopbar" aria-label="Menu">
-      <span className="mtopmark" role="img" aria-label="MagicMobile"><BrandMark size={28} /></span>
+      <span className="mtopmark" role="img" aria-label="MagicMobile"><BrandMark size={28} /><b className="mwordmark" aria-hidden="true">MagicMobile</b></span>
       {MENU_TABS.map(({ tab, title, symbol }) => {
         const on = selected === tab;
         return (

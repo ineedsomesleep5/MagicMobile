@@ -888,3 +888,18 @@ button.mtoolcoin:disabled { opacity: .35; }
   .mtile, .mfeature { transform: none !important; } .mfeaturepage .mfocusart, .mhomeplay .mbtn.play.primary, .mhomeplay::before { animation: none; }
   .mhome:not(.still) .mfeature, .mhome:not(.still) .mtile, .mhome:not(.still) .mhomefoot { animation: none; }
 }
+
+/* ——— Desktop (a PC window, not a phone): a real header with the wordmark and inline tabs, margins round the home, a
+   larger Play plaque. Media queries read the window, not the menus' zoom. ——— */
+.mwordmark { display: none; }
+@media (min-width: 1000px) and (min-height: 560px) {
+  .mtopmark { width: auto; padding: 0 18px 0 14px; display: flex; align-items: center; gap: 10px; }
+  .mwordmark { display: block; font: 700 15px/1 var(--serif); letter-spacing: .2em; text-transform: uppercase;
+    background: linear-gradient(#fff3d6, #e3b765); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .mtoptab { width: auto; flex-direction: row; gap: 7px; padding: 0 14px; }
+  .mtoptab span { font: 600 12.5px/1 var(--sans); letter-spacing: .02em; }
+  .mtoptab.on { background: linear-gradient(transparent 40%, rgba(255,128,77,.14)); }
+  .mtoptab.on::after { left: 12px; right: 12px; }
+  .mhome { padding: 0 22px; }
+  .mhomeplay .mbtn.play { width: 210px; height: 50px; font-size: 23px; }
+}
