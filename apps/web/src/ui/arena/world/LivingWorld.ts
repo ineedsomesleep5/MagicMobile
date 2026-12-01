@@ -353,12 +353,14 @@ export class LivingWorld {
     this.plateMesh.renderOrder = 0;
     this.scene.add(this.plateMesh);
     // Past the board: the painting mirrored outward, sinking into haze (EXTEND_FRAGMENT).
-    const haze = { volcano: [0.09, 0.04, 0.03], halloween: [0.05, 0.04, 0.08], utopia: [0.12, 0.12, 0.1], "radio-night": [0.04, 0.04, 0.07], walnut: [0.08, 0.05, 0.03] }[this.table];
+    const haze = { volcano: [0.09, 0.04, 0.03], halloween: [0.05, 0.04, 0.08], utopia: [0.12, 0.12, 0.1], "radio-night": [0.04, 0.04, 0.07], walnut: [0.03, 0.02, 0.014] }[this.table];
     const extend = new THREE.ShaderMaterial({ vertexShader: BOARD_VERTEX, fragmentShader: EXTEND_FRAGMENT, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
       uniforms: { uView: this.viewUniform, uBend: this.bendUniform, uPlate: { value: plate }, uHeight: this.heightUniform, uTime: this.timeUniform,
         uHaze: { value: new THREE.Vector3(...(haze ?? [0.06, 0.05, 0.05])) },
-        // The walnut's rim would read as a second table in the mirror, so it sinks fast; a world's ground runs on.
-        uFade: { value: this.table === "walnut" ? 45 : 150 } } });
+        // The walnut's framed rim would read as a second table in a mirror: it sits in a dark room instead, lamplight spilling
+        // a little past its edge. A world's open ground runs on, mirrored.
+        uFade: { value: this.table === "walnut" ? 10 : 150 },
+        uSpill: { value: new THREE.Vector3(...(this.table === "walnut" ? [0.3, 0.17, 0.08] : [0, 0, 0])) } } });
     const extendMesh = new THREE.Mesh(boardQuads([{ cx: 0.5, cy: 0.5, hw: 0.5, hh: 0.5, colour: [1, 1, 1, 1], index: 0 }]), extend);
     extendMesh.renderOrder = -1; extendMesh.frustumCulled = false;
     this.scene.add(extendMesh);

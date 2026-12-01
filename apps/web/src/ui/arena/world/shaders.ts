@@ -289,6 +289,7 @@ uniform float uHeight;
 uniform float uTime;
 uniform vec3 uHaze;
 uniform float uFade;       // points over which the mirrored painting sinks into haze
+uniform vec3 uSpill;       // warm light spilling past the board's edge onto the dark around it (the walnut's lamp)
 varying vec2 vBoard;
 ${NOISE}
 float unbend(float b) {
@@ -312,5 +313,6 @@ void main() {
   float haze = worldFbm(q * 0.45 + vec2(uTime * 0.015, -uTime * 0.01)) ;
   float keep = exp(-d / uFade);
   vec3 dark = uHaze * (0.55 + 0.9 * haze);
-  gl_FragColor = vec4(mix(dark, colour * 0.82, keep), 1.0);
+  vec3 around = dark + uSpill * exp(-d / 260.0) * (0.75 + 0.5 * haze);
+  gl_FragColor = vec4(mix(around, colour * 0.82, keep), 1.0);
 }`;
