@@ -1175,6 +1175,11 @@ contradicting one.
 
 ## Ranked AI wins: judge by turns, show why a win didn't count (2026-10-26)
 
+- 2026-11-05: a player "stuck halfway through Plat I" had hit `mm_ranked_ai_start`'s hourly limit (then 10). When the
+  ticket fails, every app still plays the game as ranked but counts it on the phone only: the victory screen adds a
+  pip and the next `mm_ranked_standing` sync takes it back. Check `ranked_ai_games` per hour before suspecting the
+  ladder maths. The limit is now 30 (`20261105120000_ranked_ai_hourly_limit.sql`); the apps still say nothing.
+
 - Two of Caleb's wins (turns 11 and 13) settled `too_soon` under the old four-minute clock, and the apps never said so:
   the server's `settlement` was decoded and dropped. Now `mm_ranked_ai_record_check` bounds by turn and bracket, the
   settle answer carries `change` and `check`, and the apps store both on the match (`settleRanked`).
