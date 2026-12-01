@@ -304,3 +304,11 @@ body { margin: 0; font-family: var(--sc-font-text); overflow-x: clip; }
   .row > .pill { justify-self: start; }
 }
 @media (max-height: 520px) and (min-width: 861px) { .ex__label { transform: translateY(-30%); } }
+
+/* The hero's way in, and the Worlds cut: four tables crossfading in one screen. */
+.hero__play { position: relative; z-index: 3; display: inline-flex; margin-top: 1.4rem; padding: 0.95rem 2.2rem; font-size: 1.2rem; }
+.worlds { position: relative; aspect-ratio: 1760 / 810; }
+.worlds img { position: absolute; inset: 0; height: 100%; object-fit: cover; opacity: 0; animation: worldturn 16s infinite; }
+.worlds img:first-child { position: relative; }
+@keyframes worldturn { 0% { opacity: 0; } 5%, 25% { opacity: 1; } 31%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .worlds img { animation: none; } .worlds img:first-child { opacity: 1; } }
