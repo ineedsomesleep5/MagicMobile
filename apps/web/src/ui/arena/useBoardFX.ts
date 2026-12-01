@@ -12,6 +12,7 @@ import {
 import type { CardIdentity, GameSnapshot } from "../../core/models";
 import { BOARD_SOUNDS, boardCues, drawCues, gameAudio } from "../audio";
 import type { GuestSession } from "../../table/guestSession";
+import { worldEvents, worldMoments } from "./world/worldEvents";
 
 export const fxNow = () => performance.now() / 1000;
 
@@ -99,6 +100,12 @@ export function useBoardFX(snapshot: GameSnapshot | undefined, session: GuestSes
     if (level === "full") {
       for (const shake of boardShakes(scheduled, snapshot.viewerPlayerId ?? "")) {
         shakeTimers.current.push(window.setTimeout(() => setImpact((last) => ({ id: (last?.id ?? 0) + 1, amplitude: shake.amplitude, flare: shake.flare })), shake.at * 1000));
+      }
+    }
+    // The table's world answers each moment (a living world on screen listens; the walnut doesn't).
+    if (level !== "off") {
+      for (const moment of worldMoments(scheduled, snapshot.viewerPlayerId ?? "")) {
+        shakeTimers.current.push(window.setTimeout(() => worldEvents.send(moment.event), moment.at * 1000));
       }
     }
     const handCount = snapshot.players.find((p) => p.playerId === snapshot.viewerPlayerId)?.zones.hand.length ?? 0;

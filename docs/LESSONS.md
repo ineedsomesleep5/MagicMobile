@@ -323,6 +323,13 @@ contradicting one.
 
 ## Website
 
+- 2026-12-01 (Claude, web three.js worlds and effects): three traps cost time. (1) Quads built in board space with y down
+  wind clockwise on screen, and three.js culls them as back faces: every pass needs `side: THREE.DoubleSide`, or only the
+  Points (which are never culled) show, on a black canvas. (2) The board measures itself after its first paint, and an effect
+  that sized the world once from props kept 440 points on a 717-point board: keep the latest size in a ref and apply it on
+  every render, and skip `renderer.setSize` unless the size really changes, because setting a canvas's size clears it. (3) The
+  world is built when a game opens, so after hot reload the old world keeps running the old code: reload and replay the
+  `?preview` table (script the clicks) before judging a change. Where: `apps/web/src/ui/arena/world/`.
 - 2026-11-03 (Claude, web table worlds): the web's `?preview` table can't be reached by clicking through once the name gate
   is up, and naming the profile makes a real one on the live server. The gate now stays down for `?preview` in development;
   add `&table=<slug>` to see a world. A table's order in `tables.ts` `ARENA_TABLES` must match iOS `ArenaTableTheme.allCases`,

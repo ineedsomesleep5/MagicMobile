@@ -2,16 +2,18 @@
  * The first thing a player without a name sees (iOS NameGateView, Android menus/NameGate.kt; Caleb, 2026-10-29: "make
  * them have to login"): a name for every table, or sign in to the Google account that already has one. Covers the menus
  * until the profile has a name; offline, or with the profile server down, the menus open as before (needsName is false).
+ * On the web a visitor may play one game against the AI first (`playFirst`, Caleb 2026-12-01): the game takes the
+ * screen, and leaving it brings the gate back.
  */
 import { useState } from "react";
 import { PlayerAccountRules } from "../../core/account";
 import { account, signInWithGoogle, useAccount } from "./accountSession";
-import { Btn } from "./kit";
+import { Btn, PlayButton } from "./kit";
 
 /** The profile is reachable but has no name yet. */
 export const needsName = (state: { phase: string; username?: string }) => state.phase === "ready" && state.username === undefined;
 
-export function NameGate() {
+export function NameGate({ playFirst, mayPlay }: { playFirst?: () => void; mayPlay?: boolean }) {
   const a = useAccount();
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
@@ -27,6 +29,7 @@ export function NameGate() {
   return (
     <div className="mnamegate" role="dialog" aria-modal="true" aria-label="Choose your name" data-id="nameGate">
       <div className="mnamegate-body">
+        {playFirst && <PlayButton id="nameGate.playNow" disabled={!mayPlay || busy} onClick={playFirst}>Play now</PlayButton>}
         <h2>Choose your name</h2>
         <form className="mcard mnamegate-card" onSubmit={(event) => { event.preventDefault(); save(); }}>
           <input autoFocus aria-label="Player name" placeholder="Player name" value={name} maxLength={20} autoCapitalize="none" autoCorrect="off"

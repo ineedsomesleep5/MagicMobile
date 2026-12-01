@@ -4,7 +4,7 @@
  * the corner plaques or on the table, and anything else in a full-table glass browser. Solo games and relay tables
  * share it; both answer through the same GuestSession.
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { type BoardFXLevel, resolvedLevel } from "../core/boardEvents";
 import { EngineDisplayText } from "../core/displayText";
 import {
@@ -47,6 +47,9 @@ import { GameStats } from "../core/gameStats";
 import { BoardFXOverlay, FXBoundary, type FXAnchors } from "./arena/BoardFX";
 import { fxNow, useBoardFX } from "./arena/useBoardFX";
 import { usePacedSnapshot } from "./arena/usePacedSnapshot";
+// The three.js layers load with the first game, so the menus never wait for three.js.
+const LivingWorldLayer = lazy(() => import("./arena/world/LivingWorldLayer"));
+const BoardVfxLayer = lazy(() => import("./arena/world/BoardVfxLayer"));
 import { castableZones, glowClasses } from "./arena/glow";
 import { type CardReader, readProps } from "./arena/inspectGesture";
 import { GAME_SPEED_KEY, GAME_SPEED_TITLES, GAME_SPEEDS, type GameSpeed, loadGameSpeed, MAX_PACE_LAG, TABLE_PACE_LAG } from "../core/gameSpeed";
@@ -250,6 +253,10 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pi
   // A long loop runs without the board's effects (BoardFXLevel.suppressedForLoop).
   const fxLevel: BoardFXLevel = session?.state.comboFast ? "off" : resolvedLevel(fxSetting, reduceMotion);
   const fx = useBoardFX(snapshot, session, fxLevel);
+  // The table's world moves at Full, keeps only its lights at Reduced, and is the still plate at Off (a combo loop's
+  // fast mode leaves it alone).
+  const worldLevel = resolvedLevel(fxSetting, reduceMotion);
+  const worldMode = worldLevel === "full" ? "full" : worldLevel === "reduced" ? "light" : "off";
   // Smart pass waits for the board to catch up with the game at this speed.
   useLayoutEffect(() => { fx.hold.paceUntil = paced.paceUntil; });
   useEffect(() => () => { fx.hold.paceUntil = undefined; }, [fx.hold]);
@@ -1191,15 +1198,20 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pi
         if (next !== popped) setPopped(next);
       }}
       onPointerLeave={() => setPopped(undefined)}>
+      {/* The table's world fills the window around the board, soft and dim, so no bands frame it (the board's edges fade into it). */}
+      <div className="aambient" aria-hidden="true" style={{ backgroundImage: `url(${tablePlate(world, "")})` }} />
       <div className="avignette" ref={vignetteRef} aria-hidden="true" />
       {session && !finished && <ComboLoopOverlay session={session} />}
       <div className="arena-stage" aria-label="Game table" ref={stageRef}
         data-table={world} data-bright={isBrightTable(world) || undefined}
-        style={{ height: geo.height, backgroundImage: `url(${tablePlate(world, geo.plate)})`, transform: `translate(${geo.left}px, ${geo.top}px) scale(${geo.scale})`,
+        style={{ height: geo.height, ["--plate" as string]: `url(${tablePlate(world, geo.plate)})`, transform: `translate(${geo.left}px, ${geo.top}px) scale(${geo.scale})`,
           ...(light ? { ["--wshadow" as string]: light.cardShadow, ["--wshadow-x" as string]: `${light.shadowX}px`, ["--wshadow-y" as string]: `${light.shadowY}px`,
             ["--wblur" as string]: `${light.blur}px`, ["--wpile" as string]: light.pileShadow } : {}),
           // Where a full-table layer's title starts: below the opponent's medallion and its life plaque (ArenaSafeArea.top(50)).
           ["--atop" as string]: `${Math.max(50, T(ARENA.opponentMedallion.y) + ARENA.opponentMedallion.d * geo.grow * 0.6 + 6)}px` }}>
+        <Suspense fallback={null}><LivingWorldLayer table={world} mode={worldMode} height={geo.height} cssWidth={STAGE.width * geo.scale} stageRef={stageRef}
+          margin={{ x: Math.min(700, geo.left / geo.scale + 24), y: Math.min(700, geo.top / geo.scale + 24) }}
+          dread={me ? (Math.max(0, Math.min(10, 11 - me.life)) / 10) * 0.8 : 0} activity={`${snapshot?.id ?? ""}:${fx.version}`} /></Suspense>
         {/* The walnut's lamp; a world's light is painted in */}
         {world === "walnut" && <div className="pool-light" data-side={snapshot ? (activeIsMe ? "me" : "opp") : undefined}
           style={{ height: 220 * geo.ky, top: snapshot ? Y(activeIsMe ? 205 : 15) : undefined }} />}
@@ -1326,6 +1338,11 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pi
             const moved = movedFrom.current.get(id);
             return moved && fxNow() - moved.at < 0.6 ? moved.place : places.current.get(id);
           }} /></FXBoundary>}
+        {fxLevel === "full" && <FXBoundary><Suspense fallback={null}><BoardVfxLayer active={fx.active} version={fx.version} height={geo.height} cssWidth={STAGE.width * geo.scale} clock={fxNow}
+          resolver={{ stack: anchors.stack, player: anchors.player, viewerID: anchors.viewerID, rect: (id) => {
+            const place = places.current.get(id);
+            return place && { x: place.x - place.w / 2, y: place.y - place.h / 2, w: place.w, h: place.h };
+          } }} /></Suspense></FXBoundary>}
         {opponents.map((o, i) => medallion(o, false, i))}
         {snapshot && (() => {
           // Revealed and looked-at cards as two small chips between the opponent's piles and the gear (arenaRevealedChips).

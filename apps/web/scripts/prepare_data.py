@@ -7,7 +7,9 @@ Writes public/generated/ (git-ignored):
 - precons.json: the five included Commander precons, unchanged from PreconCatalog.swift;
 - ai-decks.json: the bracket AI decks (AIDeckPool.swift), copied unchanged from the iOS resources;
 - catalogue.json: Deck Studio's compact card metadata (search, preview, analysis), with the catalogue hash and aliases;
-- commander-brackets.json: the bracket rules (commander-brackets.json), minified.
+- commander-brackets.json: the bracket rules (commander-brackets.json), minified;
+- worlds/: the living table worlds' landscape motion (arena-worlds.json) with each world's flow mask and light glow map,
+  copied unchanged from the iOS resources (docs/ARENA_WORLDS.md "Motion"; ui/arena/world/).
 """
 import json, re
 from pathlib import Path
@@ -134,3 +136,16 @@ icons_out.mkdir(parents=True, exist_ok=True)
 for folder in sorted((repo / 'apps/ios/MagicMobile/Assets.xcassets').glob('xmage-icon-*.imageset')):
     for svg in folder.glob('*.svg'):
         shutil.copyfile(svg, icons_out / f'{folder.stem}.svg')
+# The living table worlds (ui/arena/world/LivingWorld.ts): the landscape half of arena-worlds.json, and each world's
+# flow mask and glow map at half the plate's size, exactly as iOS draws them (scripts/brand/arena_world_motion.py).
+worlds_out = out / 'worlds'
+worlds_out.mkdir(parents=True, exist_ok=True)
+worlds = json.loads((repo / 'apps/ios/MagicMobile/Resources/arena-worlds.json').read_bytes())
+assert worlds and all('landscape' in w for w in worlds.values()), 'Unexpected arena-worlds schema'
+(worlds_out / 'arena-worlds.json').write_text(json.dumps({slug: dict(world['landscape'], reactions=world.get('reactions', {}))
+                                                          for slug, world in worlds.items()}, separators=(',', ':')))
+for slug in worlds:
+    for layer in ('mask', 'glow'):
+        source = repo / f'apps/ios/MagicMobile/Assets.xcassets/arena-world-{slug}-landscape-{layer}.imageset/arena-world-{slug}-landscape-{layer}.jpg'
+        assert source.exists(), source
+        shutil.copyfile(source, worlds_out / f'{slug}-{layer}.jpg')

@@ -839,6 +839,7 @@ button.mtoolcoin:disabled { opacity: .35; }
   background: rgba(0,0,0,.88); overflow-y: auto; }
 .mnamegate-body { width: 100%; max-width: 380px; display: flex; flex-direction: column; align-items: center; gap: 18px; }
 .mnamegate h2 { margin: 0; font: 700 26px/1.2 var(--serif); color: var(--gold); text-align: center; }
+.mnamegate-body > .mbtn.play { width: 100%; height: 64px; margin-bottom: 14px; }
 .mnamegate-card { width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 18px; }
 .mnamegate-card input { height: 48px; padding: 0 16px; border-radius: 24px; border: 1px solid var(--hair); background: rgba(0,0,0,.55);
   color: var(--text); font: 600 17px/1 var(--sans); text-align: center; outline: none; }
