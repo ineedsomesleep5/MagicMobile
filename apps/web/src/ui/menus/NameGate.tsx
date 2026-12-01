@@ -17,8 +17,10 @@ export function NameGate({ playFirst, mayPlay }: { playFirst?: () => void; mayPl
   const a = useAccount();
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
-  // The `?preview` table (previewHost.ts) is for looking at the board; naming a profile there would make a real one.
-  if (!needsName(a.state) || (import.meta.env.DEV && new URLSearchParams(location.search).has("preview"))) return null;
+  // The `?preview` table (previewHost.ts) and the autoplay driver (`?debug`, scripts/play.mjs) are for looking at the board;
+  // naming a profile there would make a real one.
+  const query = new URLSearchParams(location.search);
+  if (!needsName(a.state) || (import.meta.env.DEV && (query.has("preview") || query.has("debug")))) return null;
   const busy = saving || a.state.isSigningIn;
   const valid = PlayerAccountRules.isValidUsername(name);
   const save = () => {
