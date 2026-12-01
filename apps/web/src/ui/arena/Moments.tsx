@@ -3,7 +3,7 @@
  * - CastPlate: under the stack card, who is casting what and where each player stands (your call, thinking, passed), so a
  *   spell on the stack never leaves you wondering who the game waits for.
  * - ActionStrip: the opponent's latest action as one line under their hand for a few seconds, so their turn can be followed
- *   without opening the log. Smart pass's lines, turn dividers and your own actions stay out of it.
+ *   without opening the log. It sits in the top-left corner, clear of both players' cards. Smart pass's lines, turn dividers and your own actions stay out of it.
  */
 import { useEffect, useRef, useState } from "react";
 import { arenaLogLine, GameLogPresentation } from "../../core/gameLog";
@@ -34,6 +34,17 @@ export function CastPlate({ name, ability, casterID, viewerID, priorityID, playe
 
 const SHOWN_FOR = 3600;
 
+/**
+ * The engine's log line as one short sentence, or undefined for lines that only repeat the one before (a spell leaving the
+ * stack for the battlefield, the attacker list under an attack).
+ */
+export function stripText(text: string): string | undefined {
+  if (/ puts .+ from stack onto the Battlefield$/i.test(text) || /^(Attacker|Blocker)s?:/i.test(text)) return undefined;
+  const ability = text.match(/^(.+?) activates: .+ from (.+)$/);
+  if (ability) return `${ability[1]} activates ${ability[2]}`;
+  return text.replace(/ from hand$/i, "").replace(/ during the game\.?$/i, "").replace(/ to Player\b/, " to you");
+}
+
 export function ActionStrip({ log, viewerName, top }: { log: GameLogEntry[]; viewerName?: string; top: number }) {
   const [line, setLine] = useState<{ id: string; text: string; tint?: string }>();
   const seen = useRef<string | undefined>(undefined);
@@ -47,7 +58,9 @@ export function ActionStrip({ log, viewerName, top }: { log: GameLogEntry[]; vie
     if (shown.kind !== "event") return;
     const text = new GameLogPresentation(last.message).plainText;
     if (viewerName && text.startsWith(viewerName)) return;
-    setLine({ id: last.id, text, tint: shown.tint });
+    const short = stripText(text);
+    if (!short) return;
+    setLine({ id: last.id, text: short, tint: shown.tint });
     const timer = window.setTimeout(() => setLine((current) => (current?.id === last.id ? undefined : current)), SHOWN_FOR);
     return () => window.clearTimeout(timer);
   }, [last, viewerName]);

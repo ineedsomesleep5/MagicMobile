@@ -62,3 +62,14 @@ describe("world reactions", () => {
     expect(moments.map((m) => m.event)).toEqual([{ kind: "spell", big: true }, { kind: "strike" }, { kind: "hit", big: true }]);
   });
 });
+
+describe("the opponent's action strip", () => {
+  it("shortens the engine's lines and drops the ones that repeat", async () => {
+    const { stripText } = await import("../src/ui/arena/Moments");
+    expect(stripText("AI 1 casts Mana Vault from hand")).toBe("AI 1 casts Mana Vault");
+    expect(stripText("AI 1 puts Mana Vault from stack onto the Battlefield")).toBeUndefined();
+    expect(stripText("Attacker: Kinnan, Bonder Prodigy (2/2) unblocked")).toBeUndefined();
+    expect(stripText("AI 1 activates: search your library for a Forest or Island card, put it onto the battlefield, then shuffle. from Misty Rainforest")).toBe("AI 1 activates Misty Rainforest");
+    expect(stripText("Kinnan, Bonder Prodigy did 2 combat damage to Player during the game.")).toBe("Kinnan, Bonder Prodigy did 2 combat damage to you");
+  });
+});

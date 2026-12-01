@@ -18,7 +18,7 @@ entries first, then `docs/LESSONS.md` "Website" (the 2026-12-01 entries).
 - Judge at 1920 x 1080, 1440 x 900 and 1366 x 768 (`resize_window`), never at the Browser pane's own small square.
 - `site` (port 5190) runs the website.
 
-## 1. Website (apps/site): started, nothing changed in code yet
+## 1. Website (apps/site): items 1 to 3 done on 2026-12-01 (Play now, the Worlds cut, quarterly seasons)
 
 The site is Caleb's chosen design (the Hall and the cuts). Keep it; add to it.
 
@@ -35,11 +35,11 @@ The site is Caleb's chosen design (the Hall and the cuts). Keep it; add to it.
 
 ## 2. Board (apps/web/src/ui/arena)
 
-1. **Cast plate, first version shipped** (`Moments.tsx`): under the stack card, who is casting and each player's state.
+1. **Cast plate, shipped and seen in a live game** (`Moments.tsx`; real names and states were right): under the stack card, who is casting and each player's state.
    Still to do: check it in a live game (in the fixture the caster wasn't matched to a player, so the kicker read
    "Opponent" and the caster's row read "Waiting"); make sure it never covers the stack's tuck tab or the phase track on
    a 440-point board; hide it while a target arc is being read if it collides.
-2. **Action strip, shipped but unseen** (`Moments.tsx`): the opponent's latest log line under their hand for 3.6 s. See it
+2. **Action strip, shipped and seen in a live game**, now in the top-left corner with short wording (`stripText`): the opponent's latest log line under their hand for 3.6 s. See it
    in a live game; make sure it doesn't sit on the caption or the turn banner (`Y(ARENA.captionY)`), and that it stays
    quiet during a combo loop (`session.state.comboRun`).
 3. **Unseen so far:** the victory version of `world/ResultFx.tsx`, the commander foil on a tile, the fade-in on entering a
@@ -54,7 +54,7 @@ The site is Caleb's chosen design (the Hall and the cuts). Keep it; add to it.
 
 ## 3. Menus (apps/web/src/ui/menus)
 
-1. Home, the top bar and the Decks shelf have their desktop pass. Ranked and Learn still read as phone screens scaled up
+1. Home, the top bar and the Decks shelf have their desktop pass. Ranked has its desktop layout (2026-12-01). Learn still reads as a phone screen scaled up
    at 1440 x 900: give each a two-column desktop layout behind the same media query used in `menus.css` (min-width 1000px
    and min-height 560px).
 2. The Play panel slides in as a narrow phone-width column on a PC. Consider a wider panel with the deck on the left.

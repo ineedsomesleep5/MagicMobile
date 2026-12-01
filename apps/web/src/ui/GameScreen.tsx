@@ -1467,7 +1467,7 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pi
           return <CastPlate name={top.name.length === 0 ? "Stack object" : top.name} ability={isStackAbility(top)} casterID={top.controllerId} viewerID={viewer} priorityID={snapshot.priorityPlayerId}
             players={snapshot.players} left={card.x - card.w / 2} top={card.y + card.h / 2 + 8} width={card.w} />;
         })()}
-        {snapshot && !showBrowser && !finished && <ActionStrip log={log} viewerName={me?.displayName} top={T(ARENA.opponentHand.y) + 64 * geo.grow} />}
+        {snapshot && !showBrowser && !finished && <ActionStrip log={log} viewerName={me?.displayName} top={8 * geo.grow} />}
         {caption && !showBrowser ? <div className="aprompt notice" style={{ top: Y(ARENA.captionY) }}><span>{caption}</span></div> : <>
           {promptLine && <div className="aprompt" style={{ top: Y(ARENA.captionY) }}><span><RulesText text={promptLine} /></span></div>}
           {thinkingName && <div className="aprompt" style={{ top: Y(ARENA.captionY), opacity: 0.75 }}>{thinkingName} is thinking…</div>}

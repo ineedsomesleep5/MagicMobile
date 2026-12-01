@@ -907,3 +907,32 @@ button.mtoolcoin:disabled { opacity: .35; }
   .mhome { padding: 0 22px; }
   .mhomeplay .mbtn.play { width: 210px; height: 50px; font-size: 23px; }
 }
+
+/* Ranked on a PC: a wider hall, the standing in a glass case with the badge large and lit by slow rays; plaques answer the pointer. */
+@media (min-width: 1000px) and (min-height: 560px) {
+  .mranked { width: min(1080px, 100% - 64px); }
+  .mrankedbody { gap: 28px; }
+  .mrankedright { width: 330px; padding: 18px 16px 20px; border-radius: 18px; align-self: flex-start; gap: 14px;
+    background: linear-gradient(rgba(20,16,18,.78), rgba(10,9,11,.7)); border: 1px solid rgba(255,214,140,.22); box-shadow: 0 14px 30px rgba(0,0,0,.5);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .mrankglowwrap { padding: 26px 0 22px; }
+  .mrankglowwrap .mrankbadge { transform: scale(1.35); }
+  .mrankglowwrap::before { content: ""; position: absolute; width: 300px; height: 300px; border-radius: 50%; pointer-events: none;
+    background: repeating-conic-gradient(from 0deg, rgba(255,214,140,.16) 0 7deg, transparent 7deg 22deg);
+    -webkit-mask-image: radial-gradient(circle, #000 18%, transparent 68%); mask-image: radial-gradient(circle, #000 18%, transparent 68%);
+    animation: mrays 40s linear infinite; }
+  .mranktitle { font-size: 22px; }
+  .mtierplaque { transition: transform .2s cubic-bezier(.2,.7,.2,1), filter .2s ease; }
+  .mtierplaque:hover { transform: translateX(6px); filter: brightness(1.15); }
+}
+@keyframes mrays { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .mrankglowwrap::before { animation: none; } }
+
+/* Home, second pass: the feature catches a slow sweep of light now and then; the rail's medallions lift under the pointer. */
+.mfeature::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(105deg, transparent 42%, rgba(255,240,210,.16) 50%, transparent 58%) no-repeat; background-size: 250% 100%;
+  animation: msweep 9s ease-in-out infinite; }
+@keyframes msweep { 0%, 60% { background-position: 130% 0; } 85%, 100% { background-position: -60% 0; } }
+.mmedal { transition: transform .2s cubic-bezier(.2,.7,.2,1), filter .2s ease; }
+.mmedal:hover { transform: translateY(-3px); filter: brightness(1.15) drop-shadow(0 6px 12px rgba(255,150,60,.25)); }
+@media (prefers-reduced-motion: reduce) { .mfeature::before { animation: none; background: none; } .mmedal { transition: none; } }
