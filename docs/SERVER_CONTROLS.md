@@ -224,6 +224,31 @@ select kind, platform, app_version, count(*) from public.feedback
  where created_at >= now() - interval '7 days' group by 1, 2, 3;
 ```
 
+## Web drop-off (`web_funnel`, built 2026-12-01, not live)
+
+How far new browser visitors get: each browser that arrives without a profile name sends each step once (`landed`,
+`engine_ready`, `play_pressed`, `game_started`, `turn_three`, `game_finished`, `named`, `second_game`), keyed by its anonymous
+account, with where it came from on the first step (`deck` for a website deck page, `site`, `direct`, `other`). No device,
+place or address. The web sends nothing while the `webFunnel` switch is off, and the migration adds it off.
+
+To turn it on: apply `supabase/migrations/20261202120000_web_funnel.sql`, add a line about it to the privacy page
+(`apps/site/public/privacy/index.html`, "The browser game tells MagicMobile's own database how far a new visitor gets..."),
+then:
+
+```sql
+update public.app_settings set value = value || '{"webFunnel": true}', updated_at = now() where key = 'switches';
+```
+
+The report, last 30 days by entry:
+
+```sql
+select l.entry, f.step, count(*) as visitors
+  from public.web_funnel f join public.web_funnel l on l.user_id = f.user_id and l.step = 'landed'
+ where l.created_at > now() - interval '30 days'
+ group by 1, 2
+ order by 1, array_position(array['landed','engine_ready','play_pressed','game_started','turn_three','game_finished','named','second_game'], f.step);
+```
+
 ## Voice chat
 
 The `agora-token` edge function mints voice tokens; it needs the Supabase secret `AGORA_APP_CERTIFICATE` (Caleb sets it in

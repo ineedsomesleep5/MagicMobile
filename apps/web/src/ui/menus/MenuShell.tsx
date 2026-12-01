@@ -34,7 +34,7 @@ import { storage } from "../storage";
 import { AccountSignInCard, PrivacyCard } from "./AccountCards";
 import { AwardCeremony } from "./AwardViews";
 import { NameGate } from "./NameGate";
-import { account, challenges, completeGoogleSignIn, connectRecord, rankedQueue, useAccount, useWatched } from "./accountSession";
+import { account, challenges, completeGoogleSignIn, connectRecord, funnel, rankedQueue, useAccount, useWatched } from "./accountSession";
 import type { VoiceTokenSource } from "../../table/voiceRoom";
 
 /** Voice chat tokens for the board (one function, so the board keeps its voice room across renders). */
@@ -175,7 +175,13 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   }, [cardArtSync, syncCardArt]);
   const accountReady = player.state.phase === "ready";
   // The server's settings for the web (appConfig): the menu's notice, name fixes, feature switches.
-  useEffect(() => { if (accountReady) { void player.refreshAppConfig(); void player.refreshAwards(); } }, [accountReady, player]);
+  // Awards need a profile (mm_require_profile): a visitor who hasn't chosen a name yet has none to show.
+  const named = player.state.username !== undefined;
+  useEffect(() => { if (accountReady) void player.refreshAppConfig(); }, [accountReady, player]);
+  useEffect(() => { if (accountReady && named) void player.refreshAwards(); }, [accountReady, named, player]);
+  // How far a new visitor gets (webFunnel.ts; sent only while the server's switch is on).
+  useEffect(() => { if (accountReady) funnel.start(player.state.username !== undefined); }, [accountReady, player]);
+  useEffect(() => { if (named) funnel.mark("named"); }, [named]);
   const newAward = player.state.awards.find((award) => !award.seen);
   const appNotice = useSyncExternalStore(appConfig.subscribe, () => appConfig.shownNotice());
   useEffect(() => {
@@ -224,7 +230,13 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   ], [pool, library, localDeck]);
 
   const firstPreconID = `precon:${pool.all.filter((d) => !d.id.startsWith("ai-"))[0]?.id ?? pool.all[0].id}`;
+  // A deck page on the website links here with `?deck=precon:…` or `?deck=included:…`: that deck is chosen, and Play now plays it.
+  const [linkedDeck] = useState(() => {
+    const id = new URLSearchParams(location.search).get("deck");
+    return id && !id.startsWith("local:") && deckFor(id) ? id : undefined;
+  });
   const [selectedDeckID, setSelectedDeckID] = useStored("mm.web.deck.selected", () => {
+    if (linkedDeck) { storage.set("mm.web.deck.selected", linkedDeck); return linkedDeck; }
     const saved = storage.get("mm.web.deck.selected");
     return saved && deckFor(saved) ? saved : firstPreconID;
   });
@@ -309,6 +321,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
 
   const mismatch = engineState.manifest && (engineState.manifest.catalogueHash !== data.resolver.catalogueHash || engineState.manifest.upstream !== data.resolver.upstreamCommit);
   const engineReady = engineState.stage === "ready" && !mismatch;
+  useEffect(() => { if (engineReady) funnel.mark("engine_ready"); }, [engineReady]);
   const engineStatus = mismatch ? "This page’s cards don’t match the engine. Reload the page."
     : engineState.stage === "downloading" ? `Downloading the engine… ${engineState.total > 0 ? Math.min(100, Math.floor((engineState.loaded / engineState.total) * 100)) : 0}%`
     : engineState.stage === "failed" ? `The engine could not start. ${engineState.error ?? ""}`
@@ -335,6 +348,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
 
   const begin = (gameMode: PlayMode, opponents: AIDeck[], skill: number, ticket?: RankedAITicket, pickedTable?: string) => {
     if (!deck || deckBracket === undefined) return;
+    funnel.mark("play_pressed");
     setError(undefined);
     try {
       const setup: SoloSetup = {
@@ -746,7 +760,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   return (
     <div className="mroot" style={{ zoom }}>
       <MetalDefs />
-      <NameGate playFirst={startQuick} mayPlay={mayStart}
+      <NameGate playFirst={startQuick} mayPlay={mayStart} deckName={linkedDeck ? deck?.name : undefined}
         loading={engineReady || engineState.stage === "failed" || mismatch ? undefined : engineState.total > 0 ? Math.min(1, engineState.loaded / engineState.total) : 0} />
       {newAward && <AwardCeremony key={newAward.id} award={newAward} isNew onClose={() => player.markAwardSeen(newAward)} />}
       <RoomBackdrop dim={studio ? 0.72 : playPanel ? 0 : page === "home" ? (covered ? 0.55 : 0) : page === "decks" ? 0.72 : 0.55} still={covered || playPanel} />

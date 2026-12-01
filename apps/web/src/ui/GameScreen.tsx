@@ -66,7 +66,8 @@ import { storage } from "./storage";
 import { LessonCoachCard } from "./arena/LessonViews";
 import { isLessonNudge } from "../core/lessons";
 import { LessonTable } from "../table/lessonTable";
-import { gameAudio, SOUND_KEYS } from "./audio";
+import { gameAudio, SOUND_KEYS, worldSound } from "./audio";
+import { funnel } from "./menus/accountSession";
 
 const PHASE_TITLES = ["Beginning", "Main phase 1", "Declare attackers", "Declare blockers", "Combat damage", "End of combat", "Main phase 2", "End step"];
 
@@ -239,6 +240,7 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pi
   const [smartSettings, setSmartSettings] = useState<SmartPassSettings>(() => session?.smartPass ?? loadSmartPass(storage.get));
   const [passAfterCast, setPassAfterCast] = useState(() => storage.get("mm.web.autoPassAfterCast") !== "off");
   const [soundsOn, setSoundsOn] = useState(() => storage.get(SOUND_KEYS.effects) !== "off");
+  const [worldOn, setWorldOn] = useState(() => storage.get(SOUND_KEYS.world) !== "off");
   const updateSmartPass = (next: SmartPassSettings) => {
     setSmartSettings(next);
     saveSmartPass(next, storage.set);
@@ -723,15 +725,21 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pi
     onBattlefield, targetable: targetIDs.has(card.instanceId), combatSelect, answering: !pending && snapshot !== undefined && envelope !== undefined, paying,
   }).join(" ");
   const clickAt = (place: Place) => (id: string) => clickCard(id, place);
+  // A commander on the table wears a slow foil: XMage's commander icon, or its owner's commander by name.
+  const tileClasses = (card: ZoneCard, player: PlayerGameState) => {
+    const foil = card.cardIcons?.some((icon) => icon.iconType.toUpperCase() === "COMMANDER")
+      || (player.commanders ?? []).some((c) => c.name === card.card.name);
+    return `${classFor(card, true)}${foil ? " foil" : ""}`;
+  };
   if (snapshot && me) {
     battlefieldPlaces(me.zones.battlefield, "me", undefined, geo, frames).forEach((place, id) => {
       const card = me.zones.battlefield.find((c) => c.instanceId === id)!;
-      add({ id, place, view: "tile", card, frames, owner: "me", classes: classFor(card, true), onClick: clickAt(place), reader });
+      add({ id, place, view: "tile", card, frames, owner: "me", classes: tileClasses(card, me), onClick: clickAt(place), reader });
     });
     opponents.forEach((opponent, index) => {
       battlefieldPlaces(opponent.zones.battlefield, "opp", { index, count: opponents.length }, geo, frames).forEach((place, id) => {
         const card = opponent.zones.battlefield.find((c) => c.instanceId === id)!;
-        add({ id, place, view: "tile", card, frames, owner: "opp", classes: classFor(card, true), onClick: clickAt(place), reader });
+        add({ id, place, view: "tile", card, frames, owner: "opp", classes: tileClasses(card, opponent), onClick: clickAt(place), reader });
       });
       opponentHandPlaces(opponent.zones.handCount ?? opponent.zones.hand.length, { index, count: opponents.length }, geo).forEach((place, i) =>
         add({ id: `backs-${opponent.playerId}-${i}`, place, view: "back" }));
@@ -896,8 +904,16 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pi
   const stats = useRef(new GameStats());
   useEffect(() => { if (snapshot) stats.current.record(snapshot); }, [snapshot]);
   useEffect(() => { if (finished) { gameAudio.duckMusic(6); gameAudio.play(won ? "victory" : "defeat", 0.25); } }, [finished, won]);
+  // How far a new visitor gets (webFunnel.ts): a game on the board, its third turn, its end, and a second game.
+  const onBoard = snapshot !== undefined;
+  useEffect(() => { if (onBoard) funnel.mark(funnel.has("game_finished") ? "second_game" : "game_started"); }, [onBoard]);
+  useEffect(() => { if ((snapshot?.turn ?? 0) >= 3) funnel.mark("turn_three"); }, [snapshot?.turn]);
+  useEffect(() => { if (finished) funnel.mark("game_finished"); }, [finished]);
   // The in-game playlist while a game is on screen; the menus switch back to theirs (GameAudio.setScene).
   useEffect(() => { gameAudio.setScene("game"); }, []);
+  // The table's own air plays while it is on screen (ArenaWorldLife: GameAudio.playWorld), whether or not its picture moves.
+  useEffect(() => { gameAudio.playWorld(worldSound(world)); }, [world]);
+  useEffect(() => () => gameAudio.playWorld(undefined), []);
 
   // The relay's turn clock burns its rope smoothly.
   const rope = table.state.turnClock.rope(table.state.localSeatID, performance.now() / 1000);
@@ -1588,7 +1604,8 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pi
                   const on = !passAfterCast; setPassAfterCast(on); storage.set("mm.web.autoPassAfterCast", on ? "on" : "off"); session.setAutoPassAfterCast(on);
                 }} />Pass After Casting</label>
               )}
-              <label><Check on={soundsOn} label="Sounds" onToggle={() => { const on = !soundsOn; setSoundsOn(on); storage.set(SOUND_KEYS.effects, on ? "on" : "off"); }} />Sounds</label>
+              <label><Check on={soundsOn} label="Sounds" onToggle={() => { const on = !soundsOn; setSoundsOn(on); storage.set(SOUND_KEYS.effects, on ? "on" : "off"); gameAudio.settingsChanged(); }} />Sounds</label>
+              {soundsOn && <label><Check on={worldOn} label="World Sounds" onToggle={() => { const on = !worldOn; setWorldOn(on); storage.set(SOUND_KEYS.world, on ? "on" : "off"); gameAudio.settingsChanged(); }} />World Sounds</label>}
               <label><Check on={frames} label="Card Frames" onToggle={() => { const on = !frames; setFrames(on); storage.set("mm.web.cardFrames", on ? "on" : "off"); }} />Card Frames</label>
               <label><Check on={pushToTalk} label="Push to Talk" onToggle={() => { const on = !pushToTalk; setPushToTalk(on); storage.set(PUSH_TO_TALK_KEY, on ? "on" : "off"); }} />Push to Talk</label>
               {pushToTalk && <TalkKeyButton code={talkKey} id="settings.talkKey" onChange={(code) => { setTalkKey(code); storage.set(PUSH_TO_TALK_BIND_KEY, code); }} />}

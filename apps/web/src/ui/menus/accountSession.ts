@@ -14,6 +14,8 @@ import { beginGoogleSignIn, finishGoogleSignIn, isGoogleRedirect } from "../../c
 import { FriendChallengeCoordinator, RankedMatchmaker, SupabaseFriendChallenges, SupabaseRankedQueue } from "../../core/matchmaking";
 import type { PlayerRecordStore } from "../../core/playerRecord";
 import { type SessionStore, SupabaseLite } from "../../core/supabaseLite";
+import { appConfig } from "../../core/appConfig";
+import { funnelEntry, WebFunnel } from "../../core/webFunnel";
 import { storage } from "../storage";
 
 const sessionStore: SessionStore = {
@@ -25,6 +27,13 @@ const sessionStore: SessionStore = {
 // A work or school filter may block supabase.co; then the site's own `/sb` route (a Vercel rewrite) reaches it.
 export const account = new PlayerAccount({ api: new SupabaseLite({ store: sessionStore, fallbackBaseURL: `${location.origin}/sb` }) });
 const uploader = new GameUploader(storage);
+/** How far this visitor gets (webFunnel.ts): sent only while the server's `webFunnel` switch is on. */
+export const funnel = new WebFunnel(
+  async (step, entry) => (await account.api.rpc("mm_web_step", { p_step: step, p_entry: entry ?? null })) === true,
+  () => account.state.phase === "ready" && appConfig.isOn("webFunnel", false),
+  storage, funnelEntry(location.search, document.referrer));
+appConfig.subscribe(() => void funnel.flush());
+account.subscribe(() => void funnel.flush());
 /** Challenges to and from friends, and the ranked queue, on the same profile (FriendChallengeCoordinator, RankedMatchmaker). */
 export const challenges = new FriendChallengeCoordinator(new SupabaseFriendChallenges(account.api));
 export const rankedQueue = new RankedMatchmaker(new SupabaseRankedQueue(account.api));

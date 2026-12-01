@@ -13,9 +13,11 @@ import { Btn, PlayButton } from "./kit";
 /** The profile is reachable but has no name yet. */
 export const needsName = (state: { phase: string; username?: string }) => state.phase === "ready" && state.username === undefined;
 
-export function NameGate({ playFirst, mayPlay, loading }: { playFirst?: () => void; mayPlay?: boolean;
+export function NameGate({ playFirst, mayPlay, loading, deckName }: { playFirst?: () => void; mayPlay?: boolean;
   /** How far the engine's download is (0–1) while Play now waits for it; undefined once ready or when it failed. */
-  loading?: number }) {
+  loading?: number;
+  /** The deck a website deck page sent the visitor here to play. */
+  deckName?: string }) {
   const a = useAccount();
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
@@ -36,7 +38,7 @@ export function NameGate({ playFirst, mayPlay, loading }: { playFirst?: () => vo
         {playFirst && (
           <div className="mnamegate-play" style={{ ["--load" as string]: loading ?? 1 }} data-loading={loading !== undefined && !mayPlay ? "" : undefined}>
             <PlayButton id="nameGate.playNow" disabled={!mayPlay || busy} onClick={playFirst}>
-              {loading !== undefined && !mayPlay ? `Getting the table ready… ${Math.round(loading * 100)}%` : "Play now"}
+              {loading !== undefined && !mayPlay ? `Getting the table ready… ${Math.round(loading * 100)}%` : deckName ? `Play ${deckName}` : "Play now"}
             </PlayButton>
           </div>
         )}
