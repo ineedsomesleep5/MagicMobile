@@ -56,6 +56,21 @@
         "cd apps/web && ENGINE_DIR=.vercel-deploy/engine npm run dev -- --port 5175 --strictPort"
       ],
       "port": 5175
+    },
+    {
+      "name": "site",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "apps/site",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5190",
+        "--strictPort"
+      ],
+      "port": 5190
     }
   ]
 }
