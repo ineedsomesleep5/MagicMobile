@@ -6,6 +6,7 @@
  */
 import type { PlayerRecordStore } from "../../core/playerRecord";
 import { RankLadder, RankPosition, RankState, RankTier } from "../../core/rankLadder";
+import { isWeekend, PASS_LENGTH, PASS_REWARDS, type PassProgress } from "../../core/seasonPass";
 import { Caps, Pill, PlayButton } from "./kit";
 import { RankBadge } from "./PlayPanel";
 import { RankEmblem } from "./TopBar";
@@ -21,8 +22,41 @@ function seasonEnds(season: string) {
   return days <= 1 ? "Season ends tomorrow" : `Season ends in ${days} days`;
 }
 
-export function RankedPage({ rank, play, leaderboard, profile }: {
+/**
+ * The free season pass: every game this season moves the bar (weekend games twice), with its three rewards on it. Arena's
+ * mastery track, shortened to what the browser has: a sleeve, a gilded foil, the table of your choice.
+ */
+function SeasonPass({ pass, doubleWeekends }: { pass: PassProgress; doubleWeekends: boolean }) {
+  const fill = Math.min(1, pass.points / PASS_LENGTH);
+  const doubled = doubleWeekends && isWeekend(Date.now());
+  return (
+    <div className="mpass mrise" data-id="ranked.hall.pass" style={{ animationDelay: ".14s" }}>
+      <div className="mpasshead">
+        <Caps text="Season pass" />
+        <span className="grow" />
+        {doubled && <span className="mpassweekend">Double progress weekend</span>}
+        <b>{Math.min(pass.points, PASS_LENGTH)}<small> / {PASS_LENGTH} games</small></b>
+      </div>
+      <div className="mpasstrack" role="progressbar" aria-valuemin={0} aria-valuemax={PASS_LENGTH} aria-valuenow={Math.min(pass.points, PASS_LENGTH)}
+        aria-label="Season pass games">
+        <i style={{ width: `${fill * 100}%` }} />
+        {PASS_REWARDS.map((r) => {
+          const reached = pass.points >= r.at;
+          return (
+            <span key={r.reward} className={`mpassnode ${reached ? "on" : ""}`} style={{ left: `${(r.at / PASS_LENGTH) * 100}%` }}>
+              <em><span>{reached ? "✓" : r.at}</span></em>
+              <small>{r.title}</small>
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function RankedPage({ rank, play, leaderboard, profile, pass, doubleWeekends }: {
   rank: RankState; record: PlayerRecordStore; play: () => void; leaderboard: () => void; profile: () => void;
+  pass: PassProgress; doubleWeekends: boolean;
 }) {
   const placing = RankState.isPlacing(rank);
   const shown = RankState.shownPosition(rank);
@@ -54,6 +88,7 @@ export function RankedPage({ rank, play, leaderboard, profile }: {
               );
             })}
           </div>
+          <SeasonPass pass={pass} doubleWeekends={doubleWeekends} />
           <div className="mseasons" data-id="ranked.hall.seasons">
             <Caps text="Past seasons" />
             {rank.history.length === 0 ? <p>First season</p> : (

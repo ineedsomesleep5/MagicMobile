@@ -68,6 +68,7 @@ import { isLessonNudge } from "../core/lessons";
 import { LessonTable } from "../table/lessonTable";
 import { gameAudio, SOUND_KEYS, worldSound } from "./audio";
 import { funnel } from "./menus/accountSession";
+import { PASS_GILDED_KEY, PASS_SLEEVE_KEY, PassRewards, sleeveColours } from "../core/seasonPass";
 
 const PHASE_TITLES = ["Beginning", "Main phase 1", "Declare attackers", "Declare blockers", "Combat damage", "End of combat", "Main phase 2", "End step"];
 
@@ -212,6 +213,13 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pi
   // The three.js table bends to any height, so the board fills a tall window; the still plate stops at 4:3.
   const geo = useGeometry(wrapRef, canDrawWorlds() && (storage.get("mm.web.boardEffects") ?? "full") !== "off" ? TALL_BOARD : 717);
   // `?table=volcano` in development shows any table, as iOS's `-magicmobile.arenaTable` does (docs/ARENA_WORLDS.md).
+  // The season pass's rewards (seasonPass.ts), each with its switch in Options: your newest sleeve, the gilded foil.
+  const [{ sleeve, gilded }] = useState(() => {
+    const rewards = new PassRewards(storage);
+    const newest = rewards.sleeves()[0];
+    return { sleeve: newest && storage.get(PASS_SLEEVE_KEY) !== "off" ? sleeveColours(newest) : undefined,
+      gilded: rewards.has("gilded") && storage.get(PASS_GILDED_KEY) !== "off" };
+  });
   const world = drawTable(snapshot?.id, pickedTable ?? (import.meta.env.DEV ? new URLSearchParams(location.search).get("table") ?? undefined : undefined));
   const light = world === "walnut" ? undefined : TABLE_LIGHT[world];
   /** Plate points to board points: in proportion (the middle), from the top edge (theirs), from the bottom edge (yours). */
@@ -725,11 +733,12 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pi
     onBattlefield, targetable: targetIDs.has(card.instanceId), combatSelect, answering: !pending && snapshot !== undefined && envelope !== undefined, paying,
   }).join(" ");
   const clickAt = (place: Place) => (id: string) => clickCard(id, place);
-  // A commander on the table wears a slow foil: XMage's commander icon, or its owner's commander by name.
+  // A commander on the table wears a slow foil: XMage's commander icon, or its owner's commander by name. Yours is gilded
+  // once the season pass gave you that.
   const tileClasses = (card: ZoneCard, player: PlayerGameState) => {
     const foil = card.cardIcons?.some((icon) => icon.iconType.toUpperCase() === "COMMANDER")
       || (player.commanders ?? []).some((c) => c.name === card.card.name);
-    return `${classFor(card, true)}${foil ? " foil" : ""}`;
+    return `${classFor(card, true)}${foil ? " foil" : ""}${foil && gilded && player === me ? " gilded" : ""}`;
   };
   if (snapshot && me) {
     battlefieldPlaces(me.zones.battlefield, "me", undefined, geo, frames).forEach((place, id) => {
@@ -1082,7 +1091,8 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pi
     const open = (zone: "graveyard" | "exile") => () => setZone({ title: `${whose} ${zone}`, cards: player.zones[zone] });
     return (
       <div key={`piles-${player.playerId}`}>
-        <ArenaPile {...at(spots.library)} pile={lean(spots.library)} size={size} count={player.zones.libraryCount ?? 0} kind="library" label={`${whose} library`} />
+        <ArenaPile {...at(spots.library)} pile={lean(spots.library)} size={size} count={player.zones.libraryCount ?? 0} kind="library" label={`${whose} library`}
+          sleeve={mine ? sleeve : undefined} />
         {(() => {
           // A revealed top card (Courser of Kruphix, Future Sight…) lies face up on the deck (TopOfLibraryCard), lit when you can play it.
           const top = player.zones.library[0];

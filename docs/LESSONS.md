@@ -323,6 +323,14 @@ contradicting one.
 
 ## Website
 
+- 2026-12-01 (Claude, web board, the "six things" pass): four traps. (1) Card Frames are off by default, so battlefield
+  tiles are `.plain` with a `.pface`, not `.tile`: the commander foil, tilt and sheen written for `.tile` never showed. Style
+  both. (2) Scryfall answers `/cards/named` and `/cards/search` at two requests a second and then 429s the whole address for
+  minutes (the web game's own images too); fetch many cards in one `/cards/collection` POST (75 a request) instead
+  (`apps/site/scripts/build-decks.mjs`). (3) Editing the web app while the autoplay driver plays through `web-live` hot
+  reloads its page mid-game; an edit that briefly referenced a missing import threw and stalled the game. Don't edit during
+  a recorded run. (4) Headless Chrome draws no WebGL by default, so a driver game shows the flat table and no effects; pass
+  `--webgl --video` (SwiftShader, slow) to watch the worlds and effects in a recording.
 - 2026-12-01 (Claude, web at PC sizes): the app's Browser pane is small and nearly square (about 530 x 570), so judging the
   web board or menus there shows a phone-like shape Caleb never sees. Emulate real windows (`resize_window` 1920 x 1080,
   1440 x 900, 1366 x 768) before calling a layout good or bad; the menus also zoom up to 1.5x past 1100 x 620 (`useMenuZoom`).

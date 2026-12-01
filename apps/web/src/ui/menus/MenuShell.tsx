@@ -9,6 +9,8 @@ import { AIDeckPool, type AIDeck, playerDeckID } from "../../core/aiDeckPool";
 import { chosenPrintings } from "../../core/artChoices";
 import { setChosenArt } from "../cardArt";
 import { appConfig } from "../../core/appConfig";
+import { mergeMatches } from "../../core/remoteGames";
+import { PASS_REWARDS, PassRewards, passProgress } from "../../core/seasonPass";
 import { BracketRules, type BracketRulesFile, CommanderBracket, DeckBracketPreference } from "../../core/brackets";
 import { loadCatalogue } from "../../core/deckStudio/catalogue";
 import { draftFromDeck, DraftPresentation } from "../../core/deckStudio/draft";
@@ -300,11 +302,17 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   // Your games from the phone too (mm_my_games), read each time the profile opens and after each game.
   const [remoteGames, setRemoteGames] = useState<readonly MatchRecord[]>([]);
   useEffect(() => {
-    if (menuTab !== "profile" || game || player.state.phase !== "ready" || !player.state.username) return;
+    if ((menuTab !== "profile" && menuTab !== "ranked") || game || player.state.phase !== "ready" || !player.state.username) return;
     let live = true;
     void account.myGames().then((games) => { if (live && games) setRemoteGames(games); });
     return () => { live = false; };
   }, [menuTab, game, player.state.phase, player.state.username]);
+  // The season pass (seasonPass.ts): this season's games from every device, weekend games twice while the switch is on.
+  const passRewards = useMemo(() => new PassRewards(storage), []);
+  const pass = useMemo(() => passProgress(mergeMatches(record.matches, remoteGames), Date.now(), appConfig.isOn("doubleWeekends", true)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [record.matches.length, remoteGames, game]);
+  const tablesUnlocked = passRewards.has("tables") || pass.reached.includes("tables");
   /** What the last Ranked game did to your rank, for the result's rank strip, and why a win didn't count once the server says. */
   const [rankChange, setRankChange] = useState<{ key: number; change: RankChange; note?: string }>();
   /** Every game's key, never reused: a key seen again after the menu (the count began at 1 again) showed the earlier game's
@@ -383,14 +391,14 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     const level = quickLevel === "advanced" ? undefined : pool.power?.quickMatch[quickLevel];
     if (level) {
       const opponent = pool.pickByPower({ target: level.power, avoidingCommander: deck.commander, recent: [...record.recentAIDecks] });
-      if (opponent) { begin("quick", [opponent], level.skill); return; }
+      if (opponent) { begin("quick", [opponent], level.skill, undefined, tablesUnlocked ? tablePick : undefined); return; }
     }
     const opponentBracket = quickBracket === 0 ? Math.min(4, deckBracket) : quickBracket;
     const chosen = quickDeckID ? pool.deck(quickDeckID) : undefined;
     // "Match my deck" at Core or below meets a precon: the Core AI decks are tuned tribal lists.
     const opponent = chosen ?? pool.pick({ bracket: opponentBracket, avoidingCommander: deck.commander, recent: [...record.recentAIDecks],
       preconsOnly: quickBracket === 0 && opponentBracket <= 2 });
-    if (opponent) begin("quick", [opponent], Math.min(10, Math.max(1, quickSkill)), undefined, quickLevel === "advanced" ? tablePick : undefined);
+    if (opponent) begin("quick", [opponent], Math.min(10, Math.max(1, quickSkill)), undefined, quickLevel === "advanced" || tablesUnlocked ? tablePick : undefined);
   };
 
   /**
@@ -434,10 +442,10 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
           leftGames.current = ticket.forfeited === 1 ? "Your last ranked game was left unfinished, so it counted as a loss."
             : `${ticket.forfeited} ranked games were left unfinished, so they counted as losses.`;
         }
-        begin("ranked", [tuned], ticket?.ai?.skill ?? RankTier.aiSkill(tier), ticket ?? undefined);
+        begin("ranked", [tuned], ticket?.ai?.skill ?? RankTier.aiSkill(tier), ticket ?? undefined, tablesUnlocked ? tablePick : undefined);
         if (ticket) void account.beginRankedAIGame(ticket.id);
       });
-    } else begin("ranked", [opponent], RankTier.aiSkill(tier));
+    } else begin("ranked", [opponent], RankTier.aiSkill(tier), undefined, tablesUnlocked ? tablePick : undefined);
   };
 
   // MARK: Tables with people (OnDeviceRootView's hostRelay / joinRelay, challenges and the ranked queue)
@@ -454,6 +462,12 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   const leftGames = useRef<string | undefined>(undefined);
   useEffect(() => { if (!notice) return; const timer = window.setTimeout(() => setNotice(undefined), 6000); return () => window.clearTimeout(timer); }, [notice]);
   useEffect(() => { if (!game && leftGames.current) { setNotice(leftGames.current); leftGames.current = undefined; } }, [game]);
+  // A reward reached for the first time, said once in the menus.
+  useEffect(() => {
+    if (game || !passRewards.keep(pass)) return;
+    const newest = [...PASS_REWARDS].reverse().find((r) => pass.reached.includes(r.reward));
+    if (newest) setNotice(`Season Pass: ${newest.title} unlocked`);
+  }, [pass, game, passRewards]);
   const playerName = () => (player.state.username ?? (name.trim() || "Player")).slice(0, 24);
   useWatched(challenges);
   useWatched(rankedQueue);
@@ -700,7 +714,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   const playModel: PlayModel = {
     sections, selectedDeckID, selectDeck: setSelectedDeckID, deckBracket, mode, setMode, tab, setTab,
     quickBracket, setQuickBracket, quickDeckID, setQuickDeckID, quickPool: pool.pool(quickResolvedBracket), quickResolvedBracket,
-    quickSkill, setQuickSkill, quickLevel, setQuickLevel, tablePick, setTablePick, startingPlayer: starting, setStartingPlayer: setStarting, rank, playerMode, setPlayerMode,
+    quickSkill, setQuickSkill, quickLevel, setQuickLevel, tablePick, setTablePick, tablesUnlocked, startingPlayer: starting, setStartingPlayer: setStarting, rank, playerMode, setPlayerMode,
     friendWays: player.state.username ? ["challenge", "host", "join"] : ["host", "join"], mayStart, status: error ?? engineStatus, recent,
     close: () => setPlayPanel(false), explainBracket: () => setPanel("bracket"),
     startQuick, findRanked, openCustom: () => { setPlayPanel(false); setCustom(true); },
@@ -790,7 +804,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
         )}
         {page === "home" && <Home content={homeContent} still={covered} />}
         {page === "decks" && <DecksPage model={decksModel} />}
-        {page === "ranked" && !leaderboard && <RankedPage rank={rank} record={record} play={() => openPlay("ranked")}
+        {page === "ranked" && !leaderboard && <RankedPage rank={rank} record={record} pass={pass} doubleWeekends={appConfig.isOn("doubleWeekends", true)} play={() => openPlay("ranked")}
           leaderboard={() => setLeaderboard(true)} profile={() => selectTab("profile")} />}
         {page === "ranked" && leaderboard && <Leaderboard account={player} onBack={() => setLeaderboard(false)}
           openProfile={(username) => setSocial({ kind: "profile", username })} />}

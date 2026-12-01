@@ -39,6 +39,8 @@ export interface PlayModel {
   setQuickDeckID: (id: string) => void;
   /** The table for Advanced games: "random" or a table (TableRow). */
   tablePick: string;
+  /** The season pass's table reward: the table row shows at every level. */
+  tablesUnlocked?: boolean;
   setTablePick: (value: string) => void;
   /** The decks Quick Match can meet at the bracket it resolves to. */
   quickPool: AIDeck[];
@@ -301,6 +303,7 @@ function QuickOptions({ model }: { model: PlayModel }) {
           <TableRow pick={model.tablePick} setPick={model.setTablePick} />
         </>
       )}
+      {!advanced && model.tablesUnlocked && <TableRow pick={model.tablePick} setPick={model.setTablePick} />}
       <div className="mquickrow">
         {advanced && <Stepper title="AI skill" value={model.quickSkill} min={1} max={10} onChange={model.setQuickSkill} compact id="quick.skill" />}
         <button type="button" className={`mroll ${roll ? "on" : ""}`} data-id="quick.startingPlayer" aria-label="Who goes first"
