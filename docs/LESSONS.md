@@ -327,6 +327,7 @@ contradicting one.
   is up, and naming the profile makes a real one on the live server. The gate now stays down for `?preview` in development;
   add `&table=<slug>` to see a world. A table's order in `tables.ts` `ARENA_TABLES` must match iOS `ArenaTableTheme.allCases`,
   because both draw by `stableHash(match) % count`.
+- 2026-11-17 (Cursor, download site): build 56's APK is 144,310,775 bytes (SHA-256 `ab8621cee1189acbc247ae3b910ad8bba1c3f353dd1fdcb7a008d5da5860a9d1`), so it cannot be a normal git file, and `apps/site` must not link github.com. **Rule:** `releases.android.url` is the Cloudflare R2 file `https://downloads.calebfeliciano.com/android/MagicMobile-Android-0.1.1-build56.apk`. Updated 2026-11-17: a same-origin `/downloads/` path 404s; Caleb hosts the APK on R2. Where: `apps/site/src/releases.ts`.
 - 2026-10-23 (Claude, web game speed and inspect): (1) Pacing the board (`core/gameSpeed.ts`,
   `ui/arena/usePacedSnapshot.ts`) delays only what the board shows; the session keeps the live game. Two traps came with
   it: a snapshot the board shows while newer ones wait still carries its prompt, which the engine has already moved past,
@@ -597,8 +598,23 @@ contradicting one.
   source commit (`2c32482`). **Rule:** when the Android native library and the package source
   disagree, restore the package to the library's commit rather than rebuilding.
 
+## Server
+
+- 2026-11-17 (Cursor, send feedback): `grant execute ... to service_role` fails on a database that has no such role, and PGlite doesn't
+  create it. **Rule:** grant inside `do` after `pg_roles` shows the role, and create `service_role` in the PGlite harness
+  before the migration. `mm_feedback_summary(p_since)` is the start of the window (`created_at >= p_since`), not the end.
+  Where: `supabase/migrations/20261117180000_feedback.sql`, `supabase/tests/verify-feedback.mjs`.
+
 ## Agent environment
 
+- 2026-11-17 (Cursor, send feedback): `GameSnapshot.source` is `String?`. `PreviewLogTask` must take `String?`.
+  Calling that modifier from inside `boardObservation`'s one long chain made the chain type-check in 7–9 seconds
+  (`NativeGameView.swift` around the `onAppear`). **Rule:** keep the preview log in its own function, and split the
+  observation modifiers across short functions that return `some View`. A modifier dropped into the long chain does not help.
+  Also: `swift test --package-path apps/ios` compiles an explicit `sources` list in `apps/ios/Package.swift`.
+  A new Swift file the Xcode target picks up from the folder is invisible there, so a type it calls fails with "cannot find in scope"
+  and the test file is reported as unhandled. **Rule:** add the type to the MagicMobile target's `sources` and its tests to
+  `OnDevicePresentationTests`.
 - 2026-10-26 (Claude, voice chat): iPhones write the game's epoch upper case (`UUID().uuidString`), Android and the web
   lower case, so anything named from the raw epoch splits a mixed table. **Rule:** lowercase it (`VoiceChatRules.channel`).
   Agora's Android `io.agora.rtc:voice-sdk` pulls every extension (AI noise, spatial audio…); use `voice-rtc-basic` and iOS
