@@ -129,10 +129,24 @@ function FeaturePanel({ features, still }: { features: Feature[]; still: boolean
   );
 }
 
+/** A tile turns toward the pointer and the light on it follows (the web's menus: Arena's lift, Manafold's glass). */
+const tilt = (event: React.PointerEvent<HTMLElement>) => {
+  if (event.pointerType !== "mouse") return;
+  const box = event.currentTarget.getBoundingClientRect();
+  const x = (event.clientX - box.left) / box.width, y = (event.clientY - box.top) / box.height;
+  const style = event.currentTarget.style;
+  style.setProperty("--ry", `${((x - 0.5) * 7).toFixed(2)}deg`); style.setProperty("--rx", `${((0.5 - y) * 5).toFixed(2)}deg`);
+  style.setProperty("--mx", `${(x * 100).toFixed(1)}%`); style.setProperty("--my", `${(y * 100).toFixed(1)}%`);
+};
+const untilt = (event: React.PointerEvent<HTMLElement>) => {
+  for (const name of ["--ry", "--rx", "--mx", "--my"]) event.currentTarget.style.removeProperty(name);
+};
+
 /** A tile: crisp art with the title on a dark band at the bottom. */
 function Tile({ tile }: { tile: HomeTile }) {
   return (
-    <button type="button" className="mtile" data-id={`home.tile.${tile.id}`} onClick={() => { gameAudio.play("ui-open"); tile.action(); }}>
+    <button type="button" className="mtile" data-id={`home.tile.${tile.id}`} onPointerMove={tilt} onPointerLeave={untilt}
+      onClick={() => { gameAudio.play("ui-open"); tile.action(); }}>
       <FocusedArt art={tile.art} />
       <i className="mband" />
       <span><b>{tile.title}</b>{tile.subtitle && <small>{tile.subtitle}</small>}</span>

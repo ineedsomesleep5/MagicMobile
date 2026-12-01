@@ -15,8 +15,8 @@
  * Two canvases share the work: `under` (sigils, glows and rays) lies beneath the spell card and your hand, so the card
  * stands in its light; `over` (impacts, sparks, embers, shockwaves) is above everything. Each draws only while needed.
  */
-import * as THREE from "three";
 import { type ActiveBoardFX, BoardFXScheduler, type BoardFXTint } from "../../../core/boardEvents";
+import { Shape, SpriteBatch } from "./SpriteBatch";
 
 interface Point { x: number; y: number }
 interface Box { x: number; y: number; w: number; h: number }
@@ -38,84 +38,6 @@ const HOT: [number, number, number] = [1, 0.86, 0.6];
 const RED: [number, number, number] = [1, 0.25, 0.18];
 const CYAN: [number, number, number] = [0.72, 0.9, 1];
 
-enum Shape { Glow = 0, Ring = 1, Streak = 2, Ray = 3, Sigil = 4, Smoke = 5, Shard = 6 }
-
-const VERTEX = /* glsl */ `
-attribute vec2 iPos;
-attribute vec2 iSize;
-attribute float iRot;
-attribute vec4 iColour;
-attribute vec2 iShape;     // shape, and a per-shape parameter
-uniform float uHeight;
-varying vec2 vLocal;
-varying vec4 vColour;
-varying vec2 vShape;
-void main() {
-  vLocal = position.xy; vColour = iColour; vShape = iShape;
-  float c = cos(iRot), s = sin(iRot);
-  vec2 p = vec2(position.x * iSize.x, position.y * iSize.y);
-  p = vec2(c * p.x - s * p.y, s * p.x + c * p.y) + iPos;
-  gl_Position = vec4(p.x / ${WIDTH.toFixed(1)} * 2.0 - 1.0, 1.0 - p.y / uHeight * 2.0, 0.0, 1.0);
-}`;
-
-const FRAGMENT = /* glsl */ `
-varying vec2 vLocal;
-varying vec4 vColour;
-varying vec2 vShape;
-float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p); vec2 w = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), w.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), w.x), w.y);
-}
-void main() {
-  int shape = int(vShape.x + 0.5);
-  vec2 q = vLocal;
-  float r = length(q);
-  float a = 0.0;
-  vec3 rgb = vColour.rgb;
-  bool additive = true;
-  if (shape == 0) {            // A soft glow with a hot core.
-    a = exp(-r * r * 5.0) * smoothstep(1.0, 0.7, r);
-    rgb = mix(rgb, vec3(1.0), exp(-r * r * 30.0) * 0.7);
-  } else if (shape == 1) {     // A ring; the parameter is its thickness.
-    float t = max(0.02, vShape.y);
-    a = exp(-pow((r - (1.0 - t)) / t, 2.0) * 2.5) * smoothstep(1.0, 0.96, r);
-  } else if (shape == 2) {     // A spark: bright head, thinning tail (local x runs tail → head).
-    float along = q.x * 0.5 + 0.5;
-    a = exp(-q.y * q.y * 18.0) * along * along * smoothstep(1.0, 0.85, q.x) * smoothstep(-1.0, -0.8, q.x);
-    rgb = mix(rgb, vec3(1.0), along * along * 0.5);
-  } else if (shape == 3) {     // A ray from the centre outward (local x 0 → 1), soft at the sides.
-    float along = q.x * 0.5 + 0.5;
-    a = exp(-q.y * q.y * 6.0) * (1.0 - along) * smoothstep(0.0, 0.08, along);
-  } else if (shape == 4) {     // A sigil: rings, ticks, a six-point star and runes, turning.
-    float ang = atan(q.y, q.x);
-    float outer = exp(-pow((r - 0.93) / 0.025, 2.0)) + exp(-pow((r - 0.78) / 0.018, 2.0));
-    float ticks = step(0.86, r) * step(r, 0.9) * step(0.82, abs(cos(ang * 24.0)));
-    float runes = step(0.8, r) * step(r, 0.91) * step(0.62, noise(vec2(ang * 7.0, 3.0))) * 0.55;
-    // A hexagram: two triangles.
-    float tri1 = 0.0, tri2 = 0.0;
-    for (int i = 0; i < 3; i++) {
-      float k = float(i) * 2.0944;
-      tri1 = max(tri1, exp(-pow((dot(q, vec2(cos(k), sin(k))) - 0.38) / 0.018, 2.0)) * step(r, 0.78));
-      tri2 = max(tri2, exp(-pow((dot(q, vec2(cos(k + 1.0472), sin(k + 1.0472))) - 0.38) / 0.018, 2.0)) * step(r, 0.78));
-    }
-    float inner = exp(-pow((r - 0.42) / 0.015, 2.0));
-    float glow = exp(-r * r * 3.0) * 0.18;
-    a = clamp(outer + ticks * 0.8 + runes + (tri1 + tri2) * 0.8 + inner * 0.7 + glow, 0.0, 1.0) * smoothstep(1.0, 0.95, r);
-  } else if (shape == 5) {     // Smoke: a soft, lumpy puff in ordinary alpha.
-    float n = noise(q * 2.6 + vShape.y * 13.0) * 0.6 + noise(q * 5.3 - vShape.y * 7.0) * 0.4;
-    a = smoothstep(1.0, 0.2, r) * smoothstep(0.25, 0.7, n) * 0.85;
-    additive = false;
-  } else {                     // A shard: a sharp sliver of light.
-    float w = 0.55 * (1.0 - abs(q.x));
-    a = smoothstep(w, w - 0.12, abs(q.y)) * step(abs(q.x), 1.0);
-    rgb = mix(rgb, vec3(1.0), 0.25);
-  }
-  a *= vColour.a;
-  if (a < 0.003) discard;
-  gl_FragColor = additive ? vec4(rgb * a, 0.0) : vec4(rgb * a, a);
-}`;
-
 const hash = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 const easeOut = (t: number) => 1 - Math.pow(1 - clamp01(t), 3);
@@ -126,17 +48,7 @@ const window01 = (t: number, start: number, end: number, fade: number) =>
   t < start || t > end ? 0 : Math.min(1, (t - start) / Math.max(1e-3, fade), (end - t) / Math.max(1e-3, fade));
 
 export class BoardVfx {
-  private readonly renderer: THREE.WebGLRenderer;
-  private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  private readonly geometry = new THREE.InstancedBufferGeometry();
-  private readonly material: THREE.ShaderMaterial;
-  private readonly pos = new Float32Array(CAPACITY * 2);
-  private readonly size = new Float32Array(CAPACITY * 2);
-  private readonly rot = new Float32Array(CAPACITY);
-  private readonly colour = new Float32Array(CAPACITY * 4);
-  private readonly shape = new Float32Array(CAPACITY * 2);
-  private count = 0;
+  private readonly batch: SpriteBatch;
   private active: ActiveBoardFX[] = [];
   /** Effects played by hand (development checks), kept apart from the board's own list. */
   private extra: ActiveBoardFX[] = [];
@@ -147,38 +59,20 @@ export class BoardVfx {
   private drawing: "under" | "over" = "over";
 
   constructor(readonly canvas: HTMLCanvasElement, private readonly clock: () => number, readonly layer: "under" | "over") {
-    this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "low-power" });
-    this.renderer.setClearColor(0x000000, 0);
-    this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-    const quad = new THREE.PlaneGeometry(2, 2);
-    this.geometry.index = quad.index;
-    this.geometry.setAttribute("position", quad.getAttribute("position"));
-    const attribute = (name: string, array: Float32Array, size: number) =>
-      this.geometry.setAttribute(name, new THREE.InstancedBufferAttribute(array, size).setUsage(THREE.DynamicDrawUsage));
-    attribute("iPos", this.pos, 2); attribute("iSize", this.size, 2); attribute("iRot", this.rot, 1);
-    attribute("iColour", this.colour, 4); attribute("iShape", this.shape, 2);
-    this.geometry.instanceCount = 0;
-    this.material = new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthTest: false, depthWrite: false,
-      side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-      blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, uniforms: { uHeight: { value: 440 } } });
-    const mesh = new THREE.Mesh(this.geometry, this.material);
-    mesh.frustumCulled = false;
-    this.scene.add(mesh);
+    this.batch = new SpriteBatch(canvas, CAPACITY);
   }
 
   setSize(height: number, cssWidth: number) {
-    this.material.uniforms.uHeight.value = height;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const width = Math.round(Math.max(320, Math.min(1600, cssWidth * dpr)));
-    const tall = Math.round(width * (height / WIDTH));
-    if (this.canvas.width !== width || this.canvas.height !== tall) this.renderer.setSize(width, tall, false);
+    this.batch.setView(WIDTH, height, width, width * (height / WIDTH));
   }
 
   /** The effects now on the board, and where their cards and players are. */
   update(active: ActiveBoardFX[], resolver: VfxResolver) {
     this.active = active;
     this.resolver = resolver;
-    if (!this.running && this.busy(this.clock())) { this.running = true; this.renderer.setAnimationLoop(this.frame); }
+    if (!this.running && this.busy(this.clock())) { this.running = true; this.batch.loop(this.frame); }
   }
 
   /** Plays effects outside the board's list (development checks). */
@@ -191,36 +85,19 @@ export class BoardVfx {
 
   private frame = () => {
     const now = this.clock();
-    this.count = 0;
+    this.batch.begin();
     for (const fx of [...this.active, ...this.extra]) {
       const e = now - fx.start - fx.scheduled.delay;
       // Aftermath (embers, smoke, motes) may run up to 1.6 s past an effect's scheduled end.
       if (e < -0.05 || e > fx.scheduled.duration + 1.6) continue;
       try { this.draw(fx, e); } catch { /* an effect that cannot be drawn is skipped; effects never stop the game */ }
     }
-    this.flush();
-    this.renderer.render(this.scene, this.camera);
-    if (!this.busy(now) && this.count === 0) { this.running = false; this.renderer.setAnimationLoop(null); this.renderer.clear(); }
+    this.batch.render();
+    if (!this.busy(now) && this.batch.count === 0) { this.running = false; this.batch.loop(null); this.batch.clear(); }
   };
 
   private emit(shape: Shape, x: number, y: number, w: number, h: number, rot: number, c: [number, number, number], alpha: number, param = 0) {
-    if (this.drawing !== this.layer || this.count >= CAPACITY || alpha <= 0.002 || w <= 0 || h <= 0) return;
-    const i = this.count++;
-    this.pos[i * 2] = x; this.pos[i * 2 + 1] = y;
-    this.size[i * 2] = w; this.size[i * 2 + 1] = h;
-    this.rot[i] = rot;
-    this.colour[i * 4] = c[0]; this.colour[i * 4 + 1] = c[1]; this.colour[i * 4 + 2] = c[2]; this.colour[i * 4 + 3] = alpha;
-    this.shape[i * 2] = shape; this.shape[i * 2 + 1] = param;
-  }
-
-  private flush() {
-    this.geometry.instanceCount = this.count;
-    for (const name of ["iPos", "iSize", "iRot", "iColour", "iShape"]) {
-      const attribute = this.geometry.getAttribute(name) as THREE.InstancedBufferAttribute;
-      attribute.clearUpdateRanges();
-      attribute.addUpdateRange(0, this.count * attribute.itemSize);
-      attribute.needsUpdate = true;
-    }
+    if (this.drawing === this.layer) this.batch.emit(shape, x, y, w, h, rot, c, alpha, param);
   }
 
   /** Emits `run`'s shapes on the under-card canvas. */
@@ -461,10 +338,5 @@ export class BoardVfx {
     }
   }
 
-  dispose() {
-    this.renderer.setAnimationLoop(null);
-    this.geometry.dispose();
-    this.material.dispose();
-    this.renderer.dispose();
-  }
+  dispose() { this.batch.dispose(); }
 }
