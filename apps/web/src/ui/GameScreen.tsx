@@ -46,6 +46,7 @@ import { arenaStackTucked, combatPhase, stackChoices, commandersTaken, commander
 import { GameStats } from "../core/gameStats";
 import { BoardFXOverlay, FXBoundary, type FXAnchors } from "./arena/BoardFX";
 import { fxNow, useBoardFX } from "./arena/useBoardFX";
+import { attachCardTilt } from "./arena/cardTilt";
 import { usePacedSnapshot } from "./arena/usePacedSnapshot";
 import { canDrawWorlds } from "./arena/world/webgl";
 // The three.js layers load with the first game, so the menus never wait for three.js.
@@ -264,6 +265,12 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pi
   useEffect(() => () => { fx.hold.paceUntil = undefined; }, [fx.hold]);
   const combatReasons = useRef(new CombatLogReasons());
   const stageRef = useRef<HTMLDivElement>(null);
+  // Cards turn toward the pointer and catch its light (cardTilt.ts), at Full effects.
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || fxLevel !== "full") return;
+    return attachCardTilt(stage);
+  }, [fxLevel]);
   const vignetteRef = useRef<HTMLDivElement>(null);
   // BoardImpactShake: sideways travel decaying over the hit (big hits also jolt down), and BoardHitVignette's red edge.
   useEffect(() => {

@@ -1027,3 +1027,22 @@ img.bprinted.facedown { filter: brightness(.62); }
 .arena-stage .avfx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 701; }
 /* Sigils, glows and rays lie above the battlefield and the opponent's hand, under the spell card and your hand. */
 .arena-stage .avfx.under { z-index: 150; }
+
+/* ——— Cards as objects (web, 2026-12-01): a card has an edge, turns toward the pointer (cardTilt.ts) and catches its light;
+   a commander on the table wears a slow foil. ——— */
+.acard .spin > .face, .acard .spin > .tile { transform: perspective(700px) rotateX(var(--crx, 0deg)) rotateY(var(--cry, 0deg)); transition: transform .16s ease-out; }
+.acard .face { box-shadow: 0 1px 0 #3a2c20, 0 2px 0 #241a12, 0 3px 0 #130d09, 0 .6em 1.3em rgba(0,0,0,.6); }
+.acard .face::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; mix-blend-mode: soft-light;
+  background: radial-gradient(circle at var(--cmx, 50%) var(--cmy, 20%), rgba(255,255,255,.7), transparent 55%),
+    linear-gradient(118deg, transparent 30%, rgba(255,255,255,.16) 46%, transparent 60%);
+  opacity: calc(.3 + .7 * var(--csh, 0)); transition: opacity .2s ease; }
+.acard[data-view=tile] .tile::after { content: ""; position: absolute; inset: 0; border-radius: .7em; pointer-events: none; mix-blend-mode: soft-light;
+  background: radial-gradient(circle at var(--cmx, 50%) var(--cmy, 20%), rgba(255,255,255,.6), transparent 60%); opacity: var(--csh, 0); transition: opacity .2s ease; }
+@property --foil { syntax: "<percentage>"; inherits: true; initial-value: 0%; }
+.acard.commander[data-view=tile] .tile::after { opacity: calc(.55 + .45 * var(--csh, 0)); mix-blend-mode: color-dodge;
+  background: radial-gradient(circle at var(--cmx, 50%) var(--cmy, 20%), rgba(255,255,255,.3), transparent 60%),
+    linear-gradient(115deg, transparent calc(var(--foil) - 30%), rgba(255,110,210,.2) calc(var(--foil) - 12%), rgba(110,235,255,.22) var(--foil),
+      rgba(255,236,120,.2) calc(var(--foil) + 12%), transparent calc(var(--foil) + 30%));
+  animation: afoil 5.5s ease-in-out infinite; }
+@keyframes afoil { from { --foil: -30%; } to { --foil: 130%; } }
+@media (prefers-reduced-motion: reduce) { .acard .spin > .face, .acard .spin > .tile { transform: none; } .acard.commander[data-view=tile] .tile::after { animation: none; --foil: 50%; } }
