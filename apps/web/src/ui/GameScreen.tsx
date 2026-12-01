@@ -25,7 +25,7 @@ import { ArenaCard, type ArenaCardProps } from "./arena/ArenaCard";
 import { AmountPill, Browser, browserKind, cardNamed, CommanderBrowser, type Send, StackBrowser, ZoneBrowser } from "./arena/Browsers";
 import {
   ARENA, BASE_GEOMETRY, battlefieldPlaces, drops, geometry, type Geometry, handPlaces, mulliganPlaces, opponentHandPlaces, phaseStrip, pileLean, type Place, scrubHand,
-  stackPlace, STAGE,
+  stackPlace, STAGE, TALL_BOARD,
 } from "./arena/layout";
 import { isStackAbility } from "./arena/AbilityCard";
 import { AutoPayRun, autoPayReady, manaUndoActions, paymentPrompt } from "./arena/autoPayRun";
@@ -47,6 +47,7 @@ import { GameStats } from "../core/gameStats";
 import { BoardFXOverlay, FXBoundary, type FXAnchors } from "./arena/BoardFX";
 import { fxNow, useBoardFX } from "./arena/useBoardFX";
 import { usePacedSnapshot } from "./arena/usePacedSnapshot";
+import { canDrawWorlds } from "./arena/world/webgl";
 // The three.js layers load with the first game, so the menus never wait for three.js.
 const LivingWorldLayer = lazy(() => import("./arena/world/LivingWorldLayer"));
 const BoardVfxLayer = lazy(() => import("./arena/world/BoardVfxLayer"));
@@ -147,20 +148,20 @@ const cleanMessage = (message: string | undefined) =>
   EngineDisplayText.text(message ?? "").replace(/\s*\[[0-9a-f]{3,}\]/gi, "").split("\n").map((s) => s.trim()).filter(Boolean).join(" · ");
 
 /** The board for the window it's in, measured again whenever the window or its pane is resized. */
-function useGeometry(ref: React.RefObject<HTMLDivElement | null>) {
+function useGeometry(ref: React.RefObject<HTMLDivElement | null>, maxHeight: number) {
   const [geo, setGeo] = useState<Geometry>(BASE_GEOMETRY);
   useLayoutEffect(() => {
     const element = ref.current;
     if (!element) return;
     const measure = () => {
       const w = element.clientWidth; const h = element.clientHeight;
-      if (w > 0 && h > 0) setGeo(geometry(w, h));
+      if (w > 0 && h > 0) setGeo(geometry(w, h, maxHeight));
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [ref]);
+  }, [ref, maxHeight]);
   return geo;
 }
 
@@ -205,7 +206,8 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pi
   const paced = usePacedSnapshot(live, session?.state.comboRun ? "fast" : speed, table.solo ? MAX_PACE_LAG : TABLE_PACE_LAG);
   const snapshot = paced.snapshot;
   const wrapRef = useRef<HTMLDivElement>(null);
-  const geo = useGeometry(wrapRef);
+  // The three.js table bends to any height, so the board fills a tall window; the still plate stops at 4:3.
+  const geo = useGeometry(wrapRef, canDrawWorlds() && (storage.get("mm.web.boardEffects") ?? "full") !== "off" ? TALL_BOARD : 717);
   // `?table=volcano` in development shows any table, as iOS's `-magicmobile.arenaTable` does (docs/ARENA_WORLDS.md).
   const world = drawTable(snapshot?.id, pickedTable ?? (import.meta.env.DEV ? new URLSearchParams(location.search).get("table") ?? undefined : undefined));
   const light = world === "walnut" ? undefined : TABLE_LIGHT[world];

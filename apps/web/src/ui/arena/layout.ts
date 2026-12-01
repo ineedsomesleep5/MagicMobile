@@ -9,6 +9,9 @@
  * points, 2.17:1 to 4:3): every y below is a point on the 440-point plate, stretched in proportion (`Geometry.ky`), and
  * cards grow a little with the extra room (`grow`). The plate is the same table rendered for the nearest shape
  * (public/arena), so it is never stretched by more than a few percent.
+ *
+ * Where the table is drawn in three.js (ui/arena/world), it bends to any height, so the board grows taller than 4:3 to fill
+ * a taller window (Caleb, 2026-12-01: everything should fit the screen): `maxHeight` up to TALL_BOARD.
  */
 import { isCreatureCard, type ZoneCard } from "../../core/models";
 
@@ -41,8 +44,11 @@ export interface Geometry {
 }
 
 /** The board for a window of this size: as tall as its shape allows, the nearest plate under it. */
-export function geometry(width: number, height: number): Geometry {
-  const tall = Math.min(717, Math.max(STAGE.height, (STAGE.width * height) / Math.max(1, width)));
+/** The tallest board, in points, when the three.js table can bend to fill the window (about 3:4). */
+export const TALL_BOARD = 1300;
+
+export function geometry(width: number, height: number, maxHeight = 717): Geometry {
+  const tall = Math.min(maxHeight, Math.max(STAGE.height, (STAGE.width * height) / Math.max(1, width)));
   const scale = Math.min(width / STAGE.width, height / tall);
   const plate = PLATES.reduce((best, p) => (Math.abs(p.height - tall) < Math.abs(best.height - tall) ? p : best));
   const ky = tall / STAGE.height;

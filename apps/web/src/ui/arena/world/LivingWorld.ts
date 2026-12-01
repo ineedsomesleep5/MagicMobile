@@ -35,6 +35,10 @@ const FPS = { live: 30, rest: 6, light: 12 };
 const MAX_LIGHTS = 48;
 /** Bloom per table (strength, radius, threshold on the plate's own values): the threshold sits above each painting's brightest
  * ground, so only lava, lamps, embers and effects glow. */
+/** The light each table spills onto the dark around it, where the window is taller or wider than the board can grow. */
+const SPILL: Record<ArenaTable, [number, number, number]> = {
+  walnut: [0.3, 0.17, 0.08], volcano: [0.34, 0.11, 0.04], halloween: [0.18, 0.1, 0.24], utopia: [0.3, 0.27, 0.2], "radio-night": [0.12, 0.12, 0.22],
+};
 const BLOOM: Record<ArenaTable, [number, number, number]> = {
   volcano: [0.62, 0.42, 0.8], "radio-night": [0.7, 0.45, 0.72], halloween: [0.65, 0.45, 0.72], utopia: [0.35, 0.3, 1.02], walnut: [0.4, 0.4, 0.9],
 };
@@ -362,10 +366,10 @@ export class LivingWorld {
     const extend = new THREE.ShaderMaterial({ vertexShader: BOARD_VERTEX, fragmentShader: EXTEND_FRAGMENT, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
       uniforms: { uView: this.viewUniform, uBend: this.bendUniform, uPlate: { value: plate }, uHeight: this.heightUniform, uTime: this.timeUniform,
         uHaze: { value: new THREE.Vector3(...(haze ?? [0.06, 0.05, 0.05])) },
-        // The walnut's framed rim would read as a second table in a mirror: it sits in a dark room instead, lamplight spilling
-        // a little past its edge. A world's open ground runs on, mirrored.
-        uFade: { value: this.table === "walnut" ? 10 : 150 },
-        uSpill: { value: new THREE.Vector3(...(this.table === "walnut" ? [0.3, 0.17, 0.08] : [0, 0, 0])) } } });
+        // The board fills the window up to 3:4 (layout.ts TALL_BOARD); past that, the table sits in the dark of its world, its
+        // light spilling a little past the edge. No mirrored copy: it read as a second table (Caleb, 2026-12-01).
+        uFade: { value: 10 },
+        uSpill: { value: new THREE.Vector3(...SPILL[this.table]) } } });
     const extendMesh = new THREE.Mesh(boardQuads([{ cx: 0.5, cy: 0.5, hw: 0.5, hh: 0.5, colour: [1, 1, 1, 1], index: 0 }]), extend);
     extendMesh.renderOrder = -1; extendMesh.frustumCulled = false;
     this.scene.add(extendMesh);
