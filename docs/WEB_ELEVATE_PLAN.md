@@ -69,3 +69,28 @@ The site is Caleb's chosen design (the Hall and the cuts). Keep it; add to it.
 - One more driver game with no console errors.
 - Update `docs/BOARD_FX_ROADMAP.md` (Status row 19 and Log) and add a `docs/LESSONS.md` entry for any trap.
 - Commit with explicit paths. Never add `design/`, `all.json` or `new.json`. Caleb merges; the live site deploy needs his yes.
+
+## 5. The "six things" pass (2026-12-01): done, and what waits on Caleb
+
+Done on PR 291: world sounds; the commander foil, victory light and two-line action strip checked; a recorded engine game
+watched with the worlds drawn and the flash toned down; 62 public deck pages on the site with Play it now (`?deck=`);
+Deck Studio's commander choice and Fill to 100; new-visitor drop-off steps (off); ranked trust fixes (web side); the free
+season pass with double weekends.
+
+Waiting on Caleb's yes:
+- Apply `supabase/migrations/20261202130000_ranked_trust.sql` (safe for older apps).
+- Apply `supabase/migrations/20261202120000_web_funnel.sql`, add the privacy line, turn `webFunnel` on.
+- Make the web app public (remove `noindex` in `apps/web/index.html`) and deploy the site and web.
+- More precons: another EDHREC-average pull through `scripts/ranked/build_ai_decks.py`, then Power from games.
+- AI fixes (instant-speed play, mistakes that look like bugs): engine work in `packages/ondevice-engine`, its own release.
+- A launch video and posting it.
+
+Own sessions (start from the desktop app):
+- **Android speed**: Android games use about 71% CPU against about 20% on iPhone (game_heat). Measure, profile the Compose
+  board (recomposition per poll, infinite animations, image and poll decoding; compare iOS PR 201 and 273), fix app-side,
+  PR with before/after numbers. 8 GB Mac: guarded Android build script, never emulator and simulator together.
+- **iPhone gets the web's effects**: port `apps/web/src/ui/arena/world/BoardVfx.ts`, `ResultFx.tsx`, the cast plate and
+  action strip (`Moments.tsx`), the commander foil and the season pass to iOS, in Core Animation and small Metal patches
+  like `ArenaWorldLife`, within the heat budget. Then Android follows (docs/ANDROID_PARITY.md).
+- Known flake: `test/soloFlow.test.ts` "rolls for the starting player" can time out under a full parallel run on this Mac
+  (its roll runs on real timers); it passes alone and on most full runs.
