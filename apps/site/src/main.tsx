@@ -354,6 +354,7 @@ function App() {
             <footer className="foot">
               <nav aria-label="More">
                 <a className="brand" href="#main"><img src="/site/mark.png" width="96" height="96" alt="" /><b>MagicMobile</b></a>
+                <a href="/decks/">Decks</a>
                 <a href="/support/">Support</a>
                 <a href="/privacy/">Privacy</a>
               </nav>
