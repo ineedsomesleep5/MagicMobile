@@ -10,7 +10,9 @@ import { loadSmartPass, saveSmartPass, type SmartPassSettings } from "../../core
 import { GAME_SPEED_KEY, GAME_SPEED_TITLES, GAME_SPEEDS, type GameSpeed, loadGameSpeed } from "../../core/gameSpeed";
 import {
   categoryKey, DEFAULT_MUSIC_VOLUME, gameAudio, MUSIC, MUSIC_STINGERS, type MusicScene, musicChoiceKey, SOUND_CATEGORIES, SOUND_KEYS, SOUND_TITLES, soundCategory,
+  worldSound,
 } from "../audio";
+import { ARENA_TABLES, TABLE_TITLES } from "../arena/tables";
 import { PhaseStops } from "../arena/Menus";
 import { storage } from "../storage";
 import { performanceReport, readPerformance } from "./performanceLog";
@@ -156,6 +158,7 @@ function BoardPage() {
 /** Sound effects and music, each with a level, applied at once (GameAudioSettings). */
 function AudioPage({ openLab }: { openLab: () => void }) {
   const [effects, setEffects] = useSwitch(SOUND_KEYS.effects);
+  const [world, setWorld] = useSwitch(SOUND_KEYS.world);
   const [effectsVolume, setEffectsVolume] = useState(() => gameAudio.volume);
   const [music, setMusicRaw] = useState(() => gameAudio.musicEnabled);
   const [musicVolume, setMusicVolume] = useState(() => gameAudio.musicVolume);
@@ -170,8 +173,9 @@ function AudioPage({ openLab }: { openLab: () => void }) {
   };
   return (
     <div className="mflat">
-      <Checkbox title="Effect Sounds" on={effects} id="settings.boardSounds" onChange={(on) => { setEffects(on); if (on) gameAudio.play("ui-toggle"); }} />
-      {effects && <Slider label="Effects volume" value={effectsVolume} onChange={(v) => { setEffectsVolume(v); storage.set(SOUND_KEYS.volume, v.toFixed(2)); gameAudio.play("ui-tick"); }} />}
+      <Checkbox title="Effect Sounds" on={effects} id="settings.boardSounds" onChange={(on) => { setEffects(on); gameAudio.settingsChanged(); if (on) gameAudio.play("ui-toggle"); }} />
+      {effects && <Slider label="Effects volume" value={effectsVolume} onChange={(v) => { setEffectsVolume(v); storage.set(SOUND_KEYS.volume, v.toFixed(2)); gameAudio.settingsChanged(); gameAudio.play("ui-tick"); }} />}
+      {effects && <Checkbox title="World Sounds" on={world} id="settings.worldSounds" onChange={(on) => { setWorld(on); gameAudio.settingsChanged(); }} />}
       <Checkbox title="Music" on={music && musicVolume > 0} id="settings.music" onChange={setMusic} />
       {music && musicVolume > 0 && <Slider label="Music volume" value={musicVolume}
         onChange={(v) => { setMusicVolume(v); storage.set(SOUND_KEYS.musicVolume, v.toFixed(2)); gameAudio.settingsChanged(); }} />}
@@ -203,6 +207,14 @@ function SoundLab() {
           ))}
         </div>
       ))}
+      <Caps text="World sounds" />
+      <div className="mcard mlabcard">
+        {ARENA_TABLES.flatMap((table) => {
+          const file = worldSound(table);
+          return file ? [<TrackRow key={table} title={TABLE_TITLES[table]} selected={previewing === file} playing={previewing === file}
+            onClick={() => { setPreviewing(file); gameAudio.previewWorld(file); }} />] : [];
+        })}
+      </div>
       <Caps text="Sound effects" />
       {SOUND_CATEGORIES.map((category) => (
         <div key={category.id} className="mcard mlabcard">

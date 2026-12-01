@@ -138,16 +138,29 @@ export function PlainTile({ card, width = 66 }: { card: ZoneCard; width?: number
   );
 }
 
+/** True once `pending` has lasted `ms`: a picture that is slow to come shows the card's name meanwhile. */
+function useSlow(pending: boolean, ms = 700) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    setSlow(false);
+    if (!pending) return;
+    const timer = window.setTimeout(() => setSlow(true), ms);
+    return () => window.clearTimeout(timer);
+  }, [pending, ms]);
+  return pending && slow;
+}
+
 export function Face({ name, cost, showCost }: { name: string; cost?: string; showCost: boolean }) {
   const [failed, setFailed] = useState(false);
   const url = permitsArtName(name) ? cardImageURL(name, "normal") : null;
   const loaded = usePacedImage(url, "normal");
+  const slow = useSlow(!!url && loaded === undefined);
   const symbols = showCost ? manaSymbols(cost) : [];
   return (
     <>
       <div className="face">
-        {failed || !url || loaded === false ? <div className="fallback">{name}</div>
-          : loaded && <img src={url} alt="" crossOrigin="anonymous" draggable={false} onError={() => setFailed(true)} />}
+        {loaded && !failed ? <img src={url!} alt="" crossOrigin="anonymous" draggable={false} onError={() => setFailed(true)} />
+          : (failed || !url || loaded === false || slow) && <div className="fallback">{name}</div>}
       </div>
       {symbols.length > 0 && (
         <div className="mcost">{symbols.map((symbol, index) => symbol === "//"

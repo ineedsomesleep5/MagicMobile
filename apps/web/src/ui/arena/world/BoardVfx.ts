@@ -191,8 +191,9 @@ export class BoardVfx {
     this.emit(Shape.Glow, at.x, at.y, radius * 1.6, radius * 1.3, 0, colour, 0.28 * sigilAlpha);
     // Climax: a flash behind the card.
     const after = e - climax;
-    this.emit(Shape.Glow, at.x, at.y, radius * 2.2, radius * 2.2, 0, colour, 0.85 * window01(after, 0, 0.38, 0.06));
-    this.emit(Shape.Glow, at.x, at.y, radius * 0.9, radius * 0.9, 0, [1, 1, 1], 0.7 * window01(after, 0, 0.2, 0.04));
+    // Bloom lifts it further: kept under full strength so the card stays readable through it (2026-12-01, a recorded game).
+    this.emit(Shape.Glow, at.x, at.y, radius * 2, radius * 2, 0, colour, 0.6 * window01(after, 0, 0.38, 0.06));
+    this.emit(Shape.Glow, at.x, at.y, radius * 0.8, radius * 0.8, 0, [1, 1, 1], 0.42 * window01(after, 0, 0.2, 0.04));
     // Big spells: rays turning behind the card.
     if (big) {
       const rays = 12;
