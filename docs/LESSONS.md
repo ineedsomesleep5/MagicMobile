@@ -323,6 +323,9 @@ contradicting one.
 
 ## Website
 
+- 2026-12-01 (Claude, web at PC sizes): the app's Browser pane is small and nearly square (about 530 x 570), so judging the
+  web board or menus there shows a phone-like shape Caleb never sees. Emulate real windows (`resize_window` 1920 x 1080,
+  1440 x 900, 1366 x 768) before calling a layout good or bad; the menus also zoom up to 1.5x past 1100 x 620 (`useMenuZoom`).
 - 2026-12-01 (Claude, web three.js worlds and effects): three traps cost time. (1) Quads built in board space with y down
   wind clockwise on screen, and three.js culls them as back faces: every pass needs `side: THREE.DoubleSide`, or only the
   Points (which are never culled) show, on a black canvas. (2) The board measures itself after its first paint, and an effect
