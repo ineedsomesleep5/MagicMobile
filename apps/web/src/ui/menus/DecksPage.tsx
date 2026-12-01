@@ -91,8 +91,11 @@ export function DecksPage({ model }: { model: DecksPageModel }) {
   const chosenID = focused ?? model.selectedDeckID;
   const chosen = model.decks.find((d) => d.box.id === chosenID) ?? visible[0];
   const gap = 12;
-  const usable = width - 8;
-  const columns = Math.max(2, Math.floor((usable + gap) / (112 + gap)));
+  // An open box leans past its slot, so a wide shelf keeps a margin on the right for the last one in a row.
+  const usable = width - 8 - (width > 660 ? 44 : 0);
+  // A PC's wide shelf shows bigger boxes (the art reads from across a desk); a phone keeps the compact ones.
+  const target = usable > 900 ? 168 : usable > 640 ? 136 : 112;
+  const columns = Math.max(2, Math.floor((usable + gap) / (target + gap)));
   const boxWidth = Math.floor((usable - gap * (columns - 1)) / columns);
   const rise = boxGeometry(boxWidth).rise * 1.5;
   // Only a box open in the first row needs room above it (the "+" box takes the first place).
