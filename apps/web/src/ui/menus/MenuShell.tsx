@@ -426,9 +426,16 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     if (!opponent) return;
     // Signed in, the server issues the game's ticket and seed so the result counts there too (startRankedAIGame).
     if (player.state.phase === "ready" && player.state.username) {
-      void account.startRankedAIGame(deckBracket).then((ticket) => {
+      // A finished game's result goes up first, so the server never takes an unsent game for one left unfinished.
+      const sent = record.pendingRankedResults.length > 0 ? Promise.resolve(account.afterRefresh?.()).catch(() => undefined) : Promise.resolve();
+      void sent.then(() => account.startRankedAIGame(deckBracket)).then((ticket) => {
         const tuned = ticket?.ai ? pickOpponent(ticket.ai.power) ?? opponent : opponent;
+        if (ticket?.forfeited) {
+          leftGames.current = ticket.forfeited === 1 ? "Your last ranked game was left unfinished, so it counted as a loss."
+            : `${ticket.forfeited} ranked games were left unfinished, so they counted as losses.`;
+        }
         begin("ranked", [tuned], ticket?.ai?.skill ?? RankTier.aiSkill(tier), ticket ?? undefined);
+        if (ticket) void account.beginRankedAIGame(ticket.id);
       });
     } else begin("ranked", [opponent], RankTier.aiSkill(tier));
   };
@@ -443,7 +450,10 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   const onlineNow = useRef<OnlineGame | undefined>(undefined);
   onlineNow.current = online;
   const [notice, setNotice] = useState<string>();
+  // Said once the player is back in the menus: a ranked game they left earlier counted as a loss.
+  const leftGames = useRef<string | undefined>(undefined);
   useEffect(() => { if (!notice) return; const timer = window.setTimeout(() => setNotice(undefined), 6000); return () => window.clearTimeout(timer); }, [notice]);
+  useEffect(() => { if (!game && leftGames.current) { setNotice(leftGames.current); leftGames.current = undefined; } }, [game]);
   const playerName = () => (player.state.username ?? (name.trim() || "Player")).slice(0, 24);
   useWatched(challenges);
   useWatched(rankedQueue);

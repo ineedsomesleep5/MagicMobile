@@ -250,6 +250,9 @@ describe("wire parsing", () => {
     expect(rankedAITicket({ id, seed: "7", aiSkill: 3, aiMistakePercent: 8, aiPower: 5.63 }))
       .toEqual({ id, seed: 7n, ai: { skill: 3, mistakePercent: 8, power: 5.63 } });
     expect(rankedAITicket({ id, seed: "7", aiSkill: 3, aiMistakePercent: 101, aiPower: 5.63 })).toEqual({ id, seed: 7n });
+    // Games left unfinished, counted as losses when this ticket was issued (supabase/migrations/20261202130000_ranked_trust.sql).
+    expect(rankedAITicket({ id, seed: "7", forfeited: 2 })).toEqual({ id, seed: 7n, forfeited: 2 });
+    expect(rankedAITicket({ id, seed: "7", forfeited: 0 })).toEqual({ id, seed: 7n });
     expect(rankedAITicket({ id, seed: 4.5 })).toBeUndefined();
     expect(rankedAITicket(id)).toBeUndefined();
     expect(rankedAITicket({ id, seed: "9223372036854775808" })).toBeUndefined();

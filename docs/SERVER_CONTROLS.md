@@ -266,6 +266,12 @@ Edge Functions → Secrets). Then `voiceChat: true` in the switches turns the mi
   on 2026-10-26 for 254DADDY's wins and the Kudo games.
 - **Leaderboard** contents and order (`mm_ranked_leaderboard`): streaks, the season's end and last season's champions
   come from the server.
+- **Trust (built 2026-12-01, not live)**: `supabase/migrations/20261202130000_ranked_trust.sql`. The underdog pip uses
+  the higher of the claimed bracket and the bracket the win's game record shows (`ranked_bracket_cards`,
+  `ranked_bracket_combos`, kept in step with `commander-brackets.json`), and a ranked game the app marked begun
+  (`mm_ranked_ai_begin`; the web from this change, the phones once they call it) with no result 30 minutes on counts as
+  a crushing loss at the player's next ranked start (`settlement = 'abandoned'`). Late tickets are never begun, so they
+  never count. Apply it whenever; apps that don't call `mm_ranked_ai_begin` are unaffected.
 
 ## Social
 

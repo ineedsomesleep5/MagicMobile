@@ -751,7 +751,9 @@ export const RankedLeaderboard = {
  * server tuned for this game (ranked_ai_tuning): its skill, deliberate-mistake chance and the AI deck's Power target.
  * Absent from servers before that tuning, when the tier's bundled values apply.
  */
-export interface RankedAITicket { id: string; seed: bigint; ai?: { skill: number; mistakePercent: number; power: number } }
+export interface RankedAITicket { id: string; seed: bigint; ai?: { skill: number; mistakePercent: number; power: number };
+  /** Earlier ranked games this player left unfinished, counted as losses as this ticket was issued (ranked trust, 2026-12-01). */
+  forfeited?: number }
 
 /**
  * `{"id": uuid, "seed": "<64-bit decimal>", "aiSkill": 3, "aiMistakePercent": 8, "aiPower": 5.63}` (the seed is text:
@@ -766,7 +768,9 @@ export function rankedAITicket(json: J): RankedAITicket | undefined {
   const tuned = Number.isInteger(skill) && (skill as number) >= 1 && (skill as number) <= 10
     && Number.isInteger(mistakePercent) && (mistakePercent as number) >= 0 && (mistakePercent as number) <= 100
     && typeof power === "number" && Number.isFinite(power);
-  return { id, seed: value, ...(tuned ? { ai: { skill: skill as number, mistakePercent: mistakePercent as number, power: power as number } } : {}) };
+  const forfeited = get(json, "forfeited");
+  return { id, seed: value, ...(tuned ? { ai: { skill: skill as number, mistakePercent: mistakePercent as number, power: power as number } } : {}),
+    ...(Number.isInteger(forfeited) && (forfeited as number) > 0 ? { forfeited: forfeited as number } : {}) };
 }
 
 // MARK: Ranked queue and friend challenges (types only: the services are ported with their screens)
@@ -1153,6 +1157,14 @@ export class PlayerAccount {
     const timer = new Promise<undefined>((resolve) => { cancel = this.schedule(() => resolve(undefined), timeout); });
     const ticket = this.api.rpc("mm_ranked_ai_start2", { p_deck_bracket: deckBracket }).then(rankedAITicket, () => undefined);
     try { return await Promise.race([ticket, timer]); } finally { cancel?.(); }
+  }
+
+  /**
+   * Tells the server this ticket's game is on the board, so leaving it unfinished counts as a loss at the next ranked start
+   * (mm_ranked_ai_begin). A ticket that came back too late is never begun and never counts. Quiet on failure.
+   */
+  async beginRankedAIGame(ticket: string): Promise<void> {
+    try { await this.api.rpc("mm_ranked_ai_begin", { p_game: ticket }); } catch { /* a server without it, or offline */ }
   }
 
   /**
