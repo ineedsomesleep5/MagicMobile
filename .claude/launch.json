@@ -47,6 +47,15 @@
         "scripts/deck-helper/serve.py"
       ],
       "port": 8765
+    },
+    {
+      "name": "web-live",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd apps/web && ENGINE_DIR=.vercel-deploy/engine npm run dev -- --port 5175 --strictPort"
+      ],
+      "port": 5175
     }
   ]
 }
