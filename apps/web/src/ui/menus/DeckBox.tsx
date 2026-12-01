@@ -112,9 +112,10 @@ export function NamePlate({ title, selected, width, onEdit }: { title: string; s
     <div className={`mplate ${selected ? "on" : ""}`} style={{ width, height: boxGeometry(width).plateHeight, fontSize: Math.max(11, width * 0.098) }}>
       <span>{title}</span>
       {onEdit && (
-        <button type="button" aria-label={`Edit ${title}`} onClick={(e) => { e.stopPropagation(); onEdit(); }}>
+        // A mark, not a second button: the plate sits inside the deck's own button, whose next press edits too.
+        <span className="mplateedit" aria-hidden="true" onClick={(e) => { e.stopPropagation(); onEdit(); }}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14.5 6.5l3 3" /></svg>
-        </button>
+        </span>
       )}
     </div>
   );

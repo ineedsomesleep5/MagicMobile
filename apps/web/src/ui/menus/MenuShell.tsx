@@ -229,6 +229,8 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     })).filter((s) => s.decks.length > 0),
   ], [pool, library, localDeck]);
 
+  // Every deck the app ships, for Deck Studio's Fill to 100 (deckStudio/fill.ts).
+  const curatedLists = useMemo(() => pool.all.map((d) => d.deckList), [pool]);
   const firstPreconID = `precon:${pool.all.filter((d) => !d.id.startsWith("ai-"))[0]?.id ?? pool.all[0].id}`;
   // A deck page on the website links here with `?deck=precon:…` or `?deck=included:…`: that deck is chosen, and Play now plays it.
   const [linkedDeck] = useState(() => {
@@ -788,7 +790,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
       </div>
       {playPanel && <PlayPanel model={playModel} />}
       {studio && (
-        <DeckStudioScreen route={studio} library={library} deckFor={deckFor} resolver={data.resolver} bracketRules={bracketRules}
+        <DeckStudioScreen route={studio} library={library} deckFor={deckFor} resolver={data.resolver} bracketRules={bracketRules} curated={curatedLists}
           close={() => { setStudio(undefined); libraryChanged(); }} changed={libraryChanged}
           open={(next) => setStudio(next)}
           play={(id) => { setStudio(undefined); libraryChanged(); setSelectedDeckID(id); openPlay(); }} />

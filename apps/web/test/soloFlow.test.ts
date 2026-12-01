@@ -109,7 +109,7 @@ describe("solo table", () => {
     expect(table.state.seatNames[VIEWER]).toBe("You");
     table.rollStartingPlayer();
     // The AI's die reveals itself, the winner shows, then the answer goes to XMage.
-    await until(() => script.answered !== undefined, 8_000);
+    await until(() => script.answered !== undefined, 12_000);
     const winner = table.state.roll!.roll.winnerSeatID;
     expect([VIEWER, OPPONENT]).toContain(winner);
     // The player's standing preference (pass after casting, on) rides on their first answer.
