@@ -47,6 +47,7 @@ import { GameStats } from "../core/gameStats";
 import { BoardFXOverlay, FXBoundary, type FXAnchors } from "./arena/BoardFX";
 import { fxNow, useBoardFX } from "./arena/useBoardFX";
 import { attachCardTilt } from "./arena/cardTilt";
+import { ActionStrip, CastPlate } from "./arena/Moments";
 import { usePacedSnapshot } from "./arena/usePacedSnapshot";
 import { canDrawWorlds } from "./arena/world/webgl";
 // The three.js layers load with the first game, so the menus never wait for three.js.
@@ -1460,6 +1461,13 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pi
           <button type="button" className={`acoin ${cornerMenu === "game" ? "on" : ""}`} style={{ left: ARENA.menu.x - 14, top: T(ARENA.menu.y) - 14 }} aria-label="Game menu" onClick={() => setCornerMenu(cornerMenu === "game" ? undefined : "game")}>{GEAR}</button>
         </div>
 
+        {snapshot && !showBrowser && !finished && stack[0] && !stackTucked(stack[0].id) && revealID !== stack[0].id && !reading && (() => {
+          const top = stack[0];
+          const card = stackPlace(0, geo);
+          return <CastPlate name={top.name.length === 0 ? "Stack object" : top.name} ability={isStackAbility(top)} casterID={top.controllerId} viewerID={viewer} priorityID={snapshot.priorityPlayerId}
+            players={snapshot.players} left={card.x - card.w / 2} top={card.y + card.h / 2 + 8} width={card.w} />;
+        })()}
+        {snapshot && !showBrowser && !finished && <ActionStrip log={log} viewerName={me?.displayName} top={T(ARENA.opponentHand.y) + 64 * geo.grow} />}
         {caption && !showBrowser ? <div className="aprompt notice" style={{ top: Y(ARENA.captionY) }}><span>{caption}</span></div> : <>
           {promptLine && <div className="aprompt" style={{ top: Y(ARENA.captionY) }}><span><RulesText text={promptLine} /></span></div>}
           {thinkingName && <div className="aprompt" style={{ top: Y(ARENA.captionY), opacity: 0.75 }}>{thinkingName} is thinking…</div>}
