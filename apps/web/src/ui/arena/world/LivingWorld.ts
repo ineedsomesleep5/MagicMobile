@@ -33,6 +33,11 @@ const PLATE_W = 956;
 const IDLE_AFTER = 20;            // seconds without a touch or a new snapshot before the world rests
 const FPS = { live: 30, rest: 6, light: 12 };
 const MAX_LIGHTS = 48;
+/** Bloom per table (strength, radius, threshold on the plate's own values): the threshold sits above each painting's brightest
+ * ground, so only lava, lamps, embers and effects glow. */
+const BLOOM: Record<ArenaTable, [number, number, number]> = {
+  volcano: [0.62, 0.42, 0.8], "radio-night": [0.7, 0.45, 0.72], halloween: [0.65, 0.45, 0.72], utopia: [0.35, 0.3, 1.02], walnut: [0.4, 0.4, 0.9],
+};
 
 let specs: Promise<Record<string, WorldScene>> | undefined;
 export const loadWorldSpecs = () =>
@@ -537,7 +542,9 @@ export class LivingWorld {
         const target = new THREE.WebGLRenderTarget(Math.round(width), Math.round(height), { type: THREE.HalfFloatType });
         this.composer = new EffectComposer(this.renderer, target);
         this.composer.addPass(new RenderPass(this.scene, this.camera));
-        this.bloom = new UnrealBloomPass(new THREE.Vector2(Math.round(width), Math.round(height)), 0.62, 0.42, 0.8);
+        // Per table: a bright world (Utopia) must bloom only its lights, or the whole pale painting glows white.
+        const [strength, radius, threshold] = BLOOM[this.table];
+        this.bloom = new UnrealBloomPass(new THREE.Vector2(Math.round(width), Math.round(height)), strength, radius, threshold);
         this.composer.addPass(this.bloom);
         this.composer.addPass(new OutputPass());
       }
