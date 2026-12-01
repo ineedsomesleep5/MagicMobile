@@ -23,7 +23,9 @@ import {
   type WorldEvent, WorldRandom, type WorldScene, worldTone,
 } from "./worldSpec";
 
-export type WorldTable = Exclude<ArenaTable, "walnut">;
+/** Every table, the walnut included: it has no painted motion, but its room continues past the board and dust drifts. */
+export type WorldTable = ArenaTable;
+const WALNUT: WorldScene = { flows: [], lights: [], particles: [{ kind: "dust", rect: [0, 0, 1, 1], rate: 1.2 }], drifters: [], cracks: false, hotspots: [] };
 /** `full` moves everything; `light` keeps only the lights breathing (Board Effects: Reduced). */
 export type WorldMode = "full" | "light";
 
@@ -328,9 +330,12 @@ export class LivingWorld {
       this.textures.push(t);
       return t;
     };
-    const [all, plate, mask, glow] = await Promise.all([loadWorldSpecs(), texture(`/arena/world-${this.table}.jpg`),
-      texture(`/generated/worlds/${this.table}-mask.jpg`), texture(`/generated/worlds/${this.table}-glow.jpg`)]);
-    const spec = all[this.table];
+    const blank = () => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; this.textures.push(t); return t; };
+    const walnut = this.table === "walnut";
+    const [all, plate, mask, glow] = await Promise.all([walnut ? Promise.resolve({}) : loadWorldSpecs(),
+      texture(walnut ? "/arena/table.jpg" : `/arena/world-${this.table}.jpg`),
+      walnut ? blank() : texture(`/generated/worlds/${this.table}-mask.jpg`), walnut ? blank() : texture(`/generated/worlds/${this.table}-glow.jpg`)]);
+    const spec = walnut ? WALNUT : (all as Record<string, WorldScene>)[this.table];
     if (!spec) throw new Error(`no world ${this.table}`);
     this.scene_ = spec;
     this.build(plate, mask, glow);
@@ -348,10 +353,12 @@ export class LivingWorld {
     this.plateMesh.renderOrder = 0;
     this.scene.add(this.plateMesh);
     // Past the board: the painting mirrored outward, sinking into haze (EXTEND_FRAGMENT).
-    const haze = { volcano: [0.09, 0.04, 0.03], halloween: [0.05, 0.04, 0.08], utopia: [0.12, 0.12, 0.1], "radio-night": [0.04, 0.04, 0.07] }[this.table];
+    const haze = { volcano: [0.09, 0.04, 0.03], halloween: [0.05, 0.04, 0.08], utopia: [0.12, 0.12, 0.1], "radio-night": [0.04, 0.04, 0.07], walnut: [0.08, 0.05, 0.03] }[this.table];
     const extend = new THREE.ShaderMaterial({ vertexShader: BOARD_VERTEX, fragmentShader: EXTEND_FRAGMENT, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
       uniforms: { uView: this.viewUniform, uBend: this.bendUniform, uPlate: { value: plate }, uHeight: this.heightUniform, uTime: this.timeUniform,
-        uHaze: { value: new THREE.Vector3(...(haze ?? [0.06, 0.05, 0.05])) } } });
+        uHaze: { value: new THREE.Vector3(...(haze ?? [0.06, 0.05, 0.05])) },
+        // The walnut's rim would read as a second table in the mirror, so it sinks fast; a world's ground runs on.
+        uFade: { value: this.table === "walnut" ? 45 : 150 } } });
     const extendMesh = new THREE.Mesh(boardQuads([{ cx: 0.5, cy: 0.5, hw: 0.5, hh: 0.5, colour: [1, 1, 1, 1], index: 0 }]), extend);
     extendMesh.renderOrder = -1; extendMesh.frustumCulled = false;
     this.scene.add(extendMesh);

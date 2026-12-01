@@ -288,6 +288,7 @@ uniform vec2 uBend[6];
 uniform float uHeight;
 uniform float uTime;
 uniform vec3 uHaze;
+uniform float uFade;       // points over which the mirrored painting sinks into haze
 varying vec2 vBoard;
 ${NOISE}
 float unbend(float b) {
@@ -309,7 +310,7 @@ void main() {
   float d = length(outside * vec2(956.0, uHeight));          // points past the edge
   vec2 q = p * vec2(9.56, uHeight / 100.0);
   float haze = worldFbm(q * 0.45 + vec2(uTime * 0.015, -uTime * 0.01)) ;
-  float keep = exp(-d / 150.0);
+  float keep = exp(-d / uFade);
   vec3 dark = uHaze * (0.55 + 0.9 * haze);
   gl_FragColor = vec4(mix(dark, colour * 0.82, keep), 1.0);
 }`;

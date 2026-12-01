@@ -19,14 +19,14 @@ export function LivingWorldLayer({ table, mode, height, cssWidth, margin, dread,
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const worldRef = useRef<LivingWorld | undefined>(undefined);
-  const live = table !== "walnut" && mode !== "off" && canDrawWorlds();
+  const live = mode !== "off" && canDrawWorlds();
   // The latest size, read when the world finishes loading (the board measures itself after its first paint).
   const size = useRef({ height, cssWidth, margin });
   size.current = { height, cssWidth, margin };
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || table === "walnut" || mode === "off" || !live) return;
+    if (!canvas || mode === "off" || !live) return;
     let world: LivingWorld | undefined;
     let cancelled = false;
     try { world = new LivingWorld(canvas, table, mode); } catch { return; }

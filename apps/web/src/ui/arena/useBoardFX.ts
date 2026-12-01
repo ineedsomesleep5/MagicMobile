@@ -102,7 +102,7 @@ export function useBoardFX(snapshot: GameSnapshot | undefined, session: GuestSes
         shakeTimers.current.push(window.setTimeout(() => setImpact((last) => ({ id: (last?.id ?? 0) + 1, amplitude: shake.amplitude, flare: shake.flare })), shake.at * 1000));
       }
     }
-    // The table's world answers each moment (a living world on screen listens; the walnut doesn't).
+    // The table's world answers each moment (every table's living world listens, the walnut's too).
     if (level !== "off") {
       for (const moment of worldMoments(scheduled, snapshot.viewerPlayerId ?? "")) {
         shakeTimers.current.push(window.setTimeout(() => worldEvents.send(moment.event), moment.at * 1000));

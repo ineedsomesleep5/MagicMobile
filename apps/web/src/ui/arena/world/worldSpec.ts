@@ -31,6 +31,7 @@ export function worldTone(table: ArenaTable): [number, number, number] {
     case "volcano": return [1, 0.34, 0.08];
     case "halloween": return [0.55, 0.3, 0.9];
     case "utopia": return [1, 0.86, 0.5];
+    case "walnut": return [1, 0.72, 0.42];
     default: return [0.6, 0.7, 1];
   }
 }
