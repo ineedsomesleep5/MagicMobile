@@ -746,7 +746,8 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   return (
     <div className="mroot" style={{ zoom }}>
       <MetalDefs />
-      <NameGate playFirst={startQuick} mayPlay={mayStart} />
+      <NameGate playFirst={startQuick} mayPlay={mayStart}
+        loading={engineReady || engineState.stage === "failed" || mismatch ? undefined : engineState.total > 0 ? Math.min(1, engineState.loaded / engineState.total) : 0} />
       {newAward && <AwardCeremony key={newAward.id} award={newAward} isNew onClose={() => player.markAwardSeen(newAward)} />}
       <RoomBackdrop dim={studio ? 0.72 : playPanel ? 0 : page === "home" ? (covered ? 0.55 : 0) : page === "decks" ? 0.72 : 0.55} still={covered || playPanel} />
       <div className="mpage" style={{ opacity: playPanel || studio ? 0 : 1 }}>

@@ -13,7 +13,9 @@ import { Btn, PlayButton } from "./kit";
 /** The profile is reachable but has no name yet. */
 export const needsName = (state: { phase: string; username?: string }) => state.phase === "ready" && state.username === undefined;
 
-export function NameGate({ playFirst, mayPlay }: { playFirst?: () => void; mayPlay?: boolean }) {
+export function NameGate({ playFirst, mayPlay, loading }: { playFirst?: () => void; mayPlay?: boolean;
+  /** How far the engine's download is (0–1) while Play now waits for it; undefined once ready or when it failed. */
+  loading?: number }) {
   const a = useAccount();
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
@@ -31,7 +33,13 @@ export function NameGate({ playFirst, mayPlay }: { playFirst?: () => void; mayPl
   return (
     <div className="mnamegate" role="dialog" aria-modal="true" aria-label="Choose your name" data-id="nameGate">
       <div className="mnamegate-body">
-        {playFirst && <PlayButton id="nameGate.playNow" disabled={!mayPlay || busy} onClick={playFirst}>Play now</PlayButton>}
+        {playFirst && (
+          <div className="mnamegate-play" style={{ ["--load" as string]: loading ?? 1 }} data-loading={loading !== undefined && !mayPlay ? "" : undefined}>
+            <PlayButton id="nameGate.playNow" disabled={!mayPlay || busy} onClick={playFirst}>
+              {loading !== undefined && !mayPlay ? `Getting the table ready… ${Math.round(loading * 100)}%` : "Play now"}
+            </PlayButton>
+          </div>
+        )}
         <h2>Choose your name</h2>
         <form className="mcard mnamegate-card" onSubmit={(event) => { event.preventDefault(); save(); }}>
           <input autoFocus aria-label="Player name" placeholder="Player name" value={name} maxLength={20} autoCapitalize="none" autoCorrect="off"
