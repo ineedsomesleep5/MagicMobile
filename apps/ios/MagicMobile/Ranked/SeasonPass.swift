@@ -78,8 +78,12 @@ enum SeasonPass {
 
     /// The Collection's sleeve choice: a season id, "off", or nothing yet (the newest).
     static func sleeveChoice(in defaults: UserDefaults = MagicMobilePreferences.current) -> String? {
-        if let choice = defaults.string(forKey: sleeveKey) { return choice }
-        return defaults.object(forKey: sleeveKey) as? Bool == false ? "off" : nil
+        // Not `string(forKey:)`: it reads the old switch's stored `false` as "0", which would turn the sleeve back on.
+        switch defaults.object(forKey: sleeveKey) {
+        case let choice as String: return choice
+        case let on as Bool: return on ? nil : "off"
+        default: return nil
+        }
     }
     static func setSleeveChoice(_ choice: String, in defaults: UserDefaults = MagicMobilePreferences.current) {
         defaults.set(choice, forKey: sleeveKey)

@@ -304,6 +304,15 @@ contradicting one.
 
 ## Performance
 
+- 2026-12-02 (Claude, iOS web parity pass): (1) To look at season-pass screens on a simulator without playing 50 games, seed the
+  test store: launch once with `--ondevice-setup-ui-test` and `MAGICMOBILE_UI_TEST_PREFERENCES=<uuid>`, then write
+  `magicmobile.pass.rewards` (`{"sleeve:2026-11": "2026-11", "gilded": …, "tables": …}`) into
+  `<data container>/Library/Preferences/MagicMobile.UITests.<uuid>.plist` (`simctl get_app_container … data`) and relaunch with
+  `MAGICMOBILE_UI_TEST_SOCIAL=1 MAGICMOBILE_UI_TEST_OPEN=collection|rankedHall|profile|play|decks`. Caleb's own defaults are untouched.
+  (2) The board learns which deck is playing from the static `SeasonPass.playingDeckID` (set in `pinTable` as a game starts), so
+  the per-deck sleeve reaches the pile without threading a deck through NativeGameView. (3) A plate sized to the stack card is
+  too narrow upright (about 110 pt): give it a floor width and pin its right edge to the card's.
+
 - 2026-12-02 (Claude, Android heat): Android games used 69% CPU against iPhone's 20%, and the heat reports put it all in
   "updates" (52% against 6%), not the board (14% against 13%) or the AI. Two causes found in the code, not on a device:
   (1) the card art memory cache held 24 MB of High (672 x 936, 2.5 MB) bitmaps, about nine cards, so a Commander board's

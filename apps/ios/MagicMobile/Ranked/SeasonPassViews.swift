@@ -512,7 +512,7 @@ private struct CollectionItem<Art: View>: View {
                     .brightness(locked ? -0.15 : 0)
                     .overlay(alignment: .topTrailing) { if locked { PrizeSeal(earned: false).offset(x: 6, y: -6) } }
                 Text(title).font(ArenaMenuStyle.font(11.5, .semibold)).foregroundStyle(ArenaMenuStyle.text)
-                    .multilineTextAlignment(.center).lineLimit(2).frame(maxWidth: 100)
+                    .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 100)
                 if on && !locked {
                     Text(String(localized: "Wearing")).font(ArenaMenuStyle.font(9.5, .heavy)).tracking(0.8).textCase(.uppercase)
                         .foregroundStyle(Color(hex: 0x2A1700)).padding(.horizontal, 7).padding(.vertical, 3)

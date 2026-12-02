@@ -687,10 +687,12 @@ extension NativeGameView {
     private func arenaCastPlate(top: XmageStackObject, snapshot: GameSnapshot, canvas: ArenaCanvas, card: CGRect) -> some View {
         let box: CGFloat = 200
         let landscape = canvas.layout.landscape
-        let width = card.width
+        // Upright the card is narrow at the screen's edge: the plate is wider than it, its right edge on the card's, so
+        // names fit (the first simulator look cut "Prodigal Pyro…").
+        let width = landscape ? card.width : max(card.width, 172)
         return ArenaCastPlate(plan: ArenaCastPlatePlan(top: top, ability: ArenaStackCard.isAbility(top), snapshot: snapshot), width: width)
             .frame(width: width, height: box, alignment: landscape ? .bottom : .top)
-            .position(x: landscape ? card.minX - canvas.length(34) - width / 2 : card.midX,
+            .position(x: landscape ? card.minX - canvas.length(34) - width / 2 : card.maxX - width / 2,
                       y: landscape ? card.maxY - box / 2 : card.maxY + canvas.length(6) + box / 2)
             .allowsHitTesting(false)
     }
