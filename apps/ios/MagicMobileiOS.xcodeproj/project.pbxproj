@@ -366,6 +366,7 @@
 		CF2D93FD6E4F2783976AA07A /* cast-instant.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 27782E6F9232B4B6BA28D7E5 /* cast-instant.m4a */; };
 		CF6C549AB785EB96F74C9E09 /* DeckStudioScryfall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 327B6E116B54238C1BF459E0 /* DeckStudioScryfall.swift */; };
 		D022F212C1951454CA86BD37 /* strike.caf in Resources */ = {isa = PBXBuildFile; fileRef = BB144ABECF89A55FBAEAFB8C /* strike.caf */; };
+		D071EEAEA41676E8CB695EC7 /* DeckFillTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F356D242DD0892304B8D390C /* DeckFillTests.swift */; };
 		D0BB30500DBE0E2EF0407C29 /* world-radio-night.caf in Resources */ = {isa = PBXBuildFile; fileRef = 10216560008F8F5DE3CE02C2 /* world-radio-night.caf */; };
 		D0C02D08C4431CC805D0CF92 /* creature-insect-2.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 6AB4020721F5C9DA8C8F3AFC /* creature-insect-2.m4a */; };
 		D0CB39D7BAC8A8695DE18070 /* creature-sliver.m4a in Resources */ = {isa = PBXBuildFile; fileRef = EF8211C4E51931A795A2E1ED /* creature-sliver.m4a */; };
@@ -388,6 +389,7 @@
 		DA51224B7A8CE7D55F56EDD8 /* CardTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C9E5FA758985C469E56A205 /* CardTile.swift */; };
 		DAE6D268DD599C73DE5A3AB9 /* DeckStudioRoleAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = D436C065EC7F640B89DE98B1 /* DeckStudioRoleAnalysis.swift */; };
 		DAFC041ED61440E45B865CDD /* creature-horror-1.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 34F463554E428ACB142F655A /* creature-horror-1.m4a */; };
+		DBBF1E83207F5B057129D7D7 /* DeckFill.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7D78FE589653B8F60FEEECD /* DeckFill.swift */; };
 		DD64135BC47659C44970D607 /* GameBoardZones.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A3AD25E36EAC5A475AF5E31 /* GameBoardZones.swift */; };
 		DE661E8AFEF09CF49F4A7F36 /* GameBoardDesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34AB998C3D5AA8E4DFD8EAF1 /* GameBoardDesignTokens.swift */; };
 		DE955E8642B936F2BD99C016 /* AppConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74885C667304C6A36DA548E0 /* AppConfig.swift */; };
@@ -865,6 +867,7 @@
 		E612F0AA91F51A9F427C3B5F /* ComboLoopViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComboLoopViews.swift; sourceTree = "<group>"; };
 		E71A5066F22CE114CFB0807C /* BoardScrollRotationUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardScrollRotationUITests.swift; sourceTree = "<group>"; };
 		E7B7BC25DD3CB109C2F1D0A2 /* d20-table-landscape.glb */ = {isa = PBXFileReference; path = "d20-table-landscape.glb"; sourceTree = "<group>"; };
+		E7D78FE589653B8F60FEEECD /* DeckFill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckFill.swift; sourceTree = "<group>"; };
 		E7F5B2A1DC98E0070A9EE52D /* OnDeviceDeckEditing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceDeckEditing.swift; sourceTree = "<group>"; };
 		E93A6775473574CAA20CEFA3 /* BattlefieldViewportMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattlefieldViewportMetrics.swift; sourceTree = "<group>"; };
 		E93DDA5DDE754A2653B689CA /* ProfileAnalytics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileAnalytics.swift; sourceTree = "<group>"; };
@@ -891,6 +894,7 @@
 		F1ED1A69CE6E4F9B7C2D7F7E /* RankedStandingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RankedStandingTests.swift; sourceTree = "<group>"; };
 		F2353BE84BAE858035222E0D /* FeedbackDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedbackDraft.swift; sourceTree = "<group>"; };
 		F2D9235F2B2FB8274ADD3B2F /* creature-cat-2.m4a */ = {isa = PBXFileReference; path = "creature-cat-2.m4a"; sourceTree = "<group>"; };
+		F356D242DD0892304B8D390C /* DeckFillTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckFillTests.swift; sourceTree = "<group>"; };
 		F58ACFE60AAFC2451274921B /* creature-wizard-1.m4a */ = {isa = PBXFileReference; path = "creature-wizard-1.m4a"; sourceTree = "<group>"; };
 		F675833239E93937C36ABD7C /* BattlefieldAdaptiveSizingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattlefieldAdaptiveSizingTests.swift; sourceTree = "<group>"; };
 		F820BC26CBDF3740830EFC95 /* RankLadder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RankLadder.swift; sourceTree = "<group>"; };
@@ -987,6 +991,7 @@
 		1CEA67E3F986BF9CB5CF6C43 /* Core */ = {
 			isa = PBXGroup;
 			children = (
+				E7D78FE589653B8F60FEEECD /* DeckFill.swift */,
 				63F4F02C617422F9012E10C2 /* DeckStudioCatalogueSearch.swift */,
 				054A5EFAB42630A1B2F600A8 /* DeckStudioCore.swift */,
 				0A84CB0529992320EDB94E78 /* DeckStudioEditorOperations.swift */,
@@ -1224,6 +1229,7 @@
 				FE7B7AECD659F55C150D0846 /* CardChoicePlanTests.swift */,
 				CCCB62A192C1DF5E084F4AF0 /* CardPrintingTests.swift */,
 				9B58B29A295BD7033CC534DC /* ComboLoopTests.swift */,
+				F356D242DD0892304B8D390C /* DeckFillTests.swift */,
 				EAD8E45FEB2F53AE9F7E397A /* DeckStudioCompletionTests.swift */,
 				71FA1327EADF12DC5FCC75CE /* DeckStudioCoreTests.swift */,
 				DD616D9917FF26F6512FA5EF /* DeckStudioEditorModelTests.swift */,
@@ -1910,6 +1916,7 @@
 				00D040BACBE56F8EE6F1A08A /* CompactPromptPopup.swift in Sources */,
 				03CDFCBECD5FE428AFFF8861 /* CompactZoneInspectorOverlay.swift in Sources */,
 				26D2C479D3FB951658732610 /* CustomCardArt.swift in Sources */,
+				DBBF1E83207F5B057129D7D7 /* DeckFill.swift in Sources */,
 				B9C204367A644D4365AAA00C /* DeckLibrary.swift in Sources */,
 				4DDC3E8EBCED049E85292D37 /* DeckStudioAnalysisView.swift in Sources */,
 				1C1269B025E643AA447AA0FB /* DeckStudioArtworkPicker.swift in Sources */,
@@ -2089,6 +2096,7 @@
 				B4CE2A5C9E5A26961D2A82A0 /* CardChoicePlanTests.swift in Sources */,
 				BE6B548663973E8919AB5DE5 /* CardPrintingTests.swift in Sources */,
 				BD2B17B710B62B95B69EE704 /* ComboLoopTests.swift in Sources */,
+				D071EEAEA41676E8CB695EC7 /* DeckFillTests.swift in Sources */,
 				54EF23C4A3A23B37A0EAF05C /* DeckStudioCompletionTests.swift in Sources */,
 				361E17FFCB5AD3DCFBE3127A /* DeckStudioCoreTests.swift in Sources */,
 				394A4AD5A0595EF5086920FF /* DeckStudioEditorModelTests.swift in Sources */,

@@ -640,6 +640,11 @@ contradicting one.
 
 ## Agent environment
 
+- 2026-12-02 (Claude, iOS Fill to 100): `AIDeckPool.all`, `OfficialPrecons.all` and `BracketRules.bundled` read
+  `Bundle.main`, so under `swift test` they quietly hold only the built-in precons (PreconCatalog) and empty bracket lists (no crash, wrong
+  answers). **Rule:** a SwiftPM test that needs the shipped decks or bracket lists reads `MagicMobile/Resources/*.json`
+  by `#filePath` and decodes with `AIDeckPool.decode` / `BracketRules(data:)`. Where: `MagicMobileTests/DeckFillTests.swift`.
+
 - 2026-11-17 (Cursor, send feedback): `GameSnapshot.source` is `String?`. `PreviewLogTask` must take `String?`.
   Calling that modifier from inside `boardObservation`'s one long chain made the chain type-check in 7–9 seconds
   (`NativeGameView.swift` around the `onAppear`). **Rule:** keep the preview log in its own function, and split the
