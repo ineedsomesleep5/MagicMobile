@@ -7,6 +7,9 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { gameAudio } from "../audio";
 import { boxGeometry, DeckArt, DeckBox, type DeckBoxModel, NewDeckBox } from "./DeckBox";
+import { DeckLooks, PASS_SLEEVE_KEY, type PassProgress, PassRewards } from "../../core/seasonPass";
+import { storage } from "../storage";
+import { DeckLookSheet, SleeveCard } from "./SeasonPassViews";
 import { Btn, PlayButton, PopMenu, type PopItem, Pips, Question, SearchField, SectionHeader } from "./kit";
 
 /** A deck on the page: its box, whether it is yours, and what the search and sort read. */
@@ -40,6 +43,9 @@ export interface DecksPageModel {
   toggleFavorite: (id: string) => void;
   /** The deck as plain text, to copy; undefined while the card data is loading. */
   exportText?: (id: string) => string | undefined;
+  /** The season pass, for each deck's own sleeve and table (DeckLookSheet). */
+  pass?: PassProgress;
+  tablesUnlocked?: boolean;
 }
 
 type Filter = "all" | "favorites" | "local" | "included" | "official";
@@ -94,6 +100,8 @@ export function DecksPage({ model }: { model: DecksPageModel }) {
   const [focused, setFocused] = useState<string>();
   const [deleting, setDeleting] = useState<ShelfDeck>();
   const [copied, setCopied] = useState(false);
+  const [looking, setLooking] = useState<ShelfDeck>();
+  const [lookVersion, setLookVersion] = useState(0);
   const shelf = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(900);
   useLayoutEffect(() => {
@@ -207,9 +215,23 @@ export function DecksPage({ model }: { model: DecksPageModel }) {
           </button>
           <PopMenu label={`Options for ${chosen.box.name}`} items={actions(chosen)} align="right" up
             trigger={() => <span className="mcoin"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg></span>} />
+          {model.pass && (() => {
+            void lookVersion;
+            const sleeve = new DeckLooks(storage).sleeve(chosen.box.id, new PassRewards(storage).sleeves(), storage.get(PASS_SLEEVE_KEY));
+            return (
+              <button type="button" className="mdeckslook" data-id="deckStudio.look" aria-label={`Sleeve and table for ${chosen.box.name}`}
+                onClick={() => { gameAudio.play("ui-open"); setLooking(chosen); }}>
+                <SleeveCard season={sleeve} width={24} tilt={false} /><span>Sleeve &amp; Table</span>
+              </button>
+            );
+          })()}
           <Btn kind="secondary" compact className="mdecksedit" id="deckStudio.edit" onClick={() => model.edit(chosen.box.id)}>Edit Deck</Btn>
           <div className="mdecksplay"><PlayButton size={18} id="deckStudio.library.play" onClick={() => model.play(chosen.box.id)}>Play</PlayButton></div>
         </footer>
+      )}
+      {looking && model.pass && (
+        <DeckLookSheet deckID={looking.box.id} deckName={looking.box.name} commander={looking.box.commander} pass={model.pass}
+          tablesUnlocked={model.tablesUnlocked ?? false} onClose={() => { setLooking(undefined); setLookVersion((v) => v + 1); }} />
       )}
       {deleting && (
         <Question title="Delete this local deck?" danger action={`Delete ${deleting.box.name}`}

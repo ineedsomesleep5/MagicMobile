@@ -5,23 +5,23 @@
  */
 import { type CSSProperties, useEffect, useState } from "react";
 import {
-  chosenSleeve, nextReward, PASS_GILDED_KEY, PASS_LENGTH, PASS_REWARDS, PASS_SLEEVE_KEY, type PassProgress, type PassReward, PassRewards,
+  chosenSleeve, type DeckLook, DeckLooks, nextReward, PASS_GILDED_KEY, PASS_LENGTH, PASS_REWARDS, PASS_SLEEVE_KEY, type PassProgress, type PassReward, PassRewards,
   isWeekend, sleeveColours, sleeveName,
 } from "../../core/seasonPass";
 import { CARD_BACK_URL } from "../cardArt";
+import { SleeveFace } from "../SleeveFace";
 import { gameAudio } from "../audio";
 import { storage } from "../storage";
 import { ARENA_TABLES, TABLE_TITLES, tablePlate } from "../arena/tables";
 import { DeckArt } from "./DeckBox";
 import { BackChevron, Btn, Caps } from "./kit";
 
-/** A card back wearing a season's sleeve: the rim in the season's colour and its glow. */
+/** A card in a season's sleeve (SleeveFace), or the plain Magic back for no sleeve. */
 export function SleeveCard({ season, width = 72, tilt = true }: { season?: string; width?: number; tilt?: boolean }) {
-  const [edge, glow] = season ? sleeveColours(season) : ["#2a2420", "0,0,0"];
   return (
-    <div className={`msleeve ${tilt ? "tilt" : ""} ${season ? "" : "plain"}`}
-      style={{ width, height: width * 1.395, ["--edge" as string]: edge, ["--glow" as string]: glow } as CSSProperties}>
-      <img src={CARD_BACK_URL} alt="" draggable={false} crossOrigin="anonymous" />
+    <div className={`mpasssleeve ${tilt ? "tilt" : ""} ${season ? "" : "plain"}`}
+      style={{ width, height: width * 1.395, ...(season ? { ["--glow" as string]: sleeveColours(season)[1] } : {}) } as CSSProperties}>
+      {season ? <SleeveFace season={season} /> : <img src={CARD_BACK_URL} alt="" draggable={false} crossOrigin="anonymous" />}
     </div>
   );
 }
@@ -220,6 +220,83 @@ export function PassCeremony({ reward, season, commander, onClose, openCollectio
       <div className="mpassceremonyways">
         <Btn kind="secondary" onClick={onClose} id="pass.ceremony.close">Continue</Btn>
         <Btn onClick={() => { onClose(); openCollection(); }} id="pass.ceremony.collection">Open Collection</Btn>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A deck's own look, from the Decks page (Caleb, 2026-12-02: "edit your sleeve and mat in the deck tab"): its sleeve and its
+ * table, each "Default" to follow the Collection. Saved at once (DeckLooks); games with this deck wear them.
+ */
+export function DeckLookSheet({ deckID, deckName, commander, pass, tablesUnlocked, onClose }: {
+  deckID: string; deckName: string; commander?: string; pass: PassProgress; tablesUnlocked: boolean; onClose: () => void;
+}) {
+  const looks = new DeckLooks(storage);
+  const earned = new PassRewards(storage).sleeves();
+  const [look, setLook] = useState(() => looks.get(deckID));
+  const change = (patch: DeckLook) => { gameAudio.play("ui-tap"); looks.set(deckID, patch); setLook(looks.get(deckID)); };
+  const wearing = looks.sleeve(deckID, earned, storage.get(PASS_SLEEVE_KEY));
+  const thisSeason = earned.includes(pass.season);
+  const shownTable = (tablesUnlocked && ARENA_TABLES.includes(look.table as never) ? look.table : "walnut") as (typeof ARENA_TABLES)[number];
+  useEffect(() => {
+    const key = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [onClose]);
+  const sleeveItem = (value: string | undefined, label: string, face: string | undefined, on: boolean) => (
+    <button key={label} type="button" className={`mcollectionitem small ${on ? "on" : ""}`} onClick={() => change({ sleeve: value })}
+      data-id={`decklook.sleeve.${value ?? "default"}`}>
+      <SleeveCard season={face} width={64} tilt={false} /><span>{label}</span>
+    </button>
+  );
+  return (
+    <div className="mlookscrim" role="presentation" onClick={onClose}>
+      <div className="mlooksheet msurface mrise" role="dialog" aria-modal="true" aria-label={`${deckName}: sleeve and table`} data-id="decklook"
+        onClick={(event) => event.stopPropagation()}>
+        <header>
+          <div className="grow"><Caps text="Deck look" /><h2>{deckName}</h2></div>
+          <BackChevron onBack={onClose} />
+        </header>
+        <div className="mlookbody">
+          <div className="mlookchoices">
+            <section>
+              <Caps text="Sleeve" />
+              <div className="mcollectiongrid">
+                {sleeveItem(undefined, "Default", chosenSleeve(earned, storage.get(PASS_SLEEVE_KEY)), look.sleeve === undefined)}
+                {sleeveItem("off", "No sleeve", undefined, look.sleeve === "off")}
+                {earned.map((season) => sleeveItem(season, sleeveName(season), season, look.sleeve === season))}
+                {!thisSeason && (
+                  <div className="mcollectionitem small locked" aria-label={`${sleeveName(pass.season)}, at 10 games`}>
+                    <SleeveCard season={pass.season} width={64} tilt={false} /><i className="mprizelock" aria-hidden="true" />
+                    <span>{sleeveName(pass.season)}</span><small>{Math.max(0, 10 - pass.points)} games</small>
+                  </div>
+                )}
+              </div>
+            </section>
+            <section>
+              <Caps text="Table" />
+              {!tablesUnlocked && <p className="mcollectionnote">Unlocks at 50 season pass games.</p>}
+              <div className="mcollectiongrid tables">
+                {[undefined, "random", ...ARENA_TABLES].map((table) => {
+                  const on = look.table === table;
+                  return (
+                    <button key={table ?? "default"} type="button" className={`mcollectiontable small ${on && tablesUnlocked ? "on" : ""} ${tablesUnlocked ? "" : "locked"}`}
+                      disabled={!tablesUnlocked} data-id={`decklook.table.${table ?? "default"}`} onClick={() => change({ table })}>
+                      {table === undefined ? <div className="mrandomtable">★</div> : table === "random" ? <div className="mrandomtable">?</div>
+                        : <img src={tablePlate(table as (typeof ARENA_TABLES)[number], "")} alt="" draggable={false} />}
+                      <span>{table === undefined ? "Default" : table === "random" ? "Random" : TABLE_TITLES[table as (typeof ARENA_TABLES)[number]]}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          </div>
+          <div className="mcollectionstage" style={{ backgroundImage: `url(${tablePlate(shownTable, "")})` }}>
+            <div><SleeveCard season={wearing} width={104} /><span>{wearing ? sleeveName(wearing) : "No sleeve"}</span></div>
+            <div><FoilCard commander={commander} gilded={false} width={104} /><span>Commander</span></div>
+          </div>
+        </div>
       </div>
     </div>
   );

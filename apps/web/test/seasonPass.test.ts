@@ -1,7 +1,7 @@
 /** The free season pass (src/core/seasonPass.ts). */
 import { describe, expect, it } from "vitest";
 import type { MatchRecord } from "../src/core/playerRecord";
-import { chosenSleeve, nextReward, PASS_REWARDS, PassRewards, passProgress, sleeveColours, sleeveName } from "../src/core/seasonPass";
+import { chosenSleeve, DeckLooks, nextReward, PASS_REWARDS, PassRewards, passProgress, sleeveColours, sleeveName } from "../src/core/seasonPass";
 import { RankLadder } from "../src/core/rankLadder";
 
 const game = (id: string, date: Date) => ({ id, date: date.getTime() }) as MatchRecord;
@@ -55,7 +55,26 @@ describe("season pass display (2026-12-02)", () => {
   });
 
   it("names a season's sleeve by its months", () => {
-    expect(sleeveName("2026-11")).toBe("Nov–Jan 2027 Sleeve");
-    expect(sleeveName("2027-02")).toBe("Feb–Apr 2027 Sleeve");
+    expect(sleeveName("2026-11")).toBe("Hearthfire 2026–27");
+    expect(sleeveName("2027-02")).toBe("Verdant 2027");
+    expect(sleeveName("2027-08")).toBe("Starfall 2027");
+  });
+});
+
+describe("deck looks (2026-12-02)", () => {
+  const memory = () => { const m = new Map<string, string>(); return { get: (k: string) => m.get(k), set: (k: string, v: string) => { m.set(k, v); } }; };
+  it("lets a deck wear its own sleeve and table, falling back to the Collection's", () => {
+    const looks = new DeckLooks(memory());
+    const earned = ["2027-02", "2026-11"];
+    expect(looks.sleeve("precon:a", earned, "2026-11")).toBe("2026-11");
+    looks.set("precon:a", { sleeve: "2027-02", table: "volcano" });
+    expect(looks.sleeve("precon:a", earned, "2026-11")).toBe("2027-02");
+    expect(looks.get("precon:a").table).toBe("volcano");
+    looks.set("precon:a", { sleeve: "off" });
+    expect(looks.sleeve("precon:a", earned, "2026-11")).toBeUndefined();
+    looks.set("precon:a", { sleeve: "2019-05" });
+    expect(looks.sleeve("precon:a", earned, "2026-11")).toBe("2026-11");
+    looks.set("precon:a", { sleeve: undefined, table: undefined });
+    expect(looks.get("precon:a")).toEqual({});
   });
 });

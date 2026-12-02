@@ -11,6 +11,7 @@ import { AbilityCard } from "./AbilityCard";
 import { type CardReader, readProps } from "./inspectGesture";
 import { leanTransform, type Place } from "./layout";
 import { CardBack, ManaSymbol } from "./Symbols";
+import { SleeveFace } from "../SleeveFace";
 
 export type CardView = "face" | "tile" | "back";
 
@@ -197,13 +198,15 @@ export interface ArenaCardProps {
   onPress?: (id: string, event: React.PointerEvent) => void;
   /** Right-click or a press held still reads the card in the inspector; hovering only lifts it. */
   reader?: CardReader;
+  /** A card you're drawing shows its back first, in your sleeve (a season) or the plain back (""), then turns over. */
+  drawnBack?: string;
 }
 
 /**
  * Three layers: the card's place (it glides there), the table's lean for cards lying on the table (ArenaTableLean: the
  * plate's pitch, drawn flat as the iPhone draws it), and the card's own tilt and scale (tapped, fanned, lifted).
  */
-export const ArenaCard = memo(function ArenaCard({ id, place, view, card, frames, ability, name, owner, inHand, extraZone, classes, label, onClick, onPress, reader }: ArenaCardProps) {
+export const ArenaCard = memo(function ArenaCard({ id, place, view, card, frames, ability, name, owner, inHand, extraZone, classes, label, onClick, onPress, reader, drawnBack }: ArenaCardProps) {
   const left = place.x - place.w / 2;
   const style: React.CSSProperties = {
     width: place.w, height: place.h, fontSize: place.w / 15, transform: `translate(${left.toFixed(1)}px,${(place.y - place.h / 2).toFixed(1)}px)`, zIndex: place.z,
@@ -228,6 +231,7 @@ export const ArenaCard = memo(function ArenaCard({ id, place, view, card, frames
             <div className="ashimmer" aria-hidden="true"><i>{extraZone.toLowerCase() === "graveyard" ? FLAME : SPARKLES}</i></div>
           )}
           {view === "back" && <CardBack />}
+          {drawnBack !== undefined && <div className="adrawnback">{drawnBack ? <SleeveFace season={drawnBack} /> : <CardBack />}</div>}
         </div>
       </div>
     </div>

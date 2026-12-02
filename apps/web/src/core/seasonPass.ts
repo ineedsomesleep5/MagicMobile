@@ -74,11 +74,22 @@ export class PassRewards {
   sleeves(): string[] { return Object.keys(this.read()).filter((k) => k.startsWith("sleeve:")).map((k) => k.slice(7)).sort().reverse(); }
 }
 
-/** The sleeve's colours by the season's quarter (so each season's looks its own): [edge, glow]. */
-export function sleeveColours(season: string): [string, string] {
+/** A season's sleeve look by its quarter (so each season's is its own): the trim, its glow, and the cloth's two shades. */
+export interface SleevePalette { edge: string; glow: string; deep: string; mid: string; name: string }
+const SLEEVE_PALETTES: SleevePalette[] = [
+  { edge: "#e8b955", glow: "255,184,77", deep: "#2a080c", mid: "#7a1a20", name: "Hearthfire" }, // Nov–Jan
+  { edge: "#9fe3c4", glow: "111,195,160", deep: "#04201a", mid: "#0f5a45", name: "Verdant" }, // Feb–Apr
+  { edge: "#ffc07a", glow: "255,120,90", deep: "#2e0e04", mid: "#a33a12", name: "Emberfall" }, // May–Jul
+  { edge: "#b9c3ff", glow: "140,150,255", deep: "#090c2c", mid: "#2c3890", name: "Starfall" }, // Aug–Oct
+];
+export function sleevePalette(season: string): SleevePalette {
   const month = Number(season.split("-")[1] ?? 1);
-  const quarter = Math.floor(((month + 1) % 12) / 3); // Nov–Jan 0, Feb–Apr 1, May–Jul 2, Aug–Oct 3
-  return ([["#d9a441", "255,184,77"], ["#6fc3a0", "111,195,160"], ["#e0674f", "255,120,90"], ["#7f8be0", "140,150,255"]] as [string, string][])[quarter];
+  return SLEEVE_PALETTES[Math.floor(((month + 1) % 12) / 3)]; // Nov–Jan 0, Feb–Apr 1, May–Jul 2, Aug–Oct 3
+}
+/** The sleeve's trim and glow: [edge, glow]. */
+export function sleeveColours(season: string): [string, string] {
+  const { edge, glow } = sleevePalette(season);
+  return [edge, glow];
 }
 
 /**
@@ -97,11 +108,37 @@ export function nextReward(points: number): { reward: PassReward; title: string;
   return next && { reward: next.reward, title: next.title, left: next.at - points };
 }
 
-/** "Season 2026-11" sleeves by name: the season's months ("Nov–Jan 2027 Sleeve"). */
+/** A season's sleeve by name: its look and its years ("Hearthfire 2026–27", "Verdant 2027"). */
 export function sleeveName(season: string): string {
   const [year, month] = season.split("-").map(Number);
-  const names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   if (!year || !month) return "Season Sleeve";
-  const end = (month + 1) % 12, endYear = month + 2 > 12 ? year + 1 : year;
-  return `${names[month - 1]}–${names[end]} ${endYear} Sleeve`;
+  const endYear = month + 2 > 12 ? year + 1 : year;
+  return `${sleevePalette(season).name} ${endYear === year ? year : `${year}–${String(endYear).slice(2)}`}`;
+}
+
+/**
+ * A deck's own look (Caleb, 2026-12-02: "edit your sleeve and mat in the deck tab"): its sleeve (a season id, or "off") and
+ * its table, each falling back to your Collection's choice when unset. Kept in this browser by deck selection id.
+ */
+export const DECK_LOOKS_KEY = "mm.web.pass.deckLooks";
+export interface DeckLook { sleeve?: string; table?: string }
+export class DeckLooks {
+  constructor(private readonly store: Store) {}
+  private read(): Record<string, DeckLook> {
+    try { const value = JSON.parse(this.store.get(DECK_LOOKS_KEY) ?? "{}"); return value && typeof value === "object" ? value : {}; } catch { return {}; }
+  }
+  get(deckID: string): DeckLook { return this.read()[deckID] ?? {}; }
+  /** Sets or clears (undefined) one part of a deck's look. */
+  set(deckID: string, patch: DeckLook) {
+    const all = this.read();
+    const next: DeckLook = { ...all[deckID], ...patch };
+    for (const k of Object.keys(next) as (keyof DeckLook)[]) if (next[k] === undefined) delete next[k];
+    if (Object.keys(next).length === 0) delete all[deckID]; else all[deckID] = next;
+    this.store.set(DECK_LOOKS_KEY, JSON.stringify(all));
+  }
+  /** The sleeve a game with this deck wears: the deck's own when it still holds, else your Collection's. */
+  sleeve(deckID: string | undefined, earned: readonly string[], collectionChoice: string | undefined): string | undefined {
+    const own = deckID ? this.get(deckID).sleeve : undefined;
+    return own === undefined ? chosenSleeve(earned, collectionChoice) : chosenSleeve(earned, own === "off" || earned.includes(own) ? own : collectionChoice);
+  }
 }

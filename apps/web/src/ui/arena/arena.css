@@ -1087,3 +1087,12 @@ img.bprinted.facedown { filter: brightness(.62); }
 .aactionstrip span { font: 600 12px/1.25 var(--sans); color: rgba(246,240,226,.95); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 @keyframes astripIn { 0% { opacity: 0; translate: 0 -6px; } 7%, 86% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .acastplate, .acastplate li.holds em { animation: none; } }
+
+/* A card you draw leaves the deck showing its back, in your sleeve, and turns over on its way to the draw spot (2026-12-02). */
+.acard .adrawnback { position: absolute; inset: 0; border-radius: .9em; overflow: hidden; box-shadow: 0 0 0 .5px rgba(0,0,0,.7); }
+.acard .adrawnback .mback { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.acard.arrive-1 .adrawnback { animation: adrawnback .5s ease-in forwards; }
+.acard.arrive-1 .spin > :not(.adrawnback) { animation: adrawnface .5s ease-out both; }
+@keyframes adrawnback { 0% { scale: 1 1; } 50% { scale: 0 1; opacity: 1; } 50.1%, 100% { scale: 0 1; opacity: 0; } }
+@keyframes adrawnface { 0%, 50% { scale: 0 1; } 100% { scale: 1 1; } }
+@media (prefers-reduced-motion: reduce) { .acard.arrive-1 .adrawnback { animation: none; opacity: 0; } .acard.arrive-1 .spin > :not(.adrawnback) { animation: none; } }

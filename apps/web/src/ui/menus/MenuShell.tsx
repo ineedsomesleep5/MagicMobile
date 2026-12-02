@@ -10,7 +10,7 @@ import { chosenPrintings } from "../../core/artChoices";
 import { setChosenArt } from "../cardArt";
 import { appConfig } from "../../core/appConfig";
 import { mergeMatches } from "../../core/remoteGames";
-import { isWeekend, nextReward, PASS_REWARDS, type PassReward, PassRewards, passProgress } from "../../core/seasonPass";
+import { DeckLooks, isWeekend, nextReward, PASS_REWARDS, PASS_SLEEVE_KEY, type PassReward, PassRewards, passProgress } from "../../core/seasonPass";
 import { CollectionPage, PassCeremony } from "./SeasonPassViews";
 import { BracketRules, type BracketRulesFile, CommanderBracket, DeckBracketPreference } from "../../core/brackets";
 import { loadCatalogue } from "../../core/deckStudio/catalogue";
@@ -99,6 +99,8 @@ interface ActiveGame {
   ticket?: { id: string; seeded: boolean };
   /** The table Quick Match's Advanced or the Custom Table picked (TableRow); otherwise the game draws one. */
   pickedTable?: string;
+  /** The deck's sleeve for this game (DeckLooks): a season, or null for none. */
+  sleeveSeason: string | null;
 }
 
 /** A relay table this browser joined or hosts, until it closes (the phones' activeMatch with their multiplayer setup). */
@@ -368,6 +370,11 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
 
   const begin = (gameMode: PlayMode, opponents: AIDeck[], skill: number, ticket?: RankedAITicket, pickedTable?: string) => {
     if (!deck || deckBracket === undefined) return;
+    // The deck's own look from the Decks page: its sleeve, and its table once the pass lets you choose one.
+    const looks = new DeckLooks(storage);
+    const ownTable = looks.get(selectedDeckID).table;
+    const picked = ownTable && tablesUnlocked ? ownTable : pickedTable;
+    const sleeveSeason = looks.sleeve(selectedDeckID, new PassRewards(storage).sleeves(), storage.get(PASS_SLEEVE_KEY)) ?? null;
     funnel.mark("play_pressed");
     setError(undefined);
     try {
@@ -386,7 +393,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
           gameMode === "ranked" ? () => startRankedAI() : () => open(++gameKey.current));
         const carried = first && ticket ? { id: ticket.id, seeded: true } : undefined;
         first = false;
-        setGame({ table, key, mode: gameMode, deck, deckBracket, opponents, skill, ticket: carried, pickedTable });
+        setGame({ table, key, mode: gameMode, deck, deckBracket, opponents, skill, ticket: carried, pickedTable: picked, sleeveSeason });
         void table.start();
       };
       setPlayPanel(false); setCustom(false);
@@ -794,6 +801,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
       if (id === selectedDeckID) setSelectedDeckID(firstPreconID);
     }),
     toggleFavorite: (id: string) => { library.setFavorite(id, !library.isFavorite(id)); setFavoritesVersion((v) => v + 1); },
+    pass, tablesUnlocked,
   };
 
   const aiGroups: AIDeckGroup[] = [
@@ -807,7 +815,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     const versus = { you: { id: "you", name: player.state.username ?? (name.trim() || "You"), commander: game.deck.commander || undefined, tier: shownRank.tier },
       opponents: game.opponents.map((deck, index) => ({ id: `ai-${index}`, name: deck.name, commander: deck.commander || undefined })) };
     return <GameScreen key={game.key} table={game.table} versus={versus} voiceToken={voiceToken} rankChange={rankChange?.key === game.key ? rankChange.change : undefined}
-      rankNote={rankChange?.key === game.key ? rankChange.note : undefined} pickedTable={game.pickedTable} />;
+      rankNote={rankChange?.key === game.key ? rankChange.note : undefined} pickedTable={game.pickedTable} sleeveSeason={game.sleeveSeason} />;
   }
   if (online) return <OnlineScreen key={online.key} game={online} name={playerName()} tier={shownRank.tier} resolver={data.resolver} leave={() => leaveOnline(online)} cancelWait={() => challenges.cancelOutgoing()} />;
 

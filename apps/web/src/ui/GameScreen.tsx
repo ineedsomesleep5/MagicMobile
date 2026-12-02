@@ -68,7 +68,7 @@ import { isLessonNudge } from "../core/lessons";
 import { LessonTable } from "../table/lessonTable";
 import { gameAudio, SOUND_KEYS, worldSound } from "./audio";
 import { funnel } from "./menus/accountSession";
-import { chosenSleeve, PASS_GILDED_KEY, PASS_SLEEVE_KEY, PassRewards, sleeveColours } from "../core/seasonPass";
+import { chosenSleeve, PASS_GILDED_KEY, PASS_SLEEVE_KEY, PassRewards } from "../core/seasonPass";
 
 const PHASE_TITLES = ["Beginning", "Main phase 1", "Declare attackers", "Declare blockers", "Combat damage", "End of combat", "Main phase 2", "End step"];
 
@@ -190,12 +190,14 @@ function phaseIndex(step: string | undefined): number | undefined {
  * chosen decks for the versus intro, when the table itself doesn't know its seats' commanders (a solo game); its
  * `you.tier` frames your seat in every intro, a table's own seats included.
  */
-export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pickedTable }: {
+export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pickedTable, sleeveSeason }: {
   table: GameTable; rankChange?: RankChange; rankNote?: string; versus?: { you: VersusSeat; opponents: VersusSeat[] };
   /** Voice chat tokens (PlayerAccount.voiceToken); without it the board has no mic. */
   voiceToken?: VoiceTokenSource;
   /** The table Quick Match's Advanced or the Custom Table picked; otherwise the game draws one (tables.ts). */
   pickedTable?: string;
+  /** This game's sleeve: a season, null for none, undefined to use the Collection's choice. */
+  sleeveSeason?: string | null;
 }) {
   useTable(table);
   const session = table.session;
@@ -214,11 +216,11 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pi
   const geo = useGeometry(wrapRef, canDrawWorlds() && (storage.get("mm.web.boardEffects") ?? "full") !== "off" ? TALL_BOARD : 717);
   // `?table=volcano` in development shows any table, as iOS's `-magicmobile.arenaTable` does (docs/ARENA_WORLDS.md).
   // The season pass's rewards (seasonPass.ts), each with its switch in Options: your newest sleeve, the gilded foil.
+  // A deck may wear its own sleeve (DeckLooks, set on the Decks page): the menu passes it in; null is none.
   const [{ sleeve, gilded }] = useState(() => {
     const rewards = new PassRewards(storage);
-    const shown = chosenSleeve(rewards.sleeves(), storage.get(PASS_SLEEVE_KEY));
-    return { sleeve: shown ? sleeveColours(shown) : undefined,
-      gilded: rewards.has("gilded") && storage.get(PASS_GILDED_KEY) !== "off" };
+    const shown = sleeveSeason !== undefined ? sleeveSeason ?? undefined : chosenSleeve(rewards.sleeves(), storage.get(PASS_SLEEVE_KEY));
+    return { sleeve: shown, gilded: rewards.has("gilded") && storage.get(PASS_GILDED_KEY) !== "off" };
   });
   const world = drawTable(snapshot?.id, pickedTable ?? (import.meta.env.DEV ? new URLSearchParams(location.search).get("table") ?? undefined : undefined));
   const light = world === "walnut" ? undefined : TABLE_LIGHT[world];
@@ -765,7 +767,7 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pi
       const place: Place = arrival === 0
         ? { ...home, x: ARENA.viewerMedallion.x + (P.library.x - ARENA.viewerMedallion.x) * geo.grow, y: B(P.library.y), r: 0, s: (P.size.w * geo.grow) / home.w, z: 950 }
         : arrival === 1 ? { ...home, x: ARENA.draw.x, y: Y(ARENA.draw.y), r: 0, s: (ARENA.draw.w * geo.grow) / home.w, z: 950 } : home;
-      add({ id: card.instanceId, place, view: "face", card, owner: "me", inHand: true,
+      add({ id: card.instanceId, place, view: "face", card, owner: "me", inHand: true, drawnBack: arrival === 0 || arrival === 1 ? sleeve ?? "" : undefined,
         extraZone: extra ? actionsFor(snapshot, card.instanceId).find((a) => a.sourceZone)?.sourceZone ?? (me.zones.graveyard.includes(card) ? "graveyard" : "exile") : undefined,
         classes: `${classFor(card, false)} ${carrying && carry?.id === card.instanceId ? "carried" : ""} ${arrival !== undefined ? `arrive-${arrival}` : ""} ${mulligan ? "opening" : ""} ${crowded && card.instanceId !== shownPop ? "nocost" : ""}`,
         onClick: mulligan ? () => reader.open({ name: card.card.name, card }, false) : clickHand, onPress: mulligan ? undefined : pressHand, reader });

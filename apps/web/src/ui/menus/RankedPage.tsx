@@ -45,8 +45,8 @@ export function RankedPage({ rank, play, leaderboard, profile, pass, doubleWeeke
         {/* One hero (Caleb, 2026-12-02 "how can the UI look better"): your rank, lit, with the one action under it. */}
         <div className="mrankedright msurface mrise" style={{ animationDelay: ".08s" }} data-id="ranked.hall.standing">
           <Caps text="Current rank" />
-          <div className="mrankglowwrap">
-            <i className="mrankglow" style={{ ["--tint" as string]: TINT[tier] }} />
+          <div className="mrankglowwrap" style={{ ["--tint" as string]: TINT[tier] }}>
+            <i className="mrankglow" />
             <RankBadge position={shown} size={104} unplaced={placing} />
           </div>
           <b className="mranktitle">{RankState.shownTitle(rank)}</b>

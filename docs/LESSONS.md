@@ -1298,4 +1298,10 @@ contradicting one.
   image in a CSS `background-image` is blocked (`ERR_BLOCKED_BY_RESPONSE.NotSameOrigin…ByCoep`). Remote art must be an
   `<img crossOrigin="anonymous">` (Home's FocusedArt does this for `url` art). (3) In a hidden browser pane the `.mrise` entrances
   run seconds late; wait before judging a screenshot as empty.
+- 2026-12-02 (Claude, sleeves and play blade): (1) `.msleeve` is Deck Studio's binder card class, and the pass's sleeve CSS
+  under that name restyled the binder on the live site; pass sleeves are `.mpasssleeve`, and every sleeve face (menus, library,
+  draws) is one component, `ui/SleeveFace.tsx`, sized by container units so it works from 24px to a full card. (2) Never
+  `transform: scale()` a RankBadge to enlarge it: the badge includes its pips, so the scaled emblem drifts off its glow. The
+  Ranked medallion sizes the emblem with `--medal` and centres the glow and rays on the emblem (`top` + `translate`, which
+  composes with the breathing/rotating `transform` animations).
 

@@ -9,11 +9,13 @@ import { cardImageURL } from "../cardArt";
 import { type CardReader, readProps } from "./inspectGesture";
 import { leanTransform, type PileLean, pileThickness } from "./layout";
 import { CardBack, CountBadge } from "./Symbols";
+import { sleeveColours } from "../../core/seasonPass";
+import { SleeveFace } from "../SleeveFace";
 
-export function ArenaPile({ x, y, size, count, top, kind, label, onOpen, reader, pile, sleeve }: {
+export function ArenaPile({ x, y, size, count, top, kind, label, onOpen, reader, pile, sleeve: season }: {
   x: number; y: number; size: { w: number; h: number }; count: number;
-  /** Your season sleeve on your library (seasonPass.ts): its edge colour and glow. */
-  sleeve?: [string, string];
+  /** Your season sleeve on your library (seasonPass.ts): its season, which sets the cloth, trim and glow. */
+  sleeve?: string;
   /** Which way it leans and how tall it stands (pileLean). */
   pile: PileLean;
   /** The face-up top card (graveyard, exile); a library shows its back. */
@@ -25,6 +27,7 @@ export function ArenaPile({ x, y, size, count, top, kind, label, onOpen, reader,
   reader?: CardReader;
 }) {
   const { thickness, layers } = pileThickness(count, size.h, pile.rise);
+  const sleeve = season ? sleeveColours(season) : undefined;
   const left = x - size.w / 2;
   const lean = { transform: leanTransform() };
   const lift = (i: number) => `translate(${(thickness * pile.drift * i / Math.max(layers, 1)).toFixed(2)}px, ${(-thickness * i / Math.max(layers, 1)).toFixed(2)}px)`;
@@ -47,7 +50,7 @@ export function ArenaPile({ x, y, size, count, top, kind, label, onOpen, reader,
         })}
         {count > 0 && (
           <div className="ptop" style={{ transform: `translate(${(thickness * pile.drift).toFixed(2)}px, ${(-thickness).toFixed(2)}px)` }}>
-            {kind === "library" || !top ? <CardBack /> : (
+            {kind === "library" && season ? <SleeveFace season={season} /> : kind === "library" || !top ? <CardBack /> : (
               <>
                 <img src={cardImageURL(top.card.name, "normal")} alt="" crossOrigin="anonymous" draggable={false} />
                 {kind === "exile" && <div className="veil" aria-hidden="true">✦</div>}
