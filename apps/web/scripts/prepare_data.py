@@ -6,6 +6,7 @@ Writes public/generated/ (git-ignored):
   headed by the catalogue hash and upstream commit, which are the relay identity a guest presents;
 - precons.json: the five included Commander precons, unchanged from PreconCatalog.swift;
 - ai-decks.json: the bracket AI decks (AIDeckPool.swift), copied unchanged from the iOS resources;
+- official-precons.json: Wizards' Commander precons XMage can play, players' decks only, copied unchanged;
 - catalogue.json: Deck Studio's compact card metadata (search, preview, analysis), with the catalogue hash and aliases;
 - commander-brackets.json: the bracket rules (commander-brackets.json), minified;
 - worlds/: the living table worlds' landscape motion (arena-worlds.json) with each world's flow mask and light glow map,
@@ -59,6 +60,8 @@ assert len({deck['id'] for deck in ai['decks']} | {deck['id'] for deck in decks}
 for deck in ai['decks']:
     assert deck['id'].startswith('ai-') and sum(1 for x in deck['entries'] if x['section'] == 'commander') == 1, deck['id']
 (out / 'ai-decks.json').write_bytes(ai_source.read_bytes())
+# Wizards' Commander precons XMage can play, for players (scripts/decks/build_official_precons.py), copied unchanged.
+(out / 'official-precons.json').write_bytes((repo / 'apps/ios/MagicMobile/Resources/official-precons.json').read_bytes())
 # The lessons (scripts/lessons/record.py), recorded once and read by every platform.
 (out / 'lessons').mkdir(parents=True, exist_ok=True)
 for lesson in sorted((repo / 'apps/ios/MagicMobile/Resources/Lessons').glob('*.json')):

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { AIDeckPool } from "../core/aiDeckPool";
+import { AIDeckPool, officialPrecons } from "../core/aiDeckPool";
 import { DeckResolver } from "../core/deckResolver";
 import { TableJoinLink } from "../core/tableChat";
 import type { GameTable } from "../table/gameTable";
@@ -28,10 +28,12 @@ export function App() {
       fetch("/generated/printings.tsv").then((r) => r.text()),
       fetch("/generated/precons.json").then((r) => r.json()),
       fetch("/generated/ai-decks.json").then((r) => r.json()),
-    ]).then(([tsv, precons, aiDecks]) => {
+      // Optional: without it the menus open with the app's own decks.
+      fetch("/generated/official-precons.json").then((r) => (r.ok ? r.json() : undefined)).catch(() => undefined),
+    ]).then(([tsv, precons, aiDecks, official]) => {
       const resolver = new DeckResolver(tsv);
       setArtResolver(resolver);
-      setData({ resolver, precons: precons.decks, pool: new AIDeckPool(aiDecks, precons) });
+      setData({ resolver, precons: precons.decks, pool: new AIDeckPool(aiDecks, precons), official: officialPrecons(official) });
     }).catch((error) => setLoadError(error instanceof Error ? error.message : String(error)));
   }, []);
   // Your own card pictures (customArt.ts): read once, and every card redraws when one is set, removed or composed.

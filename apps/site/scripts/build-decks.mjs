@@ -26,6 +26,7 @@ const COLOUR_NAMES = { W: "white", U: "blue", B: "black", R: "red", G: "green" }
 const read = (file) => JSON.parse(readFileSync(join(generated, file), "utf8"));
 const precons = read("precons.json").decks;
 const included = read("ai-decks.json").decks;
+const official = existsSync(join(generated, "official-precons.json")) ? read("official-precons.json").decks : [];
 const catalogue = read("catalogue.json");
 
 // name -> [typeLine, manaValue]; split and double-faced cards answer to their front face too.
@@ -41,8 +42,15 @@ const decks = [
   ...precons.map((d) => ({ ...d, group: "precons", bracket: 2, selection: `precon:${d.id}`,
     commander: d.entries.find((e) => e.section.startsWith("commander"))?.name })),
   ...included.map((d) => ({ ...d, group: `bracket-${d.bracket}`, selection: `included:${d.id}` })),
+  // Wizards' precons XMage can play (scripts/decks/build_official_precons.py), by year.
+  ...official.map((d) => ({ ...d, group: `official-${d.released.slice(0, 4)}`, selection: `official:${d.id}`, official: true })),
 ].map((d) => ({ ...d, slug: slug(d.name) }));
+// A name used twice (an official precon and one of ours, or two years) takes its set code.
+const seenSlugs = new Map();
+for (const d of decks) seenSlugs.set(d.slug, (seenSlugs.get(d.slug) ?? 0) + 1);
+for (const d of decks) if (seenSlugs.get(d.slug) > 1 && d.official) d.slug = `${d.slug}-${d.set.toLowerCase()}`;
 if (new Set(decks.map((d) => d.slug)).size !== decks.length) throw new Error("Two decks share a page name");
+const officialYears = [...new Set(official.map((d) => d.released.slice(0, 4)))];
 
 // Commander art and artist, from Scryfall once, in one request for every new commander (/cards/collection, 75 at most).
 const art = existsSync(artFile) ? JSON.parse(readFileSync(artFile, "utf8")) : {};
@@ -57,7 +65,9 @@ for (let i = 0; i < missing.length; i += 75) {
   if (reply.not_found?.length) throw new Error(`Scryfall has no ${reply.not_found.map((n) => n.name).join(", ")}`);
   for (const found of reply.data) {
     const face = found.image_uris ? found : found.card_faces?.[0];
-    const name = missing.find((n) => n === found.name || n === found.name.split(" // ")[0]) ?? found.name;
+    // XMage spells some names without accents (Clavileno); Scryfall answers with them (Clavileño).
+    const fold = (text) => text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+    const name = missing.find((n) => [found.name, found.name.split(" // ")[0]].some((f) => n === f || fold(n) === fold(f))) ?? found.name;
     art[name] = { crop: face.image_uris.art_crop, card: face.image_uris.normal, artist: face.artist ?? found.artist, scryfall: found.scryfall_uri.split("?")[0] };
   }
   await new Promise((resolve) => setTimeout(resolve, 600));
@@ -165,12 +175,15 @@ ${order.map((group) => {
   }).join("\n")}
       </div>
     </section>`;
-  const description = `${deck.subtitle}: a ${colourWords(deck.colors)} Commander deck led by ${deck.commander}. Play it free in your browser against the AI.`;
+  const description = deck.official
+    ? `The ${deck.subtitle.replace(/, \d{4}$/, "")} precon, a ${colourWords(deck.colors)} Commander deck led by ${deck.commander}. Play it free in your browser against the AI.`
+    : `${deck.subtitle}: a ${colourWords(deck.colors)} Commander deck led by ${deck.commander}. Play it free in your browser against the AI.`;
   return page({ title: `${deck.name}: ${deck.commander} Commander deck | MagicMobile`, description, path: `/decks/${deck.slug}/`, image: a.crop, body });
 }
 
 function indexPage() {
-  const sections = [["precons", "Precons"], ...[1, 2, 3, 4].map((b) => [`bracket-${b}`, `Bracket ${b} · ${BRACKETS[b]}`])];
+  const sections = [["precons", "Precons"], ...[1, 2, 3, 4].map((b) => [`bracket-${b}`, `Bracket ${b} · ${BRACKETS[b]}`]),
+    ...officialYears.map((year) => [`official-${year}`, `Official precons · ${year}`])];
   const body = `    <section class="dindex">
       <h1>Decks</h1>
 ${sections.map(([group, title]) => {

@@ -5,7 +5,7 @@
  * recorded in this browser's player record (Ranked moves your rank), as the phones record theirs.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { AIDeckPool, type AIDeck, playerDeckID } from "../../core/aiDeckPool";
+import { AIDeckPool, type AIDeck, officialDeckID, playerDeckID } from "../../core/aiDeckPool";
 import { chosenPrintings } from "../../core/artChoices";
 import { setChosenArt } from "../cardArt";
 import { appConfig } from "../../core/appConfig";
@@ -68,7 +68,9 @@ import "./menus.css";
 import { LessonCatalog, type LessonInfo, LessonText } from "../../core/lessons";
 import { LessonTable } from "../../table/lessonTable";
 
-export interface MenuData { resolver: DeckResolver; precons: DeckList[]; pool: AIDeckPool }
+export interface MenuData { resolver: DeckResolver; precons: DeckList[]; pool: AIDeckPool;
+  /** Wizards' Commander precons XMage can play (official-precons.json), newest first; players' decks only. */
+  official?: AIDeck[] }
 
 const read = (key: string, fallback: string) => storage.get(key) ?? fallback;
 const readNumber = (key: string, fallback: number, min: number, max: number) => {
@@ -219,8 +221,9 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   // Every deck by its selection id: your decks, the precons, then the included decks (the phones' "local:…", "precon:…", "included:…").
   const deckFor = useCallback((id: string): AIDeck | undefined => {
     if (id.startsWith("local:")) { const record = library.bySelection(id); return record ? localDeck(record) : undefined; }
+    if (id.startsWith("official:")) return data.official?.find((deck) => officialDeckID(deck) === id);
     return id.startsWith("precon:") ? pool.deck(id.slice(7)) : pool.playerDeck(id);
-  }, [pool, library, localDeck]);
+  }, [pool, library, localDeck, data.official]);
   const box = (id: string, deck: AIDeck): DeckBoxModel => ({ id, name: deck.name, commander: deck.commander || undefined, colors: [...deck.colors], subtitle: CommanderBracket.name(deck.bracket) });
   const sections: DeckSection[] = useMemo(() => [
     ...(library.decks.length > 0 ? [{ id: "mine", title: "My Decks", decks: library.decks.map((r) => box(DeckLibraryRecord.selectionID(r), localDeck(r))) }] : []),
@@ -229,7 +232,12 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
       id: `included-${bracket}`, title: `Included · ${CommanderBracket.name(bracket)}`,
       decks: pool.bracketDecks.filter((d) => d.bracket === bracket).map((d) => box(playerDeckID(d), d)),
     })).filter((s) => s.decks.length > 0),
-  ], [pool, library, localDeck]);
+    // Wizards' precons by year, newest first (the subtitle ends with the year).
+    ...[...new Set((data.official ?? []).map((d) => d.subtitle.slice(-4)))].map((year) => ({
+      id: `official-${year}`, title: `Official precons · ${year}`,
+      decks: (data.official ?? []).filter((d) => d.subtitle.endsWith(year)).map((d) => box(officialDeckID(d), d)),
+    })),
+  ], [pool, library, localDeck, data.official]);
 
   // Every deck the app ships, for Deck Studio's Fill to 100 (deckStudio/fill.ts).
   const curatedLists = useMemo(() => pool.all.map((d) => d.deckList), [pool]);
