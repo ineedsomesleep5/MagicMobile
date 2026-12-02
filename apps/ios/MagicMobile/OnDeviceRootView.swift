@@ -299,12 +299,14 @@ struct OnDeviceRootView: View {
             return precon.deckList
         }
         if let included = AIDeckPool.playerDeck(id: selectedDeckID) { return included.deckList }
+        if let official = OfficialPrecons.deck(selection: selectedDeckID) { return official.deckList }
         return library.decks.first(where: { "local:\($0.id)" == selectedDeckID })?.deckList
     }
 
     /// Every deck a player can pick: precons, the included bracket decks and saved decks.
     private var allDeckIDs: Set<String> {
-        Set(PreconCatalog.all.map { "precon:\($0.id)" } + AIDeckPool.bracketDecks.map(\.playerDeckID) + library.decks.map { "local:\($0.id)" })
+        Set(PreconCatalog.all.map { "precon:\($0.id)" } + AIDeckPool.bracketDecks.map(\.playerDeckID)
+            + OfficialPrecons.all.map(OfficialPrecons.selectionID) + library.decks.map { "local:\($0.id)" })
     }
 
     /// The deck pickers' sections: precons, then the included decks by bracket, then saved decks.
@@ -314,6 +316,10 @@ struct OnDeviceRootView: View {
             let decks = AIDeckPool.bracketDecks.filter { $0.bracket == bracket }
             return decks.isEmpty ? nil : .init(title: String(localized: "Included · \(bracket.title)"),
                                                options: decks.map { ("\($0.name) · \($0.commander)", $0.playerDeckID) })
+        }
+        + OfficialPrecons.years.map { year in
+            .init(title: String(localized: "Official precons · \(year)"),
+                  options: OfficialPrecons.decks(of: year).map { ("\($0.name) · \($0.commander)", OfficialPrecons.selectionID($0)) })
         }
         + [.init(title: String(localized: "Saved on this device"), options: library.decks.map { ($0.name, "local:\($0.id)") })]
     }
@@ -334,6 +340,7 @@ struct OnDeviceRootView: View {
     private var selectedDeckBracket: CommanderBracket? {
         _ = bracketRevision
         if let included = AIDeckPool.playerDeck(id: selectedDeckID) { return included.bracket }
+        if let official = OfficialPrecons.deck(selection: selectedDeckID) { return official.bracket }
         if selectedDeckID.hasPrefix("precon:") { return .core }
         guard let report = selectedBracketReport else { return nil }
         return DeckBracketPreference.effective(minimum: report.minimum,
@@ -341,6 +348,7 @@ struct OnDeviceRootView: View {
     }
     private var selectedDeckColors: [String] {
         if let included = AIDeckPool.playerDeck(id: selectedDeckID) { return included.colors.map(String.init) }
+        if let official = OfficialPrecons.deck(selection: selectedDeckID) { return official.colors.map(String.init) }
         if let precon = PreconCatalog.all.first(where: { "precon:\($0.id)" == selectedDeckID }) { return precon.colors.map(String.init) }
         return DeckStudioDeckColors.colors(for: selectedDeck?.commander.map { [$0.cardName] } ?? []) ?? []
     }
@@ -1347,12 +1355,19 @@ struct OnDeviceRootView: View {
 
     // MARK: - Quick Match, Ranked, profile
 
+    /// The season pass from this phone's games (SeasonPass); a new reward is kept the moment it is reached.
+    private var seasonPass: SeasonPass.Progress {
+        let progress = SeasonPass.progress(profileRecord.matches, doubleWeekends: AppConfigStore.shared.current.isOn("doubleWeekends"))
+        SeasonPass.keep(progress)
+        return progress
+    }
+
     @ViewBuilder
     private func lobbyContent(_ screen: LobbyScreen) -> some View {
         switch screen {
         case .rankedHall:
             RankedHallView(account: account, rank: profileRecord.rank, play: { openPlayPanel(.ranked) }, leaderboard: { lobby = .leaderboard },
-                           profile: { lobby = .profile }, back: { lobby = nil })
+                           profile: { lobby = .profile }, back: { lobby = nil }, pass: seasonPass)
         case .leaderboard:
             RankedLeaderboardView(account: account, back: { lobby = .rankedHall })
         case .profile:
@@ -1516,8 +1531,14 @@ struct OnDeviceRootView: View {
                                     decks: decks.map { ArenaDeckBoxModel(id: $0.playerDeckID, name: $0.name, commander: $0.commander,
                                                                          colors: $0.colors.map(String.init), subtitle: bracket.name) })
         }
+        // Wizards' precons by year, newest first (OfficialPrecons).
+        let official = OfficialPrecons.years.map { year in
+            ArenaDeckSection(id: "official-\(year)", title: String(localized: "Official precons · \(year)"),
+                             decks: OfficialPrecons.decks(of: year).map { ArenaDeckBoxModel(id: OfficialPrecons.selectionID($0), name: $0.name,
+                                 commander: $0.commander, colors: $0.colors.map(String.init), subtitle: $0.bracket.name) })
+        }
         return [ArenaDeckSection(id: "mine", title: String(localized: "My Decks"), decks: mine, offersNewDeck: true),
-                ArenaDeckSection(id: "precons", title: String(localized: "Precons"), decks: precons)] + included
+                ArenaDeckSection(id: "precons", title: String(localized: "Precons"), decks: precons)] + included + official
     }
 
     /// Development fixture (MAGICMOBILE_UI_TEST_OPEN=queue): the Play panel as a ranked search runs.
@@ -1611,6 +1632,7 @@ struct OnDeviceRootView: View {
     private var bracketSheet: some View {
         if let deck = selectedDeck, let report = selectedBracketReport {
             let fixed: CommanderBracket? = AIDeckPool.playerDeck(id: selectedDeckID)?.bracket
+                ?? OfficialPrecons.deck(selection: selectedDeckID)?.bracket
                 ?? (selectedDeckID.hasPrefix("precon:") ? .core : nil)
             DeckBracketSheet(deckName: deck.name, report: report,
                              declared: fixed == nil ? Binding(

@@ -59,6 +59,7 @@
 		1A1C13307BD020E5919ABD1A /* PortraitInteractionPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5ADEEA6719E8EF6079D8800 /* PortraitInteractionPolicyTests.swift */; };
 		1ABBBA8A8A5236070371E60F /* music-menu-3.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 13C7A762B2C003A761017B6A /* music-menu-3.m4a */; };
 		1AD56E3CD24B35B68A1C9D3A /* TableLeaveRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FF428FB610869FBD466C623 /* TableLeaveRules.swift */; };
+		1B06820CA88696CD49C16F49 /* SeasonPass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F89885C23BAE6A3E9F1BCC9 /* SeasonPass.swift */; };
 		1B2E68475D00EDF0867572B1 /* TavernRoomBackdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33FF7C120A9D38C4D2603702 /* TavernRoomBackdrop.swift */; };
 		1C1269B025E643AA447AA0FB /* DeckStudioArtworkPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91EDEB3F1644C0CE6413501A /* DeckStudioArtworkPicker.swift */; };
 		1CC47A197455A972FEDAED12 /* OnDeviceAppConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 608026E3694B102F64D58954 /* OnDeviceAppConfiguration.swift */; };
@@ -69,6 +70,7 @@
 		240C7DBB293B484600198943 /* lesson-stack.json in Resources */ = {isa = PBXBuildFile; fileRef = 2D8D9067C4879864C60B48D4 /* lesson-stack.json */; };
 		2569C98BD1FBA5565C1A6372 /* OnDeviceBoardIdentityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1280DE929C3D03FB11B33A1C /* OnDeviceBoardIdentityTests.swift */; };
 		26D2C479D3FB951658732610 /* CustomCardArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00998378645AD569E1BF645 /* CustomCardArt.swift */; };
+		277801D49C113187BCE44951 /* official-precons.json in Resources */ = {isa = PBXBuildFile; fileRef = 8A6374BCB98D5BBE00D6940D /* official-precons.json */; };
 		279961B648C10EF650644D7A /* OnDeviceSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F134EEE83531B994E0FDA7CB /* OnDeviceSessionTests.swift */; };
 		27D62C6B1AB91780257B99E3 /* PerformanceAwarenessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 405350A3E38F3BC129AFE39D /* PerformanceAwarenessTests.swift */; };
 		280938894FB608D6BDB0A1B6 /* FreezeLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC507E0496BEEFB0615ABBF2 /* FreezeLog.swift */; };
@@ -187,6 +189,7 @@
 		62CE2C1B4CB0351D06237B48 /* creature-ooze-1.m4a in Resources */ = {isa = PBXBuildFile; fileRef = BECF9F07DCDB840391CAD32A /* creature-ooze-1.m4a */; };
 		633E944D045FD7FB0EDA61A7 /* DeckSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 058A6F256A1B1B3818012230 /* DeckSync.swift */; };
 		64774CA4AF3BEF13421C84F9 /* TableChatTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01185AEE490D6677672B1123 /* TableChatTests.swift */; };
+		648B3A067F960430229DB3EF /* FeedbackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09797D155BA376F387D30F25 /* FeedbackTests.swift */; };
 		64916E6D5DB67D17C54870DD /* ProfileHistoryUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE5FD46961088A1EE5028054 /* ProfileHistoryUITests.swift */; };
 		66AE98EC0204B1730439A3C1 /* DeckStudioEditorOperations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A84CB0529992320EDB94E78 /* DeckStudioEditorOperations.swift */; };
 		670FBC31C74AD8F10C241696 /* NativeDeckComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B51E32ED65987159F48457A3 /* NativeDeckComponents.swift */; };
@@ -210,6 +213,7 @@
 		72533EA90C8726AACC2628D8 /* book-open.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 0DD271B32D94A47D44936677 /* book-open.m4a */; };
 		72C404E0923E22EE031A2D22 /* CardArtChoicesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA3E6B77F45884B349C71CC9 /* CardArtChoicesTests.swift */; };
 		72FA1D858A9A1330698E8054 /* BoardCardPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A8C48894646240146FC220E /* BoardCardPresentationTests.swift */; };
+		732A0B3B01C0ADAC9C03F454 /* FeedbackDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2353BE84BAE858035222E0D /* FeedbackDraft.swift */; };
 		73387B1D3665530DF4E4CF49 /* TableLeaveRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2F05DCEDC7601DC6BAEFFB5 /* TableLeaveRulesTests.swift */; };
 		737596D7F678A828478F518F /* SocialFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 011F780F1E8325D0F7AC1BC4 /* SocialFixtures.swift */; };
 		73A71ECC87C2C109918BFD1E /* attack-3.caf in Resources */ = {isa = PBXBuildFile; fileRef = 0FDDBE9542A6251D077C3355 /* attack-3.caf */; };
@@ -222,6 +226,7 @@
 		7809578545F0C6535C327D5C /* commander-brackets.json in Resources */ = {isa = PBXBuildFile; fileRef = 0011D51DDEED2576ED425898 /* commander-brackets.json */; };
 		78FEEA6C3F731B56CFCE64AB /* arrive-creature.caf in Resources */ = {isa = PBXBuildFile; fileRef = 561404923CFE525A7A4A8F43 /* arrive-creature.caf */; };
 		79DA155DF1695D6958596AB3 /* land-mountain.m4a in Resources */ = {isa = PBXBuildFile; fileRef = EA124147012DA10EF22B7484 /* land-mountain.m4a */; };
+		7A091DC5FA6A0CD677D10A02 /* OfficialPrecons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A20C15FBCE26120822EFAC6 /* OfficialPrecons.swift */; };
 		7A5AEC8C50079C67BC98E5D5 /* creature-cat-1.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 35EB18C8947A2898380E9907 /* creature-cat-1.m4a */; };
 		7A783E437023DFC7F7699487 /* OnDeviceStartingPlayerChoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1767B12B3ED4F770199B3F44 /* OnDeviceStartingPlayerChoice.swift */; };
 		7B16852D3DCF88FEDBD1D4E7 /* card-draw.caf in Resources */ = {isa = PBXBuildFile; fileRef = B49D03B35B4E8220F30A6FCD /* card-draw.caf */; };
@@ -394,6 +399,7 @@
 		E491D37C55579D77885C5866 /* OnDeviceReadinessRegressionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 776D2E2CB103D87AA90BF6AA /* OnDeviceReadinessRegressionTests.swift */; };
 		E589B7041898B9C9188B2E2F /* OnDeviceStartingRollTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 577C38C4B63CF833FB474D20 /* OnDeviceStartingRollTests.swift */; };
 		E5FBC593B7250CCE6D030B61 /* TableChat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8940D190CB14B5A6E9122705 /* TableChat.swift */; };
+		E7BF1E121E3EFF9D543B55FF /* FeedbackView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 034BD765EC5311B508C17975 /* FeedbackView.swift */; };
 		E818FEA4B24A1A603A22CB8B /* HoldCardInspection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91D6B06A533852AF9D9B5D4A /* HoldCardInspection.swift */; };
 		E952B115A203AB0B583625C6 /* creature-faerie-2.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 154696A71584233FEE1E6739 /* creature-faerie-2.m4a */; };
 		E9656A432C04D996755F0395 /* DeckStudioEDHRECView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D46DC26B21BA71ACE6F42A6 /* DeckStudioEDHRECView.swift */; };
@@ -466,6 +472,7 @@
 		0240F653FD8685EA2632A332 /* creature-elf.m4a */ = {isa = PBXFileReference; path = "creature-elf.m4a"; sourceTree = "<group>"; };
 		027FECE1805BD7CA79FAA7D0 /* spell-big.m4a */ = {isa = PBXFileReference; path = "spell-big.m4a"; sourceTree = "<group>"; };
 		02B854BEB232063C4338556D /* GrimoireBinderMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrimoireBinderMenu.swift; sourceTree = "<group>"; };
+		034BD765EC5311B508C17975 /* FeedbackView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedbackView.swift; sourceTree = "<group>"; };
 		036B3E3BD604D1E0408C6441 /* CormorantSC-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "CormorantSC-Bold.ttf"; sourceTree = "<group>"; };
 		03776AA5903A753166553C23 /* SoundLabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundLabView.swift; sourceTree = "<group>"; };
 		039B77208AFBED6A6EA40C3D /* BattlefieldAdaptiveSizing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattlefieldAdaptiveSizing.swift; sourceTree = "<group>"; };
@@ -483,6 +490,7 @@
 		0874A2EB2BEDFB73C09B079F /* shuffle.m4a */ = {isa = PBXFileReference; path = shuffle.m4a; sourceTree = "<group>"; };
 		08AC5C4DD955D082D3138966 /* MagicMobile.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = MagicMobile.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		08B31234CE659DD15F6E67C4 /* BoardCardPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardCardPresentation.swift; sourceTree = "<group>"; };
+		09797D155BA376F387D30F25 /* FeedbackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedbackTests.swift; sourceTree = "<group>"; };
 		0A84CB0529992320EDB94E78 /* DeckStudioEditorOperations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckStudioEditorOperations.swift; sourceTree = "<group>"; };
 		0A9A667D38A7AF46FA16AC90 /* RelayTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelayTransport.swift; sourceTree = "<group>"; };
 		0AD60948F8D19A72F2D63236 /* StartingRollDice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartingRollDice.swift; sourceTree = "<group>"; };
@@ -516,6 +524,7 @@
 		1E95A0AA622E54611A0F02F2 /* GrimoireBinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrimoireBinder.swift; sourceTree = "<group>"; };
 		1E9C4605720EAE8CA9AE7379 /* GameResumeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameResumeTests.swift; sourceTree = "<group>"; };
 		1EC7F366BBFC899D5DD7671C /* PreconCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreconCatalog.swift; sourceTree = "<group>"; };
+		1F89885C23BAE6A3E9F1BCC9 /* SeasonPass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeasonPass.swift; sourceTree = "<group>"; };
 		20C1281A30DEE34375CD00D9 /* creature-zombie-2.m4a */ = {isa = PBXFileReference; path = "creature-zombie-2.m4a"; sourceTree = "<group>"; };
 		21FA91A26BEAAE41F9CC7036 /* DeckStudioCardSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckStudioCardSearch.swift; sourceTree = "<group>"; };
 		23C22985C4B2F42475E6F272 /* RankedQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RankedQueue.swift; sourceTree = "<group>"; };
@@ -607,6 +616,7 @@
 		58D050F76646C26B69A4656F /* DeckStudioDesignTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckStudioDesignTokens.swift; sourceTree = "<group>"; };
 		592630ACFEBA2C259D86A03A /* OnDeviceYieldPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceYieldPolicyTests.swift; sourceTree = "<group>"; };
 		596DD22EE93138299473D1A0 /* FriendMessagesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendMessagesTests.swift; sourceTree = "<group>"; };
+		5A20C15FBCE26120822EFAC6 /* OfficialPrecons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfficialPrecons.swift; sourceTree = "<group>"; };
 		5A3AD25E36EAC5A475AF5E31 /* GameBoardZones.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameBoardZones.swift; sourceTree = "<group>"; };
 		5A8C48894646240146FC220E /* BoardCardPresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardCardPresentationTests.swift; sourceTree = "<group>"; };
 		5B1197F9C88D6CA844C0CB10 /* creature-insect-1.m4a */ = {isa = PBXFileReference; path = "creature-insect-1.m4a"; sourceTree = "<group>"; };
@@ -687,6 +697,7 @@
 		860E2CBE7896CA937E309ED2 /* PortraitPolishTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PortraitPolishTests.swift; sourceTree = "<group>"; };
 		8940D190CB14B5A6E9122705 /* TableChat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TableChat.swift; sourceTree = "<group>"; };
 		89A5C6005E7DCF8005B7743D /* GameStats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameStats.swift; sourceTree = "<group>"; };
+		8A6374BCB98D5BBE00D6940D /* official-precons.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "official-precons.json"; sourceTree = "<group>"; };
 		8A770DF2414CA75F02AF8CAC /* VoiceChatRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceChatRules.swift; sourceTree = "<group>"; };
 		8BC13E054B7D03947A85C88B /* dice-land.caf */ = {isa = PBXFileReference; path = "dice-land.caf"; sourceTree = "<group>"; };
 		8D79F5F594B8E0006ACA341E /* HoldCardInspectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoldCardInspectionTests.swift; sourceTree = "<group>"; };
@@ -878,6 +889,7 @@
 		F1BDC7AC2D90B1AEF0297E6A /* Cormorant-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Cormorant-OFL.txt"; sourceTree = "<group>"; };
 		F1D2EE9C5145A605159B46EA /* turn-you.m4a */ = {isa = PBXFileReference; path = "turn-you.m4a"; sourceTree = "<group>"; };
 		F1ED1A69CE6E4F9B7C2D7F7E /* RankedStandingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RankedStandingTests.swift; sourceTree = "<group>"; };
+		F2353BE84BAE858035222E0D /* FeedbackDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedbackDraft.swift; sourceTree = "<group>"; };
 		F2D9235F2B2FB8274ADD3B2F /* creature-cat-2.m4a */ = {isa = PBXFileReference; path = "creature-cat-2.m4a"; sourceTree = "<group>"; };
 		F58ACFE60AAFC2451274921B /* creature-wizard-1.m4a */ = {isa = PBXFileReference; path = "creature-wizard-1.m4a"; sourceTree = "<group>"; };
 		F675833239E93937C36ABD7C /* BattlefieldAdaptiveSizingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattlefieldAdaptiveSizingTests.swift; sourceTree = "<group>"; };
@@ -1085,6 +1097,7 @@
 				E170200DA8F0A65EBA233D74 /* CommanderPresentation.swift */,
 				B00998378645AD569E1BF645 /* CustomCardArt.swift */,
 				E13EC4CC09BB14F446DB7424 /* DeckLibrary.swift */,
+				F2353BE84BAE858035222E0D /* FeedbackDraft.swift */,
 				BC507E0496BEEFB0615ABBF2 /* FreezeLog.swift */,
 				ABCDF573C9C2AF26B8ED8BFC /* FriendsView.swift */,
 				C517B494AE8A569903D65937 /* GameAudio.swift */,
@@ -1186,6 +1199,7 @@
 				19CDF5F1B51FDA0A32ADAF7D /* ArenaMenuKit.swift */,
 				67A68172534917A2D5711A69 /* ArenaPanels.swift */,
 				9AC15F3E94E4CC7556DD91C0 /* ArenaPlayPanel.swift */,
+				034BD765EC5311B508C17975 /* FeedbackView.swift */,
 				3806C1A2FEFA646918545D52 /* NameGateView.swift */,
 			);
 			path = Menus;
@@ -1218,6 +1232,7 @@
 				617C22961151F12CBFFA4E39 /* DeckStudioReplayTests.swift */,
 				49D79412BAEE1AAFF99487D7 /* DeckStudioTileLayoutTests.swift */,
 				D28ADF61F65FFA90E56FD789 /* DeckSyncTests.swift */,
+				09797D155BA376F387D30F25 /* FeedbackTests.swift */,
 				513E5F47134E12013F399F3B /* FreezeLogTests.swift */,
 				596DD22EE93138299473D1A0 /* FriendMessagesTests.swift */,
 				C358DDEAF223DDACA7E05097 /* GameAudioTests.swift */,
@@ -1340,6 +1355,7 @@
 				F9C1C8BA1FBA059403F52107 /* ai-decks.json */,
 				0E3F7175401E06C60F4CAD3B /* arena-worlds.json */,
 				0011D51DDEED2576ED425898 /* commander-brackets.json */,
+				8A6374BCB98D5BBE00D6940D /* official-precons.json */,
 				1A7B83AA1C40365E550FA5E3 /* tavern-room.json */,
 				D5489907D7F10C930B3E85E6 /* Audio */,
 				309CF75897E7F2808F88BDDF /* D20 */,
@@ -1382,6 +1398,7 @@
 				63685CA1D8049C450E8C4961 /* FriendConversationView.swift */,
 				5E4D8D99B05626D94D766D33 /* FriendMessages.swift */,
 				9457D7B0805ED4F179B2FE2A /* GameUploader.swift */,
+				5A20C15FBCE26120822EFAC6 /* OfficialPrecons.swift */,
 				2C6ACBDAED90C5A5F8EF85B2 /* PlayerRecord.swift */,
 				68DB59A7F8596B65D323806E /* PlayModeViews.swift */,
 				E93DDA5DDE754A2653B689CA /* ProfileAnalytics.swift */,
@@ -1394,6 +1411,7 @@
 				24B313DBA0FBE71B848BA598 /* RankedHallViews.swift */,
 				23C22985C4B2F42475E6F272 /* RankedQueue.swift */,
 				F820BC26CBDF3740830EFC95 /* RankLadder.swift */,
+				1F89885C23BAE6A3E9F1BCC9 /* SeasonPass.swift */,
 				9AA4BE32E20CCDE498416F95 /* SocialComponents.swift */,
 				011F780F1E8325D0F7AC1BC4 /* SocialFixtures.swift */,
 			);
@@ -1758,6 +1776,7 @@
 				3C59DA47815A5366726D5543 /* music-menu-2.m4a in Resources */,
 				1ABBBA8A8A5236070371E60F /* music-menu-3.m4a in Resources */,
 				D5F1B8E47E4EC2C59757F2E5 /* music-menu-4.m4a in Resources */,
+				277801D49C113187BCE44951 /* official-precons.json in Resources */,
 				40529D097E18E4E7CBC89843 /* page-flip.m4a in Resources */,
 				BBE8185693461F485D667B3A /* player-hit.m4a in Resources */,
 				A4DEB1C6AAAAB7B01D842625 /* response-alert.m4a in Resources */,
@@ -1934,6 +1953,8 @@
 				59AD6567ADC50F26BB8A3056 /* DeckStudioValidationState.swift in Sources */,
 				80DA852EFC43322C3AFEFECB /* DeckStudioWorkspaceScreen.swift in Sources */,
 				633E944D045FD7FB0EDA61A7 /* DeckSync.swift in Sources */,
+				732A0B3B01C0ADAC9C03F454 /* FeedbackDraft.swift in Sources */,
+				E7BF1E121E3EFF9D543B55FF /* FeedbackView.swift in Sources */,
 				280938894FB608D6BDB0A1B6 /* FreezeLog.swift in Sources */,
 				3B3FD1ECDE8F7EBD594D4534 /* FriendChallengeViews.swift in Sources */,
 				450F5BB873D1CC8E320A16B9 /* FriendChallenges.swift in Sources */,
@@ -1990,6 +2011,7 @@
 				6A8B2D862D7C2AA9DC672872 /* NativeGameView+ArenaActions.swift in Sources */,
 				D2E089CDF9632261BE3D1881 /* NativeGameView.swift in Sources */,
 				9875237DDF7C373E51DC8A17 /* NativeUpdateNewsView.swift in Sources */,
+				7A091DC5FA6A0CD677D10A02 /* OfficialPrecons.swift in Sources */,
 				1CC47A197455A972FEDAED12 /* OnDeviceAppConfiguration.swift in Sources */,
 				37C071A75B8E6D539B5BA8F3 /* OnDeviceBackendRegistration.swift in Sources */,
 				94E4FADDD77131AD0FEE449C /* OnDeviceDeckEditing.swift in Sources */,
@@ -2029,6 +2051,7 @@
 				EB581076FE4FF192F0B8571D /* RankedHallViews.swift in Sources */,
 				FED287C198B6E7FE9A302621 /* RankedQueue.swift in Sources */,
 				93AE8EDBC74EC80CEDDF60D4 /* RelayTransport.swift in Sources */,
+				1B06820CA88696CD49C16F49 /* SeasonPass.swift in Sources */,
 				862537656A79598B0D65BDF0 /* SocialComponents.swift in Sources */,
 				737596D7F678A828478F518F /* SocialFixtures.swift in Sources */,
 				7C7C644A528CE96DD4E92856 /* SoundLabView.swift in Sources */,
@@ -2074,6 +2097,7 @@
 				F127F0729E689EB306C40293 /* DeckStudioReplayTests.swift in Sources */,
 				12BB366945F510DE3EFB6F71 /* DeckStudioTileLayoutTests.swift in Sources */,
 				D5BB46869DAFF61621423A6F /* DeckSyncTests.swift in Sources */,
+				648B3A067F960430229DB3EF /* FeedbackTests.swift in Sources */,
 				0E4CF55F3FAD7A64B947356C /* FreezeLogTests.swift in Sources */,
 				F92053AA59E0E92D8F1CB1D6 /* FriendMessagesTests.swift in Sources */,
 				9F277046EF7FDF4946FC2B01 /* GameAudioTests.swift in Sources */,

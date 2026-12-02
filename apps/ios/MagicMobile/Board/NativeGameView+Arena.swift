@@ -526,7 +526,7 @@ extension NativeGameView {
     private func arenaViewerSeat(snapshot: GameSnapshot, human: PlayerGameState, opponent: PlayerGameState, canvas: ArenaCanvas) -> some View {
         let layout = canvas.layout
         ArenaDeckPile(count: human.zones.visibleLibraryCount, size: canvas.size(layout.viewerPile), lean: layout.pileLean(at: layout.viewerLibrary),
-                      label: "Your library, \(human.zones.visibleLibraryCount) cards")
+                      label: "Your library, \(human.zones.visibleLibraryCount) cards", sleeve: SeasonPass.shownSleeve())
             .overlay {
                 if let top = Self.arenaRevealedTop(human) {
                     TopOfLibraryCard(card: top, playable: GameplayAffordances.castableZones(player: human, snapshot: snapshot,

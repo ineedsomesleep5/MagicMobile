@@ -11,6 +11,8 @@ struct RankedHallView: View {
     let leaderboard: () -> Void
     let profile: () -> Void
     let back: () -> Void
+    /// This season's games for the season pass (SeasonPass).
+    var pass: SeasonPass.Progress? = nil
 
     @State private var appeared = Date()
     @State private var shown = false
@@ -35,6 +37,7 @@ struct RankedHallView: View {
                         ScrollView {
                             VStack(alignment: .leading, spacing: 16) {
                                 tierLadder(wide: true)
+                                passCard
                                 seasonStrip
                             }
                             .padding(.bottom, 28)
@@ -52,6 +55,7 @@ struct RankedHallView: View {
                         VStack(alignment: .leading, spacing: 16) {
                             currentRank(badge: 120).modifier(HallEntrance(shown: shown, delay: 0.08))
                             tierLadder(wide: false)
+                            passCard
                             seasonStrip
                         }
                         .padding(.bottom, 28)
@@ -96,6 +100,14 @@ struct RankedHallView: View {
         } else {
             VStack(alignment: .leading, spacing: 10) { title; ways }
                 .padding(.top, 6)
+        }
+    }
+
+    @ViewBuilder private var passCard: some View {
+        if let pass {
+            SeasonPassCard(progress: pass, doubleWeekends: AppConfigStore.shared.current.isOn("doubleWeekends"))
+                .frame(maxWidth: 520)
+                .modifier(HallEntrance(shown: shown, delay: 0.14))
         }
     }
 
