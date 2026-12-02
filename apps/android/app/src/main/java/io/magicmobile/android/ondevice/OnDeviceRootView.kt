@@ -1521,7 +1521,8 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
                                 else when (lobby) {
                                     "rankedHall" -> io.magicmobile.android.ranked.RankedHallScreen(vm.account, record.file.rank,
                                         play = { openPlayPanel(io.magicmobile.android.game.ArenaPlayMode.RANKED) },
-                                        leaderboard = { lobby = "leaderboard" }, profile = { lobby = "profile" }, back = { lobby = null })
+                                        leaderboard = { lobby = "leaderboard" }, profile = { lobby = "profile" }, back = { lobby = null },
+                                        pass = io.magicmobile.android.ranked.SeasonPassStore.progress(record.file.matches))
                                     "leaderboard" -> io.magicmobile.android.ranked.RankedLeaderboardScreen(vm.account) { lobby = "rankedHall" }
                                     "profile" -> io.magicmobile.android.ranked.PlayerProfileScreen(record, vm.account, vm.account.username ?: playerDisplayName,
                                         setup.localDecks.mapNotNull { saved -> saved.deck.entries.firstOrNull { it.section == "commander" }?.name } + setup.aiPool.map { it.commander },

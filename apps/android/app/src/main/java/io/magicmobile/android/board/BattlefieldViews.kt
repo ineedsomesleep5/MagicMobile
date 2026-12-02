@@ -337,6 +337,9 @@ fun BattlefieldRow(
         Box(Modifier.offset(y = tappedOffset(card))) {
         ArenaBattlefieldCard(card, title, renderedCardWidth.dp, renderedCardHeight.dp,
             Modifier
+                // A commander on the table wears a slow foil; yours is gilded once the season pass gave you that.
+                .then(if (io.magicmobile.android.menus.LocalArenaBoard.current && card.cardIcons?.any { it.iconType.equals("COMMANDER", true) } == true)
+                    Modifier.commanderFoil(gilded = !flipped && io.magicmobile.android.ranked.SeasonPassStore.gilded()) else Modifier)
                 .cardBounds(card.instanceId)
                 .boardFXCardMotion(card.instanceId)
                 .alpha(if (targetableIds.isNotEmpty() && !targetable) 0.54f else 1f)
