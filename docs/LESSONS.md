@@ -640,6 +640,12 @@ contradicting one.
 
 ## Agent environment
 
+- 2026-12-02 (Claude, iOS cast plate): `xcodebuild -list -project apps/ios/MagicMobileiOS.xcodeproj` hung for half an hour
+  with no output while holding `heavy.sh`'s lock, so another worktree's compile waited behind it; `xcodebuild build` on the
+  same project ran fine right after. **Rule:** don't run `-list` under the lock; the scheme is `MagicMobile`
+  (`apps/ios/project.yml` `schemes`). If `heavy.sh --status` shows your job held for long with no output, check `ps` for a
+  stuck xcodebuild and kill it.
+
 - 2026-11-17 (Cursor, send feedback): `GameSnapshot.source` is `String?`. `PreviewLogTask` must take `String?`.
   Calling that modifier from inside `boardObservation`'s one long chain made the chain type-check in 7–9 seconds
   (`NativeGameView.swift` around the `onAppear`). **Rule:** keep the preview log in its own function, and split the
