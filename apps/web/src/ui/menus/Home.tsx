@@ -11,7 +11,9 @@ import type { RankTier } from "../../core/rankLadder";
 import { RankEmblem } from "./TopBar";
 
 /** Home art shipped with the app: a commander's art crop, `focus` the point the crop keeps in view (ArenaHomeArt). */
-export interface HomeArt { asset: string; focus: { x: number; y: number } }
+export interface HomeArt { asset: string; focus: { x: number; y: number };
+  /** A remote picture instead of a shipped asset (a new precon's commander art). */
+  url?: string }
 export interface Feature { id: string; kicker: string; title: string; art: HomeArt; action: () => void }
 export interface HomeTile { id: string; title: string; subtitle?: string; art: HomeArt; action: () => void }
 
@@ -34,7 +36,10 @@ export interface HomeContent {
 
 /** Shipped art filling its frame, cropped around its focus point rather than its centre (ArenaFocusedArt). */
 export function FocusedArt({ art }: { art: HomeArt }) {
-  return <div className="mfocusart" style={{ backgroundImage: `url(/menus/${art.asset}.webp)`, backgroundPosition: `${art.focus.x * 100}% ${art.focus.y * 100}%` }} />;
+  const position = `${art.focus.x * 100}% ${art.focus.y * 100}%`;
+  // Remote art goes through a CORS <img>: the page is cross-origin isolated (the engine's threads), which blocks CSS backgrounds from other sites.
+  if (art.url) return <div className="mfocusart"><img src={art.url} alt="" crossOrigin="anonymous" draggable={false} style={{ objectPosition: position }} /></div>;
+  return <div className="mfocusart" style={{ backgroundImage: `url(/menus/${art.asset}.webp)`, backgroundPosition: position }} />;
 }
 
 export function Home({ content, still }: { content: HomeContent; still: boolean }) {
@@ -54,7 +59,7 @@ export function Home({ content, still }: { content: HomeContent; still: boolean 
           )}
         </div>
         <ProgressRail content={content} />
-        <div className="mhomeplay"><PlayButton id="menu.play" onClick={content.play}>Play</PlayButton></div>
+        <div className="mhomeplay"><PlayButton id="menu.play" onClick={content.play}>Play{content.deck && <small className="mplaydeck">{content.deck.name}</small>}</PlayButton></div>
       </div>
     </div>
   );
@@ -74,7 +79,7 @@ function FeaturePanel({ features, still }: { features: Feature[]; still: boolean
   const moved = useRef(false);
   const turns = useRef(0);
   useEffect(() => {
-    for (const feature of features) { const image = new Image(); image.src = `/menus/${feature.art.asset}.webp`; }
+    for (const feature of features) { const image = new Image(); image.src = feature.art.url ?? `/menus/${feature.art.asset}.webp`; }
   }, [features]);
   const step = (delta: number) => {
     if (features.length < 2) return;
@@ -98,6 +103,7 @@ function FeaturePanel({ features, still }: { features: Feature[]; still: boolean
       onClick={() => { if (!extra?.live || moved.current) return; gameAudio.play("ui-open"); f.action(); }}>
       <FocusedArt art={f.art} />
       <i className="mband" />
+      <small className="mkicker">{f.kicker}</small>
       <h2>{f.title}</h2>
     </button>
   );

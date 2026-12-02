@@ -294,7 +294,11 @@
 @keyframes mpageoutleft { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-100%, 0, 0); } }
 @keyframes mpageoutright { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(100%, 0, 0); } }
 .mfocusart { position: absolute; inset: 0; background-size: cover; background-repeat: no-repeat; }
+.mfocusart > img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .mband { position: absolute; inset: 0; background: linear-gradient(transparent 45%, rgba(0,0,0,.88)); }
+.mfeaturepage .mkicker { position: absolute; left: 20px; bottom: calc(26px + clamp(24px, var(--h) * .085, 40px) * 1.15); font: 800 11px/1 var(--sans);
+  letter-spacing: .14em; text-transform: uppercase; color: var(--ember); text-shadow: 0 1px 3px #000; }
+.mplaydeck { display: block; margin-top: 3px; font: 600 11px/1 var(--sans); letter-spacing: .02em; opacity: .85; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mfeaturepage h2 { position: absolute; left: 18px; right: 48px; bottom: 22px; font-size: clamp(24px, var(--h) * .085, 40px); line-height: 1.15; text-shadow: 0 0 3px #000, 0 1px 3px #000; }
 .marrow { position: absolute; top: 50%; width: 44px; height: 64px; margin-top: -32px; display: grid; place-items: center; z-index: 2; }
 .marrow.left { left: 0; } .marrow.right { right: 0; }
@@ -531,39 +535,151 @@ input.mfeedbackbox { height: 40px; padding: 0 12px; }
 .mrankedhead { display: flex; align-items: center; gap: 16px; padding: 12px 0 8px; }
 .mrankedhead h1 { font-size: 30px; text-shadow: 0 0 2px #000; }
 .mrankedends { font: 600 13px/1.2 var(--sans); color: var(--ember); }
-.mrankedplay { width: 150px; height: 40px; }
+.mrankedplay { width: 100%; max-width: 240px; height: 48px; margin-top: 6px; }
+.mrankedlink { padding: 6px 4px; background: none; border: 0; cursor: pointer; font: 600 13px/1 var(--sans); color: var(--dim); letter-spacing: .02em;
+  border-bottom: 1px solid transparent; transition: color .2s ease, border-color .2s ease; }
+.mrankedlink:hover, .mrankedlink:focus-visible { color: var(--gold); border-bottom-color: rgba(250,214,133,.6); outline: none; }
+/* The one panel material (2026-12-02): warm smoked glass with a lit top edge; gold only where it matters. */
+.msurface { border-radius: 16px; background: radial-gradient(140% 90% at 50% -10%, rgba(255,200,120,.10), transparent 60%), linear-gradient(rgba(28,23,24,.82), rgba(12,10,12,.86));
+  border: 1px solid rgba(255,226,170,.10); box-shadow: inset 0 1px 0 rgba(255,236,200,.14), 0 18px 40px rgba(0,0,0,.45);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1); backdrop-filter: blur(12px) saturate(1.1); }
 .mrankedbody { flex: 1; min-height: 0; display: flex; gap: 18px; }
 .mrankedleft { flex: 1; min-width: 0; padding-bottom: 28px; }
 .mrankedright { width: 250px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.mtierstair { display: flex; flex-direction: column; gap: 8px; }
-.mtierplaque { position: relative; display: flex; align-items: center; gap: 12px; padding: 7px 26px 7px 12px; max-width: 100%; box-sizing: border-box;
-  background: linear-gradient(rgba(26,28,36,.95), rgba(10,11,15,.95));
-  clip-path: polygon(0 6px, 6px 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 6px 100%, 0 calc(100% - 6px)); }
-.mtierplaque::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--hair); opacity: .7;
-  clip-path: polygon(0 6px, 6px 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px, 1px 6.4px, 1px calc(100% - 6.4px), 6.4px calc(100% - 1px), calc(100% - 16.4px) calc(100% - 1px), calc(100% - 1.2px) 50%, calc(100% - 16.4px) 1px, 6.4px 1px, 1px 6.4px); }
-.mtierplaque.current::after { background: var(--gold); opacity: 1; }
-.mtierplaque.current { filter: drop-shadow(0 0 6px rgba(250,214,133,.5)); }
-.mtierplaque.dim { opacity: .55; }
-.mtierplaque b { display: block; font: 700 15px/1.2 var(--sans); }
-.mtierplaque small { display: block; font: 500 11.5px/1.2 var(--sans); color: var(--dim); }
-.mtiercheck { font-style: normal; color: var(--gold); font-weight: 900; }
-/* The season pass (RankedPage SeasonPass): a gold bar on a dark rail, its three rewards as diamonds above their names. */
-.mpass { margin-top: 18px; padding: 14px 16px 34px; border-radius: 12px; background: linear-gradient(rgba(26,24,28,.86), rgba(12,11,14,.9));
-  border: 1px solid rgba(250,214,133,.28); box-shadow: 0 8px 22px rgba(0,0,0,.45); max-width: 560px; }
-.mpasshead { display: flex; align-items: baseline; gap: 10px; }
-.mpasshead > b { font: 700 18px/1 var(--serif); color: var(--text); }
-.mpasshead > b small { font: 500 12px/1 var(--sans); color: var(--dim); }
-.mpassweekend { font: 700 11px/1 var(--sans); color: #fff; padding: 4px 8px; border-radius: 999px; background: linear-gradient(#ffb24a, #e0601c); box-shadow: 0 0 8px rgba(255,128,77,.6); }
-.mpasstrack { position: relative; height: 8px; margin: 26px 14px 0 6px; border-radius: 8px; background: rgba(255,255,255,.08); box-shadow: inset 0 1px 2px rgba(0,0,0,.7); }
-.mpasstrack > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: linear-gradient(90deg, #b97a1e, #f5c45c, #ffe8a6);
-  box-shadow: 0 0 10px rgba(250,214,133,.55); transition: width .8s cubic-bezier(.2,.8,.2,1); }
-.mpassnode { position: absolute; top: 50%; translate: -50% -50%; display: grid; justify-items: center; }
-.mpassnode em { display: grid; place-items: center; width: 24px; height: 24px; rotate: 45deg; border-radius: 4px; font: normal 800 10px/1 var(--sans);
+.mtierrow { position: relative; display: flex; justify-content: space-between; padding: 18px 22px 16px; margin-bottom: 18px; }
+.mtierrow::before { content: ""; position: absolute; left: 52px; right: 52px; top: 47px; height: 2px; background: linear-gradient(90deg, rgba(250,214,133,.55), rgba(250,214,133,.12)); }
+.mtierstep { position: relative; flex: 1; display: grid; justify-items: center; align-content: start; gap: 3px; text-align: center; opacity: .5; transition: opacity .2s ease, transform .2s ease; }
+.mtierstep.on { opacity: .95; } .mtierstep.current { opacity: 1; } .mtierstep:hover { opacity: 1; transform: translateY(-3px); }
+.mtierstepart { display: grid; place-items: center; height: 60px; filter: drop-shadow(0 4px 8px rgba(0,0,0,.6)); }
+.mtierstep.current .mtierstepart { filter: drop-shadow(0 0 14px rgba(250,214,133,.6)); }
+.mtierstep b { font: 700 13px/1.1 var(--sans); }
+.mtierstep.current b { color: var(--gold); }
+.mtierstep small { font: 500 10.5px/1.1 var(--sans); color: var(--dim); }
+.mtierstep em { position: absolute; top: -12px; font: normal 800 9px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: #2a1700;
+  padding: 3px 7px; border-radius: 999px; background: linear-gradient(#ffe08f, #d9a441); z-index: 1; }
+/* ——— The season pass (SeasonPassViews, 2026-12-02): prize cards over a notched gold track. ——— */
+.mpass { position: relative; margin: 0 0 18px; padding: 18px 22px 22px; }
+.mpasshead { display: flex; align-items: center; gap: 14px; }
+.mpasshead p { margin: 6px 0 0; font: 600 16px/1.3 var(--serif); color: var(--text); }
+.mpasshead p b { color: var(--gold); font-weight: 700; }
+.mpasshead > strong { font: 700 30px/1 var(--serif); color: var(--text); font-variant-numeric: tabular-nums; }
+.mpasshead > strong small { font: 500 14px/1 var(--serif); color: var(--dim); margin-left: 2px; }
+.mpassweekend { align-self: center; font: 800 11px/1 var(--sans); color: #fff; padding: 5px 9px; border-radius: 999px; background: linear-gradient(#ffb24a, #e0601c);
+  box-shadow: 0 0 10px rgba(255,128,77,.6); letter-spacing: .04em; }
+.mpassprizes { position: relative; height: 222px; margin: 10px 30px 0; }
+.mprize { position: absolute; bottom: 0; translate: -50% 0; display: grid; justify-items: center; gap: 6px; padding: 0; background: none; border: 0;
+  color: var(--dim); cursor: pointer; transition: translate .25s ease, filter .25s ease; }
+.mprize { gap: 4px; color: var(--text); }
+.mprize > span { font: 700 13px/1.1 var(--sans); white-space: nowrap; margin-top: 6px; }
+.mprize > small { font: 600 11px/1 var(--sans); color: var(--dim); padding: 3px 8px; border-radius: 999px; background: rgba(0,0,0,.45); border: 1px solid rgba(255,226,170,.14); }
+.mprizeart { position: relative; }
+/* A pool of light under each prize; the next one breathes, earned ones glow gold. Prizes stay in full colour: worth wanting. */
+.mprizeart::before { content: ""; position: absolute; left: 50%; bottom: -16px; width: 170%; height: 46px; translate: -50% 0; z-index: -1; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255,200,120,.30), transparent); }
+.mprize.next .mprizeart::before { animation: mprizepool 2.6s ease-in-out infinite; }
+@keyframes mprizepool { 50% { opacity: .45; scale: .9; } }
+.mprize.on { color: var(--gold); }
+.mprize.on > small { color: #2a1700; background: linear-gradient(#ffe08f, #d9a441); border-color: transparent; }
+.mprize.on > :first-child { filter: drop-shadow(0 0 16px rgba(250,214,133,.5)); }
+.mprizecheck { position: absolute; top: -8px; right: -8px; width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(#ffe08f, #d9a441) center/14px no-repeat;
+  box-shadow: 0 0 10px rgba(250,214,133,.8), 0 2px 6px rgba(0,0,0,.6); }
+.mprizecheck::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; font: 900 14px/1 var(--sans); color: #2a1700; }
+.mprize:hover { translate: -50% -4px; }
+.mprizelock { position: absolute; top: -8px; right: -8px; width: 26px; height: 26px; box-shadow: 0 2px 6px rgba(0,0,0,.6); border-radius: 50%; background: rgba(10,9,12,.85) center/12px no-repeat
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e9dcc0' stroke-width='2.4'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E");
+  border: 1px solid rgba(250,214,133,.45); }
+.mprize:last-child { translate: -78% 0; } .mprize:last-child:hover { translate: -78% -4px; }
+.mpasstrack { position: relative; height: 14px; margin: 26px 30px 8px; border-radius: 10px; background: rgba(255,255,255,.07); box-shadow: inset 0 1px 3px rgba(0,0,0,.8); }
+.mpassfill { position: absolute; left: 0; top: 0; bottom: 0; width: var(--fill); border-radius: inherit; overflow: hidden;
+  background: linear-gradient(90deg, #a96c17, #f2bf55 70%, #ffe7a3); box-shadow: 0 0 12px rgba(250,214,133,.5); transition: width .8s cubic-bezier(.2,.8,.2,1); }
+.mpassfill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.55) 50%, transparent 70%);
+  translate: -100% 0; animation: mpasssheen 4.5s ease-in-out infinite; }
+@keyframes mpasssheen { 0%, 55% { translate: -100% 0; } 100% { translate: 100% 0; } }
+.mpassnotches { position: absolute; inset: 2px 0; display: flex; justify-content: space-between; padding: 0 1px; pointer-events: none; }
+.mpassnotches b { width: 1px; background: rgba(255,255,255,.08); }
+.mpassnotches b.on { background: rgba(80,40,0,.35); }
+.mpassnode { position: absolute; top: 50%; translate: -50% -50%; }
+.mpassnode em { display: grid; place-items: center; width: 28px; height: 28px; rotate: 45deg; border-radius: 4px; font: normal 800 9.5px/1 var(--sans);
   color: var(--dim); background: #1c1a1f; border: 1.5px solid rgba(250,214,133,.4); }
 .mpassnode em > span { rotate: -45deg; }
 .mpassnode.on em { color: #2a1700; background: linear-gradient(#ffe08f, #d9a441); border-color: #ffe8a6; box-shadow: 0 0 10px rgba(250,214,133,.8); }
-.mpassnode small { position: absolute; top: 22px; white-space: nowrap; font: 600 11px/1.2 var(--sans); color: var(--dim); }
-.mpassnode.on small { color: var(--gold); }
+/* Where you are on the track: a bright bead at the fill's end. */
+.mpassmark { position: absolute; top: 50%; left: var(--fill); width: 18px; height: 18px; translate: -50% -50%; border-radius: 50%; z-index: 1;
+  background: radial-gradient(circle, #fff8e0 0 30%, #f2bf55 60%, #a96c17); box-shadow: 0 0 0 3px rgba(20,14,8,.85), 0 0 16px 4px rgba(255,210,120,.75); }
+
+/* A sleeve on a card back, a commander's foil, the worlds' fan (prize art, Collection, ceremony). */
+.msleeve { position: relative; border-radius: 7%/5%; overflow: hidden; flex: none;
+  box-shadow: inset 0 0 0 calc(var(--w, 72px) * .07) var(--edge), 0 0 18px rgba(var(--glow), .45), 0 6px 14px rgba(0,0,0,.6); }
+.msleeve img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
+.msleeve::before { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 4px solid var(--edge); }
+.msleeve::after { content: ""; position: absolute; inset: 0; background: linear-gradient(120deg, transparent 35%, rgba(255,255,255,.22) 48%, transparent 60%); }
+.msleeve.plain { box-shadow: 0 6px 14px rgba(0,0,0,.6); } .msleeve.plain::before { border-color: rgba(0,0,0,.6); border-width: 2px; }
+.msleeve { isolation: isolate; }
+.msleeve.tilt { transition: transform .3s ease; } .msleeve.tilt:hover { transform: perspective(500px) rotateY(-12deg) rotateX(6deg); }
+.mfoilcard { position: relative; border-radius: 7%/5%; overflow: hidden; flex: none; box-shadow: 0 0 0 1.5px rgba(0,0,0,.7), 0 6px 14px rgba(0,0,0,.6); }
+.mfoilcard .mdeckart { position: absolute; inset: 0; }
+.mfoilcard > i { position: absolute; inset: 0; mix-blend-mode: color-dodge; opacity: .75;
+  background: linear-gradient(115deg, transparent 20%, rgba(255,110,210,.55) 35%, rgba(110,235,255,.6) 50%, rgba(255,236,120,.55) 65%, transparent 80%) 0 0 / 300% 100%;
+  animation: mfoilsweep 3.2s ease-in-out infinite alternate; }
+.mfoilcard.gilded > i { background-image: linear-gradient(115deg, transparent 20%, rgba(255,196,84,.6) 38%, rgba(255,246,206,.75) 50%, rgba(214,150,52,.6) 62%, transparent 80%); }
+.mfoilcard.gilded { box-shadow: 0 0 0 2px #e8b955, 0 0 16px rgba(250,200,90,.5), 0 6px 14px rgba(0,0,0,.6); }
+@keyframes mfoilsweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.mtablesfan { position: relative; display: grid; place-items: center; flex: none; }
+.mtablesfan img { position: absolute; object-fit: cover; border-radius: 6px; border: 1.5px solid rgba(250,214,133,.7); box-shadow: 0 6px 12px rgba(0,0,0,.6); }
+@media (prefers-reduced-motion: reduce) { .mpassfill::after, .mfoilcard > i { animation: none; } }
+
+/* The Collection (SeasonPassViews): what the pass gave you, and what you wear. */
+.mcollection { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 8px 24px 0; }
+.mcollectionhead { display: flex; align-items: center; gap: 12px; }
+.mcollectionhead h1 { margin: 0; font: 700 30px/1 var(--serif); color: var(--text); }
+.mcollectionmain { flex: 1; min-height: 0; display: flex; gap: 28px; }
+.mcollectionbody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 26px; padding: 18px 0 40px; }
+.mcollectionpreview { display: none; }
+.mcollectionitem > .mprizelock { top: 8px; right: 8px; }
+@media (min-width: 1000px) and (min-height: 560px) {
+  .mcollection { width: min(1180px, 100% - 64px); margin: 0 auto; padding: 14px 0 0; }
+  .mcollectionpreview { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 440px; flex: none; align-self: flex-start; margin-top: 18px; padding: 18px; }
+  .mcollectionstage { position: relative; width: 100%; aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center; gap: 34px; border-radius: 12px;
+    background: center/cover no-repeat; box-shadow: inset 0 0 0 1px rgba(255,226,170,.18), inset 0 -60px 80px rgba(0,0,0,.55), 0 12px 30px rgba(0,0,0,.5); }
+  .mcollectionstage > div { display: grid; justify-items: center; gap: 10px; }
+  .mcollectionstage span { font: 700 12px/1.1 var(--sans); padding: 4px 9px; border-radius: 999px; background: rgba(0,0,0,.6); }
+  .mcollectiontablename { font: 700 18px/1 var(--serif); color: var(--gold); }
+}
+.mcollectionnote { margin: 4px 0 0; font: 500 13px/1.3 var(--sans); color: var(--dim); }
+.mcollectiongrid { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 14px; }
+.mcollectionitem { position: relative; display: grid; justify-items: center; gap: 8px; width: 132px; padding: 14px 10px 12px; border-radius: 14px;
+  background: linear-gradient(rgba(30,27,31,.8), rgba(14,13,16,.85)); border: 1px solid rgba(250,214,133,.16); color: var(--text); cursor: pointer;
+  transition: border-color .2s ease, translate .2s ease; }
+.mcollectionitem:hover:not(:disabled):not(.locked) { translate: 0 -3px; border-color: rgba(250,214,133,.5); }
+.mcollectionitem.on { border-color: #f5c45c; box-shadow: 0 0 0 1px #f5c45c, 0 0 18px rgba(245,196,92,.35); }
+.mcollectionitem > span { font: 600 12px/1.2 var(--sans); text-align: center; }
+.mcollectionitem > em { font: normal 800 10px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: #2a1700; background: linear-gradient(#ffe08f, #d9a441);
+  padding: 4px 7px; border-radius: 999px; }
+.mcollectionitem > small { font: 600 11px/1 var(--sans); color: var(--dim); }
+.mcollectionitem.locked { cursor: default; } .mcollectionitem.locked > :first-child { filter: brightness(.85); }
+.mcollectiongrid.tables { gap: 14px; }
+.mcollectiontable { display: grid; gap: 8px; width: 168px; padding: 8px; border-radius: 12px; background: rgba(20,18,22,.85); border: 1px solid rgba(250,214,133,.16);
+  color: var(--text); cursor: pointer; font: 600 12px/1 var(--sans); transition: border-color .2s ease; }
+.mcollectiontable img, .mrandomtable { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 8px; }
+.mrandomtable { display: grid; place-items: center; background: radial-gradient(circle, #3a2c1d, #15110d); font: 800 34px/1 var(--serif); color: var(--gold); }
+.mcollectiontable.on { border-color: #f5c45c; box-shadow: 0 0 0 1px #f5c45c; }
+.mcollectiontable.locked { cursor: default; filter: brightness(.7); }
+
+/* A pass reward reached (SeasonPassViews PassCeremony): the prize on its own light. */
+.mpassceremony { position: fixed; inset: 0; z-index: 2000; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center;
+  background: radial-gradient(60% 60% at 50% 45%, rgba(40,26,10,.85), rgba(4,3,5,.94)); animation: mfade .4s ease both; }
+.mpassceremonylight { position: absolute; left: 50%; top: 42%; width: 760px; height: 760px; translate: -50% -50%; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, rgba(255,214,130,.14) 0 6deg, transparent 6deg 18deg); mask: radial-gradient(circle, #000 15%, transparent 65%);
+  animation: mpassrays 24s linear infinite; }
+@keyframes mpassrays { to { rotate: 360deg; } }
+.mpassceremonyprize { position: relative; animation: mprizein .9s cubic-bezier(.2,1.4,.3,1) both .15s; }
+@keyframes mprizein { from { opacity: 0; transform: perspective(700px) rotateY(-120deg) scale(.6); } to { opacity: 1; transform: none; } }
+.mpassceremony h2 { position: relative; margin: 6px 0 0; font: 700 34px/1.1 var(--serif); color: var(--gold); text-shadow: 0 2px 18px rgba(250,200,90,.45); }
+.mpassceremony p { position: relative; margin: 0; font: 500 15px/1.4 var(--sans); color: var(--text); }
+.mpassceremonyways { position: relative; display: flex; gap: 10px; margin-top: 8px; }
+@keyframes mfade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mpassceremonylight, .mpassceremonyprize { animation: none; } }
+
 .mseasons { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
 .mseasons p { margin: 0; font: 400 14px/1 var(--sans); opacity: .8; }
 .mseasonchips { display: flex; gap: 10px; overflow-x: auto; }
@@ -929,9 +1045,9 @@ button.mtoolcoin:disabled { opacity: .35; }
 @media (min-width: 1000px) and (min-height: 560px) {
   .mranked { width: min(1080px, 100% - 64px); }
   .mrankedbody { gap: 28px; }
-  .mrankedright { width: 330px; padding: 18px 16px 20px; border-radius: 18px; align-self: flex-start; gap: 14px;
-    background: linear-gradient(rgba(20,16,18,.78), rgba(10,9,11,.7)); border: 1px solid rgba(255,214,140,.22); box-shadow: 0 14px 30px rgba(0,0,0,.5);
-    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .mrankedright { width: 330px; padding: 20px 18px 24px; align-self: flex-start; gap: 14px; }
+  .mrankedhead { gap: 22px; padding: 18px 0 14px; }
+  .mrankedhead h1 { font-size: 36px; }
   .mrankglowwrap { padding: 26px 0 22px; }
   .mrankglowwrap .mrankbadge { transform: scale(1.35); }
   .mrankglowwrap::before { content: ""; position: absolute; width: 300px; height: 300px; border-radius: 50%; pointer-events: none;
@@ -939,8 +1055,6 @@ button.mtoolcoin:disabled { opacity: .35; }
     -webkit-mask-image: radial-gradient(circle, #000 18%, transparent 68%); mask-image: radial-gradient(circle, #000 18%, transparent 68%);
     animation: mrays 40s linear infinite; }
   .mranktitle { font-size: 22px; }
-  .mtierplaque { transition: transform .2s cubic-bezier(.2,.7,.2,1), filter .2s ease; }
-  .mtierplaque:hover { transform: translateX(6px); filter: brightness(1.15); }
 }
 @keyframes mrays { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .mrankglowwrap::before { animation: none; } }
@@ -953,3 +1067,25 @@ button.mtoolcoin:disabled { opacity: .35; }
 .mmedal { transition: transform .2s cubic-bezier(.2,.7,.2,1), filter .2s ease; }
 .mmedal:hover { transform: translateY(-3px); filter: brightness(1.15) drop-shadow(0 6px 12px rgba(255,150,60,.25)); }
 @media (prefers-reduced-motion: reduce) { .mfeature::before { animation: none; background: none; } .mmedal { transition: none; } }
+
+/* Ranked on a narrow window: the standing over the pass, one scroll. */
+@media (max-width: 760px) {
+  .mrankedbody { flex-direction: column; overflow-y: auto; }
+  .mrankedright { width: auto; padding: 16px; }
+  .mrankedleft { overflow: visible; }
+  .mtierrow { padding: 16px 8px 12px; } .mtierrow::before { left: 30px; right: 30px; }
+  .mtierstep small { display: none; }
+}
+
+/* The deck shelf's filter chips (2026-12-02): source, colours, bracket, year. */
+.mdeckchips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 24px 2px; }
+.mdeckchips .mchip { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px; border-radius: 999px; cursor: pointer;
+  font: 600 12.5px/1 var(--sans); color: var(--dim); background: rgba(20,17,18,.72); border: 1px solid rgba(255,226,170,.14);
+  transition: color .15s ease, border-color .15s ease, background .15s ease; }
+.mdeckchips .mchip:hover { color: var(--text); border-color: rgba(255,226,170,.35); }
+.mdeckchips .mchip.on { color: #2a1700; background: linear-gradient(#ffe08f, #d9a441); border-color: transparent; }
+.mdeckchips .mchip.mana { padding: 0 8px; opacity: .55; } .mdeckchips .mchip.mana.on { opacity: 1; background: rgba(255,214,140,.16); border-color: #f5c45c; }
+.mdeckchips .mchip.clear { background: none; border-color: transparent; color: var(--gold); }
+.mdeckchips .mchip .mchev { width: 12px; height: 12px; }
+.mchipsep { width: 1px; height: 18px; margin: 0 4px; background: rgba(255,226,170,.2); }
+.mbracketchip.official { color: var(--gold); border: 1px solid rgba(250,214,133,.35); }

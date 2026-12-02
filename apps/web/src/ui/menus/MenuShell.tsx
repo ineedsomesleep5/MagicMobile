@@ -10,7 +10,8 @@ import { chosenPrintings } from "../../core/artChoices";
 import { setChosenArt } from "../cardArt";
 import { appConfig } from "../../core/appConfig";
 import { mergeMatches } from "../../core/remoteGames";
-import { PASS_REWARDS, PassRewards, passProgress } from "../../core/seasonPass";
+import { isWeekend, nextReward, PASS_REWARDS, type PassReward, PassRewards, passProgress } from "../../core/seasonPass";
+import { CollectionPage, PassCeremony } from "./SeasonPassViews";
 import { BracketRules, type BracketRulesFile, CommanderBracket, DeckBracketPreference } from "../../core/brackets";
 import { loadCatalogue } from "../../core/deckStudio/catalogue";
 import { draftFromDeck, DraftPresentation } from "../../core/deckStudio/draft";
@@ -33,6 +34,7 @@ import { SoloTable, type SoloSetup } from "../../table/soloTable";
 import { gameAudio } from "../audio";
 import { GameScreen } from "../GameScreen";
 import { storage } from "../storage";
+import { cardImageURL } from "../cardArt";
 import { AccountSignInCard, PrivacyCard } from "./AccountCards";
 import { AwardCeremony } from "./AwardViews";
 import { NameGate } from "./NameGate";
@@ -470,12 +472,15 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   const leftGames = useRef<string | undefined>(undefined);
   useEffect(() => { if (!notice) return; const timer = window.setTimeout(() => setNotice(undefined), 6000); return () => window.clearTimeout(timer); }, [notice]);
   useEffect(() => { if (!game && leftGames.current) { setNotice(leftGames.current); leftGames.current = undefined; } }, [game]);
-  // A reward reached for the first time, said once in the menus.
+  // A reward reached for the first time: its ceremony, once, back in the menus.
+  const [passCeremony, setPassCeremony] = useState<PassReward>();
   useEffect(() => {
     if (game || !passRewards.keep(pass)) return;
     const newest = [...PASS_REWARDS].reverse().find((r) => pass.reached.includes(r.reward));
-    if (newest) setNotice(`Season Pass: ${newest.title} unlocked`);
+    if (newest) setPassCeremony(newest.reward);
   }, [pass, game, passRewards]);
+  // The Collection (SeasonPassViews): what the pass gave you, opened from Ranked, Profile or a ceremony.
+  const [collection, setCollection] = useState(false);
   const playerName = () => (player.state.username ?? (name.trim() || "Player")).slice(0, 24);
   useWatched(challenges);
   useWatched(rankedQueue);
@@ -683,12 +688,25 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   };
   const selectTab = (next: MenuTab) => {
     if (next === "learn") { setPanel("learn"); return; }
-    setMenuTab(next); setPlayPanel(false); setCustom(false); setLeaderboard(false);
+    setMenuTab(next); setPlayPanel(false); setCustom(false); setLeaderboard(false); setCollection(false);
   };
   const joinTable = (code: string) => { void openOnline({ code, mode: "casual" }); };
 
   const homeContent: HomeContent = {
     features: [
+      // Live pages first (2026-12-02): the pass's next reward, a weekend's double progress, the newest official precons.
+      ...(() => {
+        const next = nextReward(pass.points);
+        return [{ id: "pass", kicker: "Season pass", title: next ? `${next.left} ${next.left === 1 ? "game" : "games"} to ${next.title}` : "Every reward is yours",
+          art: { asset: "home-art-miirym", focus: { x: 0.55, y: 0.35 } }, action: () => { selectTab("ranked"); } }];
+      })(),
+      ...(appConfig.isOn("doubleWeekends", true) && isWeekend(Date.now())
+        ? [{ id: "weekend", kicker: "This weekend", title: "Double season pass progress", art: { asset: "home-art-krenko", focus: { x: 0.5, y: 0.38 } }, action: () => openPlay("quick") }]
+        : []),
+      ...(data.official && data.official.length > 0
+        ? [{ id: "precons", kicker: "New decks", title: `${data.official.length} official precons to play`,
+          art: { asset: "", focus: { x: 0.5, y: 0.3 }, url: cardImageURL([...data.official].sort((a, b) => b.subtitle.slice(-4).localeCompare(a.subtitle.slice(-4)))[0].commander, "art_crop") }, action: () => selectTab("decks") }]
+        : []),
       { id: "ranked", kicker: "Ranked season", title: `Ranked · ${RankLadder.seasonName(rank.season)}`, art: { asset: "home-art-ur-dragon", focus: { x: 0.62, y: 0.3 } }, action: () => selectTab("ranked") },
       { id: "board", kicker: "New", title: "The Arena board", art: { asset: "home-art-edgar-markov", focus: { x: 0.55, y: 0.22 } }, action: () => setPanel("updates") },
       { id: "support", kicker: "Support", title: "Enjoying MagicMobile?", art: { asset: "home-art-atraxa", focus: { x: 0.5, y: 0.2 } },
@@ -740,6 +758,11 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     }),
     ...pool.all.filter((d) => !d.id.startsWith("ai-")).map((deck) => ({
       box: box(`precon:${deck.id}`, deck), local: false, cardCount: deck.deckList.entries.reduce((n, e) => n + e.quantity, 0), bracket: CommanderBracket.name(deck.bracket),
+    })),
+    // The official precons on the shelf too (2026-12-02), newest year first, so they can be found, opened and copied.
+    ...[...(data.official ?? [])].sort((a, b) => b.subtitle.slice(-4).localeCompare(a.subtitle.slice(-4))).map((deck) => ({
+      box: box(officialDeckID(deck), deck), local: false, official: true, year: deck.subtitle.slice(-4),
+      cardCount: deck.deckList.entries.reduce((n, e) => n + e.quantity, 0), bracket: CommanderBracket.name(deck.bracket),
     })),
   ];
   void libraryVersion;
@@ -796,6 +819,8 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
       <MetalDefs />
       <NameGate playFirst={startQuick} mayPlay={mayStart} deckName={linkedDeck ? deck?.name : undefined}
         loading={engineReady || engineState.stage === "failed" || mismatch ? undefined : engineState.total > 0 ? Math.min(1, engineState.loaded / engineState.total) : 0} />
+      {passCeremony && !newAward && <PassCeremony reward={passCeremony} season={pass.season} commander={deck?.commander}
+        onClose={() => setPassCeremony(undefined)} openCollection={() => { selectTab("ranked"); setCollection(true); }} />}
       {newAward && <AwardCeremony key={newAward.id} award={newAward} isNew onClose={() => player.markAwardSeen(newAward)} />}
       <RoomBackdrop dim={studio ? 0.72 : playPanel ? 0 : page === "home" ? (covered ? 0.55 : 0) : page === "decks" ? 0.72 : 0.55} still={covered || playPanel} />
       <div className="mpage" style={{ opacity: playPanel || studio ? 0 : 1 }}>
@@ -812,12 +837,14 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
         )}
         {page === "home" && <Home content={homeContent} still={covered} />}
         {page === "decks" && <DecksPage model={decksModel} />}
-        {page === "ranked" && !leaderboard && <RankedPage rank={rank} record={record} pass={pass} doubleWeekends={appConfig.isOn("doubleWeekends", true)} play={() => openPlay("ranked")}
-          leaderboard={() => setLeaderboard(true)} profile={() => selectTab("profile")} />}
+        {collection && (page === "ranked" || page === "profile") && <CollectionPage pass={pass} commander={deck?.commander} tablePick={tablePick}
+          setTablePick={setTablePick} onBack={() => setCollection(false)} />}
+        {page === "ranked" && !leaderboard && !collection && <RankedPage rank={rank} record={record} pass={pass} doubleWeekends={appConfig.isOn("doubleWeekends", true)} play={() => openPlay("ranked")}
+          leaderboard={() => setLeaderboard(true)} profile={() => selectTab("profile")} commander={deck?.commander} openCollection={() => setCollection(true)} />}
         {page === "ranked" && leaderboard && <Leaderboard account={player} onBack={() => setLeaderboard(false)}
           openProfile={(username) => setSocial({ kind: "profile", username })} />}
-        {page === "profile" && <ProfilePage awards={player.state.awards} trophies={player.state.trophies} record={record} remote={remoteGames} playerName={player.state.username ?? (name.trim() || "Player")}
-          deckCommanders={pool.all.map((d) => d.commander)} onChange={() => { setRecordVersion((v) => v + 1); server.publish(); }}
+        {page === "profile" && !collection && <ProfilePage openCollection={() => setCollection(true)} awards={player.state.awards} trophies={player.state.trophies} record={record} remote={remoteGames} playerName={player.state.username ?? (name.trim() || "Player")}
+          deckCommanders={pool.all.map((d) => d.commander)} playingCommander={deck?.commander} onChange={() => { setRecordVersion((v) => v + 1); server.publish(); }}
           account={<><AccountSignInCard /><PrivacyCard /></>} />}
       </div>
       {playPanel && <PlayPanel model={playModel} />}

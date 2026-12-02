@@ -18,6 +18,9 @@ export interface ShelfDeck {
   cardCount: number;
   /** Short bracket name for the strip ("Core"). */
   bracket: string;
+  /** An official Wizards precon, and the year it came out. */
+  official?: boolean;
+  year?: string;
 }
 
 export interface DecksPageModel {
@@ -39,8 +42,11 @@ export interface DecksPageModel {
   exportText?: (id: string) => string | undefined;
 }
 
-type Filter = "all" | "favorites" | "local" | "included";
-const FILTERS: [Filter, string][] = [["all", "All"], ["favorites", "Favorites"], ["local", "My decks"], ["included", "Included"]];
+type Filter = "all" | "favorites" | "local" | "included" | "official";
+const FILTERS: [Filter, string][] = [["all", "All"], ["local", "My decks"], ["included", "Included"], ["official", "Official"], ["favorites", "Favorites"]];
+/** Narrowing past the source: colours the deck plays (all of those picked), its bracket, an official deck's year. */
+export interface ShelfRefine { colors?: readonly string[]; bracket?: string; year?: string }
+const COLORS = ["W", "U", "B", "R", "G"] as const;
 type Sort = "edited" | "name" | "commander";
 const SORTS: [Sort, string][] = [["edited", "Recently edited"], ["name", "Name"], ["commander", "Commander"]];
 
@@ -48,12 +54,16 @@ const SORTS: [Sort, string][] = [["edited", "Recently edited"], ["name", "Name"]
 const key = (text: string) => text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
 
 /** DeckStudioLibraryQuery.apply. */
-export function shelfQuery(decks: ShelfDeck[], text: string, filter: Filter, sort: Sort, favorites: ReadonlySet<string>): ShelfDeck[] {
+export function shelfQuery(decks: ShelfDeck[], text: string, filter: Filter, sort: Sort, favorites: ReadonlySet<string>, refine: ShelfRefine = {}): ShelfDeck[] {
   const words = key(text).split(/\s+/).filter(Boolean);
   const matching = decks.filter((deck) => {
-    const haystack = key([deck.box.name, deck.box.commander ?? ""].join(" "));
+    const haystack = key([deck.box.name, deck.box.commander ?? "", deck.year ?? ""].join(" "));
     if (!words.every((word) => haystack.includes(word))) return false;
-    return filter === "all" || (filter === "favorites" ? favorites.has(deck.box.id) : filter === "local" ? deck.local : !deck.local);
+    if (refine.colors?.length && !refine.colors.every((c) => deck.box.colors.includes(c))) return false;
+    if (refine.bracket && deck.bracket !== refine.bracket) return false;
+    if (refine.year && deck.year !== refine.year) return false;
+    return filter === "all" || (filter === "favorites" ? favorites.has(deck.box.id) : filter === "local" ? deck.local
+      : filter === "official" ? !!deck.official : !deck.local && !deck.official);
   });
   const byName = (a: ShelfDeck, b: ShelfDeck) => {
     const x = key(a.box.name), y = key(b.box.name);
@@ -61,6 +71,9 @@ export function shelfQuery(decks: ShelfDeck[], text: string, filter: Filter, sor
   };
   return matching.sort((a, b) => {
     if (sort === "edited" && (a.updatedAt ?? 0) !== (b.updatedAt ?? 0)) return (b.updatedAt ?? 0) - (a.updatedAt ?? 0);
+    // Then the included decks, then the official precons newest year first.
+    if (sort === "edited" && !!a.official !== !!b.official) return a.official ? 1 : -1;
+    if (sort === "edited" && a.official && b.official && a.year !== b.year) return (b.year ?? "").localeCompare(a.year ?? "");
     if (sort === "commander") {
       const x = key(a.box.commander ?? ""), y = key(b.box.commander ?? "");
       if (x !== y) return x < y ? -1 : 1;
@@ -75,6 +88,9 @@ export function DecksPage({ model }: { model: DecksPageModel }) {
   const [text, setText] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<Sort>("edited");
+  const [colors, setColors] = useState<string[]>([]);
+  const [bracket, setBracket] = useState<string>();
+  const [year, setYear] = useState<string>();
   const [focused, setFocused] = useState<string>();
   const [deleting, setDeleting] = useState<ShelfDeck>();
   const [copied, setCopied] = useState(false);
@@ -87,7 +103,11 @@ export function DecksPage({ model }: { model: DecksPageModel }) {
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
-  const visible = shelfQuery(model.decks, text, filter, sort, model.favorites);
+  const visible = shelfQuery(model.decks, text, filter, sort, model.favorites, { colors, bracket, year });
+  const brackets = [...new Set(model.decks.map((d) => d.bracket))];
+  const years = [...new Set(model.decks.map((d) => d.year).filter((y): y is string => !!y))].sort().reverse();
+  const newest = years[0];
+  const refined = colors.length > 0 || !!bracket || !!year;
   const chosenID = focused ?? model.selectedDeckID;
   const chosen = model.decks.find((d) => d.box.id === chosenID) ?? visible[0];
   const gap = 12;
@@ -99,7 +119,8 @@ export function DecksPage({ model }: { model: DecksPageModel }) {
   const boxWidth = Math.floor((usable - gap * (columns - 1)) / columns);
   const rise = boxGeometry(boxWidth).rise * 1.5;
   // Only a box open in the first row needs room above it (the "+" box takes the first place).
-  const firstRowOpen = visible.findIndex((d) => d.box.id === chosen?.box.id) < columns - 1;
+  const openIndex = visible.findIndex((d) => d.box.id === chosen?.box.id);
+  const firstRowOpen = openIndex >= 0 && openIndex < columns - 1;
 
   const actions = (deck: ShelfDeck): PopItem[] => {
     const text = model.exportText?.(deck.box.id);
@@ -121,15 +142,36 @@ export function DecksPage({ model }: { model: DecksPageModel }) {
     <div className="mdecks">
       <div className="mdecksbar">
         <div className="mdeckssearch"><SearchField placeholder="Search decks" value={text} onChange={setText} /></div>
-        <PopMenu label="Show decks" id="deckStudio.library.filter" items={FILTERS.map(([value, label]) => ({ label, checked: filter === value, onClick: () => setFilter(value) }))}
-          trigger={() => <span className="mbtn pill secondary">{filter === "all" ? "All decks" : FILTERS.find(([v]) => v === filter)![1]}{chevron}</span>} />
         <PopMenu label="Sort decks" items={SORTS.map(([value, label]) => ({ label, checked: sort === value, onClick: () => setSort(value) }))}
           trigger={() => <span className="mbtn pill secondary">{SORTS.find(([v]) => v === sort)![1]}{chevron}</span>} />
         <Btn kind="secondary" compact className="pill" id="deckStudio.import" onClick={model.importDecks}>Import</Btn>
       </div>
+      {/* Which decks, as chips (Arena's deck filters): the source, the colours it plays, its bracket, an official deck's year. */}
+      <div className="mdeckchips" role="toolbar" aria-label="Filter decks">
+        {FILTERS.map(([value, label]) => (
+          <button key={value} type="button" className={`mchip ${filter === value ? "on" : ""}`} aria-pressed={filter === value} data-id={`deckStudio.filter.${value}`}
+            onClick={() => { gameAudio.play("ui-tap"); setFilter(value); if (value !== "official" && value !== "all") setYear(undefined); }}>{label}</button>
+        ))}
+        <i className="mchipsep" />
+        {COLORS.map((c) => {
+          const on = colors.includes(c);
+          return (
+            <button key={c} type="button" className={`mchip mana ${on ? "on" : ""}`} aria-pressed={on} aria-label={`Plays ${c}`}
+              onClick={() => { gameAudio.play("ui-tap"); setColors(on ? colors.filter((x) => x !== c) : [...colors, c]); }}><Pips colors={[c]} size={15} /></button>
+          );
+        })}
+        <i className="mchipsep" />
+        <PopMenu label="Bracket" items={[{ label: "Any bracket", checked: !bracket, onClick: () => setBracket(undefined) }, ...brackets.map((b) => ({ label: b, checked: bracket === b, onClick: () => setBracket(b) }))]}
+          trigger={() => <span className={`mchip ${bracket ? "on" : ""}`}>{bracket ?? "Bracket"}{chevron}</span>} />
+        {years.length > 0 && (filter === "official" || filter === "all") && (
+          <PopMenu label="Year" items={[{ label: "Any year", checked: !year, onClick: () => setYear(undefined) }, ...years.map((y) => ({ label: y, checked: year === y, onClick: () => setYear(y) }))]}
+            trigger={() => <span className={`mchip ${year ? "on" : ""}`}>{year ?? "Year"}{chevron}</span>} />
+        )}
+        {refined && <button type="button" className="mchip clear" onClick={() => { setColors([]); setBracket(undefined); setYear(undefined); }}>Clear</button>}
+      </div>
       {model.notice && <p className="mnote warn" role="status">{model.notice}</p>}
       <div ref={shelf} className="mdecksshelf mscroll">
-        <SectionHeader title="My Decks" count={visible.length} />
+        <SectionHeader title={filter === "all" ? "All Decks" : FILTERS.find(([v]) => v === filter)![1]} count={visible.length} />
         {visible.length === 0 && <p className="mempty">{text || filter !== "all" ? "No matching decks" : "Your next deck starts here"}</p>}
         <div className="mshelf" style={{ gridTemplateColumns: `repeat(${columns}, ${boxWidth}px)`, columnGap: gap, rowGap: rise + 10, paddingTop: firstRowOpen ? rise + 10 : 8 }}>
           <button type="button" className="mdeckbutton" aria-label="Create deck" data-id="deckStudio.create" onClick={() => { gameAudio.play("ui-open"); model.create(); }}>
@@ -143,7 +185,7 @@ export function DecksPage({ model }: { model: DecksPageModel }) {
                   // Arena's way: the first click opens the box and shows the deck; a second opens it for editing.
                   if (on) { gameAudio.play("ui-open"); model.edit(deck.box.id); } else { gameAudio.play("ui-tap"); setFocused(deck.box.id); model.select(deck.box.id); }
                 }}>
-                <DeckBox deck={{ ...deck.box, tag: deck.box.id === model.selectedDeckID ? "PLAYING" : undefined }} selected={on} width={boxWidth}
+                <DeckBox deck={{ ...deck.box, tag: deck.box.id === model.selectedDeckID ? "PLAYING" : deck.official && deck.year === newest ? "NEW" : undefined }} selected={on} width={boxWidth}
                   onEdit={on ? () => model.edit(deck.box.id) : undefined} />
               </button>
             );
@@ -155,7 +197,8 @@ export function DecksPage({ model }: { model: DecksPageModel }) {
           <span className="mdecksart"><DeckArt name={chosen.box.commander} colors={chosen.box.colors} /></span>
           <span className="grow">
             <b>{chosen.box.name}</b>
-            <span className="mdecksfacts"><Pips colors={chosen.box.colors} size={13} /><small className="mbracketchip">{chosen.bracket}</small></span>
+            <span className="mdecksfacts"><Pips colors={chosen.box.colors} size={13} /><small className="mbracketchip">{chosen.bracket}</small>
+              {chosen.official && <small className="mbracketchip official">Official · {chosen.year}</small>}</span>
           </span>
           <button type="button" className={`mcoin ${model.favorites.has(chosen.box.id) ? "on" : ""}`} aria-pressed={model.favorites.has(chosen.box.id)}
             aria-label={model.favorites.has(chosen.box.id) ? `Unfavorite ${chosen.box.name}` : `Favorite ${chosen.box.name}`}

@@ -68,7 +68,7 @@ import { isLessonNudge } from "../core/lessons";
 import { LessonTable } from "../table/lessonTable";
 import { gameAudio, SOUND_KEYS, worldSound } from "./audio";
 import { funnel } from "./menus/accountSession";
-import { PASS_GILDED_KEY, PASS_SLEEVE_KEY, PassRewards, sleeveColours } from "../core/seasonPass";
+import { chosenSleeve, PASS_GILDED_KEY, PASS_SLEEVE_KEY, PassRewards, sleeveColours } from "../core/seasonPass";
 
 const PHASE_TITLES = ["Beginning", "Main phase 1", "Declare attackers", "Declare blockers", "Combat damage", "End of combat", "Main phase 2", "End step"];
 
@@ -216,8 +216,8 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pi
   // The season pass's rewards (seasonPass.ts), each with its switch in Options: your newest sleeve, the gilded foil.
   const [{ sleeve, gilded }] = useState(() => {
     const rewards = new PassRewards(storage);
-    const newest = rewards.sleeves()[0];
-    return { sleeve: newest && storage.get(PASS_SLEEVE_KEY) !== "off" ? sleeveColours(newest) : undefined,
+    const shown = chosenSleeve(rewards.sleeves(), storage.get(PASS_SLEEVE_KEY));
+    return { sleeve: shown ? sleeveColours(shown) : undefined,
       gilded: rewards.has("gilded") && storage.get(PASS_GILDED_KEY) !== "off" };
   });
   const world = drawTable(snapshot?.id, pickedTable ?? (import.meta.env.DEV ? new URLSearchParams(location.search).get("table") ?? undefined : undefined));

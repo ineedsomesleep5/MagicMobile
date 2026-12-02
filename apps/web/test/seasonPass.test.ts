@@ -1,7 +1,7 @@
 /** The free season pass (src/core/seasonPass.ts). */
 import { describe, expect, it } from "vitest";
 import type { MatchRecord } from "../src/core/playerRecord";
-import { PASS_REWARDS, PassRewards, passProgress, sleeveColours } from "../src/core/seasonPass";
+import { chosenSleeve, nextReward, PASS_REWARDS, PassRewards, passProgress, sleeveColours, sleeveName } from "../src/core/seasonPass";
 import { RankLadder } from "../src/core/rankLadder";
 
 const game = (id: string, date: Date) => ({ id, date: date.getTime() }) as MatchRecord;
@@ -36,5 +36,26 @@ describe("season pass", () => {
 
   it("gives each quarter its own sleeve colours", () => {
     expect(sleeveColours("2026-11")).not.toEqual(sleeveColours("2027-02"));
+  });
+});
+
+describe("season pass display (2026-12-02)", () => {
+  it("wears the chosen sleeve, none when off, else the newest earned", () => {
+    expect(chosenSleeve(["2027-02", "2026-11"], undefined)).toBe("2027-02");
+    expect(chosenSleeve(["2027-02", "2026-11"], "2026-11")).toBe("2026-11");
+    expect(chosenSleeve(["2027-02", "2026-11"], "off")).toBeUndefined();
+    expect(chosenSleeve(["2027-02"], "2025-05")).toBe("2027-02");
+    expect(chosenSleeve([], "on")).toBeUndefined();
+  });
+
+  it("names the next reward and the games left, nothing once complete", () => {
+    expect(nextReward(3)).toEqual({ reward: "sleeve", title: "Season Sleeve", left: 7 });
+    expect(nextReward(10)).toEqual({ reward: "gilded", title: "Gilded Foil", left: 15 });
+    expect(nextReward(50)).toBeUndefined();
+  });
+
+  it("names a season's sleeve by its months", () => {
+    expect(sleeveName("2026-11")).toBe("Nov–Jan 2027 Sleeve");
+    expect(sleeveName("2027-02")).toBe("Feb–Apr 2027 Sleeve");
   });
 });

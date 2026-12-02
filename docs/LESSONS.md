@@ -1291,3 +1291,11 @@ contradicting one.
   needs `JAVA_HOME` set. With stderr hidden it prints nothing, and comparing two blanks reads as "same key": check the digest isn't
   empty. (3) To drive the harness app by hand, sign each `Frameworks/*.framework` ad hoc, then the debug dylib, then the app, and launch
   with `--ondevice-setup-ui-test` and `MAGICMOBILE_UI_TEST_PREFERENCES`, or it stops at launch or shows "Native engine missing".
+
+- 2026-12-02 (Claude, web menus polish): (1) `.mpanel` already exists in menus.css as the absolutely positioned side/centre panel, so
+  reusing the name for a card material put the Ranked standing card on top of the pass. Grep a class name before inventing one
+  (the shared card material is `.msurface`). (2) The web app is cross-origin isolated (COEP, for the engine's threads), so a remote
+  image in a CSS `background-image` is blocked (`ERR_BLOCKED_BY_RESPONSE.NotSameOrigin…ByCoep`). Remote art must be an
+  `<img crossOrigin="anonymous">` (Home's FocusedArt does this for `url` art). (3) In a hidden browser pane the `.mrise` entrances
+  run seconds late; wait before judging a screenshot as empty.
+

@@ -6,8 +6,9 @@
  */
 import type { PlayerRecordStore } from "../../core/playerRecord";
 import { RankLadder, RankPosition, RankState, RankTier } from "../../core/rankLadder";
-import { isWeekend, PASS_LENGTH, PASS_REWARDS, type PassProgress } from "../../core/seasonPass";
-import { Caps, Pill, PlayButton } from "./kit";
+import type { PassProgress } from "../../core/seasonPass";
+import { SeasonPassTrack } from "./SeasonPassViews";
+import { Caps, PlayButton } from "./kit";
 import { RankBadge } from "./PlayPanel";
 import { RankEmblem } from "./TopBar";
 
@@ -22,41 +23,9 @@ function seasonEnds(season: string) {
   return days <= 1 ? "Season ends tomorrow" : `Season ends in ${days} days`;
 }
 
-/**
- * The free season pass: every game this season moves the bar (weekend games twice), with its three rewards on it. Arena's
- * mastery track, shortened to what the browser has: a sleeve, a gilded foil, the table of your choice.
- */
-function SeasonPass({ pass, doubleWeekends }: { pass: PassProgress; doubleWeekends: boolean }) {
-  const fill = Math.min(1, pass.points / PASS_LENGTH);
-  const doubled = doubleWeekends && isWeekend(Date.now());
-  return (
-    <div className="mpass mrise" data-id="ranked.hall.pass" style={{ animationDelay: ".14s" }}>
-      <div className="mpasshead">
-        <Caps text="Season pass" />
-        <span className="grow" />
-        {doubled && <span className="mpassweekend">Double progress weekend</span>}
-        <b>{Math.min(pass.points, PASS_LENGTH)}<small> / {PASS_LENGTH} games</small></b>
-      </div>
-      <div className="mpasstrack" role="progressbar" aria-valuemin={0} aria-valuemax={PASS_LENGTH} aria-valuenow={Math.min(pass.points, PASS_LENGTH)}
-        aria-label="Season pass games">
-        <i style={{ width: `${fill * 100}%` }} />
-        {PASS_REWARDS.map((r) => {
-          const reached = pass.points >= r.at;
-          return (
-            <span key={r.reward} className={`mpassnode ${reached ? "on" : ""}`} style={{ left: `${(r.at / PASS_LENGTH) * 100}%` }}>
-              <em><span>{reached ? "✓" : r.at}</span></em>
-              <small>{r.title}</small>
-            </span>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-export function RankedPage({ rank, play, leaderboard, profile, pass, doubleWeekends }: {
+export function RankedPage({ rank, play, leaderboard, profile, pass, doubleWeekends, commander, openCollection }: {
   rank: RankState; record: PlayerRecordStore; play: () => void; leaderboard: () => void; profile: () => void;
-  pass: PassProgress; doubleWeekends: boolean;
+  pass: PassProgress; doubleWeekends: boolean; commander?: string; openCollection: () => void;
 }) {
   const placing = RankState.isPlacing(rank);
   const shown = RankState.shownPosition(rank);
@@ -69,27 +38,45 @@ export function RankedPage({ rank, play, leaderboard, profile, pass, doubleWeeke
           <h1>Ranked</h1>
           <span className="mrankedends">{seasonEnds(rank.season)}</span>
         </div>
-        <div className="mrankedplay"><PlayButton size={16} id="ranked.hall.play" onClick={play}>Play Ranked</PlayButton></div>
-        <Pill id="ranked.hall.leaderboard" onClick={leaderboard}>Leaderboard</Pill>
-        <Pill id="ranked.hall.profile" onClick={profile}>Profile</Pill>
+        <button type="button" className="mrankedlink" data-id="ranked.hall.leaderboard" onClick={leaderboard}>Leaderboard</button>
+        <button type="button" className="mrankedlink" data-id="ranked.hall.profile" onClick={profile}>Profile</button>
       </header>
       <div className="mrankedbody">
+        {/* One hero (Caleb, 2026-12-02 "how can the UI look better"): your rank, lit, with the one action under it. */}
+        <div className="mrankedright msurface mrise" style={{ animationDelay: ".08s" }} data-id="ranked.hall.standing">
+          <Caps text="Current rank" />
+          <div className="mrankglowwrap">
+            <i className="mrankglow" style={{ ["--tint" as string]: TINT[tier] }} />
+            <RankBadge position={shown} size={104} unplaced={placing} />
+          </div>
+          <b className="mranktitle">{RankState.shownTitle(rank)}</b>
+          <div className="mrankstats">
+            <span><b>{rank.wins}</b><small>WINS</small></span>
+            <span><b>{rank.losses}</b><small>LOSSES</small></span>
+            {placing
+              ? <span><b>{RankLadder.placementMatches - RankState.placementLeft(rank) + 1}/{RankLadder.placementMatches}</b><small>PLACEMENT</small></span>
+              : <span><b>{RankPosition.title(rank.peak)}</b><small>PEAK</small></span>}
+          </div>
+          <div className="mrankedplay"><PlayButton size={18} id="ranked.hall.play" onClick={play}>Play Ranked</PlayButton></div>
+        </div>
         <div className="mrankedleft mscroll">
-          <div className="mtierstair" data-id="ranked.hall.tiers">
+          <SeasonPassTrack pass={pass} doubleWeekends={doubleWeekends} commander={commander} openCollection={openCollection} />
+          {/* The ladder as one row of emblems, Bronze to Mythic, yours marked; what each allows under its name. */}
+          <div className="mtierrow msurface mrise" data-id="ranked.hall.tiers" style={{ animationDelay: ".18s" }}>
             {RankTier.all.map((step, index) => {
               const reached = index <= reachedIndex, current = step === tier;
               return (
-                <div key={step} className={`mtierplaque mrise ${reached ? "" : "dim"} ${current ? "current" : ""}`}
-                  style={{ width: 300 + index * 26, animationDelay: `${0.1 + index * 0.04}s` }}>
-                  <RankEmblem tier={step} size={34} />
-                  <span className="grow"><b>{RankTier.name(step)}</b><small>Decks up to Bracket {RankTier.maxDeckBracket(step)}</small></span>
-                  {current ? <Caps text="You" size={9} /> : reached ? <i className="mtiercheck">✓</i> : null}
+                <div key={step} className={`mtierstep ${reached ? "on" : ""} ${current ? "current" : ""}`}
+                  title={`${RankTier.name(step)}: decks up to Bracket ${RankTier.maxDeckBracket(step)}`}>
+                  {current && <em>You</em>}
+                  <span className="mtierstepart"><RankEmblem tier={step} size={current ? 58 : 46} /></span>
+                  <b>{RankTier.name(step)}</b>
+                  <small>Bracket {RankTier.maxDeckBracket(step)}</small>
                 </div>
               );
             })}
           </div>
-          <SeasonPass pass={pass} doubleWeekends={doubleWeekends} />
-          <div className="mseasons" data-id="ranked.hall.seasons">
+          <div className="mseasons mrise" data-id="ranked.hall.seasons" style={{ animationDelay: ".22s" }}>
             <Caps text="Past seasons" />
             {rank.history.length === 0 ? <p>First season</p> : (
               <div className="mseasonchips">
@@ -103,21 +90,6 @@ export function RankedPage({ rank, play, leaderboard, profile, pass, doubleWeeke
                 ))}
               </div>
             )}
-          </div>
-        </div>
-        <div className="mrankedright mrise" style={{ animationDelay: ".08s" }} data-id="ranked.hall.standing">
-          <Caps text="Current rank" />
-          <div className="mrankglowwrap">
-            <i className="mrankglow" style={{ ["--tint" as string]: TINT[tier] }} />
-            <RankBadge position={shown} size={104} unplaced={placing} />
-          </div>
-          <b className="mranktitle">{RankState.shownTitle(rank)}</b>
-          <div className="mrankstats">
-            <span><b>{rank.wins}</b><small>WINS</small></span>
-            <span><b>{rank.losses}</b><small>LOSSES</small></span>
-            {placing
-              ? <span><b>{RankLadder.placementMatches - RankState.placementLeft(rank) + 1}/{RankLadder.placementMatches}</b><small>PLACEMENT</small></span>
-              : <span><b>{RankPosition.title(rank.peak)}</b><small>PEAK</small></span>}
           </div>
         </div>
       </div>

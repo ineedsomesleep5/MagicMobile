@@ -80,3 +80,28 @@ export function sleeveColours(season: string): [string, string] {
   const quarter = Math.floor(((month + 1) % 12) / 3); // Nov–Jan 0, Feb–Apr 1, May–Jul 2, Aug–Oct 3
   return ([["#d9a441", "255,184,77"], ["#6fc3a0", "111,195,160"], ["#e0674f", "255,120,90"], ["#7f8be0", "140,150,255"]] as [string, string][])[quarter];
 }
+
+/**
+ * The sleeve your library wears: the one chosen in the Collection (a season id), none for "off", else the newest you
+ * earned ("on" or nothing chosen yet). A chosen season you no longer hold falls back to the newest.
+ */
+export function chosenSleeve(earned: readonly string[], choice: string | undefined): string | undefined {
+  if (choice === "off") return undefined;
+  if (choice && earned.includes(choice)) return choice;
+  return earned[0];
+}
+
+/** Which reward comes next and how many games are left to it; undefined once the pass is complete. */
+export function nextReward(points: number): { reward: PassReward; title: string; left: number } | undefined {
+  const next = PASS_REWARDS.find((r) => points < r.at);
+  return next && { reward: next.reward, title: next.title, left: next.at - points };
+}
+
+/** "Season 2026-11" sleeves by name: the season's months ("Nov–Jan 2027 Sleeve"). */
+export function sleeveName(season: string): string {
+  const [year, month] = season.split("-").map(Number);
+  const names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  if (!year || !month) return "Season Sleeve";
+  const end = (month + 1) % 12, endYear = month + 2 > 12 ? year + 1 : year;
+  return `${names[month - 1]}–${names[end]} ${endYear} Sleeve`;
+}
