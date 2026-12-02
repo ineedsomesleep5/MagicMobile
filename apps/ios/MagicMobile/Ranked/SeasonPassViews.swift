@@ -121,10 +121,13 @@ struct FoilCard: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: width * 0.07, style: .continuous)
-        ZStack {
-            NativeCardArtworkView(name: commander ?? "", variant: .board, contentMode: .fill) { _, _ in
-                ArenaColorGlass(colors: [])
-            }
+        // The card sized first and the sweep laid over it: the sweep is three cards wide, and as a ZStack sibling it made the
+        // stack that wide, so the card filled it and only its middle showed (Caleb, 2026-12-02: "an issue with the card").
+        NativeCardArtworkView(name: commander ?? "", variant: .board, contentMode: .fill) { _, _ in
+            ArenaColorGlass(colors: [])
+        }
+        .frame(width: width, height: width * 1.395)
+        .overlay {
             LinearGradient(stops: [.init(color: .clear, location: 0.2), .init(color: bands[0], location: 0.35), .init(color: bands[1], location: 0.5),
                                    .init(color: bands[2], location: 0.65), .init(color: .clear, location: 0.8)],
                            startPoint: UnitPoint(x: 0, y: 0.2), endPoint: UnitPoint(x: 1, y: 0.8))
@@ -134,7 +137,6 @@ struct FoilCard: View {
                 .opacity(0.75)
                 .allowsHitTesting(false)
         }
-        .frame(width: width, height: width * 1.395)
         .clipShape(shape)
         .overlay(shape.strokeBorder(gilded ? Color(hex: 0xE8B955) : Color.black.opacity(0.7), lineWidth: gilded ? 2 : 1.5))
         .shadow(color: gilded ? Color(red: 0.98, green: 0.78, blue: 0.35).opacity(0.5) : .clear, radius: 8)
