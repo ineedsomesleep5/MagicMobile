@@ -304,6 +304,21 @@ contradicting one.
 
 ## Performance
 
+- 2026-12-02 (Claude, Android heat): Android games used 69% CPU against iPhone's 20%, and the heat reports put it all in
+  "updates" (52% against 6%), not the board (14% against 13%) or the AI. Two causes found in the code, not on a device:
+  (1) the card art memory cache held 24 MB of High (672 x 936, 2.5 MB) bitmaps, about nine cards, so a Commander board's
+  twenty to forty cards fell out and were read and decoded again on every redraw (iPhone keeps 64 MB of board-size images);
+  a card with only a Standard image also asked Scryfall again on every load. (2) iPhone apps run at 60 Hz unless they opt
+  into ProMotion, but Android let a 120 Hz screen draw every animation twice. Fixes: a cache of a quarter of the heap
+  (32 to 96 MB), no re-fetch of a key for 30 minutes, and the window's preferred mode nearest 60 Hz (MainActivity
+  `DisplayRate`). The heat report now splits updates into cpuRender, cpuGC, cpuWorkers and cpuEngine so the next phone
+  games confirm it. The emulator could not: offline there is no art, and a headless idle turn draws no frames. Also:
+  every Android heat report said board "hearth" because that phone is set to the Hearth board, not a bug.
+- 2026-12-02 (Claude, official precons): MTGJSON's deck files (decks/<file>.json.gz, about 50 KB each) give every
+  Wizards Commander precon; 162 of 186 play in full on the pinned XMage once accents are folded (XMage spells
+  "Lim-Dul's Vault", Scryfall "Lim-Dûl's"). Keep them players' decks only: adding them to the AI pool would change
+  matchmaking that Power was tuned for. Android's AI deck parser mapped only "commander" to the commander section; the
+  shared file says "commanders", so it now accepts both.
 - 2026-10-18 (Claude): Instruments on Caleb's iPhone showed the board redrawing 30–60 times a second with nothing
   happening. Each glow's `TimelineView(.animation(minimumInterval: 1/30))` started on its own phase, so a few 30 Hz glows
   (plus the inspector's foil) drove SwiftUI at 60 Hz, and the AI thinking ring's `repeatForever` animation redrew every

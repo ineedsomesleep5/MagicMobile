@@ -15,7 +15,10 @@ import java.time.format.DateTimeFormatter
  * Board is the main thread, ai the engine's search threads, and the rest is game updates: polling, decoding, the engine's game thread.
  */
 @Serializable
-data class CPUReading(val total: Long = 0, val board: Long = 0, val ai: Long = 0) {
+data class CPUReading(val total: Long = 0, val board: Long = 0, val ai: Long = 0,
+                      /** Within updates (heat, 2026-12-02): drawing (RenderThread, hwui), garbage collection, coroutine workers
+                       *  (card art decoding, poll handling) and the engine's own game thread. */
+                      val render: Long = 0, val gc: Long = 0, val workers: Long = 0, val engine: Long = 0) {
     val updates: Long get() = maxOf(0L, total - board - ai)
 }
 
@@ -26,6 +29,16 @@ data class GameBoardNote(val board: String, val table: String? = null, val motio
 /** Reads the app's search threads out of /proc/self/task/<id>/stat, the way CPUMeter does on iOS. */
 object ThreadCPU {
     fun isSearchThread(name: String): Boolean = name.startsWith("AI-")
+
+    /** Which share a thread's time goes to; null for the main thread and the rest. Names are cut at 15 characters. */
+    fun group(name: String): String? = when {
+        isSearchThread(name) -> "ai"
+        name == "RenderThread" || name.startsWith("hwui") || name.startsWith("GPU completion") -> "render"
+        name in setOf("HeapTaskDaemon", "FinalizerDaemon", "ReferenceQueueD", "FinalizerWatchd") -> "gc"
+        name.startsWith("DefaultDispatch") -> "workers"
+        name.startsWith("MagicMobileEngi") -> "engine"
+        else -> null
+    }
 
     /** The thread's name and its CPU ticks from one stat line; null when the line isn't one. The name can hold spaces and brackets. */
     fun parse(stat: String): Pair<String, Long>? {
@@ -98,7 +111,9 @@ data class GamePerformanceEntry(
         val active = activeMillis + if (awake) gap else 0L
         val used = if (awake && reading != null && lastCPU != null) (cpu ?: CPUReading()).let {
             CPUReading(it.total + maxOf(0L, reading.total - lastCPU.total), it.board + maxOf(0L, reading.board - lastCPU.board),
-                it.ai + maxOf(0L, reading.ai - lastCPU.ai))
+                it.ai + maxOf(0L, reading.ai - lastCPU.ai), it.render + maxOf(0L, reading.render - lastCPU.render),
+                it.gc + maxOf(0L, reading.gc - lastCPU.gc), it.workers + maxOf(0L, reading.workers - lastCPU.workers),
+                it.engine + maxOf(0L, reading.engine - lastCPU.engine))
         } else cpu
         return copy(activeMillis = active, cpu = used, lastCPU = reading ?: lastCPU,
             warmMinutes = warmMinutes + if (awake && thermal >= WARM) gap / 60_000.0 else 0.0,
@@ -136,6 +151,10 @@ data class GamePerformanceEntry(
             stats["cpuBoard"] = JsonPrimitive(percent(it.board))
             stats["cpuUpdates"] = JsonPrimitive(percent(it.updates))
             stats["cpuAI"] = JsonPrimitive(percent(it.ai))
+            stats["cpuRender"] = JsonPrimitive(percent(it.render))
+            stats["cpuGC"] = JsonPrimitive(percent(it.gc))
+            stats["cpuWorkers"] = JsonPrimitive(percent(it.workers))
+            stats["cpuEngine"] = JsonPrimitive(percent(it.engine))
         }
         if (frames > 0) stats["slowFrames"] = JsonPrimitive(slowPercent)
         batteryUsed?.let { stats["batteryUsed"] = JsonPrimitive(it) }

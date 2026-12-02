@@ -59,9 +59,18 @@ object Artwork {
     private const val MAX_REDIRECTS = 5
     private val ALLOWED_TYPES = setOf("image/jpeg", "image/png")
 
-    private val memory = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
+    /**
+     * Decoded card art (heat, 2026-12-02). At 24 MB it held about nine High images, so a Commander board's twenty to
+     * forty cards fell out and were read and decoded again on every redraw, off the main thread (the heat report's
+     * "updates", 52% of the CPU against 6% on iPhone, and twice iPhone's memory). Now about forty cards, as iPhone keeps
+     * about fifty board-size ones (NativeArtworkMemory, 64 MB).
+     */
+    private val memory = object : LruCache<String, Bitmap>((Runtime.getRuntime().maxMemory() / 4).coerceIn(32L * 1024 * 1024, 96L * 1024 * 1024).toInt()) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
+    /** When each key last asked Scryfall for a High image: a card that has only a Standard one isn't asked again soon. */
+    private val fetchedAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private const val REFETCH_AFTER_MS = 30 * 60 * 1000L
     /** ON_STOP: drop decoded images; they reload from the disk cache when the board is shown again. */
     fun releaseMemory() = memory.evictAll()
 
@@ -204,7 +213,9 @@ object Artwork {
      */
     private suspend fun loadImage(context:Context,key:String,cachedReady:suspend (Bitmap)->Unit,fetcher:suspend ()->ByteArray?):Bitmap? {
         var cached=memory.get(key)
-        cached?.takeIf{minOf(it.width,it.height)>=ArtworkQuality.HIGH.shortEdge}?.let{return it}
+        // A High image, or any image whose High fetch was tried lately, is final: no disk reads, no network.
+        val triedLately=fetchedAt[key]?.let{System.currentTimeMillis()-it<REFETCH_AFTER_MS}==true
+        cached?.takeIf{triedLately||minOf(it.width,it.height)>=ArtworkQuality.HIGH.shortEdge}?.let{return it}
         ArtworkQuality.entries.asReversed().forEach { quality ->
             val downloaded = downloadFile(context, key, quality)
             if (downloaded.isFile && downloaded.length() in 1..MAX_BYTES.toLong()) {
@@ -216,7 +227,8 @@ object Artwork {
             decode(file.readBytes())?.let { if(cached==null || it.width>cached!!.width)cached=it }
         }
         cached?.let { memory.put(key,it);cachedReady(it) }
-        if (!enabled(context) || (cached?.let{minOf(it.width,it.height)>=ArtworkQuality.HIGH.shortEdge}==true)) return cached
+        if (!enabled(context) || triedLately || (cached?.let{minOf(it.width,it.height)>=ArtworkQuality.HIGH.shortEdge}==true)) return cached
+        fetchedAt[key]=System.currentTimeMillis()
         val bytes = try {fetcher()}catch(cancelled:CancellationException){throw cancelled}catch(_:Exception){null} ?: return cached
         coroutineContext.ensureActive()
         if(!enabled(context))return cached

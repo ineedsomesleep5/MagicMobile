@@ -139,6 +139,14 @@ class GamePerformanceTest {
         assertNull(ThreadCPU.parse("7 (short) R 1"))
         assertTrue(ThreadCPU.isSearchThread("AI-SIM-MAD - 5"))
         assertFalse(ThreadCPU.isSearchThread("ee-522377db2ea8"))
+        // Updates split by what the threads do (heat, 2026-12-02); comm names are cut at 15 characters.
+        assertEquals("ai", ThreadCPU.group("AI-SIM-MAD - 5"))
+        assertEquals("render", ThreadCPU.group("RenderThread"))
+        assertEquals("render", ThreadCPU.group("hwuiTask1"))
+        assertEquals("gc", ThreadCPU.group("HeapTaskDaemon"))
+        assertEquals("workers", ThreadCPU.group("DefaultDispatch"))
+        assertEquals("engine", ThreadCPU.group("MagicMobileEngi"))
+        assertEquals(null, ThreadCPU.group("cmobile.android"))
     }
 
     @Test fun logKeepsTheLastTwentyGames() {
