@@ -53,6 +53,11 @@ enum GameBoardPreviewFixtures {
             xmage["bridgeRevision"] = 100
             root["xmage"] = xmage
             root["bridgeRevision"] = 100
+            // The Arena board's action strip reads the log's newest line: "Aurelia activates Prodigal Pyromancer".
+            root["log"] = (root["log"] as? [[String: Any]] ?? []) + [
+                ["id": "ability-showcase-log", "message": "<font color='#20B2AA'>Aurelia</font> activates: Prodigal Pyromancer deals 1 damage "
+                    + "to any target. from <font color='#B0C4DE'>Prodigal Pyromancer</font>"],
+            ]
         }
         if state == .firstStrike, specialStateAdvanced {
             advanceToFirstStrikeDamage(&root)
