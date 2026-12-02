@@ -30,7 +30,8 @@ export function SleeveCard({ season, width = 72, tilt = true }: { season?: strin
 export function FoilCard({ commander, gilded, width = 72 }: { commander?: string; gilded: boolean; width?: number }) {
   return (
     <div className={`mfoilcard ${gilded ? "gilded" : ""}`} style={{ width, height: width * 1.395 }}>
-      <DeckArt name={commander} colors={[]} focus={0.3} />
+      {/* The whole card face, not the art crop: a card-shaped frame would zoom into the crop (and into your own picture). */}
+      <DeckArt name={commander} colors={[]} version="normal" />
       <i aria-hidden="true" />
     </div>
   );
