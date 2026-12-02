@@ -278,7 +278,9 @@ begin
             where user_id = p_uid and settled_at is null and begun_at is not null and begun_at < now() - interval '30 minutes'
             order by created_at for update loop
     update public.ranked_ai_games set result = 'loss', settlement = 'abandoned', settled_at = now() where id = g.id;
-    perform public.mm_ranked_apply(p_uid, 'loss', g.deck_bracket, 'ai', null, g.id, true);
+    -- Platinum's crushing loss costs one pip, as in mm_ranked_ai_settle.
+    perform public.mm_ranked_apply(p_uid, 'loss', g.deck_bracket, 'ai', null, g.id,
+                                   public.mm_rank_points_step((public.mm_ranked_current(p_uid)).points) / 4 <> 3);
     v_count := v_count + 1;
   end loop;
   return v_count;

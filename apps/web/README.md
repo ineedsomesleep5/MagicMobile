@@ -207,13 +207,10 @@ instead of being re-rendered. The worlds stand still on the web: their motion an
 `?preview=2p-battlefield&table=volcano` shows a table with real cards (the preview skips the name screen, so no profile is
 made).
 
-## Hosted on Vercel (unlisted)
+## Hosted on Vercel (public since 2026-12-02)
 
 https://magicmobile-web.vercel.app is the Vercel project `magicmobile-web` on Caleb's account (2026-10-21; the Arena
-board went live 2026-10-22, deployment `dpl_GMmTv2uJrMy8cyDyjdBYUwnUtzk4` from `claude/web-arena-parity`). It is
-unlisted (phases 1–4 of the full-app port went live 2026-10-23, deployment `dpl_DSySPFxFdrBsrcGp91TMBeU9Lubg` from
-`claude/web-arena-v2`): nothing links to it and every response carries `X-Robots-Tag: noindex`, until Caleb decides between public
-and private. It is a static deploy of a local build, since the engine isn't in git. To redeploy:
+board went live 2026-10-22, deployment `dpl_GMmTv2uJrMy8cyDyjdBYUwnUtzk4` from `claude/web-arena-parity`). Caleb made it public on 2026-12-02: search engines may index it and the website links it. It is a static deploy of a local build, since the engine isn't in git. To redeploy:
 
 ```
 npm --prefix apps/web run build

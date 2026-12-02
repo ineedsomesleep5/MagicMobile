@@ -56,8 +56,6 @@ await writeFile(join(out, "vercel.json"), JSON.stringify({
       { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
       { key: "Cross-Origin-Embedder-Policy", value: "require-corp" },
       { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
-      // Unlisted until Caleb decides between public and private: no search engine indexes it.
-      { key: "X-Robots-Tag", value: "noindex, nofollow" },
     ] },
     { source: "/engine/manifest.json", headers: revalidate },
     { source: "/engine/decks/(.*)", headers: revalidate },
