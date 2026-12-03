@@ -8,7 +8,7 @@
   --hair: rgba(232,190,112,.6);
   --bar: 46px;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  position: fixed; inset: 0; overflow: hidden; color: var(--text); font: 500 14px/1.3 var(--sans); background: #1b120b;
+  position: fixed; inset: 0; overflow: hidden; overflow: clip; color: var(--text); font: 500 14px/1.3 var(--sans); background: #1b120b;
   user-select: none; -webkit-user-select: none;
 }
 :where(.mroot) button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }

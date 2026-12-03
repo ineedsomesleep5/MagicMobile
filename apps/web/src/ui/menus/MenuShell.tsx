@@ -62,7 +62,9 @@ import { LearnPanel } from "./Learn";
 import { Options, type OptionsPage } from "./Options";
 import { startPerformanceSample } from "./performanceLog";
 import { type ArenaPlayMode, type DeckSection, PlayPanel, type PlayModel, type PlayTab, type RecentGame } from "./PlayPanel";
-import { DraftScreen, hasSavedDraft } from "./DraftScreen";
+import { DraftHub, hasAnyDraft, readPackDraft } from "./draft/DraftHub";
+import { personasFor } from "../../core/aiPersonas";
+import { hasSavedDraft } from "./DraftScreen";
 import type { J } from "../../core/json";
 import { ProfilePage } from "./ProfilePage";
 import { RankedPage } from "./RankedPage";
@@ -104,6 +106,8 @@ interface ActiveGame {
   pickedTable?: string;
   /** The deck's sleeve for this game (DeckLooks): a season, or null for none. */
   sleeveSeason: string | null;
+  /** The AI seats' persona names (SoloSetup.aiNames). */
+  aiNames?: string[];
 }
 
 /** A relay table this browser joined or hosts, until it closes (the phones' activeMatch with their multiplayer setup). */
@@ -389,6 +393,8 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
       const setup: SoloSetup = {
         name: (player.state.username ?? (name.trim() || "Player")).slice(0, 24), deck: engineDeck(playing.deckList),
         aiDecks: opponents.map((o) => engineDeck(o.deckList)), aiSkill: skill,
+        // The AI seats are people: a draft's rivals keep their drafters' names, other games meet personas from the seed.
+        aiNames: drafted ? opponents.map((o) => o.name) : personasFor(Number((ticket?.seed ?? BigInt(Math.floor(Math.random() * 2 ** 31))) % 2147483647n), opponents.length).map((p) => p.name),
         startingPlayerMode: startingPlayerMode(gameMode, starting) as "roll" | "choose",
         ...(ticket ? { seed: ticket.seed } : {}),
         ...(ticket?.ai ? { aiMistakePercent: ticket.ai.mistakePercent } : {}),
@@ -401,7 +407,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
           gameMode === "ranked" ? () => startRankedAI() : () => open(++gameKey.current));
         const carried = first && ticket ? { id: ticket.id, seeded: true } : undefined;
         first = false;
-        setGame({ table, key, mode: gameMode, deck: playing, deckBracket: bracket, opponents, skill, ticket: carried, pickedTable: picked, sleeveSeason });
+        setGame({ table, key, mode: gameMode, deck: playing, deckBracket: bracket, opponents, skill, ticket: carried, pickedTable: picked, sleeveSeason, aiNames: setup.aiNames });
         void table.start();
       };
       setPlayPanel(false); setCustom(false); setDrafting(false);
@@ -758,7 +764,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     || (import.meta.env.DEV && new URLSearchParams(window.location.search).has("draft"));
   const playModel: PlayModel = {
     sections, selectedDeckID, selectDeck: setSelectedDeckID, deckBracket, mode: mode === "draft" && !draftReady ? "quick" : mode, setMode, tab, setTab,
-    draftReady, draftSaved: hasSavedDraft(), openDraft: () => { setPlayPanel(false); setDrafting(true); },
+    draftReady, draftSaved: hasAnyDraft(), openDraft: () => { setPlayPanel(false); setDrafting(true); },
     quickBracket, setQuickBracket, quickDeckID, setQuickDeckID, quickPool: pool.pool(quickResolvedBracket), quickResolvedBracket,
     quickSkill, setQuickSkill, quickLevel, setQuickLevel, tablePick, setTablePick, tablesUnlocked, startingPlayer: starting, setStartingPlayer: setStarting, rank, playerMode, setPlayerMode,
     friendWays: player.state.username ? ["challenge", "host", "join"] : ["host", "join"], mayStart, status: error ?? engineStatus, recent,
@@ -832,7 +838,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   if (lessonGame) return <GameScreen key={lessonGame.key} table={lessonGame.table} />;
   if (game) {
     const versus = { you: { id: "you", name: player.state.username ?? (name.trim() || "You"), commander: game.deck.commander || undefined, tier: shownRank.tier },
-      opponents: game.opponents.map((deck, index) => ({ id: `ai-${index}`, name: deck.name, commander: deck.commander || undefined })) };
+      opponents: game.opponents.map((deck, index) => ({ id: `ai-${index}`, name: game.aiNames?.[index] ?? deck.name, commander: deck.commander || undefined })) };
     return <GameScreen key={game.key} table={game.table} versus={versus} voiceToken={voiceToken} rankChange={rankChange?.key === game.key ? rankChange.change : undefined}
       rankNote={rankChange?.key === game.key ? rankChange.note : undefined} pickedTable={game.pickedTable} sleeveSeason={game.sleeveSeason} />;
   }
@@ -876,8 +882,8 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
       </div>
       {playPanel && <PlayPanel model={playModel} />}
       {drafting && (
-        <DraftScreen curated={curatedLists} close={() => setDrafting(false)}
-          play={(mine, opponent) => begin("casual", [opponent], 6, undefined, tablesUnlocked ? tablePick : undefined, mine)} />
+        <DraftHub curated={curatedLists} youName={playerName()} close={() => setDrafting(false)} resumeClassic={hasSavedDraft() && !readPackDraft()}
+          play={(mine, opponents) => begin("casual", opponents, 6, undefined, tablesUnlocked ? tablePick : undefined, mine)} />
       )}
       {studio && (
         <DeckStudioScreen route={studio} library={library} deckFor={deckFor} resolver={data.resolver} bracketRules={bracketRules} curated={curatedLists}
