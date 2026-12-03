@@ -1357,3 +1357,8 @@ contradicting one.
   (4) Scryfall and Commander Spellbook keep accents that XMage drops (Lórien → Lorien): fold accents when matching names.
   (5) `RegistryTests` in `packages/ondevice-engine/tests/test_build_tools.py` fails locally on this Mac with or without
   changes (its Probe class doesn't compile); judge build-tool changes by the other tests and CI.
+  (6) `upstream.py validate` writes its logs and `maintenance-precons/` write-once: before a rerun, move the old
+  `maintenance-validation-*.log` files aside and trash the empty `maintenance-precons` folder. (7) A signal 11 in
+  `OnDevicePresentationTests` came from `BadgeArtStoreTests`' fake server, which appended to an unlocked array while
+  `prefetch` fetched nine pictures at once; an `@unchecked Sendable` test double needs a lock. Read the `.ips` in
+  `~/Library/Logs/DiagnosticReports` for the faulting thread rather than the test named last in the log.

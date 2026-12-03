@@ -6,17 +6,23 @@ final class BadgeArtStoreTests: XCTestCase {
     private let big = URL(string: "https://raw.githubusercontent.com/o/r/main/design/awards/lifer.png")!
     private let small = URL(string: "https://raw.githubusercontent.com/o/r/main/design/awards/small/lifer.png")!
 
+    /// Prefetch asks for several pictures at once, so the record of what was asked is locked.
     private final class Server: @unchecked Sendable {
         var answer: (URL) -> BadgeFetch
-        var asked: [(URL, String?)] = []
+        private let lock = NSLock()
+        private var _asked: [(URL, String?)] = []
+        var asked: [(URL, String?)] { lock.withLock { _asked } }
         init(_ answer: @escaping (URL) -> BadgeFetch) { self.answer = answer }
+        func ask(_ url: URL, _ etag: String?) -> BadgeFetch {
+            lock.withLock { _asked.append((url, etag)) }
+            return answer(url)
+        }
     }
 
     private func store(_ server: Server) -> BadgeArtStore {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("badges-\(UUID().uuidString)", isDirectory: true)
         return BadgeArtStore(folder: folder) { url, etag in
-            server.asked.append((url, etag))
-            return server.answer(url)
+            server.ask(url, etag)
         }
     }
 
