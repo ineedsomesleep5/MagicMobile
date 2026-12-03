@@ -1347,3 +1347,13 @@ contradicting one.
   Ranked medallion sizes the emblem with `--medal` and centres the glow and rays on the emblem (`top` + `translate`, which
   composes with the breathing/rotating `transform` animations).
 
+- 2026-12-03 (Claude, deck data and engine 3094d37): (1) `upstream.py prepare` stops at the first transformer anchor that
+  changed, and each rerun takes half an hour on the blob:none XMage clone. Before rerunning, apply every entry of
+  `prepare_upstream.PATCHES` to `git show <commit>:<path>` in one go to see all broken anchors at once. 3094d37 dropped
+  ComputerPlayer's `pickedCards` and `chosenColors`, so that patch now covers only `lastUnpaidMana`. (2) XMage's
+  `AbstractCommander.validate` hard-codes 100 cards and singleton, so a 60-card draft deck needs the bridge's own
+  `"format": "draft"` check (`DeckLoader.validateDraft`); older engines reject the key, so gate Draft on the engine.
+  (3) A list styled `display: grid` ignores the `hidden` attribute: add `[hidden] { display: none; }` for search filters.
+  (4) Scryfall and Commander Spellbook keep accents that XMage drops (Lórien → Lorien): fold accents when matching names.
+  (5) `RegistryTests` in `packages/ondevice-engine/tests/test_build_tools.py` fails locally on this Mac with or without
+  changes (its Probe class doesn't compile); judge build-tool changes by the other tests and CI.
