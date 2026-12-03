@@ -89,6 +89,9 @@ describe("PlayerAccountRules", () => {
       no_username: "Choose your name first.",
       too_many_requests: "You have too many friend requests waiting.",
       too_many_reports: "You've sent a lot of reports. Try again later.",
+      too_many_feedback: "You've sent a few notes already. Try again in a little while.",
+      invalid_feedback: "Write a note first, up to 4,000 characters.",
+      not_signed_in: "This app isn't signed in yet. Open it online and try again.",
       not_friends: "You can only message friends.",
       invalid_message: "Write something first (500 characters at most).",
       too_many_messages: "You're sending messages fast. Wait a moment and try again.",
@@ -247,6 +250,9 @@ describe("wire parsing", () => {
     expect(rankedAITicket({ id, seed: "7", aiSkill: 3, aiMistakePercent: 8, aiPower: 5.63 }))
       .toEqual({ id, seed: 7n, ai: { skill: 3, mistakePercent: 8, power: 5.63 } });
     expect(rankedAITicket({ id, seed: "7", aiSkill: 3, aiMistakePercent: 101, aiPower: 5.63 })).toEqual({ id, seed: 7n });
+    // Games left unfinished, counted as losses when this ticket was issued (supabase/migrations/20261202130000_ranked_trust.sql).
+    expect(rankedAITicket({ id, seed: "7", forfeited: 2 })).toEqual({ id, seed: 7n, forfeited: 2 });
+    expect(rankedAITicket({ id, seed: "7", forfeited: 0 })).toEqual({ id, seed: 7n });
     expect(rankedAITicket({ id, seed: 4.5 })).toBeUndefined();
     expect(rankedAITicket(id)).toBeUndefined();
     expect(rankedAITicket({ id, seed: "9223372036854775808" })).toBeUndefined();
@@ -276,6 +282,18 @@ describe("the server's ranked standing", () => {
     expect(next.position).toEqual({ tier: "bronze", division: 2, pips: 1 });
     expect(next.peak).toEqual({ tier: "bronze", division: 1, pips: 0 });
     expect([next.wins, next.losses, next.winStreak]).toEqual([5, 2, 2]);
+  });
+
+  it("takes the server's placements, and keeps its own from an older server", () => {
+    const base = standing({ points: 16, peak: 16 });
+    const answer = RankedStanding.parse({ ...JSON.parse(JSON.stringify(base)), placementLeft: 3, change: { pointsBefore: 8, pointsAfter: 16, bonuses: [], placementLeft: 3 } });
+    expect(answer.placementLeft).toBe(3);
+    expect(answer.change?.placementLeft).toBe(3);
+    expect(adoptStanding({ ...played(), placementGames: 4 }, answer)?.placementGames).toBe(3);
+    expect(adoptStanding({ ...played(), placementGames: 4 }, base)?.placementGames).toBe(4);
+    // Only the count differs: that still counts as a change.
+    const same = { ...played(), position: RankPosition.fromPoints(16), peak: RankPosition.fromPoints(16), wins: answer.wins, losses: answer.losses, winStreak: answer.winStreak };
+    expect(adoptStanding({ ...same, placementGames: 4 }, answer)?.placementGames).toBe(3);
   });
 
   it("keeps its own count while a result is on its way", () => {
@@ -424,12 +442,63 @@ describe("PlayerAccount", () => {
     expect(h.account.state.isSigningIn).toBe(false);
   });
 
+  it("reads the award rows and the Trophies shelf, and an old server just has no trophies", async () => {
+    const trophy = { id: "regular", name: "Regular", description: "Play 100 games.", awardedAt: null };
+    const h = harness(profileServer({ mm_my_awards: () => ok([{ id: "mythic", name: "Mythic" }]), mm_trophies: () => ok([trophy]) }));
+    await h.account.start();
+    await h.account.refreshAwards();
+    expect(h.account.state.awards.map((a) => a.id)).toEqual(["mythic"]);
+    expect(h.account.state.trophies.map((a) => a.id)).toEqual(["regular"]);
+
+    const old = harness(profileServer({ mm_my_awards: () => ok([{ id: "mythic", name: "Mythic" }]) }));
+    await old.account.start();
+    await old.account.refreshAwards();
+    expect(old.account.state.awards.map((a) => a.id)).toEqual(["mythic"]);
+    expect(old.account.state.trophies).toEqual([]);
+    expect(old.account.state.notice).toBeUndefined();
+  });
+
+  it("keeps the shelf through a failed call, and clears it on sign-out", async () => {
+    let up = true;
+    const h = harness(profileServer({
+      mm_my_awards: () => ok([]), mm_trophies: () => (up ? ok([{ id: "regular", name: "Regular" }]) : fail("down", 500)),
+    }), (path) => (path === "/auth/v1/signup" ? tokens("N1") : { status: 500 }));
+    await h.account.start();
+    await h.account.refreshAwards();
+    up = false;
+    await h.account.refreshAwards();
+    expect(h.account.state.trophies.map((a) => a.id)).toEqual(["regular"]);
+    await h.account.signOut();
+    expect(h.account.state.trophies).toEqual([]);
+  });
+
   it("signs out to a fresh anonymous profile", async () => {
     const h = harness(profileServer(), (path) => (path === "/auth/v1/signup" ? tokens("N1") : { status: 500 }));
     await h.account.start();
     await h.account.signOut();
     expect(h.calls.some((c) => c.path === "/auth/v1/signup")).toBe(true);
     expect(h.rpcCalls("mm_profile").at(-1)?.bearer).toBe("Bearer N1");
+  });
+
+  it("sends feedback as the note, the contact and this browser, and not while signed out", async () => {
+    const h = harness(profileServer({ mm_send_feedback: () => ok(true) }));
+    expect(await h.account.sendFeedback("bug", "  froze ", " ada ")).toBe("offline");
+    expect(h.rpcCalls("mm_send_feedback")).toHaveLength(0);
+    await h.account.start();
+    expect(await h.account.sendFeedback("bug", "  froze ", " ada ")).toBe("sent");
+    const body = h.rpcCalls("mm_send_feedback")[0].body;
+    expect(Object.keys(body).sort()).toEqual(["p_app_version", "p_build", "p_contact", "p_device", "p_kind", "p_message", "p_platform"]);
+    expect(body).toMatchObject({ p_kind: "bug", p_message: "froze", p_contact: "ada", p_platform: "web", p_app_version: "0.1.1", p_build: "web" });
+    expect(JSON.stringify(body).toLowerCase()).not.toContain("deck");
+    expect(String(body.p_device).length).toBeGreaterThan(0);
+    const calls = h.rpcCalls("mm_send_feedback").length;
+    expect(await h.account.sendFeedback("bug", "   ", "")).toBe("invalid_feedback");
+    expect(h.rpcCalls("mm_send_feedback")).toHaveLength(calls);
+
+    const limited = harness(profileServer({ mm_send_feedback: () => fail("too_many_feedback") }));
+    await limited.account.start();
+    expect(await limited.account.sendFeedback("feature", "A clock", "")).toBe("too_many_feedback");
+    expect(limited.rpcCalls("mm_send_feedback")[0].body.p_contact).toBeNull();
   });
 
   it("friends: request, respond, remove, block and report", async () => {

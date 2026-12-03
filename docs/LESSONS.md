@@ -21,6 +21,52 @@ contradicting one.
 
 ## Style and Android parity
 
+- 2026-11-01 (Claude, trophies on Android and web): the same scroller clips differently on each platform. iOS cuts all
+  four sides. CSS `overflow-x: auto` makes `overflow-y` clip too, at the padding box. Compose's `horizontalScroll` cuts only
+  left and right and leaves 30 dp above and below (`clipScrollableContainer`, read from foundation 1.7.6), so the season
+  shelf's glow clipped on iOS and web but not Android. **Rule:** check the platform before copying a glow fix. Compose's
+  `Modifier.padding` also refuses negative values, so the iOS fix doesn't port as written. On Android, `colorAdjust` and
+  `alpha` layers cut at the box's bounds: a greyed medal's layer is 78 dp around a 46 dp medal to keep its glow. On web,
+  `.mprofilecoin > span` styles the label and would also catch `AwardMedal`'s `<span>`, so the medal sits in an `<em>`.
+  Filtering `shelf` rows out of the Awards row must decide the card too, or a player with only trophies gets an empty card.
+  `apps/web/node_modules` can be a symlink into another checkout, where `npm ci` would rewrite that checkout's packages.
+  In a fresh worktree, vitest fails with ENOENT on `public/generated` until `python3 apps/web/scripts/prepare_data.py` runs
+  (offline, git-ignored). Put `env JAVA_HOME=...` before `zsh scripts/dev/heavy.sh`, not after `--`, so `--stop-gradle` finds
+  Java. `heavy.sh`'s lock isn't first come, first served: a later job can jump ahead of one already waiting.
+  Where: `ranked/ProfileVisuals.kt`, `apps/web/src/ui/menus/profile.css`.
+
+- 2026-10-30 (Claude, profile frame rate): `.shadow` on a view that holds other views is worked out from all of them, again
+  on every frame a scroll moves it, and `ArenaGlassPanel` did that to every card on the profile's long plain `VStack`.
+  **Rule:** a panel's shadow goes on its background shape; a shadow on a picture with transparency gets flattened with
+  `.drawingGroup()` (pad it first or the glow is cut, `AwardMedal`). The profile can't simply become a `LazyVStack`:
+  `RankedUITests` and `ProfileHistoryUITests` expect `profile.season` and `profile.history` to exist on opening. Repeating
+  motion off the board uses `AmbientLoop`, not `repeatForever`, and `TimelineView(.animation)` always gets a
+  `minimumInterval`: uncapped it runs at 120 a second on ProMotion. Also: Xcode 27.2's `simctl` and `devicectl` are
+  scripts that run `xcodebuild -runFirstLaunch` when CoreSimulator is older than they expect, and without an admin
+  password that hangs forever with no message. If one hangs, Caleb runs `sudo xcodebuild -runFirstLaunch` once.
+  Where: `Board/ArenaBoardViews.swift`, `AmbientMotion.swift`.
+
+- 2026-10-29 (Claude, name gate): every install and browser makes an anonymous Supabase account on first open, so of
+  720 accounts 716 had no name and showed nowhere (no leaderboard, friends or saved games). **Rule:** a profile that is
+  reachable but nameless gets the name screen before the menus (`PlayerAccount.needsName`: phase ready and no username;
+  iOS `NameGateView` over the root, Android `menus/NameGate.kt` over `OnDeviceRoot`, web `NameGate.tsx` in `.mroot`), with
+  Google (and Apple on iOS) for players who already have a profile. Offline or with the server down it never shows, so
+  nobody is locked out of playing. Don't claim a test name on the live server from a test browser: it makes a profile.
+
+- 2026-10-28 (Claude, card picture sync): the phones named custom card pictures by a hash of the card key, so the
+  files alone can't say which cards have pictures, and iOS hashed `"card:" + full name` while Android hashed the name
+  and the web keyed by front face. **Rule:** the card key is the front face, trimmed, lower case on every platform
+  (`CustomCardArt.cardKey`, web `artKey`); the phones keep `index.json` of keys beside the files. A new Supabase
+  Storage bucket needs its own `storage.objects` policies (none exist by default). Where: docs/CARD_ART_SYNC.md.
+- 2026-10-28 (Claude, Galaxy S23 Ultra report): on a 3-button phone the Back/Home/Recents bar stayed on screen during
+  games; the board only kept clear of it. **Rule:** a game hides every system bar (`HideStatusBarWhileShown` hides
+  `systemBars()`, swipe shows them for a moment), so the board runs edge to edge on 3-button phones as on gesture ones;
+  Android's one-time "Viewing full screen" notice is the system's. The hand's hold-to-magnify and slide both work on
+  the emulator with 3-button navigation at 420 and 480 dpi: to test by adb, the resting hand's touch strip ends about
+  40 dp above the rail (log `rect` from `ArenaHandTouch` if unsure), `input swipe x y x+2 y 2500` run in the
+  background is a hold (screenshot mid-swipe), and a swipe that moves from its first frame is a scrub, never a hold.
+  Where: `board/LandscapeBoard.kt`.
+
 - 2026-10-27 (Claude, stack tab): in `board/ArenaBoardViews.kt` the imported `testTag` is the semantics property
   (`androidx.compose.ui.semantics.testTag`), so `Modifier.testTag(...)` there fails to compile ("cannot be invoked as a
   function"). **Rule:** set it inside `.semantics { testTag = ... }` in that file. Where: `ArenaStackTab`.
@@ -177,6 +223,31 @@ contradicting one.
   whether answers are still owed (then wait 30 s, not 5), and an unchanged prompt gets 2 s before the plan stops; real
   rejections still stop it through the command failure. Never change layout or posture under a live gesture.
   Where: `ArenaBoardModel` handPosture (all three), `CardChoicePlan`, the boards' card-choice drivers.
+- 2026-10-29 (Claude, AI decks): `build_ai_decks.py` rebuilt every deck from EDHREC on each run, and EDHREC's average
+  decks drift, so adding commanders would have silently changed the measured decks; and a bracket combo that includes
+  the commander (Kinnan + Basalt Monolith) made it try to swap out the commander forever. **Rule:** the builder now
+  keeps every deck already in `ai-decks.json` (`--rebuild` to redo them) and swaps a combo's other card. Pick AI
+  commanders whose plan works with one opponent (Caleb: Y'shtola is good, but not 1v1).
+  Where: `scripts/ranked/build_ai_decks.py`, `docs/cloud/power-high-decks.md`.
+- 2026-10-30 (Claude, deck updates): Android's `InputStream.readNBytes` needs API 33, and `runCatching` hides the
+  `NoSuchMethodError`, so a download on an older phone would fail silently. Use `readBytes` with a Content-Length check.
+  The AI deck file now updates from the server: a revision is only newer than the file the app shipped with, so a
+  later app build can't be downgraded by an old offer. Where: `AIDeckDownloads.kt`, docs/SERVER_CONTROLS.md.
+- 2026-10-30 (Claude, deck review): `deck_power.py ladder` shows the ladder bands in `deck-power-weights.json`, not what
+  players get. Live Ranked takes its target from `ranked_ai_tuning`, and the picker skips the player's last 4 decks
+  before taking the nearest 3, so a tier rotates through about 7 to 14 decks, not 3 per division. **Rule:** judge a
+  tier's variety from the live bands with the recent window applied. Also, engine-heavy commanders (Korvold,
+  Muldrotha, Kinnan Optimized) rate far below their formula because the AI cannot pilot them.
+  Where: docs/cloud/reports/power-5.md, `AIDeckPool.pick`.
+- 2026-10-30 (Claude, deck review): Gradle does not track `ai-decks.json` as a `:core:test` input, because
+  `RankedParityTest` reads it straight from the iOS resources. After a ratings change `:core:test` reports success
+  from the old result in seconds. **Rule:** add `:core:cleanTest` and check the timestamp in the result XML. A piped
+  `heavy.sh ... | tail` also exits 0 when Gradle fails, so read `BUILD`. Where: `RankedParityTest.kt`.
+- 2026-10-30 (Claude, power 5): the cloud session's background commands stop at 2 hours, so a 1,008-game calibration
+  batch (about 3.2 h on 4 workers) was cut off at 619 games. Rerunning the same `ai_calibration.py run` command
+  resumed it and replayed the interrupted game. A game that stops in the engine again on replay stays in the CSV as
+  `engine-stopped`; `deck_power.py` counts only `ended` games with a winner. **Rule:** for batches over ~600 games,
+  plan a second launch with the same arguments and append to the same log. Where: docs/cloud/reports/power-5.md.
 - 2026-10-24 (Claude, deck Power): C3's precon round robin is not the only deck-strength data. Every calibration CSV
   in `docs/cloud/c3-results` and `c4-results` schedules both deck assignments per pair, so together they are 2,986
   skill-balanced games on the eleven Core decks, and they reorder the precons: Draconic Destruction wins 62% against
@@ -233,6 +304,30 @@ contradicting one.
 
 ## Performance
 
+- 2026-12-02 (Claude, iOS web parity pass): (1) To look at season-pass screens on a simulator without playing 50 games, seed the
+  test store: launch once with `--ondevice-setup-ui-test` and `MAGICMOBILE_UI_TEST_PREFERENCES=<uuid>`, then write
+  `magicmobile.pass.rewards` (`{"sleeve:2026-11": "2026-11", "gilded": …, "tables": …}`) into
+  `<data container>/Library/Preferences/MagicMobile.UITests.<uuid>.plist` (`simctl get_app_container … data`) and relaunch with
+  `MAGICMOBILE_UI_TEST_SOCIAL=1 MAGICMOBILE_UI_TEST_OPEN=collection|rankedHall|profile|play|decks`. Caleb's own defaults are untouched.
+  (2) The board learns which deck is playing from the static `SeasonPass.playingDeckID` (set in `pinTable` as a game starts), so
+  the per-deck sleeve reaches the pile without threading a deck through NativeGameView. (3) A plate sized to the stack card is
+  too narrow upright (about 110 pt): give it a floor width and pin its right edge to the card's.
+
+- 2026-12-02 (Claude, Android heat): Android games used 69% CPU against iPhone's 20%, and the heat reports put it all in
+  "updates" (52% against 6%), not the board (14% against 13%) or the AI. Two causes found in the code, not on a device:
+  (1) the card art memory cache held 24 MB of High (672 x 936, 2.5 MB) bitmaps, about nine cards, so a Commander board's
+  twenty to forty cards fell out and were read and decoded again on every redraw (iPhone keeps 64 MB of board-size images);
+  a card with only a Standard image also asked Scryfall again on every load. (2) iPhone apps run at 60 Hz unless they opt
+  into ProMotion, but Android let a 120 Hz screen draw every animation twice. Fixes: a cache of a quarter of the heap
+  (32 to 96 MB), no re-fetch of a key for 30 minutes, and the window's preferred mode nearest 60 Hz (MainActivity
+  `DisplayRate`). The heat report now splits updates into cpuRender, cpuGC, cpuWorkers and cpuEngine so the next phone
+  games confirm it. The emulator could not: offline there is no art, and a headless idle turn draws no frames. Also:
+  every Android heat report said board "hearth" because that phone is set to the Hearth board, not a bug.
+- 2026-12-02 (Claude, official precons): MTGJSON's deck files (decks/<file>.json.gz, about 50 KB each) give every
+  Wizards Commander precon; 162 of 186 play in full on the pinned XMage once accents are folded (XMage spells
+  "Lim-Dul's Vault", Scryfall "Lim-Dûl's"). Keep them players' decks only: adding them to the AI pool would change
+  matchmaking that Power was tuned for. Android's AI deck parser mapped only "commander" to the commander section; the
+  shared file says "commanders", so it now accepts both.
 - 2026-10-18 (Claude): Instruments on Caleb's iPhone showed the board redrawing 30–60 times a second with nothing
   happening. Each glow's `TimelineView(.animation(minimumInterval: 1/30))` started on its own phase, so a few 30 Hz glows
   (plus the inspector's foil) drove SwiftUI at 60 Hz, and the AI thinking ring's `repeatForever` animation redrew every
@@ -252,6 +347,29 @@ contradicting one.
 
 ## Website
 
+- 2026-12-01 (Claude, web board, the "six things" pass): four traps. (1) Card Frames are off by default, so battlefield
+  tiles are `.plain` with a `.pface`, not `.tile`: the commander foil, tilt and sheen written for `.tile` never showed. Style
+  both. (2) Scryfall answers `/cards/named` and `/cards/search` at two requests a second and then 429s the whole address for
+  minutes (the web game's own images too); fetch many cards in one `/cards/collection` POST (75 a request) instead
+  (`apps/site/scripts/build-decks.mjs`). (3) Editing the web app while the autoplay driver plays through `web-live` hot
+  reloads its page mid-game; an edit that briefly referenced a missing import threw and stalled the game. Don't edit during
+  a recorded run. (4) Headless Chrome draws no WebGL by default, so a driver game shows the flat table and no effects; pass
+  `--webgl --video` (SwiftShader, slow) to watch the worlds and effects in a recording.
+- 2026-12-01 (Claude, web at PC sizes): the app's Browser pane is small and nearly square (about 530 x 570), so judging the
+  web board or menus there shows a phone-like shape Caleb never sees. Emulate real windows (`resize_window` 1920 x 1080,
+  1440 x 900, 1366 x 768) before calling a layout good or bad; the menus also zoom up to 1.5x past 1100 x 620 (`useMenuZoom`).
+- 2026-12-01 (Claude, web three.js worlds and effects): three traps cost time. (1) Quads built in board space with y down
+  wind clockwise on screen, and three.js culls them as back faces: every pass needs `side: THREE.DoubleSide`, or only the
+  Points (which are never culled) show, on a black canvas. (2) The board measures itself after its first paint, and an effect
+  that sized the world once from props kept 440 points on a 717-point board: keep the latest size in a ref and apply it on
+  every render, and skip `renderer.setSize` unless the size really changes, because setting a canvas's size clears it. (3) The
+  world is built when a game opens, so after hot reload the old world keeps running the old code: reload and replay the
+  `?preview` table (script the clicks) before judging a change. Where: `apps/web/src/ui/arena/world/`.
+- 2026-11-03 (Claude, web table worlds): the web's `?preview` table can't be reached by clicking through once the name gate
+  is up, and naming the profile makes a real one on the live server. The gate now stays down for `?preview` in development;
+  add `&table=<slug>` to see a world. A table's order in `tables.ts` `ARENA_TABLES` must match iOS `ArenaTableTheme.allCases`,
+  because both draw by `stableHash(match) % count`.
+- 2026-11-17 (Cursor, download site): build 56's APK is 144,310,775 bytes (SHA-256 `ab8621cee1189acbc247ae3b910ad8bba1c3f353dd1fdcb7a008d5da5860a9d1`), so it cannot be a normal git file, and `apps/site` must not link github.com. **Rule:** `releases.android.url` is the Cloudflare R2 file `https://downloads.calebfeliciano.com/android/MagicMobile-Android-0.1.1-build56.apk`. Updated 2026-11-17: a same-origin `/downloads/` path 404s; Caleb hosts the APK on R2. Where: `apps/site/src/releases.ts`.
 - 2026-10-23 (Claude, web game speed and inspect): (1) Pacing the board (`core/gameSpeed.ts`,
   `ui/arena/usePacedSnapshot.ts`) delays only what the board shows; the session keeps the live game. Two traps came with
   it: a snapshot the board shows while newer ones wait still carries its prompt, which the engine has already moved past,
@@ -360,6 +478,13 @@ contradicting one.
 
 ## Native engine and releases
 
+- 2026-12-02 (Claude, TestFlight 80): asc 7.10 answers `builds beta-app-review-submission view` for a build with no
+  submission with exit 0 and `{"data": null}` (the error text moved to stderr), so the distribution step stopped as
+  "uncertain" before adding groups. **Fix / rule:** `distribute-testflight-groups.sh` reads an empty lookup whose
+  `links.self` names this build as "not submitted". After an uncertain distribution, read the release root's
+  `beta-app-review-before.*` first; if nothing was added, rerun the script directly with the controller's recorded
+  arguments. The controller also calls a run stale while any untracked file sits in the checkout: write the release
+  doc after distributing. Where: `scripts/ios/distribute-testflight-groups.sh`, `release/RELEASE_0.1.1_BUILD80.md`.
 - 2026-10-21 (Claude, web engine M1): the full engine's Web Image build fails in three places that the phone builds
   never hit.
   - **Compiling** ran out of a 10 GB builder heap with 4 threads. Two threads fit.
@@ -522,8 +647,34 @@ contradicting one.
   source commit (`2c32482`). **Rule:** when the Android native library and the package source
   disagree, restore the package to the library's commit rather than rebuilding.
 
+## Server
+
+- 2026-11-17 (Cursor, send feedback): `grant execute ... to service_role` fails on a database that has no such role, and PGlite doesn't
+  create it. **Rule:** grant inside `do` after `pg_roles` shows the role, and create `service_role` in the PGlite harness
+  before the migration. `mm_feedback_summary(p_since)` is the start of the window (`created_at >= p_since`), not the end.
+  Where: `supabase/migrations/20261117180000_feedback.sql`, `supabase/tests/verify-feedback.mjs`.
+
 ## Agent environment
 
+- 2026-12-02 (Claude, iOS Fill to 100): `AIDeckPool.all`, `OfficialPrecons.all` and `BracketRules.bundled` read
+  `Bundle.main`, so under `swift test` they quietly hold only the built-in precons (PreconCatalog) and empty bracket lists (no crash, wrong
+  answers). **Rule:** a SwiftPM test that needs the shipped decks or bracket lists reads `MagicMobile/Resources/*.json`
+  by `#filePath` and decodes with `AIDeckPool.decode` / `BracketRules(data:)`. Where: `MagicMobileTests/DeckFillTests.swift`.
+
+- 2026-12-02 (Claude, iOS cast plate): `xcodebuild -list -project apps/ios/MagicMobileiOS.xcodeproj` hung for half an hour
+  with no output while holding `heavy.sh`'s lock, so another worktree's compile waited behind it; `xcodebuild build` on the
+  same project ran fine right after. **Rule:** don't run `-list` under the lock; the scheme is `MagicMobile`
+  (`apps/ios/project.yml` `schemes`). If `heavy.sh --status` shows your job held for long with no output, check `ps` for a
+  stuck xcodebuild and kill it.
+
+- 2026-11-17 (Cursor, send feedback): `GameSnapshot.source` is `String?`. `PreviewLogTask` must take `String?`.
+  Calling that modifier from inside `boardObservation`'s one long chain made the chain type-check in 7–9 seconds
+  (`NativeGameView.swift` around the `onAppear`). **Rule:** keep the preview log in its own function, and split the
+  observation modifiers across short functions that return `some View`. A modifier dropped into the long chain does not help.
+  Also: `swift test --package-path apps/ios` compiles an explicit `sources` list in `apps/ios/Package.swift`.
+  A new Swift file the Xcode target picks up from the folder is invisible there, so a type it calls fails with "cannot find in scope"
+  and the test file is reported as unhandled. **Rule:** add the type to the MagicMobile target's `sources` and its tests to
+  `OnDevicePresentationTests`.
 - 2026-10-26 (Claude, voice chat): iPhones write the game's epoch upper case (`UUID().uuidString`), Android and the web
   lower case, so anything named from the raw epoch splits a mixed table. **Rule:** lowercase it (`VoiceChatRules.channel`).
   Agora's Android `io.agora.rtc:voice-sdk` pulls every extension (AI noise, spatial audio…); use `voice-rtc-basic` and iOS
@@ -1075,3 +1226,124 @@ contradicting one.
   `recordVideo` starts about 2 s late and the first card art can flash a placeholder. Warm the simulator with one run
   first. (4) Real AI games title the roll "You rolls" (`MultiplayerD20View` appends "rolls" to the seat name "You"). The
   scripts and sync tool live in the private repo ineedsomesleep5/magicmobile-promo (`capture/`). (4) is fixed on PR 247.
+- 2026-10-29 (Claude, Diamond retune): the live `ranked_ai_tuning` rows were hand-set by SQL and no longer match the
+  migrations that created them (live Gold 6–7, Plat 6.75–7.75, Diamond 7.5–8.5), so a tuning migration must set
+  absolute values, never add to what a migration file says. Read the live table first (read-only) before writing one.
+  Deck Power now counts games against people too (`docs/cloud/ranked-results/`, anonymised): the export goes stale, so
+  rerun the SQL in docs/DECK_POWER.md "Power v3" and `deck_power.py rate --write` before trusting a new rating. Where:
+  supabase/migrations/20261029220000_ranked_diamond_retune.sql, scripts/ranked/deck_power.py.
+
+- 2026-10-30 (Claude, web question stage and log): `.aplaque` is `display: grid`, so a label of text plus `RulesText`
+  symbols needs one wrapping `<span>`, or each piece becomes its own row (mana symbols stacked down a pill). Question
+  pills now wrap; other pills keep `nowrap`. `EngineDisplayText.text` trims, so running a log span through `RulesText`
+  ate the spaces between spans ("CalebFplaysPlains"): `LogText` puts the edge spaces back.
+
+- 2026-10-31 (Claude, Arena board mock-ups): a grey mask given to Codex's image tool comes back pasted in as a grey box,
+  and "scenery around it" still runs into portrait's top land row. Follow up with an edit that removes the box, and give
+  the horizon as a percentage of the image. Check every mock-up with `scripts/brand/arena_safe_zones.py --check`, which
+  needs Pillow (not in the system Python). These images are concepts: the final board comes from Blender on the table's
+  own camera, or the cards' lean won't match.
+  `scripts/brand/arena_board_guide.py` renders a grey guide on that camera. Its true view shows no sky or horizon: the top
+  of the frame is about 35° (landscape) or 43° (portrait) off straight down. Check hashes too: Codex once returned one file for two moods.
+  Don't draw the play area as a dark shape in the guide: Codex paints it as a mat. A pale uneven clearing plus "one continuous landscape" blends the way Caleb wants.
+
+- 2026-10-31 (Claude, simulator on Xcode 27): with only the iOS 26.5 runtime installed, a simulator reported Booted but never
+  finished ("Timeout waiting for screen surfaces"). iOS 27.2 booted fine after `xcodebuild -downloadPlatform iOS`. An app
+  built with `CODE_SIGNING_ALLOWED=NO` dies at launch on its Agora frameworks; ad-hoc sign `Frameworks/*`, the dylibs and
+  the app. To try a plate without touching the repo, compile a copied asset catalog with `actool` and replace `Assets.car`
+  in a copy of the app; `MAGICMOBILE_DESIGN_PREVIEW=crowded-battlefield` shows it. Allow about 70 s on this Mac before the screenshot.
+
+- 2026-10-31 (Claude, Arena worlds): the two table cameras see different ground (portrait's card rows cover where landscape's far scenery stands), so one world needs a set per orientation. Every upright leans away from the point under the camera: below the screen in landscape (board y 596), so even bottom props rise toward the cards; on screen in portrait (y 744). A far moon throws shadows into the card rows, so keep it high and read `shadow_points_in_card_rows` in `qa.json`. In `check`, a merged scatter mesh has to be tested stone by stone or its bounding box flags everything.
+
+- 2026-10-31 (Claude, Arena worlds): several Poly Haven models are sheets of variants in a row (shrub_03, weed_plant_02), so scaling the file makes each plant tiny; place each mesh on its own (`SHEETS`). A warm lamp on lilac ground turns pink, so keep lamps low and orange. A scatter must test what the camera sees, or most of it lands off-screen. `simctl` keeps a simulator's sideways orientation between launches, and the iOS Simulator tool needs Caleb's device approval to rotate: use a fresh device for portrait.
+
+- 2026-10-31 (Claude, Arena worlds): `scene.ray_cast` on a scene that isn't the active one sees stale data, so call `view_layers[0].update()` and `depsgraph.update()` first. A Meshy roof is not flat or solid: cutting off its clutter leaves holes, so lay a flat deck over it before seating piles there.
+
+- 2026-10-31 (Claude, iOS tests on Xcode 27): `scripts/deck-studio/ios-ui-tests.py` builds with `CODE_SIGNING_ALLOWED=NO`, and the Agora frameworks then fail to load, so a UI test hangs with "Failed to get background assertion". Ad-hoc sign the app's `Frameworks/*`, dylibs and test bundles, then run `xcodebuild test-without-building` with a time limit. The harness rejects unit tests in `--only-testing`, and the first UI test after a boot can miss its launch: open the app once first.
+
+- 2026-10-31 (Claude, Arena worlds): modelling alone can't reach painted concept art, and three.js wouldn't help because the gap is detail, not the renderer. The route that worked for Utopia: lay out the world in `arena_world.py` for camera and seats, then have Codex repaint the render with the concept as a style image. It keeps geometry well, but check the result with `arena_safe_zones.py --check`: it can add shadows and strong grass over the card rows. For fronts the high table camera can't see, `rake` in a world file tilts scenery instead of the camera.
+
+- 2026-10-31 (Claude, Arena worlds): portrait's `ArenaFrontRail` redraws the plate from `railTop` down, so on a world with no edge at y 815 the hand looks chopped off. Give every world a `front_wall`. In a Codex repaint, name the wall's row in the prompt and keep it free of plants, or the cut drifts off the wall.
+
+- 2026-10-31 (Claude, Arena worlds): the camera stands over the table, so a wall on portrait's hand line shows its table side first: the foot of that side, not the top, must sit on `railTop`, or the hand covers half the wall. A repaint can be nudged without repainting: move the painted wall's band to the line and refill the gap. Blank cards in a fixture on a fresh simulator install are card art still downloading; a second launch shows them, so judge readability after one launch.
+
+- 2026-10-31 (Claude, Arena worlds): when a plate only needs a new middle, don't accept a whole fresh repaint, because the seats and wall can drift. Repaint with the same camera, then composite only that band over the fitted plate with a soft mask. Give the second view the first view's finished ground as its reference so both match.
+
+- 2026-11-01 (Claude, Arena world motion): `compositingFilter` doesn't blend a layer with a SwiftUI view behind it, so a black-backed glow darkens the plate into rectangles. Build glow as alpha instead: each pixel's alpha is its brightest channel (`ArenaWorldSprites.glow`). A glow map made from the plate's own colours also changes nothing when faded, because it equals what's under it; push it hotter first. Per-pixel noise on foliage boils and looks fake: use slow gusts that move leaves together. Masks taken from the final paint (`arena_world_motion.py`) can't drift, unlike Blender masks through a repaint. `ArenaBoardModelTests` also builds on macOS in `apps/ios/Package.swift`, so tests that need UIKit or `GameBoardTheme.swift` go in `BattlefieldBackdropTests`. A simulator freezes particles in mid-air if `layer.speed` goes to 0, so stop births and let them finish first.
+
+- 2026-11-01 (Claude, Arena world motion): a shader hash on a growing clock dies slowly, and short clips can't show it. `arenaHash` kept 169 distinct values in 200 at the start, 8 by lattice row 3000 (about 15 minutes of a fall) and 1 by row 30000, because `p * 456.21` runs out of float precision. Fold the lattice (`p -= 289 * floor(p / 289)`) and keep the hash, since a better hash has a different mean and shifts every tuned threshold. Reproduce a late game with `MAGICMOBILE_WORLD_CLOCK=3000`. A `CADisplayLink` target that holds its view weakly leaves the link ticking forever once the view is gone, so have the target invalidate it. Two views asking for the same texture at once load it twice; collect the waiters. Set `colorspace` on a `CAMetalLayer` over an sRGB plate, because a seam from a colour mismatch shows only on a wide-gamut phone.
+
+- 2026-11-01 (Claude, Arena world motion): `simctl io recordVideo` on a landscape app can record the phone's upright frame with the game sideways inside it, so check a clip's width and height before cropping regions, or you'll measure the wrong corner and chase a bug that isn't there. A launch can take over 12 seconds on a loaded Mac, and the app rotates just after launch, so brightness dips at the start of a clip are the launch screen and that turn, not the world. Flaring a glow that's already bright mostly clips: a tap needs its own light under the finger (`bloom`). Rest can be proved by frame difference: 0.00 across the whole frame for 15 seconds, then a real tap through the iOS Simulator tool wakes it.
+
+- 2026-11-01 (Claude, Arena world motion): when macOS's own services push the load past about 100, UI tests fail on timing, not on the change: `testLandscapeLibraryChoices` typed before its search box had focus, and `ProfileHistoryUITests` missed a 5-second wait. Rerun the failed test alone on a calm Mac before blaming the code. Booting a simulator can itself push the load past 300, so give up on that run rather than risk a panic on this 8 GB Mac.
+
+- 2026-10-31 (Claude, phone traces): the `Animation Hitches` template writes about 300 to 500 MB a second to
+  `instruments*.ktrace` in the user temp folder and keeps the file after saving, so a 30 s recording filled the disk and
+  lost the trace. Record 10 s and check free space first. xctrace needs `devicectl device info details` just before it or
+  it times out "waiting for device to boot", and `--attach` can fail by name yet work by pid, or the reverse: try both.
+  Two `.animation(minimumInterval: 1 / 30)` timelines fall between each other's frames and update the screen about 60
+  times a second, so full-screen loops belong on `AmbientTimelineSchedule`.
+
+- 2026-10-31 (Claude, blockers): XMage's `possibleBlockers` is every creature free to block, not per attacker, and
+  `selectCombatGroup` then offers only attackers passing `CombatGroup.canBlock`. So a white creature lit up against an
+  attacker with fear and tapping it did nothing. `QueryEncoder` now drops creatures that can block no attacker, using the
+  same `canBlock`, so all three platforms get it and an empty list shows the existing "no creatures can block" state.
+
+- 2026-10-31 (Claude, TestFlight 74): `preflight.py run` prints a `Checking ...` line per check before its JSON, so
+  `json.load` on the saved output fails even when every check passed. Read from the first `{` line. The upload and
+  distribution steps are safe to start on their own after a passing preflight.
+
+## Awards (2026-10-30)
+
+- A server-driven feature's app side has to carry everything it will ever need: art by URL with a drawn fallback, tint, rarity and the ceremony all shipped at once, so later awards are rows. The rules are data too, but a new rule `kind` still needs a migration.
+- `ranked_profiles.title` is written by every app's publish, so a server title can't simply be set. A `before` trigger (`mm_awards_title`) wins over what the app sends, which also put it on leaderboards and old apps with no client change.
+- Award rules run in a trigger on `ranked_standings`. It catches every error, so a bad rule row can't stop a ranked result; the dry run proved it with a broken rule.
+- Dry-run a migration on the live database with an explicit `begin`, no commit, and a final `raise exception` carrying the results as JSON. Check afterwards that nothing stayed.
+- `codex exec -i file "prompt"` treats the prompt as a second image and stops with "No prompt provided". Put `-i` after the prompt.
+- The Board type-check gate fails at 200 ms, and a line can sit on that limit with no change in its file (NativeGameView's preview `.task`, 200-221 ms). Don't shorten a closure in a modifier chain to one line: a multi-statement closure is solved on its own, a one-line closure is solved with the whole chain, and that took the gate from 220 ms to 8 s. Keep the closure's statements and move the slow line into a method.
+- One Swift file can be type-checked in about 20 seconds with no build: `swiftc -frontend -typecheck -primary-file <file>` plus every other source, `-warn-long-expression-type-checking=200`, a `-plugin-path` for the SwiftUI macros (`Platforms/iPhoneOS.platform/Developer/usr/lib/swift/host/plugins`), `-I` to a stub `AgoraRtcKit` module and to `MagicMobileOnDevice` emitted with a module map for `CMagicEngine`. It catches compile errors. Its timings come from the Mac's Xcode, which can differ from CI's: 27.2 here and 27.0 there disagreed about which line was slow.
+- A screenshot from the browser pane can catch a CSS animation mid-way because the page is throttled. Check `getAnimations()` before calling a dim result a bug.
+- An Xcode update drops the Metal Toolchain, and the archive then fails at `PageCurl.metal`, a minute in. Run `xcodebuild -downloadComponent MetalToolchain`, confirm Apple doesn't have the build, and rerun under a new run ID with the same build number.
+
+- 2026-11-01 (Claude, Mac load): the load spikes that broke UI tests had a plain cause: System Settings left open on its Storage page, which ran about a dozen `StorageManagement` services for 18 hours. Check `ps -Ao pcpu,etime,command -r` for long-running system services before blaming a build. Closing the window stopped them and took free memory from 24% to over 50%. Field recordings for ambience can be 98% wind below 80 Hz, which a phone's speaker can't play, so level them on 300 Hz to 8 kHz and read the file names (`hydrophone` means recorded underwater). Editing a UI test during a harness build fails that build with no compiler error; wait for it to finish.
+
+- 2026-11-01 (Claude, placements on Android and web): (1) `RankChange.placementLeft` set means a placement game, and 0 means placed, so a win the server holds back must not keep the old count. Web's spread kept 0 and would have played PLACED for a game that never counted. **Rule:** a held placement win adds one back (`placementLeft + 1`), so it shows "Placement 4 of 5", not the hidden position. (2) `parity/ranked-cases.json`'s "after placing the ladder counts as usual" row expects Gold II with 2 pips, so its sixth game needs a Gold deck: bracket 1 earns the underdog pip there. Play bracket 1 only while placing. (3) Web has no rank ceremony, only `.rankstrip`, so "placed" is its own overlay in `GameResult.tsx`. (4) Any screen that names `change.after` shows the climb: check the Arena result as well as the strip. Where: `Ranked.kt`, `rankLadder.ts`, `playerRecord.ts`, `ArenaBrowsers.kt`.
+
+- 2026-11-01 (Claude, audio): `scripts/android/prepare_audio.py` converts every `.caf` in the iOS audio folder and accepts only 16-bit PCM, so an IMA4 file breaks every Android build, and iOS-only PRs don't catch it because CI skips the `app` job when no Android files change. New iOS audio needs `prepare_audio.py` run by hand, or a rule in it.
+
+- 2026-11-01 (Claude, trophies): (1) `mm_ranked_apply` updates the standing before it inserts the result, so a rule that reads
+  `ranked_results` from the standings trigger sees one game short: Flawless needed a trigger on `ranked_results` too. (2) A launch
+  argument like `-quick.level 3` overrides `@AppStorage` for the whole run, so taps can't change it and a test looks like a broken
+  picker. (3) A class inserted above an existing `@MainActor` line takes that mark, and the class it came from fails to build. A
+  harness `build=1` with no error, though, means a file changed mid-build: leave Swift alone until it finishes.
+  (4) `swift test` builds a package without the SwiftUI board views, so a test naming one passes the app harness and fails
+  there as `error: fatalError`, which is a compile failure despite the name: read the lines above it. (5) A UI test seeding a rank
+  must also count as placed (`MAGICMOBILE_UI_TEST_RANK` now does), or the home button says Placements.
+
+- 2026-11-02 (Claude, heat tracker): (1) `current?.field = other ?? current?.field` reads `current` while writing it, which traps at run time as "Simultaneous accesses".
+  Unwrap first. (2) A Time Profiler export lists thread names (`time_profile_summary.py`): the engine's search threads are `AI-SIM-MAD - N`, so CPU can be split
+  by name from app code with no engine change. (3) A heat figure that ignores time in the background is meaningless on a phone: count readings up to 30 s apart as awake.
+  (4) `ios-ui-tests.py test` runs a fresh harness build with its Agora frameworks unsigned, so the app dies at launch and xcodebuild then waits for it forever, for hours, with no
+  output behind a `tail`. Ad-hoc sign `Products/Debug-iphonesimulator/*.framework` and the copies in the app first, and put a hard limit on every run:
+  `perl -e 'alarm shift; exec @ARGV' 900 xcodebuild ... -test-timeouts-enabled YES -maximum-test-execution-time-allowance 240`. (5) Whether a world is still can be proved with no eyes:
+  three `simctl io screenshot`s and ffmpeg's `psnr` on the plate: `inf` is pixel-identical.
+
+- 2026-11-01 (Claude, painted coins): (1) A release script copied with `sed` kept an old build number in its wait loop (`=="76"`
+  in `ios77.sh`), so "VALID" was the previous build and the wait ended at once. Grep a copied script for old numbers. (2) `apksigner`
+  needs `JAVA_HOME` set. With stderr hidden it prints nothing, and comparing two blanks reads as "same key": check the digest isn't
+  empty. (3) To drive the harness app by hand, sign each `Frameworks/*.framework` ad hoc, then the debug dylib, then the app, and launch
+  with `--ondevice-setup-ui-test` and `MAGICMOBILE_UI_TEST_PREFERENCES`, or it stops at launch or shows "Native engine missing".
+
+- 2026-12-02 (Claude, web menus polish): (1) `.mpanel` already exists in menus.css as the absolutely positioned side/centre panel, so
+  reusing the name for a card material put the Ranked standing card on top of the pass. Grep a class name before inventing one
+  (the shared card material is `.msurface`). (2) The web app is cross-origin isolated (COEP, for the engine's threads), so a remote
+  image in a CSS `background-image` is blocked (`ERR_BLOCKED_BY_RESPONSE.NotSameOrigin…ByCoep`). Remote art must be an
+  `<img crossOrigin="anonymous">` (Home's FocusedArt does this for `url` art). (3) In a hidden browser pane the `.mrise` entrances
+  run seconds late; wait before judging a screenshot as empty.
+- 2026-12-02 (Claude, sleeves and play blade): (1) `.msleeve` is Deck Studio's binder card class, and the pass's sleeve CSS
+  under that name restyled the binder on the live site; pass sleeves are `.mpasssleeve`, and every sleeve face (menus, library,
+  draws) is one component, `ui/SleeveFace.tsx`, sized by container units so it works from 24px to a full card. (2) Never
+  `transform: scale()` a RankBadge to enlarge it: the badge includes its pips, so the scaled emblem drifts off its glow. The
+  Ranked medallion sizes the emblem with `--medal` and centres the glow and rays on the emblem (`top` + `translate`, which
+  composes with the breathing/rotating `transform` animations).
+

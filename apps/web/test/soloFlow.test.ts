@@ -107,9 +107,12 @@ describe("solo table", () => {
     expect(table.state.localSeatID).toBe(VIEWER);
     expect(table.state.roll!.nextSeatID).toBe(VIEWER);
     expect(table.state.seatNames[VIEWER]).toBe("You");
-    table.rollStartingPlayer();
-    // The AI's die reveals itself, the winner shows, then the answer goes to XMage.
-    await until(() => script.answered !== undefined, 8_000);
+    // The AI's die reveals itself, the winner shows, then the answer goes to XMage. A tie (1 in 20) rolls again among the
+    // tied, so the player rolls whenever it's their turn again.
+    await until(() => {
+      if (table.state.roll?.nextSeatID === VIEWER) table.rollStartingPlayer();
+      return script.answered !== undefined;
+    }, 12_000);
     const winner = table.state.roll!.roll.winnerSeatID;
     expect([VIEWER, OPPONENT]).toContain(winner);
     // The player's standing preference (pass after casting, on) rides on their first answer.

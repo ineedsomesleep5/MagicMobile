@@ -6,6 +6,7 @@ import UIKit
 // with the views and helpers the Hearth board already uses (PlayerZoneMenu, BattlefieldRow, GameActionDockModel…).
 
 struct ArenaBoardKey: EnvironmentKey { static let defaultValue = false }
+struct ArenaTableThemeKey: EnvironmentKey { static let defaultValue = ArenaTableTheme.walnut }
 struct CardFramesKey: EnvironmentKey { static let defaultValue = true }
 
 /// The table's camera, so cards lying on it lean the way the rendered table does: the plate's pitch (landscape 22°,
@@ -30,15 +31,26 @@ struct ArenaTableLean: Equatable {
 
 struct ArenaTableLeanKey: EnvironmentKey { static let defaultValue: ArenaTableLean? = nil }
 
+struct ArenaWorldMotionKey: EnvironmentKey { static let defaultValue = WorldMotion.full }
+
 extension EnvironmentValues {
     /// True while the Arena board draws: battlefield tiles lean back with the table and tapped ones tilt instead of turning.
     var arenaBoard: Bool {
         get { self[ArenaBoardKey.self] }
         set { self[ArenaBoardKey.self] = newValue }
     }
+    var arenaTableTheme: ArenaTableTheme {
+        get { self[ArenaTableThemeKey.self] }
+        set { self[ArenaTableThemeKey.self] = newValue }
+    }
     var arenaTableLean: ArenaTableLean? {
         get { self[ArenaTableLeanKey.self] }
         set { self[ArenaTableLeanKey.self] = newValue }
+    }
+    /// How much the table's world moves this game (WorldMotion).
+    var arenaWorldMotion: WorldMotion {
+        get { self[ArenaWorldMotionKey.self] }
+        set { self[ArenaWorldMotionKey.self] = newValue }
     }
     /// Tavern frames on battlefield cards (CardFramesPreference); off draws the reference game's cards.
     var cardFrames: Bool {
@@ -208,17 +220,21 @@ enum ArenaGlowImages {
 
 /// The leaning tavern table: the plate stretches to the screen the way the layout does, so the mat sits under the lanes.
 struct ArenaTableBackdrop: View {
+    @Environment(\.arenaTableTheme) private var theme
+
     var body: some View {
         GeometryReader { proxy in
             let landscape = proxy.size.width > proxy.size.height
-            Image(landscape ? "tavern-arena-landscape" : "tavern-arena-portrait")
+            Image(theme.plate(landscape: landscape))
                 .resizable()
                 .frame(width: proxy.size.width, height: proxy.size.height)
                 .overlay {
-                    // The lamp over the middle of the mat: warm light only, no texture.
-                    RadialGradient(colors: [Color(red: 1, green: 0.77, blue: 0.47).opacity(0.13), .clear],
-                                   center: .center, startRadius: 0, endRadius: max(proxy.size.width, proxy.size.height) * 0.42)
-                        .blendMode(.screen)
+                    if theme.hasTableLamp {
+                        // The lamp over the middle of the mat: warm light only, no texture.
+                        RadialGradient(colors: [Color(red: 1, green: 0.77, blue: 0.47).opacity(0.13), .clear],
+                                       center: .center, startRadius: 0, endRadius: max(proxy.size.width, proxy.size.height) * 0.42)
+                            .blendMode(.screen)
+                    }
                 }
         }
         .ignoresSafeArea()
@@ -374,12 +390,24 @@ struct ArenaCardBack: View {
 struct ArenaDeckPile: View {
     let count: Int
     let size: CGSize
+    var lean = ArenaPileLean()
     let label: String
+    /// Your season sleeve (SeasonPass): the season's own cloth on the top card (SleeveFace, kept still on the board) and
+    /// its glow.
+    var sleeve: String? = nil
 
     var body: some View {
-        ArenaPileStack(count: count, size: size) { ArenaCardBack() }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(label)
+        ArenaPileStack(count: count, size: size, lean: lean) {
+            if let sleeve {
+                SleeveFace(season: sleeve)
+                    .clipShape(RoundedRectangle(cornerRadius: size.width * 0.06))
+                    .shadow(color: SeasonPass.palette(sleeve).glow.opacity(0.5), radius: size.width * 0.12)
+            } else {
+                ArenaCardBack()
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
     }
 }
 
@@ -389,17 +417,19 @@ struct ArenaDeckPile: View {
 struct ArenaPileStack<Top: View>: View {
     let count: Int
     let size: CGSize
+    var lean = ArenaPileLean()
     @ViewBuilder let top: Top
+    @Environment(\.arenaTableTheme) private var theme
 
     static func thickness(count: Int, height: CGFloat) -> CGFloat {
         count > 0 ? max(1.5, CGFloat(count) * height * 0.0055) : 0
     }
 
     var body: some View {
-        let thickness = Self.thickness(count: count, height: size.height)
+        let thickness = Self.thickness(count: count, height: size.height) * lean.rise
         let layers = min(16, Int((thickness / 1.1).rounded()))
         ZStack {
-            Ellipse().fill(.black.opacity(count > 0 ? 0.55 : 0)).blur(radius: 4)
+            Ellipse().fill(count > 0 ? theme.pileShadow : .clear).blur(radius: 4)
                 .frame(width: size.width * 1.1, height: size.height * 0.5).offset(y: size.height * 0.32)
             if count == 0 {
                 RoundedRectangle(cornerRadius: 4).strokeBorder(TavernPalette.brass.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
@@ -409,17 +439,31 @@ struct ArenaPileStack<Top: View>: View {
                 RoundedRectangle(cornerRadius: size.width * 0.08)
                     .fill(Color(hue: 0.105, saturation: 0.32, brightness: 0.62 + 0.26 * fraction + (index % 2 == 0 ? 0 : 0.05)))
                     .overlay(RoundedRectangle(cornerRadius: size.width * 0.08).strokeBorder(Color.black.opacity(0.35), lineWidth: 0.5))
-                    .offset(x: -thickness * 0.22 * CGFloat(index) / CGFloat(max(layers, 1)),
+                    .offset(x: thickness * lean.drift * CGFloat(index) / CGFloat(max(layers, 1)),
                             y: -thickness * CGFloat(index) / CGFloat(max(layers, 1)))
             }
             if count > 0 {
-                top.offset(x: -thickness * 0.22, y: -thickness)
+                top.offset(x: thickness * lean.drift, y: -thickness)
             }
         }
         .frame(width: size.width, height: size.height)
         .modifier(ArenaTableLeanEffect())
         .overlay(alignment: .bottomTrailing) {
             if count > 0 { ArenaCountBadge(count: count).offset(x: 8, y: -2) }
+        }
+        .offset(y: lean.sink(under: thickness))
+    }
+}
+
+/// A table theme's shadow under a card lying on it. Walnut has none, and pays for none.
+struct ArenaCardShadowEffect: ViewModifier {
+    let shadow: ArenaTableTheme.CardShadow?
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if let shadow {
+            content.shadow(color: shadow.color, radius: shadow.radius, x: shadow.x, y: shadow.y)
+        } else {
+            content
         }
     }
 }
@@ -468,6 +512,7 @@ struct ArenaCountBadge: View {
 struct ArenaGraveyardPile: View {
     let cards: [ZoneCard]
     let size: CGSize
+    var lean = ArenaPileLean()
     let label: String
     /// An exile pile: the same top card under a cool, ghostly veil with the exile mark.
     var exile = false
@@ -475,7 +520,7 @@ struct ArenaGraveyardPile: View {
 
     var body: some View {
         Button(action: open) {
-            ArenaPileStack(count: cards.count, size: size) {
+            ArenaPileStack(count: cards.count, size: size, lean: lean) {
                 if let top = cards.last {
                     CardTile(card: top, selected: false, zoneName: exile ? "Exile" : "Graveyard", width: size.width, height: size.height,
                              ignoreTappedRotation: true)
@@ -537,6 +582,7 @@ struct ArenaOpponentHandFan: View {
 /// The reference's phase strip: all eight steps of a turn as dark icons on a thin track, always shown, the current one
 /// lit in the active player's colour; moving on sends a spark along the track to the next icon.
 struct ArenaPhaseStrip: View {
+    @Environment(\.arenaTableTheme) private var tableTheme
     let step: String?
     let viewerTurn: Bool
     let width: CGFloat
@@ -602,6 +648,11 @@ struct ArenaPhaseStrip: View {
             }
         }
         .frame(width: width, height: iconSize + 4)
+        .background {
+            if tableTheme.isBright {
+                Capsule().fill(ArenaGlass.bottom.opacity(0.72)).padding(.horizontal, -4).padding(.vertical, -2)
+            }
+        }
         .onChange(of: current) { old, new in move(from: old, to: new, positions: positions) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(TavernPhaseTrack.describe(step).title)
@@ -981,12 +1032,16 @@ struct ArenaStackCard: View {
             .scaleEffect(settled || !lands ? 1 : 1.07)
             .background {
                 if let landedAt {
-                    TimelineView(.animation) { timeline in arrivalBloom(min(1, timeline.date.timeIntervalSince(landedAt) / Self.landing)) }
+                    TimelineView(.animation(minimumInterval: DeviceHeat.shared.effectsFrameInterval)) { timeline in
+                        arrivalBloom(min(1, timeline.date.timeIntervalSince(landedAt) / Self.landing))
+                    }
                 }
             }
             .overlay {
                 if let landedAt {
-                    TimelineView(.animation) { timeline in arrivalShine(min(1, timeline.date.timeIntervalSince(landedAt) / Self.landing)) }
+                    TimelineView(.animation(minimumInterval: DeviceHeat.shared.effectsFrameInterval)) { timeline in
+                        arrivalShine(min(1, timeline.date.timeIntervalSince(landedAt) / Self.landing))
+                    }
                 }
             }
             .onAppear {
@@ -1152,12 +1207,14 @@ struct ArenaGlassPanel: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         content
             .background {
+                // The shadow is the panel shape's alone. On the whole panel it would be worked out from everything inside,
+                // again on every frame a scroll moves it, and a page of panels (the profile) dropped frames.
                 shape.fill(LinearGradient(colors: [ArenaGlass.top.opacity(opacity), ArenaGlass.bottom.opacity(opacity)],
                                           startPoint: .top, endPoint: .bottom))
                     .overlay(shape.fill(LinearGradient(colors: [.white.opacity(0.06), .clear], startPoint: .top, endPoint: .center)))
+                    .shadow(color: .black.opacity(0.55), radius: 14, y: 6)
             }
             .overlay { shape.strokeBorder(ArenaGlass.hairline, lineWidth: 1) }
-            .shadow(color: .black.opacity(0.55), radius: 14, y: 6)
     }
 }
 
@@ -3120,9 +3177,9 @@ struct ArenaGameResultView: View {
             }
             if let rankChange {
                 HStack(spacing: 10) {
-                    RankEmblem(tier: rankChange.after.tier, size: landscape ? 40 : 52)
+                    RankEmblem(tier: rankEmblemTier(rankChange), size: landscape ? 40 : 52).saturation(rankChange.kind == .placing ? 0 : 1)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(rankChange.after.title).font(ArenaMenuStyle.title(20, .bold)).foregroundStyle(ArenaGlass.text)
+                        Text(rankChange.placementTitle ?? rankChange.after.title).font(ArenaMenuStyle.title(20, .bold)).foregroundStyle(ArenaGlass.text)
                         Text(rankLine(rankChange)).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
                     }
                 }
@@ -3160,8 +3217,13 @@ struct ArenaGameResultView: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// The climb stays hidden until the last placement match.
+    private func rankEmblemTier(_ change: RankChange) -> RankTier { change.kind == .placing ? RankPosition.start.tier : change.after.tier }
+
     private func rankLine(_ change: RankChange) -> String {
         switch change.kind {
+        case .placing: String(localized: "Ranked")
+        case .placed: String(localized: "Placed")
         case .tierUp: String(localized: "Promoted")
         case .tierDown: String(localized: "Demoted")
         case .divisionUp: String(localized: "Division up")

@@ -112,6 +112,7 @@ import io.magicmobile.android.game.ArenaCanvas
 import io.magicmobile.android.game.ArenaCardLook
 import io.magicmobile.android.game.ArenaGlowTone
 import io.magicmobile.android.game.ArenaPhaseStripRules
+import io.magicmobile.android.game.ArenaPileLean
 import io.magicmobile.android.game.ArenaTableRules
 import io.magicmobile.android.game.BoardFXLevel
 import io.magicmobile.android.game.BoardRect
@@ -511,10 +512,11 @@ fun ArenaCardBack(modifier: Modifier = Modifier) {
  * contact shadow, leaning with the table, and the count on a lozenge.
  */
 @Composable
-fun ArenaPileStack(count: Int, size: DpSize, modifier: Modifier = Modifier, lean: (Modifier) -> Modifier = { it }, top: @Composable () -> Unit) {
-    val thickness = if (count > 0) max(1.5f, count * size.height.value * 0.0055f) else 0f
+fun ArenaPileStack(count: Int, size: DpSize, modifier: Modifier = Modifier, lean: (Modifier) -> Modifier = { it }, pileLean: ArenaPileLean = ArenaPileLean(),
+                   top: @Composable () -> Unit) {
+    val thickness = (if (count > 0) max(1.5f, count * size.height.value * 0.0055f) else 0f) * pileLean.rise
     val layers = min(16, (thickness / 1.1f).roundToInt())
-    Box(modifier.requiredSize(size)) {
+    Box(modifier.offset(y = pileLean.sink(thickness).dp).requiredSize(size)) {
         Box(lean(Modifier.fillMaxSize()).drawBehind {
             val w = this.size.width; val h = this.size.height
             if (count > 0) drawIntoCanvas { canvas ->
@@ -530,13 +532,13 @@ fun ArenaPileStack(count: Int, size: DpSize, modifier: Modifier = Modifier, lean
                 val fraction = if (layers > 1) index.toFloat() / (layers - 1) else 1f
                 val brightness = (0.62f + 0.26f * fraction + if (index % 2 == 0) 0f else 0.05f).coerceAtMost(1f)
                 val color = Color(android.graphics.Color.HSVToColor(floatArrayOf(0.105f * 360, 0.32f, brightness)))
-                val dx = -thickness * 0.22f * index / max(layers, 1) * density
+                val dx = thickness * pileLean.drift * index / max(layers, 1) * density
                 val dy = -thickness * index / max(layers, 1) * density
                 drawRoundRect(color, Offset(dx, dy), this.size, corner)
                 drawRoundRect(Color.Black.copy(alpha = 0.35f), Offset(dx, dy), this.size, corner, style = Stroke(0.5.dp.toPx()))
             }
         }) {
-            if (count > 0) Box(Modifier.fillMaxSize().offset((-thickness * 0.22f).dp, (-thickness).dp)) { top() }
+            if (count > 0) Box(Modifier.fillMaxSize().offset((thickness * pileLean.drift).dp, (-thickness).dp)) { top() }
         }
         if (count > 0) ArenaCountBadge(count, Modifier.align(Alignment.BottomEnd).offset(8.dp, (-2).dp))
     }
@@ -544,8 +546,38 @@ fun ArenaPileStack(count: Int, size: DpSize, modifier: Modifier = Modifier, lean
 
 /** A library as a real stack of cards, the back on top. */
 @Composable
-fun ArenaDeckPile(count: Int, size: DpSize, label: String, modifier: Modifier = Modifier, lean: (Modifier) -> Modifier = { it }) {
-    ArenaPileStack(count, size, modifier.semantics { contentDescription = label }, lean) { ArenaCardBack(Modifier.fillMaxSize()) }
+fun ArenaDeckPile(count: Int, size: DpSize, label: String, modifier: Modifier = Modifier, lean: (Modifier) -> Modifier = { it }, pileLean: ArenaPileLean = ArenaPileLean(),
+                  /** Your season sleeve (SeasonPass): a coloured rim on the top card and the season's glow. */
+                  sleeve: String? = null) {
+    ArenaPileStack(count, size, modifier.semantics { contentDescription = label }, lean, pileLean) {
+        if (sleeve == null) ArenaCardBack(Modifier.fillMaxSize())
+        else {
+            val (edge, glow) = io.magicmobile.android.game.SeasonPass.sleeveColours(sleeve)
+            val corner = RoundedCornerShape(size.width * 0.08f)
+            ArenaCardBack(Modifier.fillMaxSize().glow(Color(glow).copy(alpha = 0.5f), size.width * 0.12f, size.width * 0.08f)
+                .border(maxOf(2.dp, size.width * 0.07f), Color(edge), corner))
+        }
+    }
+}
+
+/**
+ * A commander's foil: a soft band of colour sweeping across the tile on the board's shared breathing clock
+ * (rememberBoardBreath: twenty steps a second, resting once the board is idle). Gold for the season pass's gilded foil.
+ * iOS: ArenaCommanderFoil; web: `.acard.foil`.
+ */
+fun Modifier.commanderFoil(gilded: Boolean): Modifier = composed {
+    val breath = if (BoardMotion.reduceMotion) null else rememberBoardBreath(2750, 0f, 1f)
+    val bands = if (gilded) listOf(rgb(1.0, 0.77, 0.33).copy(alpha = 0.5f), rgb(1.0, 0.96, 0.81).copy(alpha = 0.6f), rgb(0.84, 0.59, 0.2).copy(alpha = 0.5f))
+        else listOf(rgb(1.0, 0.43, 0.82).copy(alpha = 0.45f), rgb(0.43, 0.92, 1.0).copy(alpha = 0.5f), rgb(1.0, 0.93, 0.47).copy(alpha = 0.45f))
+    drawWithContent {
+        drawContent()
+        val sweep = breath?.invoke() ?: 0.5f
+        val center = size.width * (sweep * 1.6f - 0.3f)
+        val band = size.width * 0.45f
+        drawRect(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color.Transparent) + bands + Color.Transparent,
+            start = androidx.compose.ui.geometry.Offset(center - band, 0f), end = androidx.compose.ui.geometry.Offset(center + band, size.height)),
+            blendMode = androidx.compose.ui.graphics.BlendMode.Plus)
+    }
 }
 
 /** A count on the Arena table: a white number on a dark oval in a thin gold line, as Arena marks counts. */
@@ -561,10 +593,10 @@ fun ArenaCountBadge(count: Int, modifier: Modifier = Modifier, size: Dp = 17.dp)
 /** A graveyard (or exile): a pile like the library with its top card face up, or an empty dashed slot; a tap opens the zone. */
 @Composable
 fun ArenaGraveyardPile(cards: List<ZoneCard>, size: DpSize, label: String, modifier: Modifier = Modifier, exile: Boolean = false,
-                       lean: (Modifier) -> Modifier = { it }, open: () -> Unit) {
+                       lean: (Modifier) -> Modifier = { it }, pileLean: ArenaPileLean = ArenaPileLean(), open: () -> Unit) {
     Box(modifier.defaultMinSize(44.dp, 44.dp).clickable(enabled = cards.isNotEmpty(), onClick = { GameAudio.play(GameSound.UI_OPEN); open() })
         .semantics { contentDescription = if (cards.isEmpty()) "$label, empty" else "$label, ${cards.size} cards" }, contentAlignment = Alignment.Center) {
-        ArenaPileStack(cards.size, size, lean = lean) {
+        ArenaPileStack(cards.size, size, lean = lean, pileLean = pileLean) {
             val top = cards.lastOrNull()
             if (top != null) Box(Modifier.fillMaxSize()) {
                 CardTile(top, selected = false, zoneName = if (exile) "Exile" else "Graveyard", width = size.width, height = size.height, ignoreTappedRotation = true)

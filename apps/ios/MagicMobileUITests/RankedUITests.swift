@@ -13,9 +13,9 @@ final class RankedUITests: XCTestCase {
         app = nil
     }
 
-    private func launch(_ environment: [String: String] = [:], settle: Bool = true) {
+    private func launch(_ environment: [String: String] = [:], settle: Bool = true, arguments: [String] = []) {
         app = XCUIApplication()
-        UITestHarness.configure(app, extraArguments: ["-magicmobile.boardAppearance", "tavern"])
+        UITestHarness.configure(app, extraArguments: ["-magicmobile.boardAppearance", "tavern"] + arguments)
         environment.forEach { app.launchEnvironment[$0.key] = $0.value }
         app.launch()
         XCTAssertTrue(app.buttons["menu.play"].waitForExistence(timeout: 20))
@@ -44,6 +44,22 @@ final class RankedUITests: XCTestCase {
 
     private func reveal(_ element: XCUIElement) {
         for _ in 0..<6 where !(element.exists && element.isHittable) { app.swipeUp() }
+    }
+
+    /// Every game draws its table (ArenaTableDraw): only Quick Match's Advanced can pick one here.
+    func testTheTableIsPickedOnlyUnderAdvanced() {
+        launch(arguments: ["-magicmobile.boardMode", "arena"])
+        tapSteady(app.buttons["menu.play"], until: app.buttons["play.quick"])
+        tapSteady(app.buttons["play.quick"], until: app.buttons["quick.level.advanced"])
+        tapSteady(app.buttons["quick.level.medium"])
+        let table = app.descendants(matching: .any)["table.pick"]
+        XCTAssertFalse(table.waitForExistence(timeout: 2), "Medium draws at random")
+        tapSteady(app.buttons["quick.level.advanced"], until: table)
+        reveal(table)
+        XCTAssertTrue(table.waitForExistence(timeout: 10), "Advanced can pick a table")
+        capture("Quick Match, Advanced, Table")
+        tapSteady(app.buttons["play.ranked"], until: app.buttons["ranked.find"])
+        XCTAssertFalse(table.exists, "Ranked draws at random")
     }
 
     /// Play opens Arena's panel (Caleb, 2026-10-22): the tabs, the three ways to play and each one's start in the
@@ -125,6 +141,22 @@ final class RankedUITests: XCTestCase {
         XCTAssertTrue(app.buttons["quick.bracket.0"].waitForExistence(timeout: 5))
     }
 
+    /// Server trophies join the shelf after the built-in coins, dark until earned (mm_trophies), and new rows need no build.
+    func testServerTrophiesStandOnTheShelf() {
+        let art = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("design/awards")
+        launch(["MAGICMOBILE_UI_TEST_SOCIAL": "1", "MAGICMOBILE_TROPHY_ART": art.path])
+        tapSteady(app.buttons["menu.profile"], until: app.descendants(matching: .any)["profile.season"])
+        reveal(app.descendants(matching: .any)["profile.seasonBadges"])
+        capture("Season badges")
+        let earned = app.descendants(matching: .any)["profile.trophy.lightning"]
+        let locked = app.descendants(matching: .any)["profile.trophy.grand-collector"]
+        reveal(locked)
+        XCTAssertTrue(earned.waitForExistence(timeout: 10))
+        XCTAssertTrue(locked.exists)
+        capture("Trophy shelf")
+    }
+
     func testProfileShowsRankStatsAndHistory() {
         launch(["MAGICMOBILE_UI_TEST_RANK": "gold-2-3-1", "MAGICMOBILE_UI_TEST_MATCHES": "14"])
         let profile = app.buttons["menu.profile"]
@@ -144,8 +176,19 @@ final class RankedUITests: XCTestCase {
         XCTAssertTrue(app.buttons["menu.play"].waitForExistence(timeout: 5))
     }
 
+    /// Placement matches hide the rank (Caleb, 2026-11-01): the panel counts the games instead.
+    func testPlacementsShowTheGameInsteadOfARank() {
+        launch(["MAGICMOBILE_UI_TEST_PLACEMENT": "3"], arguments: ["-magicmobile.boardMode", "arena"])
+        tapSteady(app.buttons["menu.play"], until: app.buttons["play.ranked"])
+        tapSteady(app.buttons["play.ranked"], until: app.buttons["ranked.find"])
+        let standing = app.descendants(matching: .any)["ranked.standing"]
+        XCTAssertTrue(standing.waitForExistence(timeout: 10))
+        XCTAssertTrue(standing.label.contains("Placement 3 of 5"), standing.label)
+        capture("Ranked panel, placing")
+    }
+
     func testRankUpAndDownMoments() {
-        for kind in ["tierUp", "tierDown", "divisionUp", "divisionDown"] {
+        for kind in ["placed", "tierUp", "tierDown", "divisionUp", "divisionDown"] {
             launch(["MAGICMOBILE_UI_TEST_CEREMONY": kind])
             let ceremony = app.descendants(matching: .any)["rank.ceremony"]
             XCTAssertTrue(ceremony.waitForExistence(timeout: 10), kind)

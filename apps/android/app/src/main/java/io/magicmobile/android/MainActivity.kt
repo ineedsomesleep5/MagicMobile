@@ -22,15 +22,24 @@ class MainActivity: ComponentActivity() {
         io.magicmobile.android.ui.GameAudio.init(this)
         io.magicmobile.android.ui.DeviceHeat.init(this)
         io.magicmobile.android.ui.GamePerformanceRecorder.init(this)
+        io.magicmobile.android.ranked.AwardArt.init(this)
         // Local crash and ANR summaries for the report sheet (background thread); nothing is uploaded.
         if (savedInstanceState==null) io.magicmobile.android.ondevice.OnDeviceSystemReports.recordAtStartup(this)
         // The freeze log's watchdog and the earlier run's unsent freeze (docs/FREEZE_LOG.md); nothing is sent without Send.
         io.magicmobile.android.ondevice.FreezeLog.start(this)
+        // 60 Hz like the iPhone app (which never opts into ProMotion's 120): a 120 Hz screen otherwise draws every
+        // animation twice as often (heat, 2026-12-02).
+        DisplayRate.capAt60(this)
         // Menus and the board are always dark, like the iOS app.
         WindowCompat.getInsetsController(window,window.decorView).apply{isAppearanceLightStatusBars=false;isAppearanceLightNavigationBars=false}
         io.magicmobile.android.studio.DeckStudioServices.install(this)
         if(DesignPreview.active) setContent { DesignPreviewHost() }
-        else setContent { io.magicmobile.android.ondevice.OnDeviceRoot(onDevice) }
+        else setContent {
+            androidx.compose.foundation.layout.Box {
+                io.magicmobile.android.ondevice.OnDeviceRoot(onDevice)
+                io.magicmobile.android.menus.NameGate(onDevice.account)
+            }
+        }
         if (savedInstanceState==null) openJoinLink(intent)
     }
 
@@ -66,5 +75,18 @@ class MainActivity: ComponentActivity() {
     private fun openJoinLink(intent: android.content.Intent?) {
         val link = intent?.takeIf { it.action == android.content.Intent.ACTION_VIEW }?.dataString ?: return
         io.magicmobile.android.game.TableJoinLink.code(link)?.let { onDevice.joinLinkCode = it }
+    }
+}
+
+/** The window's preferred refresh rate: the screen's mode nearest 60 Hz at its current resolution. */
+internal object DisplayRate {
+    fun capAt60(activity: android.app.Activity) {
+        @Suppress("DEPRECATION")
+        val display = (if (android.os.Build.VERSION.SDK_INT >= 30) activity.display else activity.windowManager.defaultDisplay) ?: return
+        val current = display.mode
+        val mode = display.supportedModes.filter { it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight }
+            .minByOrNull { kotlin.math.abs(it.refreshRate - 60f) } ?: return
+        if (mode.refreshRate >= current.refreshRate && mode.modeId == current.modeId) return
+        activity.window.attributes = activity.window.attributes.apply { preferredDisplayModeId = mode.modeId; preferredRefreshRate = mode.refreshRate }
     }
 }

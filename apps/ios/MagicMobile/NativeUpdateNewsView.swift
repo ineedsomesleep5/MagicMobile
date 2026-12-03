@@ -6,6 +6,8 @@ import SwiftUI
 /// The build, XMage news and the links sit in the last message, About & links.
 struct NativeUpdateNewsView: View {
     let upstreamCommit: String?
+    /// Opens Send feedback (the same screen as Options).
+    var onFeedback: () -> Void = {}
     @State private var expanded: String?
 
     private static let aboutID = "about"
@@ -110,6 +112,10 @@ struct NativeUpdateNewsView: View {
         ArenaNewsSection(title: String(localized: "About"),
                          footer: String(localized: "Independent fan project. Not affiliated with Wizards of the Coast. Magic: The Gathering and card artwork belong to their respective owners."),
                          footerIdentifier: "updates.fanContentNotice") {
+            Button(action: onFeedback) {
+                Label(String(localized: "Send feedback"), systemImage: "chevron.right")
+            }
+            .accessibilityIdentifier("updates.feedback")
             Text(String(localized: "Card images from Scryfall"))
             Link(destination: URL(string: "https://magicmobile-downloads.vercel.app/privacy/")!) {
                 Label("Privacy", systemImage: "arrow.up.right")
@@ -171,15 +177,16 @@ struct ArenaInboxMessage: View {
 struct UpdateNewsMessage: Identifiable {
     let id: String
     let title: String
-    /// The day in October 2026 the release notes were written.
+    /// The day in `month` of 2026 the release notes were written.
     let day: Int
+    var month = 10
     let art: String
     let colors: [String]
     let lede: String
     let notes: [String]
 
     var date: String {
-        let components = DateComponents(calendar: Calendar(identifier: .gregorian), year: 2026, month: 10, day: day)
+        let components = DateComponents(calendar: Calendar(identifier: .gregorian), year: 2026, month: month, day: day)
         return components.date?.formatted(date: .long, time: .omitted) ?? ""
     }
 }
@@ -187,9 +194,25 @@ struct UpdateNewsMessage: Identifiable {
 /// The releases' notes, newest first, dated by the day they were written (git history of this file).
 enum UpdateNews {
     static let messages: [UpdateNewsMessage] = [
+        UpdateNewsMessage(id: "trophies-placements", title: String(localized: "Placements and trophies"), day: 1, month: 11,
+                          art: "Trophy Mage", colors: ["U"],
+                          lede: String(localized: "Every season now starts with five placement matches, and there are twelve new trophies to earn."),
+                          notes: [
+                            String(localized: "A placement win climbs two divisions and a loss costs nothing. The highest start is Gold II, or Platinum IV if you made Mythic last season."),
+                            String(localized: "Games you already played this season count toward your placements."),
+                            String(localized: "New trophies wait on your profile, dark until you earn them."),
+                          ]),
+        UpdateNewsMessage(id: "living-worlds", title: String(localized: "Living worlds"), day: 1, month: 11,
+                          art: "Valakut, the Molten Pinnacle", colors: ["R"],
+                          lede: String(localized: "Four new tables that move, sound alive and answer the game: Volcano, Utopia, Halloween and Radio Night."),
+                          notes: [
+                            String(localized: "Every game draws a table at random. To pick one, choose Advanced in Quick Match or set up a Custom Table."),
+                            String(localized: "Tap a lit corner of the table and it answers."),
+                            String(localized: "World Sounds has its own switch in Options, under Audio."),
+                          ]),
         UpdateNewsMessage(id: "own-art", title: String(localized: "Your own card art"), day: 27,
                           art: "Zur the Enchanter", colors: ["W", "U", "B"],
-                          lede: String(localized: "Put your own picture on any card in Deck Studio. It fills the card's art box, and only you see it."),
+                          lede: String(localized: "Put your own picture on any card in Deck Studio. It becomes the whole card, follows you to every phone and browser you sign in on, and only you see it."),
                           notes: [
                             String(localized: "The art you chose shows from a game's first moment, without the default art swapping in."),
                             String(localized: "Smart Auto-Pass waits on your own trigger when you have an ability that can use it, like Gogo copying Zur's attack trigger."),

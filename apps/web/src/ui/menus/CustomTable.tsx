@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { CommanderBracket } from "../../core/brackets";
 import { gameAudio } from "../audio";
 import { boxGeometry, DeckBox, type DeckBoxModel, NewDeckBox } from "./DeckBox";
+import { TableRow } from "./TableRow";
 import { BackChevron, Caps, Emblem, Pill, PlayButton, Segmented, Slider } from "./kit";
 
 export interface AIDeckChoice { id: string; name: string; commander?: string; colors: string[]; bracket: number }
@@ -30,6 +31,9 @@ export interface CustomTableModel {
   setAISkill: (skill: number) => void;
   starting: "roll" | "choose";
   setStarting: (mode: "roll" | "choose") => void;
+  /** "random" or a table (TableRow). */
+  tablePick: string;
+  setTablePick: (value: string) => void;
   joinCode: string;
   setJoinCode: (code: string) => void;
   /** People at a table this browser hosts. */
@@ -99,6 +103,8 @@ export function CustomTable({ model }: { model: CustomTableModel }) {
                   <SetupTile title="Choose" symbol="choose" on={model.starting === "choose"} id="setup.first.choose" onClick={() => model.setStarting("choose")} />
                   <SetupTile title="Roll D20" symbol="dice" on={model.starting === "roll"} id="setup.first.roll" onClick={() => model.setStarting("roll")} />
                 </div>
+                <hr />
+                <TableRow pick={model.tablePick} setPick={model.setTablePick} />
               </div>
             )}
           </div>

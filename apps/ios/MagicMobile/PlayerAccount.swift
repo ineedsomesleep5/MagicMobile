@@ -18,6 +18,9 @@ enum PlayerAccountRules {
         case "no_username": return String(localized: "Choose your name first.")
         case "too_many_requests": return String(localized: "You have too many friend requests waiting.")
         case "too_many_reports": return String(localized: "You've sent a lot of reports. Try again later.")
+        case "too_many_feedback": return String(localized: "You've sent a few notes already. Try again in a little while.")
+        case "invalid_feedback": return String(localized: "Write a note first, up to 4,000 characters.")
+        case "not_signed_in": return String(localized: "This app isn't signed in yet. Open it online and try again.")
         case "not_friends": return String(localized: "You can only message friends.")
         case "invalid_message": return String(localized: "Write something first (500 characters at most).")
         case "too_many_messages": return String(localized: "You're sending messages fast. Wait a moment and try again.")
@@ -158,6 +161,10 @@ final class PlayerAccount: ObservableObject {
     /// Google or Apple sign-ins on this account; empty while the profile lives only on this phone (anonymous).
     @Published private(set) var linkedIdentities: [LinkedIdentity] = []
     @Published private(set) var isSigningIn = false
+    /// This player's awards, best first (mm_my_awards).
+    @Published private(set) var awards: [Award] = []
+    /// The Trophies shelf's server rows (mm_trophies): every trophy, with `awardedAt` on the ones this player holds.
+    @Published private(set) var trophies: [Award] = []
     /// Runs after each refresh while the app is open: the app sends games that could not be sent before.
     var afterRefresh: (() async -> Void)?
 
@@ -171,6 +178,9 @@ final class PlayerAccount: ObservableObject {
 
     init(api: SupabaseLite = SupabaseLite()) { self.api = api }
 
+    /// The profile is reachable but has no name yet: the app asks for one before the menus (NameGateView). False offline,
+    /// while loading and with the profile server unavailable, so a player is never locked out of playing.
+    var needsName: Bool { phase == .ready && username == nil }
     var onlineFriendCount: Int { friends.filter { $0.isFriend && $0.online }.count }
     var incomingCount: Int { friends.filter(\.isIncoming).count }
 
@@ -184,6 +194,7 @@ final class PlayerAccount: ObservableObject {
         unreadMessages = fixtureMessages.values.joined().filter { !$0.fromMe && !$0.read }.count
         phase = .ready
         username = SocialFixtures.ownName
+        trophies = SocialFixtures.trophies()
         friends = SocialFixtures.startingFriends()
         friendRanks = Dictionary(uniqueKeysWithValues: friends.compactMap { friend in SocialFixtures.rank(friend.username).map { (friend.username, $0) } })
         visibilityKnown = true
@@ -276,7 +287,7 @@ final class PlayerAccount: ObservableObject {
     /// until the player signs in again.
     func signOut() async {
         api.forgetSession()
-        username = nil; friends = []; blocked = []; friendRanks = [:]; linkedIdentities = []; unreadMessages = 0
+        username = nil; friends = []; blocked = []; friendRanks = [:]; linkedIdentities = []; awards = []; trophies = []; unreadMessages = 0
         visibility = .public; visibilityKnown = false
         phase = .idle
         await start()
@@ -319,6 +330,9 @@ final class PlayerAccount: ObservableObject {
 
     /// Deck sync's server calls (docs/DECK_SYNC.md) over this account's client.
     var deckSyncAPI: DeckSyncAPI { SupabaseDeckSync(api: api) }
+
+    /// Card picture sync's server calls (docs/CARD_ART_SYNC.md) over this account's client.
+    var cardArtSyncAPI: CardArtSyncAPI { SupabaseCardArtSync(api: api) }
 
     /// The signed-in profile's id that deck sync keeps its record for; nil until the account is ready, and on fixtures.
     func deckSyncProfile() async -> String? {
@@ -574,7 +588,26 @@ final class PlayerAccount: ObservableObject {
         }
     }
 
-    /// Sends one finished game. Never throws: the caller keeps what could not be sent and tries again later.
+    /// A bug or a feature idea (mm_send_feedback). Attaches this build and the phone. Returns a code
+    /// FeedbackDraft.notice shows. Signed out, or not online yet, it returns "offline" and stores nothing.
+    /// A username is not required: an anonymous account is enough, as with a freeze report.
+    func sendFeedback(kind: String, message: String, contact: String) async -> String {
+        guard phase == .ready else { return "offline" }
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? ""
+        let build = info?["CFBundleVersion"] as? String ?? ""
+        let device = "\(DeviceModel.identifier) · \(DeviceModel.system)"
+        guard let params = FeedbackDraft.params(kind: kind, message: message, contact: contact, platform: "ios", version: version, build: build, device: device) else {
+            return "invalid_feedback"
+        }
+        do {
+            _ = try await api.rpc("mm_send_feedback", params)
+            return "sent"
+        } catch {
+            return SupabaseLite.code(of: error)
+        }
+    }
+
     /// Sends a freeze report the player chose to send (docs/FREEZE_LOG.md); false when it couldn't go now. Never throws.
     func sendDiagnostic(kind: String, report: String) async -> Bool {
         guard phase == .ready else { return false }
@@ -599,7 +632,26 @@ final class PlayerAccount: ObservableObject {
     func refreshAppConfig() async {
         guard phase == .ready else { return }
         let build = Int(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "") ?? 0
-        if let data = try? await api.rpc("mm_app_config", ["p_platform": "ios", "p_build": build]) { AppConfigStore.shared.store(data) }
+        guard let data = try? await api.rpc("mm_app_config", ["p_platform": "ios", "p_build": build]) else { return }
+        AppConfigStore.shared.store(data)
+        if let config = AppConfig.parse(data) { Task.detached(priority: .utility) { await AIDeckUpdates.refresh(config) } }
+    }
+
+    /// Quiet about a server without awards: the profile just shows none.
+    func refreshAwards() async {
+        guard phase == .ready, let data = try? await api.rpc("mm_my_awards"),
+              let rows = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return }
+        awards = Award.parse(rows)
+        if let data = try? await api.rpc("mm_trophies"),
+           let rows = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] {
+            trophies = Award.parse(rows)
+        }
+    }
+
+    /// Its ceremony has played, here and on the player's other devices.
+    func markAwardSeen(_ award: Award) {
+        awards = awards.map { var seen = $0; if seen.id == award.id { seen.seen = true }; return seen }
+        Task { _ = try? await api.rpc("mm_awards_seen", ["p_ids": [award.id]]) }
     }
 
     func recordGame(_ match: MatchRecord) async -> GameUploadResult {
@@ -626,6 +678,24 @@ final class PlayerAccount: ObservableObject {
             switch SupabaseLite.code(of: error) {
             case "feature_unavailable", "no_username": return .unavailable
             case "invalid_game": return .rejected
+            default: return .retryLater
+            }
+        }
+    }
+
+    /// Sends one game's heat numbers (GamePerformanceEntry.report), on the same terms as the game itself.
+    func recordHeat(_ report: [String: Any]) async -> GameUploadResult {
+        guard phase == .ready, username != nil else { return .unavailable }
+        #if DEBUG
+        if SocialFixtures.isActive { return .sent }
+        #endif
+        do {
+            _ = try await api.rpc("mm_game_heat", report)
+            return .sent
+        } catch {
+            switch SupabaseLite.code(of: error) {
+            case "feature_unavailable", "no_username": return .unavailable
+            case "invalid_report": return .rejected
             default: return .retryLater
             }
         }
@@ -672,7 +742,7 @@ final class PlayerAccount: ObservableObject {
         do {
             _ = try await api.rpc("mm_delete_account")
             api.forgetSession()
-            username = nil; friends = []; blocked = []; hosting = nil
+            username = nil; friends = []; blocked = []; hosting = nil; awards = []; trophies = []
             phase = .idle
             return true
         } catch {
@@ -765,6 +835,29 @@ final class SupabaseLite: @unchecked Sendable {
 
     func rpc(_ function: String, _ params: [String: Any] = [:]) async throws -> Data {
         try await post("rest/v1/rpc/\(function)", params)
+    }
+
+    /// One file in Storage as the player (storage/v1/object/<bucket>/<path>): PUT uploads (replacing), GET answers the
+    /// file, DELETE removes it. Card pictures (CardArtSync) are the only use.
+    func storage(_ method: String, _ objectPath: String, body: Data? = nil) async throws -> Data {
+        var request = URLRequest(url: Self.baseURL.appendingPathComponent("storage/v1/object/" + objectPath))
+        request.httpMethod = method
+        request.timeoutInterval = 30
+        request.setValue(Self.publishableKey, forHTTPHeaderField: "apikey")
+        request.setValue("Bearer \(try await accessToken())", forHTTPHeaderField: "Authorization")
+        if let body {
+            request.setValue("image/jpeg", forHTTPHeaderField: "Content-Type")
+            request.setValue("true", forHTTPHeaderField: "x-upsert")
+            request.httpBody = body
+        }
+        let (data, response) = try await urlSession.data(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if status == 401 { lock.withLock { session?.expiresAt = .distantPast } }
+        guard (200..<300).contains(status) else {
+            let error = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String
+            throw Failure(code: status == 413 ? "Payload too large" : error ?? Self.errorCode(data) ?? (status == 404 ? "not_found" : "error"))
+        }
+        return data
     }
 
     /// A voice chat token for one seat of one game (the agora-token edge function; VoiceRoom).

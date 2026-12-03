@@ -9,6 +9,10 @@ struct PlayerProfileView: View {
     let playerName: String
     /// Commanders of the player's own decks (saved, then included), offered as the profile picture.
     var deckCommanders: [String] = []
+    /// The playing deck's commander: the portrait until the player chooses one (web Profile, 2026-12-02).
+    var playingCommander: String?
+    /// The season pass's Collection (sleeves, commander finish, table); nil hides its tiles.
+    var openCollection: (() -> Void)?
     let back: () -> Void
     @StateObject private var details = ProfileGameDetails()
     @State private var deckFilter: String?
@@ -49,6 +53,7 @@ struct PlayerProfileView: View {
     }
 
     private var unlocked: Set<Achievement> { record.achievements }
+    private var earnedServerTrophies: Int { account.trophies.filter { $0.awardedAt != nil }.count }
 
     /// Arena's profile (the judge, 2026-10-22, against Arena's own Profile): the player's name as the headline, the season
     /// rank and the progression under it, the chosen commander as full-height hero art on the right with the cosmetics
@@ -129,6 +134,14 @@ struct PlayerProfileView: View {
     /// The rest of the player's story, under the season rank: the season's chart and past seasons, the record and its
     /// charts, trophies, games, then the account and who can see it all.
     @ViewBuilder private func playerStory(_ summary: ProfileSummary, scoped: [MatchRecord]) -> some View {
+        // Trophies stand on their own shelf; they stay in `awards` for the ceremony.
+        let awards = account.awards.filter { !$0.shelf }
+        if !awards.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                ProfileSectionTitle(text: String(localized: "Awards"))
+                AwardShelf(awards: awards)
+            }.modifier(TavernLeatherCard()).accessibilityIdentifier("profile.awards")
+        }
         seasonCard(summary)
         seasonBadgesCard
         if record.stats.decks.count > 1 { deckFilterRow }
@@ -206,13 +219,13 @@ struct PlayerProfileView: View {
         return VStack(alignment: .leading, spacing: 10) {
             ArenaCaps(text: String(localized: "\(RankLadder.seasonName(rank.season)) · Season rank"))
             HStack(alignment: .center, spacing: 14) {
-                RankBadge(position: rank.position, size: 64, showsPips: false)
+                RankBadge(position: rank.shownPosition, size: 64, showsPips: false, unplaced: rank.isPlacing)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(rank.position.title).font(.system(size: 20, weight: .bold, design: .serif)).foregroundStyle(ArenaMenuStyle.text)
-                    if rank.position.tier != .mythic { RankPips(filled: rank.position.pips, tier: rank.position.tier, size: 10) }
+                    Text(rank.shownTitle).font(.system(size: 20, weight: .bold, design: .serif)).foregroundStyle(ArenaMenuStyle.text)
+                    if rank.position.tier != .mythic && !rank.isPlacing { RankPips(filled: rank.position.pips, tier: rank.position.tier, size: 10) }
                     Text("\(rank.wins)–\(rank.losses)").font(ArenaMenuStyle.font(13, .bold)).monospacedDigit()
                         .foregroundStyle(ArenaMenuStyle.gold)
-                    if rank.peak != rank.position {
+                    if rank.peak != rank.position && !rank.isPlacing {
                         Text(String(localized: "Peak \(rank.peak.title)")).font(ArenaMenuStyle.font(11.5, .semibold))
                             .foregroundStyle(ArenaMenuStyle.dim)
                     }
@@ -226,7 +239,7 @@ struct PlayerProfileView: View {
                 progressTile("\(all.games)", String(localized: "Games"), symbol: "gamecontroller.fill")
                 progressTile(all.games == 0 ? "–" : "\(Int((Double(all.wins) / Double(all.games) * 100).rounded()))%", String(localized: "Win rate"),
                              symbol: "chart.pie.fill")
-                progressTile("\(unlocked.count)", String(localized: "Trophies"), symbol: "trophy.fill")
+                progressTile("\(unlocked.count + earnedServerTrophies)", String(localized: "Trophies"), symbol: "trophy.fill")
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("profile.career")
@@ -256,7 +269,7 @@ struct PlayerProfileView: View {
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         return ZStack(alignment: .bottom) {
             Button { choose(.picture) } label: {
-                ArenaArt(name: record.shownCommander ?? "", colors: [])
+                ArenaArt(name: portrait ?? "", colors: [])
                     .contentShape(Rectangle())
             }
             .buttonStyle(BrandPressStyle())
@@ -282,7 +295,7 @@ struct PlayerProfileView: View {
         }
         .clipShape(shape)
         .overlay(shape.strokeBorder(ArenaGlass.hairline, lineWidth: 1))
-        .shadow(color: .black.opacity(0.6), radius: 14, y: 6)
+        .background(shape.fill(Color.black).shadow(color: .black.opacity(0.6), radius: 14, y: 6))
     }
 
     // MARK: Customization
@@ -293,7 +306,7 @@ struct PlayerProfileView: View {
         let layout = wide ? AnyLayout(HStackLayout(spacing: 14)) : AnyLayout(VStackLayout(spacing: 14))
         return layout {
             customizationTile(String(localized: "Portrait"), identifier: "profile.customize.picture", action: { choose(.picture) }) {
-                ArenaArt(name: record.shownCommander ?? "", colors: [])
+                ArenaArt(name: portrait ?? "", colors: [])
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             customizationTile(String(localized: "Title"), identifier: "profile.customize.title", action: { choose(.title) }) {
@@ -309,8 +322,31 @@ struct PlayerProfileView: View {
                 }
             }
             .frame(maxWidth: wide ? 300 : .infinity, maxHeight: wide ? .infinity : 180)
+            if let openCollection {
+                // What the season pass dressed the player in; both open the Collection.
+                HStack(spacing: 14) {
+                    customizationTile(String(localized: "Sleeve"), identifier: "profile.customize.sleeve", action: openCollection) {
+                        passFace { SleeveCard(season: SeasonPass.chosenSleeve(SeasonPass.sleeves(), choice: SeasonPass.sleeveChoice()), width: 78) }
+                    }
+                    customizationTile(String(localized: "Commander finish"), identifier: "profile.customize.finish", action: openCollection) {
+                        passFace { FoilCard(commander: portrait, gilded: SeasonPass.gilded(), width: 78) }
+                    }
+                }
+                .frame(maxWidth: wide ? 300 : .infinity, maxHeight: wide ? .infinity : 180)
+            }
         }
         .padding(.bottom, 10)
+    }
+
+    /// The portrait: the chosen commander, else the playing deck's.
+    private var portrait: String? { record.shownCommander ?? playingCommander }
+
+    /// A pass prize on the tile's dark glass, raised above its name.
+    private func passFace<Face: View>(@ViewBuilder _ face: () -> Face) -> some View {
+        ZStack {
+            Color.black.opacity(0.35)
+            face().padding(.bottom, 34).padding(.top, 10)
+        }
     }
 
     private func customizationTile<Face: View>(_ title: String, identifier: String, action: @escaping () -> Void,
@@ -682,8 +718,9 @@ struct PlayerProfileView: View {
 
     private var trophyCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            ProfileSectionTitle(text: String(localized: "Trophies"), trailing: "\(unlocked.count)/\(Achievement.allCases.count)")
-            TrophyShelf(unlocked: unlocked)
+            ProfileSectionTitle(text: String(localized: "Trophies"),
+                                trailing: "\(unlocked.count + earnedServerTrophies)/\(Achievement.allCases.count + account.trophies.count)")
+            TrophyShelf(unlocked: unlocked, server: account.trophies)
         }
         .modifier(TavernLeatherCard())
         .accessibilityElement(children: .contain)

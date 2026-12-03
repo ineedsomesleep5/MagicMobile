@@ -17,6 +17,8 @@ import {
   EditorOperations, emptyDraft,
 } from "../../core/deckStudio/draft";
 import { type DeckLibrary, DeckLibraryRecord } from "../../core/deckStudio/library";
+import { type CuratedList, fillDeck, fillRoom } from "../../core/deckStudio/fill";
+import { isCommanderCandidate } from "../../core/deckStudio/search";
 import { gameAudio } from "../audio";
 import { cardImageURL, manaSymbols } from "../cardArt";
 import { hasCustomArt, removeCustomArt, saveCustomArt } from "../customArt";
@@ -39,6 +41,8 @@ interface Props {
   deckFor: (id: string) => AIDeck | undefined;
   resolver: DeckResolver;
   bracketRules: BracketRules;
+  /** The decks the app ships: Fill to 100 picks from what they play. */
+  curated: readonly CuratedList[];
   close: () => void;
   changed: () => void;
   open: (route: StudioRoute) => void;
@@ -152,6 +156,18 @@ function Workspace(props: Props & { catalogue?: Catalogue; loadError?: string; r
   ];
 
   const countHere = (name: string) => EditorOperations.cardCount(draft, name, "deck");
+  // Fill to 100: the rest of the deck from the commander's plan and the app's own decks, in one edit Undo takes back.
+  const room = fillRoom(draft);
+  const mayFill = !readOnly && catalogue !== undefined && commanders.length > 0 && room > 0;
+  const fill = () => {
+    if (!catalogue) return;
+    const rules = props.bracketRules;
+    const adds = fillDeck(draft, catalogue, props.curated, new Set([...rules.gameChangers, ...rules.massLandDenial, ...rules.extraTurns]));
+    if (adds.length === 0) return;
+    edit((d) => adds.reduce((next, add) => EditorOperations.addCopies(next, add.name, "deck", add.quantity), d));
+    setShelf("deck");
+    gameAudio.play("shuffle");
+  };
 
   return (
     <div className="mbuilder">
@@ -202,7 +218,12 @@ function Workspace(props: Props & { catalogue?: Catalogue; loadError?: string; r
                   : <p className="mempty">Loading cards…</p>
               ) : shelf === "all" && !readOnly ? (
                 <CatalogueShelf catalogue={catalogue} filters={filters} identity={filters.withinIdentity ? colors : undefined}
-                  count={countHere} add={(name) => edit((d) => EditorOperations.addOne(d, name))}
+                  count={countHere} add={(name) => edit((d) => {
+                    // A new deck's first legendary creature leads it ("Add your commander and cards from the left").
+                    const card = catalogue.card(name);
+                    return commanders.length === 0 && d.rows.length === 0 && card && isCommanderCandidate(card)
+                      ? EditorOperations.replacePrimaryCommander(d, name, false) : EditorOperations.addOne(d, name);
+                  })}
                   remove={(name) => edit((d) => EditorOperations.removeOne(d, name, "deck"))} inspect={setInspect} />
               ) : (
                 <DeckShelf draft={draft} catalogue={catalogue} filters={filters} readOnly={readOnly}
@@ -221,6 +242,7 @@ function Workspace(props: Props & { catalogue?: Catalogue; loadError?: string; r
         <header className="mbuilderhead">
           {readOnly ? <Btn kind="secondary" compact className="pill" id="deckStudio.copy" onClick={editCopy}>Edit a copy</Btn>
             : <Btn kind="secondary" compact className="pill" id="deckStudio.save" disabled={!history.isDirty && !!recordID} onClick={() => { save(); }}>Save</Btn>}
+          {mayFill && <Btn kind="primary" compact className="pill" id="deckStudio.fill" onClick={fill}>{`Fill ${room} ${room === 1 ? "card" : "cards"}`}</Btn>}
           <span className="grow" />
           <PopMenu label="More" id="deckStudio.more" align="right" items={more}
             trigger={() => <span className="mtoolcoin"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg></span>} />
@@ -274,7 +296,9 @@ function Workspace(props: Props & { catalogue?: Catalogue; loadError?: string; r
         </footer>
       </section>
 
-      {inspect && <Inspect name={inspect} card={catalogue?.card(inspect)} close={() => setInspect(undefined)} />}
+      {inspect && <Inspect name={inspect} card={catalogue?.card(inspect)} close={() => setInspect(undefined)}
+        makeCommander={!readOnly && !commanders.includes(inspect) && catalogue?.card(inspect) && isCommanderCandidate(catalogue.card(inspect)!)
+          ? () => edit((d) => EditorOperations.replacePrimaryCommander(d, inspect, true)) : undefined} />}
       {asking === "close" && (
         <div className="mquestionlayer" onPointerDown={(e) => { if (e.target === e.currentTarget) setAsking(undefined); }}>
           <div className="mquestion glass" role="alertdialog" aria-label="Save your changes?">
@@ -311,7 +335,7 @@ function CatalogueShelf({ catalogue, filters, identity, count, add, remove, insp
           <Sleeve key={card.name} name={card.name} quantity={count(card.name)} add={() => add(card.name)} remove={() => remove(card.name)} inspect={() => inspect(card.name)} />
         ))}
       </div>
-      {results.length > 0 && <p className="mnote mcentre">{results.length >= 120 ? "The first 120 cards · search or filter to narrow" : `${results.length} cards`}</p>}
+      {results.length > 0 && <p className="mnote mcentre">{results.length >= 120 ? "The first 120 cards · search or filter to narrow" : `${results.length} ${results.length === 1 ? "card" : "cards"}`}</p>}
     </>
   );
 }
@@ -380,7 +404,7 @@ function Curve({ bins }: { bins: number[] }) {
   );
 }
 
-/** Your own picture for this card (customArt.ts): it fills the art box everywhere, in this browser only. */
+/** Your own picture for this card (customArt.ts): its whole face everywhere, on every device signed in to your profile. */
 function OwnPicture({ name }: { name: string }) {
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string>();
@@ -400,7 +424,9 @@ function OwnPicture({ name }: { name: string }) {
 }
 
 /** The card, large, with its words (DeckStudio inspect). */
-function Inspect({ name, card, close }: { name: string; card?: CatalogueCard; close: () => void }) {
+function Inspect({ name, card, close, makeCommander }: { name: string; card?: CatalogueCard; close: () => void;
+  /** Set when the card could lead this deck and doesn't yet. */
+  makeCommander?: () => void }) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
     window.addEventListener("keydown", key, true);
@@ -415,6 +441,7 @@ function Inspect({ name, card, close }: { name: string; card?: CatalogueCard; cl
           {card?.typeLine && <small>{card.typeLine}</small>}
           {card?.oracleText && <p><RulesText text={card.oracleText.replace(/<br>/g, "\n")} /></p>}
           <OwnPicture name={name} />
+          {makeCommander && <Btn kind="primary" compact id="deckStudio.makeCommander" onClick={() => { makeCommander(); close(); }}>Make commander</Btn>}
           <Btn kind="secondary" compact onClick={close}>Close</Btn>
         </div>
       </div>

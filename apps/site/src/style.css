@@ -225,6 +225,10 @@ body { margin: 0; font-family: var(--sc-font-text); overflow-x: clip; }
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
 .get h2 { margin: 0; font: 900 clamp(2.4rem, 1.4rem + 3.5vw, 4rem)/1 var(--sc-font-display); letter-spacing: -0.03em; }
+.disclaimer {
+  margin: 0; max-width: 40rem; padding-left: 0.85rem; border-left: 2px solid var(--gold);
+  color: var(--sc-ink); font: 600 1.08rem/1.45 var(--sc-font-display);
+}
 .rows { border-radius: 16px; padding: 0.4rem 1.4rem; }
 .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.6rem 1rem; padding: 1.1rem 0; border-top: 1px solid rgba(250, 214, 133, 0.22); scroll-margin-top: calc(var(--bar-h) + 24px); }
 .row:first-child { border-top: 0; }
@@ -258,6 +262,7 @@ body { margin: 0; font-family: var(--sc-font-text); overflow-x: clip; }
 .foot nav a:hover { text-decoration: underline; }
 .foot .brand { margin-right: 0; }
 .foot p { margin: 0; font-size: 0.78rem; line-height: 1.55; color: var(--sc-ink-soft); }
+.foot p.foot__disclaimer { color: var(--sc-ink); font: 600 0.95rem/1.45 var(--sc-font-display); }
 .foot p a { color: var(--sc-ink-soft); }
 
 @media (max-width: 860px) {
@@ -299,3 +304,11 @@ body { margin: 0; font-family: var(--sc-font-text); overflow-x: clip; }
   .row > .pill { justify-self: start; }
 }
 @media (max-height: 520px) and (min-width: 861px) { .ex__label { transform: translateY(-30%); } }
+
+/* The hero's way in, and the Worlds cut: four tables crossfading in one screen. */
+.hero__play { position: relative; z-index: 3; display: inline-flex; margin-top: 1.4rem; padding: 0.95rem 2.2rem; font-size: 1.2rem; }
+.worlds { position: relative; aspect-ratio: 1760 / 810; }
+.worlds img { position: absolute; inset: 0; height: 100%; object-fit: cover; opacity: 0; animation: worldturn 16s infinite; }
+.worlds img:first-child { position: relative; }
+@keyframes worldturn { 0% { opacity: 0; } 5%, 25% { opacity: 1; } 31%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .worlds img { animation: none; } .worlds img:first-child { opacity: 1; } }

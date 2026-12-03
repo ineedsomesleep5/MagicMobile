@@ -5,6 +5,8 @@
  * `still` holds it while a panel covers the menu (brandAmbientMotion).
  */
 import { useEffect, useRef, useState } from "react";
+import { canDrawWorlds } from "../arena/world/webgl";
+import type { RoomAtmosphere } from "./RoomAtmosphere";
 
 interface Light { x: number; y: number; layer: "back" | "mid" | "front"; kind: string; radius: number }
 interface Shot { width: number; height: number; lights: Light[] }
@@ -26,6 +28,10 @@ const frac = (v: number) => v - Math.floor(v);
 export function RoomBackdrop({ dim = 0, still = false }: { dim?: number; still?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  // The room's light in three.js (RoomAtmosphere.ts), loaded after the menu's first paint; the 2D canvas stands in until then.
+  const air = useRef<HTMLCanvasElement>(null);
+  const atmosphere = useRef<RoomAtmosphere | undefined>(undefined);
+  const [airReady, setAirReady] = useState(false);
   const [scene, setScene] = useState<Scene>();
   const [size, setSize] = useState({ width: window.innerWidth, height: window.innerHeight });
   const offset = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
@@ -33,6 +39,16 @@ export function RoomBackdrop({ dim = 0, still = false }: { dim?: number; still?:
   const moving = !still && !reduce;
 
   useEffect(() => { let live = true; loadScene().then((s) => { if (live) setScene(s); }); return () => { live = false; }; }, []);
+  useEffect(() => {
+    if (!canDrawWorlds()) return;
+    let live = true;
+    let made: RoomAtmosphere | undefined;
+    void import("./RoomAtmosphere").then(({ RoomAtmosphere }) => {
+      if (!live || !air.current) return;
+      try { made = new RoomAtmosphere(air.current); atmosphere.current = made; setAirReady(true); } catch { /* the 2D canvas carries on */ }
+    });
+    return () => { live = false; made?.dispose(); atmosphere.current = undefined; };
+  }, []);
   useEffect(() => {
     const resize = () => setSize({ width: window.innerWidth, height: window.innerHeight });
     window.addEventListener("resize", resize);
@@ -70,6 +86,10 @@ export function RoomBackdrop({ dim = 0, still = false }: { dim?: number; still?:
       for (const layer of layerNodes) {
         const depth = DEPTH[layer.dataset.layer as keyof typeof DEPTH] ?? 0;
         layer.style.transform = `translate(${(o.x * depth).toFixed(2)}px, ${(o.y * depth).toFixed(2)}px)`;
+      }
+      if (atmosphere.current) {
+        try { atmosphere.current.draw(size.width, size.height, shot, t, o); } catch { /* a failed frame leaves the room as it was */ }
+        return;
       }
       try {
         context.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -117,7 +137,7 @@ export function RoomBackdrop({ dim = 0, still = false }: { dim?: number; still?:
     };
     if (moving) frame = requestAnimationFrame(loop); else draw(start);
     return () => cancelAnimationFrame(frame);
-  }, [moving, shot, size.width, size.height]);
+  }, [moving, shot, size.width, size.height, airReady]);
 
   return (
     <div ref={host} className="mroom" aria-hidden="true">
@@ -126,7 +146,8 @@ export function RoomBackdrop({ dim = 0, still = false }: { dim?: number; still?:
           style={{ backgroundImage: `url(/menus/tavern-room-${orientation}-${layer}.webp)` }} />
       ))}
       <div className="mroomglow" />
-      <canvas ref={canvas} className="mroomcanvas" />
+      <canvas ref={canvas} className="mroomcanvas" style={airReady ? { display: "none" } : undefined} />
+      <canvas ref={air} className="mroomcanvas mroomair" />
       <div className="mroomvignette" />
       <div className="mroomdim" style={{ opacity: dim }} />
     </div>

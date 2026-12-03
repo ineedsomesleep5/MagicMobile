@@ -95,6 +95,8 @@ sans for labels, rows, captions and body.
 | A player's life, counters and zones | `ArenaPlayerCard`, opened from their medallion | same |
 | Library, graveyard and exile piles | `ArenaPileStack`: leaning, thickness by count, the count always shown, the top card face up without badges | same |
 | What a spell or ability targets | `ArenaStackArc` and `ArenaTargetReticle` from the stack card | same |
+| Who is casting the stack's top and who the game waits on | `ArenaCastPlate` (under the stack card upright, left of its foot sideways) | `Board/ArenaMoments.swift` |
+| The opponent's newest action, for 3.6 s | `ArenaActionStrip` (top left sideways, under their hand upright; two lines at most) | same |
 | A menu (the gear's, the skip choices) | `ArenaMenuCard`: glass rows with an icon, a title and a line under it, drawn on the table (never a pop-over) | same |
 | The game log | `GameLogDrawer`'s Arena look: a gold serif title, turn dividers, an icon per event, smart pass's lines dimmed, gold card links | `Board/GameLogAndStyles.swift` |
 | Buttons in panels (Concede, Start New, Quit…) | `CompactActionButtonStyle`'s Arena look: glass rows, oxblood glass for a destructive one | same |
@@ -165,6 +167,21 @@ as an ability's, with a reticle on each target while it waits (cyan for yours, r
 with a settle, a bloom of its colour behind the card, a shine and a few motes; there are no light rays. The printed card
 shows its own power and toughness, so no badges go over it. An opponent's spell is revealed larger toward the middle
 without covering their piles.
+
+## Table worlds
+
+The full rules and steps are in `docs/ARENA_WORLDS.md`. A world is a real place, not a mat: the ground itself flattens into the play area, with no rectangle or outline. Build it with
+`scripts/brand/arena_world.py` and a file in `scripts/brand/arena_worlds/`, on the table's own cameras.
+
+- **Nothing stands in the card rows,** and no shadow falls across them (`qa.json`).
+- **Every resting place sits on one flat surface (Caleb, 2026-10-31):** libraries, graveyards, exile and the opponent's hand
+  rest wholly on the floor or wholly on a roof, never across an edge. The UI stays where it is; move the scenery to it.
+  `arena_zones.py` `SEATS` lists them, and `qa.json` fails a seat that lands on two surfaces, on uneven ground or on a wall.
+- Portrait and landscape keep separate sets, because their cameras see different ground.
+- **Portrait needs a front wall:** the hand tucks away at `railTop` (815), where `ArenaFrontRail` redraws the plate over it. A world puts a full-width wall's highest visible point exactly on that line (`front_wall` in its file), so the cards stop at the top of the wall and never overlap it. Walnut's is the table's edge.
+- **Bright tables:** `isBright` puts dark glass behind thin controls drawn straight on the table, such as the phase strip.
+- **Method (Caleb, 2026-10-31):** Blender fixes the camera, zones and seats; a Codex repaint with the concept as a style image gives the finish. Re-check the zones and the wall line on the painted plate, because the 3D checks can't see it.
+- **A theme is the table, not the UI:** `ArenaTableTheme` (`GameBoardTheme.swift`) holds the plate, whether the walnut lamp shows, the light on a card and the shadow under it. Walnut has no card shadow; a world's shadow follows its moon or sun. Each game draws its table (`ArenaTableDraw`), Walnut included, and the only places to pick one are Quick Match's Advanced and a Custom Table (`ArenaTableRow`, on Arena only). Install plates with `scripts/brand/install_arena_world.sh`.
 
 ## Timing (the reference's pace)
 

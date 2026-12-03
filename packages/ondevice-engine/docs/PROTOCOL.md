@@ -45,7 +45,7 @@ normally also leaves this way. Once only AI seats remain, AI think time is cappe
 `"concede": true`; engines without it answer `unknown_operation` (older builds) or
 `concede_unavailable` (other backends), and the app then treats leaving as the forfeit.
 
-A configuration has 2–4 unique seats with `seatId`, `name`, `controller: "human"` or `"ai"`, and `deck`, with at least one human. AI seats use actual upstream MAD and are not poll/response recipients. Deck keys are `name`, `main`, `commanders` and optional `companions`. Card rows have `count`, `setCode`, `collectorNumber`, optional exact `name`. They do **not** accept `className`, caller-supplied rules or rarity.
+A configuration has 2–4 unique seats with `seatId`, `name`, `controller: "human"` or `"ai"`, and `deck`, with at least one human. AI seats use actual upstream MAD and are not poll/response recipients. Deck keys are `name`, `main`, `commanders`, optional `companions` and optional `format`: `"commander"` (the default: the pinned XMage Commander validator) or `"draft"` (Commander Draft: one legendary-creature commander, at least 59 more cards with copies allowed, all within its colour identity). Card rows have `count`, `setCode`, `collectorNumber`, optional exact `name`. They do **not** accept `className`, caller-supplied rules or rarity.
 
 AI seats additionally accept optional `aiSkill`, an integer from 1 to 10 matching the pinned
 XMage desktop Skill control. Omission means level 1; the app's setup control defaults to level 2.

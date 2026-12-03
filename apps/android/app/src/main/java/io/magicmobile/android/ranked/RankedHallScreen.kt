@@ -56,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
@@ -116,7 +117,8 @@ private val onlineGreen = rgb(0.45, 0.92, 0.45)
  * Past seasons follow in the scroll. The Ranked tab's page, so no back chevron.
  */
 @Composable
-fun RankedHallScreen(account: PlayerAccount, rank: RankState, play: () -> Unit, leaderboard: () -> Unit, profile: () -> Unit, back: () -> Unit) {
+fun RankedHallScreen(account: PlayerAccount, rank: RankState, play: () -> Unit, leaderboard: () -> Unit, profile: () -> Unit, back: () -> Unit,
+                     pass: io.magicmobile.android.game.SeasonPass.Progress? = null) {
     var teaser by remember { mutableStateOf<RankedLeaderboard?>(null) }
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true; teaser = account.rankedLeaderboard(RankedLeaderboard.Scope.EVERYONE, 3) }
@@ -129,7 +131,8 @@ fun RankedHallScreen(account: PlayerAccount, rank: RankState, play: () -> Unit, 
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                     Column(Modifier.weight(1f).fillMaxHeight().arenaScrollFade().verticalScroll(rememberScrollState()).testTag("lobby.scroll")
                         .padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        TierLadder(rank.position.tier, wide = true, shown)
+                        TierLadder(rank.shownPosition.tier, wide = true, shown)
+                        pass?.let { HallEntrance(shown, 140) { SeasonPassCard(it) } }
                         SeasonStrip(rank)
                     }
                     Box(Modifier.width(250.dp)) { HallEntrance(shown, 80) { CurrentRank(rank, 104.dp, teaser, appeared) } }
@@ -138,7 +141,8 @@ fun RankedHallScreen(account: PlayerAccount, rank: RankState, play: () -> Unit, 
                 Column(Modifier.fillMaxSize().arenaScrollFade().verticalScroll(rememberScrollState()).testTag("lobby.scroll")
                     .padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     HallEntrance(shown, 80) { CurrentRank(rank, 120.dp, teaser, appeared) }
-                    TierLadder(rank.position.tier, wide = false, shown)
+                    TierLadder(rank.shownPosition.tier, wide = false, shown)
+                    pass?.let { HallEntrance(shown, 140) { SeasonPassCard(it) } }
                     SeasonStrip(rank)
                 }
             }
@@ -231,12 +235,51 @@ private fun CurrentRank(rank: RankState, badge: Dp, teaser: RankedLeaderboard?, 
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         ArenaCaps("Current rank")
         Box(Modifier.padding(top = 4.dp), contentAlignment = Alignment.Center) {
-            RankGlow(rank.position.tier, badge * 1.45f)
-            RankBadge(rank.position, badge, showsPips = true, showsTitle = true, spinKey = appeared)
+            RankGlow(rank.shownPosition.tier, badge * 1.45f)
+            RankBadge(rank.shownPosition, badge, showsPips = true, showsTitle = true, spinKey = appeared, unplaced = rank.isPlacing)
         }
+        if (rank.isPlacing) Text(rank.shownTitle, color = ArenaMenuStyle.text, style = sf(17f, SfWeight.black, SfDesign.SERIF))
         Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            HallStat("Wins", "${rank.wins}"); HallStat("Losses", "${rank.losses}"); HallStat("Peak", rank.peak.title)
+            HallStat("Wins", "${rank.wins}"); HallStat("Losses", "${rank.losses}")
+            if (rank.isPlacing) HallStat("Placement", "${RankLadder.PLACEMENT_MATCHES - rank.placementLeft + 1}/${RankLadder.PLACEMENT_MATCHES}")
+            else HallStat("Peak", rank.peak.title)
             teaser?.me?.let { HallStat("Place", "#${it.position}") }
+        }
+    }
+}
+
+/** The season pass: a gold bar on a dark rail with its three rewards as diamonds over their names (iOS SeasonPassCard, web SeasonPass). */
+@Composable
+private fun SeasonPassCard(progress: io.magicmobile.android.game.SeasonPass.Progress) {
+    val pass = io.magicmobile.android.game.SeasonPass
+    val shown = minOf(progress.points, pass.LENGTH)
+    val doubled = io.magicmobile.android.game.AppConfigState.current.isOn("doubleWeekends") && pass.isWeekend(System.currentTimeMillis())
+    Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().arenaCard(14.dp, 12.dp).testTag("ranked.hall.pass"), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ArenaCaps("Season pass")
+            Box(Modifier.weight(1f))
+            if (doubled) Text("Double progress weekend", Modifier.background(Brush.verticalGradient(listOf(rgb(1.0, 0.7, 0.29), rgb(0.88, 0.38, 0.11))), RoundedCornerShape(50))
+                .padding(horizontal = 8.dp, vertical = 4.dp), color = Color.White, style = ArenaMenuStyle.font(11f, SfWeight.bold))
+            Text("$shown / ${pass.LENGTH} games", color = ArenaMenuStyle.text, style = ArenaMenuStyle.font(14f, SfWeight.bold))
+        }
+        BoxWithConstraints(Modifier.fillMaxWidth().height(46.dp)) {
+            val width = maxWidth
+            Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(8.dp).background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(50)))
+            Box(Modifier.padding(top = 10.dp).width(width * (shown.toFloat() / pass.LENGTH)).height(8.dp)
+                .background(Brush.horizontalGradient(listOf(rgb(0.73, 0.48, 0.12), rgb(0.96, 0.77, 0.36), rgb(1.0, 0.91, 0.65))), RoundedCornerShape(50)))
+            pass.steps.forEach { step ->
+                val reached = progress.points >= step.at
+                val x = minOf(width - 30.dp, width * (step.at.toFloat() / pass.LENGTH))
+                Column(Modifier.offset(x = x - 40.dp).width(80.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(22.dp).rotate(45f).background(if (reached) ArenaMenuStyle.goldFill else Brush.verticalGradient(listOf(rgb(0.11, 0.1, 0.12), rgb(0.11, 0.1, 0.12))),
+                        RoundedCornerShape(4.dp)).border(1.5.dp, ArenaMenuStyle.gold.copy(alpha = if (reached) 1f else 0.4f), RoundedCornerShape(4.dp)), contentAlignment = Alignment.Center) {
+                        Text(if (reached) "✓" else "${step.at}", Modifier.rotate(-45f), color = if (reached) rgb(0.16, 0.09, 0.0) else ArenaMenuStyle.dim,
+                            style = ArenaMenuStyle.font(10f, SfWeight.heavy))
+                    }
+                    Text(step.title, Modifier.padding(top = 6.dp), color = if (reached) ArenaMenuStyle.gold else ArenaMenuStyle.dim,
+                        style = ArenaMenuStyle.font(11f, SfWeight.semibold), maxLines = 1)
+                }
+            }
         }
     }
 }

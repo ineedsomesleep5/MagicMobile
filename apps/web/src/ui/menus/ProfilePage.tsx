@@ -18,12 +18,17 @@ import {
   type InsightLine, percent, portraitChoices, ProfileGame, ProfileInsights, type ProfileRankPoint, type ProfileShare, ProfileSummary, type ProfileWeek,
   rankChartRange,
 } from "../../core/profileSummary";
-import { RankLadder, RankPosition, RankTier, SeasonBadge } from "../../core/rankLadder";
+import { RankLadder, RankPosition, RankState, RankTier, SeasonBadge } from "../../core/rankLadder";
 import { ManaSymbol } from "../arena/Symbols";
+import type { Award } from "../../core/account";
 import { gameAudio } from "../audio";
 import { DeckArt } from "./DeckBox";
+import { FoilCard, SleeveCard } from "./SeasonPassViews";
+import { storage } from "../storage";
+import { chosenSleeve, PASS_GILDED_KEY, PASS_SLEEVE_KEY, PassRewards } from "../../core/seasonPass";
 import { Btn, Caps, Emblem, MenuPanel, PanelHeader, Pill, Segmented } from "./kit";
 import { RankBadge } from "./PlayPanel";
+import { AwardMedal, AwardShelf } from "./AwardViews";
 import { SeasonBadgeShelf } from "./SeasonBadges";
 import { RankEmblem } from "./TopBar";
 import "./profile.css";
@@ -110,8 +115,15 @@ function useWidth<T extends HTMLElement>(): [RefObject<T | null>, number] {
 
 // MARK: The page
 
-export function ProfilePage({ record, remote = [], playerName, deckCommanders, onChange, account }: {
+export function ProfilePage({ record, remote = [], playerName, deckCommanders, playingCommander, onChange, account, awards = [], trophies = [], openCollection }: {
   record: PlayerRecordStore; playerName: string; deckCommanders: string[]; onChange: () => void;
+  /** Your playing deck's commander: the showcase's portrait until you choose one. */
+  playingCommander?: string;
+  /** The season pass's Collection (sleeves, finishes, table). */
+  openCollection?: () => void;
+  awards?: readonly Award[];
+  /** The Trophies shelf's server rows (mm_trophies). */
+  trophies?: readonly Award[];
   /** Your games the server has from other devices (mm_my_games); they join this browser's by their id. */
   remote?: readonly MatchRecord[];
   /** The account and privacy cards, which follow the games (AccountSignInCard, privacyCard). */
@@ -133,6 +145,9 @@ export function ProfilePage({ record, remote = [], playerName, deckCommanders, o
   const matches = useMemo(() => mergeMatches(record.matches, remote), [record.matches, remote]);
   const stats = useMemo(() => playerStats(matches), [matches]);
   const unlocked = useMemo(() => Achievement.unlocked(matches, record.rank), [matches, record.rank]);
+  const earnedTrophies = unlocked.size + trophies.filter((trophy) => trophy.awardedAt !== undefined).length;
+  // Trophies stand on their own shelf; they stay in `awards` for the ceremony.
+  const shownAwards = awards.filter((award) => !award.shelf);
   const scoped = useMemo(() => (deckFilter === undefined ? [...matches] : matches.filter((m) => m.deckID === deckFilter)), [matches, deckFilter]);
   const summary = useMemo(() => ProfileSummary.forDeck(matches, deckFilter), [matches, deckFilter]);
   const insights = useMemo(() => ProfileInsights.of(scoped.map((m) => ProfileGame.from(m))), [scoped]);
@@ -171,23 +186,23 @@ export function ProfilePage({ record, remote = [], playerName, deckCommanders, o
     <div className="mprofileidentity">
       <Caps text={`${RankLadder.seasonName(rank.season)} · Season rank`} />
       <div className="mcard mprofilerank">
-        <RankBadge position={rank.position} size={64} showsPips={false} />
+        <RankBadge position={RankState.shownPosition(rank)} size={64} showsPips={false} unplaced={RankState.isPlacing(rank)} />
         <div className="grow">
-          <b className="mprofileranktitle">{RankPosition.title(rank.position)}</b>
-          {rank.position.tier !== "mythic" && (
+          <b className="mprofileranktitle">{RankState.shownTitle(rank)}</b>
+          {rank.position.tier !== "mythic" && !RankState.isPlacing(rank) && (
             <span className="mrankpips" style={{ ["--pip" as string]: "10px" }} aria-label={`${rank.position.pips} of ${RankPosition.pipsPerDivision} pips`}>
               {Array.from({ length: RankPosition.pipsPerDivision }, (_, i) => <i key={i} className={i < rank.position.pips ? "on" : ""} data-tier={rank.position.tier} />)}
             </span>
           )}
           <span className="mprofilerecord">{rank.wins}–{rank.losses}</span>
-          {!RankPosition.equal(rank.peak, rank.position) && <span className="mprofilepeak">Peak {RankPosition.title(rank.peak)}</span>}
+          {!RankPosition.equal(rank.peak, rank.position) && !RankState.isPlacing(rank) && <span className="mprofilepeak">Peak {RankPosition.title(rank.peak)}</span>}
         </div>
       </div>
       <Caps text="Progression" className="mprofileprogresscaps" />
       <div className="mprofileprogress" data-id="profile.career">
         <ProgressTile value={`${all.games}`} label="Games" glyph="controller" />
         <ProgressTile value={all.games === 0 ? "–" : `${percent(all.wins, all.games)}%`} label="Win rate" glyph="pie" />
-        <ProgressTile value={`${unlocked.size}`} label="Trophies" glyph="trophy" />
+        <ProgressTile value={`${earnedTrophies}`} label="Trophies" glyph="trophy" />
       </div>
     </div>
   );
@@ -198,6 +213,7 @@ export function ProfilePage({ record, remote = [], playerName, deckCommanders, o
 
   const story = (
     <>
+      {shownAwards.length > 0 && <Card id="profile.awards"><SectionTitle text="Awards" /><AwardShelf awards={shownAwards} /></Card>}
       <Card id="profile.season">
         <SectionTitle text="Rank history" />
         {summary.rankPoints.length === 0
@@ -279,8 +295,8 @@ export function ProfilePage({ record, remote = [], playerName, deckCommanders, o
         </Card>
       )}
       <Card id="profile.achievements">
-        <SectionTitle text="Trophies" trailing={`${unlocked.size}/${Achievement.all.length}`} />
-        <TrophyShelf unlocked={unlocked} />
+        <SectionTitle text="Trophies" trailing={`${earnedTrophies}/${Achievement.all.length + trophies.length}`} />
+        <TrophyShelf unlocked={unlocked} server={trophies} />
       </Card>
       <Card id="profile.history">
         <SectionTitle text="Recent games" trailing={`${visible.length} shown`} />
@@ -307,13 +323,23 @@ export function ProfilePage({ record, remote = [], playerName, deckCommanders, o
   );
 
   const shownCommander = record.shownCommander;
+  // What the season pass dressed you in (SeasonPassViews' Collection).
+  const passRewards = new PassRewards(storage);
+  const wornSleeve = chosenSleeve(passRewards.sleeves(), storage.get(PASS_SLEEVE_KEY));
+  const wornGilded = passRewards.has("gilded") && storage.get(PASS_GILDED_KEY) !== "off";
   const hero = (
     <div className="mprofilehero mrise" style={{ animationDelay: ".08s" }}>
       <button type="button" className="mprofileheroart" data-id="profile.picture"
         aria-label={shownCommander ? `Profile picture: ${shownCommander}` : "Profile picture"} onClick={() => choose("picture")}>
-        <DeckArt name={shownCommander} colors={[]} />
+        <DeckArt name={shownCommander ?? playingCommander} colors={[]} />
       </button>
       <i className="mprofileheroshade" />
+      {wornSleeve && <div className="mprofileherosleeve" aria-label="Sleeve"><SleeveCard season={wornSleeve} width={64} /></div>}
+      {/* The showcase's nameplate: your name and title over your portrait (Arena's profile banner). */}
+      <div className="mprofileheroplate">
+        <b>{playerName}</b>
+        {record.title !== undefined && <small>{Achievement.title(record.title)}</small>}
+      </div>
       <div className="mprofileherofoot">
         {shownCommander && <em className="grow">{shownCommander}</em>}
         {!shownCommander && <span className="grow" />}
@@ -333,6 +359,16 @@ export function ProfilePage({ record, remote = [], playerName, deckCommanders, o
           <span className={record.title === undefined ? "none" : ""}>{record.title === undefined ? "No title" : Achievement.title(record.title)}</span>
         </div>
       </CustomizationTile>
+      {openCollection && (
+        <CustomizationTile title="Sleeve" id="profile.customize.sleeve" className="sleeve" onClick={() => { gameAudio.play("ui-open"); openCollection(); }}>
+          <div className="mprofilesleeveface"><SleeveCard season={wornSleeve} width={78} /></div>
+        </CustomizationTile>
+      )}
+      {openCollection && (
+        <CustomizationTile title="Commander finish" id="profile.customize.finish" className="finish" onClick={() => { gameAudio.play("ui-open"); openCollection(); }}>
+          <div className="mprofilesleeveface"><FoilCard commander={shownCommander} gilded={wornGilded} width={78} /></div>
+        </CustomizationTile>
+      )}
     </div>
   );
 
@@ -703,24 +739,48 @@ function CommanderTiles({ shares }: { shares: ProfileShare[] }) {
   );
 }
 
-/** The achievements as gold coins on a wooden shelf; earned ones shine, the rest wait in the dark (TrophyShelf). */
-function TrophyShelf({ unlocked }: { unlocked: Set<Achievement> }) {
-  const [chosen, setChosen] = useState<Achievement>();
-  const rows: Achievement[][] = [];
-  for (let i = 0; i < Achievement.all.length; i += 5) rows.push(Achievement.all.slice(i, i + 5));
+/** A built-in trophy's painted coin, or the brass one if the art can't load. */
+function TrophyCoinArt({ coin, earned }: { coin: Achievement; earned: boolean }) {
+  const [failed, setFailed] = useState(false);
+  return failed
+    ? <i><Glyph name={TROPHY_GLYPH[coin]} size={18} fill={earned ? "rgb(77,38,10)" : "rgba(128,128,128,.55)"} /></i>
+    : <em className="mprofilemedal"><img src={Achievement.artUrl(coin)} alt="" onError={() => setFailed(true)} /></em>;
+}
+
+/**
+ * The achievements as gold coins on a wooden shelf, then the server's trophies (mm_trophies); earned ones shine, the rest
+ * wait in the dark (TrophyShelf).
+ */
+export function TrophyShelf({ unlocked, server }: { unlocked: Set<Achievement>; server: readonly Award[] }) {
+  const [note, setNote] = useState<string>();
+  const coins = [...Achievement.all, ...server];
+  const rows: (typeof coins)[] = [];
+  for (let i = 0; i < coins.length; i += 5) rows.push(coins.slice(i, i + 5));
   return (
     <div className="mprofileshelf">
       {rows.map((row, index) => (
         <div key={index} className="mprofileshelfrow">
           <div className="mprofilecoins">
-            {row.map((achievement) => {
-              const earned = unlocked.has(achievement);
+            {row.map((coin) => {
+              if (typeof coin !== "string") {
+                const earned = coin.awardedAt !== undefined;
+                const read = () => setNote(`${coin.name}: ${coin.detail}`);
+                return (
+                  <button key={`server.${coin.id}`} type="button" className={`mprofilecoin ${earned ? "earned" : ""}`} data-id={`profile.trophy.${coin.id}`}
+                    aria-label={`${coin.name}. ${coin.detail} ${earned ? "Earned" : "Locked"}`} onClick={read} onMouseEnter={read} onFocus={read}>
+                    <em className="mprofilemedal"><AwardMedal award={coin} size={46} /></em>
+                    <span>{coin.name}</span>
+                  </button>
+                );
+              }
+              const earned = unlocked.has(coin);
+              const read = () => setNote(`${Achievement.title(coin)}: ${Achievement.detail(coin)}`);
               return (
-                <button key={achievement} type="button" className={`mprofilecoin ${earned ? "earned" : ""}`} data-id={`profile.trophy.${achievement}`}
-                  aria-label={`${Achievement.title(achievement)}. ${Achievement.detail(achievement)} ${earned ? "Earned" : "Locked"}`}
-                  onClick={() => setChosen(achievement)} onMouseEnter={() => setChosen(achievement)} onFocus={() => setChosen(achievement)}>
-                  <i><Glyph name={TROPHY_GLYPH[achievement]} size={18} fill={earned ? "rgb(77,38,10)" : "rgba(128,128,128,.55)"} /></i>
-                  <span>{Achievement.title(achievement)}</span>
+                <button key={coin} type="button" className={`mprofilecoin ${earned ? "earned" : ""}`} data-id={`profile.trophy.${coin}`}
+                  aria-label={`${Achievement.title(coin)}. ${Achievement.detail(coin)} ${earned ? "Earned" : "Locked"}`}
+                  onClick={read} onMouseEnter={read} onFocus={read}>
+                  <TrophyCoinArt coin={coin} earned={earned} />
+                  <span>{Achievement.title(coin)}</span>
                 </button>
               );
             })}
@@ -729,9 +789,7 @@ function TrophyShelf({ unlocked }: { unlocked: Set<Achievement> }) {
           <i className="mprofileplank" />
         </div>
       ))}
-      <p className="mprofiletrophynote" data-id="profile.trophyNote" aria-live="polite">
-        {chosen ? `${Achievement.title(chosen)}: ${Achievement.detail(chosen)}` : ""}
-      </p>
+      <p className="mprofiletrophynote" data-id="profile.trophyNote" aria-live="polite">{note ?? ""}</p>
     </div>
   );
 }

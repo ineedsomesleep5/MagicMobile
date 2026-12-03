@@ -197,6 +197,27 @@ class OnDeviceViewModel(application: Application) : AndroidViewModel(application
     /** A deck changed here or a tombstone waits to go up. */
     fun deckSyncPending(): Boolean = runCatching { deckSync.hasPending() }.getOrDefault(false)
 
+    /** Your own card pictures on every phone and browser signed in to this profile (docs/CARD_ART_SYNC.md). */
+    private val cardArtSync by lazy {
+        val file = java.io.File(getApplication<Application>().filesDir, "custom-card-art-sync.json")
+        io.magicmobile.android.studio.CardArtSync(io.magicmobile.android.CustomCardArt.local(getApplication()),
+            io.magicmobile.android.studio.CardArtSyncState({ runCatching { file.readText() }.getOrNull() }, { file.writeText(it) }),
+            account.cardArtSyncAPI) { io.magicmobile.android.social.SupabaseLite.code(it) }
+            .also { sync -> io.magicmobile.android.CustomCardArt.onRemoved = { key -> sync.noteRemoved(key) } }
+    }
+
+    /** One card picture sync in the background, like [syncDecks]. */
+    fun syncCardArt() {
+        if (account.phase != PlayerAccount.Phase.READY) return
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val profile = account.profileID() ?: return@launch
+            try { cardArtSync.sync(profile) } catch (error: kotlinx.coroutines.CancellationException) { throw error } catch (error: Exception) { /* offline or refused: the next sync tries again */ }
+        }
+    }
+
+    /** A picture set or removed here waits to go up. */
+    fun cardArtSyncPending(): Boolean = runCatching { cardArtSync.hasPending() }.getOrDefault(false)
+
     /** Voice chat for this online game (VoiceRoom); null in solo games and while the server's switch is off. */
     var voiceRoom by mutableStateOf<VoiceRoom?>(null); private set
 
@@ -239,6 +260,8 @@ object OrientationController {
 @Composable
 fun OnDeviceRoot(vm: OnDeviceViewModel) {
     val session = vm.session
+    val boardMode by AppPreferences.string(io.magicmobile.android.game.BoardMode.key, io.magicmobile.android.game.BoardMode.defaultValue)
+    val boardEffects by AppPreferences.string(io.magicmobile.android.game.BoardFXLevel.key, io.magicmobile.android.game.BoardFXLevel.defaultValue)
     val setup = vm.setup
     val context = LocalContext.current
     val activity = context as? Activity
@@ -377,8 +400,16 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
         val upload: suspend () -> Unit = { uploader.flush(record.file.matches) { vm.account.recordGame(it) } }
         // A ranked game goes up after its result counts on the server, which records its rank points then.
         record.didRecord = { match -> if (match.mode != io.magicmobile.android.game.PlayMode.RANKED) scope.launch { upload() } }
-        vm.account.afterRefresh = { vm.account.syncRank(record); upload() }
-        // Debug: MAGICMOBILE_UI_TEST_CEREMONY=tierUp|tierDown|divisionUp|divisionDown plays a rank moment (as on iOS).
+        vm.account.afterRefresh = {
+            vm.account.syncRank(record)
+            upload()
+            io.magicmobile.android.ui.GamePerformanceRecorder.flush { vm.account.recordHeat(it) }
+            // Badges wait on the phone, so the profile opens with them; an unseen award's big art is ready for its ceremony.
+            val awards = vm.account.awards + vm.account.trophies
+            io.magicmobile.android.ranked.AwardArt.prefetch(io.magicmobile.android.game.Achievement.entries.map { it.artUrl } + awards.mapNotNull { it.imageUrl })
+            io.magicmobile.android.ranked.AwardArt.prefetch(vm.account.awards.filter { !it.seen }.mapNotNull { it.imageUrl }, small = false)
+        }
+        // Debug: MAGICMOBILE_UI_TEST_CEREMONY=tierUp|tierDown|divisionUp|divisionDown|placed plays a rank moment (as on iOS).
         val P = io.magicmobile.android.game.RankPosition
         val win = io.magicmobile.android.game.RankOutcome.WIN; val loss = io.magicmobile.android.game.RankOutcome.LOSS
         when (LaunchEnvironment["MAGICMOBILE_UI_TEST_CEREMONY"]) {
@@ -386,6 +417,7 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
             "tierDown" -> io.magicmobile.android.game.RankChange(loss, P.make(io.magicmobile.android.game.RankTier.GOLD, 4, 0), P.make(io.magicmobile.android.game.RankTier.SILVER, 1, 3), emptyList())
             "divisionUp" -> io.magicmobile.android.game.RankChange(win, P.make(io.magicmobile.android.game.RankTier.DIAMOND, 3, 3), P.make(io.magicmobile.android.game.RankTier.DIAMOND, 2, 0), emptyList())
             "divisionDown" -> io.magicmobile.android.game.RankChange(loss, P.make(io.magicmobile.android.game.RankTier.PLATINUM, 2, 0), P.make(io.magicmobile.android.game.RankTier.PLATINUM, 3, 3), emptyList())
+            "placed" -> io.magicmobile.android.game.RankChange(win, P.make(io.magicmobile.android.game.RankTier.SILVER, 2, 0), P.make(io.magicmobile.android.game.RankTier.GOLD, 2, 0), emptyList(), placementLeft = 0)
             else -> null
         }?.let { ceremony = it }
     }
@@ -410,10 +442,12 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
     val selectedDeckBracket: io.magicmobile.android.game.CommanderBracket? = run {
         bracketRevision
         setup.bracketDecks.firstOrNull { it.playerDeckID == selectedDeckID }?.bracket
+            ?: setup.officialDecks.firstOrNull { io.magicmobile.android.game.AIDeckPool.officialDeckID(it) == selectedDeckID }?.bracket
             ?: if (selectedDeckID.startsWith("precon:")) io.magicmobile.android.game.CommanderBracket.CORE
             else selectedBracketReport?.let { io.magicmobile.android.game.DeckBracketPreference.effective(it.minimum, declaredBracket(selectedDeckID)) }
     }
     val selectedDeckColors: List<String> = setup.bracketDecks.firstOrNull { it.playerDeckID == selectedDeckID }?.colors?.map { it.toString() }
+        ?: setup.officialDecks.firstOrNull { io.magicmobile.android.game.AIDeckPool.officialDeckID(it) == selectedDeckID }?.colors?.map { it.toString() }
         ?: selectedDeck?.let { deck -> io.magicmobile.android.game.ArenaDeckColors.colors(deck.entries.filter { it.section == "commanders" }.map { it.name }) { setup.catalogue?.find(it)?.identity } }
         ?: emptyList()
     val aiDeckPickerSections = io.magicmobile.android.game.CommanderBracket.entries.mapNotNull { bracket ->
@@ -435,7 +469,7 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
 
     fun makeVersusIntro(): Pair<VersusSeat, List<VersusSeat>> {
         val name = playerDisplayName.trim()
-        val tier = record.file.rank.position.tier
+        val tier = record.file.rank.shownPosition.tier
         val you = VersusSeat("you", name.ifEmpty { "You" }, selectedDeck?.commanderName, tier)
         // A table knows everyone's commander before its first snapshot shows the command zones.
         val tableSeats = (setup.multiplayer as? RelayTable)?.tableSeats.orEmpty()
@@ -595,7 +629,7 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
         // The server's ticket can name the Power instead (ranked_ai_tuning), when the game starts.
         val power = setup.deckPower
         val byPower = { target: Double -> power?.let {
-            io.magicmobile.android.game.AIDeckPool.pickByPower(target, position.tier.maxDeckBracket, deck.commanderName, record.file.recentAIDecks, aiPool, it.closest)
+            io.magicmobile.android.game.AIDeckPool.pickByPower(target, position.tier.maxDeckBracket, deck.commanderName, record.file.recentAIDecks, aiPool, it.closest(position.tier.ordinal))
         } }
         val opponent = power?.let { byPower(io.magicmobile.android.game.AIDeckPool.rankedTarget(position.tier.ordinal, position.division, it.rankedTiers)) }
             ?: io.magicmobile.android.game.AIDeckPool.pick(position.opponentBracket, deck.commanderName, record.file.recentAIDecks, aiPool,
@@ -631,7 +665,7 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
     fun findRankedMatch() {
         val deck = selectedDeck ?: return
         val bracket = selectedDeckBracket ?: return
-        if (bracket.level > record.file.rank.position.tier.maxDeckBracket || !mayStartSolo) return
+        if (bracket.level > record.file.rank.deckLimitTier.maxDeckBracket || !mayStartSolo) return
         try { playerDisplayName = OnDeviceSetupModel.playerName(playerDisplayName) } catch (error: EngineError) { setup.errorMessage = error.message; return }
         record.refreshSeason()
         matchmaker.service = vm.account.rankedQueue
@@ -648,7 +682,7 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
     fun personGameDeck(ranked: Boolean): Pair<Deck, io.magicmobile.android.game.CommanderBracket>? {
         val deck = selectedDeck; val bracket = selectedDeckBracket
         if (deck == null || bracket == null || !mayStartSolo) { bannerError = "Choose a deck and let the engine finish loading, then try again."; return null }
-        if (ranked && bracket.level > record.file.rank.position.tier.maxDeckBracket) { bannerError = "Your deck's bracket is above what your rank allows in Ranked."; return null }
+        if (ranked && bracket.level > record.file.rank.deckLimitTier.maxDeckBracket) { bannerError = "Your deck's bracket is above what your rank allows in Ranked."; return null }
         try { playerDisplayName = OnDeviceSetupModel.playerName(playerDisplayName) } catch (error: EngineError) { setup.errorMessage = error.message; return null }
         return deck to bracket
     }
@@ -975,10 +1009,19 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
     // 5 minutes while it is open; a change here goes up a few seconds after the last one, when something waits to go up.
     val accountReady = vm.account.phase == PlayerAccount.Phase.READY
     // The server's settings for this build (AppConfig): the menu's notice, name fixes, feature switches.
-    LaunchedEffect(accountReady) { if (accountReady) vm.account.refreshAppConfig() }
+    val deckContext = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(accountReady) {
+        if (accountReady) vm.account.refreshAppConfig()?.let { io.magicmobile.android.ranked.AIDeckDownloads.refresh(deckContext, it) }
+    }
     LaunchedEffect(accountReady, vm.account.username, appForeground) {
         if (!accountReady || !appForeground) return@LaunchedEffect
-        while (true) { vm.syncDecks(); delay(5 * 60_000L) }
+        while (true) { vm.syncDecks(); vm.syncCardArt(); delay(5 * 60_000L) }
+    }
+    // Card pictures (docs/CARD_ART_SYNC.md) go up the same way. The first run also makes the sync, which then notes removals.
+    LaunchedEffect(io.magicmobile.android.CustomCardArt.revision, accountReady) {
+        val pending = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { vm.cardArtSyncPending() }
+        if (!accountReady || !pending) return@LaunchedEffect
+        delay(3_000); vm.syncCardArt()
     }
     LaunchedEffect(setup.localDecks, accountReady) {
         if (!accountReady || !vm.deckSyncPending()) return@LaunchedEffect
@@ -987,6 +1030,10 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
     LaunchedEffect(portraitModeEnabled, activeGame) { OrientationController.apply(activity, portraitModeEnabled, activeGame) }
     LaunchedEffect(session.snapshot?.isCompleted, session.snapshot?.isSpectating) { recordFinishedGameIfNeeded() }
     LaunchedEffect(session.snapshot?.turn) { io.magicmobile.android.ui.GamePerformanceRecorder.noteTurn(session.snapshot?.turn) }
+    LaunchedEffect(session.snapshot?.id) {
+        if (session.snapshot?.id != null) io.magicmobile.android.ui.GamePerformanceRecorder.noteBoard(
+            io.magicmobile.android.game.GameBoardNote(board = io.magicmobile.android.game.BoardMode.resolved(boardMode).rawValue, effects = boardEffects))
+    }
     // During a game, friends' messages are checked every 15 seconds (the menu's heartbeat is slower), and a new one shows a banner.
     LaunchedEffect(activeGame, vm.account.messagesAvailable) {
         if (!activeGame || !vm.account.messagesAvailable) return@LaunchedEffect
@@ -1012,8 +1059,11 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
         // The combo loop shortcut: solo games only.
         session.comboLoopsAllowed = activeGame && !setup.usingMultiplayer
         if (activeGame) { matchmaker.finish(); rankedConnectJob?.cancel() }
-        if (activeGame) io.magicmobile.android.ui.GamePerformanceRecorder.begin(activeMatch?.mode?.raw ?: if (setup.usingMultiplayer) "online" else "custom", activeMatch?.aiSkill)
-        else io.magicmobile.android.ui.GamePerformanceRecorder.end()
+        if (activeGame) io.magicmobile.android.ui.GamePerformanceRecorder.begin(if (lessonRun != null) "lesson" else activeMatch?.mode?.raw ?: if (setup.usingMultiplayer) "online" else "custom", activeMatch?.aiSkill)
+        else {
+            io.magicmobile.android.ui.GamePerformanceRecorder.end()
+            scope.launch { io.magicmobile.android.ui.GamePerformanceRecorder.flush { vm.account.recordHeat(it) } }
+        }
         if (activeGame) {
             FreezeLog.mode = activeMatch?.mode?.raw ?: if (setup.usingMultiplayer) "table" else "custom"
             FreezeLog.crumb("Game started (${FreezeLog.mode}${if (setup.resume.resumedGame) ", resumed" else ""})")
@@ -1193,7 +1243,7 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
     }
 
     /** Every deck as a box, by shelf: your own, the precons, then the included decks by bracket. */
-    val deckBoxSections = remember(setup.localDecks, setup.precons, setup.bracketDecks, setup.bracketRules, bracketRevision, catalogue) {
+    val deckBoxSections = remember(setup.localDecks, setup.precons, setup.bracketDecks, setup.officialDecks, setup.bracketRules, bracketRevision, catalogue) {
         val mine = setup.localDecks.map { saved ->
             val id = "local:${saved.id}"
             val bracket = io.magicmobile.android.game.DeckBracketPreference.effective(setup.bracketRules.evaluate(saved.deck).minimum, declaredBracket(id))
@@ -1209,8 +1259,15 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
                 })
             }
         }
+        // Wizards' precons by year, newest first.
+        val official = io.magicmobile.android.game.AIDeckPool.officialYears(setup.officialDecks).map { year ->
+            io.magicmobile.android.menus.ArenaDeckSection("official-$year", "Official precons · $year", setup.officialDecks.filter { it.subtitle.endsWith(year) }.map {
+                io.magicmobile.android.menus.ArenaDeckBoxModel(io.magicmobile.android.game.AIDeckPool.officialDeckID(it), it.name, it.commander,
+                    it.colors.map(Char::toString), it.bracket.label)
+            })
+        }
         listOf(io.magicmobile.android.menus.ArenaDeckSection("mine", "My Decks", mine, offersNewDeck = true),
-            io.magicmobile.android.menus.ArenaDeckSection("precons", "Precons", preconBoxes)) + included
+            io.magicmobile.android.menus.ArenaDeckSection("precons", "Precons", preconBoxes)) + included + official
     }
     // The boxes' pips read the catalogue; it loads once the Play panel opens.
     LaunchedEffect(playPanel) { if (playPanel) setup.loadCatalogue() }
@@ -1244,7 +1301,7 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
                 io.magicmobile.android.menus.ArenaHomeTile("learn", HowToPlayText.TITLE, "", art(io.magicmobile.android.R.drawable.home_art_giada, 0.6f, 0.3f)) {
                     showHowToPlay = true
                 }),
-            deck = selectedDeckBox, rank = rank.position, wins = rank.wins, losses = rank.losses,
+            deck = selectedDeckBox, rank = rank.shownPosition, rankTitle = rank.shownTitle.takeIf { rank.isPlacing }, wins = rank.wins, losses = rank.losses,
             friendsOnline = vm.account.onlineFriendCount, unread = vm.account.incomingCount + vm.account.unreadMessages > 0,
             play = { openPlayPanel() }, friends = { showFriends = true }, updates = { showUpdates = true }, downloads = { showDownloads = true },
             openDeck = { openPlayPanel() }, openRank = { selectMenuTab(io.magicmobile.android.game.ArenaMenuTab.RANKED) })
@@ -1464,7 +1521,8 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
                                 else when (lobby) {
                                     "rankedHall" -> io.magicmobile.android.ranked.RankedHallScreen(vm.account, record.file.rank,
                                         play = { openPlayPanel(io.magicmobile.android.game.ArenaPlayMode.RANKED) },
-                                        leaderboard = { lobby = "leaderboard" }, profile = { lobby = "profile" }, back = { lobby = null })
+                                        leaderboard = { lobby = "leaderboard" }, profile = { lobby = "profile" }, back = { lobby = null },
+                                        pass = io.magicmobile.android.ranked.SeasonPassStore.progress(record.file.matches))
                                     "leaderboard" -> io.magicmobile.android.ranked.RankedLeaderboardScreen(vm.account) { lobby = "rankedHall" }
                                     "profile" -> io.magicmobile.android.ranked.PlayerProfileScreen(record, vm.account, vm.account.username ?: playerDisplayName,
                                         setup.localDecks.mapNotNull { saved -> saved.deck.entries.firstOrNull { it.section == "commander" }?.name } + setup.aiPool.map { it.commander },
@@ -1479,8 +1537,8 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
                                     io.magicmobile.android.menus.ArenaPlayPanel(playModel(), compact)
                                 }
                             }
-                            if (!studioCovered) io.magicmobile.android.menus.ArenaTopBar(menuTab, compact, ::selectMenuTab, settings = { showAppearance = true },
-                                rank = record.file.rank.position, openRank = { selectMenuTab(io.magicmobile.android.game.ArenaMenuTab.RANKED) },
+                            if (!studioCovered) io.magicmobile.android.menus.ArenaTopBar(menuTab, compact, ::selectMenuTab, settings = { optionsStartPage = null; showAppearance = true },
+                                rank = record.file.rank.shownPosition, rankTitle = record.file.rank.shownTitle.takeIf { record.file.rank.isPlacing }, openRank = { selectMenuTab(io.magicmobile.android.game.ArenaMenuTab.RANKED) },
                                 unread = vm.account.incomingCount + vm.account.unreadMessages > 0, messages = { showFriends = true },
                                 updates = { showUpdates = true }, downloads = { showDownloads = true },
                                 lit = io.magicmobile.android.game.ArenaTopBarLit.of(showAppearance, showUpdates, showDownloads, showFriends))
@@ -1590,6 +1648,7 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
                     }
                 }
                 ceremony?.let { change -> io.magicmobile.android.ranked.RankCeremonyOverlay(change) { ceremony = null } }
+                io.magicmobile.android.ranked.AwardCeremonyHost(vm.account, accountReady, !menuIsFree || lobby != null || ceremony != null)
 
                 // The versus intro plays first, over the opaque starting roll that follows it.
                 if (activeGame) versusIntro?.let { (you, opponents) ->
@@ -1620,11 +1679,18 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
             }
 
             // Panels, not sheets: the menu's pages open as Arena's glass over the dimmed menu (ArenaPanels.kt).
-            io.magicmobile.android.menus.ArenaPanel(showAppearance, { showAppearance = false; optionsStartPage = null }, maxWidth = 560.dp, fitsContent = true) {
-                io.magicmobile.android.menus.ArenaOptionsView(portraitModeEnabled, { portraitModeEnabled = it }, setup.identity?.upstreamCommit, optionsStartPage)
+            io.magicmobile.android.menus.ArenaPanel(showAppearance, { showAppearance = false }, maxWidth = 560.dp, fitsContent = true) {
+                androidx.compose.runtime.key(optionsStartPage?.raw ?: "root") {
+                    io.magicmobile.android.menus.ArenaOptionsView(portraitModeEnabled, { portraitModeEnabled = it }, setup.identity?.upstreamCommit, optionsStartPage,
+                        sendFeedback = { kind, message, contact -> vm.account.sendFeedback(kind, message, contact) })
+                }
             }
             io.magicmobile.android.menus.ArenaPanel(showUpdates, { showUpdates = false }, io.magicmobile.android.menus.ArenaPanelPlacement.TRAILING) {
-                NativeUpdateNewsView(setup.identity?.upstreamCommit)
+                NativeUpdateNewsView(setup.identity?.upstreamCommit) {
+                    optionsStartPage = io.magicmobile.android.menus.ArenaOptionsPage.FEEDBACK
+                    showUpdates = false
+                    showAppearance = true
+                }
             }
             io.magicmobile.android.menus.ArenaPanel(showHowToPlay, ::closeHowToPlay, fitsContent = true) {
                 // The first visit opens straight into the table's tutorial; the menu offers both.

@@ -197,14 +197,20 @@ more than a few percent:
 |---|---|---|
 | `public/arena/table.jpg` | 956 x 440 (2.17:1) | the prototype's plate |
 | `table-195.jpg`, `table-169.jpg`, `table-1610.jpg`, `table-43.jpg` | 956 x 490, 538, 598, 717 | `scripts/render_arena_plates.sh` (Blender, the Arena renderer from `claude/arena-mode`, layouts in `scripts/arena_plates.json`) |
+| `world-<slug>.jpg` and `world-<slug>-195.jpg` … `-43.jpg` | the same five | `scripts/world_plates.py`, from the iOS world plates |
 
-## Hosted on Vercel (unlisted)
+**Table worlds.** Every game draws its table from its match ID, exactly as the phones do (`src/ui/arena/tables.ts`,
+iOS `ArenaTableDraw`): Walnut, Radio Night, Utopia, Halloween or Volcano. Quick Match's Advanced and the Custom Table have
+a Table row that picks one for the games they start. A world is painted once, at the phone's shape, so its taller plates
+bend the painting the way the board bends (top band with their side, bottom band with yours, the calm middle stretching)
+instead of being re-rendered. The worlds stand still on the web: their motion and sounds are iOS's. In development,
+`?preview=2p-battlefield&table=volcano` shows a table with real cards (the preview skips the name screen, so no profile is
+made).
+
+## Hosted on Vercel (public since 2026-12-02)
 
 https://magicmobile-web.vercel.app is the Vercel project `magicmobile-web` on Caleb's account (2026-10-21; the Arena
-board went live 2026-10-22, deployment `dpl_GMmTv2uJrMy8cyDyjdBYUwnUtzk4` from `claude/web-arena-parity`). It is
-unlisted (phases 1–4 of the full-app port went live 2026-10-23, deployment `dpl_DSySPFxFdrBsrcGp91TMBeU9Lubg` from
-`claude/web-arena-v2`): nothing links to it and every response carries `X-Robots-Tag: noindex`, until Caleb decides between public
-and private. It is a static deploy of a local build, since the engine isn't in git. To redeploy:
+board went live 2026-10-22, deployment `dpl_GMmTv2uJrMy8cyDyjdBYUwnUtzk4` from `claude/web-arena-parity`). Caleb made it public on 2026-12-02: search engines may index it and the website links it. It is a static deploy of a local build, since the engine isn't in git. To redeploy:
 
 ```
 npm --prefix apps/web run build

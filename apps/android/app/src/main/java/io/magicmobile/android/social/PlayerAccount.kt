@@ -1,6 +1,7 @@
 package io.magicmobile.android.social
 
 import android.content.Context
+import android.os.Build
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -89,6 +90,10 @@ class PlayerAccount(context: Context, private val scope: CoroutineScope) {
     /** Google sign-ins on this account; empty while the profile lives only on this phone (anonymous). */
     var linkedIdentities by mutableStateOf<List<LinkedIdentity>>(emptyList()); private set
     var isSigningIn by mutableStateOf(false); private set
+    /** This player's awards, best first (mm_my_awards). */
+    var awards by mutableStateOf<List<io.magicmobile.android.game.Award>>(emptyList()); private set
+    /** The Trophies shelf's server rows (mm_trophies): every trophy, with `awardedAt` on the ones this player holds. */
+    var trophies by mutableStateOf<List<io.magicmobile.android.game.Award>>(emptyList()); private set
     /** Runs after each refresh while the app is open: the app sends games that could not be sent before. */
     var afterRefresh: (suspend () -> Unit)? = null
 
@@ -99,6 +104,11 @@ class PlayerAccount(context: Context, private val scope: CoroutineScope) {
     private val api = SupabaseLite(context.applicationContext)
     private var heartbeatJob: Job? = null
 
+    /**
+     * The profile is reachable but has no name yet: the app asks for one before the menus (menus/NameGate.kt). False
+     * offline, while loading and with the profile server unavailable, so a player is never locked out of playing.
+     */
+    val needsName: Boolean get() = phase == Phase.READY && username == null
     val onlineFriendCount: Int get() = friends.count { it.isFriend && it.online }
     val incomingCount: Int get() = friends.count { it.isIncoming }
 
@@ -146,7 +156,7 @@ class PlayerAccount(context: Context, private val scope: CoroutineScope) {
     /** Signs out on this phone. The profile stays on the account; this phone starts a fresh one until the player signs in again. */
     suspend fun signOut() {
         api.forgetSession()
-        username = null; friends = emptyList(); blocked = emptyList(); friendRanks = emptyMap(); linkedIdentities = emptyList(); unreadMessages = 0
+        username = null; friends = emptyList(); blocked = emptyList(); friendRanks = emptyMap(); linkedIdentities = emptyList(); awards = emptyList(); trophies = emptyList(); unreadMessages = 0
         visibility = ProfileVisibility.PUBLIC; visibilityKnown = false
         phase = Phase.IDLE
         start()
@@ -189,6 +199,8 @@ class PlayerAccount(context: Context, private val scope: CoroutineScope) {
     val rankedQueue: RankedQueueService? get() = if (phase == Phase.READY && username != null) SupabaseRankedQueue(api) else null
     /** Deck sync's server functions (docs/DECK_SYNC.md). */
     internal val deckSyncAPI: io.magicmobile.android.studio.DeckSyncAPI get() = SupabaseDeckSync(api)
+    /** Card picture sync's server calls (docs/CARD_ART_SYNC.md). */
+    internal val cardArtSyncAPI: io.magicmobile.android.studio.CardArtSyncAPI get() = SupabaseCardArtSync(api)
 
     /** The signed-in profile's id (the access token's `sub`) for deck sync; null until the profile is ready, and in fixtures and UI tests. */
     suspend fun profileID(): String? {
@@ -349,12 +361,30 @@ class PlayerAccount(context: Context, private val scope: CoroutineScope) {
         return appId to token
     }
 
-    suspend fun refreshAppConfig() {
-        if (phase != Phase.READY) return
-        runCatching {
+    /** The server's reply, or null when there was none. */
+    suspend fun refreshAppConfig(): io.magicmobile.android.game.AppConfig? {
+        if (phase != Phase.READY) return null
+        val reply = runCatching {
             api.rpc("mm_app_config", mapOf("p_platform" to JsonPrimitive("android"),
                 "p_build" to JsonPrimitive(io.magicmobile.android.BuildConfig.RELEASE_BUILD)))
-        }.getOrNull()?.let(io.magicmobile.android.ui.AppConfigStore::store)
+        }.getOrNull() ?: return null
+        io.magicmobile.android.ui.AppConfigStore.store(reply)
+        return io.magicmobile.android.game.AppConfig.parse(reply)
+    }
+
+    /** Quiet about a server without awards or trophies: the profile just shows none, and the built-in coins. */
+    suspend fun refreshAwards() {
+        if (phase != Phase.READY) return
+        val reply = runCatching { api.rpc("mm_my_awards") }.getOrNull() ?: return
+        awards = io.magicmobile.android.game.Award.parse(runCatching { Json.parseToJsonElement(reply) }.getOrNull())
+        val shelf = runCatching { api.rpc("mm_trophies") }.getOrNull() ?: return
+        trophies = io.magicmobile.android.game.Award.parse(runCatching { Json.parseToJsonElement(shelf) }.getOrNull())
+    }
+
+    /** Its ceremony has played, here and on the player's other devices. */
+    fun markAwardSeen(award: io.magicmobile.android.game.Award) {
+        awards = awards.map { if (it.id == award.id) it.copy(seen = true) else it }
+        scope.launch { runCatching { api.rpc("mm_awards_seen", mapOf("p_ids" to kotlinx.serialization.json.JsonArray(listOf(JsonPrimitive(award.id))))) } }
     }
 
     /** Sends one finished game. Never throws: the caller keeps what could not be sent and tries again later. */
@@ -384,6 +414,23 @@ class PlayerAccount(context: Context, private val scope: CoroutineScope) {
             when (SupabaseLite.code(error)) {
                 "feature_unavailable", "no_username" -> GameUploadResult.UNAVAILABLE
                 "invalid_game" -> GameUploadResult.REJECTED
+                else -> GameUploadResult.RETRY_LATER
+            }
+        }
+    }
+
+    /** Sends one game's heat numbers (GamePerformanceEntry.report), on the same terms as the game itself. */
+    suspend fun recordHeat(report: Map<String, JsonElement>): GameUploadResult {
+        if (phase != Phase.READY || username == null) return GameUploadResult.UNAVAILABLE
+        if (SocialFixtures.isActive) return GameUploadResult.SENT
+        return try {
+            api.rpc("mm_game_heat", report)
+            GameUploadResult.SENT
+        } catch (error: kotlinx.coroutines.CancellationException) { throw error
+        } catch (error: Exception) {
+            when (SupabaseLite.code(error)) {
+                "feature_unavailable", "no_username" -> GameUploadResult.UNAVAILABLE
+                "invalid_report" -> GameUploadResult.REJECTED
                 else -> GameUploadResult.RETRY_LATER
             }
         }
@@ -496,6 +543,29 @@ class PlayerAccount(context: Context, private val scope: CoroutineScope) {
     }
 
     /**
+     * A bug or a feature idea (mm_send_feedback). Attaches this build and the phone. Returns a code
+     * FeedbackDraft.notice shows. Signed out, or not online yet, it returns "offline" and stores nothing.
+     * A username is not required: an anonymous account is enough, as with a freeze report.
+     */
+    suspend fun sendFeedback(kind: String, message: String, contact: String): String {
+        if (SocialFixtures.isActive || HowToPlayLaunch.isAutomated(LaunchEnvironment.values)) return "offline"
+        if (phase != Phase.READY) return "offline"
+        val device = runCatching {
+            "${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE}"
+        }.getOrDefault("Android")
+        val params = io.magicmobile.android.game.FeedbackDraft.params(
+            kind, message, contact, "android", io.magicmobile.android.BuildConfig.VERSION_NAME,
+            io.magicmobile.android.BuildConfig.RELEASE_BUILD.toString(), device)
+            ?: return "invalid_feedback"
+        return try {
+            api.rpc("mm_send_feedback", params.mapValues { (_, value) -> if (value == null) JsonNull else JsonPrimitive(value) })
+            "sent"
+        } catch (error: Exception) {
+            SupabaseLite.code(error)
+        }
+    }
+
+    /**
      * A freeze report (docs/FREEZE_LOG.md), only after the player taps Send: true once the server stored it. Fails quietly
      * offline or over the hourly limit; the report stays on the phone.
      */
@@ -514,7 +584,7 @@ class PlayerAccount(context: Context, private val scope: CoroutineScope) {
     suspend fun deleteAccount(): Boolean = try {
         api.rpc("mm_delete_account")
         api.forgetSession()
-        username = null; friends = emptyList(); blocked = emptyList(); hosting = null; phase = Phase.IDLE
+        username = null; friends = emptyList(); blocked = emptyList(); hosting = null; awards = emptyList(); trophies = emptyList(); phase = Phase.IDLE
         true
     } catch (error: Exception) { notice = PlayerAccountRules.message(SupabaseLite.code(error)); false }
 
@@ -582,6 +652,36 @@ internal class SupabaseLite(context: Context) {
     }
 
     suspend fun rpc(function: String, params: Map<String, JsonElement> = emptyMap()): String = call("$BASE/rest/v1/rpc/$function", params)
+
+    /**
+     * One file in Storage as the player (storage/v1/object/<bucket>/<path>): PUT uploads (replacing), GET answers the
+     * file, DELETE removes it. Card pictures (CardArtSync) are the only use.
+     */
+    suspend fun storage(method: String, objectPath: String, body: ByteArray? = null): ByteArray {
+        val token = accessToken()
+        val (status, bytes) = withContext(Dispatchers.IO) {
+            val connection = (URL("$BASE/storage/v1/object/$objectPath").openConnection() as HttpURLConnection).apply {
+                requestMethod = method; connectTimeout = 15_000; readTimeout = 30_000; useCaches = false
+                instanceFollowRedirects = false
+                setRequestProperty("apikey", PUBLISHABLE_KEY)
+                setRequestProperty("Authorization", "Bearer $token")
+                if (body != null) { doOutput = true; setRequestProperty("Content-Type", "image/jpeg"); setRequestProperty("x-upsert", "true") }
+            }
+            try {
+                body?.let { bytes -> connection.outputStream.use { it.write(bytes) } }
+                val status = connection.responseCode
+                val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                status to (stream?.use { it.readBytes() } ?: ByteArray(0))
+            } finally { connection.disconnect() }
+        }
+        if (status == 401) session = session?.copy(expiresAt = 0)
+        if (status !in 200..299) {
+            val text = String(bytes)
+            val error = runCatching { ((Json.parseToJsonElement(text) as JsonObject)["error"] as? JsonPrimitive)?.contentOrNull }.getOrNull()
+            throw Failure(if (status == 413) "Payload too large" else error ?: errorCode(text) ?: if (status == 404) "not_found" else "error")
+        }
+        return bytes
+    }
 
     /** Calls the edge function functions/v1/[function] as the player (agora-token). */
     suspend fun invoke(function: String, params: Map<String, JsonElement> = emptyMap()): String = call("$BASE/functions/v1/$function", params)
@@ -761,6 +861,33 @@ internal class SupabaseDeckSync(private val api: SupabaseLite) : io.magicmobile.
         return io.magicmobile.android.studio.DeckSyncAPI.Deleted((answer["status"] as? JsonPrimitive)?.contentOrNull == "conflict",
             answer["deck"]?.takeIf { it !is JsonNull }?.let(::view))
     }
+}
+
+/** Card picture sync over mm_card_art_since / mm_card_art_set and the player's picture folder (supabaseCardArtSync in the web's cardArtSync.ts). */
+internal class SupabaseCardArtSync(private val api: SupabaseLite) : io.magicmobile.android.studio.CardArtSyncAPI {
+    private fun long(value: JsonElement?) = (value as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull
+    private fun art(value: JsonElement?): io.magicmobile.android.studio.ServerCardArt {
+        val row = value as? JsonObject ?: JsonObject(emptyMap())
+        return io.magicmobile.android.studio.ServerCardArt((row["cardKey"] as? JsonPrimitive)?.contentOrNull ?: "",
+            (row["picture"] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull, long(row["changeSeq"]) ?: 0)
+    }
+    private suspend fun file(picture: String): String {
+        val user = api.userID() ?: throw SupabaseLite.Failure("not_signed_in")
+        return "custom-card-art/$user/$picture.jpg"
+    }
+
+    override suspend fun since(cursor: Long): io.magicmobile.android.studio.CardArtSyncAPI.Page {
+        val answer = Json.parseToJsonElement(api.rpc("mm_card_art_since", mapOf("p_cursor" to JsonPrimitive(cursor)))) as? JsonObject ?: JsonObject(emptyMap())
+        return io.magicmobile.android.studio.CardArtSyncAPI.Page((answer["arts"] as? JsonArray).orEmpty().map(::art),
+            long(answer["cursor"]) ?: cursor, (answer["more"] as? JsonPrimitive)?.booleanOrNull == true)
+    }
+
+    override suspend fun set(cardKey: String, picture: String?) =
+        art(Json.parseToJsonElement(api.rpc("mm_card_art_set", mapOf("p_card_key" to JsonPrimitive(cardKey), "p_picture" to (picture?.let(::JsonPrimitive) ?: JsonNull)))))
+
+    override suspend fun upload(picture: String, bytes: ByteArray) { api.storage("PUT", file(picture), bytes) }
+    override suspend fun download(picture: String): ByteArray = api.storage("GET", file(picture))
+    override suspend fun removeFile(picture: String) { api.storage("DELETE", file(picture)) }
 }
 
 internal class SupabaseFriendChallenges(private val api: SupabaseLite) : io.magicmobile.android.game.FriendChallengeService {

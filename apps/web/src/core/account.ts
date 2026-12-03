@@ -41,6 +41,9 @@ export const PlayerAccountRules = {
       case "no_username": return "Choose your name first.";
       case "too_many_requests": return "You have too many friend requests waiting.";
       case "too_many_reports": return "You've sent a lot of reports. Try again later.";
+      case "too_many_feedback": return "You've sent a few notes already. Try again in a little while.";
+      case "invalid_feedback": return "Write a note first, up to 4,000 characters.";
+      case "not_signed_in": return "This app isn't signed in yet. Open it online and try again.";
       case "not_friends": return "You can only message friends.";
       case "invalid_message": return "Write something first (500 characters at most).";
       case "too_many_messages": return "You're sending messages fast. Wait a moment and try again.";
@@ -65,6 +68,108 @@ export const PlayerAccountRules = {
     }
   },
 } as const;
+
+/** The web build attached to a feedback note. The About line uses the same pair. */
+export const WEB_APP_VERSION = "0.1.1";
+export const WEB_APP_BUILD = "web";
+
+const codePoints = (text: string) => [...text].length;
+const clipPoints = (text: string, max: number) => (codePoints(text) <= max ? text : [...text].slice(0, max).join(""));
+const allowedPoint = (value: number, newlines: boolean) => (value === 10 || value === 9 ? newlines : value >= 32 && value !== 127);
+const forbiddenPoints = (text: string, newlines: boolean) => [...text].some((char) => !allowedPoint(char.codePointAt(0) ?? 0, newlines));
+
+/**
+ * A note a player sends from Send feedback (mm_send_feedback). The message and an optional contact,
+ * nothing else they saved: the payload keys are fixed, and a deck list is not one of them.
+ * parity/feedback-cases.json checks this against iOS and Android.
+ */
+export const FeedbackDraft = {
+  MAX_MESSAGE: 4000,
+  MAX_CONTACT: 120,
+  MAX_VERSION: 40,
+  MAX_DEVICE: 80,
+
+  /** What the player reads after a send, including the offline and success lines the screen shows. */
+  notice(code: string): string {
+    switch (code) {
+      case "sent": return "Thanks. Your note was sent.";
+      case "offline": return "You're offline, so this note stayed here. Try again when you're back online.";
+      case "invalid_feedback": return "Write a note first, up to 4,000 characters.";
+      case "invalid_contact": return "Keep an email or handle to 120 characters.";
+      case "too_many_feedback": return "You've sent a few notes already. Try again in a little while.";
+      case "not_signed_in": return "This app isn't signed in yet. Open it online and try again.";
+      case "feature_unavailable": return "Feedback isn't on the server yet. Try again after the next update.";
+      default: return "This note couldn't be sent. Try again.";
+    }
+  },
+
+  chars: codePoints,
+
+  /** The field as the player types it: controls dropped (a line break stays in the note), then the cap. */
+  cleanMessage(raw: string): string {
+    return clipPoints([...raw].filter((char) => allowedPoint(char.codePointAt(0) ?? 0, true)).join(""), FeedbackDraft.MAX_MESSAGE);
+  },
+
+  cleanContact(raw: string): string {
+    return clipPoints([...raw].filter((char) => allowedPoint(char.codePointAt(0) ?? 0, false)).join(""), FeedbackDraft.MAX_CONTACT);
+  },
+
+  /** Trimmed note, or undefined when it is blank, too long, or still has a control character. */
+  message(raw: string): string | undefined {
+    const trimmed = raw.trim();
+    if (trimmed.length === 0 || codePoints(trimmed) > FeedbackDraft.MAX_MESSAGE || forbiddenPoints(trimmed, true)) return undefined;
+    return trimmed;
+  },
+
+  /** Blank contact is left out. A contact that is too long or has a control character is refused. */
+  contact(raw: string): { value: string | null; ok: boolean } {
+    const trimmed = raw.trim();
+    if (trimmed.length === 0) return { value: null, ok: true };
+    if (codePoints(trimmed) > FeedbackDraft.MAX_CONTACT || forbiddenPoints(trimmed, false)) return { value: null, ok: false };
+    return { value: trimmed, ok: true };
+  },
+
+  /** The RPC body, or undefined when it should not be sent. Version, build and device are clipped to the server's caps. */
+  params(kind: string, message: string, contact: string, platform: string, version: string, build: string, device: string): Record<string, string | null> | undefined {
+    if (kind !== "bug" && kind !== "feature") return undefined;
+    if (platform !== "ios" && platform !== "android" && platform !== "web") return undefined;
+    const body = FeedbackDraft.message(message);
+    if (body === undefined) return undefined;
+    const who = FeedbackDraft.contact(contact);
+    if (!who.ok) return undefined;
+    const appVersion = FeedbackDraft.meta(version, FeedbackDraft.MAX_VERSION);
+    const appBuild = FeedbackDraft.meta(build, FeedbackDraft.MAX_VERSION);
+    const model = FeedbackDraft.meta(device, FeedbackDraft.MAX_DEVICE);
+    if (appVersion === undefined || appBuild === undefined || model === undefined) return undefined;
+    return {
+      p_kind: kind, p_message: body, p_contact: who.value, p_platform: platform,
+      p_app_version: appVersion, p_build: appBuild, p_device: model,
+    };
+  },
+
+  meta(raw: string, max: number): string | undefined {
+    const trimmed = raw.trim();
+    if (trimmed.length === 0 || forbiddenPoints(trimmed, false)) return undefined;
+    const clipped = clipPoints(trimmed, max);
+    return clipped.length === 0 ? undefined : clipped;
+  },
+};
+
+/** "macOS · Safari" from a browser's user agent, capped like the server's device column. */
+export function webDeviceLabel(userAgent = typeof navigator === "undefined" ? "" : navigator.userAgent): string {
+  const os = /Android/.test(userAgent) ? "Android"
+    : /iPhone|iPad/.test(userAgent) ? "iOS"
+    : /Windows/.test(userAgent) ? "Windows"
+    : /Mac OS X/.test(userAgent) ? "macOS"
+    : /Linux/.test(userAgent) ? "Linux"
+    : "Web";
+  const browser = /Edg\//.test(userAgent) ? "Edge"
+    : /Chrome\//.test(userAgent) ? "Chrome"
+    : /Firefox\//.test(userAgent) ? "Firefox"
+    : /Safari\//.test(userAgent) ? "Safari"
+    : "Browser";
+  return clipPoints(`${os} · ${browser}`, FeedbackDraft.MAX_DEVICE);
+}
 
 /** What the search field sends: at least two letters, digits or underscores (the server returns nothing otherwise). */
 export const PlayerSearchRules = {
@@ -216,6 +321,8 @@ export interface PublicProfile {
   games: ProfileGame[];
   /** Finished seasons at their peak, newest first (mm_public_profile `seasons`). */
   seasons: SeasonBadge[];
+  /** Best first (mm_public_profile `awards`). */
+  awards: Award[];
 }
 
 export const PublicProfile = {
@@ -232,7 +339,7 @@ export const PublicProfile = {
     const visibility = ProfileVisibility.parse(root.visibility) ?? "public";
     const relation = str(root.relation) ?? "none";
     if (root.restricted === true) {
-      return { username, restricted: true, visibility, relation, summary: ProfileSummary.fromGames([], now), games: [], seasons: [] };
+      return { username, restricted: true, visibility, relation, summary: ProfileSummary.fromGames([], now), games: [], seasons: [], awards: [] };
     }
     let rank: PublicProfileRank | undefined;
     const r = root.rank;
@@ -287,9 +394,51 @@ export const PublicProfile = {
     return {
       username, restricted: false, visibility, relation,
       ...(online !== undefined ? { online } : {}), ...(title !== undefined ? { title } : {}),
-      ...(favoriteCommander !== undefined ? { favoriteCommander } : {}), ...(rank ? { rank } : {}), summary, games, seasons,
+      ...(favoriteCommander !== undefined ? { favoriteCommander } : {}), ...(rank ? { rank } : {}), summary, games, seasons, awards: Award.parse(root.awards),
     };
   },
+} as const;
+
+/**
+ * An award on a profile (mm_my_awards, mm_public_profile `awards`; Caleb, 2026-10-30): a medal that lives on the server,
+ * art included, so a new one needs no deploy (docs/SERVER_CONTROLS.md). iOS's AwardViews.swift and Android's Award match it.
+ */
+export interface Award {
+  id: string;
+  name: string;
+  detail: string;
+  /** The medal's art; without it, or if it can't load, a star medal in `tint`. */
+  imageUrl?: string;
+  /** "#RRGGBB". */
+  tint: string;
+  /** 1 plain, 2 a soft glow, 3 a strong glow and a gold ring. */
+  rarity: number;
+  note?: string;
+  awardedAt?: number;
+  /** A trophy, which stands on the Trophies shelf rather than among the awards. */
+  shelf: boolean;
+  /** False until the player's app has shown it, which it does with a ceremony. */
+  seen: boolean;
+}
+
+export const Award = {
+  gold: "#FFCC5C",
+  /** The rows from the server; one without an id or a name is skipped. */
+  parse(value: J | undefined): Award[] {
+    return (arr(value) ?? []).filter(isObject).flatMap((row): Award[] => {
+      const id = str(row.id), name = str(row.name);
+      if (!id || !name) return [];
+      const imageUrl = str(row.imageUrl), tint = str(row.tint), note = str(row.note), at = Date.parse(str(row.awardedAt) ?? "");
+      return [{
+        id, name, detail: str(row.description) ?? "", tint: tint && /^#[0-9a-f]{6}$/i.test(tint) ? tint : Award.gold,
+        rarity: Math.min(Math.max(num(row.rarity) ?? 1, 1), 3), shelf: bool(row.shelf) ?? false, seen: bool(row.seen) ?? true,
+        ...(imageUrl?.startsWith("https://") ? { imageUrl } : {}), ...(note ? { note } : {}), ...(Number.isNaN(at) ? {} : { awardedAt: at }),
+      }];
+    });
+  },
+  /** The award's note and the day it was earned. */
+  caption: (award: Award) => [award.note, award.awardedAt === undefined ? undefined
+    : new Date(award.awardedAt).toLocaleDateString(undefined, { dateStyle: "medium" })].filter(Boolean).join(" · "),
 } as const;
 
 /** What opening another player's profile came to. */
@@ -410,6 +559,8 @@ export interface RankedStanding {
   losses: number;
   draws: number;
   winStreak: number;
+  /** Placement matches still to play; absent from a server before placements. */
+  placementLeft?: number;
   history?: RankedSeason[];
   /** How the result just sent counted (mm_ranked_ai_result): counted, too_soon, capped, unverified or abandoned. */
   settlement?: string;
@@ -431,11 +582,13 @@ export const RankedStanding = {
     // A change without its points (an older server's) is left out rather than losing the standing with it.
     const moved = get(json, "change");
     const pointsBefore = int(get(moved, "pointsBefore")), pointsAfter = int(get(moved, "pointsAfter")), bonuses = strings(get(moved, "bonuses"));
+    const movedLeft = int(get(moved, "placementLeft")), placementLeft = optional(get(json, "placementLeft"), int);
     const change: ServerRankChange | undefined = pointsBefore !== undefined && pointsAfter !== undefined
-      ? { pointsBefore, pointsAfter, ...(bonuses ? { bonuses } : {}) } : undefined;
+      ? { pointsBefore, pointsAfter, ...(bonuses ? { bonuses } : {}), ...(movedLeft !== undefined ? { placementLeft: movedLeft } : {}) } : undefined;
     return {
       seeded: required(get(json, "seeded"), bool), unsettled: n("unsettled"), season: required(get(json, "season"), str), points: n("points"),
       peakPoints: n("peakPoints"), wins: n("wins"), losses: n("losses"), draws: n("draws"), winStreak: n("winStreak"),
+      ...(placementLeft !== undefined ? { placementLeft } : {}),
       ...(history ? { history } : {}), ...(settlement !== undefined ? { settlement } : {}),
       ...(change ? { change } : {}), ...(check !== undefined ? { check } : {}),
     };
@@ -445,7 +598,8 @@ export const RankedStanding = {
 const positionsEqual = RankPosition.equal;
 const rankEqual = (a: RankState, b: RankState) =>
   a.season === b.season && positionsEqual(a.position, b.position) && positionsEqual(a.peak, b.peak) && a.wins === b.wins &&
-  a.losses === b.losses && a.draws === b.draws && a.winStreak === b.winStreak && a.history.length === b.history.length &&
+  a.losses === b.losses && a.draws === b.draws && a.winStreak === b.winStreak && a.placementGames === b.placementGames &&
+  a.history.length === b.history.length &&
   a.history.every((s, i) => {
     const t = b.history[i];
     return s.season === t.season && positionsEqual(s.final, t.final) && positionsEqual(s.peak, t.peak) && s.wins === t.wins && s.losses === t.losses;
@@ -474,6 +628,7 @@ export function adoptStanding(rank: RankState, standing: RankedStanding, pending
   const next: RankState = {
     ...base, position, peak: RankPosition.max(RankPosition.fromPoints(standing.peakPoints), position),
     wins: standing.wins, losses: standing.losses, draws: standing.draws, winStreak: standing.winStreak, history,
+    ...(standing.placementLeft !== undefined ? { placementGames: standing.placementLeft } : {}),
   };
   return rankEqual(next, rank) ? undefined : next;
 }
@@ -596,7 +751,9 @@ export const RankedLeaderboard = {
  * server tuned for this game (ranked_ai_tuning): its skill, deliberate-mistake chance and the AI deck's Power target.
  * Absent from servers before that tuning, when the tier's bundled values apply.
  */
-export interface RankedAITicket { id: string; seed: bigint; ai?: { skill: number; mistakePercent: number; power: number } }
+export interface RankedAITicket { id: string; seed: bigint; ai?: { skill: number; mistakePercent: number; power: number };
+  /** Earlier ranked games this player left unfinished, counted as losses as this ticket was issued (ranked trust, 2026-12-01). */
+  forfeited?: number }
 
 /**
  * `{"id": uuid, "seed": "<64-bit decimal>", "aiSkill": 3, "aiMistakePercent": 8, "aiPower": 5.63}` (the seed is text:
@@ -611,7 +768,9 @@ export function rankedAITicket(json: J): RankedAITicket | undefined {
   const tuned = Number.isInteger(skill) && (skill as number) >= 1 && (skill as number) <= 10
     && Number.isInteger(mistakePercent) && (mistakePercent as number) >= 0 && (mistakePercent as number) <= 100
     && typeof power === "number" && Number.isFinite(power);
-  return { id, seed: value, ...(tuned ? { ai: { skill: skill as number, mistakePercent: mistakePercent as number, power: power as number } } : {}) };
+  const forfeited = get(json, "forfeited");
+  return { id, seed: value, ...(tuned ? { ai: { skill: skill as number, mistakePercent: mistakePercent as number, power: power as number } } : {}),
+    ...(Number.isInteger(forfeited) && (forfeited as number) > 0 ? { forfeited: forfeited as number } : {}) };
 }
 
 // MARK: Ranked queue and friend challenges (types only: the services are ported with their screens)
@@ -746,6 +905,10 @@ export interface AccountState {
   phase: AccountPhase;
   username?: string;
   friends: PlayerFriend[];
+  /** This player's awards, best first (mm_my_awards). */
+  awards: Award[];
+  /** The Trophies shelf's server rows (mm_trophies): every trophy, with `awardedAt` on the ones this player holds. */
+  trophies: Award[];
   blocked: string[];
   /** Friends' ranked standings by username (mm_friend_ranks), for their badges. */
   friendRanks: Record<string, RankPosition>;
@@ -771,7 +934,7 @@ export interface AccountState {
 }
 
 const initialState = (): AccountState => ({
-  phase: "idle", friends: [], blocked: [], friendRanks: {}, visibility: "public", visibilityKnown: false, searchAvailable: true,
+  phase: "idle", friends: [], awards: [], trophies: [], blocked: [], friendRanks: {}, visibility: "public", visibilityKnown: false, searchAvailable: true,
   profilesAvailable: true, unreadMessages: 0, messagesAvailable: true, linkedIdentities: [], isSigningIn: false, incomingCount: 0,
   onlineFriendCount: 0,
 });
@@ -909,7 +1072,7 @@ export class PlayerAccount {
   async signOut(): Promise<void> {
     this.api.forgetSession();
     this.set({
-      username: undefined, friends: [], blocked: [], friendRanks: {}, linkedIdentities: [], unreadMessages: 0, visibility: "public",
+      username: undefined, friends: [], awards: [], trophies: [], blocked: [], friendRanks: {}, linkedIdentities: [], unreadMessages: 0, visibility: "public",
       visibilityKnown: false, phase: "idle",
     });
     await this.start();
@@ -994,6 +1157,14 @@ export class PlayerAccount {
     const timer = new Promise<undefined>((resolve) => { cancel = this.schedule(() => resolve(undefined), timeout); });
     const ticket = this.api.rpc("mm_ranked_ai_start2", { p_deck_bracket: deckBracket }).then(rankedAITicket, () => undefined);
     try { return await Promise.race([ticket, timer]); } finally { cancel?.(); }
+  }
+
+  /**
+   * Tells the server this ticket's game is on the board, so leaving it unfinished counts as a loss at the next ranked start
+   * (mm_ranked_ai_begin). A ticket that came back too late is never begun and never counts. Quiet on failure.
+   */
+  async beginRankedAIGame(ticket: string): Promise<void> {
+    try { await this.api.rpc("mm_ranked_ai_begin", { p_game: ticket }); } catch { /* a server without it, or offline */ }
   }
 
   /**
@@ -1178,6 +1349,21 @@ export class PlayerAccount {
     try { appConfig.store(await this.api.rpc("mm_app_config", { p_platform: "web", p_build: 0 })); } catch { /* the last copy stays */ }
   }
 
+  /** Quiet about a server without awards or trophies: the profile just shows none, and the built-in coins. */
+  async refreshAwards(): Promise<void> {
+    if (this.state.phase !== "ready") return;
+    try {
+      this.set({ awards: Award.parse(await this.api.rpc("mm_my_awards")) });
+      this.set({ trophies: Award.parse(await this.api.rpc("mm_trophies")) });
+    } catch { /* keeps what it had */ }
+  }
+
+  /** Its ceremony has played, here and on the player's other devices. */
+  markAwardSeen(award: Award): void {
+    this.set({ awards: this.state.awards.map((a) => (a.id === award.id ? { ...a, seen: true } : a)) });
+    void this.api.rpc("mm_awards_seen", { p_ids: [award.id] }).catch(() => undefined);
+  }
+
   /** A voice chat token for one seat of one game (the agora-token function; VoiceRoom). */
   async voiceToken(channel: string, account: string): Promise<{ appId: string; token: string }> {
     const reply = await this.api.invoke("agora-token", { channel, account });
@@ -1236,12 +1422,28 @@ export class PlayerAccount {
     if (this.state.notice === undefined) this.set({ notice: `Thanks. ${name} was reported.` });
   }
 
+  /**
+   * A bug or a feature idea (mm_send_feedback). Attaches this browser's version and a short device label.
+   * Returns a code FeedbackDraft.notice can show. Nothing but the note, the contact and that label is sent.
+   */
+  async sendFeedback(kind: string, message: string, contact: string): Promise<string> {
+    if (this.state.phase !== "ready") return "offline";
+    const params = FeedbackDraft.params(kind, message, contact, "web", WEB_APP_VERSION, WEB_APP_BUILD, webDeviceLabel());
+    if (!params) return "invalid_feedback";
+    try {
+      await this.api.rpc("mm_send_feedback", params);
+      return "sent";
+    } catch (error) {
+      return code(error);
+    }
+  }
+
   /** Deletes the account and everything tied to it; a new one is made the next time. */
   async deleteAccount(): Promise<boolean> {
     try {
       await this.api.rpc("mm_delete_account");
       this.api.forgetSession();
-      this.set({ username: undefined, friends: [], blocked: [], hosting: undefined, phase: "idle" });
+      this.set({ username: undefined, friends: [], awards: [], trophies: [], blocked: [], hosting: undefined, phase: "idle" });
       return true;
     } catch (error) {
       this.fail(error);

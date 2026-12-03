@@ -1,14 +1,15 @@
 // Published release metadata. Bump iOS only after the new TestFlight build is verified live.
 export const sharedAppVersion = "0.1.1";
-const androidReleaseBuild = "47";
-const iosTestFlightBuild = "69";
+const androidReleaseBuild = "56";
+const iosTestFlightBuild = "79";
 
 // Keep platform build numbers independent; the TestFlight invitation URL is stable.
 export const releases = {
   android: {
     version: sharedAppVersion,
     build: androidReleaseBuild,
-    url: "https://github.com/ineedsomesleep5/MagicMobile/releases/download/android-v0.1.1-build.47/MagicMobile-Android-0.1.1-build47.apk",
+    // Cloudflare R2. Do not point this at a code host.
+    url: "https://downloads.calebfeliciano.com/android/MagicMobile-Android-0.1.1-build56.apk",
   },
   ios: {
     version: sharedAppVersion,
@@ -16,17 +17,9 @@ export const releases = {
     url: "https://testflight.apple.com/join/2mSHE8rZ",
     status: `Build ${iosTestFlightBuild} is available now for Internal and External TestFlight testers, on iPhone and iPad.`,
   },
-  // The browser game is linked from here but stays unlisted: the game itself carries noindex.
+  // The browser game, public since 2026-12-02.
   web: {
     url: "https://magicmobile-web.vercel.app",
   },
 };
 
-// Obtainium installs MagicMobile from its GitHub releases and offers each new build.
-// The `latest/download` link always serves Obtainium's newest ARM64 APK; the add link
-// opens Obtainium with MagicMobile's repository filled in.
-export const obtainium = {
-  download: "https://github.com/ImranR98/Obtainium/releases/latest/download/app-arm64-v8a-release.apk",
-  addApp: "obtainium://add/https://github.com/ineedsomesleep5/MagicMobile",
-  source: "github.com/ineedsomesleep5/MagicMobile",
-};

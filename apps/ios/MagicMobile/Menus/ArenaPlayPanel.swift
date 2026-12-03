@@ -82,6 +82,8 @@ struct ArenaPlayPanelModel {
     /// "easy", "medium" or "hard" (the AI's deck by Power, its skill set with it), or "advanced" (the controls below).
     var quickLevel: Binding<String>
     var startingPlayer: Binding<String>
+    /// The season pass's last prize: Quick Match shows the table row without Advanced.
+    var tablesUnlocked = false
     // Ranked
     var rank: RankState
     var canSearchPeople: Bool
@@ -116,13 +118,50 @@ struct ArenaPlayPanelModel {
     }
 
     /// Ranked allows the deck at this tier.
-    var rankedEligible: Bool { (deckBracket?.rawValue ?? 99) <= rank.position.tier.maxDeckBracket }
+    var rankedEligible: Bool { (deckBracket?.rawValue ?? 99) <= rank.deckLimitTier.maxDeckBracket }
 
     var busy: Bool { search != nil || waitingFor != nil }
 
     /// The chosen deck's box.
     var selectedDeck: ArenaDeckBoxModel? {
         sections.lazy.flatMap(\.decks).first { $0.id == selectedDeckID.wrappedValue }
+    }
+}
+
+/// The table for a game you set up yourself: Random, or one by name. Hearth keeps its own table, so this shows only on Arena.
+struct ArenaTableRow: View {
+    @AppStorage(ArenaTableDraw.pickKey) private var pick = ArenaTableDraw.random
+    @AppStorage(BoardMode.key) private var mode = BoardMode.defaultValue
+
+    var body: some View {
+        if BoardMode.resolved(mode) == .arena {
+            let chosen = ArenaTableTheme(rawValue: pick)
+            TavernMenu(arrowEdge: .top, scrollHeight: 300, scrollAnchor: AnyHashable(pick)) {
+                TavernMenuItem(title: String(localized: "Random"), systemImage: chosen == nil ? "diamond.fill" : nil) {
+                    pick = ArenaTableDraw.random
+                }
+                .id(AnyHashable(ArenaTableDraw.random))
+                ForEach(ArenaTableTheme.allCases) { table in
+                    TavernMenuItem(title: table.title, systemImage: table == chosen ? "diamond.fill" : nil) { pick = table.rawValue }
+                        .id(AnyHashable(table.rawValue))
+                }
+            } label: {
+                HStack(spacing: 8) {
+                    Text(String(localized: "Table")).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.text)
+                        .lineLimit(1).fixedSize()
+                    Spacer(minLength: 6)
+                    Text(chosen?.title ?? String(localized: "Random")).font(ArenaMenuStyle.font(13, .bold)).foregroundStyle(ArenaMenuStyle.gold)
+                        .lineLimit(1).minimumScaleFactor(0.75)
+                    Image(systemName: "chevron.right").font(.system(size: 10, weight: .heavy)).foregroundStyle(ArenaMenuStyle.gold.opacity(0.8))
+                }
+                .padding(.horizontal, 4)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1) }
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel(String(localized: "Table, \(chosen?.title ?? String(localized: "Random"))"))
+            .accessibilityIdentifier("table.pick")
+        }
     }
 }
 
@@ -495,7 +534,7 @@ struct ArenaPlayBlade: View {
                     model.mode.wrappedValue = mode
                 } label: {
                     VStack(spacing: 4) {
-                        ArenaModeGem(mode: mode, rank: model.rank.position, lit: on, size: compact ? 34 : 40)
+                        ArenaModeGem(mode: mode, rank: model.rank.shownPosition, lit: on, size: compact ? 34 : 40)
                         Text(mode.title).font(ArenaMenuStyle.font(11, .semibold))
                             .foregroundStyle(on ? Color.white : ArenaMenuStyle.dim)
                     }
@@ -546,17 +585,15 @@ struct ArenaPlayBlade: View {
     /// as five gems, the opponent's deck on one line and the AI's skill.
     @ViewBuilder private var quickOptions: some View {
         let advanced = model.quickLevel.wrappedValue == "advanced"
-        let level = Self.quickLevels.first { $0.value == model.quickLevel.wrappedValue }?.name ?? String(localized: "Medium")
-        ArenaCaps(text: String(localized: "Opponent · \(level)"), size: 9.5).padding(.top, 6)
-        HStack(spacing: 4) {
-            ForEach(Self.quickLevels, id: \.value) { item in levelGem(item.name, value: item.value) }
+        ArenaBladeHead(text: String(localized: "Opponent"))
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
+            ForEach(Self.quickLevels, id: \.value) { item in levelTile(item.name, value: item.value) }
         }
         if advanced {
             let brackets = CommanderBracket.allCases.filter { $0 != .cedh }
             let chosen = brackets.first { $0.rawValue == model.quickBracket.wrappedValue }
             let matched = model.deckBracket.map { String(localized: "Match my deck · B\(min(4, $0.rawValue))") } ?? String(localized: "Match my deck")
-            ArenaCaps(text: chosen.map { String(localized: "Bracket · \($0.name)") } ?? String(localized: "Bracket · Match my deck"), size: 9.5)
-                .padding(.top, 6)
+            ArenaBladeHead(text: chosen.map { String(localized: "Bracket · \($0.name)") } ?? String(localized: "Bracket · Match my deck"))
             HStack(spacing: 4) {
                 bracketGem(String(localized: "Match"), value: 0, label: matched)
                 ForEach(brackets, id: \.rawValue) { bracket in
@@ -564,36 +601,53 @@ struct ArenaPlayBlade: View {
                 }
             }
             opponentDeckRow
+            ArenaTableRow()
+            ArenaStepper(title: String(localized: "AI skill"), value: model.quickSkill, range: 1...10, identifier: "quick.skill", compact: true)
+                .accessibilityHint(String(localized: "3 is a fair fight. Higher skill thinks longer."))
+        } else if model.tablesUnlocked {
+            ArenaTableRow()
         }
-        HStack(spacing: 8) {
-            if advanced {
-                ArenaStepper(title: String(localized: "AI skill"), value: model.quickSkill, range: 1...10, identifier: "quick.skill", compact: true)
-                    .accessibilityHint(String(localized: "3 is a fair fight. Higher skill thinks longer."))
-            } else {
-                Spacer(minLength: 0)
-            }
-            rollToggle
-        }
+        ArenaBladeHead(text: String(localized: "Who goes first"))
+        whoGoesFirst
     }
 
-    /// Easy, Medium, Hard or Advanced as a pill gem, gold when chosen (the bracket gems' look, wide enough for the word).
-    private func levelGem(_ name: String, value: String) -> some View {
+    /// Easy, Medium, Hard or Advanced as a tile with how hard it is in lit diamonds (Advanced, set by hand, shows
+    /// sliders); gold when chosen (web play blade, 2026-12-02).
+    private func levelTile(_ name: String, value: String) -> some View {
         let on = model.quickLevel.wrappedValue == value
-        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        let ink = Color(red: 0.11, green: 0.06, blue: 0.03)
+        let pips = ["easy": 1, "medium": 2, "hard": 3][value]
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         return Button {
             GameAudio.shared.play(.uiTap)
             model.quickLevel.wrappedValue = value
         } label: {
-            Text(name)
-                .font(ArenaMenuStyle.font(11, .bold))
-                .foregroundStyle(on ? Color(red: 0.11, green: 0.06, blue: 0.03) : ArenaMenuStyle.text)
-                .lineLimit(1).minimumScaleFactor(0.7)
-                .frame(maxWidth: .infinity, minHeight: 36)
-                .background(shape.fill(on ? AnyShapeStyle(ArenaMenuStyle.goldFill) : AnyShapeStyle(Color.black.opacity(0.45))))
-                .overlay(shape.strokeBorder(on ? AnyShapeStyle(ArenaMenuStyle.metal) : AnyShapeStyle(ArenaGlass.hairline), lineWidth: on ? 1.4 : 0.9))
-                .shadow(color: on ? ArenaMenuStyle.gold.opacity(0.5) : .clear, radius: 5)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(Rectangle())
+            HStack(spacing: 6) {
+                Text(name).font(ArenaMenuStyle.font(13, .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                Spacer(minLength: 4)
+                if let pips {
+                    HStack(spacing: 4) {
+                        ForEach(1...3, id: \.self) { index in
+                            let lit = index <= pips
+                            RoundedRectangle(cornerRadius: 1)
+                                .fill(lit ? AnyShapeStyle(on ? AnyShapeStyle(ink) : AnyShapeStyle(ArenaMenuStyle.goldFill)) : AnyShapeStyle(Color.clear))
+                                .overlay(RoundedRectangle(cornerRadius: 1).strokeBorder(on ? ink.opacity(0.45) : ArenaMenuStyle.gold.opacity(0.45),
+                                                                                       lineWidth: lit ? 0 : 1))
+                                .frame(width: 7, height: 7).rotationEffect(.degrees(45))
+                        }
+                    }
+                } else {
+                    Image(systemName: "slider.horizontal.3").font(.system(size: 13, weight: .semibold)).opacity(0.8)
+                }
+            }
+            .foregroundStyle(on ? ink : ArenaMenuStyle.dim)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: 46)
+            .background(shape.fill(on ? AnyShapeStyle(ArenaMenuStyle.goldFill) : AnyShapeStyle(Color.black.opacity(0.38))))
+            .overlay(shape.strokeBorder(on ? AnyShapeStyle(Color(red: 1, green: 0.95, blue: 0.78)) : AnyShapeStyle(ArenaMenuStyle.gold.opacity(0.2)),
+                                        lineWidth: on ? 1.4 : 0.9))
+            .shadow(color: on ? ArenaMenuStyle.gold.opacity(0.35) : .clear, radius: 6)
+            .contentShape(shape)
         }
         .buttonStyle(BrandPressStyle())
         .accessibilityLabel(name)
@@ -637,27 +691,40 @@ struct ArenaPlayBlade: View {
         .accessibilityIdentifier("quick.deck")
     }
 
-    /// Who goes first as one die beside the skill: lit, everyone rolls a D20; dark, you choose at the table.
-    private var rollToggle: some View {
+    /// Who goes first as a two-way segment: Choose at the table, or everyone rolls a D20.
+    private var whoGoesFirst: some View {
         let roll = model.startingPlayer.wrappedValue == "roll"
-        return Button {
-            GameAudio.shared.play(.uiTap)
-            model.startingPlayer.wrappedValue = roll ? "choose" : "roll"
-        } label: {
-            VStack(spacing: 1) {
-                Image(systemName: "dice.fill").font(.system(size: 15, weight: .bold))
-                Text(roll ? String(localized: "D20") : String(localized: "Pick")).font(ArenaMenuStyle.font(9, .bold))
+        let ink = Color(red: 0.11, green: 0.06, blue: 0.03)
+        return HStack(spacing: 3) {
+            ForEach([("choose", String(localized: "Choose")), ("roll", String(localized: "Roll D20"))], id: \.0) { value, name in
+                let on = (value == "roll") == roll
+                Button {
+                    GameAudio.shared.play(.uiTap)
+                    model.startingPlayer.wrappedValue = value
+                } label: {
+                    HStack(spacing: 6) {
+                        if value == "roll" { Image(systemName: "dice.fill").font(.system(size: 12, weight: .bold)) }
+                        Text(name).font(ArenaMenuStyle.font(12.5, .bold)).lineLimit(1)
+                    }
+                    .foregroundStyle(on ? ink : ArenaMenuStyle.dim)
+                    .frame(maxWidth: .infinity, minHeight: 38)
+                    .background(RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(on ? AnyShapeStyle(ArenaMenuStyle.goldFill) : AnyShapeStyle(Color.clear)))
+                    .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .strokeBorder(Color(red: 1, green: 0.95, blue: 0.78), lineWidth: on ? 1.2 : 0))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(BrandPressStyle())
+                .accessibilityAddTraits(on ? [.isSelected] : [])
+                .accessibilityIdentifier("quick.startingPlayer.\(value)")
             }
-            .foregroundStyle(roll ? Color(red: 0.11, green: 0.06, blue: 0.03) : ArenaMenuStyle.dim)
-            .frame(width: 44, height: 44)
-            .background(RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(roll ? AnyShapeStyle(ArenaMenuStyle.goldFill) : AnyShapeStyle(Color.black.opacity(0.45))))
-            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(ArenaGlass.hairline, lineWidth: 0.9))
-            .contentShape(Rectangle())
         }
-        .buttonStyle(BrandPressStyle())
+        .padding(3)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.black.opacity(0.38)))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(ArenaMenuStyle.gold.opacity(0.2), lineWidth: 0.9))
+        .frame(minHeight: 44)
+        .accessibilityElement(children: .contain)
         .accessibilityLabel(String(localized: "Who goes first"))
-        .accessibilityValue(roll ? String(localized: "Everyone rolls a D20") : String(localized: "Choose at the table"))
         .accessibilityIdentifier("quick.startingPlayer")
     }
 
@@ -689,12 +756,12 @@ struct ArenaPlayBlade: View {
     /// Ranked: your standing, the one format, and the ways to the season and the leaderboard side by side.
     @ViewBuilder private var rankedOptions: some View {
         let rank = model.rank
-        ArenaCaps(text: String(localized: "Ranked Commander · 1v1"), size: 9.5).padding(.top, 6)
+        ArenaBladeHead(text: String(localized: "Ranked Commander · 1v1"))
         HStack(spacing: 12) {
             // Searching, the footer grows: the standing shrinks to its badge and title.
-            RankBadge(position: rank.position, size: model.search == nil ? 42 : 30, showsPips: model.search == nil)
+            RankBadge(position: rank.shownPosition, size: model.search == nil ? 42 : 30, showsPips: model.search == nil, unplaced: rank.isPlacing)
             VStack(alignment: .leading, spacing: 2) {
-                Text(rank.position.title).font(ArenaMenuStyle.font(16, .bold)).foregroundStyle(ArenaMenuStyle.text)
+                Text(rank.shownTitle).font(ArenaMenuStyle.font(16, .bold)).foregroundStyle(ArenaMenuStyle.text)
                 Text(String(localized: "\(rank.wins) wins · \(rank.losses) losses"))
                     .font(ArenaMenuStyle.font(11, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
             }
@@ -705,7 +772,7 @@ struct ArenaPlayBlade: View {
         .accessibilityIdentifier("ranked.standing")
         if model.search == nil {
             if !model.rankedEligible, let bracket = model.deckBracket {
-                Label(String(localized: "\(bracket.title) is above \(rank.position.tier.name)'s limit (Bracket \(rank.position.tier.maxDeckBracket)). Choose another deck."),
+                Label(String(localized: "\(bracket.title) is above \(rank.deckLimitTier.name)'s limit (Bracket \(rank.deckLimitTier.maxDeckBracket)). Choose another deck."),
                       systemImage: "exclamationmark.triangle.fill")
                     .font(ArenaMenuStyle.font(11.5, .semibold))
                     .foregroundStyle(Color(red: 1, green: 0.72, blue: 0.5))
@@ -734,7 +801,7 @@ struct ArenaPlayBlade: View {
     /// The three ways to fill the table, each one line (AGENTS.md: no secondary labels).
     @ViewBuilder private var customOptions: some View {
         let mode = model.playerMode.wrappedValue
-        ArenaCaps(text: String(localized: "Players"), size: 9.5).padding(.top, 6)
+        ArenaBladeHead(text: String(localized: "Players"))
         ArenaOptionRow(title: String(localized: "Against the AI"),
                        selected: mode == "ai", identifier: "custom.ai") { model.playerMode.wrappedValue = "ai" }
         ArenaOptionRow(title: String(localized: "Online table"),
@@ -744,7 +811,7 @@ struct ArenaPlayBlade: View {
     }
 
     @ViewBuilder private var friendsOptions: some View {
-        ArenaCaps(text: String(localized: "With friends"), size: 9.5).padding(.top, 8).padding(.bottom, 2)
+        ArenaBladeHead(text: String(localized: "With friends"))
         ForEach(ArenaFriendWay.allCases) { way in
             ArenaOptionRow(title: way.title, selected: friendWay == way, identifier: "friends.\(way.rawValue)") {
                 friendWay = way
@@ -786,9 +853,12 @@ struct ArenaPlayBlade: View {
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("challenge.waiting")
-            } else if let status = model.status {
-                Text(status).font(ArenaMenuStyle.font(11, .medium)).foregroundStyle(ArenaMenuStyle.dim)
-                    .lineLimit(2).multilineTextAlignment(.center)
+            } else {
+                if model.tab.wrappedValue == .find, let deck = model.selectedDeck { deckBanner(deck) }
+                if let status = model.status {
+                    Text(status).font(ArenaMenuStyle.font(11, .medium)).foregroundStyle(ArenaMenuStyle.dim)
+                        .lineLimit(2).multilineTextAlignment(.center)
+                }
             }
             plaque
         }
@@ -796,6 +866,30 @@ struct ArenaPlayBlade: View {
         .padding(.top, 8)
         .padding(.bottom, compact ? 6 : 14)
         .background(alignment: .top) { Rectangle().fill(ArenaGlass.hairline).frame(height: 1).opacity(0.3) }
+    }
+
+    /// The deck you'll play, as an art banner over the Play plaque (Arena keeps your deck beside the button).
+    private func deckBanner(_ deck: ArenaDeckBoxModel) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        return ZStack(alignment: .bottom) {
+            ArenaArt(name: deck.commander ?? "", colors: deck.colors, focus: 0.3)
+            LinearGradient(colors: [Color(red: 0.03, green: 0.024, blue: 0.02).opacity(0.88), Color(red: 0.03, green: 0.024, blue: 0.02).opacity(0.35),
+                                    Color(red: 0.03, green: 0.024, blue: 0.02).opacity(0.15)], startPoint: .leading, endPoint: .trailing)
+            HStack(spacing: 8) {
+                Text(deck.name).font(.system(size: 15, weight: .bold, design: .serif)).foregroundStyle(.white)
+                    .shadow(color: .black, radius: 2, y: 1).lineLimit(1).truncationMode(.tail)
+                Spacer(minLength: 6)
+                ArenaPips(colors: deck.colors, size: 12)
+            }
+            .padding(.horizontal, 12).padding(.bottom, 10)
+        }
+        .frame(height: compact ? 52 : 64)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(ArenaMenuStyle.gold.opacity(0.4), lineWidth: 0.9))
+        .shadow(color: .black.opacity(0.45), radius: 8, y: 6)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(String(localized: "Your deck, \(deck.name)"))
+        .accessibilityIdentifier("play.blade.deck")
     }
 
     @ViewBuilder private var plaque: some View {
@@ -875,25 +969,28 @@ struct ArenaSeam: View {
     let vertical: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.brandAmbientMotion) private var ambient
-    @State private var flicker = false
 
     var body: some View {
+        if reduceMotion || !ambient {
+            seam(0)
+        } else {
+            AmbientLoop(period: 1.8) { phase in seam(0.5 - 0.5 * cos(2 * .pi * phase)) }
+        }
+    }
+
+    private func seam(_ flicker: Double) -> some View {
         let line = LinearGradient(colors: [ArenaMenuStyle.seam.opacity(0.55), Color(red: 1, green: 0.84, blue: 0.5), ArenaMenuStyle.seam,
                                            Color(red: 1, green: 0.7, blue: 0.3), ArenaMenuStyle.seam.opacity(0.6)],
                                   startPoint: vertical ? .top : .leading, endPoint: vertical ? .bottom : .trailing)
         // A burning edge: a bright core, an ember glow around it, a wider haze.
-        Rectangle()
+        return Rectangle()
             .fill(line)
             .frame(width: vertical ? 3.5 : nil, height: vertical ? nil : 3.5)
-            .shadow(color: ArenaMenuStyle.seam.opacity(flicker ? 1 : 0.7), radius: flicker ? 9 : 7)
+            .shadow(color: ArenaMenuStyle.seam.opacity(0.7 + 0.3 * flicker), radius: 7 + 2 * flicker)
             .shadow(color: Color(red: 1, green: 0.35, blue: 0.1).opacity(0.55), radius: 20)
             .ignoresSafeArea(edges: vertical ? .bottom : [])
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-            .onAppear {
-                guard !reduceMotion, ambient else { return }
-                withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { flicker = true }
-            }
     }
 }
 
@@ -949,4 +1046,20 @@ enum ArenaFriendWay: String, CaseIterable, Identifiable {
         }
     }
 
+}
+
+/// A blade section's title with a gold hairline after it (web play blade, 2026-12-02).
+struct ArenaBladeHead: View {
+    let text: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ArenaCaps(text: text, size: 9.5).fixedSize()
+            LinearGradient(colors: [ArenaMenuStyle.gold.opacity(0.35), .clear], startPoint: .leading, endPoint: .trailing)
+                .frame(height: 1)
+        }
+        .padding(.top, 12).padding(.bottom, 6)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
 }

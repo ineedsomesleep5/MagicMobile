@@ -31,3 +31,24 @@ describe("shelfQuery", () => {
     expect(shelfQuery(decks, "", "all", "commander", new Set()).map((d) => d.box.commander?.split(",")[0])).toEqual(["Atraxa", "Emmara", "Krenko", "Saheeli"]);
   });
 });
+
+describe("shelfQuery refine (2026-12-02)", () => {
+  const official = (id: string, name: string, year: string, colors: string[], bracket = "Core"): ShelfDeck => ({
+    box: { id, name, commander: name, colors, subtitle: bracket }, local: false, official: true, year, cardCount: 100, bracket,
+  });
+  const shelf = [...decks, official("official:x", "Old Guard", "2014", ["W", "B"]), official("official:y", "New Blood", "2026", ["B", "R"], "Upgraded")];
+
+  it("keeps official precons apart from the included decks and sorts them newest year first after them", () => {
+    expect(shelfQuery(shelf, "", "official", "name", new Set()).map((d) => d.box.id)).toEqual(["official:y", "official:x"]);
+    expect(shelfQuery(shelf, "", "included", "name", new Set()).map((d) => d.box.id)).toEqual(["precon:b", "precon:a"]);
+    expect(shelfQuery(shelf, "", "all", "edited", new Set()).map((d) => d.box.id)).toEqual(["local:2", "local:1", "precon:b", "precon:a", "official:y", "official:x"]);
+  });
+
+  it("narrows by every colour picked, bracket and year", () => {
+    expect(shelfQuery(shelf, "", "all", "name", new Set(), { colors: ["B"] }).map((d) => d.box.id)).toEqual(["official:y", "official:x"]);
+    expect(shelfQuery(shelf, "", "all", "name", new Set(), { colors: ["B", "R"] }).map((d) => d.box.id)).toEqual(["official:y"]);
+    expect(shelfQuery(shelf, "", "all", "name", new Set(), { bracket: "Upgraded" }).map((d) => d.box.id)).toEqual(["official:y"]);
+    expect(shelfQuery(shelf, "", "all", "name", new Set(), { year: "2014" }).map((d) => d.box.id)).toEqual(["official:x"]);
+    expect(shelfQuery(shelf, "2026", "all", "name", new Set()).map((d) => d.box.id)).toEqual(["official:y"]);
+  });
+});

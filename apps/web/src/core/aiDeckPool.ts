@@ -29,6 +29,8 @@ export const isPrecon = (deck: AIDeck) => !deck.id.startsWith("ai-");
 /** ai-decks.json's `power` block: each deck's Power, Ranked's tier bands and Quick Match's levels (docs/DECK_POWER.md). */
 export interface DeckPowerData {
   closest: number;
+  /** How many decks each tier picks among, Bronze to Mythic; `closest` for a tier it leaves out. */
+  rankedClosest?: number[];
   /** Bronze to Mythic: each tier's [low, high] Power band. */
   rankedTiers: [number, number][];
   quickMatch: Record<string, { power: number; skill: number }>;
@@ -48,6 +50,29 @@ export interface AIDecksFile {
 }
 /** precons.json (scripts/prepare_data.py): the commander is the "commanders" entry. */
 export interface PreconsFile { decks: DeckList[] }
+
+/**
+ * Wizards' Commander precons this XMage build can play (official-precons.json, scripts/decks/build_official_precons.py),
+ * newest first. Players' decks only: the AI keeps the precons and bracket decks it was tuned with.
+ */
+export interface OfficialPreconsFile {
+  decks: { id: string; name: string; subtitle: string; colors: string; commander: string; bracket: number; released?: string; entries: DeckEntry[] }[];
+}
+/** The deck picker's ID for an official precon. */
+export const officialDeckID = (deck: AIDeck) => `official:${deck.id}`;
+
+/** Decodes official-precons.json; a missing or broken file is no decks, not a failed menu. */
+export function officialPrecons(file: OfficialPreconsFile | undefined): AIDeck[] {
+  if (!file || !Array.isArray(file.decks)) return [];
+  return file.decks.flatMap((deck) => {
+    try {
+      const list = entries(deck.entries, `official ${deck.id}`);
+      const bracket = Math.min(5, Math.max(1, Math.round(deck.bracket))) as CommanderBracket;
+      return [{ id: text(deck.id, "official id"), name: text(deck.name, "official name"), subtitle: deck.subtitle ?? "", colors: deck.colors ?? "",
+        commander: text(deck.commander, "official commander"), bracket, deckList: { id: deck.id, name: deck.name, entries: list } as DeckList }];
+    } catch { return []; }
+  });
+}
 
 const fail = (what: string): never => { throw new Error(`AI decks: ${what}`); };
 const text = (value: unknown, what: string): string => (typeof value === "string" ? value : fail(what));
@@ -96,6 +121,9 @@ export class AIDeckPool {
     if (division <= 0) return (low + high) / 2;
     return low + (high - low) * (4 - Math.min(4, division) + 0.5) / 4;
   }
+
+  /** How many of the nearest decks a tier picks among. */
+  static closest(power: DeckPowerData, tier: number): number { return power.rankedClosest?.[tier] ?? power.closest; }
 
   /**
    * An AI deck by Power: decks with a Power and a bracket at most `maxBracket` (none: any), never your commander and

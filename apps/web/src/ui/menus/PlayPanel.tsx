@@ -7,12 +7,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { AIDeck } from "../../core/aiDeckPool";
 import { CommanderBracket } from "../../core/brackets";
 import type { PlayMode } from "../../core/playerRecord";
-import { RankPosition, RankTier, type RankState } from "../../core/rankLadder";
+import { RankPosition, RankState, RankTier } from "../../core/rankLadder";
 import { type RankedPhase, RankedMatchmaker } from "../../core/matchmaking";
 import { gameAudio } from "../audio";
 import { boxGeometry, DeckArt, DeckBox, type DeckBoxModel } from "./DeckBox";
 import { Caps, CloseButton, Emblem, OptionRow, Pill, Pips, PlayButton, SectionHeader, Seam, Stepper, TabBar } from "./kit";
 import { RankEmblem } from "./TopBar";
+import { TableRow } from "./TableRow";
 
 export type PlayTab = "find" | "friends" | "recent";
 export type ArenaPlayMode = "quick" | "ranked" | "custom";
@@ -36,6 +37,11 @@ export interface PlayModel {
   setQuickBracket: (value: number) => void;
   quickDeckID: string;
   setQuickDeckID: (id: string) => void;
+  /** The table for Advanced games: "random" or a table (TableRow). */
+  tablePick: string;
+  /** The season pass's table reward: the table row shows at every level. */
+  tablesUnlocked?: boolean;
+  setTablePick: (value: string) => void;
   /** The decks Quick Match can meet at the bracket it resolves to. */
   quickPool: AIDeck[];
   quickResolvedBracket: number;
@@ -213,7 +219,7 @@ function Blade({ model }: { model: PlayModel }) {
             return (
               <button key={mode} type="button" className={on ? "on" : ""} aria-pressed={on} data-id={`play.${mode}`}
                 onClick={() => { gameAudio.play("ui-tap"); model.setMode(mode); }}>
-                <ModeGem mode={mode} tier={model.rank.position.tier} lit={on} /><span>{modeTitle[mode]}</span>
+                <ModeGem mode={mode} tier={RankState.shownPosition(model.rank).tier} lit={on} /><span>{modeTitle[mode]}</span>
               </button>
             );
           })}
@@ -224,25 +230,53 @@ function Blade({ model }: { model: PlayModel }) {
         {model.tab === "find" && model.mode === "ranked" && <RankedOptions model={model} />}
         {model.tab === "find" && model.mode === "custom" && (
           <>
-            <Caps text="Players" size={9.5} className="mhead" />
+            <BladeHead text="Players" />
             <OptionRow title="Against the AI" selected={model.playerMode === "ai"} id="custom.ai" onClick={() => model.setPlayerMode("ai")} />
             <OptionRow title="Online table" selected={model.playerMode === "online"} id="custom.online" onClick={() => model.setPlayerMode("online")} />
           </>
         )}
         {model.tab === "friends" && (
           <>
-            <Caps text="With friends" size={9.5} className="mhead" />
+            <BladeHead text="With friends" />
             {model.friendWays.map((way) => <OptionRow key={way} title={friendTitle[way]} selected={friendWay === way} id={`friends.${way}`} onClick={() => setFriendWay(way)} />)}
           </>
         )}
         {model.tab === "recent" && <RecentOptions model={model} />}
       </div>
       <footer className="mbladefoot">
+        {model.tab === "find" && <BladeDeck model={model} />}
         {model.status && <p className="mstatus">{model.status}</p>}
         <div className="mbladeplay"><Primary model={model} friendWay={friendWay} /></div>
       </footer>
     </aside>
   );
+}
+
+/** The deck you'll play, as an art banner over the Play plaque (Arena keeps your deck beside the button). */
+function BladeDeck({ model }: { model: PlayModel }) {
+  const deck = model.sections.flatMap((s) => s.decks).find((d) => d.id === model.selectedDeckID);
+  if (!deck) return null;
+  return (
+    <div className="mbladedeck" data-id="play.blade.deck" title={deck.subtitle}>
+      <DeckArt name={deck.commander} colors={deck.colors} />
+      <span className="mbladedeckname"><b>{deck.name}</b><Pips colors={deck.colors} size={12} /></span>
+    </div>
+  );
+}
+
+/** A blade section's title with a hairline after it. */
+function BladeHead({ text }: { text: string }) {
+  return <div className="mbladehead"><Caps text={text} size={9.5} /><i /></div>;
+}
+
+/** How hard each level is, as lit diamonds; Advanced is set by hand, so it shows sliders. */
+const LEVEL_PIPS: Record<string, number> = { easy: 1, medium: 2, hard: 3 };
+function LevelMark({ level }: { level: string }) {
+  const pips = LEVEL_PIPS[level];
+  if (pips === undefined) {
+    return <svg className="mlevelsliders" viewBox="0 0 24 16" aria-hidden="true"><path d="M2 3h20M2 8h20M2 13h20" /><circle cx="7" cy="3" r="2.2" /><circle cx="16" cy="8" r="2.2" /><circle cx="10" cy="13" r="2.2" /></svg>;
+  }
+  return <span className="mlevelpips" aria-hidden="true">{[1, 2, 3].map((i) => <i key={i} className={i <= pips ? "on" : ""} />)}</span>;
 }
 
 function Primary({ model, friendWay }: { model: PlayModel; friendWay: FriendWay }) {
@@ -253,7 +287,7 @@ function Primary({ model, friendWay }: { model: PlayModel; friendWay: FriendWay 
     return <PlayButton size={20} cancel id="ranked.cancel" onClick={() => model.cancelSearch?.()}>Cancel</PlayButton>;
   }
   if (model.mode === "ranked") {
-    const eligible = (model.deckBracket ?? 99) <= RankTier.maxDeckBracket(model.rank.position.tier);
+    const eligible = (model.deckBracket ?? 99) <= RankTier.maxDeckBracket(RankState.deckLimitTier(model.rank));
     return <PlayButton size={20} id="ranked.find" disabled={!model.mayStart || !eligible} onClick={model.findRanked}>Find Match</PlayButton>;
   }
   return <PlayButton size={20} id="play.start" onClick={model.openCustom}>Set Up Table</PlayButton>;
@@ -267,7 +301,6 @@ const QUICK_LEVELS: [string, string][] = [["easy", "Easy"], ["medium", "Medium"]
  */
 function QuickOptions({ model }: { model: PlayModel }) {
   const advanced = model.quickLevel === "advanced";
-  const level = QUICK_LEVELS.find(([value]) => value === model.quickLevel)?.[1] ?? "Medium";
   const brackets = CommanderBracket.all.filter((b) => b !== CommanderBracket.cedh);
   const chosen = brackets.find((b) => b === model.quickBracket);
   const matched = model.deckBracket !== undefined ? `Match my deck · B${Math.min(4, model.deckBracket)}` : "Match my deck";
@@ -281,27 +314,35 @@ function QuickOptions({ model }: { model: PlayModel }) {
   const roll = model.startingPlayer === "roll";
   return (
     <>
-      <Caps text={`Opponent · ${level}`} size={9.5} className="mhead" />
-      <div className="mbracketgems">
+      <BladeHead text="Opponent" />
+      <div className="mleveltiles">
         {QUICK_LEVELS.map(([value, name]) => (
-          <button key={value} type="button" className={`mbracketgem level ${model.quickLevel === value ? "on" : ""}`} aria-label={name}
+          <button key={value} type="button" className={`mleveltile ${model.quickLevel === value ? "on" : ""}`} aria-label={name}
             aria-pressed={model.quickLevel === value} data-id={`quick.level.${value}`}
-            onClick={() => { gameAudio.play("ui-tap"); model.setQuickLevel(value); }}>{name}</button>
+            onClick={() => { gameAudio.play("ui-tap"); model.setQuickLevel(value); }}><b>{name}</b><LevelMark level={value} /></button>
         ))}
       </div>
       {advanced && (
         <>
-          <Caps text={chosen !== undefined ? `Bracket · ${CommanderBracket.name(chosen)}` : "Bracket · Match my deck"} size={9.5} className="mhead" />
+          <BladeHead text={chosen !== undefined ? `Bracket · ${CommanderBracket.name(chosen)}` : "Bracket · Match my deck"} />
           <div className="mbracketgems">{gem("Match", 0, matched)}{brackets.map((b) => gem(String(b), b, CommanderBracket.name(b)))}</div>
           <OpponentDeckRow model={model} />
+          <TableRow pick={model.tablePick} setPick={model.setTablePick} />
         </>
       )}
-      <div className="mquickrow">
-        {advanced && <Stepper title="AI skill" value={model.quickSkill} min={1} max={10} onChange={model.setQuickSkill} compact id="quick.skill" />}
-        <button type="button" className={`mroll ${roll ? "on" : ""}`} data-id="quick.startingPlayer" aria-label="Who goes first"
-          title={roll ? "Everyone rolls a D20" : "Choose at the table"} onClick={() => { gameAudio.play("ui-tap"); model.setStartingPlayer(roll ? "choose" : "roll"); }}>
-          <Emblem name="dice" size={15} lit={roll} /><span>{roll ? "D20" : "Pick"}</span>
-        </button>
+      {!advanced && model.tablesUnlocked && <TableRow pick={model.tablePick} setPick={model.setTablePick} />}
+      {advanced && <div className="mquickrow"><Stepper title="AI skill" value={model.quickSkill} min={1} max={10} onChange={model.setQuickSkill} compact id="quick.skill" /></div>}
+      <BladeHead text="Who goes first" />
+      <div className="msegment" role="group" aria-label="Who goes first">
+        {([["choose", "Choose"], ["roll", "Roll D20"]] as const).map(([value, name]) => {
+          const on = (value === "roll") === roll;
+          return (
+            <button key={value} type="button" className={on ? "on" : ""} aria-pressed={on} data-id={`quick.startingPlayer.${value}`}
+              onClick={() => { gameAudio.play("ui-tap"); model.setStartingPlayer(value); }}>
+              {value === "roll" && <Emblem name="dice" size={13} lit={on} />}<span>{name}</span>
+            </button>
+          );
+        })}
       </div>
     </>
   );
@@ -346,20 +387,20 @@ function OpponentDeckRow({ model }: { model: PlayModel }) {
 /** Ranked: your standing, the one format, and the ways to the season and the leaderboard side by side. */
 function RankedOptions({ model }: { model: PlayModel }) {
   const { rank } = model;
-  const position = rank.position;
-  const eligible = (model.deckBracket ?? 99) <= RankTier.maxDeckBracket(position.tier);
+  const limit = RankState.deckLimitTier(rank);
+  const eligible = (model.deckBracket ?? 99) <= RankTier.maxDeckBracket(limit);
   const searching = model.search !== undefined && model.search.kind !== "idle";
   return (
     <>
-      <Caps text="Ranked Commander · 1v1" size={9.5} className="mhead" />
+      <BladeHead text="Ranked Commander · 1v1" />
       <div className="mstanding" data-id="ranked.standing">
-        <RankBadge position={position} size={searching ? 30 : 42} />
-        <span><b>{RankPosition.title(position)}</b><small>{rank.wins} wins · {rank.losses} losses</small></span>
+        <RankBadge position={RankState.shownPosition(rank)} size={searching ? 30 : 42} unplaced={RankState.isPlacing(rank)} />
+        <span><b>{RankState.shownTitle(rank)}</b><small>{rank.wins} wins · {rank.losses} losses</small></span>
       </div>
       {searching && model.search && <RankedSearch phase={model.search} playAINow={() => model.playAINow?.()} />}
       {!searching && !eligible && model.deckBracket !== undefined && (
         <p className="mwarn" data-id="ranked.ineligible">
-          {CommanderBracket.title(model.deckBracket)} is above {RankTier.name(position.tier)}'s limit (Bracket {RankTier.maxDeckBracket(position.tier)}). Choose another deck.
+          {CommanderBracket.title(model.deckBracket)} is above {RankTier.name(limit)}'s limit (Bracket {RankTier.maxDeckBracket(limit)}). Choose another deck.
         </p>
       )}
       <div className="mpillrow">
@@ -415,13 +456,13 @@ function ModeGem({ mode, tier, lit }: { mode: ArenaPlayMode; tier: RankTier; lit
   );
 }
 
-/** The emblem with its division and pips (RankBadge, without the spin). */
-export function RankBadge({ position, size = 96, showsPips = true }: { position: RankPosition; size?: number; showsPips?: boolean }) {
+/** The emblem with its division and pips (RankBadge, without the spin). `unplaced`: in placement matches, a grey emblem alone. */
+export function RankBadge({ position, size = 96, showsPips = true, unplaced = false }: { position: RankPosition; size?: number; showsPips?: boolean; unplaced?: boolean }) {
   const mythic = position.tier === "mythic";
   return (
-    <span className="mrankbadge" style={{ width: size }}>
-      <RankEmblem tier={position.tier} size={size} />
-      {showsPips && !mythic && (
+    <span className={`mrankbadge ${unplaced ? "unplaced" : ""}`} style={{ width: size }}>
+      <RankEmblem tier={position.tier} size={size} grey={unplaced} />
+      {showsPips && !mythic && !unplaced && (
         <span className="mrankpips" style={{ ["--pip" as string]: `${Math.max(6, size * 0.11)}px` }} aria-label={`${position.pips} of ${RankPosition.pipsPerDivision} pips`}>
           {Array.from({ length: RankPosition.pipsPerDivision }, (_, i) => <i key={i} className={i < position.pips ? "on" : ""} data-tier={position.tier} />)}
         </span>

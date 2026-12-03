@@ -186,18 +186,25 @@ enum class RankOutcome(val raw: String) { WIN("win"), LOSS("loss"), DRAW("draw")
 enum class RankBonus(val raw: String) { STREAK("streak"), UNDERDOG("underdog") }
 
 enum class RankChangeKind(val raw: String) { NONE("none"), PIP_UP("pipUp"), PIP_DOWN("pipDown"), DIVISION_UP("divisionUp"),
-    DIVISION_DOWN("divisionDown"), TIER_UP("tierUp"), TIER_DOWN("tierDown") }
+    DIVISION_DOWN("divisionDown"), TIER_UP("tierUp"), TIER_DOWN("tierDown"), PLACING("placing"), PLACED("placed") }
 
 @Serializable
-data class RankChange(val outcome: RankOutcome, val before: RankPosition, val after: RankPosition, val bonuses: List<RankBonus>) {
+data class RankChange(val outcome: RankOutcome, val before: RankPosition, val after: RankPosition, val bonuses: List<RankBonus>,
+                      /** A placement match: the placements still to play after it. */
+                      val placementLeft: Int? = null) {
     val pipDelta: Int get() = after.points - before.points
+    /** What the game did on the ladder itself: placements don't move you pip by pip. */
+    val ladderDelta: Int? get() = if (placementLeft == null) pipDelta else null
+    /** "Placement 3 of 5", counting the game just played, while the climb stays hidden; null on the last game, when the rank shows. */
+    val placementTitle: String? get() = placementLeft?.takeIf { it > 0 }?.let { "Placement ${RankLadder.PLACEMENT_MATCHES - it} of ${RankLadder.PLACEMENT_MATCHES}" }
     val kind: RankChangeKind get() = when {
+        placementLeft != null -> if (placementLeft == 0) RankChangeKind.PLACED else RankChangeKind.PLACING
         after.tier != before.tier -> if (after.tier > before.tier) RankChangeKind.TIER_UP else RankChangeKind.TIER_DOWN
         after.division != before.division -> if (after.division < before.division) RankChangeKind.DIVISION_UP else RankChangeKind.DIVISION_DOWN
         after.pips != before.pips -> if (after.pips > before.pips) RankChangeKind.PIP_UP else RankChangeKind.PIP_DOWN
         else -> RankChangeKind.NONE
     }
-    val isMilestone: Boolean get() = kind in setOf(RankChangeKind.DIVISION_UP, RankChangeKind.DIVISION_DOWN, RankChangeKind.TIER_UP, RankChangeKind.TIER_DOWN)
+    val isMilestone: Boolean get() = kind in setOf(RankChangeKind.DIVISION_UP, RankChangeKind.DIVISION_DOWN, RankChangeKind.TIER_UP, RankChangeKind.TIER_DOWN, RankChangeKind.PLACED)
 }
 
 @Serializable
@@ -208,8 +215,24 @@ data class RankState(
     val season: String, val position: RankPosition, val peak: RankPosition,
     val wins: Int = 0, val losses: Int = 0, val draws: Int = 0, val winStreak: Int = 0,
     val history: List<SeasonRecord> = emptyList(),
+    /** Placement matches still to play. Optional because profiles saved before placements have no such field. */
+    val placementGames: Int? = null,
 ) {
-    companion object { fun fresh(season: String) = RankState(season, RankPosition.START, RankPosition.START) }
+    val placementLeft: Int get() = placementGames ?: 0
+    val isPlacing: Boolean get() = placementLeft > 0
+    /** The rank to show: while placing, the climb stays hidden until the last game. */
+    val shownPosition: RankPosition get() = if (isPlacing) RankPosition.START else position
+    /** "Placement 2 of 5", counting the game about to be played, or the rank's own title. */
+    val shownTitle: String get() =
+        if (isPlacing) "Placement ${RankLadder.PLACEMENT_MATCHES - placementLeft + 1} of ${RankLadder.PLACEMENT_MATCHES}" else position.title
+    /** The tier whose deck limit applies. Placements start low, so they take decks up to the highest place they can reach. */
+    val deckLimitTier: RankTier get() = if (isPlacing) RankLadder.PLACEMENT_TIER else position.tier
+
+    companion object {
+        fun fresh(season: String) = RankState(season, RankPosition.START, RankPosition.START)
+        /** A new player's first season starts with placements too. */
+        fun newPlayer(season: String) = fresh(season).copy(placementGames = RankLadder.PLACEMENT_MATCHES)
+    }
 }
 
 object RankLadder {
@@ -257,16 +280,35 @@ object RankLadder {
         when { months >= 0 -> 2 + (months / 3).toInt(); months == -1L -> 1; else -> null }
     }.getOrNull()
 
-    /** A new month: last season goes into history and you drop one tier (Mythic to Diamond IV). */
+    /**
+     * Placement matches open every season (Caleb, 2026-11-01). A win climbs two divisions and a loss or draw changes nothing,
+     * so five wins reach Gold II. Making Mythic starts you two divisions higher, so five wins reach Platinum IV. Opponents
+     * follow your climb. Server: mm_ranked_apply.
+     */
+    const val PLACEMENT_MATCHES = 5
+    const val PLACEMENT_WIN_PIPS = 2 * RankPosition.PIPS_PER_DIVISION
+    val PLACEMENT_TIER = RankTier.GOLD
+
+    /** A new season: last season goes into history and you start your placements. */
     fun rollover(state: RankState, season: String): RankState {
         if (state.season == season) return state
         val played = state.wins + state.losses + state.draws > 0
         val history = (if (played) listOf(SeasonRecord(state.season, state.position, state.peak, state.wins, state.losses)) else emptyList()) + state.history
-        val position = RankPosition.atStep(state.position.step - RankPosition.DIVISIONS)
-        return RankState(season, position, position, history = history.take(24))
+        val position = if (state.peak.tier == RankTier.MYTHIC) RankPosition.ofPoints(PLACEMENT_WIN_PIPS) else RankPosition.START
+        return RankState(season, position, position, history = history.take(24), placementGames = PLACEMENT_MATCHES)
     }
 
     fun apply(outcome: RankOutcome, state: RankState, deckBracket: Int): Pair<RankState, RankChange> {
+        if (state.isPlacing) {
+            val left = state.placementLeft - 1
+            val position = RankPosition.ofPoints(state.position.points + if (outcome == RankOutcome.WIN) PLACEMENT_WIN_PIPS else 0)
+            val next = state.copy(position = position, peak = maxOf(state.peak, position), placementGames = left,
+                wins = state.wins + if (outcome == RankOutcome.WIN) 1 else 0,
+                losses = state.losses + if (outcome == RankOutcome.LOSS) 1 else 0,
+                draws = state.draws + if (outcome == RankOutcome.DRAW) 1 else 0,
+                winStreak = if (outcome == RankOutcome.WIN) state.winStreak + 1 else 0)
+            return next to RankChange(outcome, state.position, position, emptyList(), placementLeft = left)
+        }
         val bonuses = mutableListOf<RankBonus>()
         var delta = 0
         var wins = state.wins; var losses = state.losses; var draws = state.draws; var streak = state.winStreak
@@ -327,7 +369,12 @@ data class QuickLevel(val power: Double, val skill: Int)
 
 /** ai-decks.json's `power` block (DeckPowerData in AIDeckPool.swift): each deck's Power, Ranked's bands, Quick Match's levels. */
 data class DeckPowerData(val closest: Int, val rankedTiers: List<Pair<Double, Double>>, val quickMatch: Map<String, QuickLevel>,
-                         val decks: Map<String, Double>)
+                         val decks: Map<String, Double>,
+                         /** How many decks each tier picks among, Bronze to Mythic; [closest] for a tier it leaves out. */
+                         val rankedClosest: List<Int>? = null) {
+    /** How many of the nearest decks a tier picks among. */
+    fun closest(tier: Int): Int = rankedClosest?.getOrNull(tier) ?: closest
+}
 
 object AIDeckPool {
     /** The `power` block of ai-decks.json, or null when the file has none. */
@@ -336,7 +383,8 @@ object AIDeckPool {
         return DeckPowerData(block["closest"]!!.jsonPrimitive.int,
             block["rankedTiers"]!!.jsonArray.map { val band = it.jsonArray; band[0].jsonPrimitive.double to band[1].jsonPrimitive.double },
             block["quickMatch"]!!.jsonObject.mapValues { (_, v) -> QuickLevel(v.jsonObject["power"]!!.jsonPrimitive.double, v.jsonObject["skill"]!!.jsonPrimitive.int) },
-            block["decks"]!!.jsonObject.mapValues { (_, v) -> v.jsonPrimitive.double })
+            block["decks"]!!.jsonObject.mapValues { (_, v) -> v.jsonPrimitive.double },
+            block["rankedClosest"]?.jsonArray?.map { it.jsonPrimitive.int })
     }
 
     /**
@@ -371,6 +419,15 @@ object AIDeckPool {
         return parseDecks(text).map { it.copy(power = power[it.id]) }
     }
 
+    /**
+     * official-precons.json (scripts/decks/build_official_precons.py): Wizards' precons XMage can play, newest first, for
+     * players only (the AI keeps its own decks). Web: aiDeckPool.ts `officialPrecons`; iOS: OfficialPrecons.swift.
+     */
+    fun parseOfficial(text: String): List<AIDeck> = runCatching { parseDecks(text) }.getOrDefault(emptyList())
+    fun officialDeckID(deck: AIDeck) = "official:${deck.id}"
+    /** The years the official precons came out, newest first (each subtitle ends with its year). */
+    fun officialYears(decks: List<AIDeck>) = decks.map { it.subtitle.takeLast(4) }.distinct()
+
     private fun parseDecks(text: String): List<AIDeck> = Json.parseToJsonElement(text).jsonObject["decks"]!!.jsonArray.map { item ->
         val row = item.jsonObject
         fun s(key: String) = row[key]!!.jsonPrimitive.content
@@ -378,7 +435,7 @@ object AIDeckPool {
             Deck(s("name"), row["entries"]!!.jsonArray.map {
                 val e = it.jsonObject
                 CardEntry(e["name"]!!.jsonPrimitive.content, e["quantity"]!!.jsonPrimitive.int,
-                    if (e["section"]!!.jsonPrimitive.content == "commander") "commanders" else "deck")
+                    if (e["section"]!!.jsonPrimitive.content.startsWith("commander")) "commanders" else "deck")
             }))
     }
 
@@ -411,6 +468,48 @@ object AIDeckPool {
         if (fresh.isNotEmpty()) candidates = fresh
         if (candidates.isEmpty()) return null
         return candidates[roll(candidates.size).coerceIn(0, candidates.size - 1)]
+    }
+}
+
+/**
+ * A newer ai-decks.json than the app's own, so AI decks and their Power change without a build (AIDeckUpdates in
+ * AIDeckPool.swift; docs/SERVER_CONTROLS.md). The server names a file for this card catalogue; the phone checks it, keeps
+ * it, and plays with it from the next launch. A missing or bad file leaves the app's own, and the server naming none goes
+ * back to it.
+ */
+object AIDeckUpdates {
+    const val MAX_BYTES = 5_000_000
+
+    sealed interface Step {
+        data object Keep : Step
+        data object Remove : Step
+        data class Download(val file: AppConfig.DeckFile) : Step
+    }
+
+    private fun header(file: String) = Json.parseToJsonElement(file).jsonObject
+
+    fun catalogue(file: String): String = header(file)["catalogueHash"]!!.jsonPrimitive.content
+    fun revision(file: String): Int = header(file)["revision"]?.jsonPrimitive?.int ?: 0
+
+    /**
+     * Saved games and deck choices name decks by ID, so a newer file keeps every deck of the app's own (to retire one, drop
+     * its Power). The publish script checks the card names against the catalogue.
+     */
+    fun isUsable(file: String, bundled: String): Boolean = runCatching {
+        val power = AIDeckPool.parsePower(file) ?: return false
+        val decks = AIDeckPool.parse(file)
+        val ids = decks.map { it.id }
+        header(file)["schemaVersion"] == header(bundled)["schemaVersion"] && catalogue(file) == catalogue(bundled) &&
+            revision(file) > revision(bundled) && power.closest > 0 && power.rankedTiers.size == 6 && power.quickMatch.size == 3 &&
+            ids.size == ids.toSet().size && ids.containsAll(AIDeckPool.parse(bundled).map { it.id }) &&
+            decks.all { deck ->
+                deck.id.startsWith("ai-") && deck.deck.entries.count { it.section == "commanders" } == 1 && deck.deck.entries.sumOf { it.quantity } == 100
+            }
+    }.getOrDefault(false)
+
+    fun step(offered: AppConfig.DeckFile?, installedRevision: Int?, bundledRevision: Int): Step {
+        if (offered == null || offered.revision <= bundledRevision) return if (installedRevision == null) Step.Keep else Step.Remove
+        return if (offered.revision == installedRevision) Step.Keep else Step.Download(offered)
     }
 }
 
@@ -465,7 +564,7 @@ object RankSettlement {
     }
 
     /** "Gold II: 3 → 5 pips" within a division, "Gold II → Gold I" across one (ProfileGame.rankLine on iOS). */
-    fun line(change: RankChange): String =
+    fun line(change: RankChange): String = change.placementTitle ?:
         if (change.before.title == change.after.title && change.after.tier != RankTier.MYTHIC)
             "${change.after.title}: ${change.before.pips} → ${change.after.pips} pips"
         else "${change.before.title} → ${change.after.title}"
@@ -541,6 +640,12 @@ enum class Achievement(val title: String, val detail: String) {
     QUICK_DRAW("Quick Draw", "Win 10 Quick Matches."),
     HUMAN_WIN("Duelist", "Beat another player online.");
 
+    /** Its painted coin, served like the server trophies' art. The brass coin stands in until it loads. */
+    val artUrl: String get() {
+        val slug = name.lowercase().split('_').mapIndexed { i, word -> if (i == 0) word else word.replaceFirstChar(Char::uppercase) }.joinToString("")
+        return "https://raw.githubusercontent.com/ineedsomesleep5/MagicMobile/main/design/awards/classic-$slug.png"
+    }
+
     companion object {
         fun unlocked(matches: List<MatchRecord>, rank: RankState): Set<Achievement> = buildSet {
             val wins = matches.filter { it.outcome == RankOutcome.WIN }
@@ -576,9 +681,11 @@ data class RankedStanding(
     val change: Change? = null,
     /** Why a win settled unverified: too_short, too_fast, no_record, … */
     val check: String? = null,
+    /** Placement matches still to play; null from a server before placements. */
+    val placementLeft: Int? = null,
 ) {
     data class Season(val season: String, val finalPoints: Int, val peakPoints: Int, val wins: Int, val losses: Int)
-    data class Change(val pointsBefore: Int, val pointsAfter: Int, val bonuses: List<String>)
+    data class Change(val pointsBefore: Int, val pointsAfter: Int, val bonuses: List<String>, val placementLeft: Int? = null)
 
     companion object {
         fun parse(value: JsonObject): RankedStanding {
@@ -593,9 +700,11 @@ data class RankedStanding(
                 value["settlement"]?.jsonPrimitive?.takeIf { it.isString }?.content,
                 (value["change"] as? JsonObject)?.takeIf { it["pointsBefore"] != null && it["pointsAfter"] != null }?.let { c ->
                     Change(i(c, "pointsBefore"), i(c, "pointsAfter"),
-                        (c["bonuses"] as? JsonArray).orEmpty().mapNotNull { b -> b.jsonPrimitive.takeIf { it.isString }?.content })
+                        (c["bonuses"] as? JsonArray).orEmpty().mapNotNull { b -> b.jsonPrimitive.takeIf { it.isString }?.content },
+                        c["placementLeft"]?.jsonPrimitive?.content?.toIntOrNull())
                 },
-                value["check"]?.jsonPrimitive?.takeIf { it.isString }?.content)
+                value["check"]?.jsonPrimitive?.takeIf { it.isString }?.content,
+                value["placementLeft"]?.jsonPrimitive?.content?.toIntOrNull())
         }
     }
 }
@@ -729,9 +838,10 @@ data class PlayerRecordFile(
         val local = match.rankChange
         val rankChange = when {
             change != null -> RankChange(match.outcome, RankPosition.ofPoints(change.pointsBefore), RankPosition.ofPoints(change.pointsAfter),
-                change.bonuses.mapNotNull { raw -> RankBonus.entries.firstOrNull { it.raw == raw } })
+                change.bonuses.mapNotNull { raw -> RankBonus.entries.firstOrNull { it.raw == raw } }, change.placementLeft)
+            // A win held back doesn't use a placement, and the rank stays hidden while they last.
             RankSettlement.held(settlement) && local != null -> (points?.let(RankPosition::ofPoints) ?: local.before).let { stands ->
-                RankChange(local.outcome, stands, stands, emptyList()) }
+                RankChange(local.outcome, stands, stands, emptyList(), local.placementLeft?.plus(1)) }
             else -> local
         }
         val settled = match.copy(settlement = settlement, settlementCheck = check, rankChange = rankChange)
@@ -751,7 +861,8 @@ data class PlayerRecordFile(
             standing.history.map { SeasonRecord(it.season, RankPosition.ofPoints(it.finalPoints), RankPosition.ofPoints(it.peakPoints), it.wins, it.losses) })
             .sortedByDescending { it.season }.take(24)
         return copy(rank = base.copy(position = position, peak = maxOf(RankPosition.ofPoints(standing.peakPoints), position),
-            wins = standing.wins, losses = standing.losses, draws = standing.draws, winStreak = standing.winStreak, history = history))
+            wins = standing.wins, losses = standing.losses, draws = standing.draws, winStreak = standing.winStreak, history = history,
+            placementGames = standing.placementLeft ?: base.placementGames))
     }
 
     companion object {

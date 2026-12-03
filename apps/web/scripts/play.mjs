@@ -6,6 +6,7 @@
  *
  *   zsh scripts/dev/heavy.sh "web autoplay" -- node apps/web/scripts/play.mjs --url "http://127.0.0.1:5181/?debug" \
  *     --me token-triumph --ai grave-danger --games 1 --out /tmp/autoplay
+ * To watch a game with the worlds and effects drawn: add --webgl --video --table volcano (a recording per game in --out).
  *
  * The page must expose the debug handle (`?debug`, or the dev server). The policy plays like a careful beginner through
  * the board's own controls where they exist (Auto Pay, Attack All, the corner plaques) and the session elsewhere.
@@ -253,13 +254,15 @@ async function concedeByMenu(page) {
 
 async function play(page, game) {
   // The decks the way a player leaves them chosen: yours in the Play panel, the AI's in the Custom Table's seat.
-  await page.addInitScript(([me, ai, pace]) => {
+  await page.addInitScript(([me, ai, pace, table]) => {
     if (pace) localStorage.setItem("mm.web.gameSpeed", pace);
+    // --table volcano: the Custom Table's table pick (TableRow), instead of a random one.
+    if (table) localStorage.setItem("mm.web.arenaTablePick", table);
     localStorage.setItem("mm.web.deck.selected", `precon:${me}`);
     localStorage.setItem("mm.web.custom.seats", ai);
     localStorage.setItem("mm.web.custom.players", "ai");
     if (!localStorage.getItem("mm.web.name")) localStorage.setItem("mm.web.name", "Player");
-  }, [args.me ?? "token-triumph", args.ai ?? "grave-danger", speed]);
+  }, [args.me ?? "token-triumph", args.ai ?? "grave-danger", speed, args.table]);
   await page.goto(url);
   if (args.polls) await page.evaluate(() => { window.__recordPolls = true; });
   await page.addScriptTag({ content: `(${recorder.toString()})()` });
@@ -471,12 +474,15 @@ async function play(page, game) {
     record: stored, wipeHeld: memory.wipeHeld, notices: rec.fx.filter((f) => f.notice).map((f) => f.notice), painted: rec.painted, errors: rec.errors };
 }
 
-// The installed Google Chrome (new headless mode): no Playwright browser download needed.
-const browser = await chromium.launch({ headless: true, channel: "chrome" });
+// The installed Google Chrome (new headless mode): no Playwright browser download needed. --webgl draws the three.js worlds
+// and effects on the CPU (SwiftShader; slow, for looking, not timing); --video keeps a recording of each game in --out.
+const browser = await chromium.launch({ headless: true, channel: "chrome",
+  args: args.webgl ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] : [] });
 const results = [];
 try {
   for (let game = 1; game <= games; game++) {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 },
+      ...(args.video ? { recordVideo: { dir: out, size: { width: 1280, height: 800 } } } : {}) });
     const consoleErrors = [];
     page.on("console", (m) => { if (m.type() === "error") consoleErrors.push(m.text()); });
     page.on("pageerror", (e) => consoleErrors.push(String(e)));

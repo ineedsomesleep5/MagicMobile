@@ -6,6 +6,8 @@ import SwiftUI
 struct ArenaHomeArt {
     let asset: String
     let focus: UnitPoint
+    /// A card's own art instead of a shipped picture (a new precon's commander), fetched like every card's.
+    var card: String? = nil
 }
 
 /// One page of the home page's featured panel.
@@ -32,6 +34,8 @@ struct ArenaHomeContent {
     var tiles: [ArenaHomeTile]
     var deck: ArenaDeckBoxModel?
     var rank: RankPosition
+    /// Set while placing, in place of the rank's own title.
+    var rankTitle: String? = nil
     var wins: Int
     var losses: Int
     var friendsOnline: Int
@@ -142,7 +146,14 @@ struct ArenaHomeView: View {
             GameAudio.shared.play(.menuPlay)
             content.play()
         } label: {
-            Text(String(localized: "Play"))
+            // Play names the deck it starts with (web Home, 2026-12-02).
+            VStack(spacing: 1) {
+                Text(String(localized: "Play"))
+                if let deck = content.deck {
+                    Text(deck.name).font(ArenaMenuStyle.font(compact ? 11 : 10, .semibold)).opacity(0.85)
+                        .lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 14)
+                }
+            }
         }
         .buttonStyle(ArenaPlayButtonStyle(fontSize: compact ? 23 : 21))
         .frame(width: width, height: height)
@@ -205,7 +216,7 @@ struct ArenaFeaturePanel: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(ArenaGlass.hairline, lineWidth: 1))
-        .shadow(color: .black.opacity(0.6), radius: 12, y: 6)
+        .background { RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.black).shadow(color: .black.opacity(0.6), radius: 12, y: 6) }
         // The page follows the finger and turns past a third of a swipe. High priority, or the page's own Button takes the
         // touch and a swipe never turns it (Caleb, 2026-10-22).
         .highPriorityGesture(DragGesture(minimumDistance: 12)
@@ -299,7 +310,7 @@ struct ArenaHomeTileView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(ArenaGlass.hairline, lineWidth: 1))
-            .shadow(color: .black.opacity(0.55), radius: 8, y: 4)
+            .background { RoundedRectangle(cornerRadius: 10, style: .continuous).fill(.black).shadow(color: .black.opacity(0.55), radius: 8, y: 4) }
             .contentShape(Rectangle())
         }
         .buttonStyle(BrandPressStyle())
@@ -314,7 +325,9 @@ struct ArenaFocusedArt: View {
 
     var body: some View {
         GeometryReader { proxy in
-            if let image = UIImage(named: art.asset), image.size.width > 0, image.size.height > 0 {
+            if let card = art.card {
+                ArenaArt(name: card, variant: .inspection, focus: 0.3)
+            } else if let image = UIImage(named: art.asset), image.size.width > 0, image.size.height > 0 {
                 let frame = proxy.size
                 let scale = max(frame.width / image.size.width, frame.height / image.size.height)
                 let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
@@ -383,10 +396,10 @@ struct ArenaProgressRail: View {
                         .clipShape(Circle())
                 }
             }
-            medallion(progress: Double(pips) / Double(RankPosition.pipsPerDivision), title: rank.title,
-                      subtitle: rank.tier == .mythic ? String(localized: "Mythic") : String(localized: "\(pips) of \(RankPosition.pipsPerDivision) pips"),
+            medallion(progress: Double(pips) / Double(RankPosition.pipsPerDivision), title: content.rankTitle ?? rank.title,
+                      subtitle: content.rankTitle != nil ? "" : rank.tier == .mythic ? String(localized: "Mythic") : String(localized: "\(pips) of \(RankPosition.pipsPerDivision) pips"),
                       action: content.openRank, identifier: "home.rank") {
-                RankEmblem(tier: rank.tier, size: 32)
+                RankEmblem(tier: rank.tier, size: 32).saturation(content.rankTitle == nil ? 1 : 0)
             }
             if !compact || content.deck == nil {
                 medallion(progress: played == 0 ? 0 : Double(content.wins) / Double(played),

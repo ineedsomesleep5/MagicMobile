@@ -69,7 +69,7 @@ struct ProfileGame: Identifiable, Equatable, Sendable {
         self.init(id: match.id.uuidString, date: match.date, mode: match.mode, outcome: match.outcome, deckName: match.deckName,
                   commanders: match.commander.map { [$0] } ?? [], colors: match.colors,
                   opponents: match.opponents.map { Opponent(name: $0.name, commander: $0.commander, isAI: $0.isAI) },
-                  turns: match.turns > 0 ? match.turns : nil, rankDelta: match.rankChange?.pipDelta, engineMatchID: match.engineMatchID)
+                  turns: match.turns > 0 ? match.turns : nil, rankDelta: match.rankChange?.ladderDelta, engineMatchID: match.engineMatchID)
         rankLine = match.rankChange.map(Self.rankLine)
         rankNote = match.rankNote
         durationSeconds = match.durationSeconds
@@ -77,6 +77,7 @@ struct ProfileGame: Identifiable, Equatable, Sendable {
     }
 
     static func rankLine(_ change: RankChange) -> String {
+        if let placement = change.placementTitle { return placement }
         let before = change.before, after = change.after
         if before.title == after.title, after.tier != .mythic {
             return String(localized: "\(after.title): \(before.pips) → \(after.pips) pips")
@@ -306,6 +307,8 @@ struct PublicProfile: Equatable, Sendable {
     var games: [ProfileGame]
     /// Finished seasons at their peak, newest first (mm_public_profile `seasons`).
     var seasons: [SeasonBadge] = []
+    /// Best first (mm_public_profile `awards`).
+    var awards: [Award] = []
 
     var isSelf: Bool { relation == "self" }
     var isFriend: Bool { relation == "friend" }
@@ -371,7 +374,7 @@ struct PublicProfile: Equatable, Sendable {
         return PublicProfile(username: username, restricted: false, visibility: visibility, relation: relation,
                              online: root["online"] as? Bool, title: root["title"] as? String,
                              favoriteCommander: root["favoriteCommander"] as? String, rank: rank, summary: summary, games: games,
-                             seasons: seasons)
+                             seasons: seasons, awards: Award.parse(root["awards"] as? [[String: Any]] ?? []))
     }
 
     /// "2026-10-05" as Monday 00:00 UTC.

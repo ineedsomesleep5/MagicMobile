@@ -211,6 +211,8 @@
 .mrankchip { display: flex; align-items: center; gap: 6px; align-self: center; height: 28px; padding: 0 10px; margin-right: 4px; border-radius: 999px;
   background: rgba(255,255,255,.05); border: .8px solid rgba(232,190,112,.36); font: 700 12px/1 var(--sans); white-space: nowrap; }
 .mrankemblem { display: block; object-fit: contain; flex: none; }
+.mrankemblem.grey { filter: grayscale(1); }
+.mrankbadge.unplaced .mrankemblem { opacity: .6; }
 
 /* Deck boxes (ArenaDeckBox); --o is the box's openness, 0 shut to 1 open */
 @property --o { syntax: "<number>"; inherits: true; initial-value: 0; }
@@ -261,8 +263,8 @@
   background: rgba(0,0,0,.92); border: .8px solid rgba(255,255,255,.1); font-family: var(--serif); font-weight: 700; color: rgba(255,255,255,.95); }
 .mplate > span { flex: 1; min-width: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mplate.on { border: 1.4px solid #ffe08f; box-shadow: 0 0 6px rgba(255,199,92,.55); }
-.mplate > button { width: 28px; height: 28px; margin-right: -6px; display: grid; place-items: center; flex: none; }
-.mplate > button svg { width: 14px; height: 14px; stroke: rgba(255,255,255,.55); stroke-width: 2; fill: none; stroke-linejoin: round; }
+.mplate > .mplateedit { cursor: pointer; width: 28px; height: 28px; margin-right: -6px; display: grid; place-items: center; flex: none; }
+.mplate > .mplateedit svg { width: 14px; height: 14px; stroke: rgba(255,255,255,.55); stroke-width: 2; fill: none; stroke-linejoin: round; }
 .mnewdeck { display: grid; place-items: center; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
 .mnewdeck > i { height: 100%; display: grid; place-items: center; background: linear-gradient(#242226, #0f0f12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
 .mnewdeck b { color: #fff; font: 700 1em/1 var(--sans); text-shadow: 0 0 7px rgba(250,214,133,.85), 0 0 16px rgba(255,128,77,.4); }
@@ -292,7 +294,11 @@
 @keyframes mpageoutleft { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-100%, 0, 0); } }
 @keyframes mpageoutright { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(100%, 0, 0); } }
 .mfocusart { position: absolute; inset: 0; background-size: cover; background-repeat: no-repeat; }
+.mfocusart > img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .mband { position: absolute; inset: 0; background: linear-gradient(transparent 45%, rgba(0,0,0,.88)); }
+.mfeaturepage .mkicker { position: absolute; left: 20px; bottom: calc(26px + clamp(24px, var(--h) * .085, 40px) * 1.15); font: 800 11px/1 var(--sans);
+  letter-spacing: .14em; text-transform: uppercase; color: var(--ember); text-shadow: 0 1px 3px #000; }
+.mplaydeck { display: block; margin-top: 3px; font: 600 11px/1 var(--sans); letter-spacing: .02em; opacity: .85; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mfeaturepage h2 { position: absolute; left: 18px; right: 48px; bottom: 22px; font-size: clamp(24px, var(--h) * .085, 40px); line-height: 1.15; text-shadow: 0 0 3px #000, 0 1px 3px #000; }
 .marrow { position: absolute; top: 50%; width: 44px; height: 64px; margin-top: -32px; display: grid; place-items: center; z-index: 2; }
 .marrow.left { left: 0; } .marrow.right { right: 0; }
@@ -409,8 +415,13 @@
 .mpillrow { display: flex; gap: 8px; }
 .mrankbadge { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; flex: none; }
 .mrankpips { display: flex; gap: calc(var(--pip, 10px) * .45); }
-.mrankpips i { width: var(--pip, 10px); height: calc(var(--pip, 10px) * 1.25); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: rgba(0,0,0,.55); box-shadow: inset 0 0 0 1px #c49a55; }
-.mrankpips i.on { background: linear-gradient(#fff, #e8c27a 50%, #7a4d0f); }
+/* A pip is a gold-rimmed diamond: the rim is the diamond itself, the hollow an inner one (2026-12-02: the old inset shadow was
+   clipped away, leaving dark blobs). Won pips fill with light. */
+.mrankpips i { position: relative; width: var(--pip, 10px); height: calc(var(--pip, 10px) * 1.25); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: linear-gradient(#f3d58f, #9b6b26); }
+.mrankpips i::after { content: ""; position: absolute; inset: 1.5px; clip-path: inherit; background: linear-gradient(#26201b, #0d0b0a); }
+.mrankpips i.on { background: linear-gradient(#fff8e2, #e8c27a 50%, #9b6b26); filter: drop-shadow(0 0 3px rgba(255,214,140,.8)); }
+.mrankpips i.on::after { inset: 2px; background: linear-gradient(#fffbe9, #f1cd7e 55%, #c08a3a); }
 .mrecentoptions { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 6px; }
 .mrecentoptions small { font: 600 12px/1 var(--sans); color: var(--dim); }
 .mbladefoot { padding: 8px 16px 14px; position: relative; display: flex; flex-direction: column; gap: 8px; }
@@ -425,7 +436,7 @@
 .moptionspill { width: 230px; height: 36px; border-radius: 999px; background: rgba(0,0,0,.6); border: 1.2px solid rgba(255,255,255,.45) !important;
   font: 600 15px/1 var(--sans) !important; }
 .moptionspill:hover { border-color: rgba(255,255,255,.75) !important; background: rgba(0,0,0,.35); }
-.moptionslinks { display: flex; gap: 28px; }
+.moptionslinks { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; }
 .moptionslinks button { min-height: 44px; font: 500 13px/1 var(--sans) !important; color: rgba(242,235,219,.75) !important; text-decoration: underline; }
 .moptionspage { flex: 1; min-height: 0; }
 .moptionsbody { max-width: 820px; margin: 0 auto; padding: 12px 20px 24px; display: flex; flex-direction: column; gap: 10px; }
@@ -439,6 +450,18 @@
 .maboutrow { display: flex; align-items: center; min-height: 32px; font: 600 14px/1 var(--sans); }
 .maboutrow span { flex: 1; }
 .maboutrow b { font: 700 13px/1 var(--sans); color: var(--gold); font-variant-numeric: tabular-nums; }
+.mfeedback { display: flex; flex-direction: column; gap: 12px; max-width: 560px; width: 100%; margin: 0 auto; }
+.mfeedback label { display: flex; flex-direction: column; gap: 6px; }
+.mfeedbackbox { width: 100%; box-sizing: border-box; border-radius: 12px; background: rgba(0,0,0,.45); border: 1px solid var(--hair); color: var(--text); font: 500 14px/1.45 var(--sans); }
+textarea.mfeedbackbox { min-height: 140px; padding: 10px 12px; resize: vertical; }
+input.mfeedbackbox { height: 40px; padding: 0 12px; }
+.mfeedbackbox::placeholder { color: var(--dim); }
+.mfeedbackbox:focus { border-color: var(--gold); outline: none; }
+.mfeedback .count { align-self: flex-end; font: 600 11px/1 var(--sans); color: var(--dim); font-variant-numeric: tabular-nums; }
+.mfeedbackstatus { margin: 0; font: 600 13px/1.4 var(--sans); }
+.mfeedbackstatus.ok { color: var(--gold); }
+.mfeedbackstatus.bad { color: var(--ember); }
+.mfeedback .mbtn { align-self: flex-start; }
 .mreport { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .mreport pre { margin: 0; font: 12px/1.4 ui-monospace, Menlo, monospace; white-space: pre-wrap; user-select: text; }
 .mstops { max-width: 520px; width: 100%; margin: 0 auto; }
@@ -517,22 +540,149 @@
 .mrankedhead { display: flex; align-items: center; gap: 16px; padding: 12px 0 8px; }
 .mrankedhead h1 { font-size: 30px; text-shadow: 0 0 2px #000; }
 .mrankedends { font: 600 13px/1.2 var(--sans); color: var(--ember); }
-.mrankedplay { width: 150px; height: 40px; }
+.mrankedplay { width: 100%; max-width: 240px; height: 48px; margin-top: 6px; }
+.mrankedlink { padding: 6px 4px; background: none; border: 0; cursor: pointer; font: 600 13px/1 var(--sans); color: var(--dim); letter-spacing: .02em;
+  border-bottom: 1px solid transparent; transition: color .2s ease, border-color .2s ease; }
+.mrankedlink:hover, .mrankedlink:focus-visible { color: var(--gold); border-bottom-color: rgba(250,214,133,.6); outline: none; }
+/* The one panel material (2026-12-02): warm smoked glass with a lit top edge; gold only where it matters. */
+.msurface { border-radius: 16px; background: radial-gradient(140% 90% at 50% -10%, rgba(255,200,120,.10), transparent 60%), linear-gradient(rgba(28,23,24,.82), rgba(12,10,12,.86));
+  border: 1px solid rgba(255,226,170,.10); box-shadow: inset 0 1px 0 rgba(255,236,200,.14), 0 18px 40px rgba(0,0,0,.45);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1); backdrop-filter: blur(12px) saturate(1.1); }
 .mrankedbody { flex: 1; min-height: 0; display: flex; gap: 18px; }
 .mrankedleft { flex: 1; min-width: 0; padding-bottom: 28px; }
 .mrankedright { width: 250px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.mtierstair { display: flex; flex-direction: column; gap: 8px; }
-.mtierplaque { position: relative; display: flex; align-items: center; gap: 12px; padding: 7px 26px 7px 12px; max-width: 100%; box-sizing: border-box;
-  background: linear-gradient(rgba(26,28,36,.95), rgba(10,11,15,.95));
-  clip-path: polygon(0 6px, 6px 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 6px 100%, 0 calc(100% - 6px)); }
-.mtierplaque::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--hair); opacity: .7;
-  clip-path: polygon(0 6px, 6px 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px, 1px 6.4px, 1px calc(100% - 6.4px), 6.4px calc(100% - 1px), calc(100% - 16.4px) calc(100% - 1px), calc(100% - 1.2px) 50%, calc(100% - 16.4px) 1px, 6.4px 1px, 1px 6.4px); }
-.mtierplaque.current::after { background: var(--gold); opacity: 1; }
-.mtierplaque.current { filter: drop-shadow(0 0 6px rgba(250,214,133,.5)); }
-.mtierplaque.dim { opacity: .55; }
-.mtierplaque b { display: block; font: 700 15px/1.2 var(--sans); }
-.mtierplaque small { display: block; font: 500 11.5px/1.2 var(--sans); color: var(--dim); }
-.mtiercheck { font-style: normal; color: var(--gold); font-weight: 900; }
+.mtierrow { position: relative; display: flex; justify-content: space-between; padding: 18px 22px 16px; margin-bottom: 18px; }
+.mtierrow::before { content: ""; position: absolute; left: 52px; right: 52px; top: 47px; height: 2px; background: linear-gradient(90deg, rgba(250,214,133,.55), rgba(250,214,133,.12)); }
+.mtierstep { position: relative; flex: 1; display: grid; justify-items: center; align-content: start; gap: 3px; text-align: center; opacity: .5; transition: opacity .2s ease, transform .2s ease; }
+.mtierstep.on { opacity: .95; } .mtierstep.current { opacity: 1; } .mtierstep:hover { opacity: 1; transform: translateY(-3px); }
+.mtierstepart { display: grid; place-items: center; height: 60px; filter: drop-shadow(0 4px 8px rgba(0,0,0,.6)); }
+.mtierstep.current .mtierstepart { filter: drop-shadow(0 0 14px rgba(250,214,133,.6)); }
+.mtierstep b { font: 700 13px/1.1 var(--sans); }
+.mtierstep.current b { color: var(--gold); }
+.mtierstep small { font: 500 10.5px/1.1 var(--sans); color: var(--dim); }
+.mtierstep em { position: absolute; top: -12px; font: normal 800 9px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: #2a1700;
+  padding: 3px 7px; border-radius: 999px; background: linear-gradient(#ffe08f, #d9a441); z-index: 1; }
+/* ——— The season pass (SeasonPassViews, 2026-12-02): prize cards over a notched gold track. ——— */
+.mpass { position: relative; margin: 0 0 18px; padding: 18px 22px 22px; }
+.mpasshead { display: flex; align-items: center; gap: 14px; }
+.mpasshead p { margin: 6px 0 0; font: 600 16px/1.3 var(--serif); color: var(--text); }
+.mpasshead p b { color: var(--gold); font-weight: 700; }
+.mpasshead > strong { font: 700 30px/1 var(--serif); color: var(--text); font-variant-numeric: tabular-nums; }
+.mpasshead > strong small { font: 500 14px/1 var(--serif); color: var(--dim); margin-left: 2px; }
+.mpassweekend { align-self: center; font: 800 11px/1 var(--sans); color: #fff; padding: 5px 9px; border-radius: 999px; background: linear-gradient(#ffb24a, #e0601c);
+  box-shadow: 0 0 10px rgba(255,128,77,.6); letter-spacing: .04em; }
+.mpassprizes { position: relative; height: 222px; margin: 10px 30px 0; }
+.mprize { position: absolute; bottom: 0; translate: -50% 0; display: grid; justify-items: center; gap: 6px; padding: 0; background: none; border: 0;
+  color: var(--dim); cursor: pointer; transition: translate .25s ease, filter .25s ease; }
+.mprize { gap: 4px; color: var(--text); }
+.mprize > span { font: 700 13px/1.1 var(--sans); white-space: nowrap; margin-top: 6px; }
+.mprize > small { font: 600 11px/1 var(--sans); color: var(--dim); padding: 3px 8px; border-radius: 999px; background: rgba(0,0,0,.45); border: 1px solid rgba(255,226,170,.14); }
+.mprizeart { position: relative; }
+/* A pool of light under each prize; the next one breathes, earned ones glow gold. Prizes stay in full colour: worth wanting. */
+.mprizeart::before { content: ""; position: absolute; left: 50%; bottom: -16px; width: 170%; height: 46px; translate: -50% 0; z-index: -1; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255,200,120,.30), transparent); }
+.mprize.next .mprizeart::before { animation: mprizepool 2.6s ease-in-out infinite; }
+@keyframes mprizepool { 50% { opacity: .45; scale: .9; } }
+.mprize.on { color: var(--gold); }
+.mprize.on > small { color: #2a1700; background: linear-gradient(#ffe08f, #d9a441); border-color: transparent; }
+.mprize.on > :first-child { filter: drop-shadow(0 0 16px rgba(250,214,133,.5)); }
+.mprizecheck { position: absolute; top: -9px; right: -9px; width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(#ffe9a8, #d9a441);
+  border: 1.5px solid #fff1c4; box-shadow: 0 0 10px rgba(250,214,133,.8), 0 2px 6px rgba(0,0,0,.6); z-index: 2; }
+.mprizecheck::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; font: 900 14px/1 var(--sans); color: #2a1700; }
+.mprize:hover { translate: -50% -4px; }
+.mprizelock { position: absolute; top: -8px; right: -8px; width: 26px; height: 26px; box-shadow: 0 2px 6px rgba(0,0,0,.6); border-radius: 50%; background: rgba(10,9,12,.85) center/12px no-repeat
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e9dcc0' stroke-width='2.4'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E");
+  border: 1px solid rgba(250,214,133,.45); }
+.mprize:last-child { translate: -78% 0; } .mprize:last-child:hover { translate: -78% -4px; }
+.mpasstrack { position: relative; height: 14px; margin: 26px 30px 8px; border-radius: 10px; background: rgba(255,255,255,.07); box-shadow: inset 0 1px 3px rgba(0,0,0,.8); }
+.mpassfill { position: absolute; left: 0; top: 0; bottom: 0; width: var(--fill); border-radius: inherit; overflow: hidden;
+  background: linear-gradient(90deg, #a96c17, #f2bf55 70%, #ffe7a3); box-shadow: 0 0 12px rgba(250,214,133,.5); transition: width .8s cubic-bezier(.2,.8,.2,1); }
+.mpassfill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.55) 50%, transparent 70%);
+  translate: -100% 0; animation: mpasssheen 4.5s ease-in-out infinite; }
+@keyframes mpasssheen { 0%, 55% { translate: -100% 0; } 100% { translate: 100% 0; } }
+.mpassnotches { position: absolute; inset: 2px 0; display: flex; justify-content: space-between; padding: 0 1px; pointer-events: none; }
+.mpassnotches b { width: 1px; background: rgba(255,255,255,.08); }
+.mpassnotches b.on { background: rgba(80,40,0,.35); }
+.mpassnode { position: absolute; top: 50%; translate: -50% -50%; }
+.mpassnode em { display: grid; place-items: center; width: 28px; height: 28px; rotate: 45deg; border-radius: 4px; font: normal 800 9.5px/1 var(--sans);
+  color: var(--dim); background: #1c1a1f; border: 1.5px solid rgba(250,214,133,.4); }
+.mpassnode em > span { rotate: -45deg; }
+.mpassnode.on em { color: #2a1700; background: linear-gradient(#ffe08f, #d9a441); border-color: #ffe8a6; box-shadow: 0 0 10px rgba(250,214,133,.8); }
+/* Where you are on the track: a bright bead at the fill's end. */
+.mpassmark { position: absolute; top: 50%; left: var(--fill); width: 18px; height: 18px; translate: -50% -50%; border-radius: 50%; z-index: 1;
+  background: radial-gradient(circle, #fff8e0 0 30%, #f2bf55 60%, #a96c17); box-shadow: 0 0 0 3px rgba(20,14,8,.85), 0 0 16px 4px rgba(255,210,120,.75); }
+
+/* A sleeve on a card back, a commander's foil, the worlds' fan (prize art, Collection, ceremony). */
+/* A card in your sleeve (SleeveFace), or the plain Magic back for none. Not .msleeve: that is the builder's binder card. */
+.mpasssleeve { position: relative; border-radius: 6%/4.3%; overflow: hidden; flex: none; isolation: isolate;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.7), 0 0 18px rgba(var(--glow), .4), 0 8px 16px rgba(0,0,0,.6); }
+.mpasssleeve img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.mpasssleeve.plain { box-shadow: 0 0 0 1px rgba(0,0,0,.7), 0 8px 16px rgba(0,0,0,.6); }
+.mpasssleeve.tilt { transition: transform .3s ease; } .mpasssleeve.tilt:hover { transform: perspective(500px) rotateY(-12deg) rotateX(6deg); }
+.mfoilcard { position: relative; border-radius: 7%/5%; overflow: hidden; flex: none; box-shadow: 0 0 0 1.5px rgba(0,0,0,.7), 0 6px 14px rgba(0,0,0,.6); }
+.mfoilcard .mdeckart { position: absolute; inset: 0; }
+.mfoilcard > i { position: absolute; inset: 0; mix-blend-mode: color-dodge; opacity: .75;
+  background: linear-gradient(115deg, transparent 20%, rgba(255,110,210,.55) 35%, rgba(110,235,255,.6) 50%, rgba(255,236,120,.55) 65%, transparent 80%) 0 0 / 300% 100%;
+  animation: mfoilsweep 3.2s ease-in-out infinite alternate; }
+.mfoilcard.gilded > i { background-image: linear-gradient(115deg, transparent 20%, rgba(255,196,84,.6) 38%, rgba(255,246,206,.75) 50%, rgba(214,150,52,.6) 62%, transparent 80%); }
+.mfoilcard.gilded { box-shadow: 0 0 0 2px #e8b955, 0 0 16px rgba(250,200,90,.5), 0 6px 14px rgba(0,0,0,.6); }
+@keyframes mfoilsweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.mtablesfan { position: relative; display: grid; place-items: center; flex: none; }
+.mtablesfan img { position: absolute; object-fit: cover; border-radius: 6px; border: 1.5px solid rgba(250,214,133,.7); box-shadow: 0 6px 12px rgba(0,0,0,.6); }
+@media (prefers-reduced-motion: reduce) { .mpassfill::after, .mfoilcard > i { animation: none; } }
+
+/* The Collection (SeasonPassViews): what the pass gave you, and what you wear. */
+.mcollection { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 8px 24px 0; }
+.mcollectionhead { display: flex; align-items: center; gap: 12px; }
+.mcollectionhead h1 { margin: 0; font: 700 30px/1 var(--serif); color: var(--text); }
+.mcollectionmain { flex: 1; min-height: 0; display: flex; gap: 28px; }
+.mcollectionbody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 26px; padding: 18px 0 40px; }
+.mcollectionpreview { display: none; }
+.mcollectionitem > .mprizelock { top: 8px; right: 8px; }
+@media (min-width: 1000px) and (min-height: 560px) {
+  .mcollection { width: min(1180px, 100% - 64px); margin: 0 auto; padding: 14px 0 0; }
+  .mcollectionpreview { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 440px; flex: none; align-self: flex-start; margin-top: 18px; padding: 18px; }
+  .mcollectionstage { position: relative; width: 100%; aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center; gap: 34px; border-radius: 12px;
+    background: center/cover no-repeat; box-shadow: inset 0 0 0 1px rgba(255,226,170,.18), inset 0 -60px 80px rgba(0,0,0,.55), 0 12px 30px rgba(0,0,0,.5); }
+  .mcollectionstage > div { display: grid; justify-items: center; gap: 10px; }
+  .mcollectionstage span { font: 700 12px/1.1 var(--sans); padding: 4px 9px; border-radius: 999px; background: rgba(0,0,0,.6); }
+  .mcollectiontablename { font: 700 18px/1 var(--serif); color: var(--gold); }
+}
+.mcollectionnote { margin: 4px 0 0; font: 500 13px/1.3 var(--sans); color: var(--dim); }
+.mcollectiongrid { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 14px; }
+.mcollectionitem { position: relative; display: grid; justify-items: center; gap: 8px; width: 132px; padding: 14px 10px 12px; border-radius: 14px;
+  background: linear-gradient(rgba(30,27,31,.8), rgba(14,13,16,.85)); border: 1px solid rgba(250,214,133,.16); color: var(--text); cursor: pointer;
+  transition: border-color .2s ease, translate .2s ease; }
+.mcollectionitem:hover:not(:disabled):not(.locked) { translate: 0 -3px; border-color: rgba(250,214,133,.5); }
+.mcollectionitem.on { border-color: #f5c45c; box-shadow: 0 0 0 1px #f5c45c, 0 0 18px rgba(245,196,92,.35); }
+.mcollectionitem > span { font: 600 12px/1.2 var(--sans); text-align: center; }
+.mcollectionitem > em { font: normal 800 10px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: #2a1700; background: linear-gradient(#ffe08f, #d9a441);
+  padding: 4px 7px; border-radius: 999px; }
+.mcollectionitem > small { font: 600 11px/1 var(--sans); color: var(--dim); }
+.mcollectionitem.locked { cursor: default; } .mcollectionitem.locked > :first-child { filter: brightness(.85); }
+.mcollectiongrid.tables { gap: 14px; }
+.mcollectiontable { display: grid; gap: 8px; width: 168px; padding: 8px; border-radius: 12px; background: rgba(20,18,22,.85); border: 1px solid rgba(250,214,133,.16);
+  color: var(--text); cursor: pointer; font: 600 12px/1 var(--sans); transition: border-color .2s ease; }
+.mcollectiontable img, .mrandomtable { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 8px; }
+.mrandomtable { display: grid; place-items: center; background: radial-gradient(circle, #3a2c1d, #15110d); font: 800 34px/1 var(--serif); color: var(--gold); }
+.mcollectiontable.on { border-color: #f5c45c; box-shadow: 0 0 0 1px #f5c45c; }
+.mcollectiontable.locked { cursor: default; filter: brightness(.7); }
+
+/* A pass reward reached (SeasonPassViews PassCeremony): the prize on its own light. */
+.mpassceremony { position: fixed; inset: 0; z-index: 2000; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center;
+  background: radial-gradient(60% 60% at 50% 45%, rgba(40,26,10,.85), rgba(4,3,5,.94)); animation: mfade .4s ease both; }
+.mpassceremonylight { position: absolute; left: 50%; top: 42%; width: 760px; height: 760px; translate: -50% -50%; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, rgba(255,214,130,.14) 0 6deg, transparent 6deg 18deg); mask: radial-gradient(circle, #000 15%, transparent 65%);
+  animation: mpassrays 24s linear infinite; }
+@keyframes mpassrays { to { rotate: 360deg; } }
+.mpassceremonyprize { position: relative; animation: mprizein .9s cubic-bezier(.2,1.4,.3,1) both .15s; }
+@keyframes mprizein { from { opacity: 0; transform: perspective(700px) rotateY(-120deg) scale(.6); } to { opacity: 1; transform: none; } }
+.mpassceremony h2 { position: relative; margin: 6px 0 0; font: 700 34px/1.1 var(--serif); color: var(--gold); text-shadow: 0 2px 18px rgba(250,200,90,.45); }
+.mpassceremony p { position: relative; margin: 0; font: 500 15px/1.4 var(--sans); color: var(--text); }
+.mpassceremonyways { position: relative; display: flex; gap: 10px; margin-top: 8px; }
+@keyframes mfade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mpassceremonylight, .mpassceremonyprize { animation: none; } }
+
 .mseasons { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
 .mseasons p { margin: 0; font: 400 14px/1 var(--sans); opacity: .8; }
 .mseasonchips { display: flex; gap: 10px; overflow-x: auto; }
@@ -540,8 +690,13 @@
 .mseasonchip b { font: 900 12px/1 var(--sans); white-space: nowrap; }
 .mseasonchip small { font: 600 10px/1 var(--sans); opacity: .75; }
 .mseasonchip em { font: normal 700 11px/1 var(--sans); opacity: .85; font-variant-numeric: tabular-nums; }
-.mrankglowwrap { position: relative; display: grid; place-items: center; padding-top: 4px; }
-.mrankglow { position: absolute; width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle, rgba(var(--tint),.55), rgba(var(--tint),.12) 55%, transparent 72%);
+/* The glow and rays are centred on the emblem itself (not the emblem plus pips), and sized from it, so the medallion
+   always sits inside its circle (Caleb, 2026-12-02). --medal is the emblem's size; --padtop the room above it. */
+.mrankglowwrap { --medal: 104px; --padtop: 4px; position: relative; display: grid; place-items: center; padding-top: var(--padtop); }
+.mrankglowwrap .mrankbadge { width: var(--medal) !important; }
+.mrankglowwrap .mrankemblem { width: var(--medal); height: var(--medal); }
+.mrankglow { position: absolute; top: calc(var(--padtop) + var(--medal) / 2); left: 50%; translate: -50% -50%;
+  width: calc(var(--medal) * 1.7); height: calc(var(--medal) * 1.7); border-radius: 50%; background: radial-gradient(circle, rgba(var(--tint),.55), rgba(var(--tint),.12) 55%, transparent 72%);
   animation: mbreathe 2.6s ease-in-out infinite alternate; }
 @keyframes mbreathe { from { transform: scale(.9); opacity: .7; } to { transform: scale(1.06); opacity: 1; } }
 .mrankglowwrap .mrankbadge { position: relative; }
@@ -600,8 +755,8 @@
 .mnewssection { display: flex; flex-direction: column; gap: 6px; }
 .mnewsrows { padding: 0 12px; border-radius: 12px; background: rgba(255,255,255,.045); border: .8px solid rgba(232,190,112,.33); }
 .mnewsrows > * { display: flex; align-items: baseline; padding: 8px 0; min-height: 28px; box-sizing: border-box; font: 500 14px/1.3 var(--sans); color: var(--text); text-decoration: none; }
-.mnewsrows > a { justify-content: space-between; }
-.mnewsrows > a i { font-style: normal; color: var(--gold); font-weight: 700; }
+.mnewsrows > a, .mnewsrows > button { justify-content: space-between; width: 100%; min-height: 44px; background: none; border: 0; cursor: pointer; text-align: left; }
+.mnewsrows > a i, .mnewsrows > button i { font-style: normal; color: var(--gold); font-weight: 700; }
 .mnewssection p { margin: 0; font: 500 11.5px/1.4 var(--sans); color: var(--dim); }
 .mbracketsheet { padding: 16px 18px 20px; display: flex; flex-direction: column; gap: 8px; }
 .mbracketsheet b { font: 700 16px/1.2 var(--serif); color: var(--gold); }
@@ -819,3 +974,200 @@ button.mtoolcoin:disabled { opacity: .35; }
 .mlesson.next i { border: 1.5px solid #fad685; }
 .mlesson i.done { color: #fad685; }
 .mlesson b { flex: 1; font: 700 18px/1.1 "Cormorant SC", serif; }
+
+/* The name gate (NameGate.tsx): over everything until the profile has a name. */
+.mnamegate { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 24px;
+  background: rgba(0,0,0,.88); overflow-y: auto; }
+.mnamegate-body { width: 100%; max-width: 380px; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.mnamegate h2 { margin: 0; font: 700 26px/1.2 var(--serif); color: var(--gold); text-align: center; }
+.mnamegate-play { position: relative; width: 100%; height: 64px; margin-bottom: 14px; }
+/* While the engine downloads, the plaque fills from the left. */
+.mnamegate-play[data-loading] .mbtn.play { font-size: 16px !important; opacity: 1; }
+.mnamegate-play[data-loading]::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: 6px; height: 4px; border-radius: 4px; pointer-events: none;
+  background: linear-gradient(90deg, #ffb24a, #f47a1c) left / calc(var(--load) * 100%) 100% no-repeat, rgba(255,255,255,.12); transition: background-size .3s ease; }
+.mnamegate-card { width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 18px; }
+.mnamegate-card input { height: 48px; padding: 0 16px; border-radius: 24px; border: 1px solid var(--hair); background: rgba(0,0,0,.55);
+  color: var(--text); font: 600 17px/1 var(--sans); text-align: center; outline: none; }
+.mnamegate-card input:focus { border-color: var(--gold); }
+.mnamegate-card input::placeholder { color: var(--dim); }
+.mnamegate-card p { margin: 0; font: 500 12px/1.4 var(--sans); color: var(--dim); text-align: center; }
+.mnamegate-card p.warn { color: var(--loss); }
+.mnamegate-card > button, .mnamegate-signin > button { width: 100%; }
+.mnamegate-signin { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+
+/* ——— The menus' light and motion (web, 2026-12-01; Caleb: Arena and Manafold are the bar) ———
+   Tiles and the feature lift, tilt toward the pointer and catch a sweep of light with a gold rim; the feature's art drifts;
+   the Play plaque breathes with embers; the home arrives in a short stagger; the bar is dark glass. */
+.mtile, .mfeature { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--lift, 0px));
+  transition: transform .25s cubic-bezier(.2,.7,.2,1), box-shadow .25s ease, border-color .25s ease; }
+.mtile:hover { --lift: -3px; border-color: rgba(255,214,140,.55);
+  box-shadow: 0 0 0 1px rgba(255,205,120,.35), 0 0 26px rgba(255,160,60,.28), 0 14px 28px rgba(0,0,0,.6); filter: none; }
+.mfeature:hover { border-color: rgba(255,214,140,.4); box-shadow: 0 0 30px rgba(255,160,60,.18), 0 14px 30px rgba(0,0,0,.6); }
+.mfeaturepage:hover { filter: none; }
+.mtile .mfocusart { transition: transform .8s cubic-bezier(.2,.7,.2,1); }
+.mtile:hover .mfocusart { transform: scale(1.06); }
+.mfeaturepage .mfocusart { animation: mdrift 26s ease-in-out infinite alternate; }
+@keyframes mdrift { from { transform: scale(1.02) translate(0, 0); } to { transform: scale(1.1) translate(-1.5%, -1%); } }
+.mtile::after, .mfeature::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 0%), rgba(255,236,200,.22), transparent 45%); opacity: 0; transition: opacity .25s ease; }
+.mtile:hover::after, .mfeature:hover::after { opacity: 1; }
+.mtile b, .mfeaturepage h2 { background: linear-gradient(#fff8e6 30%, #f1cf8c); -webkit-background-clip: text; background-clip: text; color: transparent;
+  text-shadow: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.95)) drop-shadow(0 0 6px rgba(0,0,0,.6)); }
+.mtopbar { background: linear-gradient(rgba(12,10,12,.86), rgba(9,8,10,.66)); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); }
+.mhomeplay { position: relative; }
+.mhomeplay .mbtn.play.primary { animation: mbreathe 2.8s ease-in-out infinite; }
+@keyframes mbreathe { 0%, 100% { box-shadow: 0 0 0 1px rgba(255,200,120,.45), 0 0 14px rgba(255,120,30,.35), 0 6px 14px rgba(0,0,0,.5); }
+  50% { box-shadow: 0 0 0 1px rgba(255,214,150,.7), 0 0 30px rgba(255,130,40,.6), 0 6px 14px rgba(0,0,0,.5); } }
+.mhomeplay::before { content: ""; position: absolute; right: 8px; bottom: 30px; width: 160px; height: 70px; pointer-events: none;
+  background: radial-gradient(1.5px 1.5px at 20% 90%, #ffb56b, transparent), radial-gradient(1.2px 1.2px at 45% 80%, #ffd29a, transparent),
+    radial-gradient(1.6px 1.6px at 70% 95%, #ff9a4d, transparent), radial-gradient(1.1px 1.1px at 85% 85%, #ffc887, transparent);
+  animation: members 3.2s linear infinite; opacity: .9; }
+@keyframes members { from { transform: translateY(18px); opacity: 0; } 20% { opacity: .9; } to { transform: translateY(-36px); opacity: 0; } }
+.mhome:not(.still) .mfeature { animation: mrise .55s cubic-bezier(.2,.7,.2,1) both; }
+.mhome:not(.still) .mtile { animation: mrise .55s cubic-bezier(.2,.7,.2,1) both; }
+.mhome:not(.still) .mtile:nth-child(1) { animation-delay: .06s; } .mhome:not(.still) .mtile:nth-child(2) { animation-delay: .12s; }
+.mhome:not(.still) .mtile:nth-child(3) { animation-delay: .18s; } .mhome:not(.still) .mhomefoot { animation: mrise .55s .24s cubic-bezier(.2,.7,.2,1) both; }
+/* `translate`, not `transform`: a filled transform would pin the tiles and stop their tilt. */
+@keyframes mrise { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .mtile, .mfeature { transform: none !important; } .mfeaturepage .mfocusart, .mhomeplay .mbtn.play.primary, .mhomeplay::before { animation: none; }
+  .mhome:not(.still) .mfeature, .mhome:not(.still) .mtile, .mhome:not(.still) .mhomefoot { animation: none; }
+}
+
+/* ——— Desktop (a PC window, not a phone): a real header with the wordmark and inline tabs, margins round the home, a
+   larger Play plaque. Media queries read the window, not the menus' zoom. ——— */
+.mwordmark { display: none; }
+@media (min-width: 1000px) and (min-height: 560px) {
+  .mtopmark { width: auto; padding: 0 18px 0 14px; display: flex; align-items: center; gap: 10px; }
+  .mwordmark { display: block; font: 700 15px/1 var(--serif); letter-spacing: .2em; text-transform: uppercase;
+    background: linear-gradient(#fff3d6, #e3b765); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .mtoptab { width: auto; flex-direction: row; gap: 7px; padding: 0 14px; }
+  .mtoptab span { font: 600 12.5px/1 var(--sans); letter-spacing: .02em; }
+  .mtoptab.on { background: linear-gradient(transparent 40%, rgba(255,128,77,.14)); }
+  .mtoptab.on::after { left: 12px; right: 12px; }
+  .mhome { padding: 0 22px; }
+  .mhomeplay .mbtn.play { width: 210px; height: 50px; font-size: 23px; }
+}
+
+/* Ranked on a PC: a wider hall, the standing in a glass case with the badge large and lit by slow rays; plaques answer the pointer. */
+@media (min-width: 1000px) and (min-height: 560px) {
+  .mranked { width: min(1080px, 100% - 64px); }
+  .mrankedbody { gap: 28px; }
+  .mrankedright { width: 330px; padding: 20px 18px 24px; align-self: flex-start; gap: 14px; }
+  .mrankedhead { gap: 22px; padding: 18px 0 14px; }
+  .mrankedhead h1 { font-size: 36px; }
+  .mrankglowwrap { --medal: 140px; --padtop: 30px; padding-bottom: 26px; }
+  .mrankglowwrap .mrankbadge { gap: 14px; }
+  .mrankglowwrap::before { content: ""; position: absolute; top: calc(var(--padtop) + var(--medal) / 2); left: 50%; translate: -50% -50%;
+    width: calc(var(--medal) * 2.1); height: calc(var(--medal) * 2.1); border-radius: 50%; pointer-events: none;
+    background: repeating-conic-gradient(from 0deg, rgba(var(--tint, 255,214,140), 0) 0deg, rgba(var(--tint, 255,214,140), .13) 6deg, rgba(var(--tint, 255,214,140), 0) 12deg 20deg);
+    -webkit-mask-image: radial-gradient(circle, #000 18%, transparent 68%); mask-image: radial-gradient(circle, #000 18%, transparent 68%);
+    animation: mrays 40s linear infinite; }
+  .mranktitle { font-size: 22px; }
+}
+@keyframes mrays { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .mrankglowwrap::before { animation: none; } }
+
+/* Home, second pass: the feature catches a slow sweep of light now and then; the rail's medallions lift under the pointer. */
+.mfeature::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(105deg, transparent 42%, rgba(255,240,210,.16) 50%, transparent 58%) no-repeat; background-size: 250% 100%;
+  animation: msweep 9s ease-in-out infinite; }
+@keyframes msweep { 0%, 60% { background-position: 130% 0; } 85%, 100% { background-position: -60% 0; } }
+.mmedal { transition: transform .2s cubic-bezier(.2,.7,.2,1), filter .2s ease; }
+.mmedal:hover { transform: translateY(-3px); filter: brightness(1.15) drop-shadow(0 6px 12px rgba(255,150,60,.25)); }
+@media (prefers-reduced-motion: reduce) { .mfeature::before { animation: none; background: none; } .mmedal { transition: none; } }
+
+/* Ranked on a narrow window: the standing over the pass, one scroll. */
+@media (max-width: 760px) {
+  .mrankedbody { flex-direction: column; overflow-y: auto; }
+  .mrankedright { width: auto; padding: 16px; }
+  .mrankedleft { overflow: visible; }
+  .mtierrow { padding: 16px 8px 12px; } .mtierrow::before { left: 30px; right: 30px; }
+  .mtierstep small { display: none; }
+}
+
+/* The deck shelf's filter chips (2026-12-02): source, colours, bracket, year. */
+.mdeckchips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 24px 2px; }
+.mdeckchips .mchip { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px; border-radius: 999px; cursor: pointer;
+  font: 600 12.5px/1 var(--sans); color: var(--dim); background: rgba(20,17,18,.72); border: 1px solid rgba(255,226,170,.14);
+  transition: color .15s ease, border-color .15s ease, background .15s ease; }
+.mdeckchips .mchip:hover { color: var(--text); border-color: rgba(255,226,170,.35); }
+.mdeckchips .mchip.on { color: #2a1700; background: linear-gradient(#ffe08f, #d9a441); border-color: transparent; }
+.mdeckchips .mchip.mana { padding: 0 8px; opacity: .55; } .mdeckchips .mchip.mana.on { opacity: 1; background: rgba(255,214,140,.16); border-color: #f5c45c; }
+.mdeckchips .mchip.clear { background: none; border-color: transparent; color: var(--gold); }
+.mdeckchips .mchip .mchev { width: 12px; height: 12px; }
+.mchipsep { width: 1px; height: 18px; margin: 0 4px; background: rgba(255,226,170,.2); }
+.mbracketchip.official { color: var(--gold); border: 1px solid rgba(250,214,133,.35); }
+
+/* A deck's own sleeve and table (DeckLookSheet, opened from the deck strip). */
+.mdeckslook { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px 0 8px; border-radius: 999px; cursor: pointer;
+  font: 600 12.5px/1 var(--sans); color: var(--text); background: rgba(20,17,18,.8); border: 1px solid rgba(255,226,170,.22); }
+.mdeckslook:hover { border-color: rgba(250,214,133,.6); color: var(--gold); }
+.mlookscrim { position: fixed; inset: 0; z-index: 1500; display: grid; place-items: center; padding: 20px; background: rgba(6,5,6,.62);
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.mlooksheet { width: min(980px, 100%); max-height: min(720px, 100%); display: flex; flex-direction: column; padding: 18px 22px 22px; overflow: hidden; }
+.mlooksheet > header { display: flex; align-items: flex-start; gap: 12px; }
+.mlooksheet > header h2 { margin: 4px 0 0; font: 700 26px/1.1 var(--serif); }
+.mlookbody { flex: 1; min-height: 0; display: flex; gap: 22px; margin-top: 12px; }
+.mlookchoices { flex: 1; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; padding-right: 4px; }
+.mlookbody .mcollectionstage { display: none; }
+.mcollectionitem.small { width: 104px; padding: 10px 8px; }
+.mcollectiontable.small { width: 132px; }
+@media (min-width: 1000px) and (min-height: 560px) {
+  .mlookbody .mcollectionstage { display: flex; position: relative; width: 340px; flex: none; align-self: flex-start; aspect-ratio: 4/3; align-items: center; justify-content: center;
+    gap: 24px; border-radius: 12px; background: center/cover no-repeat; box-shadow: inset 0 0 0 1px rgba(255,226,170,.18), inset 0 -60px 80px rgba(0,0,0,.55); }
+  .mlookbody .mcollectionstage > div { display: grid; justify-items: center; gap: 8px; }
+  .mlookbody .mcollectionstage span { font: 700 11.5px/1.1 var(--sans); padding: 4px 9px; border-radius: 999px; background: rgba(0,0,0,.6); }
+}
+
+/* Play blade, second pass (Caleb, 2026-12-02: "this side of the panel for setting up games doesn't look the best"):
+   the three ways to play as matching plates, each section under a title with a hairline, difficulty as a 2×2 of
+   tiles marked by lit diamonds, who goes first as one switch, and your deck as an art banner over Play. */
+.mbladegems { gap: 8px; padding: 12px 12px 6px; }
+.mbladegems > button { padding: 9px 0 8px; gap: 6px; border-radius: 12px; border: .8px solid rgba(232,190,112,.14);
+  background: linear-gradient(rgba(255,255,255,.035), rgba(0,0,0,.18)); transition: border-color .15s, background .15s, box-shadow .15s; }
+.mbladegems > button:hover { border-color: rgba(232,190,112,.32); }
+.mbladegems > button.on { background: linear-gradient(rgba(255,170,90,.16), rgba(60,26,10,.35)); border-color: rgba(240,191,107,.75);
+  box-shadow: inset 0 1px 0 rgba(255,236,190,.18), 0 0 14px rgba(255,128,77,.18); }
+.mbladegems .mmodegem { width: 44px; height: 44px; }
+.mbladehead { display: flex; align-items: center; gap: 8px; margin: 14px 0 8px; }
+.mbladehead i { flex: 1; height: 1px; background: linear-gradient(90deg, rgba(232,190,112,.35), transparent); }
+.mleveltiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mleveltile { height: 46px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 6px; border-radius: 10px;
+  background: rgba(0,0,0,.38); box-shadow: inset 0 0 0 .9px rgba(232,190,112,.2); color: var(--dim); transition: box-shadow .15s, background .15s; }
+.mleveltile:hover { box-shadow: inset 0 0 0 .9px rgba(232,190,112,.42); color: #fff; }
+.mleveltile b { font: 700 13px/1 var(--sans); }
+.mleveltile.on { background: linear-gradient(#ffe08f, #cc8f38); color: #1c0f08; box-shadow: inset 0 0 0 1.4px #fff2c7, 0 0 10px rgba(250,214,133,.35); }
+.mlevelpips { display: flex; gap: 3px; }
+.mlevelpips i { width: 7px; height: 7px; transform: rotate(45deg); border-radius: 1px; box-shadow: inset 0 0 0 1px rgba(232,190,112,.45); }
+.mlevelpips i.on { background: linear-gradient(#fff1c4, #e3a94e); box-shadow: none; }
+.mleveltile.on .mlevelpips i { box-shadow: inset 0 0 0 1px rgba(28,15,8,.45); }
+.mleveltile.on .mlevelpips i.on { background: #1c0f08; }
+.mlevelsliders { width: 18px; height: 12px; stroke: currentColor; stroke-width: 1.6; fill: currentColor; opacity: .8; }
+.mbladeoptions .mbracketgems { padding: 3px; border-radius: 22px; background: rgba(0,0,0,.38); box-shadow: inset 0 0 0 .9px rgba(232,190,112,.2); }
+.mbladeoptions .mbracketgem { height: 38px; }
+.mbladeoptions .mbracketgem::before { width: 34px; height: 34px; background: transparent; box-shadow: none; }
+.mbladeoptions .mbracketgem.match::before { width: calc(100% - 2px); border-radius: 17px; }
+.mbladeoptions .mbracketgem.on::before { background: linear-gradient(#ffe08f, #cc8f38); box-shadow: inset 0 0 0 1.4px #fff2c7, 0 0 5px rgba(250,214,133,.5); }
+.mbladeoptions .mopponent { margin-top: 8px; }
+.mbladeoptions .mopponentrow { padding: 0 12px; border: 0; border-radius: 10px; background: rgba(0,0,0,.38); box-shadow: inset 0 0 0 .9px rgba(232,190,112,.2); }
+.mbladeoptions .mopponentrow:hover { box-shadow: inset 0 0 0 .9px rgba(232,190,112,.42); }
+.mbladeoptions .mopponentrow span { font-size: 13px; color: var(--dim); }
+.mbladeoptions .mquickrow { margin-top: 8px; }
+.msegment { display: flex; padding: 3px; gap: 3px; border-radius: 12px; background: rgba(0,0,0,.38); box-shadow: inset 0 0 0 .9px rgba(232,190,112,.2); }
+.msegment > button { flex: 1; height: 38px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 9px; color: var(--dim);
+  font: 700 12.5px/1 var(--sans); transition: background .15s, color .15s; }
+.msegment > button:hover { color: #fff; }
+.msegment > button.on { background: linear-gradient(#ffe08f, #cc8f38); color: #1c0f08; box-shadow: inset 0 0 0 1.2px #fff2c7; }
+.msegment > button.on .memblem g { fill: #1c0f08; }
+.mbladedeck { position: relative; height: 64px; border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 0 .9px rgba(232,190,112,.4), 0 6px 16px rgba(0,0,0,.45); }
+.mbladedeck .mdeckart { position: absolute; inset: 0; }
+.mbladedeck .mdeckart img { object-position: 50% 30%; }
+.mbladedeck::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8,6,5,.88), rgba(8,6,5,.35) 70%, rgba(8,6,5,.15));
+  box-shadow: inset 0 0 0 .9px rgba(232,190,112,.4); border-radius: inherit; }
+.mbladedeckname { position: absolute; z-index: 1; left: 12px; right: 12px; bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mbladedeckname b { font: 700 15px/1.1 var(--serif); color: #fff; text-shadow: 0 1px 3px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mbladeoptions .moption { min-height: 46px; padding: 0 12px; margin-bottom: 6px; border: 0; border-radius: 10px; background: rgba(0,0,0,.38);
+  box-shadow: inset 0 0 0 .9px rgba(232,190,112,.2); transition: box-shadow .15s, background .15s; }
+.mbladeoptions .moption:hover { box-shadow: inset 0 0 0 .9px rgba(232,190,112,.42); }
+.mbladeoptions .moption.on { background: linear-gradient(rgba(255,170,90,.14), rgba(60,26,10,.3)); box-shadow: inset 0 0 0 1px rgba(240,191,107,.75); }

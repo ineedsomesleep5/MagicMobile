@@ -43,11 +43,16 @@ extension NativeGameView {
         let screen = CGSize(width: rootProxy.size.width + rootProxy.safeAreaInsets.leading + rootProxy.safeAreaInsets.trailing,
                             height: rootProxy.size.height + rootProxy.safeAreaInsets.top + rootProxy.safeAreaInsets.bottom)
         let canvas = ArenaCanvas(screen: screen)
+        let motion = WorldMotion.plan(match: snapshot.id, config: AppConfigStore.shared.current)
         return ZStack {
             ArenaTableBackdrop()
+            ArenaWorldLife(theme: worldTable, dread: arenaWorldDread(human), covered: arenaScreenUp(snapshot))
             Color.clear
                 .contentShape(Rectangle())
-                .onTapGesture { arenaTapTable(snapshot: snapshot) }
+                .onTapGesture { location in
+                    ArenaWorldEvents.shared.send(.poke(location))
+                    arenaTapTable(snapshot: snapshot)
+                }
                 .accessibilityHidden(true)
             ArenaLayer { arenaTable(snapshot: snapshot, human: human, opponent: opponent, canvas: canvas) }
         }
@@ -62,6 +67,8 @@ extension NativeGameView {
         .persistentSystemOverlays(.hidden)
         .environment(\.tavernBoard, true)
         .environment(\.arenaBoard, true)
+        .environment(\.arenaTableTheme, worldTable)
+        .environment(\.arenaWorldMotion, motion)
         .environment(\.arenaTableLean, ArenaTableLean(canvas: canvas))
         .environment(\.arenaSafeArea, ArenaSafeArea(insets: rootProxy.safeAreaInsets))
         // Every new answer from XMage steps the helpers: its revision, a new prompt or the pending answer clearing.
@@ -152,6 +159,10 @@ extension NativeGameView {
         ArenaLayer { arenaRevealedChips(snapshot: snapshot, canvas: canvas) }
             .opacity(browserOpen ? 0 : 1)
             .zIndex(36)
+        // Always in place, so it knows which log lines are new; hidden under a browser and once the game is over.
+        ArenaLayer { arenaActionStrip(snapshot: snapshot, canvas: canvas) }
+            .opacity(browserOpen || snapshot.isCompleted ? 0 : 1)
+            .zIndex(37)
         // Over the front rail and a resting hand, under a raised one (its own parts keep their order inside).
         ArenaLayer { arenaViewerSeat(snapshot: snapshot, human: human, opponent: opponent, canvas: canvas) }
             .zIndex(64)
@@ -423,7 +434,7 @@ extension NativeGameView {
         ArenaOpponentHandFan(count: opponent.zones.visibleHandCount, card: canvas.size(layout.opponentHandCard),
                              pitch: canvas.length(layout.opponentHandPitch))
             .position(canvas.point(layout.opponentHand))
-        ArenaDeckPile(count: opponent.zones.visibleLibraryCount, size: canvas.size(layout.opponentPile),
+        ArenaDeckPile(count: opponent.zones.visibleLibraryCount, size: canvas.size(layout.opponentPile), lean: layout.pileLean(at: layout.opponentLibrary),
                       label: "\(snapshot.playerLabel(opponent.playerId))'s library, \(opponent.zones.visibleLibraryCount) cards")
             .overlay {
                 // A revealed top card (Courser of Kruphix, Future Sight…) lies face up on the deck.
@@ -434,7 +445,7 @@ extension NativeGameView {
                 }
             }
             .position(canvas.point(layout.opponentLibrary))
-        ArenaGraveyardPile(cards: opponent.zones.graveyard, size: canvas.size(layout.opponentPile),
+        ArenaGraveyardPile(cards: opponent.zones.graveyard, size: canvas.size(layout.opponentPile), lean: layout.pileLean(at: layout.opponentGraveyard),
                            label: "\(snapshot.playerLabel(opponent.playerId))'s graveyard") {
             inspectBoardZone(.player(playerID: opponent.playerId, zone: .graveyard))
         }
@@ -445,7 +456,7 @@ extension NativeGameView {
         TavernEffectOrbitBadges(summary: PlayerStatusSummary(player: opponent, snapshot: snapshot), center: medallionCenter,
                                 radius: medallionRadius + 14, bearingDegrees: layout.landscape ? 90 : 45, limit: layout.landscape ? 5 : 3)
         if !opponent.zones.exile.isEmpty {
-            ArenaGraveyardPile(cards: opponent.zones.exile, size: canvas.size(layout.opponentPile),
+            ArenaGraveyardPile(cards: opponent.zones.exile, size: canvas.size(layout.opponentPile), lean: layout.pileLean(at: layout.opponentExile),
                                label: "\(snapshot.playerLabel(opponent.playerId))'s exile", exile: true) {
                 inspectBoardZone(.player(playerID: opponent.playerId, zone: .exile))
             }
@@ -518,8 +529,8 @@ extension NativeGameView {
     @ViewBuilder
     private func arenaViewerSeat(snapshot: GameSnapshot, human: PlayerGameState, opponent: PlayerGameState, canvas: ArenaCanvas) -> some View {
         let layout = canvas.layout
-        ArenaDeckPile(count: human.zones.visibleLibraryCount, size: canvas.size(layout.viewerPile),
-                      label: "Your library, \(human.zones.visibleLibraryCount) cards")
+        ArenaDeckPile(count: human.zones.visibleLibraryCount, size: canvas.size(layout.viewerPile), lean: layout.pileLean(at: layout.viewerLibrary),
+                      label: "Your library, \(human.zones.visibleLibraryCount) cards", sleeve: SeasonPass.shownSleeve())
             .overlay {
                 if let top = Self.arenaRevealedTop(human) {
                     TopOfLibraryCard(card: top, playable: GameplayAffordances.castableZones(player: human, snapshot: snapshot,
@@ -532,13 +543,13 @@ extension NativeGameView {
             .position(canvas.point(layout.viewerLibrary))
             // On the portrait rail, over the rail drawn across a resting hand.
             .zIndex(64)
-        ArenaGraveyardPile(cards: human.zones.graveyard, size: canvas.size(layout.viewerPile), label: "Your graveyard") {
+        ArenaGraveyardPile(cards: human.zones.graveyard, size: canvas.size(layout.viewerPile), lean: layout.pileLean(at: layout.viewerGraveyard), label: "Your graveyard") {
             inspectBoardZone(.player(playerID: human.playerId, zone: .graveyard))
         }
         .position(canvas.point(layout.viewerGraveyard))
         .zIndex(64)
         if !human.zones.exile.isEmpty {
-            ArenaGraveyardPile(cards: human.zones.exile, size: canvas.size(layout.viewerPile), label: "Your exile", exile: true) {
+            ArenaGraveyardPile(cards: human.zones.exile, size: canvas.size(layout.viewerPile), lean: layout.pileLean(at: layout.viewerExile), label: "Your exile", exile: true) {
                 inspectBoardZone(.player(playerID: human.playerId, zone: .exile))
             }
             .position(canvas.point(layout.viewerExile))
@@ -658,8 +669,46 @@ extension NativeGameView {
                     }
                     .onChange(of: isTavernStackOpen) { _, open in GameAudio.shared.play(open ? .uiOpen : .uiClose) }
                     .zIndex(30)
+                // Who is casting it and who the game waits on. Not while the opponent's spell is still revealed, while a
+                // card is read, or while you pick on the table (it would cover what you pick from).
+                if !revealing, inspectedCard == nil, !snapshot.isCompleted, targetable.isEmpty {
+                    arenaCastPlate(top: top, snapshot: snapshot, canvas: canvas, card: rect)
+                        .id("plate-\(top.id)")
+                        .transition(.opacity.combined(with: .offset(y: -6)))
+                        .zIndex(31)
+                }
             }
         }
+    }
+
+    /// The cast plate's place. Portrait: under the stack card, as on the web board. Landscape has no room under it (the
+    /// phase strip and plaques start there), so the plate stands left of the card, level with its foot and clear of the
+    /// card's tabs.
+    private func arenaCastPlate(top: XmageStackObject, snapshot: GameSnapshot, canvas: ArenaCanvas, card: CGRect) -> some View {
+        let box: CGFloat = 200
+        let landscape = canvas.layout.landscape
+        // Upright the card is narrow at the screen's edge: the plate is wider than it, its right edge on the card's, so
+        // names fit (the first simulator look cut "Prodigal Pyro…").
+        let width = landscape ? card.width : max(card.width, 172)
+        return ArenaCastPlate(plan: ArenaCastPlatePlan(top: top, ability: ArenaStackCard.isAbility(top), snapshot: snapshot), width: width)
+            .frame(width: width, height: box, alignment: landscape ? .bottom : .top)
+            .position(x: landscape ? card.minX - canvas.length(34) - width / 2 : card.maxX - width / 2,
+                      y: landscape ? card.maxY - box / 2 : card.maxY + canvas.length(6) + box / 2)
+            .allowsHitTesting(false)
+    }
+
+    /// The opponent's newest action. Landscape: the top-left corner, clear of both players' cards and the cutout (the web
+    /// board moved it there from under the opponent's hand, where it covered their lands). Portrait: under the opponent's
+    /// hand at the top right, between their piles and their lands, left of the voice mic when there is one.
+    private func arenaActionStrip(snapshot: GameSnapshot, canvas: ArenaCanvas) -> some View {
+        let height: CGFloat = 44
+        let landscape = canvas.layout.landscape
+        let left = canvas.x(landscape ? 84 : 200)
+        let right = canvas.x(landscape ? 364 : (voiceRoom == nil ? 430 : 384))
+        let top = canvas.y(landscape ? 6 : 56)
+        return ArenaActionStrip(log: snapshot.log, viewerName: snapshot.human?.displayName, width: right - left, height: height,
+                                alignment: landscape ? .topLeading : .topTrailing)
+            .position(x: (left + right) / 2, y: top + height / 2)
     }
 
     /// An opponent's spell (not an ability) holds the reveal for its first 1.3 s, then settles.
@@ -1203,6 +1252,16 @@ extension NativeGameView {
     private func arenaControlsOnTop(snapshot: GameSnapshot) -> Bool {
         InlinePaymentPromptState.isActive(in: snapshot) || !snapshot.stackTopFirst.isEmpty || arenaCombatPhase(snapshot) != nil
             || !GameBoardInteractionState.boardTargetableIds(for: snapshot).isEmpty
+    }
+
+    /// This game's table.
+    var worldTable: ArenaTableTheme {
+        ArenaTableDraw.table(match: snapshot?.id, pinned: pinnedTable, pinnedMatch: pinnedTableMatch)
+    }
+
+    /// How close the viewer is to losing, for the world's mood: it gathers from ten life.
+    private func arenaWorldDread(_ human: PlayerGameState) -> CGFloat {
+        CGFloat(max(0, min(10, 11 - human.life))) / 10 * 0.8
     }
 
     /// A tap on the empty table: drops a lifted card, then puts a raised hand down, then clears any selection.
