@@ -47,7 +47,7 @@ const exhibits: Exhibit[] = [
   },
   {
     id: "ranked", ci: "BRW", art: "edgar-markov", word: "Climb.", title: "Ranked",
-    points: ["Four divisions in every tier below Mythic.", "A new season every month.", "Below Mythic, a loss never drops your tier."],
+    points: ["Four divisions in every tier below Mythic.", "A new season every three months.", "Below Mythic, a loss never drops your tier."],
     credit: "Edgar Markov · art by Volkan Baǵa", artAlt: "Edgar Markov on his throne",
   },
   {
@@ -80,6 +80,13 @@ const exhibits: Exhibit[] = [
     credit: "Giada, Font of Hope · art by Kai Carpenter", artAlt: "Giada, an angel in golden light",
     card: { src: "giada", alt: "Giada, Font of Hope card" },
   },
+];
+/** The board's table worlds, as the browser draws them (apps/web/src/ui/arena/world). */
+const WORLDS = [
+  { id: "volcano", alt: "The Volcano table: lava round a dark stone floor, a red spell circle opening beside a creature" },
+  { id: "halloween", alt: "The Halloween table: lanterns and fallen leaves round a carved pumpkin floor" },
+  { id: "radio-night", alt: "The Radio Night table: a desert outpost at night, lamps glowing at its corners" },
+  { id: "utopia", alt: "The Utopia table: a sunlit garden court with flowers and water at its edges" },
 ];
 const TIERS = ["bronze", "silver", "gold", "platinum", "diamond", "mythic"];
 const FAN_DISCLAIMER = "Unofficial fan project. Not affiliated with or endorsed by Wizards of the Coast.";
@@ -198,6 +205,7 @@ function App() {
           <div className="cut__copy">
             <h1 className="word">Commander.</h1>
             <p className="fact">100-card games against the AI or your friends. On iPhone, Android and in the browser.</p>
+            <a className="pill pill--primary hero__play" href={screens[mine].url}>{mine === "web" ? "Play now" : mine === "ios" ? "Get it on iPhone" : "Get it on Android"}</a>
           </div>
         </section>
 
@@ -221,6 +229,17 @@ function App() {
               </picture>
             </figure>
             <div className="cut__text" data-sc-in><h2 className="word">Attack.</h2><p className="fact">The board, held either way.</p></div>
+          </div>
+        </section>
+
+        <section className="cut cut--shot cut--attack cut--worlds" data-sc-act="flow" data-sc-drift="#0f0b0c">
+          <div className="cut__in">
+            <figure className="screen worlds" data-sc-reveal="up">
+              {WORLDS.map((w, i) => (
+                <img key={w.id} src={`/site/shots/world-${w.id}.webp`} width="1760" height="810" loading="lazy" alt={w.alt} style={{ animationDelay: `${i * 4}s` }} />
+              ))}
+            </figure>
+            <div className="cut__text" data-sc-in><h2 className="word">Worlds.</h2><p className="fact">Five living tables. A different one every game.</p></div>
           </div>
         </section>
 
@@ -335,6 +354,7 @@ function App() {
             <footer className="foot">
               <nav aria-label="More">
                 <a className="brand" href="#main"><img src="/site/mark.png" width="96" height="96" alt="" /><b>MagicMobile</b></a>
+                <a href="/decks/">Decks</a>
                 <a href="/support/">Support</a>
                 <a href="/privacy/">Privacy</a>
               </nav>

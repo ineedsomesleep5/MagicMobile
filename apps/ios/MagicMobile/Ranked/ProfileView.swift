@@ -9,6 +9,10 @@ struct PlayerProfileView: View {
     let playerName: String
     /// Commanders of the player's own decks (saved, then included), offered as the profile picture.
     var deckCommanders: [String] = []
+    /// The playing deck's commander: the portrait until the player chooses one (web Profile, 2026-12-02).
+    var playingCommander: String?
+    /// The season pass's Collection (sleeves, commander finish, table); nil hides its tiles.
+    var openCollection: (() -> Void)?
     let back: () -> Void
     @StateObject private var details = ProfileGameDetails()
     @State private var deckFilter: String?
@@ -265,7 +269,7 @@ struct PlayerProfileView: View {
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         return ZStack(alignment: .bottom) {
             Button { choose(.picture) } label: {
-                ArenaArt(name: record.shownCommander ?? "", colors: [])
+                ArenaArt(name: portrait ?? "", colors: [])
                     .contentShape(Rectangle())
             }
             .buttonStyle(BrandPressStyle())
@@ -302,7 +306,7 @@ struct PlayerProfileView: View {
         let layout = wide ? AnyLayout(HStackLayout(spacing: 14)) : AnyLayout(VStackLayout(spacing: 14))
         return layout {
             customizationTile(String(localized: "Portrait"), identifier: "profile.customize.picture", action: { choose(.picture) }) {
-                ArenaArt(name: record.shownCommander ?? "", colors: [])
+                ArenaArt(name: portrait ?? "", colors: [])
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             customizationTile(String(localized: "Title"), identifier: "profile.customize.title", action: { choose(.title) }) {
@@ -318,8 +322,31 @@ struct PlayerProfileView: View {
                 }
             }
             .frame(maxWidth: wide ? 300 : .infinity, maxHeight: wide ? .infinity : 180)
+            if let openCollection {
+                // What the season pass dressed the player in; both open the Collection.
+                HStack(spacing: 14) {
+                    customizationTile(String(localized: "Sleeve"), identifier: "profile.customize.sleeve", action: openCollection) {
+                        passFace { SleeveCard(season: SeasonPass.chosenSleeve(SeasonPass.sleeves(), choice: SeasonPass.sleeveChoice()), width: 78) }
+                    }
+                    customizationTile(String(localized: "Commander finish"), identifier: "profile.customize.finish", action: openCollection) {
+                        passFace { FoilCard(commander: portrait, gilded: SeasonPass.gilded(), width: 78) }
+                    }
+                }
+                .frame(maxWidth: wide ? 300 : .infinity, maxHeight: wide ? .infinity : 180)
+            }
         }
         .padding(.bottom, 10)
+    }
+
+    /// The portrait: the chosen commander, else the playing deck's.
+    private var portrait: String? { record.shownCommander ?? playingCommander }
+
+    /// A pass prize on the tile's dark glass, raised above its name.
+    private func passFace<Face: View>(@ViewBuilder _ face: () -> Face) -> some View {
+        ZStack {
+            Color.black.opacity(0.35)
+            face().padding(.bottom, 34).padding(.top, 10)
+        }
     }
 
     private func customizationTile<Face: View>(_ title: String, identifier: String, action: @escaping () -> Void,

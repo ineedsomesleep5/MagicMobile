@@ -304,6 +304,30 @@ contradicting one.
 
 ## Performance
 
+- 2026-12-02 (Claude, iOS web parity pass): (1) To look at season-pass screens on a simulator without playing 50 games, seed the
+  test store: launch once with `--ondevice-setup-ui-test` and `MAGICMOBILE_UI_TEST_PREFERENCES=<uuid>`, then write
+  `magicmobile.pass.rewards` (`{"sleeve:2026-11": "2026-11", "gilded": …, "tables": …}`) into
+  `<data container>/Library/Preferences/MagicMobile.UITests.<uuid>.plist` (`simctl get_app_container … data`) and relaunch with
+  `MAGICMOBILE_UI_TEST_SOCIAL=1 MAGICMOBILE_UI_TEST_OPEN=collection|rankedHall|profile|play|decks`. Caleb's own defaults are untouched.
+  (2) The board learns which deck is playing from the static `SeasonPass.playingDeckID` (set in `pinTable` as a game starts), so
+  the per-deck sleeve reaches the pile without threading a deck through NativeGameView. (3) A plate sized to the stack card is
+  too narrow upright (about 110 pt): give it a floor width and pin its right edge to the card's.
+
+- 2026-12-02 (Claude, Android heat): Android games used 69% CPU against iPhone's 20%, and the heat reports put it all in
+  "updates" (52% against 6%), not the board (14% against 13%) or the AI. Two causes found in the code, not on a device:
+  (1) the card art memory cache held 24 MB of High (672 x 936, 2.5 MB) bitmaps, about nine cards, so a Commander board's
+  twenty to forty cards fell out and were read and decoded again on every redraw (iPhone keeps 64 MB of board-size images);
+  a card with only a Standard image also asked Scryfall again on every load. (2) iPhone apps run at 60 Hz unless they opt
+  into ProMotion, but Android let a 120 Hz screen draw every animation twice. Fixes: a cache of a quarter of the heap
+  (32 to 96 MB), no re-fetch of a key for 30 minutes, and the window's preferred mode nearest 60 Hz (MainActivity
+  `DisplayRate`). The heat report now splits updates into cpuRender, cpuGC, cpuWorkers and cpuEngine so the next phone
+  games confirm it. The emulator could not: offline there is no art, and a headless idle turn draws no frames. Also:
+  every Android heat report said board "hearth" because that phone is set to the Hearth board, not a bug.
+- 2026-12-02 (Claude, official precons): MTGJSON's deck files (decks/<file>.json.gz, about 50 KB each) give every
+  Wizards Commander precon; 162 of 186 play in full on the pinned XMage once accents are folded (XMage spells
+  "Lim-Dul's Vault", Scryfall "Lim-Dûl's"). Keep them players' decks only: adding them to the AI pool would change
+  matchmaking that Power was tuned for. Android's AI deck parser mapped only "commander" to the commander section; the
+  shared file says "commanders", so it now accepts both.
 - 2026-10-18 (Claude): Instruments on Caleb's iPhone showed the board redrawing 30–60 times a second with nothing
   happening. Each glow's `TimelineView(.animation(minimumInterval: 1/30))` started on its own phase, so a few 30 Hz glows
   (plus the inspector's foil) drove SwiftUI at 60 Hz, and the AI thinking ring's `repeatForever` animation redrew every
@@ -323,6 +347,28 @@ contradicting one.
 
 ## Website
 
+- 2026-12-01 (Claude, web board, the "six things" pass): four traps. (1) Card Frames are off by default, so battlefield
+  tiles are `.plain` with a `.pface`, not `.tile`: the commander foil, tilt and sheen written for `.tile` never showed. Style
+  both. (2) Scryfall answers `/cards/named` and `/cards/search` at two requests a second and then 429s the whole address for
+  minutes (the web game's own images too); fetch many cards in one `/cards/collection` POST (75 a request) instead
+  (`apps/site/scripts/build-decks.mjs`). (3) Editing the web app while the autoplay driver plays through `web-live` hot
+  reloads its page mid-game; an edit that briefly referenced a missing import threw and stalled the game. Don't edit during
+  a recorded run. (4) Headless Chrome draws no WebGL by default, so a driver game shows the flat table and no effects; pass
+  `--webgl --video` (SwiftShader, slow) to watch the worlds and effects in a recording.
+- 2026-12-01 (Claude, web at PC sizes): the app's Browser pane is small and nearly square (about 530 x 570), so judging the
+  web board or menus there shows a phone-like shape Caleb never sees. Emulate real windows (`resize_window` 1920 x 1080,
+  1440 x 900, 1366 x 768) before calling a layout good or bad; the menus also zoom up to 1.5x past 1100 x 620 (`useMenuZoom`).
+- 2026-12-01 (Claude, web three.js worlds and effects): three traps cost time. (1) Quads built in board space with y down
+  wind clockwise on screen, and three.js culls them as back faces: every pass needs `side: THREE.DoubleSide`, or only the
+  Points (which are never culled) show, on a black canvas. (2) The board measures itself after its first paint, and an effect
+  that sized the world once from props kept 440 points on a 717-point board: keep the latest size in a ref and apply it on
+  every render, and skip `renderer.setSize` unless the size really changes, because setting a canvas's size clears it. (3) The
+  world is built when a game opens, so after hot reload the old world keeps running the old code: reload and replay the
+  `?preview` table (script the clicks) before judging a change. Where: `apps/web/src/ui/arena/world/`.
+- 2026-11-03 (Claude, web table worlds): the web's `?preview` table can't be reached by clicking through once the name gate
+  is up, and naming the profile makes a real one on the live server. The gate now stays down for `?preview` in development;
+  add `&table=<slug>` to see a world. A table's order in `tables.ts` `ARENA_TABLES` must match iOS `ArenaTableTheme.allCases`,
+  because both draw by `stableHash(match) % count`.
 - 2026-11-17 (Cursor, download site): build 56's APK is 144,310,775 bytes (SHA-256 `ab8621cee1189acbc247ae3b910ad8bba1c3f353dd1fdcb7a008d5da5860a9d1`), so it cannot be a normal git file, and `apps/site` must not link github.com. **Rule:** `releases.android.url` is the Cloudflare R2 file `https://downloads.calebfeliciano.com/android/MagicMobile-Android-0.1.1-build56.apk`. Updated 2026-11-17: a same-origin `/downloads/` path 404s; Caleb hosts the APK on R2. Where: `apps/site/src/releases.ts`.
 - 2026-10-23 (Claude, web game speed and inspect): (1) Pacing the board (`core/gameSpeed.ts`,
   `ui/arena/usePacedSnapshot.ts`) delays only what the board shows; the session keeps the live game. Two traps came with
@@ -602,6 +648,17 @@ contradicting one.
   Where: `supabase/migrations/20261117180000_feedback.sql`, `supabase/tests/verify-feedback.mjs`.
 
 ## Agent environment
+
+- 2026-12-02 (Claude, iOS Fill to 100): `AIDeckPool.all`, `OfficialPrecons.all` and `BracketRules.bundled` read
+  `Bundle.main`, so under `swift test` they quietly hold only the built-in precons (PreconCatalog) and empty bracket lists (no crash, wrong
+  answers). **Rule:** a SwiftPM test that needs the shipped decks or bracket lists reads `MagicMobile/Resources/*.json`
+  by `#filePath` and decodes with `AIDeckPool.decode` / `BracketRules(data:)`. Where: `MagicMobileTests/DeckFillTests.swift`.
+
+- 2026-12-02 (Claude, iOS cast plate): `xcodebuild -list -project apps/ios/MagicMobileiOS.xcodeproj` hung for half an hour
+  with no output while holding `heavy.sh`'s lock, so another worktree's compile waited behind it; `xcodebuild build` on the
+  same project ran fine right after. **Rule:** don't run `-list` under the lock; the scheme is `MagicMobile`
+  (`apps/ios/project.yml` `schemes`). If `heavy.sh --status` shows your job held for long with no output, check `ps` for a
+  stuck xcodebuild and kill it.
 
 - 2026-11-17 (Cursor, send feedback): `GameSnapshot.source` is `String?`. `PreviewLogTask` must take `String?`.
   Calling that modifier from inside `boardObservation`'s one long chain made the chain type-check in 7–9 seconds
@@ -1269,3 +1326,17 @@ contradicting one.
   needs `JAVA_HOME` set. With stderr hidden it prints nothing, and comparing two blanks reads as "same key": check the digest isn't
   empty. (3) To drive the harness app by hand, sign each `Frameworks/*.framework` ad hoc, then the debug dylib, then the app, and launch
   with `--ondevice-setup-ui-test` and `MAGICMOBILE_UI_TEST_PREFERENCES`, or it stops at launch or shows "Native engine missing".
+
+- 2026-12-02 (Claude, web menus polish): (1) `.mpanel` already exists in menus.css as the absolutely positioned side/centre panel, so
+  reusing the name for a card material put the Ranked standing card on top of the pass. Grep a class name before inventing one
+  (the shared card material is `.msurface`). (2) The web app is cross-origin isolated (COEP, for the engine's threads), so a remote
+  image in a CSS `background-image` is blocked (`ERR_BLOCKED_BY_RESPONSE.NotSameOrigin…ByCoep`). Remote art must be an
+  `<img crossOrigin="anonymous">` (Home's FocusedArt does this for `url` art). (3) In a hidden browser pane the `.mrise` entrances
+  run seconds late; wait before judging a screenshot as empty.
+- 2026-12-02 (Claude, sleeves and play blade): (1) `.msleeve` is Deck Studio's binder card class, and the pass's sleeve CSS
+  under that name restyled the binder on the live site; pass sleeves are `.mpasssleeve`, and every sleeve face (menus, library,
+  draws) is one component, `ui/SleeveFace.tsx`, sized by container units so it works from 24px to a full card. (2) Never
+  `transform: scale()` a RankBadge to enlarge it: the badge includes its pips, so the scaled emblem drifts off its glow. The
+  Ranked medallion sizes the emblem with `--medal` and centres the glow and rays on the emblem (`top` + `translate`, which
+  composes with the breathing/rotating `transform` animations).
+

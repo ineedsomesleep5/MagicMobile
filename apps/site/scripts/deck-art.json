@@ -1,0 +1,1064 @@
+{
+  "Abaddon the Despoiler": {
+    "crop": "https://cards.scryfall.io/art_crop/front/c/9/c9f1fc97-00c0-492b-a4a3-b179afc2f95d.jpg?1783920953",
+    "card": "https://cards.scryfall.io/normal/front/c/9/c9f1fc97-00c0-492b-a4a3-b179afc2f95d.jpg?1783920953",
+    "artist": "Johan Grenier",
+    "scryfall": "https://scryfall.com/card/40k/2/abaddon-the-despoiler"
+  },
+  "Admiral Brass, Unsinkable": {
+    "crop": "https://cards.scryfall.io/art_crop/front/b/d/bdc2d492-9d1e-4543-8b9c-c66ee67992ce.jpg?1783913937",
+    "card": "https://cards.scryfall.io/normal/front/b/d/bdc2d492-9d1e-4543-8b9c-c66ee67992ce.jpg?1783913937",
+    "artist": "Jason Rainville",
+    "scryfall": "https://scryfall.com/card/lcc/1/admiral-brass-unsinkable"
+  },
+  "Adrix and Nev, Twincasters": {
+    "crop": "https://cards.scryfall.io/art_crop/front/b/9/b9c11061-bb34-4904-b9f1-ea106b517bbe.jpg?1783912983",
+    "card": "https://cards.scryfall.io/normal/front/b/9/b9c11061-bb34-4904-b9f1-ea106b517bbe.jpg?1783912983",
+    "artist": "Andrew Mar",
+    "scryfall": "https://scryfall.com/card/mkc/198/adrix-and-nev-twincasters"
+  },
+  "Aesi, Tyrant of Gyre Strait": {
+    "crop": "https://cards.scryfall.io/art_crop/front/6/7/673c21f8-02b6-4ac4-b2fc-df065b4ac662.jpg?1783909597",
+    "card": "https://cards.scryfall.io/normal/front/6/7/673c21f8-02b6-4ac4-b2fc-df065b4ac662.jpg?1783909597",
+    "artist": "Viktor Titov",
+    "scryfall": "https://scryfall.com/card/dsc/210/aesi-tyrant-of-gyre-strait"
+  },
+  "Aminatou, the Fateshifter": {
+    "crop": "https://cards.scryfall.io/art_crop/front/b/c/bc010302-e715-4946-89eb-a214e0b836ba.jpg?1783921857",
+    "card": "https://cards.scryfall.io/normal/front/b/c/bc010302-e715-4946-89eb-a214e0b836ba.jpg?1783921857",
+    "artist": "Seb McKinnon",
+    "scryfall": "https://scryfall.com/card/2x2/169/aminatou-the-fateshifter"
+  },
+  "Anhelo, the Painter": {
+    "crop": "https://cards.scryfall.io/art_crop/front/4/6/462e887d-6b91-4b31-9487-2780ffe8943f.jpg?1783923381",
+    "card": "https://cards.scryfall.io/normal/front/4/6/462e887d-6b91-4b31-9487-2780ffe8943f.jpg?1783923381",
+    "artist": "Aurore Folny",
+    "scryfall": "https://scryfall.com/card/ncc/1/anhelo-the-painter"
+  },
+  "Anikthea, Hand of Erebos": {
+    "crop": "https://cards.scryfall.io/art_crop/front/8/b/8b796a56-1611-4835-ac5b-48b4e9263685.jpg?1783915491",
+    "card": "https://cards.scryfall.io/normal/front/8/b/8b796a56-1611-4835-ac5b-48b4e9263685.jpg?1783915491",
+    "artist": "Magali Villeneuve",
+    "scryfall": "https://scryfall.com/card/cmm/705/anikthea-hand-of-erebos"
+  },
+  "Anje Falkenrath": {
+    "crop": "https://cards.scryfall.io/art_crop/front/9/1/913dd06f-ed2f-4128-9c9d-9cd0d8a55425.jpg?1783932801",
+    "card": "https://cards.scryfall.io/normal/front/9/1/913dd06f-ed2f-4128-9c9d-9cd0d8a55425.jpg?1783932801",
+    "artist": "Cynthia Sheppard",
+    "scryfall": "https://scryfall.com/card/c19/37/anje-falkenrath"
+  },
+  "Arahbo, Roar of the World": {
+    "crop": "https://cards.scryfall.io/art_crop/front/8/1/81dc3d00-97cd-4549-b5a4-15a1e08767f5.jpg?1783935939",
+    "card": "https://cards.scryfall.io/normal/front/8/1/81dc3d00-97cd-4549-b5a4-15a1e08767f5.jpg?1783935939",
+    "artist": "Jesper Ejsing",
+    "scryfall": "https://scryfall.com/card/c17/35/arahbo-roar-of-the-world"
+  },
+  "Arcades, the Strategist": {
+    "crop": "https://cards.scryfall.io/art_crop/front/1/e/1e90c638-d4b2-4243-bbc4-1cc10516c40f.jpg?1783934524",
+    "card": "https://cards.scryfall.io/normal/front/1/e/1e90c638-d4b2-4243-bbc4-1cc10516c40f.jpg?1783934524",
+    "artist": "Even Amundsen",
+    "scryfall": "https://scryfall.com/card/m19/212/arcades-the-strategist"
+  },
+  "Ashling, the Limitless": {
+    "crop": "https://cards.scryfall.io/art_crop/front/5/9/5924c01f-2815-4e37-b700-3ba6cc81e0e4.jpg?1783904607",
+    "card": "https://cards.scryfall.io/normal/front/5/9/5924c01f-2815-4e37-b700-3ba6cc81e0e4.jpg?1783904607",
+    "artist": "Kai Carpenter",
+    "scryfall": "https://scryfall.com/card/ecc/1/ashling-the-limitless"
+  },
+  "Atarka, World Render": {
+    "crop": "https://cards.scryfall.io/art_crop/front/c/5/c569fab1-6901-40ab-b958-001698819585.jpg?1783907034",
+    "card": "https://cards.scryfall.io/normal/front/c/5/c569fab1-6901-40ab-b958-001698819585.jpg?1783907034",
+    "artist": "Karl Kopinski",
+    "scryfall": "https://scryfall.com/card/tdc/281/atarka-world-render"
+  },
+  "Atraxa, Praetors' Voice": {
+    "crop": "https://cards.scryfall.io/art_crop/front/d/0/d0d33d52-3d28-4635-b985-51e126289259.jpg?1783930136",
+    "card": "https://cards.scryfall.io/normal/front/d/0/d0d33d52-3d28-4635-b985-51e126289259.jpg?1783930136",
+    "artist": "Victor Adame Minguez",
+    "scryfall": "https://scryfall.com/card/2xm/190/atraxa-praetors-voice"
+  },
+  "Auntie Ool, Cursewretch": {
+    "crop": "https://cards.scryfall.io/art_crop/front/9/a/9a2e4252-9fbc-4d43-8935-db2cafaa7b5f.jpg?1783904606",
+    "card": "https://cards.scryfall.io/normal/front/9/a/9a2e4252-9fbc-4d43-8935-db2cafaa7b5f.jpg?1783904606",
+    "artist": "Daniel Zrom",
+    "scryfall": "https://scryfall.com/card/ecc/2/auntie-ool-cursewretch"
+  },
+  "Bello, Bard of the Brambles": {
+    "crop": "https://cards.scryfall.io/art_crop/front/3/1/31e4b7a1-b377-49d2-a92e-4bcb0db35f16.jpg?1783910738",
+    "card": "https://cards.scryfall.io/normal/front/3/1/31e4b7a1-b377-49d2-a92e-4bcb0db35f16.jpg?1783910738",
+    "artist": "Slawomir Maniak",
+    "scryfall": "https://scryfall.com/card/blc/1/bello-bard-of-the-brambles"
+  },
+  "Breena, the Demagogue": {
+    "crop": "https://cards.scryfall.io/art_crop/front/5/9/599f87c8-643e-4224-93a5-853c0bd4e497.jpg?1783903756",
+    "card": "https://cards.scryfall.io/normal/front/5/9/599f87c8-643e-4224-93a5-853c0bd4e497.jpg?1783903756",
+    "artist": "Simon Dominic",
+    "scryfall": "https://scryfall.com/card/soc/298/breena-the-demagogue"
+  },
+  "Breya, Etherium Shaper": {
+    "crop": "https://cards.scryfall.io/art_crop/front/8/b/8bf3929c-957f-4ea2-a27d-7d53979844af.jpg?1783911211",
+    "card": "https://cards.scryfall.io/normal/front/8/b/8bf3929c-957f-4ea2-a27d-7d53979844af.jpg?1783911211",
+    "artist": "Tiffany Turrill",
+    "scryfall": "https://scryfall.com/card/mh3/289/breya-etherium-shaper"
+  },
+  "Bright-Palm, Soul Awakener": {
+    "crop": "https://cards.scryfall.io/art_crop/front/a/4/a485c2c3-c90b-43b4-bb00-c1b811b4b392.jpg?1783917295",
+    "card": "https://cards.scryfall.io/normal/front/a/4/a485c2c3-c90b-43b4-bb00-c1b811b4b392.jpg?1783917295",
+    "artist": "Mila Pesic",
+    "scryfall": "https://scryfall.com/card/moc/1/bright-palm-soul-awakener"
+  },
+  "Brimaz, Blight of Oreskos": {
+    "crop": "https://cards.scryfall.io/art_crop/front/f/0/f0d31ae7-8580-402a-a917-3d626a9e1f49.jpg?1783917295",
+    "card": "https://cards.scryfall.io/normal/front/f/0/f0d31ae7-8580-402a-a917-3d626a9e1f49.jpg?1783917295",
+    "artist": "Uriah Voth",
+    "scryfall": "https://scryfall.com/card/moc/2/brimaz-blight-of-oreskos"
+  },
+  "Caesar, Legion's Emperor": {
+    "crop": "https://cards.scryfall.io/art_crop/front/2/4/246a7176-98bc-4f54-aa61-38747420f178.jpg?1783912422",
+    "card": "https://cards.scryfall.io/normal/front/2/4/246a7176-98bc-4f54-aa61-38747420f178.jpg?1783912422",
+    "artist": "Alexander Gering",
+    "scryfall": "https://scryfall.com/card/pip/1/caesar-legions-emperor"
+  },
+  "Captain N'ghathrod": {
+    "crop": "https://cards.scryfall.io/art_crop/front/5/5/55c02dc8-0743-400c-b334-ca029caf0463.jpg?1783922521",
+    "card": "https://cards.scryfall.io/normal/front/5/5/55c02dc8-0743-400c-b334-ca029caf0463.jpg?1783922521",
+    "artist": "Andrey Kuzinskiy",
+    "scryfall": "https://scryfall.com/card/clb/646/captain-nghathrod"
+  },
+  "Chishiro, the Shattered Blade": {
+    "crop": "https://cards.scryfall.io/art_crop/front/b/f/bffa36ac-137d-481c-b1b7-76a88ef15d54.jpg?1783924001",
+    "card": "https://cards.scryfall.io/normal/front/b/f/bffa36ac-137d-481c-b1b7-76a88ef15d54.jpg?1783924001",
+    "artist": "Lius Lasahido",
+    "scryfall": "https://scryfall.com/card/nec/1/chishiro-the-shattered-blade"
+  },
+  "Clavileno, First of the Blessed": {
+    "crop": "https://cards.scryfall.io/art_crop/front/9/f/9f55b648-b1ec-407a-a0c7-7647755793d1.jpg?1783913936",
+    "card": "https://cards.scryfall.io/normal/front/9/f/9f55b648-b1ec-407a-a0c7-7647755793d1.jpg?1783913936",
+    "artist": "Matt Stewart",
+    "scryfall": "https://scryfall.com/card/lcc/2/clavile%C3%B1o-first-of-the-blessed"
+  },
+  "Cloud, Ex-SOLDIER": {
+    "crop": "https://cards.scryfall.io/art_crop/front/0/7/07b4e4f8-6a31-4533-be51-668ce3ddc84f.jpg?1783906375",
+    "card": "https://cards.scryfall.io/normal/front/0/7/07b4e4f8-6a31-4533-be51-668ce3ddc84f.jpg?1783906375",
+    "artist": "Justyna Dura",
+    "scryfall": "https://scryfall.com/card/fic/2/cloud-ex-soldier"
+  },
+  "Commodore Guff": {
+    "crop": "https://cards.scryfall.io/art_crop/front/9/2/92870fc6-a6bc-4198-bb31-397e07e0e835.jpg?1783915490",
+    "card": "https://cards.scryfall.io/normal/front/9/2/92870fc6-a6bc-4198-bb31-397e07e0e835.jpg?1783915490",
+    "artist": "Matt Stewart",
+    "scryfall": "https://scryfall.com/card/cmm/706/commodore-guff"
+  },
+  "Daretti, Scrap Savant": {
+    "crop": "https://cards.scryfall.io/art_crop/front/7/c/7cb9d4a0-66bd-454d-b676-80192a96c723.jpg?1783915656",
+    "card": "https://cards.scryfall.io/normal/front/7/c/7cb9d4a0-66bd-454d-b676-80192a96c723.jpg?1783915656",
+    "artist": "Dan Murayama Scott",
+    "scryfall": "https://scryfall.com/card/cmm/213/daretti-scrap-savant"
+  },
+  "Daxos the Returned": {
+    "crop": "https://cards.scryfall.io/art_crop/front/4/a/4abe142e-7e87-464b-be2a-ad2fc7aebd51.jpg?1783938107",
+    "card": "https://cards.scryfall.io/normal/front/4/a/4abe142e-7e87-464b-be2a-ad2fc7aebd51.jpg?1783938107",
+    "artist": "Adam Paquette",
+    "scryfall": "https://scryfall.com/card/c15/43/daxos-the-returned"
+  },
+  "Derevi, Empyrial Tactician": {
+    "crop": "https://cards.scryfall.io/art_crop/front/3/a/3a1d0dad-18a8-489e-ac11-08f64b72fda4.jpg?1783936231",
+    "card": "https://cards.scryfall.io/normal/front/3/a/3a1d0dad-18a8-489e-ac11-08f64b72fda4.jpg?1783936231",
+    "artist": "Michael Komarck",
+    "scryfall": "https://scryfall.com/card/cma/176/derevi-empyrial-tactician"
+  },
+  "Dihada, Binder of Wills": {
+    "crop": "https://cards.scryfall.io/art_crop/front/d/d/ddeb54d6-a600-42b9-98df-20f8d58caed8.jpg?1783921477",
+    "card": "https://cards.scryfall.io/normal/front/d/d/ddeb54d6-a600-42b9-98df-20f8d58caed8.jpg?1783921477",
+    "artist": "Néstor Ossandón Leal",
+    "scryfall": "https://scryfall.com/card/dmc/1/dihada-binder-of-wills"
+  },
+  "Dina, Essence Brewer": {
+    "crop": "https://cards.scryfall.io/art_crop/front/9/f/9fe237b8-c02c-41ea-9fc4-b771b91d2157.jpg?1783903869",
+    "card": "https://cards.scryfall.io/normal/front/9/f/9fe237b8-c02c-41ea-9fc4-b771b91d2157.jpg?1783903869",
+    "artist": "Pauline Voss",
+    "scryfall": "https://scryfall.com/card/soc/1/dina-essence-brewer"
+  },
+  "Disa the Restless": {
+    "crop": "https://cards.scryfall.io/art_crop/front/c/9/c976edeb-0fa1-4647-a16c-870d8a3c30c6.jpg?1783911438",
+    "card": "https://cards.scryfall.io/normal/front/c/9/c976edeb-0fa1-4647-a16c-870d8a3c30c6.jpg?1783911438",
+    "artist": "Jana Schirmer",
+    "scryfall": "https://scryfall.com/card/m3c/1/disa-the-restless"
+  },
+  "Dogmeat, Ever Loyal": {
+    "crop": "https://cards.scryfall.io/art_crop/front/8/6/86b45e3e-8460-4678-87d1-d74479936c83.jpg?1783912422",
+    "card": "https://cards.scryfall.io/normal/front/8/6/86b45e3e-8460-4678-87d1-d74479936c83.jpg?1783912422",
+    "artist": "Kieran Yanner",
+    "scryfall": "https://scryfall.com/card/pip/2/dogmeat-ever-loyal"
+  },
+  "Dr. Madison Li": {
+    "crop": "https://cards.scryfall.io/art_crop/front/9/5/95af426d-a8af-4314-9ad0-ac61935e8e8e.jpg?1783912422",
+    "card": "https://cards.scryfall.io/normal/front/9/5/95af426d-a8af-4314-9ad0-ac61935e8e8e.jpg?1783912422",
+    "artist": "Zuzanna Wużyk",
+    "scryfall": "https://scryfall.com/card/pip/3/dr-madison-li"
+  },
+  "Edgar Markov": {
+    "crop": "https://cards.scryfall.io/art_crop/front/a/5/a577ba08-0aa8-45be-aa83-d5078770127c.jpg?1783908078",
+    "card": "https://cards.scryfall.io/normal/front/a/5/a577ba08-0aa8-45be-aa83-d5078770127c.jpg?1783908078",
+    "artist": "Volkan Baǵa",
+    "scryfall": "https://scryfall.com/card/inr/234/edgar-markov"
+  },
+  "Ellivere of the Wild Court": {
+    "crop": "https://cards.scryfall.io/art_crop/front/4/5/45851394-b8f3-4713-8239-afcb387d47c5.jpg?1783914992",
+    "card": "https://cards.scryfall.io/normal/front/4/5/45851394-b8f3-4713-8239-afcb387d47c5.jpg?1783914992",
+    "artist": "Dmitry Burmak",
+    "scryfall": "https://scryfall.com/card/woc/2/ellivere-of-the-wild-court"
+  },
+  "Emmara, Soul of the Accord": {
+    "crop": "https://cards.scryfall.io/art_crop/front/4/1/41b930ee-e16b-4612-87de-c03ecc6ff6db.jpg?1783934136",
+    "card": "https://cards.scryfall.io/normal/front/4/1/41b930ee-e16b-4612-87de-c03ecc6ff6db.jpg?1783934136",
+    "artist": "Mark Winters",
+    "scryfall": "https://scryfall.com/card/grn/168/emmara-soul-of-the-accord"
+  },
+  "Eowyn, Shieldmaiden": {
+    "crop": "https://cards.scryfall.io/art_crop/front/d/d/dd4a00ff-2206-4e12-a0ab-61ed82c9e6c5.jpg?1783916039",
+    "card": "https://cards.scryfall.io/normal/front/d/d/dd4a00ff-2206-4e12-a0ab-61ed82c9e6c5.jpg?1783916039",
+    "artist": "Craig Elliott",
+    "scryfall": "https://scryfall.com/card/ltc/1/%C3%A9owyn-shieldmaiden"
+  },
+  "Eshki, Temur's Roar": {
+    "crop": "https://cards.scryfall.io/art_crop/front/f/f/ff9aa863-8773-452d-946c-ae334c632e11.jpg?1790528795",
+    "card": "https://cards.scryfall.io/normal/front/f/f/ff9aa863-8773-452d-946c-ae334c632e11.jpg?1790528795",
+    "artist": "Billy Christian",
+    "scryfall": "https://scryfall.com/card/tdc/3/eshki-temurs-roar"
+  },
+  "Esika, God of the Tree": {
+    "crop": "https://cards.scryfall.io/art_crop/front/f/6/f6cd7465-9dd0-473c-ac5e-dd9e2f22f5f6.jpg?1783928221",
+    "card": "https://cards.scryfall.io/normal/front/f/6/f6cd7465-9dd0-473c-ac5e-dd9e2f22f5f6.jpg?1783928221",
+    "artist": "Johannes Voss",
+    "scryfall": "https://scryfall.com/card/khm/168/esika-god-of-the-tree-the-prismatic-bridge"
+  },
+  "Estrid, the Masked": {
+    "crop": "https://cards.scryfall.io/art_crop/front/3/3/3340b83e-72dc-42e2-9f93-92f732c047df.jpg?1783934330",
+    "card": "https://cards.scryfall.io/normal/front/3/3/3340b83e-72dc-42e2-9f93-92f732c047df.jpg?1783934330",
+    "artist": "Johannes Voss",
+    "scryfall": "https://scryfall.com/card/c18/40/estrid-the-masked"
+  },
+  "Ezuri, Claw of Progress": {
+    "crop": "https://cards.scryfall.io/art_crop/front/6/b/6bf721b0-2b5a-4085-b50c-89cbe7420673.jpg?1783921838",
+    "card": "https://cards.scryfall.io/normal/front/6/b/6bf721b0-2b5a-4085-b50c-89cbe7420673.jpg?1783921838",
+    "artist": "James Ryman",
+    "scryfall": "https://scryfall.com/card/2x2/211/ezuri-claw-of-progress"
+  },
+  "Felothar the Steadfast": {
+    "crop": "https://cards.scryfall.io/art_crop/front/2/c/2c3549f6-25df-4ea7-84ad-922ccd4af6b2.jpg?1783907190",
+    "card": "https://cards.scryfall.io/normal/front/2/c/2c3549f6-25df-4ea7-84ad-922ccd4af6b2.jpg?1783907190",
+    "artist": "Zoltan Boros",
+    "scryfall": "https://scryfall.com/card/tdc/4/felothar-the-steadfast"
+  },
+  "Firkraag, Cunning Instigator": {
+    "crop": "https://cards.scryfall.io/art_crop/front/b/5/b55e624b-6f6a-42ae-89aa-0cc62ee55a31.jpg?1783922517",
+    "card": "https://cards.scryfall.io/normal/front/b/5/b55e624b-6f6a-42ae-89aa-0cc62ee55a31.jpg?1783922517",
+    "artist": "Andrew Mar",
+    "scryfall": "https://scryfall.com/card/clb/648/firkraag-cunning-instigator"
+  },
+  "Freyalise, Llanowar's Fury": {
+    "crop": "https://cards.scryfall.io/art_crop/front/5/2/52311be7-b484-4b14-a091-904c6b0c83d1.jpg?1783915632",
+    "card": "https://cards.scryfall.io/normal/front/5/2/52311be7-b484-4b14-a091-904c6b0c83d1.jpg?1783915632",
+    "artist": "Adam Paquette",
+    "scryfall": "https://scryfall.com/card/cmm/290/freyalise-llanowars-fury"
+  },
+  "Galadriel, Elven-Queen": {
+    "crop": "https://cards.scryfall.io/art_crop/front/8/f/8fa46d54-563d-4b5c-9c69-5ab37dd529b3.jpg?1783916039",
+    "card": "https://cards.scryfall.io/normal/front/8/f/8fa46d54-563d-4b5c-9c69-5ab37dd529b3.jpg?1783916039",
+    "artist": "Axel Sauerwald",
+    "scryfall": "https://scryfall.com/card/ltc/3/galadriel-elven-queen"
+  },
+  "Galea, Kindler of Hope": {
+    "crop": "https://cards.scryfall.io/art_crop/front/1/e/1efbea01-c6a1-4380-a14f-6206c7895e48.jpg?1783926259",
+    "card": "https://cards.scryfall.io/normal/front/1/e/1efbea01-c6a1-4380-a14f-6206c7895e48.jpg?1783926259",
+    "artist": "Johannes Voss",
+    "scryfall": "https://scryfall.com/card/afc/1/galea-kindler-of-hope"
+  },
+  "Gavi, Nest Warden": {
+    "crop": "https://cards.scryfall.io/art_crop/front/8/0/80bc07d5-bdbb-4a6d-8958-0c172ea80245.jpg?1783931232",
+    "card": "https://cards.scryfall.io/normal/front/8/0/80bc07d5-bdbb-4a6d-8958-0c172ea80245.jpg?1783931232",
+    "artist": "Randy Vargas",
+    "scryfall": "https://scryfall.com/card/c20/7/gavi-nest-warden"
+  },
+  "Ghalta, Primal Hunger": {
+    "crop": "https://cards.scryfall.io/art_crop/front/6/a/6a9c39e4-a8cf-42dd-8d0e-45634b335546.jpg?1783909058",
+    "card": "https://cards.scryfall.io/normal/front/6/a/6a9c39e4-a8cf-42dd-8d0e-45634b335546.jpg?1783909058",
+    "artist": "Chase Stone",
+    "scryfall": "https://scryfall.com/card/fdn/222/ghalta-primal-hunger"
+  },
+  "Ghave, Guru of Spores": {
+    "crop": "https://cards.scryfall.io/art_crop/front/c/2/c2be0e99-cf43-423f-974f-02e3313b3aa9.jpg?1783921836",
+    "card": "https://cards.scryfall.io/normal/front/c/2/c2be0e99-cf43-423f-974f-02e3313b3aa9.jpg?1783921836",
+    "artist": "James Paick",
+    "scryfall": "https://scryfall.com/card/2x2/216/ghave-guru-of-spores"
+  },
+  "Ghired, Conclave Exile": {
+    "crop": "https://cards.scryfall.io/art_crop/front/d/0/d0825bcd-8cf8-498a-a61e-406f136e1f3f.jpg?1783932800",
+    "card": "https://cards.scryfall.io/normal/front/d/0/d0825bcd-8cf8-498a-a61e-406f136e1f3f.jpg?1783932800",
+    "artist": "Yongjae Choi",
+    "scryfall": "https://scryfall.com/card/c19/42/ghired-conclave-exile"
+  },
+  "Ghoulcaller Gisa": {
+    "crop": "https://cards.scryfall.io/art_crop/front/4/4/44d7906e-8a89-4644-acb5-46fbe97ab39f.jpg?1783915675",
+    "card": "https://cards.scryfall.io/normal/front/4/4/44d7906e-8a89-4644-acb5-46fbe97ab39f.jpg?1783915675",
+    "artist": "Karla Ortiz",
+    "scryfall": "https://scryfall.com/card/cmm/161/ghoulcaller-gisa"
+  },
+  "Giada, Font of Hope": {
+    "crop": "https://cards.scryfall.io/art_crop/front/8/a/8ae6fc26-cfad-4da8-98d9-49c27c24d293.jpg?1783909085",
+    "card": "https://cards.scryfall.io/normal/front/8/a/8ae6fc26-cfad-4da8-98d9-49c27c24d293.jpg?1783909085",
+    "artist": "Kai Carpenter",
+    "scryfall": "https://scryfall.com/card/fdn/141/giada-font-of-hope"
+  },
+  "Gimbal, Gremlin Prodigy": {
+    "crop": "https://cards.scryfall.io/art_crop/front/4/a/4a9aa899-752b-4106-89ba-9475ee777d41.jpg?1783917294",
+    "card": "https://cards.scryfall.io/normal/front/4/a/4a9aa899-752b-4106-89ba-9475ee777d41.jpg?1783917294",
+    "artist": "Fajareka Setiawan",
+    "scryfall": "https://scryfall.com/card/moc/3/gimbal-gremlin-prodigy"
+  },
+  "Gisa and Geralf": {
+    "crop": "https://cards.scryfall.io/art_crop/front/b/c/bce9bf8d-4d22-4967-bd9e-27fe444ef3f6.jpg?1783908077",
+    "card": "https://cards.scryfall.io/normal/front/b/c/bce9bf8d-4d22-4967-bd9e-27fe444ef3f6.jpg?1783908077",
+    "artist": "Karla Ortiz",
+    "scryfall": "https://scryfall.com/card/inr/237/gisa-and-geralf"
+  },
+  "Gisela, the Broken Blade": {
+    "crop": "https://cards.scryfall.io/art_crop/front/0/4/04506bad-3856-4184-8dda-941ded60f41a.jpg?1783908181",
+    "card": "https://cards.scryfall.io/normal/front/0/4/04506bad-3856-4184-8dda-941ded60f41a.jpg?1783908181",
+    "artist": "Clint Cearley",
+    "scryfall": "https://scryfall.com/card/inr/24/gisela-the-broken-blade"
+  },
+  "Gishath, Sun's Avatar": {
+    "crop": "https://cards.scryfall.io/art_crop/front/b/c/bc4a65de-23b5-48f0-b8b7-94608eaced3e.jpg?1783913733",
+    "card": "https://cards.scryfall.io/normal/front/b/c/bc4a65de-23b5-48f0-b8b7-94608eaced3e.jpg?1783913733",
+    "artist": "Zack Stella",
+    "scryfall": "https://scryfall.com/card/lci/229/gishath-suns-avatar"
+  },
+  "Go-Shintai of Life's Origin": {
+    "crop": "https://cards.scryfall.io/art_crop/front/9/4/9476fe67-d2d3-4835-8ba6-2a17d18cc141.jpg?1783923985",
+    "card": "https://cards.scryfall.io/normal/front/9/4/9476fe67-d2d3-4835-8ba6-2a17d18cc141.jpg?1783923985",
+    "artist": "Alexander Mokhov",
+    "scryfall": "https://scryfall.com/card/nec/37/go-shintai-of-lifes-origin"
+  },
+  "Gonti, Canny Acquisitor": {
+    "crop": "https://cards.scryfall.io/art_crop/front/0/3/03a7e79f-625a-49ac-9cb1-e1fe5f51f5a0.jpg?1783911972",
+    "card": "https://cards.scryfall.io/normal/front/0/3/03a7e79f-625a-49ac-9cb1-e1fe5f51f5a0.jpg?1783911972",
+    "artist": "Anna Podedworna",
+    "scryfall": "https://scryfall.com/card/otc/1/gonti-canny-acquisitor"
+  },
+  "Hakbal of the Surging Soul": {
+    "crop": "https://cards.scryfall.io/art_crop/front/e/7/e738e675-4fd1-4bc3-97f5-71d0e2fc3f2e.jpg?1783913937",
+    "card": "https://cards.scryfall.io/normal/front/e/7/e738e675-4fd1-4bc3-97f5-71d0e2fc3f2e.jpg?1783913937",
+    "artist": "Tyler Walpole",
+    "scryfall": "https://scryfall.com/card/lcc/3/hakbal-of-the-surging-soul"
+  },
+  "Hazel of the Rootbloom": {
+    "crop": "https://cards.scryfall.io/art_crop/front/1/2/1269ca79-907e-4932-9e77-a9a5d2929060.jpg?1783910738",
+    "card": "https://cards.scryfall.io/normal/front/1/2/1269ca79-907e-4932-9e77-a9a5d2929060.jpg?1783910738",
+    "artist": "Anna Pavleeva",
+    "scryfall": "https://scryfall.com/card/blc/2/hazel-of-the-rootbloom"
+  },
+  "Hearthhull, the Worldseed": {
+    "crop": "https://cards.scryfall.io/art_crop/front/6/b/6b913e79-a9f6-44d4-bb37-c4f6f66b8151.jpg?1783906067",
+    "card": "https://cards.scryfall.io/normal/front/6/b/6b913e79-a9f6-44d4-bb37-c4f6f66b8151.jpg?1783906067",
+    "artist": "Daniel Ljunggren",
+    "scryfall": "https://scryfall.com/card/eoc/1/hearthhull-the-worldseed"
+  },
+  "Henzie \"Toolbox\" Torre": {
+    "crop": "https://cards.scryfall.io/art_crop/front/e/e/ee228dcc-3170-4c24-80bc-28bcee07cb43.jpg?1783923381",
+    "card": "https://cards.scryfall.io/normal/front/e/e/ee228dcc-3170-4c24-80bc-28bcee07cb43.jpg?1783923381",
+    "artist": "Johannes Voss",
+    "scryfall": "https://scryfall.com/card/ncc/2/henzie-toolbox-torre"
+  },
+  "Heroes in a Half Shell": {
+    "crop": "https://cards.scryfall.io/art_crop/front/c/c/ccc2a4e6-f505-4040-9d8a-c7b8e1a2b55e.jpg?1783904172",
+    "card": "https://cards.scryfall.io/normal/front/c/c/ccc2a4e6-f505-4040-9d8a-c7b8e1a2b55e.jpg?1783904172",
+    "artist": "Victor Maury",
+    "scryfall": "https://scryfall.com/card/tmc/6/heroes-in-a-half-shell"
+  },
+  "Inalla, Archmage Ritualist": {
+    "crop": "https://cards.scryfall.io/art_crop/front/7/c/7c6e803a-451c-4aa6-97a2-400077f32c47.jpg?1783935937",
+    "card": "https://cards.scryfall.io/normal/front/7/c/7c6e803a-451c-4aa6-97a2-400077f32c47.jpg?1783935937",
+    "artist": "Yongjae Choi",
+    "scryfall": "https://scryfall.com/card/c17/38/inalla-archmage-ritualist"
+  },
+  "Inquisitor Greyfax": {
+    "crop": "https://cards.scryfall.io/art_crop/front/8/6/86a4afac-69fd-46e9-8009-58de59bf3f5c.jpg?1783920952",
+    "card": "https://cards.scryfall.io/normal/front/8/6/86a4afac-69fd-46e9-8009-58de59bf3f5c.jpg?1783920952",
+    "artist": "Lie Setiawan",
+    "scryfall": "https://scryfall.com/card/40k/3/inquisitor-greyfax"
+  },
+  "Inspirit, Flagship Vessel": {
+    "crop": "https://cards.scryfall.io/art_crop/front/4/6/46900ec7-eb18-45c4-8e90-a48b665cfdee.jpg?1783906067",
+    "card": "https://cards.scryfall.io/normal/front/4/6/46900ec7-eb18-45c4-8e90-a48b665cfdee.jpg?1783906067",
+    "artist": "Titus Lunter",
+    "scryfall": "https://scryfall.com/card/eoc/2/inspirit-flagship-vessel"
+  },
+  "Isperia, Supreme Judge": {
+    "crop": "https://cards.scryfall.io/art_crop/front/1/e/1e3b82a7-ebef-4190-9f50-40b992ba89c9.jpg?1783931147",
+    "card": "https://cards.scryfall.io/normal/front/1/e/1e3b82a7-ebef-4190-9f50-40b992ba89c9.jpg?1783931147",
+    "artist": "Scott M. Fischer",
+    "scryfall": "https://scryfall.com/card/c20/217/isperia-supreme-judge"
+  },
+  "Isshin, Two Heavens as One": {
+    "crop": "https://cards.scryfall.io/art_crop/front/a/0/a062a004-984e-4b62-960c-af7288f7a3e9.jpg?1783923833",
+    "card": "https://cards.scryfall.io/normal/front/a/0/a062a004-984e-4b62-960c-af7288f7a3e9.jpg?1783923833",
+    "artist": "Ryan Pancoast",
+    "scryfall": "https://scryfall.com/card/neo/224/isshin-two-heavens-as-one"
+  },
+  "Ixhel, Scion of Atraxa": {
+    "crop": "https://cards.scryfall.io/art_crop/front/a/b/ab866ec4-dcb4-47ef-8de1-a369986609c0.jpg?1783918163",
+    "card": "https://cards.scryfall.io/normal/front/a/b/ab866ec4-dcb4-47ef-8de1-a369986609c0.jpg?1783918163",
+    "artist": "Campbell White",
+    "scryfall": "https://scryfall.com/card/onc/1/ixhel-scion-of-atraxa"
+  },
+  "Jared Carthalion": {
+    "crop": "https://cards.scryfall.io/art_crop/front/5/a/5acffa48-9e3f-4ba3-a55f-d459307f46df.jpg?1783921476",
+    "card": "https://cards.scryfall.io/normal/front/5/a/5acffa48-9e3f-4ba3-a55f-d459307f46df.jpg?1783921476",
+    "artist": "Manuel Castañón",
+    "scryfall": "https://scryfall.com/card/dmc/2/jared-carthalion"
+  },
+  "Jeleva, Nephalia's Scourge": {
+    "crop": "https://cards.scryfall.io/art_crop/front/8/3/83f9aeb8-05ba-49d9-a834-62f42fcd295b.jpg?1783939650",
+    "card": "https://cards.scryfall.io/normal/front/8/3/83f9aeb8-05ba-49d9-a834-62f42fcd295b.jpg?1783939650",
+    "artist": "Cynthia Sheppard",
+    "scryfall": "https://scryfall.com/card/c13/194/jeleva-nephalias-scourge"
+  },
+  "Jirina Kudro": {
+    "crop": "https://cards.scryfall.io/art_crop/front/6/e/6e660d42-f5d3-452a-9662-74e18a1ae9e4.jpg?1783931232",
+    "card": "https://cards.scryfall.io/normal/front/6/e/6e660d42-f5d3-452a-9662-74e18a1ae9e4.jpg?1783931232",
+    "artist": "Magali Villeneuve",
+    "scryfall": "https://scryfall.com/card/c20/8/jirina-kudro"
+  },
+  "Kaalia of the Vast": {
+    "crop": "https://cards.scryfall.io/art_crop/front/e/7/e71c8c39-3fbb-4a42-9cf6-b3224f5a56fc.jpg?1783911211",
+    "card": "https://cards.scryfall.io/normal/front/e/7/e71c8c39-3fbb-4a42-9cf6-b3224f5a56fc.jpg?1783911211",
+    "artist": "Justyna Dura",
+    "scryfall": "https://scryfall.com/card/mh3/290/kaalia-of-the-vast"
+  },
+  "Kadena, Slinking Sorcerer": {
+    "crop": "https://cards.scryfall.io/art_crop/front/6/8/68a144f1-df18-4dc5-81c3-dff2af27527f.jpg?1783932799",
+    "card": "https://cards.scryfall.io/normal/front/6/8/68a144f1-df18-4dc5-81c3-dff2af27527f.jpg?1783932799",
+    "artist": "Caio Monteiro",
+    "scryfall": "https://scryfall.com/card/c19/45/kadena-slinking-sorcerer"
+  },
+  "Kalamax, the Stormsire": {
+    "crop": "https://cards.scryfall.io/art_crop/front/f/9/f990cd78-2165-446f-a116-ae55d7a0f00d.jpg?1783931231",
+    "card": "https://cards.scryfall.io/normal/front/f/9/f990cd78-2165-446f-a116-ae55d7a0f00d.jpg?1783931231",
+    "artist": "Nicholas Gregory",
+    "scryfall": "https://scryfall.com/card/c20/9/kalamax-the-stormsire"
+  },
+  "Kalemne, Disciple of Iroas": {
+    "crop": "https://cards.scryfall.io/art_crop/front/3/c/3c718940-dc07-4449-ba35-4029f366c3eb.jpg?1783934779",
+    "card": "https://cards.scryfall.io/normal/front/3/c/3c718940-dc07-4449-ba35-4029f366c3eb.jpg?1783934779",
+    "artist": "Jason Chan",
+    "scryfall": "https://scryfall.com/card/cm2/7/kalemne-disciple-of-iroas"
+  },
+  "Kamiz, Obscura Oculus": {
+    "crop": "https://cards.scryfall.io/art_crop/front/7/4/74b8ae28-e169-46be-8180-ebdaf80efd81.jpg?1783923381",
+    "card": "https://cards.scryfall.io/normal/front/7/4/74b8ae28-e169-46be-8180-ebdaf80efd81.jpg?1783923381",
+    "artist": "Chris Rallis",
+    "scryfall": "https://scryfall.com/card/ncc/3/kamiz-obscura-oculus"
+  },
+  "Karador, Ghost Chieftain": {
+    "crop": "https://cards.scryfall.io/art_crop/front/8/d/8d128887-13fb-4e54-90f2-d3c46b7b29d7.jpg?1783915613",
+    "card": "https://cards.scryfall.io/normal/front/8/d/8d128887-13fb-4e54-90f2-d3c46b7b29d7.jpg?1783915613",
+    "artist": "Todd Lockwood",
+    "scryfall": "https://scryfall.com/card/cmm/342/karador-ghost-chieftain"
+  },
+  "Kardur, Doomscourge": {
+    "crop": "https://cards.scryfall.io/art_crop/front/7/c/7c0f7712-7bbf-471b-8107-3a49cf922ad9.jpg?1783909592",
+    "card": "https://cards.scryfall.io/normal/front/7/c/7c0f7712-7bbf-471b-8107-3a49cf922ad9.jpg?1783909592",
+    "artist": "Chris Rahn",
+    "scryfall": "https://scryfall.com/card/dsc/223/kardur-doomscourge"
+  },
+  "Kasla, the Broken Halo": {
+    "crop": "https://cards.scryfall.io/art_crop/front/a/2/a209bda2-f0bf-4417-94f9-b73eff0b4217.jpg?1783917296",
+    "card": "https://cards.scryfall.io/normal/front/a/2/a209bda2-f0bf-4417-94f9-b73eff0b4217.jpg?1783917296",
+    "artist": "Martina Fačková",
+    "scryfall": "https://scryfall.com/card/moc/4/kasla-the-broken-halo"
+  },
+  "Kathril, Aspect Warper": {
+    "crop": "https://cards.scryfall.io/art_crop/front/e/b/ebc57f73-a517-463e-8d55-56aa996d091e.jpg?1783931231",
+    "card": "https://cards.scryfall.io/normal/front/e/b/ebc57f73-a517-463e-8d55-56aa996d091e.jpg?1783931231",
+    "artist": "Mathias Kollros",
+    "scryfall": "https://scryfall.com/card/c20/10/kathril-aspect-warper"
+  },
+  "Kaust, Eyes of the Glade": {
+    "crop": "https://cards.scryfall.io/art_crop/front/6/4/648c15d1-a2a2-4f59-9b0a-5448be3e990f.jpg?1783913056",
+    "card": "https://cards.scryfall.io/normal/front/6/4/648c15d1-a2a2-4f59-9b0a-5448be3e990f.jpg?1783913056",
+    "artist": "Volkan Baǵa",
+    "scryfall": "https://scryfall.com/card/mkc/1/kaust-eyes-of-the-glade"
+  },
+  "Killian, Decisive Mentor": {
+    "crop": "https://cards.scryfall.io/art_crop/front/7/6/76b6c35a-bb92-4ad3-8f85-88b9bafc6266.jpg?1783903867",
+    "card": "https://cards.scryfall.io/normal/front/7/6/76b6c35a-bb92-4ad3-8f85-88b9bafc6266.jpg?1783903867",
+    "artist": "Billy Christian",
+    "scryfall": "https://scryfall.com/card/soc/4/killian-decisive-mentor"
+  },
+  "Kinnan, Bonder Prodigy": {
+    "crop": "https://cards.scryfall.io/art_crop/front/6/3/63cda4a0-0dff-4edb-ae67-a2b7e2971350.jpg?1783931023",
+    "card": "https://cards.scryfall.io/normal/front/6/3/63cda4a0-0dff-4edb-ae67-a2b7e2971350.jpg?1783931023",
+    "artist": "Jason Rainville",
+    "scryfall": "https://scryfall.com/card/iko/192/kinnan-bonder-prodigy"
+  },
+  "Kitt Kanto, Mayhem Diva": {
+    "crop": "https://cards.scryfall.io/art_crop/front/9/b/9b9850d6-49d3-45ec-9a45-75aa0fce9ee5.jpg?1783923381",
+    "card": "https://cards.scryfall.io/normal/front/9/b/9b9850d6-49d3-45ec-9a45-75aa0fce9ee5.jpg?1783923381",
+    "artist": "Fariba Khamseh",
+    "scryfall": "https://scryfall.com/card/ncc/4/kitt-kanto-mayhem-diva"
+  },
+  "Korvold, Fae-Cursed King": {
+    "crop": "https://cards.scryfall.io/art_crop/front/6/0/607c1793-8e5a-4ebf-87c6-7f9c99bbd29a.jpg?1783906027",
+    "card": "https://cards.scryfall.io/normal/front/6/0/607c1793-8e5a-4ebf-87c6-7f9c99bbd29a.jpg?1783906027",
+    "artist": "Wisnu Tan",
+    "scryfall": "https://scryfall.com/card/eoc/120/korvold-fae-cursed-king"
+  },
+  "Kotori, Pilot Prodigy": {
+    "crop": "https://cards.scryfall.io/art_crop/front/f/e/fea6c1c8-eff9-4b66-b96d-e23016f0bb62.jpg?1783924000",
+    "card": "https://cards.scryfall.io/normal/front/f/e/fea6c1c8-eff9-4b66-b96d-e23016f0bb62.jpg?1783924000",
+    "artist": "Aaron J. Riley",
+    "scryfall": "https://scryfall.com/card/nec/2/kotori-pilot-prodigy"
+  },
+  "Krenko, Mob Boss": {
+    "crop": "https://cards.scryfall.io/art_crop/front/8/2/824b2d73-2151-4e5e-9f05-8f63e2bdcaa9.jpg?1783909065",
+    "card": "https://cards.scryfall.io/normal/front/8/2/824b2d73-2151-4e5e-9f05-8f63e2bdcaa9.jpg?1783909065",
+    "artist": "Lie Setiawan",
+    "scryfall": "https://scryfall.com/card/fdn/204/krenko-mob-boss"
+  },
+  "Kumena, Tyrant of Orazca": {
+    "crop": "https://cards.scryfall.io/art_crop/front/a/e/aebcbb35-2973-41bf-811a-e2413ef45c3e.jpg?1783913849",
+    "card": "https://cards.scryfall.io/normal/front/a/e/aebcbb35-2973-41bf-811a-e2413ef45c3e.jpg?1783913849",
+    "artist": "Tyler Jacobson",
+    "scryfall": "https://scryfall.com/card/lcc/274/kumena-tyrant-of-orazca"
+  },
+  "Kynaios and Tiro of Meletis": {
+    "crop": "https://cards.scryfall.io/art_crop/front/9/7/97fa8615-2b6c-445a-bcaf-44a7e847bf65.jpg?1783937085",
+    "card": "https://cards.scryfall.io/normal/front/9/7/97fa8615-2b6c-445a-bcaf-44a7e847bf65.jpg?1783937085",
+    "artist": "Willian Murai",
+    "scryfall": "https://scryfall.com/card/c16/36/kynaios-and-tiro-of-meletis"
+  },
+  "Lathliss, Dragon Queen": {
+    "crop": "https://cards.scryfall.io/art_crop/front/0/c/0cb48015-627b-49cd-8dc3-d446e82b8172.jpg?1783907068",
+    "card": "https://cards.scryfall.io/normal/front/0/c/0cb48015-627b-49cd-8dc3-d446e82b8172.jpg?1783907068",
+    "artist": "Alex Konstad",
+    "scryfall": "https://scryfall.com/card/tdc/219/lathliss-dragon-queen"
+  },
+  "Lathril, Blade of the Elves": {
+    "crop": "https://cards.scryfall.io/art_crop/front/8/d/8d4e5480-a287-4a25-b855-a26dae555b1c.jpg?1783909053",
+    "card": "https://cards.scryfall.io/normal/front/8/d/8d4e5480-a287-4a25-b855-a26dae555b1c.jpg?1783909053",
+    "artist": "Caroline Gariba",
+    "scryfall": "https://scryfall.com/card/fdn/242/lathril-blade-of-the-elves"
+  },
+  "Leinore, Autumn Sovereign": {
+    "crop": "https://cards.scryfall.io/art_crop/front/b/d/bd7e1645-ea8f-41c4-b3ee-58f44fc5c574.jpg?1783925384",
+    "card": "https://cards.scryfall.io/normal/front/b/d/bd7e1645-ea8f-41c4-b3ee-58f44fc5c574.jpg?1783925384",
+    "artist": "Fariba Khamseh",
+    "scryfall": "https://scryfall.com/card/mic/1/leinore-autumn-sovereign"
+  },
+  "Lord Windgrace": {
+    "crop": "https://cards.scryfall.io/art_crop/front/2/1/213d6fb8-5624-4804-b263-51f339482754.jpg?1783934329",
+    "card": "https://cards.scryfall.io/normal/front/2/1/213d6fb8-5624-4804-b263-51f339482754.jpg?1783934329",
+    "artist": "Bram Sels",
+    "scryfall": "https://scryfall.com/card/c18/43/lord-windgrace"
+  },
+  "Marath, Will of the Wild": {
+    "crop": "https://cards.scryfall.io/art_crop/front/5/7/57afa796-db46-45ff-91bd-f02922e5f33d.jpg?1783939649",
+    "card": "https://cards.scryfall.io/normal/front/5/7/57afa796-db46-45ff-91bd-f02922e5f33d.jpg?1783939649",
+    "artist": "Tyler Jacobson",
+    "scryfall": "https://scryfall.com/card/c13/198/marath-will-of-the-wild"
+  },
+  "Marisi, Breaker of the Coil": {
+    "crop": "https://cards.scryfall.io/art_crop/front/c/3/c366e1c0-f62d-41ce-baec-de11dbc1c5f4.jpg?1783932798",
+    "card": "https://cards.scryfall.io/normal/front/c/3/c366e1c0-f62d-41ce-baec-de11dbc1c5f4.jpg?1783932798",
+    "artist": "Rudy Siswanto",
+    "scryfall": "https://scryfall.com/card/c19/46/marisi-breaker-of-the-coil"
+  },
+  "Marrow-Gnawer": {
+    "crop": "https://cards.scryfall.io/art_crop/front/7/2/72e4548b-c171-4f10-b896-af37543dcf0f.jpg?1783944312",
+    "card": "https://cards.scryfall.io/normal/front/7/2/72e4548b-c171-4f10-b896-af37543dcf0f.jpg?1783944312",
+    "artist": "Wayne Reynolds",
+    "scryfall": "https://scryfall.com/card/chk/124/marrow-gnawer"
+  },
+  "Meren of Clan Nel Toth": {
+    "crop": "https://cards.scryfall.io/art_crop/front/5/0/508b1442-bf2c-4ad6-9bcf-bd894e081ab6.jpg?1783907026",
+    "card": "https://cards.scryfall.io/normal/front/5/0/508b1442-bf2c-4ad6-9bcf-bd894e081ab6.jpg?1783907026",
+    "artist": "Mark Winters",
+    "scryfall": "https://scryfall.com/card/tdc/297/meren-of-clan-nel-toth"
+  },
+  "Miirym, Sentinel Wyrm": {
+    "crop": "https://cards.scryfall.io/art_crop/front/a/9/a934590b-5c70-4f07-af67-fbe817a99531.jpg?1783922689",
+    "card": "https://cards.scryfall.io/normal/front/a/9/a934590b-5c70-4f07-af67-fbe817a99531.jpg?1783922689",
+    "artist": "Kekai Kotaki",
+    "scryfall": "https://scryfall.com/card/clb/284/miirym-sentinel-wyrm"
+  },
+  "Millicent, Restless Revenant": {
+    "crop": "https://cards.scryfall.io/art_crop/front/2/b/2b86b538-0766-440d-a2cd-f5d5bfcfb010.jpg?1783925010",
+    "card": "https://cards.scryfall.io/normal/front/2/b/2b86b538-0766-440d-a2cd-f5d5bfcfb010.jpg?1783925010",
+    "artist": "Denman Rooke",
+    "scryfall": "https://scryfall.com/card/voc/1/millicent-restless-revenant"
+  },
+  "Mishra, Eminent One": {
+    "crop": "https://cards.scryfall.io/art_crop/front/7/f/7f5b1daa-ec45-48de-9496-6ca5b491a0dc.jpg?1783919726",
+    "card": "https://cards.scryfall.io/normal/front/7/f/7f5b1daa-ec45-48de-9496-6ca5b491a0dc.jpg?1783919726",
+    "artist": "Randy Vargas",
+    "scryfall": "https://scryfall.com/card/brc/1/mishra-eminent-one"
+  },
+  "Mizzix of the Izmagnus": {
+    "crop": "https://cards.scryfall.io/art_crop/front/8/2/82f949d0-41a0-4491-9057-bfb2bb20bdb3.jpg?1783915612",
+    "card": "https://cards.scryfall.io/normal/front/8/2/82f949d0-41a0-4491-9057-bfb2bb20bdb3.jpg?1783915612",
+    "artist": "Cliff Childs",
+    "scryfall": "https://scryfall.com/card/cmm/348/mizzix-of-the-izmagnus"
+  },
+  "Morophon, the Boundless": {
+    "crop": "https://cards.scryfall.io/art_crop/front/8/4/84238335-e08c-421c-b9b9-70a679ff2967.jpg?1783916893",
+    "card": "https://cards.scryfall.io/normal/front/8/4/84238335-e08c-421c-b9b9-70a679ff2967.jpg?1783916893",
+    "artist": "Victor Adame Minguez",
+    "scryfall": "https://scryfall.com/card/cmm/3/morophon-the-boundless"
+  },
+  "Morska, Undersea Sleuth": {
+    "crop": "https://cards.scryfall.io/art_crop/front/a/e/ae9ccfec-05c6-469e-b1dd-dfbafa1e927f.jpg?1783913056",
+    "card": "https://cards.scryfall.io/normal/front/a/e/ae9ccfec-05c6-469e-b1dd-dfbafa1e927f.jpg?1783913056",
+    "artist": "Ekaterina Burmak",
+    "scryfall": "https://scryfall.com/card/mkc/3/morska-undersea-sleuth"
+  },
+  "Ms. Bumbleflower": {
+    "crop": "https://cards.scryfall.io/art_crop/front/4/2/42bbedc1-6b83-46b4-8b3b-a4e05ce77d87.jpg?1783910739",
+    "card": "https://cards.scryfall.io/normal/front/4/2/42bbedc1-6b83-46b4-8b3b-a4e05ce77d87.jpg?1783910739",
+    "artist": "Marta Nael",
+    "scryfall": "https://scryfall.com/card/blc/3/ms-bumbleflower"
+  },
+  "Muldrotha, the Gravetide": {
+    "crop": "https://cards.scryfall.io/art_crop/front/7/0/705b4d97-2f50-47f7-9053-d748f4337553.jpg?1783904538",
+    "card": "https://cards.scryfall.io/normal/front/7/0/705b4d97-2f50-47f7-9053-d748f4337553.jpg?1783904538",
+    "artist": "Jason Rainville",
+    "scryfall": "https://scryfall.com/card/ecc/128/muldrotha-the-gravetide"
+  },
+  "Nahiri, the Lithomancer": {
+    "crop": "https://cards.scryfall.io/art_crop/front/b/0/b074e60a-6f9b-4679-9617-261e2e15e1e8.jpg?1783915716",
+    "card": "https://cards.scryfall.io/normal/front/b/0/b074e60a-6f9b-4679-9617-261e2e15e1e8.jpg?1783915716",
+    "artist": "Eric Deschamps",
+    "scryfall": "https://scryfall.com/card/cmm/45/nahiri-the-lithomancer"
+  },
+  "Nalia de'Arnise": {
+    "crop": "https://cards.scryfall.io/art_crop/front/7/a/7a1294fd-9885-4dfd-8192-0ca074fc83f7.jpg?1783922518",
+    "card": "https://cards.scryfall.io/normal/front/7/a/7a1294fd-9885-4dfd-8192-0ca074fc83f7.jpg?1783922518",
+    "artist": "John Stanko",
+    "scryfall": "https://scryfall.com/card/clb/649/nalia-dearnise"
+  },
+  "Neyali, Suns' Vanguard": {
+    "crop": "https://cards.scryfall.io/art_crop/front/2/b/2b5df03d-2463-468b-b444-d946eeb1c96d.jpg?1783918164",
+    "card": "https://cards.scryfall.io/normal/front/2/b/2b5df03d-2463-468b-b444-d946eeb1c96d.jpg?1783918164",
+    "artist": "Bryan Sola",
+    "scryfall": "https://scryfall.com/card/onc/2/neyali-suns-vanguard"
+  },
+  "Ob Nixilis of the Black Oath": {
+    "crop": "https://cards.scryfall.io/art_crop/front/f/b/fb4e4509-ffd8-4fd0-a678-19c9975d571b.jpg?1783915669",
+    "card": "https://cards.scryfall.io/normal/front/f/b/fb4e4509-ffd8-4fd0-a678-19c9975d571b.jpg?1783915669",
+    "artist": "Daarken",
+    "scryfall": "https://scryfall.com/card/cmm/176/ob-nixilis-of-the-black-oath"
+  },
+  "Obuun, Mul Daya Ancestor": {
+    "crop": "https://cards.scryfall.io/art_crop/front/8/3/8319b155-0fba-4d30-9481-bf01afbd3457.jpg?1783929495",
+    "card": "https://cards.scryfall.io/normal/front/8/3/8319b155-0fba-4d30-9481-bf01afbd3457.jpg?1783929495",
+    "artist": "Chris Rallis",
+    "scryfall": "https://scryfall.com/card/znc/2/obuun-mul-daya-ancestor"
+  },
+  "Old Gnawbone": {
+    "crop": "https://cards.scryfall.io/art_crop/front/7/7/77ceba8b-de19-4db8-b5a7-f5df49bf241f.jpg?1783926458",
+    "card": "https://cards.scryfall.io/normal/front/7/7/77ceba8b-de19-4db8-b5a7-f5df49bf241f.jpg?1783926458",
+    "artist": "Filip Burburan",
+    "scryfall": "https://scryfall.com/card/afr/197/old-gnawbone"
+  },
+  "Olivia, Opulent Outlaw": {
+    "crop": "https://cards.scryfall.io/art_crop/front/5/5/55e6c31b-f9e9-4e42-a875-985d99300d9d.jpg?1783911972",
+    "card": "https://cards.scryfall.io/normal/front/5/5/55e6c31b-f9e9-4e42-a875-985d99300d9d.jpg?1783911972",
+    "artist": "Anna Steinbauer",
+    "scryfall": "https://scryfall.com/card/otc/2/olivia-opulent-outlaw"
+  },
+  "Oloro, Ageless Ascetic": {
+    "crop": "https://cards.scryfall.io/art_crop/front/a/b/abf8df47-405c-42d8-be9e-0f0d0a49589b.jpg?1783939648",
+    "card": "https://cards.scryfall.io/normal/front/a/b/abf8df47-405c-42d8-be9e-0f0d0a49589b.jpg?1783939648",
+    "artist": "Eric Deschamps",
+    "scryfall": "https://scryfall.com/card/c13/203/oloro-ageless-ascetic"
+  },
+  "Omnath, Locus of Creation": {
+    "crop": "https://cards.scryfall.io/art_crop/front/4/e/4e4fb50c-a81f-44d3-93c5-fa9a0b37f617.jpg?1783929320",
+    "card": "https://cards.scryfall.io/normal/front/4/e/4e4fb50c-a81f-44d3-93c5-fa9a0b37f617.jpg?1783929320",
+    "artist": "Chris Rahn",
+    "scryfall": "https://scryfall.com/card/znr/232/omnath-locus-of-creation"
+  },
+  "Osgir, the Reconstructor": {
+    "crop": "https://cards.scryfall.io/art_crop/front/5/8/5815fe6e-e26b-4918-a090-55d6442722c1.jpg?1783927612",
+    "card": "https://cards.scryfall.io/normal/front/5/8/5815fe6e-e26b-4918-a090-55d6442722c1.jpg?1783927612",
+    "artist": "Victor Adame Minguez",
+    "scryfall": "https://scryfall.com/card/c21/8/osgir-the-reconstructor"
+  },
+  "Otrimi, the Ever-Playful": {
+    "crop": "https://cards.scryfall.io/art_crop/front/6/3/639df7bc-b87d-4bf5-8005-8eabc54e955b.jpg?1783931231",
+    "card": "https://cards.scryfall.io/normal/front/6/3/639df7bc-b87d-4bf5-8005-8eabc54e955b.jpg?1783931231",
+    "artist": "Victor Adame Minguez",
+    "scryfall": "https://scryfall.com/card/c20/12/otrimi-the-ever-playful"
+  },
+  "Pantlaza, Sun-Favored": {
+    "crop": "https://cards.scryfall.io/art_crop/front/2/5/2524645e-b066-4351-885b-10faa8d819d7.jpg?1783913937",
+    "card": "https://cards.scryfall.io/normal/front/2/5/2524645e-b066-4351-885b-10faa8d819d7.jpg?1783913937",
+    "artist": "Sam Burley",
+    "scryfall": "https://scryfall.com/card/lcc/4/pantlaza-sun-favored"
+  },
+  "Perrie, the Pulverizer": {
+    "crop": "https://cards.scryfall.io/art_crop/front/d/4/d438237b-c6f7-44d0-a3e6-6ec7d7465d33.jpg?1783923381",
+    "card": "https://cards.scryfall.io/normal/front/d/4/d438237b-c6f7-44d0-a3e6-6ec7d7465d33.jpg?1783923381",
+    "artist": "Joshua Raphael",
+    "scryfall": "https://scryfall.com/card/ncc/5/perrie-the-pulverizer"
+  },
+  "Phelddagrif": {
+    "crop": "https://cards.scryfall.io/art_crop/front/4/9/493a72f0-2e35-4e06-a1b2-d42d432b9b2c.jpg?1783942931",
+    "card": "https://cards.scryfall.io/normal/front/4/9/493a72f0-2e35-4e06-a1b2-d42d432b9b2c.jpg?1783942931",
+    "artist": "Amy Weber",
+    "scryfall": "https://scryfall.com/card/me1/150/phelddagrif"
+  },
+  "Prosper, Tome-Bound": {
+    "crop": "https://cards.scryfall.io/art_crop/front/d/7/d743336e-d5c7-4053-a23d-92ec7581f74e.jpg?1783926259",
+    "card": "https://cards.scryfall.io/normal/front/d/7/d743336e-d5c7-4053-a23d-92ec7581f74e.jpg?1783926259",
+    "artist": "Yongjae Choi",
+    "scryfall": "https://scryfall.com/card/afc/2/prosper-tome-bound"
+  },
+  "Prossh, Skyraider of Kher": {
+    "crop": "https://cards.scryfall.io/art_crop/front/8/8/889c1a0f-7df2-4497-8058-04358173d7e8.jpg?1783935112",
+    "card": "https://cards.scryfall.io/normal/front/8/8/889c1a0f-7df2-4497-8058-04358173d7e8.jpg?1783935112",
+    "artist": "Todd Lockwood",
+    "scryfall": "https://scryfall.com/card/a25/214/prossh-skyraider-of-kher"
+  },
+  "Quintorius, History Chaser": {
+    "crop": "https://cards.scryfall.io/art_crop/front/0/7/0742f19d-179c-43c4-ab95-4160c56b4384.jpg?1783903867",
+    "card": "https://cards.scryfall.io/normal/front/0/7/0742f19d-179c-43c4-ab95-4160c56b4384.jpg?1783903867",
+    "artist": "Darren Tan",
+    "scryfall": "https://scryfall.com/card/soc/7/quintorius-history-chaser"
+  },
+  "Rafiq of the Many": {
+    "crop": "https://cards.scryfall.io/art_crop/front/e/b/ebdd967d-b364-47ad-a1c2-49b155f72c5b.jpg?1783915611",
+    "card": "https://cards.scryfall.io/normal/front/e/b/ebdd967d-b364-47ad-a1c2-49b155f72c5b.jpg?1783915611",
+    "artist": "Michael Komarck",
+    "scryfall": "https://scryfall.com/card/cmm/352/rafiq-of-the-many"
+  },
+  "Ranar the Ever-Watchful": {
+    "crop": "https://cards.scryfall.io/art_crop/front/1/c/1c8c41dd-8551-4ce8-a9be-9b9f65718852.jpg?1783928341",
+    "card": "https://cards.scryfall.io/normal/front/1/c/1c8c41dd-8551-4ce8-a9be-9b9f65718852.jpg?1783928341",
+    "artist": "Kieran Yanner",
+    "scryfall": "https://scryfall.com/card/khc/2/ranar-the-ever-watchful"
+  },
+  "Riku of Two Reflections": {
+    "crop": "https://cards.scryfall.io/art_crop/front/7/0/70dd138f-391a-4956-bc2a-fe186429c71a.jpg?1783930128",
+    "card": "https://cards.scryfall.io/normal/front/7/0/70dd138f-391a-4956-bc2a-fe186429c71a.jpg?1783930128",
+    "artist": "Izzy",
+    "scryfall": "https://scryfall.com/card/2xm/214/riku-of-two-reflections"
+  },
+  "Rin and Seri, Inseparable": {
+    "crop": "https://cards.scryfall.io/art_crop/front/d/6/d605c780-a42a-4816-8fb9-63e3114a8246.jpg?1784483577",
+    "card": "https://cards.scryfall.io/normal/front/d/6/d605c780-a42a-4816-8fb9-63e3114a8246.jpg?1784483577",
+    "artist": "Leesha Hannigan",
+    "scryfall": "https://scryfall.com/card/m21/278/rin-and-seri-inseparable"
+  },
+  "Rootha, Mastering the Moment": {
+    "crop": "https://cards.scryfall.io/art_crop/front/a/5/a5b3dbb2-c090-4118-9e47-56c16202572c.jpg?1783903866",
+    "card": "https://cards.scryfall.io/normal/front/a/5/a5b3dbb2-c090-4118-9e47-56c16202572c.jpg?1783903866",
+    "artist": "Lie Setiawan",
+    "scryfall": "https://scryfall.com/card/soc/8/rootha-mastering-the-moment"
+  },
+  "Saheeli, Radiant Creator": {
+    "crop": "https://cards.scryfall.io/art_crop/front/5/f/5fea0781-e933-47ef-9414-92c8652a7778.jpg?1783907753",
+    "card": "https://cards.scryfall.io/normal/front/5/f/5fea0781-e933-47ef-9414-92c8652a7778.jpg?1783907753",
+    "artist": "Ernanda Souza",
+    "scryfall": "https://scryfall.com/card/drc/3/saheeli-radiant-creator"
+  },
+  "Saheeli, the Gifted": {
+    "crop": "https://cards.scryfall.io/art_crop/front/c/a/ca095559-ac77-4186-8d9b-b75ce0607582.jpg?1783934329",
+    "card": "https://cards.scryfall.io/normal/front/c/a/ca095559-ac77-4186-8d9b-b75ce0607582.jpg?1783934329",
+    "artist": "Ryan Pancoast",
+    "scryfall": "https://scryfall.com/card/c18/44/saheeli-the-gifted"
+  },
+  "Sai, Master Thopterist": {
+    "crop": "https://cards.scryfall.io/art_crop/front/a/1/a1091e0e-a179-4241-8be0-ea92d86f4c08.jpg?1783908851",
+    "card": "https://cards.scryfall.io/normal/front/a/1/a1091e0e-a179-4241-8be0-ea92d86f4c08.jpg?1783908851",
+    "artist": "Dai-XT",
+    "scryfall": "https://scryfall.com/card/j25/63/sai-master-thopterist"
+  },
+  "Saskia the Unyielding": {
+    "crop": "https://cards.scryfall.io/art_crop/front/5/b/5b483db6-b614-4af1-820a-42a4ee0c8707.jpg?1783937083",
+    "card": "https://cards.scryfall.io/normal/front/5/b/5b483db6-b614-4af1-820a-42a4ee0c8707.jpg?1783937083",
+    "artist": "Greg Opalinski",
+    "scryfall": "https://scryfall.com/card/c16/41/saskia-the-unyielding"
+  },
+  "Satya, Aetherflux Genius": {
+    "crop": "https://cards.scryfall.io/art_crop/front/3/b/3b964bbe-54cc-425c-9cc6-c877f82af7ba.jpg?1783911437",
+    "card": "https://cards.scryfall.io/normal/front/3/b/3b964bbe-54cc-425c-9cc6-c877f82af7ba.jpg?1783911437",
+    "artist": "Aaron Miller",
+    "scryfall": "https://scryfall.com/card/m3c/3/satya-aetherflux-genius"
+  },
+  "Sauron, Lord of the Rings": {
+    "crop": "https://cards.scryfall.io/art_crop/front/f/c/fc53dec0-79fe-4f6f-9d5b-cf298588e808.jpg?1783916038",
+    "card": "https://cards.scryfall.io/normal/front/f/c/fc53dec0-79fe-4f6f-9d5b-cf298588e808.jpg?1783916038",
+    "artist": "Alex Brock",
+    "scryfall": "https://scryfall.com/card/ltc/4/sauron-lord-of-the-rings"
+  },
+  "Sefris of the Hidden Ways": {
+    "crop": "https://cards.scryfall.io/art_crop/front/d/3/d30255f6-e058-476a-b377-2ee4c9178ed1.jpg?1783926260",
+    "card": "https://cards.scryfall.io/normal/front/d/3/d30255f6-e058-476a-b377-2ee4c9178ed1.jpg?1783926260",
+    "artist": "Ryan Pancoast",
+    "scryfall": "https://scryfall.com/card/afc/3/sefris-of-the-hidden-ways"
+  },
+  "Sevinne, the Chronoclasm": {
+    "crop": "https://cards.scryfall.io/art_crop/front/2/c/2c209efe-b4dc-44a3-bd45-d647f5680cbe.jpg?1783932797",
+    "card": "https://cards.scryfall.io/normal/front/2/c/2c209efe-b4dc-44a3-bd45-d647f5680cbe.jpg?1783932797",
+    "artist": "Zoltan Boros",
+    "scryfall": "https://scryfall.com/card/c19/49/sevinne-the-chronoclasm"
+  },
+  "Shiko and Narset, Unified": {
+    "crop": "https://cards.scryfall.io/art_crop/front/5/a/5a42fc7d-52ac-4e95-9e04-8f8fa7f687c8.jpg?1783907190",
+    "card": "https://cards.scryfall.io/normal/front/5/a/5a42fc7d-52ac-4e95-9e04-8f8fa7f687c8.jpg?1783907190",
+    "artist": "Chris Rallis",
+    "scryfall": "https://scryfall.com/card/tdc/7/shiko-and-narset-unified"
+  },
+  "Sidar Jabari of Zhalfir": {
+    "crop": "https://cards.scryfall.io/art_crop/front/5/f/5fc707be-9286-4ba1-90f6-475265d19ed2.jpg?1783917294",
+    "card": "https://cards.scryfall.io/normal/front/5/f/5fc707be-9286-4ba1-90f6-475265d19ed2.jpg?1783917294",
+    "artist": "Simon Dominic",
+    "scryfall": "https://scryfall.com/card/moc/5/sidar-jabari-of-zhalfir"
+  },
+  "Sliver Gravemother": {
+    "crop": "https://cards.scryfall.io/art_crop/front/9/f/9f5d253e-9eb2-423c-90ee-68f27ec6bf88.jpg?1783915490",
+    "card": "https://cards.scryfall.io/normal/front/9/f/9f5d253e-9eb2-423c-90ee-68f27ec6bf88.jpg?1783915490",
+    "artist": "Chris Rahn",
+    "scryfall": "https://scryfall.com/card/cmm/707/sliver-gravemother"
+  },
+  "Stella Lee, Wild Card": {
+    "crop": "https://cards.scryfall.io/art_crop/front/5/4/54820d80-f32e-4e2f-a0e2-4db781444217.jpg?1793187478",
+    "card": "https://cards.scryfall.io/normal/front/5/4/54820d80-f32e-4e2f-a0e2-4db781444217.jpg?1793187478",
+    "artist": "Oliver Barrett",
+    "scryfall": "https://scryfall.com/card/sds/25/stella-lee-wild-card"
+  },
+  "Strefan, Maurer Progenitor": {
+    "crop": "https://cards.scryfall.io/art_crop/front/8/f/8f54c6ce-fde4-47ef-a106-5c68b4397f99.jpg?1783925008",
+    "card": "https://cards.scryfall.io/normal/front/8/f/8f54c6ce-fde4-47ef-a106-5c68b4397f99.jpg?1783925008",
+    "artist": "Chris Rallis",
+    "scryfall": "https://scryfall.com/card/voc/2/strefan-maurer-progenitor"
+  },
+  "Syr Gwyn, Hero of Ashvale": {
+    "crop": "https://cards.scryfall.io/art_crop/front/a/3/a33add37-379d-4a90-9c04-529dff676986.jpg?1783932546",
+    "card": "https://cards.scryfall.io/normal/front/a/3/a33add37-379d-4a90-9c04-529dff676986.jpg?1783932546",
+    "artist": "Lie Setiawan",
+    "scryfall": "https://scryfall.com/card/eld/330/syr-gwyn-hero-of-ashvale"
+  },
+  "Sythis, Harvest's Hand": {
+    "crop": "https://cards.scryfall.io/art_crop/front/8/9/89511ab5-8ea6-4f07-a80b-c1ec7e89924e.jpg?1783915411",
+    "card": "https://cards.scryfall.io/normal/front/8/9/89511ab5-8ea6-4f07-a80b-c1ec7e89924e.jpg?1783915411",
+    "artist": "Ryan Yee",
+    "scryfall": "https://scryfall.com/card/cmm/938/sythis-harvests-hand"
+  },
+  "Szarekh, the Silent King": {
+    "crop": "https://cards.scryfall.io/art_crop/front/e/1/e11174b2-2423-4a6e-9dcf-ff550eee7e5a.jpg?1783920952",
+    "card": "https://cards.scryfall.io/normal/front/e/1/e11174b2-2423-4a6e-9dcf-ff550eee7e5a.jpg?1783920952",
+    "artist": "Anton Solovianchyk",
+    "scryfall": "https://scryfall.com/card/40k/1/szarekh-the-silent-king"
+  },
+  "Teferi, Temporal Archmage": {
+    "crop": "https://cards.scryfall.io/art_crop/front/3/6/368c6e60-804c-447c-bc2b-ac9dc4cab5e7.jpg?1783915687",
+    "card": "https://cards.scryfall.io/normal/front/3/6/368c6e60-804c-447c-bc2b-ac9dc4cab5e7.jpg?1783915687",
+    "artist": "Tyler Jacobson",
+    "scryfall": "https://scryfall.com/card/cmm/125/teferi-temporal-archmage"
+  },
+  "Tegwyll, Duke of Splendor": {
+    "crop": "https://cards.scryfall.io/art_crop/front/0/3/03fab911-7bd4-45fa-ba07-cd0e51b0cd95.jpg?1783914991",
+    "card": "https://cards.scryfall.io/normal/front/0/3/03fab911-7bd4-45fa-ba07-cd0e51b0cd95.jpg?1783914991",
+    "artist": "Ekaterina Burmak",
+    "scryfall": "https://scryfall.com/card/woc/1/tegwyll-duke-of-splendor"
+  },
+  "Temmet, Naktamun's Will": {
+    "crop": "https://cards.scryfall.io/art_crop/front/c/0/c0629894-0b72-4abe-9771-03becfdb241c.jpg?1783907753",
+    "card": "https://cards.scryfall.io/normal/front/c/0/c0629894-0b72-4abe-9771-03becfdb241c.jpg?1783907753",
+    "artist": "Douglas Shuler",
+    "scryfall": "https://scryfall.com/card/drc/4/temmet-naktamuns-will"
+  },
+  "Tergrid, God of Fright": {
+    "crop": "https://cards.scryfall.io/art_crop/front/1/4/14dc88ee-bba9-4625-af0d-89f3762a0ead.jpg?1783928244",
+    "card": "https://cards.scryfall.io/normal/front/1/4/14dc88ee-bba9-4625-af0d-89f3762a0ead.jpg?1783928244",
+    "artist": "Yongjae Choi",
+    "scryfall": "https://scryfall.com/card/khm/112/tergrid-god-of-fright-tergrids-lantern"
+  },
+  "Terra, Herald of Hope": {
+    "crop": "https://cards.scryfall.io/art_crop/front/5/a/5aa1a2d7-6133-41a9-9662-9008d1309935.jpg?1783906373",
+    "card": "https://cards.scryfall.io/normal/front/5/a/5aa1a2d7-6133-41a9-9662-9008d1309935.jpg?1783906373",
+    "artist": "Marta Nael",
+    "scryfall": "https://scryfall.com/card/fic/4/terra-herald-of-hope"
+  },
+  "Teval, the Balanced Scale": {
+    "crop": "https://cards.scryfall.io/art_crop/front/b/5/b5d1955a-9ff0-4f8b-9af8-341371957299.jpg?1783907184",
+    "card": "https://cards.scryfall.io/normal/front/b/5/b5d1955a-9ff0-4f8b-9af8-341371957299.jpg?1783907184",
+    "artist": "Chris Rahn",
+    "scryfall": "https://scryfall.com/card/tdc/8/teval-the-balanced-scale"
+  },
+  "Teysa Karlov": {
+    "crop": "https://cards.scryfall.io/art_crop/front/c/d/cd14f1ce-7fcd-485c-b7ca-01c5b45fdc01.jpg?1783915608",
+    "card": "https://cards.scryfall.io/normal/front/c/d/cd14f1ce-7fcd-485c-b7ca-01c5b45fdc01.jpg?1783915608",
+    "artist": "Magali Villeneuve",
+    "scryfall": "https://scryfall.com/card/cmm/359/teysa-karlov"
+  },
+  "The Mimeoplasm": {
+    "crop": "https://cards.scryfall.io/art_crop/front/9/9/998b86f3-e53f-4ebb-b111-6f14577fded1.jpg?1783911897",
+    "card": "https://cards.scryfall.io/normal/front/9/9/998b86f3-e53f-4ebb-b111-6f14577fded1.jpg?1783911897",
+    "artist": "Svetlin Velinov",
+    "scryfall": "https://scryfall.com/card/otc/234/the-mimeoplasm"
+  },
+  "The Swarmlord": {
+    "crop": "https://cards.scryfall.io/art_crop/front/d/5/d5c4077c-604e-4e8a-b448-0807849040ca.jpg?1783920951",
+    "card": "https://cards.scryfall.io/normal/front/d/5/d5c4077c-604e-4e8a-b448-0807849040ca.jpg?1783920951",
+    "artist": "Antonio José Manzanedo",
+    "scryfall": "https://scryfall.com/card/40k/4/the-swarmlord"
+  },
+  "The Ur-Dragon": {
+    "crop": "https://cards.scryfall.io/art_crop/front/1/0/10d42b35-844f-4a64-9981-c6118d45e826.jpg?1783915607",
+    "card": "https://cards.scryfall.io/normal/front/1/0/10d42b35-844f-4a64-9981-c6118d45e826.jpg?1783915607",
+    "artist": "Jaime Jones",
+    "scryfall": "https://scryfall.com/card/cmm/361/the-ur-dragon"
+  },
+  "The Wise Mothman": {
+    "crop": "https://cards.scryfall.io/art_crop/front/c/f/cfb80c75-4b1b-4f25-923a-933855e7345c.jpg?1783904269",
+    "card": "https://cards.scryfall.io/normal/front/c/f/cfb80c75-4b1b-4f25-923a-933855e7345c.jpg?1783904269",
+    "artist": "Chris Seaman",
+    "scryfall": "https://scryfall.com/card/sld/2455/the-wise-mothman"
+  },
+  "Tiamat": {
+    "crop": "https://cards.scryfall.io/art_crop/front/6/d/6dd0b9b0-55f4-4ce7-a916-6f23687f3fe4.jpg?1783926443",
+    "card": "https://cards.scryfall.io/normal/front/6/d/6dd0b9b0-55f4-4ce7-a916-6f23687f3fe4.jpg?1783926443",
+    "artist": "Chris Rahn",
+    "scryfall": "https://scryfall.com/card/afr/235/tiamat"
+  },
+  "Tidus, Yuna's Guardian": {
+    "crop": "https://cards.scryfall.io/art_crop/front/2/c/2cfd4494-346c-4cbc-8072-e267254cefcc.jpg?1783906372",
+    "card": "https://cards.scryfall.io/normal/front/2/c/2cfd4494-346c-4cbc-8072-e267254cefcc.jpg?1783906372",
+    "artist": "Nijihayashi",
+    "scryfall": "https://scryfall.com/card/fic/5/tidus-yunas-guardian"
+  },
+  "Tormod, the Desecrator": {
+    "crop": "https://cards.scryfall.io/art_crop/front/8/9/89903d5e-241f-477e-a336-2abe0232c04a.jpg?1783928826",
+    "card": "https://cards.scryfall.io/normal/front/8/9/89903d5e-241f-477e-a336-2abe0232c04a.jpg?1783928826",
+    "artist": "Grzegorz Rutkowski",
+    "scryfall": "https://scryfall.com/card/cmr/155/tormod-the-desecrator"
+  },
+  "Trostani, Selesnya's Voice": {
+    "crop": "https://cards.scryfall.io/art_crop/front/3/4/34ea44f2-cb2f-4b86-83fc-fe507f05bb9d.jpg?1783932732",
+    "card": "https://cards.scryfall.io/normal/front/3/4/34ea44f2-cb2f-4b86-83fc-fe507f05bb9d.jpg?1783932732",
+    "artist": "Sidharth Chaturvedi",
+    "scryfall": "https://scryfall.com/card/c19/204/trostani-selesnyas-voice"
+  },
+  "Ulalek, Fused Atrocity": {
+    "crop": "https://cards.scryfall.io/art_crop/front/f/d/fdad1b0e-d3cc-4d76-ae7e-fee12558cf2c.jpg?1783911439",
+    "card": "https://cards.scryfall.io/normal/front/f/d/fdad1b0e-d3cc-4d76-ae7e-fee12558cf2c.jpg?1783911439",
+    "artist": "Alex Konstad",
+    "scryfall": "https://scryfall.com/card/m3c/4/ulalek-fused-atrocity"
+  },
+  "Urza, Chief Artificer": {
+    "crop": "https://cards.scryfall.io/art_crop/front/e/a/ea409050-4296-4b76-a6cd-2896ce1b88e4.jpg?1783919724",
+    "card": "https://cards.scryfall.io/normal/front/e/a/ea409050-4296-4b76-a6cd-2896ce1b88e4.jpg?1783919724",
+    "artist": "Bartłomiej Gaweł",
+    "scryfall": "https://scryfall.com/card/brc/2/urza-chief-artificer"
+  },
+  "Valgavoth, Harrower of Souls": {
+    "crop": "https://cards.scryfall.io/art_crop/front/8/d/8d7c1f6c-af45-4449-8cf8-e13830b3df8a.jpg?1783909662",
+    "card": "https://cards.scryfall.io/normal/front/8/d/8d7c1f6c-af45-4449-8cf8-e13830b3df8a.jpg?1783909662",
+    "artist": "Chris Cold",
+    "scryfall": "https://scryfall.com/card/dsc/6/valgavoth-harrower-of-souls"
+  },
+  "Vrondiss, Rage of Ancients": {
+    "crop": "https://cards.scryfall.io/art_crop/front/6/8/683ca7f0-e9df-459b-a8e3-cf80b39c732d.jpg?1783926258",
+    "card": "https://cards.scryfall.io/normal/front/6/8/683ca7f0-e9df-459b-a8e3-cf80b39c732d.jpg?1783926258",
+    "artist": "Svetlin Velinov",
+    "scryfall": "https://scryfall.com/card/afc/4/vrondiss-rage-of-ancients"
+  },
+  "Wilhelt, the Rotcleaver": {
+    "crop": "https://cards.scryfall.io/art_crop/front/2/5/2501a911-d072-436d-ae3b-a5164e3b30aa.jpg?1783925384",
+    "card": "https://cards.scryfall.io/normal/front/2/5/2501a911-d072-436d-ae3b-a5164e3b30aa.jpg?1783925384",
+    "artist": "Chris Rallis",
+    "scryfall": "https://scryfall.com/card/mic/2/wilhelt-the-rotcleaver"
+  },
+  "Willowdusk, Essence Seer": {
+    "crop": "https://cards.scryfall.io/art_crop/front/4/2/42a97ec1-f613-49a5-9236-7fded1a81f3b.jpg?1783927612",
+    "card": "https://cards.scryfall.io/normal/front/4/2/42a97ec1-f613-49a5-9236-7fded1a81f3b.jpg?1783927612",
+    "artist": "Jesper Ejsing",
+    "scryfall": "https://scryfall.com/card/c21/6/willowdusk-essence-seer"
+  },
+  "Winota, Joiner of Forces": {
+    "crop": "https://cards.scryfall.io/art_crop/front/5/d/5dd13a6c-23d3-44ce-a628-cb1c19d777c4.jpg?1783931014",
+    "card": "https://cards.scryfall.io/normal/front/5/d/5dd13a6c-23d3-44ce-a628-cb1c19d777c4.jpg?1783931014",
+    "artist": "Magali Villeneuve",
+    "scryfall": "https://scryfall.com/card/iko/216/winota-joiner-of-forces"
+  },
+  "Wyleth, Soul of Steel": {
+    "crop": "https://cards.scryfall.io/art_crop/front/7/c/7c5ada8c-98f2-4f9c-bcb5-dfa4f804fbe6.jpg?1783928737",
+    "card": "https://cards.scryfall.io/normal/front/7/c/7c5ada8c-98f2-4f9c-bcb5-dfa4f804fbe6.jpg?1783928737",
+    "artist": "Tyler Jacobson",
+    "scryfall": "https://scryfall.com/card/cmr/362/wyleth-soul-of-steel"
+  },
+  "Y'shtola, Night's Blessed": {
+    "crop": "https://cards.scryfall.io/art_crop/front/c/7/c7f2c2d5-e052-49e8-b5de-712858c2ea78.jpg?1783906373",
+    "card": "https://cards.scryfall.io/normal/front/c/7/c7f2c2d5-e052-49e8-b5de-712858c2ea78.jpg?1783906373",
+    "artist": "Magali Villeneuve",
+    "scryfall": "https://scryfall.com/card/fic/7/yshtola-nights-blessed"
+  },
+  "Yidris, Maelstrom Wielder": {
+    "crop": "https://cards.scryfall.io/art_crop/front/c/2/c219dd22-433c-4f6a-a0c4-fae12239291c.jpg?1783937081",
+    "card": "https://cards.scryfall.io/normal/front/c/2/c219dd22-433c-4f6a-a0c4-fae12239291c.jpg?1783937081",
+    "artist": "Karl Kopinski",
+    "scryfall": "https://scryfall.com/card/c16/50/yidris-maelstrom-wielder"
+  },
+  "Yuma, Proud Protector": {
+    "crop": "https://cards.scryfall.io/art_crop/front/1/8/18df72be-07d2-4412-b36d-a45119763db3.jpg?1783911971",
+    "card": "https://cards.scryfall.io/normal/front/1/8/18df72be-07d2-4412-b36d-a45119763db3.jpg?1783911971",
+    "artist": "Matt Stewart",
+    "scryfall": "https://scryfall.com/card/otc/4/yuma-proud-protector"
+  },
+  "Zada, Hedron Grinder": {
+    "crop": "https://cards.scryfall.io/art_crop/front/d/5/d582b933-adbe-4706-a3c9-c19b6c52fd72.jpg?1783908847",
+    "card": "https://cards.scryfall.io/normal/front/d/5/d582b933-adbe-4706-a3c9-c19b6c52fd72.jpg?1783908847",
+    "artist": "Takotto",
+    "scryfall": "https://scryfall.com/card/j25/76/zada-hedron-grinder"
+  },
+  "Zaffai, Thunder Conductor": {
+    "crop": "https://cards.scryfall.io/art_crop/front/e/a/ea1ab937-8647-4c83-99d5-6a40dffa4c9b.jpg?1783927615",
+    "card": "https://cards.scryfall.io/normal/front/e/a/ea1ab937-8647-4c83-99d5-6a40dffa4c9b.jpg?1783927615",
+    "artist": "Dmitry Burmak",
+    "scryfall": "https://scryfall.com/card/c21/4/zaffai-thunder-conductor"
+  },
+  "Zedruu the Greathearted": {
+    "crop": "https://cards.scryfall.io/art_crop/front/e/9/e9ea2a6b-5aaf-4178-b945-f409fe83c41a.jpg?1783937042",
+    "card": "https://cards.scryfall.io/normal/front/e/9/e9ea2a6b-5aaf-4178-b945-f409fe83c41a.jpg?1783937042",
+    "artist": "Mark Zug",
+    "scryfall": "https://scryfall.com/card/c16/231/zedruu-the-greathearted"
+  },
+  "Zhulodok, Void Gorger": {
+    "crop": "https://cards.scryfall.io/art_crop/front/a/0/a015461d-4214-4feb-8b04-519c537759eb.jpg?1783915492",
+    "card": "https://cards.scryfall.io/normal/front/a/0/a015461d-4214-4feb-8b04-519c537759eb.jpg?1783915492",
+    "artist": "Lius Lasahido",
+    "scryfall": "https://scryfall.com/card/cmm/704/zhulodok-void-gorger"
+  },
+  "Zimone, Infinite Analyst": {
+    "crop": "https://cards.scryfall.io/art_crop/front/6/0/605afac4-d2e5-4e68-97d2-3ac2ead5f3a9.jpg?1783903866",
+    "card": "https://cards.scryfall.io/normal/front/6/0/605afac4-d2e5-4e68-97d2-3ac2ead5f3a9.jpg?1783903866",
+    "artist": "Carly Milligan",
+    "scryfall": "https://scryfall.com/card/soc/10/zimone-infinite-analyst"
+  },
+  "Zimone, Mystery Unraveler": {
+    "crop": "https://cards.scryfall.io/art_crop/front/3/0/30f23588-5064-48d9-a271-039df757f8d2.jpg?1783909663",
+    "card": "https://cards.scryfall.io/normal/front/3/0/30f23588-5064-48d9-a271-039df757f8d2.jpg?1783909663",
+    "artist": "Mila Pesic",
+    "scryfall": "https://scryfall.com/card/dsc/8/zimone-mystery-unraveler"
+  },
+  "Zurgo Stormrender": {
+    "crop": "https://cards.scryfall.io/art_crop/front/d/c/dc8eb325-75c9-4331-830d-3f7d62d77290.jpg?1783907186",
+    "card": "https://cards.scryfall.io/normal/front/d/c/dc8eb325-75c9-4331-830d-3f7d62d77290.jpg?1783907186",
+    "artist": "Lie Setiawan",
+    "scryfall": "https://scryfall.com/card/tdc/10/zurgo-stormrender"
+  }
+}

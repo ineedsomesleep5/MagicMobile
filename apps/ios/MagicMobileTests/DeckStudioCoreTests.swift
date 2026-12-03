@@ -62,6 +62,29 @@ final class DeckStudioCoreTests: XCTestCase {
         query.filter = .all; query.sort = .name
         XCTAssertEqual(query.apply(to: [second, first], favorites: []).map(\.id), ["local:a", "precon:a"])
     }
+    func testShelfChipsNarrowBySourceColoursBracketAndYear() {
+        let mine = DeckStudioShelfItem(id: "local:a", name: "Mine", commanders: ["A"], tags: [], origin: .local, updatedAt: nil, colors: ["W", "U"], bracket: "B2")
+        let included = DeckStudioShelfItem(id: "precon:a", name: "Included", commanders: ["B"], tags: [], origin: .included, updatedAt: nil, colors: ["R"], bracket: "B3")
+        let old = DeckStudioShelfItem(id: "official:old", name: "Old", commanders: ["C"], tags: [], origin: .included, updatedAt: nil,
+                                      colors: ["W", "U", "B"], bracket: "B2", official: true, year: "2023")
+        let new = DeckStudioShelfItem(id: "official:new", name: "New", commanders: ["D"], tags: [], origin: .included, updatedAt: nil,
+                                      colors: ["G"], bracket: "B3", official: true, year: "2025")
+        let all = [old, new, included, mine]
+        var query = DeckStudioLibraryQuery()
+        // Official precons after the rest, newest year first.
+        XCTAssertEqual(query.apply(to: all, favorites: []).map(\.id).suffix(2), ["official:new", "official:old"])
+        query.filter = .included
+        XCTAssertEqual(query.apply(to: all, favorites: []).map(\.id), ["precon:a"])
+        query.filter = .official
+        XCTAssertEqual(Set(query.apply(to: all, favorites: []).map(\.id)), ["official:old", "official:new"])
+        query.filter = .all; query.colors = ["W", "U"]
+        XCTAssertEqual(Set(query.apply(to: all, favorites: []).map(\.id)), ["local:a", "official:old"])
+        query.bracket = "B2"; query.year = "2023"
+        XCTAssertTrue(query.isRefined)
+        XCTAssertEqual(query.apply(to: all, favorites: []).map(\.id), ["official:old"])
+        query = DeckStudioLibraryQuery(); query.text = "2025"
+        XCTAssertEqual(query.apply(to: all, favorites: []).map(\.id), ["official:new"])
+    }
     func testAtomicFailurePreservesHistoryAndDraft() {
         enum Failure: Error { case expected }
         var history = DeckStudioEditHistory([1, 2])

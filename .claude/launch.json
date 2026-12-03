@@ -47,6 +47,30 @@
         "scripts/deck-helper/serve.py"
       ],
       "port": 8765
+    },
+    {
+      "name": "web-live",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd apps/web && ENGINE_DIR=\"$HOME/Documents/MagicMobile-releases/web-engine-legal-blockers-6d9506af\" npm run dev -- --port 5175 --strictPort"
+      ],
+      "port": 5175
+    },
+    {
+      "name": "site",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "apps/site",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5190",
+        "--strictPort"
+      ],
+      "port": 5190
     }
   ]
 }

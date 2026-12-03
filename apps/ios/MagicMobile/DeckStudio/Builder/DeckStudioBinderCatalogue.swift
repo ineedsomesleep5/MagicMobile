@@ -60,7 +60,7 @@ struct DeckStudioBinderCatalogue: View {
                             canEdit: !model.readOnly,
                             addLabel: "Add \(card.name) to deck", removeLabel: "Remove one \(card.name) from deck",
                             tapLabel: "Inspect \(card.name)",
-                            add: { if !model.add(card.name, section: "deck") { error = "Could not add \(card.name). Check the draft's quantity or section limits." } else { error = nil } },
+                            add: { if !model.add(card.name, section: "deck", card: card) { error = "Could not add \(card.name). Check the draft's quantity or section limits." } else { error = nil } },
                             remove: { model.removeOne(card.name, section: "deck"); error = nil },
                             tap: { inspect(card.name) })
             .binderContextMenu {

@@ -64,22 +64,27 @@ object DeviceHeat {
 /** Splits the app's CPU time by what the threads do (CPUMeter in Swift). The engine names its search threads AI-SIM-…. */
 private class CPUMeter {
     private val tickMillis = runCatching { 1000.0 / android.system.Os.sysconf(android.system.OsConstants._SC_CLK_TCK) }.getOrDefault(10.0)
-    private var searchThreads = emptyMap<String, Long>()
-    private var ai = 0L
+    /** Each grouped thread's ticks at the last reading, by thread id: "<group>/<tid>". */
+    private var lastTicks = emptyMap<String, Long>()
+    private val used = mutableMapOf<String, Long>()
     private var read = false
 
     /** Called on the main thread, for the board's share. The thread files are read on a worker just before (`searchTicks`). */
     fun reading(ticks: Map<String, Long>): CPUReading {
-        if (read) for ((thread, count) in ticks) ai += Math.round(maxOf(0L, count - (searchThreads[thread] ?: 0L)) * tickMillis)
-        searchThreads = ticks
+        if (read) for ((thread, count) in ticks) {
+            val group = thread.substringBefore('/')
+            used[group] = (used[group] ?: 0L) + Math.round(maxOf(0L, count - (lastTicks[thread] ?: 0L)) * tickMillis)
+        }
+        lastTicks = ticks
         read = true
-        return CPUReading(Process.getElapsedCpuTime(), SystemClock.currentThreadTimeMillis(), ai)
+        return CPUReading(Process.getElapsedCpuTime(), SystemClock.currentThreadTimeMillis(), used["ai"] ?: 0L,
+            render = used["render"] ?: 0L, gc = used["gc"] ?: 0L, workers = used["workers"] ?: 0L, engine = used["engine"] ?: 0L)
     }
 
     fun searchTicks(): Map<String, Long> = runCatching {
         File("/proc/self/task").listFiles().orEmpty().mapNotNull { task ->
             val (name, ticks) = runCatching { ThreadCPU.parse(File(task, "stat").readText()) }.getOrNull() ?: return@mapNotNull null
-            if (ThreadCPU.isSearchThread(name)) task.name to ticks else null
+            ThreadCPU.group(name)?.let { "$it/${task.name}" to ticks }
         }.toMap()
     }.getOrDefault(emptyMap())
 }

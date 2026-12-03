@@ -36,7 +36,7 @@ struct DeckStudioCardSearch: View {
                 }
             }
         }
-        .sheet(item: $inspection) { card in DeckStudioCardInspector(name: card.name, metadata: card) }
+        .sheet(item: $inspection) { card in DeckStudioCardInspector(name: card.name, metadata: card, makeCommander: model.commanderOffer(card)) }
         .tint(DeckStudioPalette.accent).preferredColorScheme(.dark).grimoirePage(.loose)
     }
     private var searchContent: some View {
@@ -239,6 +239,8 @@ struct DeckStudioCardInspector: View {
     let metadata: NativeDeckMetadataCatalogue.Card?
     /// A deck row passes the printing it chose; elsewhere the player's choice for the name shows.
     var art: CardArtSelection = .active
+    /// Set when the card could lead this deck and doesn't yet.
+    var makeCommander: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     /// A double-faced card's other face, and whether it is the one showing.
     @State private var otherFace: DoubleFacedCards.Face?
@@ -278,6 +280,11 @@ struct DeckStudioCardInspector: View {
                     Text(metadata?.typeLine ?? "Type not in the loaded catalogue").font(.headline)
                     if let cost = metadata?.manaCost { NativeDeckManaCost(cost: cost) }
                     GameRulesText(source: metadata?.oracleText ?? "Text unavailable in the bundled metadata.", cardName: name).textSelection(.enabled)
+                    if let makeCommander {
+                        Button("Make commander", systemImage: "crown") { makeCommander(); dismiss() }
+                            .buttonStyle(BinderPlaqueButtonStyle()).frame(maxWidth: .infinity)
+                            .accessibilityIdentifier("deckStudio.makeCommander")
+                    }
                     Text("Bundled selected-printing metadata. Rules and legality follow the installed XMage version.").font(.caption).foregroundStyle(DeckStudioPalette.secondaryInk)
                     DeckStudioScryfallReference(name: name)
                 }.padding(24)

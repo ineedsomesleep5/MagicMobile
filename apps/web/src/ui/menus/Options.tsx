@@ -10,7 +10,10 @@ import { loadSmartPass, saveSmartPass, type SmartPassSettings } from "../../core
 import { GAME_SPEED_KEY, GAME_SPEED_TITLES, GAME_SPEEDS, type GameSpeed, loadGameSpeed } from "../../core/gameSpeed";
 import {
   categoryKey, DEFAULT_MUSIC_VOLUME, gameAudio, MUSIC, MUSIC_STINGERS, type MusicScene, musicChoiceKey, SOUND_CATEGORIES, SOUND_KEYS, SOUND_TITLES, soundCategory,
+  worldSound,
 } from "../audio";
+import { ARENA_TABLES, TABLE_TITLES } from "../arena/tables";
+import { PASS_GILDED_KEY, PASS_SLEEVE_KEY, PassRewards } from "../../core/seasonPass";
 import { PhaseStops } from "../arena/Menus";
 import { storage } from "../storage";
 import { performanceReport, readPerformance } from "./performanceLog";
@@ -142,6 +145,10 @@ function StopsPage() {
 function BoardPage() {
   const [level, setLevel] = useState(() => storage.get("mm.web.boardEffects") ?? "full");
   const [frames, setFrames] = useSwitch("mm.web.cardFrames", false);
+  // The season pass's rewards, each on once earned (seasonPass.ts).
+  const [earned] = useState(() => { const rewards = new PassRewards(storage); return { sleeve: rewards.sleeves().length > 0, gilded: rewards.has("gilded") }; });
+  const [sleeve, setSleeve] = useSwitch(PASS_SLEEVE_KEY);
+  const [gilded, setGilded] = useSwitch(PASS_GILDED_KEY);
   return (
     <div className="mflat">
       <h3 className="mpagelabel">Effects</h3>
@@ -149,6 +156,8 @@ function BoardPage() {
         options={[{ label: "Full", value: "full" }, { label: "Reduced", value: "reduced" }, { label: "Off", value: "off" }]} />
       <Checkbox title="Card Frames" on={frames} onChange={setFrames} id="settings.cardFrames"
         hint="Tavern frames on the Arena board's battlefield cards. Off, they show the card's art without the frame." />
+      {earned.sleeve && <Checkbox title="Season Sleeve" on={sleeve} onChange={setSleeve} id="settings.passSleeve" />}
+      {earned.gilded && <Checkbox title="Gilded Foil" on={gilded} onChange={setGilded} id="settings.passGilded" />}
     </div>
   );
 }
@@ -156,6 +165,7 @@ function BoardPage() {
 /** Sound effects and music, each with a level, applied at once (GameAudioSettings). */
 function AudioPage({ openLab }: { openLab: () => void }) {
   const [effects, setEffects] = useSwitch(SOUND_KEYS.effects);
+  const [world, setWorld] = useSwitch(SOUND_KEYS.world);
   const [effectsVolume, setEffectsVolume] = useState(() => gameAudio.volume);
   const [music, setMusicRaw] = useState(() => gameAudio.musicEnabled);
   const [musicVolume, setMusicVolume] = useState(() => gameAudio.musicVolume);
@@ -170,8 +180,9 @@ function AudioPage({ openLab }: { openLab: () => void }) {
   };
   return (
     <div className="mflat">
-      <Checkbox title="Effect Sounds" on={effects} id="settings.boardSounds" onChange={(on) => { setEffects(on); if (on) gameAudio.play("ui-toggle"); }} />
-      {effects && <Slider label="Effects volume" value={effectsVolume} onChange={(v) => { setEffectsVolume(v); storage.set(SOUND_KEYS.volume, v.toFixed(2)); gameAudio.play("ui-tick"); }} />}
+      <Checkbox title="Effect Sounds" on={effects} id="settings.boardSounds" onChange={(on) => { setEffects(on); gameAudio.settingsChanged(); if (on) gameAudio.play("ui-toggle"); }} />
+      {effects && <Slider label="Effects volume" value={effectsVolume} onChange={(v) => { setEffectsVolume(v); storage.set(SOUND_KEYS.volume, v.toFixed(2)); gameAudio.settingsChanged(); gameAudio.play("ui-tick"); }} />}
+      {effects && <Checkbox title="World Sounds" on={world} id="settings.worldSounds" onChange={(on) => { setWorld(on); gameAudio.settingsChanged(); }} />}
       <Checkbox title="Music" on={music && musicVolume > 0} id="settings.music" onChange={setMusic} />
       {music && musicVolume > 0 && <Slider label="Music volume" value={musicVolume}
         onChange={(v) => { setMusicVolume(v); storage.set(SOUND_KEYS.musicVolume, v.toFixed(2)); gameAudio.settingsChanged(); }} />}
@@ -203,6 +214,14 @@ function SoundLab() {
           ))}
         </div>
       ))}
+      <Caps text="World sounds" />
+      <div className="mcard mlabcard">
+        {ARENA_TABLES.flatMap((table) => {
+          const file = worldSound(table);
+          return file ? [<TrackRow key={table} title={TABLE_TITLES[table]} selected={previewing === file} playing={previewing === file}
+            onClick={() => { setPreviewing(file); gameAudio.previewWorld(file); }} />] : [];
+        })}
+      </div>
       <Caps text="Sound effects" />
       {SOUND_CATEGORIES.map((category) => (
         <div key={category.id} className="mcard mlabcard">

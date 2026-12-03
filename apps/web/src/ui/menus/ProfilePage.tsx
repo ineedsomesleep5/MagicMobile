@@ -23,6 +23,9 @@ import { ManaSymbol } from "../arena/Symbols";
 import type { Award } from "../../core/account";
 import { gameAudio } from "../audio";
 import { DeckArt } from "./DeckBox";
+import { FoilCard, SleeveCard } from "./SeasonPassViews";
+import { storage } from "../storage";
+import { chosenSleeve, PASS_GILDED_KEY, PASS_SLEEVE_KEY, PassRewards } from "../../core/seasonPass";
 import { Btn, Caps, Emblem, MenuPanel, PanelHeader, Pill, Segmented } from "./kit";
 import { RankBadge } from "./PlayPanel";
 import { AwardMedal, AwardShelf } from "./AwardViews";
@@ -112,8 +115,12 @@ function useWidth<T extends HTMLElement>(): [RefObject<T | null>, number] {
 
 // MARK: The page
 
-export function ProfilePage({ record, remote = [], playerName, deckCommanders, onChange, account, awards = [], trophies = [] }: {
+export function ProfilePage({ record, remote = [], playerName, deckCommanders, playingCommander, onChange, account, awards = [], trophies = [], openCollection }: {
   record: PlayerRecordStore; playerName: string; deckCommanders: string[]; onChange: () => void;
+  /** Your playing deck's commander: the showcase's portrait until you choose one. */
+  playingCommander?: string;
+  /** The season pass's Collection (sleeves, finishes, table). */
+  openCollection?: () => void;
   awards?: readonly Award[];
   /** The Trophies shelf's server rows (mm_trophies). */
   trophies?: readonly Award[];
@@ -316,13 +323,23 @@ export function ProfilePage({ record, remote = [], playerName, deckCommanders, o
   );
 
   const shownCommander = record.shownCommander;
+  // What the season pass dressed you in (SeasonPassViews' Collection).
+  const passRewards = new PassRewards(storage);
+  const wornSleeve = chosenSleeve(passRewards.sleeves(), storage.get(PASS_SLEEVE_KEY));
+  const wornGilded = passRewards.has("gilded") && storage.get(PASS_GILDED_KEY) !== "off";
   const hero = (
     <div className="mprofilehero mrise" style={{ animationDelay: ".08s" }}>
       <button type="button" className="mprofileheroart" data-id="profile.picture"
         aria-label={shownCommander ? `Profile picture: ${shownCommander}` : "Profile picture"} onClick={() => choose("picture")}>
-        <DeckArt name={shownCommander} colors={[]} />
+        <DeckArt name={shownCommander ?? playingCommander} colors={[]} />
       </button>
       <i className="mprofileheroshade" />
+      {wornSleeve && <div className="mprofileherosleeve" aria-label="Sleeve"><SleeveCard season={wornSleeve} width={64} /></div>}
+      {/* The showcase's nameplate: your name and title over your portrait (Arena's profile banner). */}
+      <div className="mprofileheroplate">
+        <b>{playerName}</b>
+        {record.title !== undefined && <small>{Achievement.title(record.title)}</small>}
+      </div>
       <div className="mprofileherofoot">
         {shownCommander && <em className="grow">{shownCommander}</em>}
         {!shownCommander && <span className="grow" />}
@@ -342,6 +359,16 @@ export function ProfilePage({ record, remote = [], playerName, deckCommanders, o
           <span className={record.title === undefined ? "none" : ""}>{record.title === undefined ? "No title" : Achievement.title(record.title)}</span>
         </div>
       </CustomizationTile>
+      {openCollection && (
+        <CustomizationTile title="Sleeve" id="profile.customize.sleeve" className="sleeve" onClick={() => { gameAudio.play("ui-open"); openCollection(); }}>
+          <div className="mprofilesleeveface"><SleeveCard season={wornSleeve} width={78} /></div>
+        </CustomizationTile>
+      )}
+      {openCollection && (
+        <CustomizationTile title="Commander finish" id="profile.customize.finish" className="finish" onClick={() => { gameAudio.play("ui-open"); openCollection(); }}>
+          <div className="mprofilesleeveface"><FoilCard commander={shownCommander} gilded={wornGilded} width={78} /></div>
+        </CustomizationTile>
+      )}
     </div>
   );
 

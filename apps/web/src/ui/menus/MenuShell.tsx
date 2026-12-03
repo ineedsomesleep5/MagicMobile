@@ -5,10 +5,13 @@
  * recorded in this browser's player record (Ranked moves your rank), as the phones record theirs.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { AIDeckPool, type AIDeck, playerDeckID } from "../../core/aiDeckPool";
+import { AIDeckPool, type AIDeck, officialDeckID, playerDeckID } from "../../core/aiDeckPool";
 import { chosenPrintings } from "../../core/artChoices";
 import { setChosenArt } from "../cardArt";
 import { appConfig } from "../../core/appConfig";
+import { mergeMatches } from "../../core/remoteGames";
+import { DeckLooks, isWeekend, nextReward, PASS_REWARDS, PASS_SLEEVE_KEY, type PassReward, PassRewards, passProgress } from "../../core/seasonPass";
+import { CollectionPage, PassCeremony } from "./SeasonPassViews";
 import { BracketRules, type BracketRulesFile, CommanderBracket, DeckBracketPreference } from "../../core/brackets";
 import { loadCatalogue } from "../../core/deckStudio/catalogue";
 import { draftFromDeck, DraftPresentation } from "../../core/deckStudio/draft";
@@ -31,10 +34,11 @@ import { SoloTable, type SoloSetup } from "../../table/soloTable";
 import { gameAudio } from "../audio";
 import { GameScreen } from "../GameScreen";
 import { storage } from "../storage";
+import { cardImageURL } from "../cardArt";
 import { AccountSignInCard, PrivacyCard } from "./AccountCards";
 import { AwardCeremony } from "./AwardViews";
 import { NameGate } from "./NameGate";
-import { account, challenges, completeGoogleSignIn, connectRecord, rankedQueue, useAccount, useWatched } from "./accountSession";
+import { account, challenges, completeGoogleSignIn, connectRecord, funnel, rankedQueue, useAccount, useWatched } from "./accountSession";
 import type { VoiceTokenSource } from "../../table/voiceRoom";
 
 /** Voice chat tokens for the board (one function, so the board keeps its voice room across renders). */
@@ -42,6 +46,8 @@ const voiceToken: VoiceTokenSource = (channel, seat) => account.voiceToken(chann
 import { ChallengeBanner } from "./ChallengeBanner";
 import { GuestRoom } from "./GuestRoom";
 import { Conversation } from "./Conversation";
+import { RANDOM_TABLE } from "../arena/tables";
+import { TABLE_PICK_KEY } from "./TableRow";
 import { CustomTable, type AIDeckGroup } from "./CustomTable";
 import { FriendsPanel } from "./FriendsPanel";
 import { Leaderboard } from "./Leaderboard";
@@ -64,7 +70,9 @@ import "./menus.css";
 import { LessonCatalog, type LessonInfo, LessonText } from "../../core/lessons";
 import { LessonTable } from "../../table/lessonTable";
 
-export interface MenuData { resolver: DeckResolver; precons: DeckList[]; pool: AIDeckPool }
+export interface MenuData { resolver: DeckResolver; precons: DeckList[]; pool: AIDeckPool;
+  /** Wizards' Commander precons XMage can play (official-precons.json), newest first; players' decks only. */
+  official?: AIDeck[] }
 
 const read = (key: string, fallback: string) => storage.get(key) ?? fallback;
 const readNumber = (key: string, fallback: number, min: number, max: number) => {
@@ -89,6 +97,10 @@ interface ActiveGame {
   table: SoloTable; key: number; mode: PlayMode; deck: AIDeck; deckBracket: number; opponents: AIDeck[]; skill: number;
   /** A ranked game's server ticket: its result settles there with the game record. */
   ticket?: { id: string; seeded: boolean };
+  /** The table Quick Match's Advanced or the Custom Table picked (TableRow); otherwise the game draws one. */
+  pickedTable?: string;
+  /** The deck's sleeve for this game (DeckLooks): a season, or null for none. */
+  sleeveSeason: string | null;
 }
 
 /** A relay table this browser joined or hosts, until it closes (the phones' activeMatch with their multiplayer setup). */
@@ -171,7 +183,13 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   }, [cardArtSync, syncCardArt]);
   const accountReady = player.state.phase === "ready";
   // The server's settings for the web (appConfig): the menu's notice, name fixes, feature switches.
-  useEffect(() => { if (accountReady) { void player.refreshAppConfig(); void player.refreshAwards(); } }, [accountReady, player]);
+  // Awards need a profile (mm_require_profile): a visitor who hasn't chosen a name yet has none to show.
+  const named = player.state.username !== undefined;
+  useEffect(() => { if (accountReady) void player.refreshAppConfig(); }, [accountReady, player]);
+  useEffect(() => { if (accountReady && named) void player.refreshAwards(); }, [accountReady, named, player]);
+  // How far a new visitor gets (webFunnel.ts; sent only while the server's switch is on).
+  useEffect(() => { if (accountReady) funnel.start(player.state.username !== undefined); }, [accountReady, player]);
+  useEffect(() => { if (named) funnel.mark("named"); }, [named]);
   const newAward = player.state.awards.find((award) => !award.seen);
   const appNotice = useSyncExternalStore(appConfig.subscribe, () => appConfig.shownNotice());
   useEffect(() => {
@@ -207,8 +225,9 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   // Every deck by its selection id: your decks, the precons, then the included decks (the phones' "local:…", "precon:…", "included:…").
   const deckFor = useCallback((id: string): AIDeck | undefined => {
     if (id.startsWith("local:")) { const record = library.bySelection(id); return record ? localDeck(record) : undefined; }
+    if (id.startsWith("official:")) return data.official?.find((deck) => officialDeckID(deck) === id);
     return id.startsWith("precon:") ? pool.deck(id.slice(7)) : pool.playerDeck(id);
-  }, [pool, library, localDeck]);
+  }, [pool, library, localDeck, data.official]);
   const box = (id: string, deck: AIDeck): DeckBoxModel => ({ id, name: deck.name, commander: deck.commander || undefined, colors: [...deck.colors], subtitle: CommanderBracket.name(deck.bracket) });
   const sections: DeckSection[] = useMemo(() => [
     ...(library.decks.length > 0 ? [{ id: "mine", title: "My Decks", decks: library.decks.map((r) => box(DeckLibraryRecord.selectionID(r), localDeck(r))) }] : []),
@@ -217,10 +236,23 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
       id: `included-${bracket}`, title: `Included · ${CommanderBracket.name(bracket)}`,
       decks: pool.bracketDecks.filter((d) => d.bracket === bracket).map((d) => box(playerDeckID(d), d)),
     })).filter((s) => s.decks.length > 0),
-  ], [pool, library, localDeck]);
+    // Wizards' precons by year, newest first (the subtitle ends with the year).
+    ...[...new Set((data.official ?? []).map((d) => d.subtitle.slice(-4)))].map((year) => ({
+      id: `official-${year}`, title: `Official precons · ${year}`,
+      decks: (data.official ?? []).filter((d) => d.subtitle.endsWith(year)).map((d) => box(officialDeckID(d), d)),
+    })),
+  ], [pool, library, localDeck, data.official]);
 
+  // Every deck the app ships, for Deck Studio's Fill to 100 (deckStudio/fill.ts).
+  const curatedLists = useMemo(() => pool.all.map((d) => d.deckList), [pool]);
   const firstPreconID = `precon:${pool.all.filter((d) => !d.id.startsWith("ai-"))[0]?.id ?? pool.all[0].id}`;
+  // A deck page on the website links here with `?deck=precon:…` or `?deck=included:…`: that deck is chosen, and Play now plays it.
+  const [linkedDeck] = useState(() => {
+    const id = new URLSearchParams(location.search).get("deck");
+    return id && !id.startsWith("local:") && deckFor(id) ? id : undefined;
+  });
   const [selectedDeckID, setSelectedDeckID] = useStored("mm.web.deck.selected", () => {
+    if (linkedDeck) { storage.set("mm.web.deck.selected", linkedDeck); return linkedDeck; }
     const saved = storage.get("mm.web.deck.selected");
     return saved && deckFor(saved) ? saved : firstPreconID;
   });
@@ -238,6 +270,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   const [quickSkill, setQuickSkill] = useStored("mm.web.quick.skill", () => readNumber("mm.web.quick.skill", 3, 1, 10));
   // Easy, Medium or Hard pick the AI's deck by Power and set its skill; Advanced keeps the bracket, deck and skill controls.
   const [quickLevel, setQuickLevel] = useStored("mm.web.quick.level", () => read("mm.web.quick.level", "medium"));
+  const [tablePick, setTablePick] = useStored(TABLE_PICK_KEY, () => read(TABLE_PICK_KEY, RANDOM_TABLE));
   const [starting, setStarting] = useStored<"roll" | "choose">("mm.web.solo.starting", () => (read("mm.web.solo.starting", "roll") === "choose" ? "choose" : "roll"));
   const [playerMode, setPlayerMode] = useStored<"ai" | "online">("mm.web.custom.players", () => (read("mm.web.custom.players", "ai") === "online" ? "online" : "ai"));
   /** How many people the table this browser hosts seats (RelayTablePanel's player count). */
@@ -281,11 +314,17 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   // Your games from the phone too (mm_my_games), read each time the profile opens and after each game.
   const [remoteGames, setRemoteGames] = useState<readonly MatchRecord[]>([]);
   useEffect(() => {
-    if (menuTab !== "profile" || game || player.state.phase !== "ready" || !player.state.username) return;
+    if ((menuTab !== "profile" && menuTab !== "ranked") || game || player.state.phase !== "ready" || !player.state.username) return;
     let live = true;
     void account.myGames().then((games) => { if (live && games) setRemoteGames(games); });
     return () => { live = false; };
   }, [menuTab, game, player.state.phase, player.state.username]);
+  // The season pass (seasonPass.ts): this season's games from every device, weekend games twice while the switch is on.
+  const passRewards = useMemo(() => new PassRewards(storage), []);
+  const pass = useMemo(() => passProgress(mergeMatches(record.matches, remoteGames), Date.now(), appConfig.isOn("doubleWeekends", true)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [record.matches.length, remoteGames, game]);
+  const tablesUnlocked = passRewards.has("tables") || pass.reached.includes("tables");
   /** What the last Ranked game did to your rank, for the result's rank strip, and why a win didn't count once the server says. */
   const [rankChange, setRankChange] = useState<{ key: number; change: RankChange; note?: string }>();
   /** Every game's key, never reused: a key seen again after the menu (the count began at 1 again) showed the earlier game's
@@ -304,6 +343,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
 
   const mismatch = engineState.manifest && (engineState.manifest.catalogueHash !== data.resolver.catalogueHash || engineState.manifest.upstream !== data.resolver.upstreamCommit);
   const engineReady = engineState.stage === "ready" && !mismatch;
+  useEffect(() => { if (engineReady) funnel.mark("engine_ready"); }, [engineReady]);
   const engineStatus = mismatch ? "This page’s cards don’t match the engine. Reload the page."
     : engineState.stage === "downloading" ? `Downloading the engine… ${engineState.total > 0 ? Math.min(100, Math.floor((engineState.loaded / engineState.total) * 100)) : 0}%`
     : engineState.stage === "failed" ? `The engine could not start. ${engineState.error ?? ""}`
@@ -328,8 +368,14 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     void table.start();
   };
 
-  const begin = (gameMode: PlayMode, opponents: AIDeck[], skill: number, ticket?: RankedAITicket) => {
+  const begin = (gameMode: PlayMode, opponents: AIDeck[], skill: number, ticket?: RankedAITicket, pickedTable?: string) => {
     if (!deck || deckBracket === undefined) return;
+    // The deck's own look from the Decks page: its sleeve, and its table once the pass lets you choose one.
+    const looks = new DeckLooks(storage);
+    const ownTable = looks.get(selectedDeckID).table;
+    const picked = ownTable && tablesUnlocked ? ownTable : pickedTable;
+    const sleeveSeason = looks.sleeve(selectedDeckID, new PassRewards(storage).sleeves(), storage.get(PASS_SLEEVE_KEY)) ?? null;
+    funnel.mark("play_pressed");
     setError(undefined);
     try {
       const setup: SoloSetup = {
@@ -347,7 +393,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
           gameMode === "ranked" ? () => startRankedAI() : () => open(++gameKey.current));
         const carried = first && ticket ? { id: ticket.id, seeded: true } : undefined;
         first = false;
-        setGame({ table, key, mode: gameMode, deck, deckBracket, opponents, skill, ticket: carried });
+        setGame({ table, key, mode: gameMode, deck, deckBracket, opponents, skill, ticket: carried, pickedTable: picked, sleeveSeason });
         void table.start();
       };
       setPlayPanel(false); setCustom(false);
@@ -362,14 +408,14 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     const level = quickLevel === "advanced" ? undefined : pool.power?.quickMatch[quickLevel];
     if (level) {
       const opponent = pool.pickByPower({ target: level.power, avoidingCommander: deck.commander, recent: [...record.recentAIDecks] });
-      if (opponent) { begin("quick", [opponent], level.skill); return; }
+      if (opponent) { begin("quick", [opponent], level.skill, undefined, tablesUnlocked ? tablePick : undefined); return; }
     }
     const opponentBracket = quickBracket === 0 ? Math.min(4, deckBracket) : quickBracket;
     const chosen = quickDeckID ? pool.deck(quickDeckID) : undefined;
     // "Match my deck" at Core or below meets a precon: the Core AI decks are tuned tribal lists.
     const opponent = chosen ?? pool.pick({ bracket: opponentBracket, avoidingCommander: deck.commander, recent: [...record.recentAIDecks],
       preconsOnly: quickBracket === 0 && opponentBracket <= 2 });
-    if (opponent) begin("quick", [opponent], Math.min(10, Math.max(1, quickSkill)));
+    if (opponent) begin("quick", [opponent], Math.min(10, Math.max(1, quickSkill)), undefined, quickLevel === "advanced" || tablesUnlocked ? tablePick : undefined);
   };
 
   /**
@@ -405,11 +451,18 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     if (!opponent) return;
     // Signed in, the server issues the game's ticket and seed so the result counts there too (startRankedAIGame).
     if (player.state.phase === "ready" && player.state.username) {
-      void account.startRankedAIGame(deckBracket).then((ticket) => {
+      // A finished game's result goes up first, so the server never takes an unsent game for one left unfinished.
+      const sent = record.pendingRankedResults.length > 0 ? Promise.resolve(account.afterRefresh?.()).catch(() => undefined) : Promise.resolve();
+      void sent.then(() => account.startRankedAIGame(deckBracket)).then((ticket) => {
         const tuned = ticket?.ai ? pickOpponent(ticket.ai.power) ?? opponent : opponent;
-        begin("ranked", [tuned], ticket?.ai?.skill ?? RankTier.aiSkill(tier), ticket ?? undefined);
+        if (ticket?.forfeited) {
+          leftGames.current = ticket.forfeited === 1 ? "Your last ranked game was left unfinished, so it counted as a loss."
+            : `${ticket.forfeited} ranked games were left unfinished, so they counted as losses.`;
+        }
+        begin("ranked", [tuned], ticket?.ai?.skill ?? RankTier.aiSkill(tier), ticket ?? undefined, tablesUnlocked ? tablePick : undefined);
+        if (ticket) void account.beginRankedAIGame(ticket.id);
       });
-    } else begin("ranked", [opponent], RankTier.aiSkill(tier));
+    } else begin("ranked", [opponent], RankTier.aiSkill(tier), undefined, tablesUnlocked ? tablePick : undefined);
   };
 
   // MARK: Tables with people (OnDeviceRootView's hostRelay / joinRelay, challenges and the ranked queue)
@@ -422,7 +475,19 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   const onlineNow = useRef<OnlineGame | undefined>(undefined);
   onlineNow.current = online;
   const [notice, setNotice] = useState<string>();
+  // Said once the player is back in the menus: a ranked game they left earlier counted as a loss.
+  const leftGames = useRef<string | undefined>(undefined);
   useEffect(() => { if (!notice) return; const timer = window.setTimeout(() => setNotice(undefined), 6000); return () => window.clearTimeout(timer); }, [notice]);
+  useEffect(() => { if (!game && leftGames.current) { setNotice(leftGames.current); leftGames.current = undefined; } }, [game]);
+  // A reward reached for the first time: its ceremony, once, back in the menus.
+  const [passCeremony, setPassCeremony] = useState<PassReward>();
+  useEffect(() => {
+    if (game || !passRewards.keep(pass)) return;
+    const newest = [...PASS_REWARDS].reverse().find((r) => pass.reached.includes(r.reward));
+    if (newest) setPassCeremony(newest.reward);
+  }, [pass, game, passRewards]);
+  // The Collection (SeasonPassViews): what the pass gave you, opened from Ranked, Profile or a ceremony.
+  const [collection, setCollection] = useState(false);
   const playerName = () => (player.state.username ?? (name.trim() || "Player")).slice(0, 24);
   useWatched(challenges);
   useWatched(rankedQueue);
@@ -577,7 +642,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
 
   const startCustom = () => {
     const opponents = seats.map((id) => pool.deck(id)).filter((d): d is AIDeck => d !== undefined);
-    if (opponents.length > 0) begin("casual", opponents, aiSkill);
+    if (opponents.length > 0) begin("casual", opponents, aiSkill, undefined, tablePick);
   };
 
   // The finished game goes in the record once, as the phones record theirs.
@@ -630,12 +695,25 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   };
   const selectTab = (next: MenuTab) => {
     if (next === "learn") { setPanel("learn"); return; }
-    setMenuTab(next); setPlayPanel(false); setCustom(false); setLeaderboard(false);
+    setMenuTab(next); setPlayPanel(false); setCustom(false); setLeaderboard(false); setCollection(false);
   };
   const joinTable = (code: string) => { void openOnline({ code, mode: "casual" }); };
 
   const homeContent: HomeContent = {
     features: [
+      // Live pages first (2026-12-02): the pass's next reward, a weekend's double progress, the newest official precons.
+      ...(() => {
+        const next = nextReward(pass.points);
+        return [{ id: "pass", kicker: "Season pass", title: next ? `${next.left} ${next.left === 1 ? "game" : "games"} to ${next.title}` : "Every reward is yours",
+          art: { asset: "home-art-miirym", focus: { x: 0.55, y: 0.35 } }, action: () => { selectTab("ranked"); } }];
+      })(),
+      ...(appConfig.isOn("doubleWeekends", true) && isWeekend(Date.now())
+        ? [{ id: "weekend", kicker: "This weekend", title: "Double season pass progress", art: { asset: "home-art-krenko", focus: { x: 0.5, y: 0.38 } }, action: () => openPlay("quick") }]
+        : []),
+      ...(data.official && data.official.length > 0
+        ? [{ id: "precons", kicker: "New decks", title: `${data.official.length} official precons to play`,
+          art: { asset: "", focus: { x: 0.5, y: 0.3 }, url: cardImageURL([...data.official].sort((a, b) => b.subtitle.slice(-4).localeCompare(a.subtitle.slice(-4)))[0].commander, "art_crop") }, action: () => selectTab("decks") }]
+        : []),
       { id: "ranked", kicker: "Ranked season", title: `Ranked · ${RankLadder.seasonName(rank.season)}`, art: { asset: "home-art-ur-dragon", focus: { x: 0.62, y: 0.3 } }, action: () => selectTab("ranked") },
       { id: "board", kicker: "New", title: "The Arena board", art: { asset: "home-art-edgar-markov", focus: { x: 0.55, y: 0.22 } }, action: () => setPanel("updates") },
       { id: "support", kicker: "Support", title: "Enjoying MagicMobile?", art: { asset: "home-art-atraxa", focus: { x: 0.5, y: 0.2 } },
@@ -669,7 +747,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   const playModel: PlayModel = {
     sections, selectedDeckID, selectDeck: setSelectedDeckID, deckBracket, mode, setMode, tab, setTab,
     quickBracket, setQuickBracket, quickDeckID, setQuickDeckID, quickPool: pool.pool(quickResolvedBracket), quickResolvedBracket,
-    quickSkill, setQuickSkill, quickLevel, setQuickLevel, startingPlayer: starting, setStartingPlayer: setStarting, rank, playerMode, setPlayerMode,
+    quickSkill, setQuickSkill, quickLevel, setQuickLevel, tablePick, setTablePick, tablesUnlocked, startingPlayer: starting, setStartingPlayer: setStarting, rank, playerMode, setPlayerMode,
     friendWays: player.state.username ? ["challenge", "host", "join"] : ["host", "join"], mayStart, status: error ?? engineStatus, recent,
     close: () => setPlayPanel(false), explainBracket: () => setPanel("bracket"),
     startQuick, findRanked, openCustom: () => { setPlayPanel(false); setCustom(true); },
@@ -687,6 +765,11 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     }),
     ...pool.all.filter((d) => !d.id.startsWith("ai-")).map((deck) => ({
       box: box(`precon:${deck.id}`, deck), local: false, cardCount: deck.deckList.entries.reduce((n, e) => n + e.quantity, 0), bracket: CommanderBracket.name(deck.bracket),
+    })),
+    // The official precons on the shelf too (2026-12-02), newest year first, so they can be found, opened and copied.
+    ...[...(data.official ?? [])].sort((a, b) => b.subtitle.slice(-4).localeCompare(a.subtitle.slice(-4))).map((deck) => ({
+      box: box(officialDeckID(deck), deck), local: false, official: true, year: deck.subtitle.slice(-4),
+      cardCount: deck.deckList.entries.reduce((n, e) => n + e.quantity, 0), bracket: CommanderBracket.name(deck.bracket),
     })),
   ];
   void libraryVersion;
@@ -718,6 +801,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
       if (id === selectedDeckID) setSelectedDeckID(firstPreconID);
     }),
     toggleFavorite: (id: string) => { library.setFavorite(id, !library.isFavorite(id)); setFavoritesVersion((v) => v + 1); },
+    pass, tablesUnlocked,
   };
 
   const aiGroups: AIDeckGroup[] = [
@@ -731,7 +815,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     const versus = { you: { id: "you", name: player.state.username ?? (name.trim() || "You"), commander: game.deck.commander || undefined, tier: shownRank.tier },
       opponents: game.opponents.map((deck, index) => ({ id: `ai-${index}`, name: deck.name, commander: deck.commander || undefined })) };
     return <GameScreen key={game.key} table={game.table} versus={versus} voiceToken={voiceToken} rankChange={rankChange?.key === game.key ? rankChange.change : undefined}
-      rankNote={rankChange?.key === game.key ? rankChange.note : undefined} />;
+      rankNote={rankChange?.key === game.key ? rankChange.note : undefined} pickedTable={game.pickedTable} sleeveSeason={game.sleeveSeason} />;
   }
   if (online) return <OnlineScreen key={online.key} game={online} name={playerName()} tier={shownRank.tier} resolver={data.resolver} leave={() => leaveOnline(online)} cancelWait={() => challenges.cancelOutgoing()} />;
 
@@ -741,7 +825,10 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   return (
     <div className="mroot" style={{ zoom }}>
       <MetalDefs />
-      <NameGate />
+      <NameGate playFirst={startQuick} mayPlay={mayStart} deckName={linkedDeck ? deck?.name : undefined}
+        loading={engineReady || engineState.stage === "failed" || mismatch ? undefined : engineState.total > 0 ? Math.min(1, engineState.loaded / engineState.total) : 0} />
+      {passCeremony && !newAward && <PassCeremony reward={passCeremony} season={pass.season} commander={deck?.commander}
+        onClose={() => setPassCeremony(undefined)} openCollection={() => { selectTab("ranked"); setCollection(true); }} />}
       {newAward && <AwardCeremony key={newAward.id} award={newAward} isNew onClose={() => player.markAwardSeen(newAward)} />}
       <RoomBackdrop dim={studio ? 0.72 : playPanel ? 0 : page === "home" ? (covered ? 0.55 : 0) : page === "decks" ? 0.72 : 0.55} still={covered || playPanel} />
       <div className="mpage" style={{ opacity: playPanel || studio ? 0 : 1 }}>
@@ -749,7 +836,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
           <CustomTable model={{
             deck: deck ? box(selectedDeckID, deck) : undefined, bracket: deckBracket, name: player.state.username ?? name, setName,
             validName: validPlayerName(player.state.username ?? (name || "Player")), nameLocked: player.state.username !== undefined,
-            playerMode, setPlayerMode, seats, setSeats, aiGroups, aiSkill, setAISkill, starting, setStarting, joinCode, setJoinCode,
+            playerMode, setPlayerMode, seats, setSeats, aiGroups, aiSkill, setAISkill, starting, setStarting, tablePick, setTablePick, joinCode, setJoinCode,
             status: error ?? engineStatus, mayStart, start: startCustom,
             join: () => joinTable(joinCode),
             hostSeats: hostSeats as 2 | 3 | 4, setHostSeats, host: () => { void openOnline({ host: { seats: hostSeats as 2 | 3 | 4, kind: "custom" }, mode: "casual" }); },
@@ -758,17 +845,19 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
         )}
         {page === "home" && <Home content={homeContent} still={covered} />}
         {page === "decks" && <DecksPage model={decksModel} />}
-        {page === "ranked" && !leaderboard && <RankedPage rank={rank} record={record} play={() => openPlay("ranked")}
-          leaderboard={() => setLeaderboard(true)} profile={() => selectTab("profile")} />}
+        {collection && (page === "ranked" || page === "profile") && <CollectionPage pass={pass} commander={deck?.commander} tablePick={tablePick}
+          setTablePick={setTablePick} onBack={() => setCollection(false)} />}
+        {page === "ranked" && !leaderboard && !collection && <RankedPage rank={rank} record={record} pass={pass} doubleWeekends={appConfig.isOn("doubleWeekends", true)} play={() => openPlay("ranked")}
+          leaderboard={() => setLeaderboard(true)} profile={() => selectTab("profile")} commander={deck?.commander} openCollection={() => setCollection(true)} />}
         {page === "ranked" && leaderboard && <Leaderboard account={player} onBack={() => setLeaderboard(false)}
           openProfile={(username) => setSocial({ kind: "profile", username })} />}
-        {page === "profile" && <ProfilePage awards={player.state.awards} trophies={player.state.trophies} record={record} remote={remoteGames} playerName={player.state.username ?? (name.trim() || "Player")}
-          deckCommanders={pool.all.map((d) => d.commander)} onChange={() => { setRecordVersion((v) => v + 1); server.publish(); }}
+        {page === "profile" && !collection && <ProfilePage openCollection={() => setCollection(true)} awards={player.state.awards} trophies={player.state.trophies} record={record} remote={remoteGames} playerName={player.state.username ?? (name.trim() || "Player")}
+          deckCommanders={pool.all.map((d) => d.commander)} playingCommander={deck?.commander} onChange={() => { setRecordVersion((v) => v + 1); server.publish(); }}
           account={<><AccountSignInCard /><PrivacyCard /></>} />}
       </div>
       {playPanel && <PlayPanel model={playModel} />}
       {studio && (
-        <DeckStudioScreen route={studio} library={library} deckFor={deckFor} resolver={data.resolver} bracketRules={bracketRules}
+        <DeckStudioScreen route={studio} library={library} deckFor={deckFor} resolver={data.resolver} bracketRules={bracketRules} curated={curatedLists}
           close={() => { setStudio(undefined); libraryChanged(); }} changed={libraryChanged}
           open={(next) => setStudio(next)}
           play={(id) => { setStudio(undefined); libraryChanged(); setSelectedDeckID(id); openPlay(); }} />

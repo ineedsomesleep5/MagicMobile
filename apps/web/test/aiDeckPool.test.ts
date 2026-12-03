@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { type AIDeck, AIDeckPool, isPrecon, playerDeckID } from "../src/core/aiDeckPool";
+import { type AIDeck, AIDeckPool, isPrecon, officialDeckID, officialPrecons, playerDeckID } from "../src/core/aiDeckPool";
 import { BracketRules } from "../src/core/brackets";
 import { DeckResolver } from "../src/core/deckResolver";
 
@@ -46,6 +46,21 @@ describe("AI deck pool", () => {
     }
     expect(unresolved).toEqual([]);
     expect(new Set(pool.all.map((deck) => deck.id)).size).toBe(pool.all.length);
+  });
+
+  it("plays every official precon: a hundred that resolves, at its bracket, never an AI's deck", () => {
+    const resolver = new DeckResolver(readFileSync(join(generated, "printings.tsv"), "utf8"));
+    const rules = new BracketRules(json(join(root, "apps/ios/MagicMobile/Resources/commander-brackets.json")));
+    const official = officialPrecons(json(join(root, "apps/ios/MagicMobile/Resources/official-precons.json")));
+    expect(official.length).toBeGreaterThan(150);
+    for (const deck of official) {
+      expect(total(deck), deck.id).toBe(100);
+      expect(() => resolver.resolve(deck.deckList), deck.id).not.toThrow();
+      expect(rules.evaluateDeck(deck.deckList).minimum, deck.id).toBeLessThanOrEqual(Math.max(2, deck.bracket));
+      expect(pool.all.some((ai) => ai.id === deck.id), deck.id).toBe(false);
+    }
+    expect(new Set(official.map(officialDeckID)).size).toBe(official.length);
+    expect(officialPrecons(undefined)).toEqual([]);
   });
 
   it("finds decks by ID", () => {

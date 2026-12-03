@@ -583,6 +583,9 @@ struct BattlefieldRow: View {
             height: renderedCardHeight
         )
         .frame(width: renderedCardWidth, height: renderedCardHeight)
+        // A commander on the table wears a slow foil (web arena.css `.acard.foil`, 2026-12-02).
+        // Yours is gilded once the season pass gave you that (SeasonPass).
+        .overlay { if arena && Self.isCommander(card) { ArenaCommanderFoil(cornerRadius: renderedCardWidth * 0.09, gilded: !flipped && SeasonPass.gilded()) } }
         .overlay(alignment: .topTrailing) {
             // Chosen in a multi-card prompt: an ember seal, so it reads apart from the cards still to choose from.
             if isChosen(card) {
@@ -618,6 +621,11 @@ struct BattlefieldRow: View {
         .accessibilityAction(named: Text("Inspect")) {
             inspectedCard = card
         }
+    }
+
+    /// XMage marks a commander on the battlefield with its commander icon.
+    static func isCommander(_ card: ZoneCard) -> Bool {
+        card.cardIcons?.contains { $0.iconType.uppercased() == "COMMANDER" } == true
     }
 
     private func handleCardTap(_ card: ZoneCard, action: LegalAction?, targetable: Bool, combatHighlighted: Bool) {
@@ -801,5 +809,42 @@ enum HandFanLayout {
             width: metrics.handCardWidth,
             height: metrics.handCardHeight
         )
+    }
+}
+
+/// A commander's foil: a soft rainbow band sweeping across the tile on the board's shared breathing clock (BoardBreath),
+/// so it steps thirty times a second, fifteen while hot, and rests once the board is idle. Web: `.acard.foil`.
+struct ArenaCommanderFoil: View {
+    let cornerRadius: CGFloat
+    /// The season pass's gilded foil: the sweep in gold instead of the rainbow.
+    var gilded = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var bands: [Color] {
+        gilded ? [Color(red: 1, green: 0.77, blue: 0.33).opacity(0.55), Color(red: 1, green: 0.96, blue: 0.81).opacity(0.7), Color(red: 0.84, green: 0.59, blue: 0.2).opacity(0.55)]
+            : [Color(red: 1, green: 0.43, blue: 0.82).opacity(0.5), Color(red: 0.43, green: 0.92, blue: 1).opacity(0.55), Color(red: 1, green: 0.93, blue: 0.47).opacity(0.5)]
+    }
+
+    var body: some View {
+        BoardBreath(period: 2.75) { phase in
+            GeometryReader { geometry in
+                let sweep = reduceMotion ? 0.5 : phase
+                LinearGradient(stops: [
+                    .init(color: .clear, location: 0),
+                    .init(color: bands[0], location: 0.32),
+                    .init(color: bands[1], location: 0.5),
+                    .init(color: bands[2], location: 0.68),
+                    .init(color: .clear, location: 1),
+                ], startPoint: .topLeading, endPoint: .bottomTrailing)
+                .frame(width: geometry.size.width * 0.9, height: geometry.size.height * 1.6)
+                .rotationEffect(.degrees(25))
+                .offset(x: geometry.size.width * (CGFloat(sweep) * 1.6 - 0.8), y: -geometry.size.height * 0.3)
+            }
+            .blendMode(.colorDodge)
+            .opacity(0.55)
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

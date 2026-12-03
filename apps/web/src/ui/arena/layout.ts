@@ -9,18 +9,21 @@
  * points, 2.17:1 to 4:3): every y below is a point on the 440-point plate, stretched in proportion (`Geometry.ky`), and
  * cards grow a little with the extra room (`grow`). The plate is the same table rendered for the nearest shape
  * (public/arena), so it is never stretched by more than a few percent.
+ *
+ * Where the table is drawn in three.js (ui/arena/world), it bends to any height, so the board grows taller than 4:3 to fill
+ * a taller window (Caleb, 2026-12-01: everything should fit the screen): `maxHeight` up to TALL_BOARD.
  */
 import { isCreatureCard, type ZoneCard } from "../../core/models";
 
 export const STAGE = { width: 956, height: 440 } as const;
 
-/** The table rendered at several shapes (apps/web/README.md, "Any window shape"). */
+/** Each table at several shapes (apps/web/README.md, "Any window shape"), by file suffix (tables.ts tablePlate). */
 export const PLATES = [
-  { src: "/arena/table.jpg", height: 440 },
-  { src: "/arena/table-195.jpg", height: 490 },
-  { src: "/arena/table-169.jpg", height: 538 },
-  { src: "/arena/table-1610.jpg", height: 598 },
-  { src: "/arena/table-43.jpg", height: 717 },
+  { shape: "", height: 440 },
+  { shape: "-195", height: 490 },
+  { shape: "-169", height: 538 },
+  { shape: "-1610", height: 598 },
+  { shape: "-43", height: 717 },
 ] as const;
 
 export interface Geometry {
@@ -32,6 +35,7 @@ export interface Geometry {
   grow: number;
   /** Hand cards grow less: they already fan wide. */
   handGrow: number;
+  /** The nearest plate's suffix (PLATES). */
   plate: string;
   /** Points to CSS pixels, and where the board sits in the window. */
   scale: number;
@@ -40,19 +44,22 @@ export interface Geometry {
 }
 
 /** The board for a window of this size: as tall as its shape allows, the nearest plate under it. */
-export function geometry(width: number, height: number): Geometry {
-  const tall = Math.min(717, Math.max(STAGE.height, (STAGE.width * height) / Math.max(1, width)));
+/** The tallest board, in points, when the three.js table can bend to fill the window (about 3:4). */
+export const TALL_BOARD = 1300;
+
+export function geometry(width: number, height: number, maxHeight = 717): Geometry {
+  const tall = Math.min(maxHeight, Math.max(STAGE.height, (STAGE.width * height) / Math.max(1, width)));
   const scale = Math.min(width / STAGE.width, height / tall);
   const plate = PLATES.reduce((best, p) => (Math.abs(p.height - tall) < Math.abs(best.height - tall) ? p : best));
   const ky = tall / STAGE.height;
   return {
-    height: tall, ky, grow: Math.min(1.35, 1 + (ky - 1) * 0.7), handGrow: Math.min(1.2, 1 + (ky - 1) * 0.4), plate: plate.src,
+    height: tall, ky, grow: Math.min(1.35, 1 + (ky - 1) * 0.7), handGrow: Math.min(1.2, 1 + (ky - 1) * 0.4), plate: plate.shape,
     scale, left: (width - STAGE.width * scale) / 2, top: (height - tall * scale) / 2,
   };
 }
 
 /** The 440-point plate, for tests and the first frame before the window is measured. */
-export const BASE_GEOMETRY: Geometry = { height: 440, ky: 1, grow: 1, handGrow: 1, plate: PLATES[0].src, scale: 1, left: 0, top: 0 };
+export const BASE_GEOMETRY: Geometry = { height: 440, ky: 1, grow: 1, handGrow: 1, plate: PLATES[0].shape, scale: 1, left: 0, top: 0 };
 
 /** ArenaLayout.landscape, in plate points. Rectangles are { x, y, w, h } from their top-left corner. */
 export const ARENA = {

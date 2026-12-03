@@ -57,10 +57,23 @@ export function Inspector({ card: held, name: heldName, battlefield, height, hol
   const showsRules = (artMissing || card?.card.isToken === true) && rules.length > 0;
   const hasNotes = tabs.length > 1 || state.length > 0 || glossary.length > 0 || showsRules || reminder !== undefined || attached.length > 0;
   const cardHeight = Math.min(height * 0.86, 520);
+  // The card turns toward the pointer and a light glides over its face (the web's own touch: Arena's zoomed card, a foil's sheen).
+  const tilt = (event: React.PointerEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - box.left) / box.width, y = (event.clientY - box.top) / box.height;
+    const style = event.currentTarget.style;
+    style.setProperty("--ry", `${((x - 0.5) * 16).toFixed(2)}deg`); style.setProperty("--rx", `${((0.5 - y) * 12).toFixed(2)}deg`);
+    style.setProperty("--mx", `${(x * 100).toFixed(1)}%`); style.setProperty("--my", `${(y * 100).toFixed(1)}%`);
+    style.setProperty("--shine", "1");
+  };
+  const settle = (event: React.PointerEvent<HTMLDivElement>) => {
+    const style = event.currentTarget.style;
+    for (const name of ["--ry", "--rx", "--mx", "--my", "--shine"]) style.removeProperty(name);
+  };
   return (
     <div className="ainspector" onClick={(e) => { e.stopPropagation(); close(); }} role="dialog" aria-label={`${name}, inspector`}>
       <div className="row" style={{ height: cardHeight }}>
-        <div className="big" style={{ width: cardHeight / 1.395, height: cardHeight }}>
+        <div className="big" style={{ width: cardHeight / 1.395, height: cardHeight }} onPointerMove={tilt} onPointerLeave={settle}>
           {artMissing ? <div className="fallback">{name}</div>
             : <CardArt key={card?.instanceId ?? name} card={card?.card ?? { name, typeLine: "" }} version="large" onMissing={missing} />}
         </div>

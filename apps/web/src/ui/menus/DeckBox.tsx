@@ -6,7 +6,7 @@
  * property (`--o`), so every part moves together on the same spring.
  */
 import { type CSSProperties, useState } from "react";
-import { cardImageURL } from "../cardArt";
+import { type ArtVersion, cardImageURL } from "../cardArt";
 import { BrandMark } from "./BrandMark";
 import { Pips } from "./kit";
 
@@ -46,13 +46,13 @@ export function ColorGlass({ colors }: { colors: string[] }) {
  * loads. In a frame wider than the art, `focus` picks which band shows: 0 the top, 0.5 the middle, 1 the bottom (faces
  * usually sit in the upper third).
  */
-export function DeckArt({ name, colors, focus }: { name?: string; colors: string[]; focus?: number }) {
+export function DeckArt({ name, colors, focus, version = "art_crop" }: { name?: string; colors: string[]; focus?: number; version?: ArtVersion }) {
   const [state, setState] = useState<"loading" | "ready" | "failed">(name ? "loading" : "failed");
   return (
     <div className="mdeckart">
       {state !== "ready" && <ColorGlass colors={colors} />}
       {name && state !== "failed" && (
-        <img src={cardImageURL(name, "art_crop")} alt="" crossOrigin="anonymous" draggable={false} loading="lazy"
+        <img src={cardImageURL(name, version)} alt="" crossOrigin="anonymous" draggable={false} loading="lazy"
           style={{ opacity: state === "ready" ? 1 : 0, ...(focus !== undefined ? { objectPosition: `50% ${focus * 100}%` } : {}) }} onLoad={() => setState("ready")} onError={() => setState("failed")} />
       )}
     </div>
@@ -112,9 +112,10 @@ export function NamePlate({ title, selected, width, onEdit }: { title: string; s
     <div className={`mplate ${selected ? "on" : ""}`} style={{ width, height: boxGeometry(width).plateHeight, fontSize: Math.max(11, width * 0.098) }}>
       <span>{title}</span>
       {onEdit && (
-        <button type="button" aria-label={`Edit ${title}`} onClick={(e) => { e.stopPropagation(); onEdit(); }}>
+        // A mark, not a second button: the plate sits inside the deck's own button, whose next press edits too.
+        <span className="mplateedit" aria-hidden="true" onClick={(e) => { e.stopPropagation(); onEdit(); }}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14.5 6.5l3 3" /></svg>
-        </button>
+        </span>
       )}
     </div>
   );

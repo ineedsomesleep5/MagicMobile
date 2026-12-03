@@ -92,5 +92,7 @@ Every world moves, and the board never pays for it. `Board/ArenaWorldLife.swift`
   go in it, and `design/arena-boards/` is too large to commit. Only the installed plates and scripts are committed.
 - **Run:** Blender and simulators through `scripts/dev/heavy.sh`, one at a time. Worlds never touch `packages/ondevice-engine`.
 - **Assets:** Poly Haven is CC0. Check any other licence first.
-- **Plates:** each is about 0.7 MB on iOS. Android and web need the theme added too.
+- **Plates:** each is about 0.7 MB on iOS. Android still needs the worlds. On the web, run `apps/web/scripts/world_plates.py <slug>`
+  and add the slug to `ARENA_TABLES` and `TABLE_LIGHT` in `apps/web/src/ui/arena/tables.ts`, in the same order as `ArenaTableTheme`,
+  or the web and the phones draw different tables for one match.
 - **Heat:** judge it on a phone with an Instruments trace before shipping. Simulator CPU readings swing too widely to compare: Walnut read 17% and 0.2% on identical runs.

@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "MagicMobile",
+  "short_name": "MagicMobile",
+  "description": "Commander against the AI or your friends, on any screen.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#1b120b",
+  "theme_color": "#1b120b",
+  "categories": ["games"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

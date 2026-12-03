@@ -4,7 +4,7 @@
  * the corner plaques or on the table, and anything else in a full-table glass browser. Solo games and relay tables
  * share it; both answer through the same GuestSession.
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { type BoardFXLevel, resolvedLevel } from "../core/boardEvents";
 import { EngineDisplayText } from "../core/displayText";
 import {
@@ -25,7 +25,7 @@ import { ArenaCard, type ArenaCardProps } from "./arena/ArenaCard";
 import { AmountPill, Browser, browserKind, cardNamed, CommanderBrowser, type Send, StackBrowser, ZoneBrowser } from "./arena/Browsers";
 import {
   ARENA, BASE_GEOMETRY, battlefieldPlaces, drops, geometry, type Geometry, handPlaces, mulliganPlaces, opponentHandPlaces, phaseStrip, pileLean, type Place, scrubHand,
-  stackPlace, STAGE,
+  stackPlace, STAGE, TALL_BOARD,
 } from "./arena/layout";
 import { isStackAbility } from "./arena/AbilityCard";
 import { AutoPayRun, autoPayReady, manaUndoActions, paymentPrompt } from "./arena/autoPayRun";
@@ -37,6 +37,7 @@ import { GameResult } from "./arena/GameResult";
 import { ComboLoopOverlay } from "./arena/ComboLoop";
 import { ORBIT, orbitOffsets, orbitOrder, orbitShown, statusBadges } from "../core/playerStatus";
 import { GameLog } from "./arena/GameLog";
+import { drawTable, isBrightTable, TABLE_LIGHT, tablePlate } from "./arena/tables";
 import { CombatLogReasons } from "../core/gameLog";
 import { TriggerPlan, type TriggerPick } from "./arena/triggerPlan";
 import type { CardChoicePlan } from "../core/cardChoicePlan";
@@ -45,7 +46,13 @@ import { arenaStackTucked, combatPhase, stackChoices, commandersTaken, commander
 import { GameStats } from "../core/gameStats";
 import { BoardFXOverlay, FXBoundary, type FXAnchors } from "./arena/BoardFX";
 import { fxNow, useBoardFX } from "./arena/useBoardFX";
+import { attachCardTilt } from "./arena/cardTilt";
+import { ActionStrip, CastPlate } from "./arena/Moments";
 import { usePacedSnapshot } from "./arena/usePacedSnapshot";
+import { canDrawWorlds } from "./arena/world/webgl";
+// The three.js layers load with the first game, so the menus never wait for three.js.
+const LivingWorldLayer = lazy(() => import("./arena/world/LivingWorldLayer"));
+const BoardVfxLayer = lazy(() => import("./arena/world/BoardVfxLayer"));
 import { castableZones, glowClasses } from "./arena/glow";
 import { type CardReader, readProps } from "./arena/inspectGesture";
 import { GAME_SPEED_KEY, GAME_SPEED_TITLES, GAME_SPEEDS, type GameSpeed, loadGameSpeed, MAX_PACE_LAG, TABLE_PACE_LAG } from "../core/gameSpeed";
@@ -59,7 +66,9 @@ import { storage } from "./storage";
 import { LessonCoachCard } from "./arena/LessonViews";
 import { isLessonNudge } from "../core/lessons";
 import { LessonTable } from "../table/lessonTable";
-import { gameAudio, SOUND_KEYS } from "./audio";
+import { gameAudio, SOUND_KEYS, worldSound } from "./audio";
+import { funnel } from "./menus/accountSession";
+import { chosenSleeve, PASS_GILDED_KEY, PASS_SLEEVE_KEY, PassRewards } from "../core/seasonPass";
 
 const PHASE_TITLES = ["Beginning", "Main phase 1", "Declare attackers", "Declare blockers", "Combat damage", "End of combat", "Main phase 2", "End step"];
 
@@ -143,20 +152,20 @@ const cleanMessage = (message: string | undefined) =>
   EngineDisplayText.text(message ?? "").replace(/\s*\[[0-9a-f]{3,}\]/gi, "").split("\n").map((s) => s.trim()).filter(Boolean).join(" · ");
 
 /** The board for the window it's in, measured again whenever the window or its pane is resized. */
-function useGeometry(ref: React.RefObject<HTMLDivElement | null>) {
+function useGeometry(ref: React.RefObject<HTMLDivElement | null>, maxHeight: number) {
   const [geo, setGeo] = useState<Geometry>(BASE_GEOMETRY);
   useLayoutEffect(() => {
     const element = ref.current;
     if (!element) return;
     const measure = () => {
       const w = element.clientWidth; const h = element.clientHeight;
-      if (w > 0 && h > 0) setGeo(geometry(w, h));
+      if (w > 0 && h > 0) setGeo(geometry(w, h, maxHeight));
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [ref]);
+  }, [ref, maxHeight]);
   return geo;
 }
 
@@ -181,10 +190,14 @@ function phaseIndex(step: string | undefined): number | undefined {
  * chosen decks for the versus intro, when the table itself doesn't know its seats' commanders (a solo game); its
  * `you.tier` frames your seat in every intro, a table's own seats included.
  */
-export function GameScreen({ table, rankChange, rankNote, versus, voiceToken }: {
+export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pickedTable, sleeveSeason }: {
   table: GameTable; rankChange?: RankChange; rankNote?: string; versus?: { you: VersusSeat; opponents: VersusSeat[] };
   /** Voice chat tokens (PlayerAccount.voiceToken); without it the board has no mic. */
   voiceToken?: VoiceTokenSource;
+  /** The table Quick Match's Advanced or the Custom Table picked; otherwise the game draws one (tables.ts). */
+  pickedTable?: string;
+  /** This game's sleeve: a season, null for none, undefined to use the Collection's choice. */
+  sleeveSeason?: string | null;
 }) {
   useTable(table);
   const session = table.session;
@@ -199,7 +212,18 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken }: 
   const paced = usePacedSnapshot(live, session?.state.comboRun ? "fast" : speed, table.solo ? MAX_PACE_LAG : TABLE_PACE_LAG);
   const snapshot = paced.snapshot;
   const wrapRef = useRef<HTMLDivElement>(null);
-  const geo = useGeometry(wrapRef);
+  // The three.js table bends to any height, so the board fills a tall window; the still plate stops at 4:3.
+  const geo = useGeometry(wrapRef, canDrawWorlds() && (storage.get("mm.web.boardEffects") ?? "full") !== "off" ? TALL_BOARD : 717);
+  // `?table=volcano` in development shows any table, as iOS's `-magicmobile.arenaTable` does (docs/ARENA_WORLDS.md).
+  // The season pass's rewards (seasonPass.ts), each with its switch in Options: your newest sleeve, the gilded foil.
+  // A deck may wear its own sleeve (DeckLooks, set on the Decks page): the menu passes it in; null is none.
+  const [{ sleeve, gilded }] = useState(() => {
+    const rewards = new PassRewards(storage);
+    const shown = sleeveSeason !== undefined ? sleeveSeason ?? undefined : chosenSleeve(rewards.sleeves(), storage.get(PASS_SLEEVE_KEY));
+    return { sleeve: shown, gilded: rewards.has("gilded") && storage.get(PASS_GILDED_KEY) !== "off" };
+  });
+  const world = drawTable(snapshot?.id, pickedTable ?? (import.meta.env.DEV ? new URLSearchParams(location.search).get("table") ?? undefined : undefined));
+  const light = world === "walnut" ? undefined : TABLE_LIGHT[world];
   /** Plate points to board points: in proportion (the middle), from the top edge (theirs), from the bottom edge (yours). */
   const Y = (y: number) => y * geo.ky;
   const T = (y: number) => y * geo.grow;
@@ -226,6 +250,7 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken }: 
   const [smartSettings, setSmartSettings] = useState<SmartPassSettings>(() => session?.smartPass ?? loadSmartPass(storage.get));
   const [passAfterCast, setPassAfterCast] = useState(() => storage.get("mm.web.autoPassAfterCast") !== "off");
   const [soundsOn, setSoundsOn] = useState(() => storage.get(SOUND_KEYS.effects) !== "off");
+  const [worldOn, setWorldOn] = useState(() => storage.get(SOUND_KEYS.world) !== "off");
   const updateSmartPass = (next: SmartPassSettings) => {
     setSmartSettings(next);
     saveSmartPass(next, storage.set);
@@ -244,11 +269,21 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken }: 
   // A long loop runs without the board's effects (BoardFXLevel.suppressedForLoop).
   const fxLevel: BoardFXLevel = session?.state.comboFast ? "off" : resolvedLevel(fxSetting, reduceMotion);
   const fx = useBoardFX(snapshot, session, fxLevel);
+  // The table's world moves at Full, keeps only its lights at Reduced, and is the still plate at Off (a combo loop's
+  // fast mode leaves it alone).
+  const worldLevel = resolvedLevel(fxSetting, reduceMotion);
+  const worldMode = worldLevel === "full" ? "full" : worldLevel === "reduced" ? "light" : "off";
   // Smart pass waits for the board to catch up with the game at this speed.
   useLayoutEffect(() => { fx.hold.paceUntil = paced.paceUntil; });
   useEffect(() => () => { fx.hold.paceUntil = undefined; }, [fx.hold]);
   const combatReasons = useRef(new CombatLogReasons());
   const stageRef = useRef<HTMLDivElement>(null);
+  // Cards turn toward the pointer and catch its light (cardTilt.ts), at Full effects.
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || fxLevel !== "full") return;
+    return attachCardTilt(stage);
+  }, [fxLevel]);
   const vignetteRef = useRef<HTMLDivElement>(null);
   // BoardImpactShake: sideways travel decaying over the hit (big hits also jolt down), and BoardHitVignette's red edge.
   useEffect(() => {
@@ -700,15 +735,22 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken }: 
     onBattlefield, targetable: targetIDs.has(card.instanceId), combatSelect, answering: !pending && snapshot !== undefined && envelope !== undefined, paying,
   }).join(" ");
   const clickAt = (place: Place) => (id: string) => clickCard(id, place);
+  // A commander on the table wears a slow foil: XMage's commander icon, or its owner's commander by name. Yours is gilded
+  // once the season pass gave you that.
+  const tileClasses = (card: ZoneCard, player: PlayerGameState) => {
+    const foil = card.cardIcons?.some((icon) => icon.iconType.toUpperCase() === "COMMANDER")
+      || (player.commanders ?? []).some((c) => c.name === card.card.name);
+    return `${classFor(card, true)}${foil ? " foil" : ""}${foil && gilded && player === me ? " gilded" : ""}`;
+  };
   if (snapshot && me) {
     battlefieldPlaces(me.zones.battlefield, "me", undefined, geo, frames).forEach((place, id) => {
       const card = me.zones.battlefield.find((c) => c.instanceId === id)!;
-      add({ id, place, view: "tile", card, frames, owner: "me", classes: classFor(card, true), onClick: clickAt(place), reader });
+      add({ id, place, view: "tile", card, frames, owner: "me", classes: tileClasses(card, me), onClick: clickAt(place), reader });
     });
     opponents.forEach((opponent, index) => {
       battlefieldPlaces(opponent.zones.battlefield, "opp", { index, count: opponents.length }, geo, frames).forEach((place, id) => {
         const card = opponent.zones.battlefield.find((c) => c.instanceId === id)!;
-        add({ id, place, view: "tile", card, frames, owner: "opp", classes: classFor(card, true), onClick: clickAt(place), reader });
+        add({ id, place, view: "tile", card, frames, owner: "opp", classes: tileClasses(card, opponent), onClick: clickAt(place), reader });
       });
       opponentHandPlaces(opponent.zones.handCount ?? opponent.zones.hand.length, { index, count: opponents.length }, geo).forEach((place, i) =>
         add({ id: `backs-${opponent.playerId}-${i}`, place, view: "back" }));
@@ -725,7 +767,7 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken }: 
       const place: Place = arrival === 0
         ? { ...home, x: ARENA.viewerMedallion.x + (P.library.x - ARENA.viewerMedallion.x) * geo.grow, y: B(P.library.y), r: 0, s: (P.size.w * geo.grow) / home.w, z: 950 }
         : arrival === 1 ? { ...home, x: ARENA.draw.x, y: Y(ARENA.draw.y), r: 0, s: (ARENA.draw.w * geo.grow) / home.w, z: 950 } : home;
-      add({ id: card.instanceId, place, view: "face", card, owner: "me", inHand: true,
+      add({ id: card.instanceId, place, view: "face", card, owner: "me", inHand: true, drawnBack: arrival === 0 || arrival === 1 ? sleeve ?? "" : undefined,
         extraZone: extra ? actionsFor(snapshot, card.instanceId).find((a) => a.sourceZone)?.sourceZone ?? (me.zones.graveyard.includes(card) ? "graveyard" : "exile") : undefined,
         classes: `${classFor(card, false)} ${carrying && carry?.id === card.instanceId ? "carried" : ""} ${arrival !== undefined ? `arrive-${arrival}` : ""} ${mulligan ? "opening" : ""} ${crowded && card.instanceId !== shownPop ? "nocost" : ""}`,
         onClick: mulligan ? () => reader.open({ name: card.card.name, card }, false) : clickHand, onPress: mulligan ? undefined : pressHand, reader });
@@ -873,8 +915,16 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken }: 
   const stats = useRef(new GameStats());
   useEffect(() => { if (snapshot) stats.current.record(snapshot); }, [snapshot]);
   useEffect(() => { if (finished) { gameAudio.duckMusic(6); gameAudio.play(won ? "victory" : "defeat", 0.25); } }, [finished, won]);
+  // How far a new visitor gets (webFunnel.ts): a game on the board, its third turn, its end, and a second game.
+  const onBoard = snapshot !== undefined;
+  useEffect(() => { if (onBoard) funnel.mark(funnel.has("game_finished") ? "second_game" : "game_started"); }, [onBoard]);
+  useEffect(() => { if ((snapshot?.turn ?? 0) >= 3) funnel.mark("turn_three"); }, [snapshot?.turn]);
+  useEffect(() => { if (finished) funnel.mark("game_finished"); }, [finished]);
   // The in-game playlist while a game is on screen; the menus switch back to theirs (GameAudio.setScene).
   useEffect(() => { gameAudio.setScene("game"); }, []);
+  // The table's own air plays while it is on screen (ArenaWorldLife: GameAudio.playWorld), whether or not its picture moves.
+  useEffect(() => { gameAudio.playWorld(worldSound(world)); }, [world]);
+  useEffect(() => () => gameAudio.playWorld(undefined), []);
 
   // The relay's turn clock burns its rope smoothly.
   const rope = table.state.turnClock.rope(table.state.localSeatID, performance.now() / 1000);
@@ -1043,7 +1093,8 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken }: 
     const open = (zone: "graveyard" | "exile") => () => setZone({ title: `${whose} ${zone}`, cards: player.zones[zone] });
     return (
       <div key={`piles-${player.playerId}`}>
-        <ArenaPile {...at(spots.library)} pile={lean(spots.library)} size={size} count={player.zones.libraryCount ?? 0} kind="library" label={`${whose} library`} />
+        <ArenaPile {...at(spots.library)} pile={lean(spots.library)} size={size} count={player.zones.libraryCount ?? 0} kind="library" label={`${whose} library`}
+          sleeve={mine ? sleeve : undefined} />
         {(() => {
           // A revealed top card (Courser of Kruphix, Future Sight…) lies face up on the deck (TopOfLibraryCard), lit when you can play it.
           const top = player.zones.library[0];
@@ -1185,15 +1236,24 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken }: 
         if (next !== popped) setPopped(next);
       }}
       onPointerLeave={() => setPopped(undefined)}>
+      {/* The table's world fills the window around the board, soft and dim, so no bands frame it (the board's edges fade into it). */}
+      <div className="aambient" aria-hidden="true" style={{ backgroundImage: `url(${tablePlate(world, "")})` }} />
       <div className="avignette" ref={vignetteRef} aria-hidden="true" />
       {session && !finished && <ComboLoopOverlay session={session} />}
       <div className="arena-stage" aria-label="Game table" ref={stageRef}
-        style={{ height: geo.height, backgroundImage: `url(${geo.plate})`, transform: `translate(${geo.left}px, ${geo.top}px) scale(${geo.scale})`,
+        data-table={world} data-bright={isBrightTable(world) || undefined}
+        style={{ height: geo.height, ["--plate" as string]: `url(${tablePlate(world, geo.plate)})`, transform: `translate(${geo.left}px, ${geo.top}px) scale(${geo.scale})`,
+          ...(light ? { ["--wshadow" as string]: light.cardShadow, ["--wshadow-x" as string]: `${light.shadowX}px`, ["--wshadow-y" as string]: `${light.shadowY}px`,
+            ["--wblur" as string]: `${light.blur}px`, ["--wpile" as string]: light.pileShadow } : {}),
           // Where a full-table layer's title starts: below the opponent's medallion and its life plaque (ArenaSafeArea.top(50)).
           ["--atop" as string]: `${Math.max(50, T(ARENA.opponentMedallion.y) + ARENA.opponentMedallion.d * geo.grow * 0.6 + 6)}px` }}>
-        <div className="pool-light" data-side={snapshot ? (activeIsMe ? "me" : "opp") : undefined}
-          style={{ height: 220 * geo.ky, top: snapshot ? Y(activeIsMe ? 205 : 15) : undefined }} />
-        <div className="lamp" />
+        <Suspense fallback={null}><LivingWorldLayer table={world} mode={worldMode} height={geo.height} cssWidth={STAGE.width * geo.scale} stageRef={stageRef}
+          margin={{ x: Math.min(700, geo.left / geo.scale + 24), y: Math.min(700, geo.top / geo.scale + 24) }}
+          dread={me ? (Math.max(0, Math.min(10, 11 - me.life)) / 10) * 0.8 : 0} activity={`${snapshot?.id ?? ""}:${fx.version}`} /></Suspense>
+        {/* The walnut's lamp; a world's light is painted in */}
+        {world === "walnut" && <div className="pool-light" data-side={snapshot ? (activeIsMe ? "me" : "opp") : undefined}
+          style={{ height: 220 * geo.ky, top: snapshot ? Y(activeIsMe ? 205 : 15) : undefined }} />}
+        {world === "walnut" && <div className="lamp" />}
         {me && piles(me, true, 0)}
         {opponents.map((o, i) => piles(o, false, i))}
         <div onClick={stop}>
@@ -1316,6 +1376,11 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken }: 
             const moved = movedFrom.current.get(id);
             return moved && fxNow() - moved.at < 0.6 ? moved.place : places.current.get(id);
           }} /></FXBoundary>}
+        {fxLevel === "full" && <FXBoundary><Suspense fallback={null}><BoardVfxLayer active={fx.active} version={fx.version} height={geo.height} cssWidth={STAGE.width * geo.scale} clock={fxNow}
+          resolver={{ stack: anchors.stack, player: anchors.player, viewerID: anchors.viewerID, rect: (id) => {
+            const place = places.current.get(id);
+            return place && { x: place.x - place.w / 2, y: place.y - place.h / 2, w: place.w, h: place.h };
+          } }} /></Suspense></FXBoundary>}
         {opponents.map((o, i) => medallion(o, false, i))}
         {snapshot && (() => {
           // Revealed and looked-at cards as two small chips between the opponent's piles and the gear (arenaRevealedChips).
@@ -1424,6 +1489,13 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken }: 
           <button type="button" className={`acoin ${cornerMenu === "game" ? "on" : ""}`} style={{ left: ARENA.menu.x - 14, top: T(ARENA.menu.y) - 14 }} aria-label="Game menu" onClick={() => setCornerMenu(cornerMenu === "game" ? undefined : "game")}>{GEAR}</button>
         </div>
 
+        {snapshot && !showBrowser && !finished && stack[0] && !stackTucked(stack[0].id) && revealID !== stack[0].id && !reading && (() => {
+          const top = stack[0];
+          const card = stackPlace(0, geo);
+          return <CastPlate name={top.name.length === 0 ? "Stack object" : top.name} ability={isStackAbility(top)} casterID={top.controllerId} viewerID={viewer} priorityID={snapshot.priorityPlayerId}
+            players={snapshot.players} left={card.x - card.w / 2} top={card.y + card.h / 2 + 8} width={card.w} />;
+        })()}
+        {snapshot && !showBrowser && !finished && <ActionStrip log={log} viewerName={me?.displayName} top={8 * geo.grow} />}
         {caption && !showBrowser ? <div className="aprompt notice" style={{ top: Y(ARENA.captionY) }}><span>{caption}</span></div> : <>
           {promptLine && <div className="aprompt" style={{ top: Y(ARENA.captionY) }}><span><RulesText text={promptLine} /></span></div>}
           {thinkingName && <div className="aprompt" style={{ top: Y(ARENA.captionY), opacity: 0.75 }}>{thinkingName} is thinking…</div>}
@@ -1544,7 +1616,8 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken }: 
                   const on = !passAfterCast; setPassAfterCast(on); storage.set("mm.web.autoPassAfterCast", on ? "on" : "off"); session.setAutoPassAfterCast(on);
                 }} />Pass After Casting</label>
               )}
-              <label><Check on={soundsOn} label="Sounds" onToggle={() => { const on = !soundsOn; setSoundsOn(on); storage.set(SOUND_KEYS.effects, on ? "on" : "off"); }} />Sounds</label>
+              <label><Check on={soundsOn} label="Sounds" onToggle={() => { const on = !soundsOn; setSoundsOn(on); storage.set(SOUND_KEYS.effects, on ? "on" : "off"); gameAudio.settingsChanged(); }} />Sounds</label>
+              {soundsOn && <label><Check on={worldOn} label="World Sounds" onToggle={() => { const on = !worldOn; setWorldOn(on); storage.set(SOUND_KEYS.world, on ? "on" : "off"); gameAudio.settingsChanged(); }} />World Sounds</label>}
               <label><Check on={frames} label="Card Frames" onToggle={() => { const on = !frames; setFrames(on); storage.set("mm.web.cardFrames", on ? "on" : "off"); }} />Card Frames</label>
               <label><Check on={pushToTalk} label="Push to Talk" onToggle={() => { const on = !pushToTalk; setPushToTalk(on); storage.set(PUSH_TO_TALK_KEY, on ? "on" : "off"); }} />Push to Talk</label>
               {pushToTalk && <TalkKeyButton code={talkKey} id="settings.talkKey" onChange={(code) => { setTalkKey(code); storage.set(PUSH_TO_TALK_BIND_KEY, code); }} />}

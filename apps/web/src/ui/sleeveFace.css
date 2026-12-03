@@ -1,0 +1,21 @@
+/* A season's sleeve (SleeveFace.tsx): drawn in units of its own box, so it reads at 40 px on the board and 150 px in a ceremony. */
+.sleeveface { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; container-type: size;
+  background: radial-gradient(110% 75% at 50% 45%, var(--mid), var(--deep) 78%); }
+.sleeveface::before { content: ""; position: absolute; left: 50%; top: 50%; width: 66cqw; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+  border: 1cqw solid color-mix(in srgb, var(--edge) 55%, transparent);
+  background: radial-gradient(circle, rgba(var(--glow), .32), transparent 70%); box-shadow: 0 0 6cqw rgba(var(--glow), .25); }
+.sleevelattice { position: absolute; inset: 0; opacity: .5;
+  background: repeating-linear-gradient(45deg, transparent 0 7cqw, rgba(255,255,255,.06) 7cqw 7.7cqw),
+    repeating-linear-gradient(-45deg, transparent 0 7cqw, rgba(0,0,0,.28) 7cqw 7.7cqw); }
+.sleevetrim { position: absolute; inset: 4.5cqw; border-radius: 4cqw; border: 1.3cqw solid var(--edge);
+  box-shadow: inset 0 0 0 2cqw rgba(0,0,0,.35), inset 0 0 0 2.6cqw color-mix(in srgb, var(--edge) 70%, transparent), 0 0 3cqw rgba(var(--glow), .5); }
+.sleevemark { position: absolute; left: 50%; top: 50%; width: 50cqw; translate: -50% -50%;
+  filter: drop-shadow(0 .6cqw 1.2cqw rgba(0,0,0,.75)) drop-shadow(0 0 3cqw rgba(var(--glow), .5)); }
+.sleevestuds { position: absolute; inset: 0;
+  background: radial-gradient(circle at 15% 11%, var(--edge) 0 1.8cqw, transparent 2.3cqw), radial-gradient(circle at 85% 11%, var(--edge) 0 1.8cqw, transparent 2.3cqw),
+    radial-gradient(circle at 15% 89%, var(--edge) 0 1.8cqw, transparent 2.3cqw), radial-gradient(circle at 85% 89%, var(--edge) 0 1.8cqw, transparent 2.3cqw); }
+.sleevesheen { position: absolute; inset: 0; mix-blend-mode: screen;
+  background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.24) 45%, rgba(255,240,200,.08) 52%, transparent 62%) 0 0 / 260% 100% no-repeat;
+  animation: sleevesheen 6s ease-in-out infinite; }
+@keyframes sleevesheen { 0%, 40% { background-position: 120% 0; } 100% { background-position: -40% 0; } }
+@media (prefers-reduced-motion: reduce) { .sleevesheen { animation: none; } }

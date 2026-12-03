@@ -13,7 +13,7 @@ before TestFlight 64 / Android 42 don't read it.
 | `notice` | A banner on the main menu, shown once per `id` until the player closes it. `platforms` limits it to `ios`, `android`, `web`; `maxBuild` shows it only to builds at or below a number (to ask older builds to update). `null` shows nothing. | below |
 | `name_fixes` | Deck-import name fixes: the name a deck site sends → the app's card name. Used only when that card is in the app's catalogue, after the app's own matching (exact name, plain letters, front of a two-part name). | `{"Some Archidekt Name": "Engine Name"}` |
 | `ai_decks` | A newer AI deck file for each card catalogue, so decks and their Power change without a build. Apps from TestFlight 73 / Android 51 read it. See below. `{}` sends every app back to its own decks. | `{"<catalogue hash>": {"revision": 2, "url": "https://...", "sha256": "..."}}` |
-| `switches` | Turns newer features off without a build. A switch that isn't named is on, except `voiceChat`. `leaveVote`: the vote to go on without a player who is away (a player who leaves is still conceded). `stackAutoTuck`: the stack card tucking itself while you pick a target. `voiceChat`: the mic at online tables (docs/VOICE_CHAT.md), off unless named on. `worldMotion`, `worldMotionHalf`, `worldMotionTest`: how much Arena worlds move, below. | `{"leaveVote": true, "stackAutoTuck": true, "voiceChat": true}` (voice on since 2026-10-27) |
+| `switches` | Turns newer features off without a build. A switch that isn't named is on, except `voiceChat`. `leaveVote`: the vote to go on without a player who is away (a player who leaves is still conceded). `stackAutoTuck`: the stack card tucking itself while you pick a target. `voiceChat`: the mic at online tables (docs/VOICE_CHAT.md), off unless named on. `worldMotion`, `worldMotionHalf`, `worldMotionTest`: how much Arena worlds move, below. `doubleWeekends` (web, 2026-12-01): Saturday and Sunday games count twice on the season pass. `webFunnel` (web): new-visitor steps, off until named on (Web drop-off, below). | `{"leaveVote": true, "stackAutoTuck": true, "voiceChat": true}` (voice on since 2026-10-27) |
 
 ```sql
 -- A notice for iPhones on build 63 or older and Android on 41 or older.
@@ -224,6 +224,31 @@ select kind, platform, app_version, count(*) from public.feedback
  where created_at >= now() - interval '7 days' group by 1, 2, 3;
 ```
 
+## Web drop-off (`web_funnel`, built 2026-12-01, not live)
+
+How far new browser visitors get: each browser that arrives without a profile name sends each step once (`landed`,
+`engine_ready`, `play_pressed`, `game_started`, `turn_three`, `game_finished`, `named`, `second_game`), keyed by its anonymous
+account, with where it came from on the first step (`deck` for a website deck page, `site`, `direct`, `other`). No device,
+place or address. The web sends nothing while the `webFunnel` switch is off, and the migration adds it off.
+
+To turn it on: apply `supabase/migrations/20261202120000_web_funnel.sql`, add a line about it to the privacy page
+(`apps/site/public/privacy/index.html`, "The browser game tells MagicMobile's own database how far a new visitor gets..."),
+then:
+
+```sql
+update public.app_settings set value = value || '{"webFunnel": true}', updated_at = now() where key = 'switches';
+```
+
+The report, last 30 days by entry:
+
+```sql
+select l.entry, f.step, count(*) as visitors
+  from public.web_funnel f join public.web_funnel l on l.user_id = f.user_id and l.step = 'landed'
+ where l.created_at > now() - interval '30 days'
+ group by 1, 2
+ order by 1, array_position(array['landed','engine_ready','play_pressed','game_started','turn_three','game_finished','named','second_game'], f.step);
+```
+
 ## Voice chat
 
 The `agora-token` edge function mints voice tokens; it needs the Supabase secret `AGORA_APP_CERTIFICATE` (Caleb sets it in
@@ -241,6 +266,12 @@ Edge Functions → Secrets). Then `voiceChat: true` in the switches turns the mi
   on 2026-10-26 for 254DADDY's wins and the Kudo games.
 - **Leaderboard** contents and order (`mm_ranked_leaderboard`): streaks, the season's end and last season's champions
   come from the server.
+- **Trust (built 2026-12-01, not live)**: `supabase/migrations/20261202130000_ranked_trust.sql`. The underdog pip uses
+  the higher of the claimed bracket and the bracket the win's game record shows (`ranked_bracket_cards`,
+  `ranked_bracket_combos`, kept in step with `commander-brackets.json`), and a ranked game the app marked begun
+  (`mm_ranked_ai_begin`; the web from this change, the phones once they call it) with no result 30 minutes on counts as
+  a crushing loss at the player's next ranked start (`settlement = 'abandoned'`). Late tickets are never begun, so they
+  never count. Apply it whenever; apps that don't call `mm_ranked_ai_begin` are unaffected.
 
 ## Social
 

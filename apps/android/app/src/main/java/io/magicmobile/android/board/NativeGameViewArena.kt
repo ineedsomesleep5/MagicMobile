@@ -994,7 +994,7 @@ private fun ArenaViewerSeat(host: ArenaBoardHost, canvas: ArenaCanvas, lean: Are
     // On the portrait rail, over the rail drawn across a resting hand.
     Box(Modifier.zIndex(64f).centerAt(library.x, library.y)) {
         ArenaDeckPile(human.zones.visibleLibraryCount, pileSize, "Your library, ${human.zones.visibleLibraryCount} cards", lean = leanAt(library),
-            pileLean = layout.pileLean(layout.viewerLibrary))
+            pileLean = layout.pileLean(layout.viewerLibrary), sleeve = io.magicmobile.android.ranked.SeasonPassStore.shownSleeve())
         ArenaTableRules.revealedTop(human)?.let { top ->
             TopOfLibraryCard(top, "your", Modifier.align(Alignment.Center), playable = BoardZoneReference.PlayerZone.LIBRARY in castable, height = pile.height.dp) {
                 host.viewZone("Top of your library", listOf(top))

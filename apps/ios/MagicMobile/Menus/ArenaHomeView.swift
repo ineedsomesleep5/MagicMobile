@@ -6,6 +6,8 @@ import SwiftUI
 struct ArenaHomeArt {
     let asset: String
     let focus: UnitPoint
+    /// A card's own art instead of a shipped picture (a new precon's commander), fetched like every card's.
+    var card: String? = nil
 }
 
 /// One page of the home page's featured panel.
@@ -144,7 +146,14 @@ struct ArenaHomeView: View {
             GameAudio.shared.play(.menuPlay)
             content.play()
         } label: {
-            Text(String(localized: "Play"))
+            // Play names the deck it starts with (web Home, 2026-12-02).
+            VStack(spacing: 1) {
+                Text(String(localized: "Play"))
+                if let deck = content.deck {
+                    Text(deck.name).font(ArenaMenuStyle.font(compact ? 11 : 10, .semibold)).opacity(0.85)
+                        .lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 14)
+                }
+            }
         }
         .buttonStyle(ArenaPlayButtonStyle(fontSize: compact ? 23 : 21))
         .frame(width: width, height: height)
@@ -316,7 +325,9 @@ struct ArenaFocusedArt: View {
 
     var body: some View {
         GeometryReader { proxy in
-            if let image = UIImage(named: art.asset), image.size.width > 0, image.size.height > 0 {
+            if let card = art.card {
+                ArenaArt(name: card, variant: .inspection, focus: 0.3)
+            } else if let image = UIImage(named: art.asset), image.size.width > 0, image.size.height > 0 {
                 let frame = proxy.size
                 let scale = max(frame.width / image.size.width, frame.height / image.size.height)
                 let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)

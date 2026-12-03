@@ -17,7 +17,7 @@ export const releases = {
     url: "https://testflight.apple.com/join/2mSHE8rZ",
     status: `Build ${iosTestFlightBuild} is available now for Internal and External TestFlight testers, on iPhone and iPad.`,
   },
-  // The browser game is linked from here but stays unlisted: the game itself carries noindex.
+  // The browser game, public since 2026-12-02.
   web: {
     url: "https://magicmobile-web.vercel.app",
   },

@@ -6,8 +6,11 @@ Writes public/generated/ (git-ignored):
   headed by the catalogue hash and upstream commit, which are the relay identity a guest presents;
 - precons.json: the five included Commander precons, unchanged from PreconCatalog.swift;
 - ai-decks.json: the bracket AI decks (AIDeckPool.swift), copied unchanged from the iOS resources;
+- official-precons.json: Wizards' Commander precons XMage can play, players' decks only, copied unchanged;
 - catalogue.json: Deck Studio's compact card metadata (search, preview, analysis), with the catalogue hash and aliases;
-- commander-brackets.json: the bracket rules (commander-brackets.json), minified.
+- commander-brackets.json: the bracket rules (commander-brackets.json), minified;
+- worlds/: the living table worlds' landscape motion (arena-worlds.json) with each world's flow mask and light glow map,
+  copied unchanged from the iOS resources (docs/ARENA_WORLDS.md "Motion"; ui/arena/world/).
 """
 import json, re
 from pathlib import Path
@@ -57,6 +60,8 @@ assert len({deck['id'] for deck in ai['decks']} | {deck['id'] for deck in decks}
 for deck in ai['decks']:
     assert deck['id'].startswith('ai-') and sum(1 for x in deck['entries'] if x['section'] == 'commander') == 1, deck['id']
 (out / 'ai-decks.json').write_bytes(ai_source.read_bytes())
+# Wizards' Commander precons XMage can play, for players (scripts/decks/build_official_precons.py), copied unchanged.
+(out / 'official-precons.json').write_bytes((repo / 'apps/ios/MagicMobile/Resources/official-precons.json').read_bytes())
 # The lessons (scripts/lessons/record.py), recorded once and read by every platform.
 (out / 'lessons').mkdir(parents=True, exist_ok=True)
 for lesson in sorted((repo / 'apps/ios/MagicMobile/Resources/Lessons').glob('*.json')):
@@ -134,3 +139,16 @@ icons_out.mkdir(parents=True, exist_ok=True)
 for folder in sorted((repo / 'apps/ios/MagicMobile/Assets.xcassets').glob('xmage-icon-*.imageset')):
     for svg in folder.glob('*.svg'):
         shutil.copyfile(svg, icons_out / f'{folder.stem}.svg')
+# The living table worlds (ui/arena/world/LivingWorld.ts): the landscape half of arena-worlds.json, and each world's
+# flow mask and glow map at half the plate's size, exactly as iOS draws them (scripts/brand/arena_world_motion.py).
+worlds_out = out / 'worlds'
+worlds_out.mkdir(parents=True, exist_ok=True)
+worlds = json.loads((repo / 'apps/ios/MagicMobile/Resources/arena-worlds.json').read_bytes())
+assert worlds and all('landscape' in w for w in worlds.values()), 'Unexpected arena-worlds schema'
+(worlds_out / 'arena-worlds.json').write_text(json.dumps({slug: dict(world['landscape'], reactions=world.get('reactions', {}))
+                                                          for slug, world in worlds.items()}, separators=(',', ':')))
+for slug in worlds:
+    for layer in ('mask', 'glow'):
+        source = repo / f'apps/ios/MagicMobile/Assets.xcassets/arena-world-{slug}-landscape-{layer}.imageset/arena-world-{slug}-landscape-{layer}.jpg'
+        assert source.exists(), source
+        shutil.copyfile(source, worlds_out / f'{slug}-{layer}.jpg')

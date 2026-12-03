@@ -546,8 +546,38 @@ fun ArenaPileStack(count: Int, size: DpSize, modifier: Modifier = Modifier, lean
 
 /** A library as a real stack of cards, the back on top. */
 @Composable
-fun ArenaDeckPile(count: Int, size: DpSize, label: String, modifier: Modifier = Modifier, lean: (Modifier) -> Modifier = { it }, pileLean: ArenaPileLean = ArenaPileLean()) {
-    ArenaPileStack(count, size, modifier.semantics { contentDescription = label }, lean, pileLean) { ArenaCardBack(Modifier.fillMaxSize()) }
+fun ArenaDeckPile(count: Int, size: DpSize, label: String, modifier: Modifier = Modifier, lean: (Modifier) -> Modifier = { it }, pileLean: ArenaPileLean = ArenaPileLean(),
+                  /** Your season sleeve (SeasonPass): a coloured rim on the top card and the season's glow. */
+                  sleeve: String? = null) {
+    ArenaPileStack(count, size, modifier.semantics { contentDescription = label }, lean, pileLean) {
+        if (sleeve == null) ArenaCardBack(Modifier.fillMaxSize())
+        else {
+            val (edge, glow) = io.magicmobile.android.game.SeasonPass.sleeveColours(sleeve)
+            val corner = RoundedCornerShape(size.width * 0.08f)
+            ArenaCardBack(Modifier.fillMaxSize().glow(Color(glow).copy(alpha = 0.5f), size.width * 0.12f, size.width * 0.08f)
+                .border(maxOf(2.dp, size.width * 0.07f), Color(edge), corner))
+        }
+    }
+}
+
+/**
+ * A commander's foil: a soft band of colour sweeping across the tile on the board's shared breathing clock
+ * (rememberBoardBreath: twenty steps a second, resting once the board is idle). Gold for the season pass's gilded foil.
+ * iOS: ArenaCommanderFoil; web: `.acard.foil`.
+ */
+fun Modifier.commanderFoil(gilded: Boolean): Modifier = composed {
+    val breath = if (BoardMotion.reduceMotion) null else rememberBoardBreath(2750, 0f, 1f)
+    val bands = if (gilded) listOf(rgb(1.0, 0.77, 0.33).copy(alpha = 0.5f), rgb(1.0, 0.96, 0.81).copy(alpha = 0.6f), rgb(0.84, 0.59, 0.2).copy(alpha = 0.5f))
+        else listOf(rgb(1.0, 0.43, 0.82).copy(alpha = 0.45f), rgb(0.43, 0.92, 1.0).copy(alpha = 0.5f), rgb(1.0, 0.93, 0.47).copy(alpha = 0.45f))
+    drawWithContent {
+        drawContent()
+        val sweep = breath?.invoke() ?: 0.5f
+        val center = size.width * (sweep * 1.6f - 0.3f)
+        val band = size.width * 0.45f
+        drawRect(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color.Transparent) + bands + Color.Transparent,
+            start = androidx.compose.ui.geometry.Offset(center - band, 0f), end = androidx.compose.ui.geometry.Offset(center + band, size.height)),
+            blendMode = androidx.compose.ui.graphics.BlendMode.Plus)
+    }
 }
 
 /** A count on the Arena table: a white number on a dark oval in a thin gold line, as Arena marks counts. */

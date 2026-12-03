@@ -5,13 +5,15 @@
  * the top over your medallion, your rank, the game's numbers and the two ways on. View Battlefield lifts it all to look
  * at the final board. No trophy, flag or tavern panel, and never Arena's Planeswalker sigil.
  */
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { type GameSnapshot, type PlayerGameState } from "../../core/models";
 import { RankChange, RankLadder, RankPosition, type RankTier } from "../../core/rankLadder";
 import { gameAudio } from "../audio";
 import { BrandMark } from "../menus/BrandMark";
 import { RankBadge } from "../menus/PlayPanel";
 import { Medallion } from "./Browsers";
+
+const ResultFx = lazy(() => import("./world/ResultFx"));
 
 type Outcome = "victory" | "defeat" | "draw" | "stopped";
 
@@ -57,6 +59,7 @@ export function GameResult({ snapshot, me, finished, stoppedTitle, stoppedLine, 
     <div className={`aresult ${settled ? "settled" : ""} ${landed ? "landed" : ""} ${peeking ? "peek" : ""}`} data-outcome={outcome}
       style={{ ["--flare" as string]: FLARE[outcome] }} role="dialog" aria-label={`Game completed. ${word}`}
       onClick={(event) => { event.stopPropagation(); if (!peeking) setSettled(true); }}>
+      {!peeking && <Suspense fallback={null}><ResultFx outcome={outcome} /></Suspense>}
       {!peeking && (
         <>
           <div className="banner">

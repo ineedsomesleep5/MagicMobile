@@ -1,7 +1,9 @@
 /** The board's sound cues (iOS BoardFXSound.cues) and the cue table (GameAudio). */
 import { describe, expect, it } from "vitest";
 import { BoardFXScheduler, type BoardFXEvent } from "../src/core/boardEvents";
-import { arrivalCue, boardCues, drawCues, soundCooldown, soundFile, soundVolume } from "../src/ui/audio";
+import { existsSync } from "node:fs";
+import { arrivalCue, boardCues, drawCues, soundCooldown, soundFile, soundVolume, worldSound } from "../src/ui/audio";
+import { ARENA_TABLES } from "../src/ui/arena/tables";
 
 const cues = (events: BoardFXEvent[], arrivals = new Map(), casts = new Map()) =>
   boardCues(BoardFXScheduler.schedule(events, "full", 0, 0, "arena", "me"), "me", arrivals, casts).map((c) => `${c.sound}@${c.at.toFixed(3)}${c.volume !== 1 ? `x${c.volume}` : ""}${c.endsBy !== undefined ? `~${c.endsBy.toFixed(3)}` : ""}`);
@@ -37,5 +39,15 @@ describe("board sounds", () => {
     expect(soundFile("strike")).toBe("strike");
     expect(drawCues(5, 12)).toEqual(["card-draw", "card-draw"]);
     expect(drawCues(5, 4)).toEqual([]);
+  });
+});
+
+describe("world sounds", () => {
+  it("gives every table world but the walnut tavern its iOS air (ArenaTableTheme.ambience)", () => {
+    expect(worldSound("walnut")).toBeUndefined();
+    for (const table of ARENA_TABLES.filter((t) => t !== "walnut")) {
+      expect(worldSound(table)).toBe(`world-${table}`);
+      expect(existsSync(new URL(`../../ios/MagicMobile/Resources/Audio/world-${table}.caf`, import.meta.url))).toBe(true);
+    }
   });
 });

@@ -131,7 +131,12 @@ export function boardCues(scheduled: ScheduledBoardFX[], viewerID: string, arriv
 /** GameSoundSignature.cues: at most two draw sounds for a big draw. */
 export const drawCues = (oldHand: number, newHand: number): GameSound[] => (newHand > oldHand ? Array(Math.min(2, newHand - oldHand)).fill("card-draw") : []);
 
-export const SOUND_KEYS = { effects: "mm.web.boardSoundsEnabled", volume: "mm.web.effectsVolume", music: "mm.web.musicEnabled", musicVolume: "mm.web.musicVolume" } as const;
+export const SOUND_KEYS = { effects: "mm.web.boardSoundsEnabled", volume: "mm.web.effectsVolume", music: "mm.web.musicEnabled", musicVolume: "mm.web.musicVolume",
+  world: "mm.web.worldSounds" } as const;
+/** Each table world's own air (scripts/audio/build_world_ambience.py; ArenaTableTheme.ambience). The walnut tavern has its music. */
+export const worldSound = (table: string): string | undefined => (table === "walnut" ? undefined : `world-${table}`);
+/** GameAudio.worldLevel: under the music, scaled by the effects level. */
+export const WORLD_LEVEL = 0.42;
 
 /** The Sound Lab's groups, each with its own switch (GameSoundCategory). */
 export type SoundCategory = "interface" | "cards" | "spells" | "combat" | "moments";
@@ -206,6 +211,11 @@ class Audio {
   private previewing = false;
   private lastTrack: Partial<Record<MusicScene, string>> = {};
   private duckedUntil = 0;
+  /** World sounds follow Effect Sounds and have their own switch (GameAudio.worldSoundsEnabled). */
+  get worldEnabled() { return this.enabled && storage.get(SOUND_KEYS.world) !== "off"; }
+  private worldWanted?: string;
+  private worldAudition?: string;
+  private world?: { element: HTMLAudioElement; gain: GainNode; file: string };
 
   /** Browsers start audio only after the player touches the page: called on the first press. */
   unlock() {
@@ -215,6 +225,7 @@ class Audio {
     if (this.context.state === "suspended") void this.context.resume();
     // The scene's music waited for this first press.
     if (first && this.scene && this.musicEnabled && !this.music) this.start(this.nextTrack(this.scene), this.scene, 2);
+    if (first) this.updateWorld();
   }
 
   private nextTrack(scene: MusicScene): MusicTrack {
@@ -276,8 +287,59 @@ class Audio {
     window.setTimeout(() => { if (this.music === music) music.gain.gain.setTargetAtTime(this.target(scene), this.context!.currentTime, 1.5 / 3); }, seconds * 1000);
   }
 
+  /** The table on screen plays its world's air on a loop; undefined fades it out (GameAudio.playWorld). */
+  playWorld(file: string | undefined) {
+    this.worldWanted = file;
+    this.watchVisibility();
+    this.updateWorld();
+  }
+
+  /** Sound Lab: hear a world now, over whatever plays; `endPreview` ends it (GameAudio.previewWorld). */
+  previewWorld(file: string | undefined) {
+    this.unlock();
+    this.worldAudition = file;
+    this.updateWorld();
+  }
+
+  private updateWorld() {
+    const context = this.context;
+    if (!context) return;
+    // A hidden tab's table isn't on screen: its air rests until the player comes back.
+    const hidden = typeof document !== "undefined" && document.hidden;
+    const wanted = this.worldAudition ?? (this.worldEnabled && !hidden ? this.worldWanted : undefined);
+    const level = WORLD_LEVEL * Math.max(this.enabled ? this.volume : 0, this.worldAudition ? 0.5 : 0);
+    if (wanted === this.world?.file) {
+      if (this.world) this.world.gain.gain.setTargetAtTime(level, context.currentTime, 0.1);
+      return;
+    }
+    const old = this.world;
+    if (old) {
+      old.gain.gain.setTargetAtTime(0, context.currentTime, 0.5);
+      window.setTimeout(() => { old.element.pause(); old.gain.disconnect(); }, 1600);
+    }
+    this.world = undefined;
+    if (!wanted) return;
+    const element = new window.Audio(`/generated/audio/${wanted}.m4a`);
+    element.crossOrigin = "anonymous";
+    element.loop = true;
+    const gain = context.createGain();
+    gain.gain.value = 0;
+    context.createMediaElementSource(element).connect(gain).connect(context.destination);
+    void element.play().catch(() => undefined);
+    gain.gain.setTargetAtTime(level, context.currentTime, 1);
+    this.world = { element, gain, file: wanted };
+  }
+
+  private watchingVisibility = false;
+  private watchVisibility() {
+    if (this.watchingVisibility || typeof document === "undefined") return;
+    this.watchingVisibility = true;
+    document.addEventListener("visibilitychange", () => this.updateWorld());
+  }
+
   /** Applies changed settings (switches, levels or a new track pick) at once. */
   settingsChanged(trackPickChanged = false) {
+    this.updateWorld();
     if (!this.musicEnabled && !this.previewing) { this.stopMusic(0.4); return; }
     const scene = this.scene;
     if (!scene || !this.context) return;
@@ -288,12 +350,14 @@ class Audio {
   /** Sound Lab: hear one track now; the scene's playlist returns with `endPreview`. */
   preview(track: MusicTrack, scene: MusicScene) {
     this.unlock();
+    if (this.worldAudition) { this.worldAudition = undefined; this.updateWorld(); }
     this.previewing = true;
     this.scene ??= scene;
     this.start(track, this.scene, 0.6);
   }
 
   endPreview() {
+    if (this.worldAudition) { this.worldAudition = undefined; this.updateWorld(); }
     if (!this.previewing) return;
     this.previewing = false;
     if (!this.scene || !this.musicEnabled) { this.stopMusic(); return; }
