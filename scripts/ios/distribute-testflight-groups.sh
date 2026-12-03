@@ -84,6 +84,13 @@ try:
         require(internal, "Internal groups missing")
         with open(args[0], "w") as output:
             json.dump({"data": internal}, output)
+    elif mode == "review-presence":
+        # asc 7 answers a build with no submission with success and data: null.
+        if result.get("data") is None:
+            require(args[0] in result["links"]["self"], "Empty review lookup for another build")
+            print("missing")
+        else:
+            print("present")
     elif mode == "review":
         review = result["data"]
         require(review.get("id") and review["type"] == "betaAppReviewSubmissions", "Missing review identity")
@@ -125,7 +132,11 @@ validate internal "$RELEASE_ROOT/testflight-app-groups.json" "$RELEASE_ROOT/test
 SUBMIT_ARGS=()
 if asc builds beta-app-review-submission view --build-id "$BUILD_ID" --output json \
     > "$RELEASE_ROOT/beta-app-review-before.json" 2> "$RELEASE_ROOT/beta-app-review-before.stderr"; then
-  validate review "$RELEASE_ROOT/beta-app-review-before.json" "$BUILD_ID" >/dev/null
+  if [[ "$(validate review-presence "$RELEASE_ROOT/beta-app-review-before.json" "$BUILD_ID")" == missing ]]; then
+    SUBMIT_ARGS=(--submit --confirm)
+  else
+    validate review "$RELEASE_ROOT/beta-app-review-before.json" "$BUILD_ID" >/dev/null
+  fi
 else
   # ASC distinguishes a missing submission from an upstream 404/auth/network error.
   # Only its explicit missing-submission diagnostic permits a new submission.
