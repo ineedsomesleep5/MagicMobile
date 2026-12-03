@@ -15,6 +15,8 @@ struct DeckStudioShelfItem: Equatable, Identifiable {
     var bracket: String? = nil
     var official = false
     var year: String? = nil
+    /// The Scryfall estimate in cents (CardPrices); nil while prices load or when they didn't.
+    var priceCents: Int? = nil
 }
 
 struct DeckStudioLibraryQuery {
@@ -34,7 +36,9 @@ struct DeckStudioLibraryQuery {
     var colors: Set<String> = []
     var bracket: String?
     var year: String?
-    var isRefined: Bool { !colors.isEmpty || bracket != nil || year != nil }
+    /// At most this many cents; decks without an estimate drop out.
+    var budget: Int?
+    var isRefined: Bool { !colors.isEmpty || bracket != nil || year != nil || budget != nil }
 
     func apply(to items: [DeckStudioShelfItem], favorites: Set<String>) -> [DeckStudioShelfItem] {
         let words = Self.key(text).split(whereSeparator: \.isWhitespace).map(String.init)
@@ -42,6 +46,7 @@ struct DeckStudioLibraryQuery {
             let haystack = Self.key(([item.name] + item.commanders + item.tags + [item.year ?? ""]).joined(separator: " "))
             guard words.allSatisfy({ haystack.contains($0) }) else { return false }
             guard colors.allSatisfy(item.colors.contains), bracket == nil || item.bracket == bracket, year == nil || item.year == year else { return false }
+            if let budget, (item.priceCents ?? .max) > budget { return false }
             switch filter {
             case .all: return true
             case .favorites: return favorites.contains(item.id)

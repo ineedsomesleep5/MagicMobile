@@ -114,7 +114,8 @@ private val workspaceLists = mapOf("Cards" to "deckStudio.cards.list", "Ideas" t
 @Composable
 fun DeckStudioWorkspaceScreen(library: DeckLibraryStore, record: DeckLibraryRecord?, included: Boolean, metadata: NativeDeckMetadataCatalogue?,
                               resolver: OnDeviceDeckResolver?, play: DeckStudioPlaySelection, close: () -> Unit,
-                              fix: DeckStudioOpen? = null, consumeFix: () -> Unit = {}) {
+                              fix: DeckStudioOpen? = null, consumeFix: () -> Unit = {},
+                              curated: List<io.magicmobile.android.core.Deck> = emptyList(), excluded: Set<String> = emptySet()) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val model = remember(record?.id, included) { DeckStudioEditorModel(library, record, included) }
@@ -126,7 +127,9 @@ fun DeckStudioWorkspaceScreen(library: DeckLibraryStore, record: DeckLibraryReco
     val listState = rememberLazyListState()
     var landedTab by remember { mutableStateOf(tab) }
     var headerExpanded by rememberSaveable { mutableStateOf(true) }
-    var ideas by rememberSaveable { mutableStateOf("Combos") }
+    var ideas by rememberSaveable { mutableStateOf("Suggested") }
+    var suggestNeed by remember(record?.id) { mutableStateOf<DeckFill.Need?>(null) }
+    var leaderQuery by rememberSaveable { mutableStateOf("") }
     var query by rememberSaveable { mutableStateOf("") }
     var grouping by rememberSaveable { mutableStateOf("Type") }
     var sorting by rememberSaveable { mutableStateOf("Name") }
@@ -193,6 +196,13 @@ fun DeckStudioWorkspaceScreen(library: DeckLibraryStore, record: DeckLibraryReco
 
     // The live quick check; XMage stays authoritative when a game starts.
     val preflight = remember(draft, metadata, resolver) { DeckStudioPreflight(draft, metadata, resolver) }
+    // The combos, one card away and the price, from the files the app ships (deck-combos.json, card-prices.json).
+    val deckData = rememberDeckStudioData()
+    val facts = remember(draft, metadata, deckData) {
+        DeckStudioDeckFacts.make(draft, { metadata?.card(it) }, DeckStudioDraftPresentation.colors(draft, metadata), deckData.combos, deckData.prices)
+    }
+    // "About $X" and "✦ N combos" under the deck's name; the chip opens Analysis.
+    val factsLine: @Composable () -> Unit = { DeckStudioFactsLine(facts, { tab = "Analysis" }) }
     // A fixed issue clears its filter, so the list never stays filtered to nothing.
     LaunchedEffect(preflight) { builder.listFilter?.let { if (it.rows(preflight, draft, canonical).isEmpty()) builder.listFilter = null } }
     // Your own role reviews live with the Analysis tab's role insights.
@@ -202,13 +212,11 @@ fun DeckStudioWorkspaceScreen(library: DeckLibraryStore, record: DeckLibraryReco
         if (tab == "Cards") roleOverrides = runCatching { DeckStudioRolePreferences.load(roleKey, DeckStudioServices.defaults).overrides }.getOrDefault(emptyMap())
         else builder.endSelection()
     }
-    // Commander-first new decks: a new, empty draft opens on the commander picker.
+    // Commander-first new decks: a new, empty draft opens on Ideas, where it picks its commander (web DeckStudio.tsx).
     LaunchedEffect(Unit) {
         if (builder.offeredCommanderFirst || model.record != null || model.readOnly || model.recovered || model.draft.rows.isNotEmpty()) return@LaunchedEffect
         builder.offeredCommanderFirst = true
-        // Let the workspace finish presenting before the picker slides over it.
-        kotlinx.coroutines.delay(350)
-        if (model.draft.rows.isEmpty()) builder.showCommanderFirst = true
+        tab = "Ideas"; ideas = "Suggested"
     }
     LaunchedEffect(builder.listCopied) { if (builder.listCopied > 0) { kotlinx.coroutines.delay(2000); builder.listCopied = 0 } }
     // Sideways the book lies open as a spread: two pages, each with its own content (GrimoireChrome).
@@ -219,6 +227,8 @@ fun DeckStudioWorkspaceScreen(library: DeckLibraryStore, record: DeckLibraryReco
     val pageWidth = if (spread) configuration.screenWidthDp - DECK_COLUMN_WIDTH - 40
         else configuration.screenWidthDp - 14
     val gridColumns = maxOf(2, (pageWidth - 24 + 10) / 110)
+    // Sideways, Ideas has half the book: one page each.
+    val ideaColumns = if (spread) maxOf(2, ((configuration.screenWidthDp - 40) / 2 - 24 + 10) / 110) else gridColumns
     fun copyList(text: String) { copyDeckList(context, text); builder.listCopied += 1 }
     fun setIssueFilter(issue: DeckStudioPreflight.Issue?) { builder.listFilter = issue?.let(DeckStudioListFilter::QuickCheck); if (issue != null) tab = "Cards" }
     fun chooseCommander() { if (!model.readOnly) builder.showCommanderFirst = true }
@@ -294,7 +304,7 @@ fun DeckStudioWorkspaceScreen(library: DeckLibraryStore, record: DeckLibraryReco
     }
     // Upright the page has Play at its foot, so the title plate leaves it out.
     val header: @Composable () -> Unit = {
-        WorkspaceHeader(model, metadata, headerExpanded, { headerExpanded = !headerExpanded }, preflightBar, playButton = null)
+        WorkspaceHeader(model, metadata, headerExpanded, { headerExpanded = !headerExpanded }, preflightBar, playButton = null, facts = factsLine)
     }
     // A chapter change changes the page in place (the book's curl is off since Deck Studio became Arena's builder).
     val stage = LocalGrimoireStage.current
@@ -390,7 +400,12 @@ fun DeckStudioWorkspaceScreen(library: DeckLibraryStore, record: DeckLibraryReco
         catalogueLoading = false
     }
     val ideasSource: @Composable () -> Unit = {
-        StudioSegmented(listOf("Combos", "EDHREC"), ideas, { ideas = it }, { it }, Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp))
+        StudioSegmented(listOf("Suggested", "Combos", "EDHREC"), ideas, { ideas = it }, { it }, Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp))
+    }
+    // Sideways EDHREC has its own page, so the left page chooses between the other two.
+    val spreadIdeas = if (ideas == "EDHREC") "Suggested" else ideas
+    val spreadIdeasSource: @Composable () -> Unit = {
+        StudioSegmented(listOf("Suggested", "Combos"), spreadIdeas, { ideas = it }, { it }, Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp))
     }
     // The combo panel's lookup, approval and details live outside the list, only while it is shown.
     val showCombos = tab == "Ideas" && ideas == "Combos"
@@ -537,6 +552,13 @@ fun DeckStudioWorkspaceScreen(library: DeckLibraryStore, record: DeckLibraryReco
         }
     }
     val shelfItems: LazyListScope.() -> Unit = { if (deckShelf) deckItems() else catalogueItems() }
+    val suggestedItems: LazyListScope.(Dp, @Composable () -> Unit) -> Unit = { minHeight, top ->
+        deckStudioSuggestedItems(draft, metadata, curated, excluded, facts.near, ideaColumns, model.readOnly, suggestNeed, { suggestNeed = it },
+            leaderQuery, { leaderQuery = it }, count = { model.cardCount(it, "deck") }, add = { model.add(it, "deck") },
+            remove = { model.removeOne(it, "deck") }, inspect = { inspect(it) },
+            choose = { name -> model.change { DeckStudioEditorOperations.startWithCommander(it, name) } },
+            searchAll = { shelf = BinderShelf.ALL; chooseTab("Cards") }, minHeight = minHeight, top = top)
+    }
     val comboItems: LazyListScope.(Dp, @Composable () -> Unit) -> Unit = { minHeight, top ->
         deckStudioComboItems(combos, comboPanel, comboInput, draft, metadata, resolver, model.readOnly, add = { name, section, approved ->
             approved == DeckStudioSpellbookInput.make(model.draft, resolver) && resolver?.canonicalCardName(name) == name && model.add(name, section)
@@ -593,6 +615,7 @@ fun DeckStudioWorkspaceScreen(library: DeckLibraryStore, record: DeckLibraryReco
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(DeckStudioDraftPresentation.commanders(draft).joinToString(" • "), color = DeckStudioPalette.secondaryInk, style = sf(11f),
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
+                factsLine()
             }
             quickCheckChip()
         }
@@ -680,9 +703,9 @@ fun DeckStudioWorkspaceScreen(library: DeckLibraryStore, record: DeckLibraryReco
                             androidx.compose.runtime.key(tab) {
                                 LazyColumn(Modifier.weight(1f).fillMaxWidth().arenaScrollFade(), contentPadding = PaddingValues(bottom = 24.dp)) {
                                     when (tab) {
-                                        "Ideas" -> comboItems(0.dp) {}
+                                        "Ideas" -> if (spreadIdeas == "Combos") comboItems(0.dp, spreadIdeasSource) else suggestedItems(0.dp, spreadIdeasSource)
                                         else -> item(key = "glance") {
-                                            Box(Modifier.padding(16.dp)) { DeckStudioAnalysisContent(draft, metadata, curveOnly = false, inspect = ::inspect) }
+                                            Box(Modifier.padding(16.dp)) { DeckStudioAnalysisContent(draft, metadata, curveOnly = false, inspect = ::inspect, facts = facts) }
                                         }
                                     }
                                 }
@@ -747,10 +770,10 @@ fun DeckStudioWorkspaceScreen(library: DeckLibraryStore, record: DeckLibraryReco
                                             // The source picker and the browser controls, then the page.
                                             DeckStudioEDHRECPanel(browser, DeckStudioDraftPresentation.commanders(draft), webHeight = (content - 150.dp).coerceAtLeast(320.dp))
                                         }
-                                    } else comboItems(content, ideasSource)
+                                    } else if (ideas == "Combos") comboItems(content, ideasSource) else suggestedItems(content, ideasSource)
                                     else -> item(key = "analysis") {
                                         Column(Modifier.heightIn(min = content).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                                            DeckStudioAnalysisContent(draft, metadata, curveOnly = false, inspect = ::inspect)
+                                            DeckStudioAnalysisContent(draft, metadata, curveOnly = false, inspect = ::inspect, facts = facts)
                                             DeckStudioRoleInsightsView(draft, metadata, model.record?.id, inspect = ::inspect)
                                         }
                                     }
@@ -897,7 +920,7 @@ private fun CompactWorkspaceHeader(model: DeckStudioEditorModel) {
 /** The deck's title plate: its name (which folds the plate away), who leads it, how full it is, Play and the quick check. */
 @Composable
 private fun WorkspaceHeader(model: DeckStudioEditorModel, metadata: NativeDeckMetadataCatalogue?, expanded: Boolean, toggle: () -> Unit,
-                            quickCheck: @Composable () -> Unit, playButton: (@Composable () -> Unit)?) {
+                            quickCheck: @Composable () -> Unit, playButton: (@Composable () -> Unit)?, facts: @Composable () -> Unit = {}) {
     val draft = model.draft
     val rotation by animateFloatAsState(if (expanded) 180f else 0f, tween(220), label = "headerChevron")
     Column(Modifier.fillMaxWidth().binderPlate().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -924,6 +947,7 @@ private fun WorkspaceHeader(model: DeckStudioEditorModel, metadata: NativeDeckMe
                             DeckStudioColorIdentity(DeckStudioDraftPresentation.colors(draft, metadata))
                             Text("${CardCountText.label(DeckStudioDraftPresentation.gameCount(draft))} · Commander", color = DeckStudioPalette.ink, style = StudioText.caption)
                         }
+                        facts()
                         // The quick check under the plate carries the count and its gauge (the judge, 2026-10-22: not twice);
                         // "Edit a copy" already says an included deck is read-only.
                         if (!model.readOnly) Text(model.saveLabel, color = DeckStudioPalette.secondaryInk, style = StudioText.caption2)

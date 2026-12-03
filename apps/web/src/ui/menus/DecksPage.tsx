@@ -6,6 +6,7 @@
  */
 import { useLayoutEffect, useRef, useState } from "react";
 import { gameAudio } from "../audio";
+import { BUDGETS, dollars, priceDate } from "../../core/deckStudio/deckData";
 import { boxGeometry, DeckArt, DeckBox, type DeckBoxModel, NewDeckBox } from "./DeckBox";
 import { DeckLooks, PASS_SLEEVE_KEY, type PassProgress, PassRewards } from "../../core/seasonPass";
 import { storage } from "../storage";
@@ -24,10 +25,14 @@ export interface ShelfDeck {
   /** An official Wizards precon, and the year it came out. */
   official?: boolean;
   year?: string;
+  /** Scryfall estimate in cents (deckData.ts); undefined while prices load or when they didn't. */
+  priceCents?: number;
 }
 
 export interface DecksPageModel {
   decks: ShelfDeck[];
+  /** The prices' date, for the budget menu. */
+  pricesAsOf?: string;
   selectedDeckID: string;
   /** The deck that takes over when the playing deck is deleted (the first precon). */
   fallbackName: string;
@@ -51,7 +56,7 @@ export interface DecksPageModel {
 type Filter = "all" | "favorites" | "local" | "included" | "official";
 const FILTERS: [Filter, string][] = [["all", "All"], ["local", "My decks"], ["included", "Included"], ["official", "Official"], ["favorites", "Favorites"]];
 /** Narrowing past the source: colours the deck plays (all of those picked), its bracket, an official deck's year. */
-export interface ShelfRefine { colors?: readonly string[]; bracket?: string; year?: string }
+export interface ShelfRefine { colors?: readonly string[]; bracket?: string; year?: string; /** At most this many cents; unpriced decks drop out. */ budget?: number }
 const COLORS = ["W", "U", "B", "R", "G"] as const;
 type Sort = "edited" | "name" | "commander";
 const SORTS: [Sort, string][] = [["edited", "Recently edited"], ["name", "Name"], ["commander", "Commander"]];
@@ -68,6 +73,7 @@ export function shelfQuery(decks: ShelfDeck[], text: string, filter: Filter, sor
     if (refine.colors?.length && !refine.colors.every((c) => deck.box.colors.includes(c))) return false;
     if (refine.bracket && deck.bracket !== refine.bracket) return false;
     if (refine.year && deck.year !== refine.year) return false;
+    if (refine.budget !== undefined && (deck.priceCents === undefined || deck.priceCents > refine.budget)) return false;
     return filter === "all" || (filter === "favorites" ? favorites.has(deck.box.id) : filter === "local" ? deck.local
       : filter === "official" ? !!deck.official : !deck.local && !deck.official);
   });
@@ -97,6 +103,7 @@ export function DecksPage({ model }: { model: DecksPageModel }) {
   const [colors, setColors] = useState<string[]>([]);
   const [bracket, setBracket] = useState<string>();
   const [year, setYear] = useState<string>();
+  const [budget, setBudget] = useState<number>();
   const [focused, setFocused] = useState<string>();
   const [deleting, setDeleting] = useState<ShelfDeck>();
   const [copied, setCopied] = useState(false);
@@ -111,11 +118,12 @@ export function DecksPage({ model }: { model: DecksPageModel }) {
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
-  const visible = shelfQuery(model.decks, text, filter, sort, model.favorites, { colors, bracket, year });
+  const visible = shelfQuery(model.decks, text, filter, sort, model.favorites, { colors, bracket, year, budget });
   const brackets = [...new Set(model.decks.map((d) => d.bracket))];
   const years = [...new Set(model.decks.map((d) => d.year).filter((y): y is string => !!y))].sort().reverse();
   const newest = years[0];
-  const refined = colors.length > 0 || !!bracket || !!year;
+  const refined = colors.length > 0 || !!bracket || !!year || budget !== undefined;
+  const priced = model.decks.some((d) => d.priceCents !== undefined);
   const chosenID = focused ?? model.selectedDeckID;
   const chosen = model.decks.find((d) => d.box.id === chosenID) ?? visible[0];
   const gap = 12;
@@ -175,7 +183,15 @@ export function DecksPage({ model }: { model: DecksPageModel }) {
           <PopMenu label="Year" items={[{ label: "Any year", checked: !year, onClick: () => setYear(undefined) }, ...years.map((y) => ({ label: y, checked: year === y, onClick: () => setYear(y) }))]}
             trigger={() => <span className={`mchip ${year ? "on" : ""}`}>{year ?? "Year"}{chevron}</span>} />
         )}
-        {refined && <button type="button" className="mchip clear" onClick={() => { setColors([]); setBracket(undefined); setYear(undefined); }}>Clear</button>}
+        {priced && (
+          <PopMenu label="Budget" items={[
+            ...(model.pricesAsOf ? [{ heading: `Prices from ${priceDate(model.pricesAsOf)}` } as PopItem] : []),
+            { label: "Any budget", checked: budget === undefined, onClick: () => setBudget(undefined) },
+            ...BUDGETS.map((cents) => ({ label: `Under ${dollars(cents)}`, checked: budget === cents, onClick: () => setBudget(cents) })),
+          ]}
+            trigger={() => <span className={`mchip ${budget !== undefined ? "on" : ""}`} data-id="deckStudio.filter.budget">{budget !== undefined ? `Under ${dollars(budget)}` : "Budget"}{chevron}</span>} />
+        )}
+        {refined && <button type="button" className="mchip clear" onClick={() => { setColors([]); setBracket(undefined); setYear(undefined); setBudget(undefined); }}>Clear</button>}
       </div>
       {model.notice && <p className="mnote warn" role="status">{model.notice}</p>}
       <div ref={shelf} className="mdecksshelf mscroll">
@@ -206,7 +222,8 @@ export function DecksPage({ model }: { model: DecksPageModel }) {
           <span className="grow">
             <b>{chosen.box.name}</b>
             <span className="mdecksfacts"><Pips colors={chosen.box.colors} size={13} /><small className="mbracketchip">{chosen.bracket}</small>
-              {chosen.official && <small className="mbracketchip official">Official · {chosen.year}</small>}</span>
+              {chosen.official && <small className="mbracketchip official">Official · {chosen.year}</small>}
+              {chosen.priceCents !== undefined && chosen.priceCents > 0 && <small className="mbracketchip price">About {dollars(chosen.priceCents)}</small>}</span>
           </span>
           <button type="button" className={`mcoin ${model.favorites.has(chosen.box.id) ? "on" : ""}`} aria-pressed={model.favorites.has(chosen.box.id)}
             aria-label={model.favorites.has(chosen.box.id) ? `Unfavorite ${chosen.box.name}` : `Favorite ${chosen.box.name}`}

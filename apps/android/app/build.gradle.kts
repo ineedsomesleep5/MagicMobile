@@ -10,9 +10,9 @@ android {
         minSdk = 26
         targetSdk = 35
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = providers.gradleProperty("androidVersionCode").orNull?.toInt() ?: 2026110201
+        versionCode = providers.gradleProperty("androidVersionCode").orNull?.toInt() ?: 2026120301
         versionName = providers.gradleProperty("androidVersionName").orNull ?: "0.1.1"
-        buildConfigField("int", "RELEASE_BUILD", "56")
+        buildConfigField("int", "RELEASE_BUILD", "57")
         ndk { abiFilters += "arm64-v8a" }
         buildConfigField("boolean", "NATIVE_ENGINE", withNative.toString())
         val relayURL = providers.gradleProperty("relayUrl").orNull ?: "https://magicmobile-relay.calebjfeliciano.workers.dev"
@@ -55,6 +55,9 @@ val prepareAssets by tasks.registering(Exec::class) {
     inputs.file(rootProject.file("../ios/MagicMobile/PreconCatalog.swift"))
     inputs.file(rootProject.file("../ios/MagicMobile/Resources/commander-brackets.json"))
     inputs.file(rootProject.file("../ios/MagicMobile/Resources/ai-decks.json"))
+    // The deck builder's combos and prices (scripts/decks/build_deck_data.py).
+    inputs.file(rootProject.file("../ios/MagicMobile/Resources/deck-combos.json"))
+    inputs.file(rootProject.file("../ios/MagicMobile/Resources/card-prices.json"))
     inputs.files(rootProject.file("../ios/MagicMobile/Resources/tavern-room.json")).optional()
     inputs.dir(rootProject.file("../ios/MagicMobile/Resources/Lessons"))
     outputs.dir(layout.buildDirectory.dir("generated/magicmobile-assets"))

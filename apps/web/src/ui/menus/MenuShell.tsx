@@ -14,6 +14,7 @@ import { DeckLooks, isWeekend, nextReward, PASS_REWARDS, PASS_SLEEVE_KEY, type P
 import { CollectionPage, PassCeremony } from "./SeasonPassViews";
 import { BracketRules, type BracketRulesFile, CommanderBracket, DeckBracketPreference } from "../../core/brackets";
 import { loadCatalogue } from "../../core/deckStudio/catalogue";
+import { type CardPrices, loadPrices } from "../../core/deckStudio/deckData";
 import { draftFromDeck, DraftPresentation } from "../../core/deckStudio/draft";
 import { DeckLibrary, DeckLibraryRecord } from "../../core/deckStudio/library";
 import { DeckSync, supabaseDeckSync, SyncState } from "../../core/deckStudio/sync";
@@ -61,6 +62,8 @@ import { LearnPanel } from "./Learn";
 import { Options, type OptionsPage } from "./Options";
 import { startPerformanceSample } from "./performanceLog";
 import { type ArenaPlayMode, type DeckSection, PlayPanel, type PlayModel, type PlayTab, type RecentGame } from "./PlayPanel";
+import { DraftScreen, hasSavedDraft } from "./DraftScreen";
+import type { J } from "../../core/json";
 import { ProfilePage } from "./ProfilePage";
 import { RankedPage } from "./RankedPage";
 import { RoomBackdrop } from "./RoomBackdrop";
@@ -263,7 +266,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     setChosenArt(chosenPrintings(library.decks, playing));
   }, [library, libraryVersion, selectedDeckID]);
   const deckBracket = deck?.bracket;
-  const [mode, setMode] = useStored<ArenaPlayMode>("mm.web.play.mode", () => (["quick", "ranked", "custom"].includes(read("mm.web.play.mode", "")) ? read("mm.web.play.mode", "") : "quick") as ArenaPlayMode);
+  const [mode, setMode] = useStored<ArenaPlayMode>("mm.web.play.mode", () => (["quick", "ranked", "custom", "draft"].includes(read("mm.web.play.mode", "")) ? read("mm.web.play.mode", "") : "quick") as ArenaPlayMode);
   const [tab, setTab] = useState<PlayTab>("find");
   const [quickBracket, setQuickBracket] = useStored("mm.web.quick.bracket", () => readNumber("mm.web.quick.bracket", 0, 0, 4));
   const [quickDeckID, setQuickDeckID] = useStored("mm.web.quick.deck", () => read("mm.web.quick.deck", ""));
@@ -289,6 +292,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   const [menuTab, setMenuTab] = useState<MenuTab>("home");
   /** Deck Studio over the menus: a deck in the builder, a new deck, or the importer. */
   const [studio, setStudio] = useState<StudioRoute>();
+  const [drafting, setDrafting] = useState(false);
   const [playPanel, setPlayPanel] = useState(false);
   // An invite link opens the Custom Table on Online with its code.
   const [custom, setCustom] = useState(initialJoinCode !== "");
@@ -368,8 +372,12 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     void table.start();
   };
 
-  const begin = (gameMode: PlayMode, opponents: AIDeck[], skill: number, ticket?: RankedAITicket, pickedTable?: string) => {
-    if (!deck || deckBracket === undefined) return;
+  /** `drafted`: a Commander Draft game, your drafted deck against an AI drafter's, both in the engine's "draft" format. */
+  const begin = (gameMode: PlayMode, opponents: AIDeck[], skill: number, ticket?: RankedAITicket, pickedTable?: string, drafted?: AIDeck) => {
+    const playing = drafted ?? deck;
+    const bracket = drafted ? drafted.bracket : deckBracket;
+    if (!playing || bracket === undefined) return;
+    const engineDeck = (list: AIDeck["deckList"]) => (drafted ? { ...(data.resolver.resolve(list) as Record<string, J>), format: "draft" } : data.resolver.resolve(list));
     // The deck's own look from the Decks page: its sleeve, and its table once the pass lets you choose one.
     const looks = new DeckLooks(storage);
     const ownTable = looks.get(selectedDeckID).table;
@@ -379,8 +387,8 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     setError(undefined);
     try {
       const setup: SoloSetup = {
-        name: (player.state.username ?? (name.trim() || "Player")).slice(0, 24), deck: data.resolver.resolve(deck.deckList),
-        aiDecks: opponents.map((o) => data.resolver.resolve(o.deckList)), aiSkill: skill,
+        name: (player.state.username ?? (name.trim() || "Player")).slice(0, 24), deck: engineDeck(playing.deckList),
+        aiDecks: opponents.map((o) => engineDeck(o.deckList)), aiSkill: skill,
         startingPlayerMode: startingPlayerMode(gameMode, starting) as "roll" | "choose",
         ...(ticket ? { seed: ticket.seed } : {}),
         ...(ticket?.ai ? { aiMistakePercent: ticket.ai.mistakePercent } : {}),
@@ -393,10 +401,10 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
           gameMode === "ranked" ? () => startRankedAI() : () => open(++gameKey.current));
         const carried = first && ticket ? { id: ticket.id, seeded: true } : undefined;
         first = false;
-        setGame({ table, key, mode: gameMode, deck, deckBracket, opponents, skill, ticket: carried, pickedTable: picked, sleeveSeason });
+        setGame({ table, key, mode: gameMode, deck: playing, deckBracket: bracket, opponents, skill, ticket: carried, pickedTable: picked, sleeveSeason });
         void table.start();
       };
-      setPlayPanel(false); setCustom(false);
+      setPlayPanel(false); setCustom(false); setDrafting(false);
       open(++gameKey.current);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure));
@@ -744,8 +752,13 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     }).slice(0, 6);
   }, [record, recordVersion, deckFor, sections]);
 
+  // Commander Draft needs the engine's "draft" deck format, which the dac400b engine doesn't have.
+  // `?draft` shows it in development, to try the draft screens before such an engine is staged.
+  const draftReady = (engineReady && engineState.manifest !== undefined && !engineState.manifest.upstream.startsWith("dac400b"))
+    || (import.meta.env.DEV && new URLSearchParams(window.location.search).has("draft"));
   const playModel: PlayModel = {
-    sections, selectedDeckID, selectDeck: setSelectedDeckID, deckBracket, mode, setMode, tab, setTab,
+    sections, selectedDeckID, selectDeck: setSelectedDeckID, deckBracket, mode: mode === "draft" && !draftReady ? "quick" : mode, setMode, tab, setTab,
+    draftReady, draftSaved: hasSavedDraft(), openDraft: () => { setPlayPanel(false); setDrafting(true); },
     quickBracket, setQuickBracket, quickDeckID, setQuickDeckID, quickPool: pool.pool(quickResolvedBracket), quickResolvedBracket,
     quickSkill, setQuickSkill, quickLevel, setQuickLevel, tablePick, setTablePick, tablesUnlocked, startingPlayer: starting, setStartingPlayer: setStarting, rank, playerMode, setPlayerMode,
     friendWays: player.state.username ? ["challenge", "host", "join"] : ["host", "join"], mayStart, status: error ?? engineStatus, recent,
@@ -757,19 +770,25 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     chooseRecent: (g) => { setSelectedDeckID(g.deckID); setMode(g.mode === "quick" ? "quick" : g.mode === "ranked" ? "ranked" : "custom"); },
   };
 
-  // The Decks page: your decks and the precons (DeckStudioRootView.records), with their ⋯ actions.
+  // The Decks page: your decks and the precons (DeckStudioRootView.records), with their ⋯ actions and price estimate.
+  const [prices, setPrices] = useState<CardPrices>();
+  useEffect(() => { loadPrices().then(setPrices, () => undefined); }, []);
+  const priceOf = (entries: readonly { name: string; quantity: number }[]) => (prices ? prices.deck(entries).cents : undefined);
   const shelfDecks: ShelfDeck[] = [
     ...library.decks.map((record) => {
       const deck = localDeck(record);
-      return { box: box(DeckLibraryRecord.selectionID(record), deck), local: true, updatedAt: record.updatedAt, cardCount: DeckLibraryRecord.cardCount(record), bracket: deck.subtitle };
+      return { box: box(DeckLibraryRecord.selectionID(record), deck), local: true, updatedAt: record.updatedAt, cardCount: DeckLibraryRecord.cardCount(record), bracket: deck.subtitle,
+        priceCents: priceOf(deck.deckList.entries) };
     }),
     ...pool.all.filter((d) => !d.id.startsWith("ai-")).map((deck) => ({
       box: box(`precon:${deck.id}`, deck), local: false, cardCount: deck.deckList.entries.reduce((n, e) => n + e.quantity, 0), bracket: CommanderBracket.name(deck.bracket),
+      priceCents: priceOf(deck.deckList.entries),
     })),
     // The official precons on the shelf too (2026-12-02), newest year first, so they can be found, opened and copied.
     ...[...(data.official ?? [])].sort((a, b) => b.subtitle.slice(-4).localeCompare(a.subtitle.slice(-4))).map((deck) => ({
       box: box(officialDeckID(deck), deck), local: false, official: true, year: deck.subtitle.slice(-4),
       cardCount: deck.deckList.entries.reduce((n, e) => n + e.quantity, 0), bracket: CommanderBracket.name(deck.bracket),
+      priceCents: priceOf(deck.deckList.entries),
     })),
   ];
   void libraryVersion;
@@ -778,7 +797,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   const [libraryError, setLibraryError] = useState<string>();
   const guarded = (run: () => void) => { try { run(); setLibraryError(undefined); } catch (failure) { setLibraryError(failure instanceof Error ? failure.message : String(failure)); } libraryChanged(); };
   const decksModel = {
-    decks: shelfDecks, selectedDeckID, fallbackName: pool.deck(firstPreconID.slice(7))?.name ?? "The first precon",
+    decks: shelfDecks, pricesAsOf: prices?.asOf, selectedDeckID, fallbackName: pool.deck(firstPreconID.slice(7))?.name ?? "The first precon",
     favorites: new Set(shelfDecks.map((d) => d.box.id).filter((id) => library.isFavorite(id))), notice: libraryError ?? library.notice,
     select: setSelectedDeckID,
     play: (id: string) => { setSelectedDeckID(id); openPlay(); },
@@ -831,7 +850,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
         onClose={() => setPassCeremony(undefined)} openCollection={() => { selectTab("ranked"); setCollection(true); }} />}
       {newAward && <AwardCeremony key={newAward.id} award={newAward} isNew onClose={() => player.markAwardSeen(newAward)} />}
       <RoomBackdrop dim={studio ? 0.72 : playPanel ? 0 : page === "home" ? (covered ? 0.55 : 0) : page === "decks" ? 0.72 : 0.55} still={covered || playPanel} />
-      <div className="mpage" style={{ opacity: playPanel || studio ? 0 : 1 }}>
+      <div className="mpage" style={{ opacity: playPanel || studio || drafting ? 0 : 1 }}>
         {page === "custom" && (
           <CustomTable model={{
             deck: deck ? box(selectedDeckID, deck) : undefined, bracket: deckBracket, name: player.state.username ?? name, setName,
@@ -856,6 +875,10 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
           account={<><AccountSignInCard /><PrivacyCard /></>} />}
       </div>
       {playPanel && <PlayPanel model={playModel} />}
+      {drafting && (
+        <DraftScreen curated={curatedLists} close={() => setDrafting(false)}
+          play={(mine, opponent) => begin("casual", [opponent], 6, undefined, tablesUnlocked ? tablePick : undefined, mine)} />
+      )}
       {studio && (
         <DeckStudioScreen route={studio} library={library} deckFor={deckFor} resolver={data.resolver} bracketRules={bracketRules} curated={curatedLists}
           close={() => { setStudio(undefined); libraryChanged(); }} changed={libraryChanged}

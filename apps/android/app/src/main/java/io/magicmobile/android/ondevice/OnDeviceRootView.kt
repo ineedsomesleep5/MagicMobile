@@ -531,6 +531,27 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
         }
     }
 
+    // MARK: Commander Draft (web MenuShell begin(..., drafted))
+
+    /** Commander Draft needs the engine's "draft" deck format, which the dac400b engine lacks; MAGICMOBILE_DRAFT shows it anyway. */
+    val draftReady = io.magicmobile.android.draft.CommanderDraft.available(setup.identity?.upstreamCommit,
+        io.magicmobile.android.ui.LaunchEnvironment.values["MAGICMOBILE_DRAFT"] != null)
+
+    /** Your drafted deck against an AI drafter's, both in the engine's "draft" format: a casual game at skill 6. */
+    fun startDraftGame(mine: io.magicmobile.android.menus.DraftTableDeck, opponent: io.magicmobile.android.menus.DraftTableDeck) {
+        try { playerDisplayName = OnDeviceSetupModel.playerName(playerDisplayName) }
+        catch (error: EngineError) { setup.errorMessage = error.message; return }
+        val skill = 6
+        activeMatch = ActiveMatch(io.magicmobile.android.game.PlayMode.CASUAL, "draft-you", mine.name, mine.commander, mine.colors, 2,
+            listOf(io.magicmobile.android.game.MatchOpponent(opponent.name, opponent.commander, true)), 2, skill, null)
+        rankChange = null; rankNote = null
+        lobby = null
+        scope.launch {
+            setup.startAI(playerDisplayName, mine.deck, listOf(opponent.deck), skill, format = io.magicmobile.android.draft.CommanderDraft.FORMAT)
+            if (session.matchID == null) { activeMatch = null; lobby = "draft" }
+        }
+    }
+
     // MARK: Guided first game (OnDeviceRootView.swift)
 
     fun endGuidedTips() { guidedTipID = null; guidedGame = false; guidedActive = false }
@@ -1309,7 +1330,8 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
 
     fun playModel(): io.magicmobile.android.menus.ArenaPlayPanelModel = io.magicmobile.android.menus.ArenaPlayPanelModel(
         sections = deckBoxSections, selectedDeckID = selectedDeckID, selectDeck = { selectedDeckID = it }, deckBracket = selectedDeckBracket,
-        mode = io.magicmobile.android.game.ArenaPlayMode.of(playModeRaw), setMode = { playModeRaw = it.raw },
+        mode = io.magicmobile.android.game.ArenaPlayMode.of(playModeRaw).takeIf { it != io.magicmobile.android.game.ArenaPlayMode.DRAFT || draftReady }
+            ?: io.magicmobile.android.game.ArenaPlayMode.QUICK, setMode = { playModeRaw = it.raw },
         tab = playTab, setTab = { playTabRaw = it.raw },
         quickBracket = quickBracket, setQuickBracket = { quickBracket = it }, quickDeckID = quickDeckID, setQuickDeckID = { quickDeckID = it },
         quickSkill = quickSkill, setQuickSkill = { quickSkill = it }, quickLevel = quickLevel, setQuickLevel = { quickLevel = it }, startingPlayer = aiStartingPlayerMode, setStartingPlayer = { aiStartingPlayerMode = it },
@@ -1331,7 +1353,10 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
         chooseRecent = { game ->
             selectedDeckID = game.deckID
             playModeRaw = io.magicmobile.android.game.ArenaPlayMode.of(game.mode).raw
-        })
+        },
+        draftReady = draftReady,
+        draftSaved = io.magicmobile.android.ui.AppPreferences.string(io.magicmobile.android.draft.CommanderDraft.Saved.KEY, "").value.isNotEmpty(),
+        openDraft = { playPanel = false; lobby = "draft" })
 
     /** The custom table shows, or a table being left keeps its page (OnDeviceRootView.swift arenaMenu). */
     val setupShown = showSetup || (setup.needsLeave && activeMatch?.isPersonTable != true)
@@ -1524,6 +1549,9 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
                                         leaderboard = { lobby = "leaderboard" }, profile = { lobby = "profile" }, back = { lobby = null },
                                         pass = io.magicmobile.android.ranked.SeasonPassStore.progress(record.file.matches))
                                     "leaderboard" -> io.magicmobile.android.ranked.RankedLeaderboardScreen(vm.account) { lobby = "rankedHall" }
+                                    "draft" -> io.magicmobile.android.menus.DraftScreen(setup.aiPool.map { it.deck },
+                                        loadMetadata = { runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { io.magicmobile.android.studio.NativeDeckMetadataCatalogue(setup.awaitCatalogue()) } }.getOrNull() },
+                                        close = { lobby = null }, play = ::startDraftGame)
                                     "profile" -> io.magicmobile.android.ranked.PlayerProfileScreen(record, vm.account, vm.account.username ?: playerDisplayName,
                                         setup.localDecks.mapNotNull { saved -> saved.deck.entries.firstOrNull { it.section == "commander" }?.name } + setup.aiPool.map { it.commander },
                                         loadMetadata = { runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { io.magicmobile.android.studio.NativeDeckMetadataCatalogue(setup.awaitCatalogue()) } }.getOrNull() }) { lobby = null }
