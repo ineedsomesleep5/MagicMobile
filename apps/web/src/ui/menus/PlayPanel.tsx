@@ -16,7 +16,7 @@ import { RankEmblem } from "./TopBar";
 import { TableRow } from "./TableRow";
 
 export type PlayTab = "find" | "friends" | "recent";
-export type ArenaPlayMode = "quick" | "ranked" | "custom";
+export type ArenaPlayMode = "quick" | "ranked" | "custom" | "draft";
 export type FriendWay = "challenge" | "host" | "join";
 
 export interface DeckSection { id: string; title: string; decks: DeckBoxModel[] }
@@ -64,6 +64,11 @@ export interface PlayModel {
   startQuick: () => void;
   findRanked: () => void;
   openCustom: () => void;
+  /** Commander Draft needs an engine with the "draft" deck format; until then its gem is hidden. */
+  draftReady: boolean;
+  /** A draft in progress (DraftScreen keeps it): the plaque reads Continue. */
+  draftSaved: boolean;
+  openDraft: () => void;
   rankedHall: () => void;
   leaderboard: () => void;
   friendWay: (way: FriendWay) => void;
@@ -74,7 +79,7 @@ export interface PlayModel {
   playAINow?: () => void;
 }
 
-const modeTitle = { quick: "Quick", ranked: "Ranked", custom: "Custom" } as const;
+const modeTitle = { quick: "Quick", ranked: "Ranked", custom: "Custom", draft: "Draft" } as const;
 const tabTitle = { find: "Find Match", friends: "Friends", recent: "Recently Played" } as const;
 const tabSymbol = { find: "find", friends: "friends", recent: "recent" } as const;
 const friendTitle = { challenge: "Challenge a friend", host: "Host an online table", join: "Join with a code" } as const;
@@ -93,7 +98,7 @@ export function PlayPanel({ model }: { model: PlayModel }) {
 function heading(model: PlayModel) {
   if (model.tab === "friends") return "Play with Friends";
   if (model.tab === "recent") return "Recently Played";
-  return model.mode === "quick" ? "Quick Match" : model.mode === "ranked" ? "Ranked" : "Custom Table";
+  return model.mode === "quick" ? "Quick Match" : model.mode === "ranked" ? "Ranked" : model.mode === "draft" ? "Commander Draft" : "Custom Table";
 }
 
 /** The left of the panel: the way to play in a few words, and every deck as a box, by shelf. */
@@ -214,7 +219,7 @@ function Blade({ model }: { model: PlayModel }) {
       </nav>
       {model.tab === "find" && (
         <div className="mbladegems">
-          {(["quick", "ranked", "custom"] as ArenaPlayMode[]).map((mode) => {
+          {(["quick", "ranked", "custom", ...(model.draftReady ? ["draft"] : [])] as ArenaPlayMode[]).map((mode) => {
             const on = model.mode === mode;
             return (
               <button key={mode} type="button" className={on ? "on" : ""} aria-pressed={on} data-id={`play.${mode}`}
@@ -290,6 +295,7 @@ function Primary({ model, friendWay }: { model: PlayModel; friendWay: FriendWay 
     const eligible = (model.deckBracket ?? 99) <= RankTier.maxDeckBracket(RankState.deckLimitTier(model.rank));
     return <PlayButton size={20} id="ranked.find" disabled={!model.mayStart || !eligible} onClick={model.findRanked}>Find Match</PlayButton>;
   }
+  if (model.mode === "draft") return <PlayButton size={20} id="draft.open" onClick={model.openDraft}>{model.draftSaved ? "Continue Draft" : "Draft"}</PlayButton>;
   return <PlayButton size={20} id="play.start" onClick={model.openCustom}>Set Up Table</PlayButton>;
 }
 
@@ -452,6 +458,9 @@ function ModeGem({ mode, tier, lit }: { mode: ArenaPlayMode; tier: RankTier; lit
       {mode === "quick" && <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="mm-bolt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffe08f" /><stop offset="1" stopColor="#ff804d" /></linearGradient></defs><path d="M13.5 2 5 13.5h5.5L9.5 22 19 9.5h-5.5z" fill="url(#mm-bolt)" /></svg>}
       {mode === "ranked" && <RankEmblem tier={tier} size={32} />}
       {mode === "custom" && <Emblem name="custom" size={18} lit />}
+      {mode === "draft" && <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#ffd98a" strokeWidth="1.6" strokeLinejoin="round">
+        <rect x="3.5" y="6" width="9" height="13" rx="1.4" transform="rotate(-14 8 12.5)" /><rect x="11.5" y="6" width="9" height="13" rx="1.4" transform="rotate(14 16 12.5)" />
+        <rect x="7.5" y="4" width="9" height="13" rx="1.4" fill="#2a1a10" /></g></svg>}
     </span>
   );
 }
