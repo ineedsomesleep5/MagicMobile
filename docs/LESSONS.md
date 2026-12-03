@@ -1369,3 +1369,6 @@ contradicting one.
   off `Math.log2`, which reorders seeded picks: `core/WebParity.kt` emulates both, checked against a web golden file
   (`core/src/test/resources/draft/commander-draft-web.json`). Gradle needs `ANDROID_HOME`; inside `BoxWithConstraints`,
   read `maxWidth` into a local before nested composables use it.
+  (10) `upstream.py validate` doesn't run the gate's `apps/ios/MagicMobileTests/EngineChecks/run.sh`, so an upstream
+  prompt change can pass validation and fail the gate an hour later. 3094d37 asks for the convoking creature even when
+  only one can pay (`affordability` got PICK_TARGET). Run `run.sh` in the candidate (JDK 21 on `PATH`) before dispatching.
