@@ -127,7 +127,10 @@ struct DeckStudioWorkspaceScreen: View {
             .sheet(isPresented: $showSearch) {
                 cardSearch(embedded: false)
             }
-            .sheet(item: $inspection) { item in DeckStudioCardInspector(name: item.name, metadata: metadata?.card(named: item.name), art: item.art) }
+            .sheet(item: $inspection) { item in
+                DeckStudioCardInspector(name: item.name, metadata: metadata?.card(named: item.name), art: item.art,
+                                        makeCommander: model.commanderOffer(metadata?.card(named: item.name)))
+            }
             .sheet(item: $artworkRow) { row in
                 DeckStudioArtworkPicker(name: row.cardName, current: row.printing) { model.setPrinting(id: row.id, $0) }
             }
@@ -217,12 +220,27 @@ struct DeckStudioWorkspaceScreen: View {
                 Button { model.save() } label: { Label("Save", systemImage: "square.and.arrow.down") }
                     .buttonStyle(BinderPlaqueButtonStyle()).disabled(!model.canSave)
                     .accessibilityIdentifier("deckStudio.save")
+                if let room = fillRoom {
+                    Button(room == 1 ? "Fill 1 card" : "Fill \(room) cards") { fill() }
+                        .buttonStyle(BinderPlaqueButtonStyle()).accessibilityIdentifier("deckStudio.fill")
+                }
             }
             DeckStudioOrganizationButton(recordID: model.record?.id, title: model.draft.name, binder: true).id(model.record?.id ?? "new")
             moreMenu
         }
         // Written at the top of the page, like BinderHead.
         .padding(.horizontal, 6).padding(.top, 8).padding(.bottom, 4)
+    }
+    /// Fill to 100: shown while the deck has a commander and fewer than 100 cards.
+    private var fillRoom: Int? {
+        let room = DeckFill.room(model.draft)
+        guard !model.readOnly, metadata != nil, room > 0, !DeckStudioDraftPresentation.commanders(model.draft).isEmpty else { return nil }
+        return room
+    }
+    private func fill() {
+        guard let metadata, model.fill(metadata: metadata) else { return }
+        shelf = .deck
+        GameAudio.shared.play(.shuffle)
     }
     private var doneButton: some View {
         Button("Done") { if model.isDirty { confirmClose = true } else { leave() } }
@@ -684,7 +702,7 @@ struct DeckStudioWorkspaceScreen: View {
             .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: DeckStudioDraftPresentation.gameCount(model.draft))
     }
     private func cardSearch(embedded: Bool) -> some View {
-        DeckStudioCardSearch(metadata: metadata, colors: DeckStudioDraftPresentation.colors(model.draft, metadata: metadata), add: { model.add($0, section: $1) }, resolver: resolver, model: model, embedded: embedded)
+        DeckStudioCardSearch(metadata: metadata, colors: DeckStudioDraftPresentation.colors(model.draft, metadata: metadata), add: { model.add($0, section: $1, card: metadata?.card(named: $0)) }, resolver: resolver, model: model, embedded: embedded)
     }
     /// The Cards chapter on a page of its own: the rail (unless it is on the facing page), the shelf, and
     /// Quick Add floating over the foot of the page, with the cards running under it.

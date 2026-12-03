@@ -392,16 +392,16 @@ struct ArenaDeckPile: View {
     let size: CGSize
     var lean = ArenaPileLean()
     let label: String
-    /// Your season sleeve (SeasonPass): a coloured rim on the top card and the season's glow.
+    /// Your season sleeve (SeasonPass): the season's own cloth on the top card (SleeveFace, kept still on the board) and
+    /// its glow.
     var sleeve: String? = nil
 
     var body: some View {
         ArenaPileStack(count: count, size: size, lean: lean) {
             if let sleeve {
-                let colours = SeasonPass.sleeveColours(sleeve)
-                ArenaCardBack()
-                    .overlay(RoundedRectangle(cornerRadius: size.width * 0.08).strokeBorder(colours.edge, lineWidth: max(2, size.width * 0.07)))
-                    .shadow(color: colours.glow.opacity(0.5), radius: size.width * 0.12)
+                SleeveFace(season: sleeve)
+                    .clipShape(RoundedRectangle(cornerRadius: size.width * 0.06))
+                    .shadow(color: SeasonPass.palette(sleeve).glow.opacity(0.5), radius: size.width * 0.12)
             } else {
                 ArenaCardBack()
             }

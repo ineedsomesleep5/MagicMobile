@@ -13,6 +13,10 @@ struct RankedHallView: View {
     let back: () -> Void
     /// This season's games for the season pass (SeasonPass).
     var pass: SeasonPass.Progress? = nil
+    /// The playing deck's commander, for the gilded foil's prize card.
+    var commander: String? = nil
+    /// Opens the Collection, where you wear what the pass gave you.
+    var collection: () -> Void = {}
 
     @State private var appeared = Date()
     @State private var shown = false
@@ -23,21 +27,20 @@ struct RankedHallView: View {
 
     private var tier: RankTier { rank.shownPosition.tier }
 
-    /// Arena's Season Rewards (the judge, 2026-10-22, against Arena's own): the title with the season's end in orange and the
-    /// ways on as plaques beside it, a stair of tier plaques from Bronze to Mythic on the left (what each allows, and which
-    /// you have reached), and your current rank in its own column on the right. Past seasons follow in the scroll. The
-    /// Ranked tab's page, so no back chevron.
+    /// One hero (Caleb, 2026-12-02 on the web: "how can the UI look better"): your rank, lit, with Play Ranked under it;
+    /// beside it (under it upright) the season pass, the ladder as one row of six emblems, and past seasons. The
+    /// leaderboard and your profile are quiet links in the head. The Ranked tab's page, so no back chevron. Web: RankedPage.
     var body: some View {
         let wide = verticalSize == .compact
         TavernLobbyPage(title: "", back: back, showsBack: false, contentWidth: wide ? 920 : nil, scrolls: false) {
             VStack(alignment: .leading, spacing: 12) {
-                header(wide: wide).modifier(HallEntrance(shown: shown, delay: 0))
+                header.modifier(HallEntrance(shown: shown, delay: 0))
                 if wide {
                     HStack(alignment: .top, spacing: 18) {
                         ScrollView {
                             VStack(alignment: .leading, spacing: 16) {
-                                tierLadder(wide: true)
                                 passCard
+                                tierRow
                                 seasonStrip
                             }
                             .padding(.bottom, 28)
@@ -46,16 +49,16 @@ struct RankedHallView: View {
                         .scrollBounceBehavior(.basedOnSize)
                         .mask(ArenaScrollFade())
                         .accessibilityIdentifier("lobby.scroll")
-                        currentRank(badge: 104)
-                            .frame(width: 250)
+                        currentRank(badge: 96)
+                            .frame(width: 260)
                             .modifier(HallEntrance(shown: shown, delay: 0.08))
                     }
                 } else {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 16) {
-                            currentRank(badge: 120).modifier(HallEntrance(shown: shown, delay: 0.08))
-                            tierLadder(wide: false)
+                            currentRank(badge: 112).modifier(HallEntrance(shown: shown, delay: 0.08))
                             passCard
+                            tierRow
                             seasonStrip
                         }
                         .padding(.bottom, 28)
@@ -71,42 +74,33 @@ struct RankedHallView: View {
         .task { teaser = await account.rankedLeaderboard(.everyone, limit: 3) }
     }
 
-    /// The page's head: "Ranked" in serif with the season's end in orange under it, and the ways on (Play Ranked as the
-    /// ember plaque, then the leaderboard and your profile) beside it sideways, under it upright.
-    @ViewBuilder private func header(wide: Bool) -> some View {
-        let title = VStack(alignment: .leading, spacing: 2) {
-            Text(String(localized: "Ranked")).font(.system(size: 30, weight: .bold, design: .serif)).foregroundStyle(ArenaMenuStyle.text)
-                .accessibilityAddTraits(.isHeader)
-            Text(seasonEnds).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.ember)
-        }
-        let ways = HStack(spacing: 8) {
-            Button(String(localized: "Play Ranked")) { GameAudio.shared.play(.menuPlay); play() }
-                .buttonStyle(ArenaPlayButtonStyle(fontSize: 16))
-                .frame(width: 150, height: 40)
-                .accessibilityIdentifier("ranked.hall.play")
+    /// The page's head: "Ranked" in serif with the season's end in orange under it, the leaderboard and your profile
+    /// as quiet links beside it.
+    private var header: some View {
+        HStack(alignment: .center, spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(String(localized: "Ranked")).font(.system(size: 30, weight: .bold, design: .serif)).foregroundStyle(ArenaMenuStyle.text)
+                    .accessibilityAddTraits(.isHeader)
+                Text(seasonEnds).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.ember)
+            }
+            Spacer(minLength: 8)
             Button { GameAudio.shared.play(.uiOpen); leaderboard() } label: {
                 HStack(spacing: 6) {
                     if let teaser, teaser.online > 0 { LeaderboardOnlineDot(size: 7) }
-                    Text(String(localized: "Leaderboard"))
+                    Text(String(localized: "Leaderboard")).fixedSize()
                 }
             }
             .buttonStyle(ArenaPillButtonStyle())
             .accessibilityIdentifier("ranked.hall.leaderboard")
             profileButton
         }
-        if wide {
-            HStack(alignment: .center, spacing: 16) { title; Spacer(minLength: 8); ways }
-                .padding(.top, 6)
-        } else {
-            VStack(alignment: .leading, spacing: 10) { title; ways }
-                .padding(.top, 6)
-        }
+        .padding(.top, 6)
     }
 
     @ViewBuilder private var passCard: some View {
         if let pass {
-            SeasonPassCard(progress: pass, doubleWeekends: AppConfigStore.shared.current.isOn("doubleWeekends"))
-                .frame(maxWidth: 520)
+            SeasonPassTrack(progress: pass, doubleWeekends: AppConfigStore.shared.current.isOn("doubleWeekends"), commander: commander,
+                            openCollection: collection)
                 .modifier(HallEntrance(shown: shown, delay: 0.14))
         }
     }
@@ -118,73 +112,65 @@ struct RankedHallView: View {
         return String(localized: "Season ends in \(days) days")
     }
 
-    /// Arena's stair of reward plaques: each tier a step wider than the one before, its emblem, its name and the decks it
-    /// allows; the tiers you've reached lit, yours edged in gold.
-    private func tierLadder(wide: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ForEach(Array(RankTier.allCases.enumerated()), id: \.offset) { index, step in
-                tierPlaque(step, width: (wide ? 300 : 250) + CGFloat(index) * (wide ? 26 : 22))
-                    .modifier(HallEntrance(shown: shown, delay: 0.1 + Double(index) * 0.04))
+    /// The ladder as one row of emblems, Bronze to Mythic, yours larger and marked; the bracket each allows under its name.
+    private var tierRow: some View {
+        HStack(alignment: .bottom, spacing: 2) {
+            ForEach(RankTier.allCases, id: \.self) { step in
+                let reached = !rank.isPlacing && step <= tier
+                let current = !rank.isPlacing && step == tier
+                VStack(spacing: 4) {
+                    if current {
+                        Text(String(localized: "You")).font(ArenaMenuStyle.font(9, .heavy)).tracking(1).textCase(.uppercase)
+                            .foregroundStyle(Color(hex: 0x2A1700)).padding(.horizontal, 6).padding(.vertical, 2)
+                            .background(Capsule().fill(ArenaMenuStyle.goldFill))
+                    }
+                    RankEmblem(tier: step, size: current ? 50 : 38)
+                        .saturation(reached ? 1 : 0.2)
+                        .shadow(color: current ? step.tint.opacity(0.7) : .clear, radius: 8)
+                    Text(step.name).font(ArenaMenuStyle.font(11.5, .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                        .foregroundStyle(current ? ArenaMenuStyle.gold : ArenaMenuStyle.text)
+                    Text(String(localized: "Bracket \(step.maxDeckBracket)")).font(ArenaMenuStyle.font(9.5, .semibold)).lineLimit(1)
+                        .minimumScaleFactor(0.7).foregroundStyle(ArenaMenuStyle.dim)
+                }
+                .frame(maxWidth: .infinity)
+                .opacity(reached || current ? 1 : 0.6)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(String(localized: "\(step.name): decks up to Bracket \(step.maxDeckBracket)"))
+                .accessibilityAddTraits(current ? [.isSelected] : [])
             }
         }
+        .arenaCard(padding: 12, cornerRadius: 14)
+        .modifier(HallEntrance(shown: shown, delay: 0.18))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("ranked.hall.tiers")
     }
 
-    private func tierPlaque(_ step: RankTier, width: CGFloat) -> some View {
-        let reached = !rank.isPlacing && step <= tier
-        let current = !rank.isPlacing && step == tier
-        let shape = ArenaRewardPlaque()
-        return HStack(spacing: 12) {
-            RankEmblem(tier: step, size: 34)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(step.name).font(ArenaMenuStyle.font(15, .bold)).foregroundStyle(ArenaMenuStyle.text)
-                Text(String(localized: "Decks up to Bracket \(step.maxDeckBracket)"))
-                    .font(ArenaMenuStyle.font(11.5, .medium)).foregroundStyle(ArenaMenuStyle.dim)
-            }
-            Spacer(minLength: 6)
-            if current {
-                ArenaCaps(text: String(localized: "You"), size: 9)
-            } else if reached {
-                Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(ArenaMenuStyle.gold)
-            }
-        }
-        .padding(.leading, 12).padding(.trailing, 26).padding(.vertical, 7)
-        .frame(width: width, alignment: .leading)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(alignment: .leading) {
-            shape.fill(LinearGradient(colors: [ArenaGlass.top.opacity(0.95), ArenaGlass.bottom.opacity(0.95)], startPoint: .top, endPoint: .bottom))
-                .frame(width: width)
-        }
-        .overlay(alignment: .leading) {
-            shape.stroke(current ? AnyShapeStyle(ArenaMenuStyle.gold) : AnyShapeStyle(ArenaGlass.hairline), lineWidth: current ? 1.6 : 1)
-                .frame(width: width)
-                .shadow(color: current ? ArenaMenuStyle.gold.opacity(0.5) : .clear, radius: 6)
-        }
-        .opacity(reached ? 1 : 0.55)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(current ? [.isSelected] : [])
-    }
-
-    /// Arena's Current Rank column: the badge turning in its glow with its pips and title, then the season's record.
+    /// The hero: the badge turning in its glow with its pips and title, the season's record, and Play Ranked under it.
     private func currentRank(badge size: CGFloat) -> some View {
         VStack(spacing: 10) {
             ArenaCaps(text: String(localized: "Current rank"))
-            badge(size: size, glow: size * 1.45)
+            badge(size: size, glow: size * 1.7)
             HStack(spacing: 18) { stats }
+            Button(String(localized: "Play Ranked")) { GameAudio.shared.play(.menuPlay); play() }
+                .buttonStyle(ArenaPlayButtonStyle(fontSize: 18))
+                .frame(maxWidth: 240).frame(height: 46)
+                .padding(.top, 4)
+                .accessibilityIdentifier("ranked.hall.play")
         }
         .frame(maxWidth: .infinity)
+        .arenaCard(padding: 16, cornerRadius: 16)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("ranked.hall.standing")
     }
 
+    /// The glow is centred on the emblem, not the whole badge (its pips and title hang below), so the medallion sits in
+    /// the middle of its light (web .mrankglowwrap, 2026-12-02).
     private func badge(size: CGFloat, glow: CGFloat) -> some View {
-        ZStack {
-            RankGlow(tier: tier, size: glow)
-            RankBadge(position: rank.shownPosition, size: size, showsPips: true, showsTitle: true,
-                      spin: .init(start: appeared, turns: 1, duration: 1.2), unplaced: rank.isPlacing)
-        }
-        .padding(.top, 4)
+        let top: CGFloat = 14
+        return RankBadge(position: rank.shownPosition, size: size, showsPips: true, showsTitle: true,
+                         spin: .init(start: appeared, turns: 1, duration: 1.2), unplaced: rank.isPlacing)
+            .padding(.top, top)
+            .background(alignment: .top) { RankGlow(tier: tier, size: glow).offset(y: top + size / 2 - glow / 2) }
     }
 
     @ViewBuilder private var stats: some View {
@@ -245,24 +231,6 @@ struct RankedHallView: View {
         guard let end = RankLadder.seasonEnd(season) else { return "" }
         let days = max(0, Int(ceil(end.timeIntervalSinceNow / 86_400)))
         return days == 1 ? String(localized: " · 1 day left") : String(localized: " · \(days) days left")
-    }
-}
-
-/// Arena's reward plaque: a bar whose right end comes to a point, like an arrow along the stair.
-private struct ArenaRewardPlaque: Shape {
-    func path(in rect: CGRect) -> Path {
-        let point = min(16, rect.height * 0.45)
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX + 6, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX - point, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
-        path.addLine(to: CGPoint(x: rect.maxX - point, y: rect.maxY))
-        path.addLine(to: CGPoint(x: rect.minX + 6, y: rect.maxY))
-        path.addQuadCurve(to: CGPoint(x: rect.minX, y: rect.maxY - 6), control: CGPoint(x: rect.minX, y: rect.maxY))
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.minY + 6))
-        path.addQuadCurve(to: CGPoint(x: rect.minX + 6, y: rect.minY), control: CGPoint(x: rect.minX, y: rect.minY))
-        path.closeSubpath()
-        return path
     }
 }
 

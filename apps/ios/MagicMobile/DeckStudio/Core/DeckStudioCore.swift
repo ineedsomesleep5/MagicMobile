@@ -9,13 +9,20 @@ struct DeckStudioShelfItem: Equatable, Identifiable {
     let tags: [String]
     let origin: Origin
     let updatedAt: Date?
+    /// What the chips narrow by (web DecksPage ShelfRefine): the colours it plays, its bracket's short name, and for an
+    /// official Wizards precon, that it is one and its year.
+    var colors: [String] = []
+    var bracket: String? = nil
+    var official = false
+    var year: String? = nil
 }
 
 struct DeckStudioLibraryQuery {
     enum Filter: String, CaseIterable, Identifiable {
-        case all = "All", favorites = "Favorites", local = "My decks", included = "Included"
+        case all = "All", local = "My decks", included = "Included", official = "Official", favorites = "Favorites"
         var id: String { rawValue }
     }
+    static let colorOrder = ["W", "U", "B", "R", "G"]
     enum Sort: String, CaseIterable, Identifiable {
         case edited = "Recently edited", name = "Name", commander = "Commander"
         var id: String { rawValue }
@@ -23,17 +30,24 @@ struct DeckStudioLibraryQuery {
     var text = ""
     var filter: Filter = .all
     var sort: Sort = .edited
+    /// Past the source: the colours a deck plays (all of those picked), its bracket, an official deck's year.
+    var colors: Set<String> = []
+    var bracket: String?
+    var year: String?
+    var isRefined: Bool { !colors.isEmpty || bracket != nil || year != nil }
 
     func apply(to items: [DeckStudioShelfItem], favorites: Set<String>) -> [DeckStudioShelfItem] {
         let words = Self.key(text).split(whereSeparator: \.isWhitespace).map(String.init)
         let matching = items.filter { item in
-            let haystack = Self.key(([item.name] + item.commanders + item.tags).joined(separator: " "))
+            let haystack = Self.key(([item.name] + item.commanders + item.tags + [item.year ?? ""]).joined(separator: " "))
             guard words.allSatisfy({ haystack.contains($0) }) else { return false }
+            guard colors.allSatisfy(item.colors.contains), bracket == nil || item.bracket == bracket, year == nil || item.year == year else { return false }
             switch filter {
             case .all: return true
             case .favorites: return favorites.contains(item.id)
             case .local: return item.origin == .local
-            case .included: return item.origin == .included
+            case .included: return item.origin == .included && !item.official
+            case .official: return item.official
             }
         }
         return matching.sorted { lhs, rhs in
@@ -41,6 +55,9 @@ struct DeckStudioLibraryQuery {
             case .edited:
                 let a = lhs.updatedAt ?? .distantPast, b = rhs.updatedAt ?? .distantPast
                 if a != b { return a > b }
+                // Then the included decks, then the official precons, newest year first.
+                if lhs.official != rhs.official { return !lhs.official }
+                if lhs.official, lhs.year != rhs.year { return (lhs.year ?? "") > (rhs.year ?? "") }
             case .commander:
                 let a = Self.key(lhs.commanders.joined(separator: " / "))
                 let b = Self.key(rhs.commanders.joined(separator: " / "))

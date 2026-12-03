@@ -95,6 +95,8 @@ sans for labels, rows, captions and body.
 | A player's life, counters and zones | `ArenaPlayerCard`, opened from their medallion | same |
 | Library, graveyard and exile piles | `ArenaPileStack`: leaning, thickness by count, the count always shown, the top card face up without badges | same |
 | What a spell or ability targets | `ArenaStackArc` and `ArenaTargetReticle` from the stack card | same |
+| Who is casting the stack's top and who the game waits on | `ArenaCastPlate` (under the stack card upright, left of its foot sideways) | `Board/ArenaMoments.swift` |
+| The opponent's newest action, for 3.6 s | `ArenaActionStrip` (top left sideways, under their hand upright; two lines at most) | same |
 | A menu (the gear's, the skip choices) | `ArenaMenuCard`: glass rows with an icon, a title and a line under it, drawn on the table (never a pop-over) | same |
 | The game log | `GameLogDrawer`'s Arena look: a gold serif title, turn dividers, an icon per event, smart pass's lines dimmed, gold card links | `Board/GameLogAndStyles.swift` |
 | Buttons in panels (Concede, Start New, Quit…) | `CompactActionButtonStyle`'s Arena look: glass rows, oxblood glass for a destructive one | same |
