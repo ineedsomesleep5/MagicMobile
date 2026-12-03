@@ -7,6 +7,9 @@ struct DeckStudioWorkspaceScreen: View {
     @StateObject private var browser = DeckStudioEDHRECModel()
     @StateObject private var combos = DeckStudioComboModel()
     @StateObject private var validation = DeckStudioValidationState()
+    @StateObject private var deckData = DeckStudioDeckData()
+    /// The deck's combos and price estimate, worked out again when the draft or the data changes.
+    @State private var facts = DeckStudioDeckFacts()
     let metadata: NativeDeckMetadataCatalogue?
     let resolver: OnDeviceDeckResolver?
     @ObservedObject private var play: DeckStudioPlaySelection
@@ -27,7 +30,7 @@ struct DeckStudioWorkspaceScreen: View {
     /// An upright chapter change waiting to land on the chapter's top.
     @State private var landingTab: String?
     @State private var pageViewport: CGFloat = 0
-    @State private var ideas = "Combos"
+    @State private var ideas = "Suggested"
     @State private var query = ""
     @State private var grouping = "Type"
     @State private var sorting = "Name"
@@ -163,6 +166,10 @@ struct DeckStudioWorkspaceScreen: View {
             }
             .task { await offerCommanderFirst() }
             .task(id: roleKey) { loadRolePreferences() }
+            .task { await deckData.load() }
+            .task(id: FactsInput(draft: model.draft, combos: deckData.combos != nil, prices: deckData.prices != nil)) {
+                facts = DeckStudioDeckFacts.make(model.draft, metadata: metadata, data: deckData)
+            }
             .onChange(of: tab) { _, value in if value == "Cards" { loadRolePreferences() } else { selecting = false; selection = [] } }
             // A fixed issue clears its filter, so the list never stays filtered to nothing.
             .onChange(of: model.draft) { _, _ in if let listFilter, listRows(listFilter).isEmpty { self.listFilter = nil } }
@@ -393,6 +400,7 @@ struct DeckStudioWorkspaceScreen: View {
                     Text(DeckStudioDraftPresentation.commanders(model.draft).joined(separator: " • "))
                         .font(ArenaMenuStyle.font(11, .regular)).foregroundStyle(DeckStudioPalette.secondaryInk)
                         .lineLimit(1).minimumScaleFactor(0.7)
+                    factsLine
                 }
                 Spacer(minLength: 0)
                 quickCheckChip
@@ -547,10 +555,16 @@ struct DeckStudioWorkspaceScreen: View {
                                 }.padding(.top, 2).padding(.bottom, 12)
                             }
                         case "Ideas":
-                            combosPanel(embedded: false)
+                            VStack(spacing: 10) {
+                                GrimoireChoice(title: "Ideas source", options: [("Suggested", "Suggested"), ("Combos", "Combos")],
+                                               selection: Binding(get: { ideas == "Combos" ? "Combos" : "Suggested" }, set: { ideas = $0 }))
+                                    .padding(.horizontal, 16)
+                                if ideas == "Combos" { combosPanel(embedded: false) }
+                                else { ScrollView { offlineIdeas.padding(16) }.accessibilityIdentifier("deckStudio.ideas.list") }
+                            }
                         default:
                             ScrollView {
-                                DeckStudioAnalysisContent(draft: model.draft, metadata: metadata, curveOnly: false, inspect: inspect).padding(16)
+                                DeckStudioAnalysisContent(draft: model.draft, metadata: metadata, curveOnly: false, inspect: inspect, facts: facts).padding(16)
                             }
                         }
                     }
@@ -599,6 +613,7 @@ struct DeckStudioWorkspaceScreen: View {
                             .foregroundStyle(DeckStudioPalette.secondaryInk)
                     }
                     BinderGauge(count: DeckStudioDraftPresentation.gameCount(model.draft))
+                    factsLine
                     // "Edit a copy" already says an included deck is read-only.
                     if !model.readOnly {
                         Text(model.saveLabel).font(ArenaMenuStyle.font(11, .regular)).foregroundStyle(DeckStudioPalette.secondaryInk).lineLimit(1)
@@ -655,7 +670,7 @@ struct DeckStudioWorkspaceScreen: View {
             else {
                 ScrollView {
                     VStack(spacing: 16) {
-                        DeckStudioAnalysisContent(draft: model.draft, metadata: metadata, curveOnly: false, inspect: inspect)
+                        DeckStudioAnalysisContent(draft: model.draft, metadata: metadata, curveOnly: false, inspect: inspect, facts: facts)
                         DeckStudioRoleInsightsView(draft: model.draft, metadata: metadata, contextID: model.record?.id, inspect: inspect)
                     }.padding(16)
                 }
@@ -676,6 +691,7 @@ struct DeckStudioWorkspaceScreen: View {
             }
             VStack(alignment: .leading, spacing: 6) {
                 Text(DeckStudioDraftPresentation.commanders(model.draft).joined(separator: " • ")).font(.caption).lineLimit(2).foregroundStyle(DeckStudioPalette.secondaryInk)
+                factsLine
                 ViewThatFits(in: .horizontal) {
                     HStack {
                         DeckStudioColorIdentity(colors: DeckStudioDraftPresentation.colors(model.draft, metadata: metadata))
@@ -799,7 +815,7 @@ struct DeckStudioWorkspaceScreen: View {
                         .frame(minHeight: content, alignment: .top)
                 default:
                     VStack(spacing: 16) {
-                        DeckStudioAnalysisContent(draft: model.draft, metadata: metadata, curveOnly: false, inspect: inspect)
+                        DeckStudioAnalysisContent(draft: model.draft, metadata: metadata, curveOnly: false, inspect: inspect, facts: facts)
                         DeckStudioRoleInsightsView(draft: model.draft, metadata: metadata, contextID: model.record?.id, inspect: inspect)
                     }.padding(16).frame(minHeight: content, alignment: .top)
                 }
@@ -1207,13 +1223,44 @@ struct DeckStudioWorkspaceScreen: View {
     /// picker and the browser controls above it.
     private func ideasTab(embedded: Bool = false, viewport: CGFloat = 0) -> some View {
         VStack(spacing: 12) {
-            GrimoireChoice(title: "Ideas source", options: [("Combos", "Combos"), ("EDHREC", "EDHREC")], selection: $ideas).padding(.horizontal, 20)
-            if ideas == "EDHREC" {
+            GrimoireChoice(title: "Ideas source", options: [("Suggested", "Suggested"), ("Combos", "Combos"), ("EDHREC", "EDHREC")],
+                           selection: $ideas).padding(.horizontal, 20)
+            if ideas == "Suggested" {
+                if embedded { offlineIdeas.padding(.horizontal, 20) }
+                else { ScrollView { offlineIdeas.padding(.horizontal, 20).padding(.bottom, 20) } }
+            }
+            else if ideas == "EDHREC" {
                 DeckStudioEDHRECPanel(model: browser, commanders: DeckStudioDraftPresentation.commanders(model.draft),
                                       embedded: embedded, webHeight: max(320, viewport - 150))
             }
             else if ideas == "Combos" { combosPanel(embedded: embedded) }
         }
+    }
+    private struct FactsInput: Equatable { let draft: NativeDeckDraft; let combos: Bool; let prices: Bool }
+    /// "About $X" and "✦ N combos" under the deck's name; the chip opens Analysis, where the combos are listed.
+    private var factsLine: some View { DeckStudioDeckFactsLine(facts: facts) { chooseTab("Analysis") } }
+    /// The offline ideas (web DeckStudio Ideas): without a commander, the commanders to start from; with one, the cards
+    /// suggested for it by need, and the combos one card away.
+    private var offlineIdeas: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            if DeckStudioDraftPresentation.commanders(model.draft).isEmpty {
+                if !model.readOnly {
+                    DeckStudioCommanderPicker(metadata: metadata, choose: { name in
+                        model.change { try DeckStudioEditorOperations.startWithCommander(in: &$0, name: name) }
+                    }, inspect: inspect)
+                }
+            } else if let metadata {
+                DeckStudioSuggestions(draft: model.draft, metadata: metadata, count: { model.cardCount($0, section: "deck") },
+                                      add: model.readOnly ? nil : { model.add($0) }, remove: { model.removeOne($0, section: "deck") },
+                                      inspect: inspect)
+            }
+            if !facts.near.isEmpty {
+                DeckStudioComboList(title: "One card away", rows: facts.near.map { ($0.combo, $0.missing) },
+                                    add: model.readOnly ? nil : { model.add($0) }, inspect: inspect)
+                    .accessibilityElement(children: .contain).accessibilityIdentifier("deckStudio.nearCombos")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
     private func combosPanel(embedded: Bool) -> some View {
         DeckStudioComboPanel(model: combos, draft: model.draft, metadata: metadata, resolver: resolver, readOnly: model.readOnly, add: { name, section, approved in

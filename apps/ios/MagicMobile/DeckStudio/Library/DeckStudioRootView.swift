@@ -37,6 +37,9 @@ struct DeckStudioRootView: View {
     @State private var checkKeys: [String: DeckStudioCheckKey?] = [:]
     @State private var openAfterImport: DeckLibraryRecord?
     @State private var focusHandled = false
+    /// Each deck's Scryfall estimate in cents (CardPrices), and the prices' date; empty when the file didn't load.
+    @State private var priceByID: [String: Int] = [:]
+    @State private var pricesAsOf: String?
     private let favoritesKey = "deckStudio.library.favorites.v1"
 
     private enum Route: Identifiable {
@@ -83,7 +86,7 @@ struct DeckStudioRootView: View {
                 commanders: value.official.map { [$0.commander] } ?? DeckStudioDraftPresentation.commanders(NativeDeckDraft(deck: value.record.deckList)),
                 tags: tags[value.record.id] ?? [], origin: value.included ? .included : .local, updatedAt: value.included ? nil : value.record.updatedAt,
                 colors: query.colors.isEmpty ? [] : colors(of: value), bracket: query.bracket == nil ? nil : bracket(of: value).name,
-                official: value.official != nil, year: value.year)
+                official: value.official != nil, year: value.year, priceCents: priceByID[value.id])
         }
         let indices = Dictionary(uniqueKeysWithValues: all.enumerated().map { (selectionID($0.element.record, included: $0.element.included), $0.offset) })
         return query.apply(to: items, favorites: favorites).compactMap { item in indices[item.id].map { all[$0] } }
@@ -173,6 +176,7 @@ struct DeckStudioRootView: View {
         .task { connectPlay(); loadFavorites(); await loadCatalogue(); refreshCheckKeys(); openFocus(); await reloadTags() }
         .onChange(of: library.decks.map(\.id)) { _, _ in Task { await reloadTags() } }
         .onChange(of: library.decks) { _, _ in refreshCheckKeys() }
+        .task(id: library.decks) { await loadPrices() }
         .onChange(of: selectedDeckID) { _, value in play.selectedDeckID = value }
     }
 
@@ -256,8 +260,15 @@ struct DeckStudioRootView: View {
                     } label: { chipLabel(query.year ?? "Year", lit: query.year != nil) }
                         .accessibilityIdentifier("deckStudio.filter.year")
                 }
+                if let pricesAsOf {
+                    BinderMenu {
+                        BinderMenuPick("Prices from \(DeckDataFormat.priceDate(pricesAsOf))", selection: $query.budget,
+                                       options: [(Int?.none, "Any budget")] + DeckDataFormat.budgets.map { (Optional($0), "Under \(DeckDataFormat.dollars($0))") })
+                    } label: { chipLabel(query.budget.map { "Under \(DeckDataFormat.dollars($0))" } ?? "Budget", lit: query.budget != nil) }
+                        .accessibilityIdentifier("deckStudio.filter.budget")
+                }
                 if query.isRefined {
-                    Button("Clear") { GameAudio.shared.play(.uiBack); query.colors = []; query.bracket = nil; query.year = nil }
+                    Button("Clear") { GameAudio.shared.play(.uiBack); query.colors = []; query.bracket = nil; query.year = nil; query.budget = nil }
                         .buttonStyle(ArenaPillButtonStyle())
                 }
             }
@@ -367,6 +378,7 @@ struct DeckStudioRootView: View {
                         .accessibilityIdentifier("deckStudio.bracket.\(id)")
                     Text("\(CardCountText.label(DeckStudioDraftPresentation.gameCount(draft))) · \(entry.year.map { "Official \($0)" } ?? (entry.included ? "Included" : "Your deck"))")
                         .font(ArenaMenuStyle.font(11, .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1)
+                    priceTag(id)
                     if resolver != nil && status(id) == .needsFixes { DeckStudioPlayStatusChip(status: .needsFixes) }
                 }
             }
@@ -416,6 +428,7 @@ struct DeckStudioRootView: View {
                                 ArenaPips(colors: DeckStudioDraftPresentation.colors(draft, metadata: metadata) ?? [], size: 13)
                                 BracketTag(bracket: bracket, short: true)
                                     .accessibilityIdentifier("deckStudio.bracket.\(id)")
+                                priceTag(id)
                                 if resolver != nil && status(id) == .needsFixes { DeckStudioPlayStatusChip(status: .needsFixes) }
                             }
                         }
@@ -557,6 +570,23 @@ struct DeckStudioRootView: View {
         let result = await DeckStudioOrganizationStore.shared.tagIndex(recordIDs: ids)
         guard tagLoadToken == token, !Task.isCancelled else { return }
         tags = result
+    }
+    /// "About $X" on the chosen deck's strip.
+    @ViewBuilder private func priceTag(_ id: String) -> some View {
+        if let cents = priceByID[id], cents > 0 {
+            Text("About \(DeckDataFormat.dollars(cents))").font(ArenaMenuStyle.font(11, .semibold)).monospacedDigit()
+                .foregroundStyle(ArenaMenuStyle.dim).lineLimit(1).fixedSize()
+                .accessibilityIdentifier("deckStudio.price.\(id)")
+        }
+    }
+    private func loadPrices() async {
+        guard let prices = await DeckDataStore.shared.cardPrices() else { return }
+        let lists = records.map { ($0.id, $0.record.deckList) }
+        let found = await Task.detached(priority: .utility) {
+            Dictionary(lists.map { ($0.0, prices.deck($0.1)) }, uniquingKeysWith: { first, _ in first })
+        }.value
+        guard !Task.isCancelled else { return }
+        priceByID = found; pricesAsOf = prices.asOf
     }
     private func loadCatalogue() async {
         guard metadata == nil else { return }
