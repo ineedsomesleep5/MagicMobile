@@ -107,6 +107,8 @@ struct OnDeviceRootView: View {
     @State private var playPanel = false
     @AppStorage(ArenaPlayMode.storageKey) private var playModeRaw = ArenaPlayMode.quick.rawValue
     @State private var playTab: ArenaPlayTab = .find
+    /// Commander Draft over the menus (CommanderDraftScreen), from the Play panel's Draft.
+    @State private var showDraft = false
     /// Bumped once your decks' colours are read from the card catalogue (their boxes' pips).
     @State private var deckColorsRevision = 0
     /// Development fixture: the Options page to open on (MAGICMOBILE_UI_TEST_OPEN=settings:board).
@@ -1414,9 +1416,12 @@ struct OnDeviceRootView: View {
         GeometryReader { proxy in
             let compact = proxy.size.width < proxy.size.height
             ZStack(alignment: .top) {
-                ArenaRoomBackdrop(dim: lobby == nil && !showSetup && !showImport ? 0 : (showImport ? 0.62 : 0.55))
+                ArenaRoomBackdrop(dim: lobby == nil && !showSetup && !showImport && !showDraft ? 0 : (showImport || showDraft ? 0.62 : 0.55))
                 Group {
-                    if showImport {
+                    if showDraft {
+                        CommanderDraftScreen(compact: compact, close: { showDraft = false; openPlayPanel(.draft) }, play: startDraftGame)
+                            .transition(.opacity)
+                    } else if showImport {
                         // The Decks tab: Deck Studio under the top bar, as Arena's Decks page.
                         DeckStudioRootView(library: library, selectedDeckID: $selectedDeckID,
                                            isGameLive: { [setup = self.setup] in setup.needsLeave || setup.isBusy }, focus: studioFocus,
@@ -1483,6 +1488,7 @@ struct OnDeviceRootView: View {
         }
         showSetup = false
         showImport = false
+        showDraft = false
         if !matchmaker.isSearching && !challenges.isWaiting { playPanel = false }
     }
 
@@ -1650,7 +1656,10 @@ struct OnDeviceRootView: View {
     private var playModel: ArenaPlayPanelModel {
         ArenaPlayPanelModel(
             sections: deckBoxSections, selectedDeckID: $selectedDeckID, deckName: selectedDeck?.name, deckBracket: selectedDeckBracket,
-            mode: Binding(get: { ArenaPlayMode(rawValue: playModeRaw) ?? .quick }, set: { playModeRaw = $0.rawValue }),
+            mode: Binding(get: {
+                let mode = ArenaPlayMode(rawValue: playModeRaw) ?? .quick
+                return mode == .draft && !draftReady ? .quick : mode
+            }, set: { playModeRaw = $0.rawValue }),
             tab: $playTab,
             quickBracket: $quickBracket, quickDeckID: $quickDeckID, quickSkill: $quickSkill, quickLevel: $quickLevel, startingPlayer: $aiStartingPlayerMode,
             tablesUnlocked: SeasonPass.tablesUnlocked(seasonPass),
@@ -1667,6 +1676,8 @@ struct OnDeviceRootView: View {
             cancelSearch: { matchmaker.cancel() }, playAINow: { matchmaker.skipToAI() },
             cancelChallenge: { challenges.cancelOutgoing() },
             openCustom: { playPanel = false; showSetup = true },
+            draftReady: draftReady, draftSaved: CommanderDraft.loadSaved() != nil,
+            openDraft: { playPanel = false; showDraft = true },
             rankedHall: { playPanel = false; lobby = .rankedHall },
             leaderboard: { playPanel = false; lobby = .leaderboard },
             challengeFriend: { showFriends = true },
@@ -1742,6 +1753,31 @@ struct OnDeviceRootView: View {
                                                        recent: profileRecord.recentAIDecks,
                                                        preconsOnly: quickBracket == 0 && opponentBracket <= 2) else { return }
         startSolo(mode: .quick, deck: deck, deckBracket: bracket, opponent: opponent, skill: min(10, max(1, quickSkill)))
+    }
+
+    /// Commander Draft needs the engine's "draft" deck format, which the dac400b engine doesn't have.
+    private var draftReady: Bool { CommanderDraft.isReady(upstreamCommit: setup.identity?.upstreamCommit) }
+
+    /// A Commander Draft game: your drafted deck against an AI drafter's, both in the engine's "draft" format. It records
+    /// as a casual game.
+    private func startDraftGame(mine: AIDeck, opponent: AIDeck) {
+        diagnostics.beginAttempt()
+        do { playerDisplayName = try OnDeviceSetupModel.playerName(playerDisplayName) }
+        catch { setup.errorMessage = error.localizedDescription; return }
+        let skill = 6
+        activeMatch = ActiveMatch(mode: .casual, deckID: mine.id, deckName: mine.name, commander: mine.commander,
+                                  colors: mine.colors.map(String.init), deckBracket: mine.bracket.rawValue,
+                                  opponents: [.init(name: opponent.name, commander: opponent.commander, isAI: true)],
+                                  opponentBracket: opponent.bracket.rawValue, aiSkill: skill, aiDeckID: nil)
+        rankChange = nil; rankNote = nil
+        pendingTable = SeasonPass.tablesUnlocked(seasonPass) ? tablePick : nil
+        showDraft = false
+        Task {
+            await setup.startAI(name: playerDisplayName, deck: mine.deckList, aiDecks: [opponent.deckList], aiSkill: skill,
+                                deckID: mine.id, aiDeckIDs: [], startingPlayerMode: PlayMode.casual.startingPlayerMode(preference: aiStartingPlayerMode),
+                                mode: .casual, deckBracket: mine.bracket.rawValue, deckFormat: "draft")
+            if session.matchID == nil { activeMatch = nil; pendingTable = nil; showDraft = true }
+        }
     }
 
     /// Ranked: a person from the queue when one is searching near your rank, else an AI at your tier.
@@ -2924,14 +2960,22 @@ private final class OnDeviceSetupModel: ObservableObject {
 
     func startAI(name: String, deck: DeckList, aiDecks: [DeckList], aiSkill: Int = 2,
                  deckID: String, aiDeckIDs: [String], startingPlayerMode: String,
-                 mode: PlayMode? = nil, deckBracket: Int? = nil, seed: Int64? = nil, aiMistakePercent: Int? = nil) async {
+                 mode: PlayMode? = nil, deckBracket: Int? = nil, seed: Int64? = nil, aiMistakePercent: Int? = nil,
+                 deckFormat: String? = nil) async {
         guard !isBusy, !needsLeave, let resolver, let identity else { return }
         isBusy = true; errorMessage = nil; feedback = nil; status = "Starting XMage"
         defer { isBusy = false }
         do {
             let name = try Self.playerName(name)
-            let humanDeck = try resolver.resolve(deck)
-            let opponentDecks = try aiDecks.map { try resolver.resolve($0) }
+            // A Commander Draft game sends every deck in the engine's "draft" format (docs/COMMANDER_DRAFT.md).
+            func engineDeck(_ list: DeckList) throws -> MagicMobileOnDevice.JSONValue {
+                let resolved = try resolver.resolve(list)
+                guard let deckFormat, case .object(var fields) = resolved else { return resolved }
+                fields["format"] = .string(deckFormat)
+                return .object(fields)
+            }
+            let humanDeck = try engineDeck(deck)
+            let opponentDecks = try aiDecks.map(engineDeck)
             let seats = try OnDeviceAppConfiguration.aiGameSeats(name: name, humanDeck: humanDeck,
                 aiDecks: opponentDecks, aiSkill: aiSkill, aiMistakePercent: aiMistakePercent)
             let client = try await runtime.makeClient(identity: identity)
@@ -2955,12 +2999,12 @@ private final class OnDeviceSetupModel: ObservableObject {
                                      allowsSeatScopedAutoYield: true,
                                      answerActions: engineAnswerActions, autoPassAfterCast: autoPassAfterCastSetting, smartPass: .load(), close: { [self] in try await closeAI() })
             status = "Game started"
-            // XMage checked every deck when it created the game: the player's deck passed.
-            recordStartPass(deckID: deckID, deck: deck)
+            // XMage checked every deck when it created the game: the player's deck passed (a drafted deck isn't in Deck Studio).
+            if deckFormat == nil { recordStartPass(deckID: deckID, deck: deck) }
         } catch {
             errorMessage = error.localizedDescription
             // A rejection of the player's deck is stored like a Deck Studio check and explained.
-            if let rejection = DeckStudioStartRejection(error),
+            if deckFormat == nil, let rejection = DeckStudioStartRejection(error),
                let check = rejection.check(deckID: deckID, deck: deck, resolver: resolver,
                                            appBuild: DeckStudioValidationService.appBuild, store: .shared) {
                 DeckStudioReceiptStore.shared.record(check)

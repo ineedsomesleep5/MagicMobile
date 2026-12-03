@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The Play panel's three ways to play from Find Match.
+/// The Play panel's ways to play from Find Match (Draft only on an engine with the draft deck format).
 enum ArenaPlayMode: String, CaseIterable, Identifiable {
-    case quick, ranked, custom
+    case quick, ranked, custom, draft
     var id: String { rawValue }
 
     var title: String {
@@ -10,6 +10,7 @@ enum ArenaPlayMode: String, CaseIterable, Identifiable {
         case .quick: return String(localized: "Quick")
         case .ranked: return String(localized: "Ranked")
         case .custom: return String(localized: "Custom")
+        case .draft: return String(localized: "Draft")
         }
     }
 
@@ -104,6 +105,11 @@ struct ArenaPlayPanelModel {
     let playAINow: () -> Void
     let cancelChallenge: () -> Void
     let openCustom: () -> Void
+    /// Commander Draft needs an engine with the "draft" deck format; until then its gem is hidden.
+    var draftReady = false
+    /// A draft in progress (CommanderDraft.loadSaved): the plaque reads Continue.
+    var draftSaved = false
+    let openDraft: () -> Void
     let rankedHall: () -> Void
     let leaderboard: () -> Void
     let challengeFriend: () -> Void
@@ -221,6 +227,7 @@ struct ArenaDeckPicker: View {
             case .quick: return String(localized: "Quick Match")
             case .ranked: return String(localized: "Ranked")
             case .custom: return String(localized: "Custom Table")
+            case .draft: return String(localized: "Commander Draft")
             }
         }
     }
@@ -527,7 +534,7 @@ struct ArenaPlayBlade: View {
 
     private var modes: some View {
         HStack(spacing: 6) {
-            ForEach(ArenaPlayMode.allCases) { mode in
+            ForEach(ArenaPlayMode.allCases.filter { $0 != .draft || model.draftReady }) { mode in
                 let on = model.mode.wrappedValue == mode
                 Button {
                     GameAudio.shared.play(.uiTap)
@@ -570,6 +577,7 @@ struct ArenaPlayBlade: View {
             case .quick: quickOptions
             case .ranked: rankedOptions
             case .custom: customOptions
+            case .draft: EmptyView()
             }
         case .friends: friendsOptions
         case .recent: recentOptions
@@ -930,12 +938,14 @@ struct ArenaPlayBlade: View {
             case .quick: return (String(localized: "Play"), "quick.start", model.mayStart, model.startQuick)
             case .ranked: return (String(localized: "Find Match"), "ranked.find", model.mayStart && model.rankedEligible, model.findRanked)
             case .custom: return (String(localized: "Set Up Table"), "play.start", true, model.openCustom)
+            case .draft: return (model.draftSaved ? String(localized: "Continue Draft") : String(localized: "Draft"), "draft.open", true, model.openDraft)
             }
         }
     }
 }
 
-/// A way to play as a cut gem: an ember flame for Quick, your rank's emblem for Ranked, a table for Custom.
+/// A way to play as a cut gem: an ember flame for Quick, your rank's emblem for Ranked, a table for Custom, a stack of
+/// packs for Draft.
 struct ArenaModeGem: View {
     let mode: ArenaPlayMode
     let rank: RankPosition
@@ -956,6 +966,8 @@ struct ArenaModeGem: View {
                 RankEmblem(tier: rank.tier, size: size * 0.8)
             case .custom:
                 Image(systemName: "person.3.fill").font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.metal)
+            case .draft:
+                Image(systemName: "rectangle.stack.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(ArenaMenuStyle.metal)
             }
         }
         .frame(width: size, height: size)
