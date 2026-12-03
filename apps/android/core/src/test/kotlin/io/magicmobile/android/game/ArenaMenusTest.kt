@@ -59,6 +59,8 @@ class ArenaMenusTest {
         assertEquals("Recently Played", ArenaPlayRules.heading(ArenaPlayTab.RECENT, ArenaPlayMode.QUICK))
         assertEquals("100 cards · 1v1", ArenaPlayRules.rulesLine(ArenaPlayMode.RANKED))
         assertEquals("100 cards · up to 4 players", ArenaPlayRules.rulesLine(ArenaPlayMode.CUSTOM))
+        assertEquals("60 cards · 1v1", ArenaPlayRules.rulesLine(ArenaPlayMode.DRAFT))
+        assertEquals("Commander Draft", ArenaPlayRules.heading(ArenaPlayTab.FIND, ArenaPlayMode.DRAFT))
     }
 
     @Test fun thePlaqueIsNamedForTheChoice() {
@@ -73,6 +75,9 @@ class ArenaMenusTest {
         // No tables yet: the plaque leads to Find Match; after a game it plays the chosen table's way.
         assertEquals(ArenaPlayAction.FIND_MATCH_TAB, ArenaPlayRules.primary(ArenaPlayTab.RECENT, ArenaFriendWay.CHALLENGE, ArenaPlayMode.QUICK, true, true, true).action)
         assertEquals(ArenaPlayAction.START_QUICK, ArenaPlayRules.primary(ArenaPlayTab.RECENT, ArenaFriendWay.CHALLENGE, ArenaPlayMode.QUICK, false, true, true).action)
+        assertEquals(ArenaPlayPrimary("Draft", "draft.open", true, ArenaPlayAction.OPEN_DRAFT),
+            ArenaPlayRules.primary(ArenaPlayTab.FIND, ArenaFriendWay.CHALLENGE, ArenaPlayMode.DRAFT, false, false, false))
+        assertEquals("Continue Draft", ArenaPlayRules.primary(ArenaPlayTab.FIND, ArenaFriendWay.CHALLENGE, ArenaPlayMode.DRAFT, false, false, false, draftSaved = true).title)
     }
 
     @Test fun recentlyPlayedKeepsTheNewestTableOfEachWayAndDeck() {

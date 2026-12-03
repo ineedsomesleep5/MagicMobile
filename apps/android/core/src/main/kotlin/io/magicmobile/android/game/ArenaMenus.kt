@@ -49,7 +49,9 @@ object ArenaMenuType {
 
 /** The Play panel's three ways to play from Find Match (ArenaPlayMode). */
 enum class ArenaPlayMode(val raw: String, val title: String, val heading: String) {
-    QUICK("quick", "Quick", "Quick Match"), RANKED("ranked", "Ranked", "Ranked"), CUSTOM("custom", "Custom", "Custom Table");
+    QUICK("quick", "Quick", "Quick Match"), RANKED("ranked", "Ranked", "Ranked"), CUSTOM("custom", "Custom", "Custom Table"),
+    /** Commander Draft (CommanderDraft): shown only on an engine with the "draft" deck format. */
+    DRAFT("draft", "Draft", "Commander Draft");
 
     companion object {
         const val STORAGE_KEY = "magicmobile.play.mode"
@@ -72,7 +74,7 @@ enum class ArenaFriendWay(val raw: String, val title: String) {
 }
 
 /** What the blade's plaque does. */
-enum class ArenaPlayAction { CHALLENGE, HOST, JOIN, FIND_MATCH_TAB, START_QUICK, FIND_RANKED, OPEN_CUSTOM }
+enum class ArenaPlayAction { CHALLENGE, HOST, JOIN, FIND_MATCH_TAB, START_QUICK, FIND_RANKED, OPEN_CUSTOM, OPEN_DRAFT }
 
 /** The blade's plaque: its word, test tag, whether it may be pressed, and what it does. */
 data class ArenaPlayPrimary(val title: String, val identifier: String, val enabled: Boolean, val action: ArenaPlayAction)
@@ -110,7 +112,11 @@ object ArenaPlayRules {
     }
 
     /** The table's size, shown on Find Match only (Quick and Ranked one opponent, Custom up to four). */
-    fun rulesLine(mode: ArenaPlayMode): String = if (mode == ArenaPlayMode.CUSTOM) "100 cards · up to 4 players" else "100 cards · 1v1"
+    fun rulesLine(mode: ArenaPlayMode): String = when (mode) {
+        ArenaPlayMode.CUSTOM -> "100 cards · up to 4 players"
+        ArenaPlayMode.DRAFT -> "60 cards · 1v1"
+        else -> "100 cards · 1v1"
+    }
 
     /** Quick Match's bracket heading word for "match my deck". */
     fun matchedLabel(deckBracket: CommanderBracket?): String =
@@ -118,7 +124,7 @@ object ArenaPlayRules {
 
     /** The plaque for the tab, way and mode (ArenaPlayBlade.primary). */
     fun primary(tab: ArenaPlayTab, friendWay: ArenaFriendWay, mode: ArenaPlayMode, recentEmpty: Boolean, mayStart: Boolean,
-                rankedEligible: Boolean): ArenaPlayPrimary = when {
+                rankedEligible: Boolean, draftSaved: Boolean = false): ArenaPlayPrimary = when {
         tab == ArenaPlayTab.FRIENDS -> when (friendWay) {
             ArenaFriendWay.CHALLENGE -> ArenaPlayPrimary("Challenge", "play.friends", true, ArenaPlayAction.CHALLENGE)
             ArenaFriendWay.HOST -> ArenaPlayPrimary("Host Table", "play.friends", true, ArenaPlayAction.HOST)
@@ -129,6 +135,7 @@ object ArenaPlayRules {
             ArenaPlayMode.QUICK -> ArenaPlayPrimary("Play", "quick.start", mayStart, ArenaPlayAction.START_QUICK)
             ArenaPlayMode.RANKED -> ArenaPlayPrimary("Find Match", "ranked.find", mayStart && rankedEligible, ArenaPlayAction.FIND_RANKED)
             ArenaPlayMode.CUSTOM -> ArenaPlayPrimary("Set Up Table", "play.start", true, ArenaPlayAction.OPEN_CUSTOM)
+            ArenaPlayMode.DRAFT -> ArenaPlayPrimary(if (draftSaved) "Continue Draft" else "Draft", "draft.open", true, ArenaPlayAction.OPEN_DRAFT)
         }
     }
 
