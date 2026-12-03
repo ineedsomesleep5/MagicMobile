@@ -442,10 +442,12 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
     val selectedDeckBracket: io.magicmobile.android.game.CommanderBracket? = run {
         bracketRevision
         setup.bracketDecks.firstOrNull { it.playerDeckID == selectedDeckID }?.bracket
+            ?: setup.officialDecks.firstOrNull { io.magicmobile.android.game.AIDeckPool.officialDeckID(it) == selectedDeckID }?.bracket
             ?: if (selectedDeckID.startsWith("precon:")) io.magicmobile.android.game.CommanderBracket.CORE
             else selectedBracketReport?.let { io.magicmobile.android.game.DeckBracketPreference.effective(it.minimum, declaredBracket(selectedDeckID)) }
     }
     val selectedDeckColors: List<String> = setup.bracketDecks.firstOrNull { it.playerDeckID == selectedDeckID }?.colors?.map { it.toString() }
+        ?: setup.officialDecks.firstOrNull { io.magicmobile.android.game.AIDeckPool.officialDeckID(it) == selectedDeckID }?.colors?.map { it.toString() }
         ?: selectedDeck?.let { deck -> io.magicmobile.android.game.ArenaDeckColors.colors(deck.entries.filter { it.section == "commanders" }.map { it.name }) { setup.catalogue?.find(it)?.identity } }
         ?: emptyList()
     val aiDeckPickerSections = io.magicmobile.android.game.CommanderBracket.entries.mapNotNull { bracket ->
@@ -1241,7 +1243,7 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
     }
 
     /** Every deck as a box, by shelf: your own, the precons, then the included decks by bracket. */
-    val deckBoxSections = remember(setup.localDecks, setup.precons, setup.bracketDecks, setup.bracketRules, bracketRevision, catalogue) {
+    val deckBoxSections = remember(setup.localDecks, setup.precons, setup.bracketDecks, setup.officialDecks, setup.bracketRules, bracketRevision, catalogue) {
         val mine = setup.localDecks.map { saved ->
             val id = "local:${saved.id}"
             val bracket = io.magicmobile.android.game.DeckBracketPreference.effective(setup.bracketRules.evaluate(saved.deck).minimum, declaredBracket(id))
@@ -1257,8 +1259,15 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
                 })
             }
         }
+        // Wizards' precons by year, newest first.
+        val official = io.magicmobile.android.game.AIDeckPool.officialYears(setup.officialDecks).map { year ->
+            io.magicmobile.android.menus.ArenaDeckSection("official-$year", "Official precons · $year", setup.officialDecks.filter { it.subtitle.endsWith(year) }.map {
+                io.magicmobile.android.menus.ArenaDeckBoxModel(io.magicmobile.android.game.AIDeckPool.officialDeckID(it), it.name, it.commander,
+                    it.colors.map(Char::toString), it.bracket.label)
+            })
+        }
         listOf(io.magicmobile.android.menus.ArenaDeckSection("mine", "My Decks", mine, offersNewDeck = true),
-            io.magicmobile.android.menus.ArenaDeckSection("precons", "Precons", preconBoxes)) + included
+            io.magicmobile.android.menus.ArenaDeckSection("precons", "Precons", preconBoxes)) + included + official
     }
     // The boxes' pips read the catalogue; it loads once the Play panel opens.
     LaunchedEffect(playPanel) { if (playPanel) setup.loadCatalogue() }
@@ -1512,7 +1521,8 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
                                 else when (lobby) {
                                     "rankedHall" -> io.magicmobile.android.ranked.RankedHallScreen(vm.account, record.file.rank,
                                         play = { openPlayPanel(io.magicmobile.android.game.ArenaPlayMode.RANKED) },
-                                        leaderboard = { lobby = "leaderboard" }, profile = { lobby = "profile" }, back = { lobby = null })
+                                        leaderboard = { lobby = "leaderboard" }, profile = { lobby = "profile" }, back = { lobby = null },
+                                        pass = io.magicmobile.android.ranked.SeasonPassStore.progress(record.file.matches))
                                     "leaderboard" -> io.magicmobile.android.ranked.RankedLeaderboardScreen(vm.account) { lobby = "rankedHall" }
                                     "profile" -> io.magicmobile.android.ranked.PlayerProfileScreen(record, vm.account, vm.account.username ?: playerDisplayName,
                                         setup.localDecks.mapNotNull { saved -> saved.deck.entries.firstOrNull { it.section == "commander" }?.name } + setup.aiPool.map { it.commander },

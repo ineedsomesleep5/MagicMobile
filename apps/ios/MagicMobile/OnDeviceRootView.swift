@@ -99,6 +99,10 @@ struct OnDeviceRootView: View {
     /// The friend a challenge is waiting on, and its mode.
     @State private var challengeTarget: (name: String, mode: PlayMode)?
     @State private var lobby: LobbyScreen?
+    /// A season pass reward just reached: its ceremony (PassCeremony).
+    @State private var passCeremony: SeasonPass.Reward?
+    /// Where the Collection's Back goes: the profile or the Ranked hall that opened it.
+    @State private var collectionBack: LobbyScreen = .rankedHall
     /// The Play panel over the menu (Arena's blade), its way to play and its tab.
     @State private var playPanel = false
     @AppStorage(ArenaPlayMode.storageKey) private var playModeRaw = ArenaPlayMode.quick.rawValue
@@ -131,7 +135,7 @@ struct OnDeviceRootView: View {
     @State private var rankedConnectTask: Task<Void, Never>?
 
     /// The pages under the menu's top bar besides home (Play is the panel over them).
-    private enum LobbyScreen: Equatable { case rankedHall, leaderboard, profile }
+    private enum LobbyScreen: Equatable { case rankedHall, leaderboard, profile, collection }
 
     private struct ActiveMatch: Equatable {
         let mode: PlayMode
@@ -299,12 +303,14 @@ struct OnDeviceRootView: View {
             return precon.deckList
         }
         if let included = AIDeckPool.playerDeck(id: selectedDeckID) { return included.deckList }
+        if let official = OfficialPrecons.deck(selection: selectedDeckID) { return official.deckList }
         return library.decks.first(where: { "local:\($0.id)" == selectedDeckID })?.deckList
     }
 
     /// Every deck a player can pick: precons, the included bracket decks and saved decks.
     private var allDeckIDs: Set<String> {
-        Set(PreconCatalog.all.map { "precon:\($0.id)" } + AIDeckPool.bracketDecks.map(\.playerDeckID) + library.decks.map { "local:\($0.id)" })
+        Set(PreconCatalog.all.map { "precon:\($0.id)" } + AIDeckPool.bracketDecks.map(\.playerDeckID)
+            + OfficialPrecons.all.map(OfficialPrecons.selectionID) + library.decks.map { "local:\($0.id)" })
     }
 
     /// The deck pickers' sections: precons, then the included decks by bracket, then saved decks.
@@ -314,6 +320,10 @@ struct OnDeviceRootView: View {
             let decks = AIDeckPool.bracketDecks.filter { $0.bracket == bracket }
             return decks.isEmpty ? nil : .init(title: String(localized: "Included · \(bracket.title)"),
                                                options: decks.map { ("\($0.name) · \($0.commander)", $0.playerDeckID) })
+        }
+        + OfficialPrecons.years.map { year in
+            .init(title: String(localized: "Official precons · \(year)"),
+                  options: OfficialPrecons.decks(of: year).map { ("\($0.name) · \($0.commander)", OfficialPrecons.selectionID($0)) })
         }
         + [.init(title: String(localized: "Saved on this device"), options: library.decks.map { ($0.name, "local:\($0.id)") })]
     }
@@ -334,6 +344,7 @@ struct OnDeviceRootView: View {
     private var selectedDeckBracket: CommanderBracket? {
         _ = bracketRevision
         if let included = AIDeckPool.playerDeck(id: selectedDeckID) { return included.bracket }
+        if let official = OfficialPrecons.deck(selection: selectedDeckID) { return official.bracket }
         if selectedDeckID.hasPrefix("precon:") { return .core }
         guard let report = selectedBracketReport else { return nil }
         return DeckBracketPreference.effective(minimum: report.minimum,
@@ -341,6 +352,7 @@ struct OnDeviceRootView: View {
     }
     private var selectedDeckColors: [String] {
         if let included = AIDeckPool.playerDeck(id: selectedDeckID) { return included.colors.map(String.init) }
+        if let official = OfficialPrecons.deck(selection: selectedDeckID) { return official.colors.map(String.init) }
         if let precon = PreconCatalog.all.first(where: { "precon:\($0.id)" == selectedDeckID }) { return precon.colors.map(String.init) }
         return DeckStudioDeckColors.colors(for: selectedDeck?.commander.map { [$0.cardName] } ?? []) ?? []
     }
@@ -509,7 +521,16 @@ struct OnDeviceRootView: View {
             do { try await Task.sleep(for: .seconds(GameResumeText.noticeSeconds)) } catch { return }
             setup.multiplayer?.tableNotice = nil
         }
-        .modifier(AwardCeremonyHost(account: account, busy: activeGame || showSetup || lobby != nil || ceremony != nil))
+        .modifier(AwardCeremonyHost(account: account, busy: activeGame || showSetup || lobby != nil || ceremony != nil || passCeremony != nil))
+        .overlay {
+            if let reward = passCeremony, !activeGame {
+                PassCeremony(reward: reward, season: seasonPass.season, commander: selectedDeck?.commander?.cardName,
+                             close: { passCeremony = nil }, openCollection: { showSetup = false; playPanel = false; lobby = .collection })
+                    .transition(.opacity)
+            }
+        }
+        .onChange(of: activeGame, initial: true) { _, _ in checkSeasonPass() }
+        .onChange(of: profileRecord.matches.count) { _, _ in checkSeasonPass() }
         .environment(\.nativeTurnControl, turnControl)
         .arenaPanel(isPresented: $showDiagnostics, fitsContent: true) { diagnosticSheet }
         .background {
@@ -735,6 +756,7 @@ struct OnDeviceRootView: View {
             case "profile": lobby = .profile
             case "rankedHall": lobby = .rankedHall
             case "leaderboard": lobby = .leaderboard
+            case "collection": lobby = .collection
             case "play": openPlayPanel(.quick)
             case "play-cycle":
                 // The deck boxes opening and shutting, for a screen recording.
@@ -1347,18 +1369,41 @@ struct OnDeviceRootView: View {
 
     // MARK: - Quick Match, Ranked, profile
 
+    /// The season pass from this phone's games (SeasonPass).
+    private var seasonPass: SeasonPass.Progress {
+        SeasonPass.progress(profileRecord.matches, doubleWeekends: AppConfigStore.shared.current.isOn("doubleWeekends"))
+    }
+
+    /// A reward reached for the first time is kept, and its ceremony shows once, back in the menus.
+    private func checkSeasonPass() {
+        guard !activeGame else { return }
+        let progress = seasonPass
+        guard SeasonPass.keep(progress), let newest = SeasonPass.rewards.reversed().first(where: { progress.reached.contains($0.reward) }) else { return }
+        passCeremony = newest.reward
+    }
+
+    /// The table this deck wears once the season pass lets you choose one (DeckLooks, set from its deck box).
+    private var deckOwnTable: String? {
+        SeasonPass.tablesUnlocked(nil) ? DeckLooks().get(selectedDeckID).table : nil
+    }
+
     @ViewBuilder
     private func lobbyContent(_ screen: LobbyScreen) -> some View {
         switch screen {
         case .rankedHall:
             RankedHallView(account: account, rank: profileRecord.rank, play: { openPlayPanel(.ranked) }, leaderboard: { lobby = .leaderboard },
-                           profile: { lobby = .profile }, back: { lobby = nil })
+                           profile: { lobby = .profile }, back: { lobby = nil }, pass: seasonPass,
+                           commander: selectedDeck?.commander?.cardName, collection: { collectionBack = .rankedHall; lobby = .collection })
         case .leaderboard:
             RankedLeaderboardView(account: account, back: { lobby = .rankedHall })
         case .profile:
             PlayerProfileView(record: profileRecord, account: account, playerName: account.username ?? playerDisplayName,
                               deckCommanders: library.decks.compactMap { $0.deckList.commander?.cardName } + AIDeckPool.all.map(\.commander),
+                              playingCommander: selectedDeck?.commander?.cardName,
+                              openCollection: { collectionBack = .profile; lobby = .collection },
                               back: { lobby = nil })
+        case .collection:
+            SeasonCollectionView(progress: seasonPass, commander: selectedDeck?.commander?.cardName, back: { lobby = collectionBack })
         }
     }
 
@@ -1375,7 +1420,7 @@ struct OnDeviceRootView: View {
                         // The Decks tab: Deck Studio under the top bar, as Arena's Decks page.
                         DeckStudioRootView(library: library, selectedDeckID: $selectedDeckID,
                                            isGameLive: { [setup = self.setup] in setup.needsLeave || setup.isBusy }, focus: studioFocus,
-                                           preparePlay: { showImport = false; openPlayPanel() }, close: closeDecks)
+                                           preparePlay: { showImport = false; openPlayPanel() }, close: closeDecks, seasonPass: seasonPass)
                             .onDisappear { studioFocus = nil }
                             .transition(.opacity)
                     } else if showSetup || (setup.needsLeave && activeMatch?.isPersonTable != true) {
@@ -1417,7 +1462,7 @@ struct OnDeviceRootView: View {
         if showHowToPlay { return .learn }
         switch lobby {
         case .profile: return .profile
-        case .rankedHall, .leaderboard: return .ranked
+        case .rankedHall, .leaderboard, .collection: return .ranked
         case nil: return .home
         }
     }
@@ -1447,11 +1492,35 @@ struct OnDeviceRootView: View {
         playPanel = true
     }
 
+    /// The home page's live pages first (web Home, 2026-12-02): the pass's next reward, a weekend's double progress and the
+    /// newest official precons.
+    private var liveFeatures: [ArenaFeature] {
+        let pass = seasonPass
+        let next = SeasonPass.nextReward(pass.points)
+        var features = [ArenaFeature(id: "pass", kicker: String(localized: "Season pass"),
+                                     title: next.map { $0.left == 1 ? String(localized: "1 game to \($0.title)") : String(localized: "\($0.left) games to \($0.title)") }
+                                         ?? String(localized: "Every reward is yours"),
+                                     art: ArenaHomeArt(asset: "home-art-miirym", focus: UnitPoint(x: 0.55, y: 0.35)),
+                                     action: { selectMenuTab(.ranked) })]
+        if AppConfigStore.shared.current.isOn("doubleWeekends") && SeasonPass.isWeekend(Date()) {
+            features.append(ArenaFeature(id: "weekend", kicker: String(localized: "This weekend"), title: String(localized: "Double season pass progress"),
+                                         art: ArenaHomeArt(asset: "home-art-krenko", focus: UnitPoint(x: 0.5, y: 0.38)),
+                                         action: { openPlayPanel(.quick) }))
+        }
+        if let newest = OfficialPrecons.all.first {
+            features.append(ArenaFeature(id: "precons", kicker: String(localized: "New decks"),
+                                         title: String(localized: "\(OfficialPrecons.all.count) official precons to play"),
+                                         art: ArenaHomeArt(asset: "", focus: UnitPoint(x: 0.5, y: 0.3), card: newest.commander),
+                                         action: { selectMenuTab(.decks) }))
+        }
+        return features
+    }
+
     private var homeContent: ArenaHomeContent {
         let rank = profileRecord.rank
         let season = RankLadder.seasonName(rank.season)
         return ArenaHomeContent(
-            features: [
+            features: liveFeatures + [
                 ArenaFeature(id: "ranked", kicker: String(localized: "Ranked season"), title: String(localized: "Ranked · \(season)"),
                              art: ArenaHomeArt(asset: "home-art-ur-dragon", focus: UnitPoint(x: 0.62, y: 0.3)),
                              action: { selectMenuTab(.ranked) }),
@@ -1516,8 +1585,14 @@ struct OnDeviceRootView: View {
                                     decks: decks.map { ArenaDeckBoxModel(id: $0.playerDeckID, name: $0.name, commander: $0.commander,
                                                                          colors: $0.colors.map(String.init), subtitle: bracket.name) })
         }
+        // Wizards' precons by year, newest first (OfficialPrecons).
+        let official = OfficialPrecons.years.map { year in
+            ArenaDeckSection(id: "official-\(year)", title: String(localized: "Official precons · \(year)"),
+                             decks: OfficialPrecons.decks(of: year).map { ArenaDeckBoxModel(id: OfficialPrecons.selectionID($0), name: $0.name,
+                                 commander: $0.commander, colors: $0.colors.map(String.init), subtitle: $0.bracket.name) })
+        }
         return [ArenaDeckSection(id: "mine", title: String(localized: "My Decks"), decks: mine, offersNewDeck: true),
-                ArenaDeckSection(id: "precons", title: String(localized: "Precons"), decks: precons)] + included
+                ArenaDeckSection(id: "precons", title: String(localized: "Precons"), decks: precons)] + included + official
     }
 
     /// Development fixture (MAGICMOBILE_UI_TEST_OPEN=queue): the Play panel as a ranked search runs.
@@ -1578,6 +1653,7 @@ struct OnDeviceRootView: View {
             mode: Binding(get: { ArenaPlayMode(rawValue: playModeRaw) ?? .quick }, set: { playModeRaw = $0.rawValue }),
             tab: $playTab,
             quickBracket: $quickBracket, quickDeckID: $quickDeckID, quickSkill: $quickSkill, quickLevel: $quickLevel, startingPlayer: $aiStartingPlayerMode,
+            tablesUnlocked: SeasonPass.tablesUnlocked(seasonPass),
             rank: profileRecord.rank, canSearchPeople: account.rankedQueue != nil,
             search: matchmaker.isSearching ? matchmaker.phase : fixtureSearch,
             waitingFor: challenges.isWaiting ? challengeTarget?.name : nil,
@@ -1611,6 +1687,7 @@ struct OnDeviceRootView: View {
     private var bracketSheet: some View {
         if let deck = selectedDeck, let report = selectedBracketReport {
             let fixed: CommanderBracket? = AIDeckPool.playerDeck(id: selectedDeckID)?.bracket
+                ?? OfficialPrecons.deck(selection: selectedDeckID)?.bracket
                 ?? (selectedDeckID.hasPrefix("precon:") ? .core : nil)
             DeckBracketSheet(deckName: deck.name, report: report,
                              declared: fixed == nil ? Binding(
@@ -1641,6 +1718,8 @@ struct OnDeviceRootView: View {
     /// online or on Game Center has no start of its own here, so it's known by being neither Ranked nor a friend's challenge.
     private func pinTable(to match: String?) {
         guard let match else { return }
+        // The deck on the table, for its own sleeve (DeckLooks via SeasonPass.shownSleeve).
+        SeasonPass.playingDeckID = activeMatch?.deckID ?? selectedDeckID
         if pendingTable == nil, setup.usingMultiplayer, activeMatch?.isPersonTable != true { pendingTable = tablePick }
         guard let table = pendingTable else { return }
         pendingTable = nil
@@ -1969,6 +2048,9 @@ struct OnDeviceRootView: View {
                                   opponents: [.init(name: opponent.name, commander: opponent.commander, isAI: true)],
                                   opponentBracket: opponent.bracket.rawValue, aiSkill: skill, aiDeckID: opponent.id)
         rankChange = nil; rankNote = nil
+        // The season pass's third reward: you choose the table in Quick Match and Ranked, the deck's own first.
+        if let own = deckOwnTable { pendingTable = own }
+        else if pendingTable == nil, mode == .quick || mode == .ranked, SeasonPass.tablesUnlocked(seasonPass) { pendingTable = tablePick }
         if mode == .ranked { profileRecord.beginRankedAIGame(ticket: nil) }
         Task {
             // The server's ticket for a ranked game, so its result counts there too; its seed deals this game.
@@ -2610,7 +2692,7 @@ struct OnDeviceRootView: View {
         diagnostics.beginAttempt()
         guard let deck = selectedDeck, aiPrecons.count == opponentCount else { return }
         activeMatch = nil; rankChange = nil; rankNote = nil
-        pendingTable = tablePick
+        pendingTable = deckOwnTable ?? tablePick
         let opponentDecks = aiPrecons.map(\.deckList)
         Task {
             do { playerDisplayName = try OnDeviceSetupModel.playerName(playerDisplayName) }

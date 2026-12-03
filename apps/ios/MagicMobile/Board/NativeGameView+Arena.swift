@@ -159,6 +159,10 @@ extension NativeGameView {
         ArenaLayer { arenaRevealedChips(snapshot: snapshot, canvas: canvas) }
             .opacity(browserOpen ? 0 : 1)
             .zIndex(36)
+        // Always in place, so it knows which log lines are new; hidden under a browser and once the game is over.
+        ArenaLayer { arenaActionStrip(snapshot: snapshot, canvas: canvas) }
+            .opacity(browserOpen || snapshot.isCompleted ? 0 : 1)
+            .zIndex(37)
         // Over the front rail and a resting hand, under a raised one (its own parts keep their order inside).
         ArenaLayer { arenaViewerSeat(snapshot: snapshot, human: human, opponent: opponent, canvas: canvas) }
             .zIndex(64)
@@ -526,7 +530,7 @@ extension NativeGameView {
     private func arenaViewerSeat(snapshot: GameSnapshot, human: PlayerGameState, opponent: PlayerGameState, canvas: ArenaCanvas) -> some View {
         let layout = canvas.layout
         ArenaDeckPile(count: human.zones.visibleLibraryCount, size: canvas.size(layout.viewerPile), lean: layout.pileLean(at: layout.viewerLibrary),
-                      label: "Your library, \(human.zones.visibleLibraryCount) cards")
+                      label: "Your library, \(human.zones.visibleLibraryCount) cards", sleeve: SeasonPass.shownSleeve())
             .overlay {
                 if let top = Self.arenaRevealedTop(human) {
                     TopOfLibraryCard(card: top, playable: GameplayAffordances.castableZones(player: human, snapshot: snapshot,
@@ -665,8 +669,46 @@ extension NativeGameView {
                     }
                     .onChange(of: isTavernStackOpen) { _, open in GameAudio.shared.play(open ? .uiOpen : .uiClose) }
                     .zIndex(30)
+                // Who is casting it and who the game waits on. Not while the opponent's spell is still revealed, while a
+                // card is read, or while you pick on the table (it would cover what you pick from).
+                if !revealing, inspectedCard == nil, !snapshot.isCompleted, targetable.isEmpty {
+                    arenaCastPlate(top: top, snapshot: snapshot, canvas: canvas, card: rect)
+                        .id("plate-\(top.id)")
+                        .transition(.opacity.combined(with: .offset(y: -6)))
+                        .zIndex(31)
+                }
             }
         }
+    }
+
+    /// The cast plate's place. Portrait: under the stack card, as on the web board. Landscape has no room under it (the
+    /// phase strip and plaques start there), so the plate stands left of the card, level with its foot and clear of the
+    /// card's tabs.
+    private func arenaCastPlate(top: XmageStackObject, snapshot: GameSnapshot, canvas: ArenaCanvas, card: CGRect) -> some View {
+        let box: CGFloat = 200
+        let landscape = canvas.layout.landscape
+        // Upright the card is narrow at the screen's edge: the plate is wider than it, its right edge on the card's, so
+        // names fit (the first simulator look cut "Prodigal Pyro…").
+        let width = landscape ? card.width : max(card.width, 172)
+        return ArenaCastPlate(plan: ArenaCastPlatePlan(top: top, ability: ArenaStackCard.isAbility(top), snapshot: snapshot), width: width)
+            .frame(width: width, height: box, alignment: landscape ? .bottom : .top)
+            .position(x: landscape ? card.minX - canvas.length(34) - width / 2 : card.maxX - width / 2,
+                      y: landscape ? card.maxY - box / 2 : card.maxY + canvas.length(6) + box / 2)
+            .allowsHitTesting(false)
+    }
+
+    /// The opponent's newest action. Landscape: the top-left corner, clear of both players' cards and the cutout (the web
+    /// board moved it there from under the opponent's hand, where it covered their lands). Portrait: under the opponent's
+    /// hand at the top right, between their piles and their lands, left of the voice mic when there is one.
+    private func arenaActionStrip(snapshot: GameSnapshot, canvas: ArenaCanvas) -> some View {
+        let height: CGFloat = 44
+        let landscape = canvas.layout.landscape
+        let left = canvas.x(landscape ? 84 : 200)
+        let right = canvas.x(landscape ? 364 : (voiceRoom == nil ? 430 : 384))
+        let top = canvas.y(landscape ? 6 : 56)
+        return ArenaActionStrip(log: snapshot.log, viewerName: snapshot.human?.displayName, width: right - left, height: height,
+                                alignment: landscape ? .topLeading : .topTrailing)
+            .position(x: (left + right) / 2, y: top + height / 2)
     }
 
     /// An opponent's spell (not an ability) holds the reveal for its first 1.3 s, then settles.

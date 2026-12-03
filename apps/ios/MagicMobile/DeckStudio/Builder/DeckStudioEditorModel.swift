@@ -93,6 +93,24 @@ final class DeckStudioEditorModel: ObservableObject {
             else { value.rows.append(NativeDeckRow(cardName: name, section: section)) }
         }
     }
+    /// A new deck's first legendary creature becomes its commander; any other card is added as usual.
+    @discardableResult func add(_ name: String, section: String = "deck", card: NativeDeckMetadataCatalogue.Card?) -> Bool {
+        guard let card, DeckFill.leadsNewDeck(card, draft: draft, section: section) else { return add(name, section: section) }
+        return change { try DeckStudioEditorOperations.startWithCommander(in: &$0, name: card.name) }
+    }
+    /// Make commander, for a card that could lead this deck and doesn't yet; nil otherwise.
+    func commanderOffer(_ card: NativeDeckMetadataCatalogue.Card?) -> (() -> Void)? {
+        guard !readOnly, let card, DeckStudioCatalogueSearch.isCommanderCandidate(card),
+              !DeckStudioDraftPresentation.commanders(draft).contains(card.name) else { return nil }
+        return { [weak self] in _ = self?.commander(card.name, keepOld: true) }
+    }
+    /// Fill to 100 from the commander and the decks the app ships, as one edit Undo takes back.
+    @discardableResult func fill(metadata: NativeDeckMetadataCatalogue, curated: [DeckList] = AIDeckPool.all.map(\.deckList),
+                                 rules: BracketRules = .bundled) -> Bool {
+        let adds = DeckFill.fill(draft, catalogue: metadata, curated: curated, excluded: DeckFill.excluded(rules))
+        guard !adds.isEmpty else { return false }
+        return change { try DeckFill.apply(adds, to: &$0) }
+    }
     func cardCount(_ name: String, section: String? = nil) -> Int {
         let destination = section.map(DeckStudioDraftPresentation.normalizedSection)
         return draft.rows.filter { $0.cardName == name && (destination == nil || DeckStudioDraftPresentation.section($0) == destination) }.reduce(0) { $0 + $1.quantity }

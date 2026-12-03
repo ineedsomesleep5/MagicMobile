@@ -419,6 +419,15 @@ object AIDeckPool {
         return parseDecks(text).map { it.copy(power = power[it.id]) }
     }
 
+    /**
+     * official-precons.json (scripts/decks/build_official_precons.py): Wizards' precons XMage can play, newest first, for
+     * players only (the AI keeps its own decks). Web: aiDeckPool.ts `officialPrecons`; iOS: OfficialPrecons.swift.
+     */
+    fun parseOfficial(text: String): List<AIDeck> = runCatching { parseDecks(text) }.getOrDefault(emptyList())
+    fun officialDeckID(deck: AIDeck) = "official:${deck.id}"
+    /** The years the official precons came out, newest first (each subtitle ends with its year). */
+    fun officialYears(decks: List<AIDeck>) = decks.map { it.subtitle.takeLast(4) }.distinct()
+
     private fun parseDecks(text: String): List<AIDeck> = Json.parseToJsonElement(text).jsonObject["decks"]!!.jsonArray.map { item ->
         val row = item.jsonObject
         fun s(key: String) = row[key]!!.jsonPrimitive.content
@@ -426,7 +435,7 @@ object AIDeckPool {
             Deck(s("name"), row["entries"]!!.jsonArray.map {
                 val e = it.jsonObject
                 CardEntry(e["name"]!!.jsonPrimitive.content, e["quantity"]!!.jsonPrimitive.int,
-                    if (e["section"]!!.jsonPrimitive.content == "commander") "commanders" else "deck")
+                    if (e["section"]!!.jsonPrimitive.content.startsWith("commander")) "commanders" else "deck")
             }))
     }
 
