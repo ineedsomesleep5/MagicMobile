@@ -1067,6 +1067,15 @@ button.mtoolcoin:disabled { opacity: .35; }
   .mhome:not(.still) .mfeature, .mhome:not(.still) .mtile, .mhome:not(.still) .mhomefoot { animation: none; }
 }
 
+/* A phone-width window: five labelled tabs, the rank chip and three icons don't fit, so the tabs keep their emblems (the names
+   stay for screen readers) and the rank chip its badge. */
+@media (max-width: 600px) {
+  .mtopmark { width: 44px; }
+  .mtoptab { width: auto; flex: 1 1 0; min-width: 0; }
+  .mtoptab span, .mrankchip span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .mtopicon { width: 34px; }
+}
+
 /* ——— Desktop (a PC window, not a phone): a real header with the wordmark and inline tabs, margins round the home, a
    larger Play plaque. Media queries read the window, not the menus' zoom. ——— */
 .mwordmark { display: none; }

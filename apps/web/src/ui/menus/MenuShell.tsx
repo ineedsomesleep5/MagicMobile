@@ -29,7 +29,7 @@ import { FriendChallengeRules } from "../../core/matchmaking";
 import { SupabaseLite } from "../../core/supabaseLite";
 import { GuestTable } from "../../table/guestTable";
 import { HostTable, type HostKind } from "../../table/hostTable";
-import { RELAY_ADAPTER_VERSION } from "../../table/lobby";
+import { type AISeat, RELAY_ADAPTER_VERSION } from "../../table/lobby";
 import { PreviewRelay } from "../../table/previewHost";
 import { SoloTable, type SoloSetup } from "../../table/soloTable";
 import { gameAudio } from "../audio";
@@ -122,6 +122,8 @@ interface OnlineGame {
   rankedMatchID?: string;
   /** A challenge sent from this table, waiting for the friend's answer. */
   waitingFor?: string;
+  /** A Commander Draft table: the drafted deck, in the engine's "draft" format. */
+  drafted?: boolean;
 }
 
 export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; initialJoinCode?: string }) {
@@ -507,20 +509,26 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   useWatched(rankedQueue);
 
   /** Joins a table by its code, or opens one this browser hosts (`seats` people), with the chosen deck. */
-  const openOnline = async (options: { host?: { seats: 2 | 3 | 4; kind: HostKind }; code?: string; mode: PlayMode; rankedMatchID?: string; waitingFor?: string }) => {
-    if (!deck || deckBracket === undefined) return undefined;
+  /** `drafted`: a Commander Draft deck (engine format "draft") instead of the chosen deck; `aiSeats`: AI drafters at a hosted table. */
+  const openOnline = async (options: { host?: { seats: 2 | 3 | 4; kind: HostKind }; code?: string; mode: PlayMode; rankedMatchID?: string; waitingFor?: string;
+    drafted?: AIDeck; aiSeats?: AISeat[] }) => {
+    const playing = options.drafted ?? deck;
+    const bracket = options.drafted ? options.drafted.bracket : deckBracket;
+    if (!playing || bracket === undefined) return undefined;
     let resolved;
-    try { resolved = data.resolver.resolve(deck.deckList); } catch (failure) { setNotice(failure instanceof Error ? failure.message : String(failure)); return undefined; }
+    try {
+      resolved = options.drafted ? { ...(data.resolver.resolve(playing.deckList) as Record<string, J>), format: "draft" } : data.resolver.resolve(playing.deckList);
+    } catch (failure) { setNotice(failure instanceof Error ? failure.message : String(failure)); return undefined; }
     const preview = import.meta.env.DEV && new URLSearchParams(location.search).has("preview");
     const table = options.host ? new HostTable(identity, engine) : preview ? new GuestTable(identity, () => new PreviewRelay(identity) as never) : new GuestTable(identity);
-    const game: OnlineGame = { table, key: ++onlineKey.current, hosting: options.host !== undefined, mode: options.mode, deck, deckBracket,
+    const game: OnlineGame = { table, key: ++onlineKey.current, hosting: options.host !== undefined, mode: options.mode, deck: playing, deckBracket: bracket, drafted: options.drafted !== undefined,
       rankedMatchID: options.rankedMatchID, waitingFor: options.waitingFor };
-    setPlayPanel(false); setCustom(false); setPanel(undefined); setSocial(undefined);
+    setPlayPanel(false); setCustom(false); setPanel(undefined); setSocial(undefined); setDrafting(false);
     setOnline(game);
     if (table instanceof HostTable) {
       // Only a custom table is offered to friends; challenge and ranked tables are for one invited player.
       table.onOpenSeats = (code, openSeats) => account.setHosting(code ? { code, openSeats } : undefined);
-      try { await table.host(playerName(), resolved, options.host!.seats, { kind: options.host!.kind }); } catch { /* the room shows the relay's answer */ }
+      try { await table.host(playerName(), resolved, options.host!.seats, { kind: options.host!.kind, aiSeats: options.aiSeats }); } catch { /* the room shows the relay's answer */ }
     } else table.join(options.code ?? "", playerName(), resolved);
     return game;
   };
@@ -883,7 +891,16 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
       {playPanel && <PlayPanel model={playModel} />}
       {drafting && (
         <DraftHub curated={curatedLists} youName={playerName()} close={() => setDrafting(false)} resumeClassic={hasSavedDraft() && !readPackDraft()}
-          play={(mine, opponents) => begin("casual", opponents, 6, undefined, tablesUnlocked ? tablePick : undefined, mine)} />
+          play={(mine, opponents) => begin("casual", opponents, 6, undefined, tablesUnlocked ? tablePick : undefined, mine)}
+          online={{
+            host: async (mine, ai, people) => {
+              const aiSeats = ai.map((d) => ({ deck: { ...(data.resolver.resolve(d.deckList) as Record<string, J>), format: "draft" } as J, skill: 6, name: d.name }));
+              const game = await openOnline({ host: { seats: people as 2 | 3 | 4, kind: "challenge" }, mode: "casual", drafted: mine, aiSeats });
+              return game?.table instanceof HostTable ? game.table.state.tableCode : undefined;
+            },
+            join: (code, mine) => { void openOnline({ code, mode: "casual", drafted: mine }); },
+            solo: (mine, ai) => { setDrafting(false); begin("casual", ai, 6, undefined, tablesUnlocked ? tablePick : undefined, mine); },
+          }} />
       )}
       {studio && (
         <DeckStudioScreen route={studio} library={library} deckFor={deckFor} resolver={data.resolver} bracketRules={bracketRules} curated={curatedLists}
@@ -952,5 +969,5 @@ function OnlineScreen({ game, name, tier, resolver, leave, cancelWait }: {
   const stage = table.state.stage;
   if (stage === "playing" || stage === "starting" || (stage === "failed" && table.session)) return <GameScreen table={table} versus={{ you: { id: "you", name, tier }, opponents: [] }} voiceToken={voiceToken} />;
   return <GuestRoom table={table} name={name} deck={game.deck.deckList} resolver={resolver} leave={leave} hosting={game.hosting}
-    waitingFor={game.waitingFor} cancelWait={cancelWait} />;
+    waitingFor={game.waitingFor} cancelWait={cancelWait} drafted={game.drafted} />;
 }

@@ -4,7 +4,7 @@
  * joiner while the table fills), then the match room with each player's commander and Ready, on a glass plate over the
  * dimmed room. The host's engine runs the game; Ready sends this browser's deck.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { DeckList, DeckResolver } from "../../core/deckResolver";
 import { TableJoinLink } from "../../core/tableChat";
 import type { J } from "../../core/json";
@@ -21,8 +21,10 @@ export interface RoomTable {
   remove?(peerID: string): void;
 }
 
-export function GuestRoom({ table, name, deck, resolver, leave, hosting, waitingFor, cancelWait }: {
+export function GuestRoom({ table, name, deck, resolver, leave, hosting, waitingFor, cancelWait, drafted }: {
   table: RoomTable; name: string; deck: DeckList; resolver: DeckResolver; leave: () => void;
+  /** A Commander Draft table: the deck plays in the engine's "draft" format and readies by itself (everyone already pressed Ready at the draft). */
+  drafted?: boolean;
   /** This browser hosts the table. */
   hosting?: boolean;
   /** A challenge sent from this table, waiting for the friend's answer. */
@@ -37,8 +39,12 @@ export function GuestRoom({ table, name, deck, resolver, leave, hosting, waiting
   const zoom = useMenuZoom();
   const ready = () => {
     setError(undefined);
-    try { table.markReady(name, resolver.resolve(deck)); } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
+    try {
+      const resolved = resolver.resolve(deck);
+      table.markReady(name, drafted ? { ...(resolved as Record<string, J>), format: "draft" } : resolved);
+    } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
   };
+  useEffect(() => { if (drafted && room && !room.localReady) ready(); }, [drafted, room !== undefined, room?.localReady]);
   const link = state.tableCode ? TableJoinLink.url(state.tableCode) : undefined;
   const code = state.tableCode ? `${state.tableCode.slice(0, 3)} ${state.tableCode.slice(3)}` : undefined;
   return (
