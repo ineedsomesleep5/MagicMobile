@@ -1,7 +1,7 @@
 // Published release metadata. Bump iOS only after the new TestFlight build is verified live.
 export const sharedAppVersion = "0.1.1";
 const androidReleaseBuild = "56";
-const iosTestFlightBuild = "79";
+const iosTestFlightBuild = "81";
 
 // Keep platform build numbers independent; the TestFlight invitation URL is stable.
 export const releases = {
