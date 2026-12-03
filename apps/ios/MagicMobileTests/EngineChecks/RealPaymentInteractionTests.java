@@ -204,6 +204,8 @@ public final class RealPaymentInteractionTests {
                     .filter(a -> a.get("label").toString().toLowerCase().contains("convoke")).findFirst().orElseThrow();
                 return answer("uuid", choice.get("id"));
             });
+            // Since 3094d37 upstream asks for the convoking creature even when only one can pay.
+            f.reply(s -> { eq(s.kind, "PICK_TARGET"); eq(candidates(s), List.of(sentinel.getId().toString())); return uuid(sentinel.getId()); });
             f.reply(s -> {
                 eq(s.kind, "PLAY_MANA");
                 check(sentinel.isTapped(), "Jaspera already used for convoke");
