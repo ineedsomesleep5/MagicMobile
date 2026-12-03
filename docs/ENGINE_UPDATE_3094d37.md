@@ -52,3 +52,10 @@ Run CI's real JVM gate on the integrated commit. Rebuild both native engines fro
 product-device, plus the Android native build) and the web engine image. Allow the new engine identities in
 `ranked_engine_builds`. Rebuild the deck data (`docs/DECK_DATA.md`) against the new catalogue. Ship iOS, Android and web
 together, because relay tables need the same upstream commit and catalogue. Keep marketing version 0.1.1.
+
+## Released (December 3, 2026)
+
+TestFlight 82, Android build 58 and the web deploy `dpl_E3Ubws8Zy9p8jjX9iLTTV8troJdm` ship this engine together, with
+Commander Draft on. Native identity `sha256:1f19dcfb…af8d`; web `web-1:sha256:185d10f6…745f` (engine image
+`web-engine-3094d37-d8ec0b8e`). Both are in `ranked_engine_builds`. Records: `release/RELEASE_0.1.1_BUILD82.md` and
+`release/RELEASE_ANDROID_0.1.1_BUILD58.md`.
