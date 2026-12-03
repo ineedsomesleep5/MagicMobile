@@ -11,11 +11,11 @@ import { BrandMark } from "../BrandMark";
 
 export type PackLook = BoosterTheme | "commander" | "roll";
 
-/** Each look's foil: two colours the gradient runs between. */
+/** Each look's foil: its deep colour and the light that marbles through it. */
 const FOIL: Record<PackLook, [string, string]> = {
-  creatures: ["#2f7a3e", "#9ed26a"], interaction: ["#1f4f94", "#6fb4ff"], ramp: ["#1f6e4a", "#7fe0a6"], cardDraw: ["#33309a", "#9a96ff"],
-  voltron: ["#4b5563", "#e3e7ee"], graveyard: ["#3f1f5e", "#b08ad6"], spells: ["#8f2a1a", "#ff9a5a"], artifacts: ["#5b6470", "#d8dde3"],
-  lands: ["#5e4424", "#d8b27a"], everything: ["#5a2a8a", "#ffd27a"], commander: ["#0c0a09", "#6a4a1a"], roll: ["#2a1a4a", "#7ff0ff"],
+  creatures: ["#3d7a45", "#bfe08e"], interaction: ["#2d5c9c", "#a4cdff"], ramp: ["#2c7a5a", "#a6e8c4"], cardDraw: ["#4a46a6", "#bcb8ff"],
+  voltron: ["#4f5663", "#c9d0da"], graveyard: ["#5a3378", "#cfaaee"], spells: ["#a8432b", "#ffb98a"], artifacts: ["#4a463f", "#a89b85"],
+  lands: ["#7a5a32", "#ecc995"], everything: ["#7d4290", "#ffd88a"], commander: ["#9a6a22", "#ffe3a3"], roll: ["#5c6684", "#dff6ff"],
 };
 
 /** Simple sigils, drawn in the foil's light. */
@@ -134,7 +134,7 @@ export function TearPack({ look, title, count, opened, still }: { look: PackLook
   );
 }
 
-export interface Pack3DItem { look: PackLook; title: string; count?: string; art?: string; id?: string }
+export interface Pack3DItem { look: PackLook; title: string; count?: string; id?: string }
 
 /**
  * The packs in real 3D (Pack3D.ts, loaded on first use): "choose" stands the offered packs side by side, a click picks one;
@@ -149,15 +149,15 @@ export function Pack3DView({ items, mode, still, onChoose, opened }: {
   const [failed, setFailed] = useState(false);
   const calls = useRef({ onChoose, opened });
   calls.current = { onChoose, opened };
-  const key = items.map((item) => `${item.look}|${item.title}|${item.art ?? ""}`).join(";");
+  const key = items.map((item) => `${item.look}|${item.title}`).join(";");
   useEffect(() => {
     let live = true;
     let made: import("./Pack3D").PackScene | undefined;
     import("./Pack3D").then(({ PackScene }) => {
       if (!live || !host.current) return;
       try {
-        made = new PackScene(host.current, items.map((item) => ({ title: item.title, count: item.count, art: item.art, colors: FOIL[item.look],
-          sigil: SIGIL[item.look], prism: item.look === "roll" })), mode, still,
+        made = new PackScene(host.current, items.map((item) => ({ title: item.title, count: item.count, colors: FOIL[item.look],
+          sigil: SIGIL[item.look], prism: item.look === "roll", gold: item.look === "commander" })), mode, still,
         { choose: (i) => { gameAudio.play("ui-open"); calls.current.onChoose?.(i); }, opened: () => calls.current.opened?.(), rip: () => gameAudio.play("shuffle") });
         scene.current = made;
       } catch { setFailed(true); }

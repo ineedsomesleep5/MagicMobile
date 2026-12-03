@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Catalogue } from "../../../core/deckStudio/catalogue";
 import {
   autoStep, bestKeep, type BoosterChoice, cardTier, chooseCommander, type DraftStep, keepCards, keepCount, PACKS,
-  type BoosterTheme, type PackDraftPool, type PackDraftState, packStage, replayPackDraft, themeFits, themeTitle,
+  type PackDraftPool, type PackDraftState, packStage, replayPackDraft, themeTitle,
 } from "../../../core/draft/packDraft";
 import { gameAudio } from "../../audio";
 import { cardImageURL } from "../../cardArt";
@@ -46,14 +46,30 @@ export function PackDraftScreen({ catalogue, pool, settings, steps, setSteps, ot
   const [deckOpen, setDeckOpen] = useState(false);
   const [moreUsed, setMoreUsed] = useState<number>();
 
-  // The flips end on their own; after the last one, cards answer taps.
+  // The flips end on their own; after the last one, cards answer taps. Plain cards flip first, then blue, then gold after a
+  // beat; until then the better cards' backs glow in their colour, so you see what is coming (Caleb, 2026-12-03).
   const showing = !sealed && stage !== "booster" && state !== undefined;
-  const count = stage === "commander" ? state?.commanderPack.length ?? 0 : state?.opened?.cards.length ?? 0;
+  const shown = state ? (stage === "commander" ? state.commanderPack : state.opened?.cards ?? []) : [];
+  const flips = useMemo(() => {
+    const rank = { plain: 0, blue: 1, gold: 2 } as const;
+    const step = stage === "commander" ? 0.22 : 0.16;
+    const tiers = shown.map((name) => cardTier(pool, name));
+    const order = tiers.map((tier, i) => ({ tier, i })).sort((a, b) => rank[a.tier] - rank[b.tier] || a.i - b.i);
+    const delays: number[] = [];
+    let at = 0.12;
+    order.forEach(({ tier, i }, k) => {
+      if (k > 0 && tier !== order[k - 1]!.tier) at += tier === "gold" ? 0.55 : 0.2;
+      delays[i] = at; at += tier === "gold" ? 0.5 : step;
+    });
+    return { delays, end: at + 0.6, golds: order.filter((o) => o.tier === "gold").map((o) => delays[o.i]!) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pool, stage, shown.join("|")]);
   useEffect(() => {
     if (!showing || revealed) return;
-    const timer = window.setTimeout(() => setRevealed(true), still ? 0 : (0.12 + count * (stage === "commander" ? 0.22 : 0.16) + 0.6) * 1000);
-    return () => window.clearTimeout(timer);
-  }, [showing, revealed, count, stage, still]);
+    const timer = window.setTimeout(() => setRevealed(true), still ? 0 : flips.end * 1000);
+    const sounds = still ? [] : flips.golds.map((at) => window.setTimeout(() => gameAudio.play("spell-big"), (at + 0.25) * 1000));
+    return () => { window.clearTimeout(timer); sounds.forEach((t) => window.clearTimeout(t)); };
+  }, [showing, revealed, flips, still]);
 
   const push = (step: DraftStep) => setSteps([...steps, step]);
   const advance = (next: PackDraftState) => setSteps(next.steps);
@@ -68,28 +84,6 @@ export function PackDraftScreen({ catalogue, pool, settings, steps, setSteps, ot
     } else if (stage === "commander" && chosen[0]) advance(chooseCommander(state, chosen[0], pool, catalogue));
     else advance(autoStep(state, pool, catalogue));
   });
-
-  // Each pack's face: the most played card of its theme in your colours (the commander pack: the most played commander).
-  const packArt = useMemo(() => {
-    const identity = state?.commander ? catalogue.card(state.commander)?.colorIdentity : undefined;
-    const used = new Set<string>();
-    const art = (look: BoosterTheme | "commander"): string | undefined => {
-      let best: string | undefined; let most = -1;
-      for (const name of look === "commander" ? pool.commanders : pool.cards) {
-        if (used.has(name)) continue;
-        const card = catalogue.card(name);
-        if (!card || (look !== "lands" && card.types?.includes("LAND"))) continue;
-        if (look !== "commander" && look !== "everything" && !themeFits(card, look)) continue;
-        if (identity && !(card.colorIdentity ?? []).every((c) => identity.includes(c))) continue;
-        const played = pool.played.get(name) ?? 0;
-        if (played > most) { best = name; most = played; }
-      }
-      if (best) used.add(best);
-      return best ? cardImageURL(best, "art_crop") : undefined;
-    };
-    const looks: (BoosterTheme | "commander")[] = state?.opened ? [state.opened.theme] : state?.offers ?? ["commander"];
-    return new Map(looks.map((look) => [look, art(look)]));
-  }, [catalogue, pool, state?.commander, state?.offers?.join(","), state?.opened?.theme]);
 
   if (!state) return <div className="pdraft"><p className="mempty">This draft no longer matches the cards. Start a new one.</p><Btn kind="secondary" onClick={leave}>Leave</Btn></div>;
 
@@ -139,7 +133,7 @@ export function PackDraftScreen({ catalogue, pool, settings, steps, setSteps, ot
       <main className="pdraftstage" onPointerDown={() => { if (!sealed && stage !== "booster") reveal(); }}>
         {stage === "booster" && (
           <Pack3DView mode="choose" still={still}
-            items={[...(state.offers ?? []).map((theme) => ({ look: theme, title: themeTitle(theme), count: "12 cards · keep 5", art: packArt.get(theme), id: `draft.booster.${theme}` })),
+            items={[...(state.offers ?? []).map((theme) => ({ look: theme, title: themeTitle(theme), count: "12 cards · keep 5", id: `draft.booster.${theme}` })),
               { look: "roll" as const, title: "Roll for One", count: "One gold card", id: "draft.booster.roll" }]}
             onChoose={(i) => choose(state.offers?.[i] ?? "roll")} />
         )}
@@ -147,7 +141,7 @@ export function PackDraftScreen({ catalogue, pool, settings, steps, setSteps, ot
           <div className="pseal">
             <Pack3DView key={packKey} mode="tear" still={still}
               items={[{ look: stage === "commander" ? "commander" : state.opened!.theme, title: pickedTitle,
-                count: stage === "commander" ? "Six commanders" : "12 cards · keep 5", art: packArt.get(stage === "commander" ? "commander" : state.opened!.theme) }]}
+                count: stage === "commander" ? "Six commanders" : "12 cards · keep 5" }]}
               opened={() => { setTorn(packKey); if (still) setRevealed(true); }} />
           </div>
         )}
@@ -156,7 +150,7 @@ export function PackDraftScreen({ catalogue, pool, settings, steps, setSteps, ot
             {cards.map((name, i) => (
               <PremiumCard key={name} name={name} tier={cardTier(pool, name)} selected={chosen.includes(name)}
                 dim={revealed && chosen.length >= need && need > 1 && !chosen.includes(name)}
-                delay={revealed ? 0 : 0.12 + i * (stage === "commander" ? 0.22 : 0.16)} id={`draft.card.${i}`}
+                delay={revealed ? 0 : flips.delays[i] ?? 0} id={`draft.card.${i}`}
                 onClick={() => { reveal(); toggle(name); }} onRead={(n, held) => setReading({ name: n, held })} />
             ))}
           </div>

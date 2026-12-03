@@ -1,36 +1,44 @@
 /**
  * The draft's booster packs in real 3D (three.js; Caleb, 2026-12-03: "the same quality as any pack opening game"): a
- * sealed foil pouch with crimped ends, its theme's card art printed under gloss, iridescent metal foil that catches a
- * studio light as it turns toward the pointer, and a rip that follows your drag across the top: the strip peels and curls
- * away, sparks fly from the tear and light spills out, then the pack drops away for the cards. Choose mode stands the
- * offered packs side by side on one canvas. The face is painted on a 2D canvas (colour, plus a second canvas for
- * roughness, metalness and iridescence), so no image assets ship. Frames drop to 30 a second while nothing moves.
+ * sealed foil pouch, puffed in the middle and pinched where it meets the heat seals, whose ends are ribbed and cut in a
+ * zigzag, like a real booster. The foil is the pack's own colour with marbled light and a thin-film sheen; the frame,
+ * lettering, emblem and mark are pressed into it (a bump map), not printed art. The back has the fin seal down the middle.
+ * A dotted line under the top seal shows where to tear: the rip follows your drag, the strip peels and curls away, sparks
+ * fly from the tear and light spills out, then the pack drops away for the cards. Choose mode stands the offered packs side
+ * by side on one canvas. Everything is painted on 2D canvases (colour; roughness, metalness and iridescence; height), so no
+ * image assets ship. Frames drop to 30 a second while nothing moves.
  */
 import * as THREE from "three";
 import { BRAND_MARK } from "../brandMarkPaths";
 
-export interface PackSpec { title: string; count?: string; art?: string; colors: [string, string]; sigil: string; prism?: boolean }
+export interface PackSpec { title: string; count?: string; colors: [string, string]; sigil: string; prism?: boolean; gold?: boolean }
 export interface PackSceneEvents { choose?: (index: number) => void; opened?: () => void; rip?: () => void }
 
-const PW = 1, PH = 1.62, CRIMP = 0.068, TEAR = 0.872;
-const TEX_W = 768, TEX_H = Math.round(TEX_W * PH / PW);
-const COLS = 96, BODY_ROWS = 84, STRIP_ROWS = 10;
+/** The pouch in pack units; SEAL is each heat seal's share of the height, TEAR the line the top tears along (v, 0 bottom). */
+const PW = 1, PH = 1.62, SEAL = 0.056, TEAR = 0.905;
+const TEX_W = 640, TEX_H = Math.round(TEX_W * PH / PW);
+const COLS = 96, BODY_ROWS = 96, STRIP_ROWS = 12;
 const SERIF = "\"Source Serif 4 Variable\", \"Iowan Old Style\", Georgia, serif";
+const SANS = "-apple-system, \"Segoe UI\", system-ui, sans-serif";
 
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 const smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const ease = (t: number) => 1 - (1 - clamp(t, 0, 1)) ** 3;
 /** The jagged line the pack tears along, as v (0 bottom, 1 top) for each u across. */
-const tearV = (u: number) => TEAR + 0.0055 * Math.sin(u * 83) + 0.0035 * Math.sin(u * 29 + 1.3);
+const tearV = (u: number) => TEAR + 0.004 * Math.sin(u * 83) + 0.0025 * Math.sin(u * 29 + 1.3);
+/** 1 in the puffed body, 0 on the flat seals. */
+const filled = (v: number) => smooth(SEAL, SEAL + 0.1, v) * smooth(SEAL, SEAL + 0.1, 1 - v);
 
-/** How far the pouch puffs out at (u, v): sealed flat at the crimps and the side seams, full in the middle. */
+/** How far the pouch puffs out at (u, v): flat at the seals and the side edges, full in the middle, with soft crinkles. */
 function bulge(u: number, v: number) {
-  const across = Math.max(0, 1 - Math.abs(2 * u - 1) ** 2.4) ** 0.42;
-  const along = smooth(CRIMP, CRIMP + 0.09, v) * smooth(CRIMP, CRIMP + 0.09, 1 - v);
-  const crimp = v < CRIMP || v > 1 - CRIMP ? 0.0035 * (0.5 + 0.5 * Math.sin(u * Math.PI * 88)) : 0;
-  const wrinkle = 0.0012 * Math.sin(u * 37 + v * 11) * Math.sin(v * 23 + u * 5) * along;
-  return 0.078 * across * along + crimp + wrinkle;
+  const across = Math.max(0, 1 - Math.abs(2 * u - 1) ** 2.6) ** 0.45;
+  const body = filled(v);
+  const wrinkle = 0.0016 * Math.sin(u * 31 + v * 9) * Math.sin(v * 21 + u * 4) * body;
+  const seal = v < SEAL || v > 1 - SEAL ? 0.0016 * Math.sin(u * 11 + (v > 0.5 ? 1.7 : 0)) : 0;
+  return 0.072 * across * body + wrinkle + seal;
 }
+/** The puffed body draws its sides in a little; the flat seals keep their full width. */
+const pinch = (v: number) => 1 - 0.034 * filled(v);
 
 interface Pouch { geometry: THREE.BufferGeometry; base: Float32Array; us: Float32Array; hinge: Float32Array }
 
@@ -40,7 +48,7 @@ function pouch(vFrom: (u: number) => number, vTo: (u: number) => number, rows: n
   let k = 0;
   for (let j = 0; j <= rows; j++) for (let i = 0; i <= COLS; i++, k++) {
     const u = i / COLS; const a = vFrom(u), b = vTo(u); const v = a + (b - a) * (j / rows);
-    pos[k * 3] = (u - 0.5) * PW; pos[k * 3 + 1] = (v - 0.5) * PH; pos[k * 3 + 2] = side * bulge(u, v);
+    pos[k * 3] = (u - 0.5) * PW * pinch(v); pos[k * 3 + 1] = (v - 0.5) * PH; pos[k * 3 + 2] = side * bulge(u, v);
     uv[k * 2] = side > 0 ? u : 1 - u; uv[k * 2 + 1] = v;
     us[k] = u; hinge[k] = (tearV(u) - 0.5) * PH;
   }
@@ -57,157 +65,217 @@ function pouch(vFrom: (u: number) => number, vTo: (u: number) => number, rows: n
   return { geometry, base: pos, us, hinge };
 }
 
-// Painting
+// Painting. Each face is painted three times: "color", "pbr" (R iridescence, G roughness, B metalness) and "bump"
+// (height: 128 flat, lighter raised), so the pressed lettering and the seal ribs catch the light.
 
-type Paint = "color" | "pbr";
-/** PBR canvas channels: R iridescence, G roughness, B metalness. */
+type Paint = "color" | "pbr" | "bump";
+type Ctx = CanvasRenderingContext2D & { letterSpacing?: string };
 const pbr = (iri: number, rough: number, metal: number) => `rgb(${Math.round(iri * 255)},${Math.round(rough * 255)},${Math.round(metal * 255)})`;
-
-function goldGradient(ctx: CanvasRenderingContext2D, y0: number, y1: number) {
-  const g = ctx.createLinearGradient(0, y0, 0, y1);
-  g.addColorStop(0, "#fff3c4"); g.addColorStop(0.45, "#f1c766"); g.addColorStop(0.55, "#c98f2e"); g.addColorStop(1, "#ffe39a");
-  return g;
+const grey = (h: number, a = 1) => `rgba(${h},${h},${h},${a})`;
+const rgbOf = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const mix = (a: string, b: string, t: number) => {
+  const x = rgbOf(a), y = rgbOf(b);
+  return `#${x.map((c, i) => Math.round(c + (y[i]! - c) * t).toString(16).padStart(2, "0")).join("")}`;
+};
+/** A small seeded random, so a pack's marbling and crinkles come out the same every time. */
+function seeded(text: string) {
+  let s = 2166136261;
+  for (const ch of text) s = Math.imul(s ^ ch.charCodeAt(0), 16777619);
+  return () => { s = Math.imul(s ^ (s >>> 15), 2246822507); s = Math.imul(s ^ (s >>> 13), 3266489909); s ^= s >>> 16; return (s >>> 0) / 4294967296; };
 }
 
-function crimps(ctx: CanvasRenderingContext2D, paint: Paint, [a, b]: [string, string]) {
-  const h = CRIMP * TEX_H;
-  for (const y0 of [0, TEX_H - h]) {
-    if (paint === "pbr") { ctx.fillStyle = pbr(1, 0.45, 0.8); ctx.fillRect(0, y0, TEX_W, h); continue; }
-    const g = ctx.createLinearGradient(0, y0, 0, y0 + h);
-    g.addColorStop(0, a); g.addColorStop(0.5, b); g.addColorStop(1, a);
-    ctx.fillStyle = g; ctx.fillRect(0, y0, TEX_W, h);
-    for (let x = 0; x < TEX_W; x += 7) { ctx.fillStyle = x % 14 ? "rgba(0,0,0,.22)" : "rgba(255,255,255,.28)"; ctx.fillRect(x, y0, 3, h); }
-    ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fillRect(0, y0 === 0 ? h - 3 : y0, TEX_W, 3);
+const sealTop = SEAL * TEX_H, sealBottom = TEX_H - SEAL * TEX_H;
+const ink = (spec: PackSpec) => (spec.gold ? "#fff3d2" : "#f4e8d0");
+
+/** The foil: the pack's colour with broad marbled light wandering down it (a prism pack runs through the rainbow). */
+function foil(ctx: Ctx, spec: PackSpec, paint: Paint, w: number, h: number, rand: () => number) {
+  const [a, b] = spec.colors;
+  if (paint === "pbr") {
+    ctx.fillStyle = spec.prism ? pbr(1, 0.2, 0.9) : pbr(0.55, 0.3, 0.86); ctx.fillRect(0, 0, w, h);
+    // Rougher and smoother patches, so the highlights break up like real foil.
+    ctx.save(); ctx.filter = `blur(${Math.round(w * 0.04)}px)`;
+    for (let i = 0; i < 14; i++) {
+      ctx.fillStyle = spec.prism ? pbr(1, 0.14 + rand() * 0.16, 0.9) : pbr(0.55, 0.2 + rand() * 0.2, 0.86);
+      ctx.beginPath(); ctx.ellipse(rand() * w, rand() * h, w * (0.08 + rand() * 0.18), w * (0.05 + rand() * 0.12), rand() * 3, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+    return;
   }
-}
-
-function brandMark(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, paint: Paint) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(size / 1000, size / 1000);
-  ctx.fillStyle = paint === "pbr" ? pbr(0.5, 0.3, 0.4) : "#fd6648";
-  ctx.fill(new Path2D(BRAND_MARK.cardFrame)); ctx.fill(new Path2D(BRAND_MARK.sparkle));
-  ctx.fillStyle = paint === "pbr" ? pbr(0.6, 0.28, 0.5) : goldGradient(ctx, 300, 850);
-  ctx.fill(new Path2D(BRAND_MARK.monogram));
+  if (paint === "bump") {
+    ctx.fillStyle = grey(128); ctx.fillRect(0, 0, w, h);
+    // Soft crinkles all over, and the creases a puffed pouch makes where it is pinched into its seals.
+    ctx.save(); ctx.filter = `blur(${Math.round(w * 0.022)}px)`; ctx.lineCap = "round";
+    for (let i = 0; i < 26; i++) {
+      ctx.strokeStyle = grey(rand() < 0.5 ? 255 : 0, 0.07 + rand() * 0.05); ctx.lineWidth = w * (0.03 + rand() * 0.06);
+      const x = rand() * w, y = rand() * h, len = w * (0.15 + rand() * 0.35), ang = rand() * Math.PI;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len); ctx.stroke();
+    }
+    ctx.restore();
+    ctx.save(); ctx.filter = `blur(${Math.max(1, Math.round(w * 0.004))}px)`; ctx.lineCap = "round";
+    const sy = SEAL * h;
+    for (const [cx, cy, dir, down] of [[0, sy, 1, 1], [w, sy, -1, 1], [0, h - sy, 1, -1], [w, h - sy, -1, -1]] as const) {
+      for (let i = 0; i < 4; i++) {
+        const ang = (0.25 + i * 0.22 + rand() * 0.1) * down, len = w * (0.08 + rand() * 0.14);
+        const x1 = cx + dir * Math.cos(ang) * len, y1 = cy + Math.sin(ang) * len;
+        ctx.lineWidth = w * 0.008; ctx.strokeStyle = grey(255, 0.32); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(x1, y1); ctx.stroke();
+        ctx.lineWidth = w * 0.006; ctx.strokeStyle = grey(0, 0.28); ctx.beginPath(); ctx.moveTo(cx, cy + 3 * down); ctx.lineTo(x1, y1 + 3 * down); ctx.stroke();
+      }
+    }
+    // Short wrinkles running in from the side edges.
+    for (let y = sy + h * 0.05; y < h - sy - h * 0.03; y += h * (0.05 + rand() * 0.05)) for (const [cx, dir] of [[0, 1], [w, -1]] as const) {
+      const len = w * (0.03 + rand() * 0.06);
+      ctx.lineWidth = w * 0.006; ctx.strokeStyle = grey(rand() < 0.5 ? 255 : 0, 0.22);
+      ctx.beginPath(); ctx.moveTo(cx, y); ctx.lineTo(cx + dir * len, y + (rand() - 0.5) * h * 0.02); ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+  const g = ctx.createLinearGradient(0, 0, w * 0.45, h);
+  g.addColorStop(0, mix(a, b, 0.5)); g.addColorStop(0.55, a); g.addColorStop(1, mix(a, "#000000", 0.3));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  // Broad ribbons of light that swing across the pack as they fall, blurred into a soft marble.
+  ctx.save(); ctx.filter = `blur(${Math.round(w * 0.07)}px)`; ctx.lineCap = "round";
+  const bands = spec.prism ? ["#7ad8ff", "#ff9ad5", "#ffe58a", "#9affc8", "#b69cff", "#7ad8ff"] : [b, mix(a, "#000000", 0.4), mix(a, b, 0.55), mix(a, "#000000", 0.3), mix(b, "#ffffff", 0.25)];
+  for (let i = 0; i < (spec.prism ? 8 : 5); i++) {
+    ctx.strokeStyle = bands[i % bands.length]!; ctx.globalAlpha = spec.prism ? 0.75 : 0.35 + rand() * 0.25;
+    ctx.lineWidth = w * (0.16 + rand() * 0.18);
+    const x0 = (i / 5 + rand() * 0.2) * w, swing = w * (0.35 + rand() * 0.3) * (rand() < 0.5 ? -1 : 1);
+    ctx.beginPath(); ctx.moveTo(x0, -h * 0.08);
+    ctx.bezierCurveTo(x0 + swing, h * 0.3, x0 - swing, h * 0.7, x0 + swing * 0.4, h * 1.08);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
-function drawFace(ctx: CanvasRenderingContext2D, spec: PackSpec, art: HTMLImageElement | undefined, paint: Paint) {
-  const [a, b] = spec.colors;
-  ctx.clearRect(0, 0, TEX_W, TEX_H);
-  // The foil ground.
-  if (paint === "pbr") { ctx.fillStyle = pbr(0.7, 0.3, 0.95); ctx.fillRect(0, 0, TEX_W, TEX_H); } else {
-    const g = ctx.createLinearGradient(0, 0, TEX_W, TEX_H);
-    g.addColorStop(0, b); g.addColorStop(0.5, a); g.addColorStop(1, "#08070a");
-    ctx.fillStyle = g; ctx.fillRect(0, 0, TEX_W, TEX_H);
+/** A heat seal across the pouch: ribbed metal-bright foil with a flat band where it meets the body, cut in a zigzag. */
+function seal(ctx: Ctx, spec: PackSpec, paint: Paint, w: number, y0: number, y1: number, outerTop: boolean) {
+  const h = y1 - y0, band = Math.max(3, h * 0.16), inner = outerTop ? y1 - band : y0;
+  if (paint === "pbr") { ctx.fillStyle = pbr(0, 0.4, 1); ctx.fillRect(0, y0, w, h); return; }
+  if (paint === "bump") {
+    ctx.fillStyle = grey(128); ctx.fillRect(0, y0, w, h);
+    const step = Math.max(4, w / 100);
+    ctx.save(); ctx.filter = "blur(0.8px)";
+    for (let x = 0; x < w; x += step) { ctx.fillStyle = grey(176); ctx.fillRect(x, y0, step * 0.45, h); ctx.fillStyle = grey(84); ctx.fillRect(x + step * 0.5, y0, step * 0.45, h); }
+    ctx.restore();
+    ctx.fillStyle = grey(150); ctx.fillRect(0, inner, w, band);
+    return;
   }
-  // The art, edge to edge between the crimps; a prism pack (roll) is holographic foil instead.
-  const top = CRIMP * TEX_H, bottom = TEX_H - CRIMP * TEX_H;
-  if (paint === "pbr") {
-    ctx.fillStyle = spec.prism ? pbr(1, 0.25, 0.35) : pbr(0.06, 0.62, 0.04); ctx.fillRect(0, top, TEX_W, bottom - top);
-  } else if (art && art.naturalWidth > 0) {
-    const scale = Math.max(TEX_W / art.naturalWidth, (bottom - top) / art.naturalHeight);
-    const w = art.naturalWidth * scale, h = art.naturalHeight * scale;
-    ctx.drawImage(art, (TEX_W - w) / 2, top + (bottom - top - h) * 0.35, w, h);
-  } else if (spec.prism) {
-    const g = ctx.createLinearGradient(0, top, TEX_W, bottom);
-    ["#6a3bb0", "#2f8fe8", "#3fd6c0", "#ffd75a", "#ff6f8a", "#6a3bb0"].forEach((c, i, all) => g.addColorStop(i / (all.length - 1), c));
-    ctx.fillStyle = g; ctx.fillRect(0, top, TEX_W, bottom - top);
-    for (let i = -TEX_H; i < TEX_W; i += 26) { ctx.strokeStyle = "rgba(255,255,255,.16)"; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(i, top); ctx.lineTo(i + TEX_H, bottom); ctx.stroke(); }
-  }
+  const metal = spec.gold ? "#d9b062" : mix("#c9ccd3", spec.colors[0], 0.14);
+  const g = ctx.createLinearGradient(0, y0, 0, y1);
+  g.addColorStop(0, mix(metal, "#ffffff", 0.35)); g.addColorStop(0.4, metal); g.addColorStop(0.7, mix(metal, "#000000", 0.25)); g.addColorStop(1, mix(metal, "#ffffff", 0.2));
+  ctx.fillStyle = g; ctx.fillRect(0, y0, w, h);
+  const step = Math.max(4, w / 100);
+  for (let x = 0; x < w; x += step) { ctx.fillStyle = "rgba(255,255,255,.12)"; ctx.fillRect(x, y0, step * 0.4, h); ctx.fillStyle = "rgba(0,0,0,.1)"; ctx.fillRect(x + step * 0.5, y0, step * 0.4, h); }
+  ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.fillRect(0, inner, w, band);
+  ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(0, outerTop ? inner : inner + band - 1.5, w, 1.5);
+  // The zigzag cut along the outer edge.
+  ctx.save(); ctx.globalCompositeOperation = "destination-out"; ctx.fillStyle = "#000";
+  const tooth = Math.max(4, w / 90), depth = Math.max(3, h * 0.12), edge = outerTop ? y0 : y1, sign = outerTop ? 1 : -1;
+  ctx.beginPath(); ctx.moveTo(0, edge);
+  for (let x = 0; x <= w + tooth; x += tooth) { ctx.lineTo(x + tooth / 2, edge + sign * depth); ctx.lineTo(x + tooth, edge); }
+  ctx.lineTo(w + tooth, edge - sign * 4); ctx.lineTo(0, edge - sign * 4); ctx.fill();
+  ctx.restore();
+}
+
+/** Raised work: ink colour, a satin finish, and height. */
+function pressed(ctx: Ctx, spec: PackSpec, paint: Paint, alpha = 1) {
+  const style = paint === "color" ? ink(spec) : paint === "pbr" ? pbr(0.25, 0.32, 0.55) : grey(240);
+  ctx.fillStyle = style; ctx.strokeStyle = style; ctx.globalAlpha = paint === "color" ? alpha : 1;
+  if (paint === "color") { ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1.5; }
+  if (paint === "bump") ctx.filter = "blur(1.2px)";
+}
+function plain(ctx: Ctx) { ctx.globalAlpha = 1; ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; ctx.filter = "none"; ctx.letterSpacing = "0px"; }
+
+function sparkle(ctx: Ctx, x: number, y: number, r: number) {
+  ctx.beginPath(); ctx.moveTo(x, y - r);
+  ctx.quadraticCurveTo(x, y, x + r, y); ctx.quadraticCurveTo(x, y, x, y + r); ctx.quadraticCurveTo(x, y, x - r, y); ctx.quadraticCurveTo(x, y, x, y - r);
+  ctx.fill();
+}
+
+function brandMark(ctx: Ctx, x: number, y: number, size: number) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(size / 1000, size / 1000);
+  ctx.fill(new Path2D(BRAND_MARK.cardFrame)); ctx.fill(new Path2D(BRAND_MARK.sparkle)); ctx.fill(new Path2D(BRAND_MARK.monogram));
+  ctx.restore();
+}
+
+function spaced(ctx: Ctx, text: string, x: number, y: number, font: string, spacing: number, maxW?: number) {
+  ctx.font = font; ctx.letterSpacing = `${spacing}px`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  // letterSpacing adds space after the last letter too; shift by half of it to stay centred.
+  ctx.fillText(text, x + spacing / 2, y, maxW);
+}
+
+function drawFace(ctx: Ctx, spec: PackSpec, paint: Paint) {
+  const W = TEX_W, H = TEX_H, rand = seeded(`${spec.title}|front`);
+  ctx.clearRect(0, 0, W, H);
+  foil(ctx, spec, paint, W, H, rand);
+  // The frame, pressed in, with a small sparkle at each corner.
+  const x0 = W * 0.065, x1 = W - x0, y0 = (1 - TEAR) * H + H * 0.035, y1 = sealBottom - H * 0.03;
+  ctx.save(); pressed(ctx, spec, paint, 0.75);
+  ctx.lineWidth = W * 0.0045; ctx.beginPath(); ctx.roundRect(x0, y0, x1 - x0, y1 - y0, W * 0.014); ctx.stroke();
+  ctx.lineWidth = W * 0.0018; ctx.beginPath(); ctx.roundRect(x0 + W * 0.016, y0 + W * 0.016, x1 - x0 - W * 0.032, y1 - y0 - W * 0.032, W * 0.008); ctx.stroke();
+  for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]] as const) sparkle(ctx, x, y, W * 0.022);
+  ctx.restore(); plain(ctx);
+  // The name of the game at the top.
+  ctx.save(); pressed(ctx, spec, paint);
+  spaced(ctx, "MAGICMOBILE", W / 2, y0 + H * 0.05, `600 ${Math.round(W * 0.064)}px ${SERIF}`, W * 0.016);
+  ctx.globalAlpha = paint === "color" ? 0.72 : 1;
+  spaced(ctx, "COMMANDER DRAFT", W / 2, y0 + H * 0.085, `600 ${Math.round(W * 0.024)}px ${SANS}`, W * 0.011);
+  ctx.restore(); plain(ctx);
+  // The theme's emblem in a pressed ring.
+  const mx = W / 2, my = H * 0.47, mr = W * 0.19;
+  ctx.save(); pressed(ctx, spec, paint, 0.85);
+  ctx.lineWidth = W * 0.005; ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = W * 0.002; ctx.beginPath(); ctx.arc(mx, my, mr - W * 0.018, 0, Math.PI * 2); ctx.stroke();
+  for (const a of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) sparkle(ctx, mx + Math.cos(a) * mr, my + Math.sin(a) * mr, W * 0.014);
+  ctx.translate(mx - mr * 0.6, my - mr * 0.6); ctx.scale((mr * 1.2) / 24, (mr * 1.2) / 24);
+  ctx.lineWidth = 1.9; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.stroke(new Path2D(spec.sigil));
+  ctx.restore(); plain(ctx);
+  // The pack's name and what is inside.
+  ctx.save(); pressed(ctx, spec, paint);
+  spaced(ctx, spec.title.toUpperCase(), W / 2, H * 0.715, `700 ${Math.round(W * 0.084)}px ${SERIF}`, W * 0.008, W * 0.76);
+  if (spec.count) { ctx.globalAlpha = paint === "color" ? 0.7 : 1; spaced(ctx, spec.count.toUpperCase(), W / 2, H * 0.762, `600 ${Math.round(W * 0.027)}px ${SANS}`, W * 0.009); }
+  ctx.restore(); plain(ctx);
+  ctx.save(); pressed(ctx, spec, paint, 0.8);
+  const ms = W * 0.1; brandMark(ctx, W / 2 - ms / 2, y1 - H * 0.02 - ms * 0.86, ms);
+  ctx.restore(); plain(ctx);
+  // Where to tear: a dotted line under the top seal, and a notch cut into each side.
+  ctx.save();
+  ctx.setLineDash([W * 0.014, W * 0.011]); ctx.lineWidth = W * 0.0035;
+  ctx.strokeStyle = paint === "color" ? "rgba(255,248,232,.5)" : paint === "pbr" ? pbr(0.1, 0.5, 0.5) : grey(70);
+  ctx.beginPath();
+  for (let i = 0; i <= 64; i++) { const u = i / 64, y = (1 - tearV(u)) * H; if (i) ctx.lineTo(u * W, y); else ctx.moveTo(u * W, y); }
+  ctx.stroke(); ctx.restore();
+  seal(ctx, spec, paint, W, 0, sealTop, true);
+  seal(ctx, spec, paint, W, sealBottom, H, false);
   if (paint === "color") {
-    // Vignette and a deep fade into the theme colour under the plate.
-    const v = ctx.createRadialGradient(TEX_W / 2, TEX_H * 0.42, TEX_W * 0.25, TEX_W / 2, TEX_H * 0.5, TEX_W * 0.95);
-    v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.62)");
-    ctx.fillStyle = v; ctx.fillRect(0, top, TEX_W, bottom - top);
-    const f = ctx.createLinearGradient(0, TEX_H * 0.58, 0, bottom);
-    f.addColorStop(0, "rgba(0,0,0,0)"); f.addColorStop(0.55, `${a}e6`); f.addColorStop(1, "#050406");
-    ctx.fillStyle = f; ctx.fillRect(0, TEX_H * 0.58, TEX_W, bottom - TEX_H * 0.58);
-    const t = ctx.createLinearGradient(0, top, 0, TEX_H * 0.26);
-    t.addColorStop(0, "rgba(4,3,6,.92)"); t.addColorStop(1, "rgba(4,3,6,0)");
-    ctx.fillStyle = t; ctx.fillRect(0, top, TEX_W, TEX_H * 0.26 - top);
-  }
-  if (paint === "color") {
-    const side = ctx.createLinearGradient(0, 0, TEX_W, 0);
-    side.addColorStop(0, "rgba(0,0,0,.55)"); side.addColorStop(0.09, "rgba(0,0,0,0)"); side.addColorStop(0.91, "rgba(0,0,0,0)"); side.addColorStop(1, "rgba(0,0,0,.55)");
-    ctx.fillStyle = side; ctx.fillRect(0, 0, TEX_W, TEX_H);
-  }
-  // The gold frame: a double rule with corner jewels.
-  const inset = TEX_W * 0.045, fy0 = TEX_H * 0.105, fy1 = TEX_H * 0.895;
-  ctx.lineJoin = "miter";
-  ctx.strokeStyle = paint === "pbr" ? pbr(0.9, 0.25, 0.6) : goldGradient(ctx, fy0, fy1);
-  ctx.lineWidth = 5; ctx.strokeRect(inset, fy0, TEX_W - inset * 2, fy1 - fy0);
-  ctx.lineWidth = 2; ctx.strokeRect(inset + 11, fy0 + 11, TEX_W - inset * 2 - 22, fy1 - fy0 - 22);
-  for (const [cx, cy] of [[inset, fy0], [TEX_W - inset, fy0], [inset, fy1], [TEX_W - inset, fy1]]) {
-    ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.PI / 4);
-    ctx.fillStyle = paint === "pbr" ? pbr(1, 0.15, 1) : goldGradient(ctx, -14, 14); ctx.fillRect(-13, -13, 26, 26);
-    ctx.fillStyle = paint === "pbr" ? pbr(0.4, 0.3, 0.2) : b; ctx.fillRect(-6, -6, 12, 12);
+    ctx.save(); ctx.globalCompositeOperation = "destination-out"; ctx.fillStyle = "#000";
+    const ny = (1 - TEAR) * H, n = W * 0.022;
+    ctx.beginPath(); ctx.moveTo(0, ny - n); ctx.lineTo(n * 1.1, ny); ctx.lineTo(0, ny + n); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(W, ny - n); ctx.lineTo(W - n * 1.1, ny); ctx.lineTo(W, ny + n); ctx.fill();
     ctx.restore();
   }
-  // The mark and the name at the top.
-  const brandY = TEX_H * 0.125;
-  ctx.font = `700 ${Math.round(TEX_W * 0.062)}px ${SERIF}`;
-  (ctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = "6px";
-  const word = "MAGICMOBILE"; const wordW = ctx.measureText(word).width; const markS = TEX_W * 0.12;
-  const startX = (TEX_W - (markS + 14 + wordW)) / 2;
-  brandMark(ctx, startX, brandY, markS, paint);
-  ctx.textBaseline = "middle"; ctx.textAlign = "left";
-  ctx.fillStyle = paint === "pbr" ? pbr(0.5, 0.3, 0.4) : goldGradient(ctx, brandY + markS * 0.3, brandY + markS * 0.8);
-  if (paint === "color") { ctx.shadowColor = "rgba(0,0,0,.8)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3; }
-  ctx.fillText(word, startX + markS + 14, brandY + markS * 0.56);
-  ctx.shadowColor = "transparent"; (ctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = "0px";
-  // The plate with the theme's name, under a medallion with its sigil.
-  const px = TEX_W * 0.11, pw = TEX_W - px * 2, py = TEX_H * 0.735, ph = TEX_H * 0.088;
-  const plate = new Path2D(); plate.roundRect(px, py, pw, ph, 14);
-  if (paint === "pbr") { ctx.fillStyle = pbr(0.15, 0.4, 0.2); ctx.fill(plate); } else {
-    const g = ctx.createLinearGradient(0, py, 0, py + ph); g.addColorStop(0, "#1b1512"); g.addColorStop(1, "#070506");
-    ctx.fillStyle = g; ctx.fill(plate);
-  }
-  ctx.lineWidth = 4; ctx.strokeStyle = paint === "pbr" ? pbr(1, 0.18, 1) : goldGradient(ctx, py, py + ph); ctx.stroke(plate);
-  let size = Math.round(TEX_W * 0.085);
-  ctx.font = `800 ${size}px ${SERIF}`;
-  while (ctx.measureText(spec.title).width > pw - 40 && size > 30) { size -= 2; ctx.font = `800 ${size}px ${SERIF}`; }
-  ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillStyle = paint === "pbr" ? pbr(0.5, 0.32, 0.35) : goldGradient(ctx, py + ph * 0.25, py + ph * 0.8);
-  if (paint === "color") { ctx.shadowColor = "rgba(255,200,110,.55)"; ctx.shadowBlur = 14; }
-  ctx.fillText(spec.title, TEX_W / 2, py + ph * 0.56);
-  ctx.shadowColor = "transparent"; ctx.shadowBlur = 0;
-  if (spec.count) {
-    ctx.font = `700 ${Math.round(TEX_W * 0.038)}px -apple-system, "Segoe UI", system-ui, sans-serif`;
-    (ctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = "3px";
-    ctx.fillStyle = paint === "pbr" ? pbr(0.2, 0.4, 0.3) : "rgba(255,240,214,.82)";
-    ctx.fillText(spec.count.toUpperCase(), TEX_W / 2, py + ph + TEX_H * 0.03);
-    (ctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = "0px";
-  }
-  const mx = TEX_W / 2, my = py - TEX_W * 0.02, mr = TEX_W * 0.085;
-  ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2);
-  if (paint === "pbr") { ctx.fillStyle = pbr(0.4, 0.3, 0.6); ctx.fill(); } else {
-    const g = ctx.createRadialGradient(mx, my - mr * 0.4, mr * 0.1, mx, my, mr); g.addColorStop(0, b); g.addColorStop(1, "#0a0709");
-    ctx.fillStyle = g; ctx.fill();
-  }
-  ctx.lineWidth = 5; ctx.strokeStyle = paint === "pbr" ? pbr(1, 0.15, 1) : goldGradient(ctx, my - mr, my + mr); ctx.stroke();
-  ctx.save(); ctx.translate(mx - mr * 0.62, my - mr * 0.62); ctx.scale((mr * 1.24) / 24, (mr * 1.24) / 24);
-  ctx.lineWidth = 1.5; ctx.lineCap = "round"; ctx.lineJoin = "round";
-  ctx.strokeStyle = paint === "pbr" ? pbr(1, 0.15, 1) : "#ffe7a6";
-  if (paint === "color") { ctx.shadowColor = "rgba(255,210,120,.9)"; ctx.shadowBlur = 12; }
-  ctx.stroke(new Path2D(spec.sigil));
-  ctx.restore();
-  // A small notch where the tear starts.
-  const ny = (1 - TEAR) * TEX_H;
-  ctx.fillStyle = paint === "pbr" ? pbr(0, 0.5, 0) : "rgba(0,0,0,.75)";
-  ctx.beginPath(); ctx.moveTo(0, ny - 10); ctx.lineTo(16, ny); ctx.lineTo(0, ny + 10); ctx.fill();
-  crimps(ctx, paint, spec.colors);
 }
 
-function drawBack(ctx: CanvasRenderingContext2D, spec: PackSpec, paint: Paint) {
-  const [a, b] = spec.colors;
-  if (paint === "pbr") { ctx.fillStyle = pbr(0.8, 0.25, 1); ctx.fillRect(0, 0, TEX_W, TEX_H); } else {
-    const g = ctx.createLinearGradient(0, 0, TEX_W, TEX_H); g.addColorStop(0, a); g.addColorStop(0.6, "#0b090c"); g.addColorStop(1, b);
-    ctx.fillStyle = g; ctx.fillRect(0, 0, TEX_W, TEX_H);
-    ctx.globalAlpha = 0.16;
-    for (let y = 0; y < TEX_H; y += 150) for (let x = (y / 150) % 2 ? -40 : 35; x < TEX_W; x += 150) brandMark(ctx, x, y + 40, 80, "color");
-    ctx.globalAlpha = 1;
+/** The back: the same foil, the fin seal down the middle, and the mark. Painted at half size; it is seen only in passing. */
+function drawBack(ctx: Ctx, spec: PackSpec, paint: Paint) {
+  const W = TEX_W / 2, H = TEX_H / 2, rand = seeded(`${spec.title}|back`);
+  ctx.clearRect(0, 0, W, H);
+  foil(ctx, spec, paint, W, H, rand);
+  const fx = W * 0.47, fw = W * 0.075;
+  if (paint === "color") {
+    const g = ctx.createLinearGradient(fx, 0, fx + fw, 0);
+    g.addColorStop(0, "rgba(0,0,0,.3)"); g.addColorStop(0.2, "rgba(255,255,255,.18)"); g.addColorStop(0.8, "rgba(255,255,255,.05)"); g.addColorStop(1, "rgba(0,0,0,.35)");
+    ctx.fillStyle = g; ctx.fillRect(fx, 0, fw, H);
+  } else if (paint === "bump") {
+    ctx.fillStyle = grey(175); ctx.fillRect(fx, 0, fw, H); ctx.fillStyle = grey(60); ctx.fillRect(fx + fw, 0, 2, H);
   }
-  brandMark(ctx, TEX_W / 2 - 110, TEX_H / 2 - 110, 220, paint);
-  crimps(ctx, paint, spec.colors);
+  ctx.save(); pressed(ctx, spec, paint, 0.8);
+  const ms = W * 0.3; brandMark(ctx, W / 2 - ms / 2, H * 0.36, ms);
+  spaced(ctx, "MAGICMOBILE", W / 2, H * 0.36 + ms * 1.02, `600 ${Math.round(W * 0.05)}px ${SERIF}`, W * 0.014);
+  ctx.restore(); plain(ctx);
+  seal(ctx, spec, paint, W, 0, SEAL * H, true);
+  seal(ctx, spec, paint, W, H - SEAL * H, H, false);
 }
 
 /** A dark studio with a few soft warm panels off to the sides: the foil catches them as it turns, the art stays readable. */
@@ -255,8 +323,20 @@ function glowTexture() {
 
 // One pack
 
-interface PaintSet { color: HTMLCanvasElement; pbr: HTMLCanvasElement; texture: THREE.CanvasTexture; maps: THREE.CanvasTexture;
-  draw: (ctx: CanvasRenderingContext2D, paint: Paint) => void }
+interface PaintSet { canvases: HTMLCanvasElement[]; color: THREE.CanvasTexture; maps: THREE.CanvasTexture; bump: THREE.CanvasTexture }
+
+/** Paints a face three ways (colour, surface, height) onto canvases of the given size. */
+function paintSet(width: number, height: number, draw: (ctx: Ctx, paint: Paint) => void): PaintSet {
+  const canvases = (["color", "pbr", "bump"] as const).map((paint) => {
+    const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height;
+    draw(canvas.getContext("2d")! as Ctx, paint);
+    return canvas;
+  });
+  const color = new THREE.CanvasTexture(canvases[0]!); color.colorSpace = THREE.SRGBColorSpace; color.anisotropy = 8;
+  const maps = new THREE.CanvasTexture(canvases[1]!), bump = new THREE.CanvasTexture(canvases[2]!);
+  maps.anisotropy = bump.anisotropy = 8;
+  return { canvases, color, maps, bump };
+}
 
 class Pack {
   readonly group = new THREE.Group();
@@ -265,54 +345,40 @@ class Pack {
   readonly materials: THREE.MeshPhysicalMaterial[] = [];
   readonly hits: THREE.Mesh[] = [];
   private readonly strips: Pouch[];
-  private readonly canvases: PaintSet[] = [];
-  art?: HTMLImageElement;
+  private readonly sets: PaintSet[];
   // Motion state
   rx = 0; ry = 0; lift = 0; tx = 0; ty = 0; tlift = 0; phase = Math.random() * 6;
   tear = 0; torn = false;
 
   constructor(readonly spec: PackSpec, readonly index: number, env: THREE.Texture) {
-    const face = this.paintSet((ctx, paint) => drawFace(ctx, spec, this.art, paint));
-    const back = this.paintSet((ctx, paint) => drawBack(ctx, spec, paint));
-    const make = (set: typeof face) => {
+    const face = paintSet(TEX_W, TEX_H, (ctx, paint) => drawFace(ctx, spec, paint));
+    const back = paintSet(TEX_W / 2, TEX_H / 2, (ctx, paint) => drawBack(ctx, spec, paint));
+    this.sets = [face, back];
+    const make = (set: PaintSet, bumpScale: number) => {
       const m = new THREE.MeshPhysicalMaterial({
-        map: set.texture, roughnessMap: set.maps, metalnessMap: set.maps, iridescenceMap: set.maps, clearcoatMap: set.maps, roughness: 1, metalness: 1,
-        iridescence: 0.9, iridescenceIOR: 1.6, iridescenceThicknessRange: [220, 640], clearcoat: 0.6, clearcoatRoughness: 0.18,
-        envMap: env, envMapIntensity: 1.25, side: THREE.FrontSide,
+        map: set.color, roughnessMap: set.maps, metalnessMap: set.maps, iridescenceMap: set.maps, clearcoatMap: set.maps, bumpMap: set.bump, bumpScale,
+        roughness: 1, metalness: 1, iridescence: spec.prism ? 1 : 0.75, iridescenceIOR: 1.5, iridescenceThicknessRange: spec.prism ? [180, 720] : [260, 520],
+        clearcoat: 0.55, clearcoatRoughness: 0.16, envMap: env, envMapIntensity: 1.15, alphaTest: 0.5, side: THREE.FrontSide,
       });
       this.materials.push(m);
       return m;
     };
-    const faceM = make(face), backM = make(back);
+    const faceM = make(face, 3), backM = make(back, 1.5);
     const body = [pouch(() => 0, tearV, BODY_ROWS, 1), pouch(() => 0, tearV, BODY_ROWS, -1)];
     this.strips = [pouch(tearV, () => 1, STRIP_ROWS, 1), pouch(tearV, () => 1, STRIP_ROWS, -1)];
     body.forEach((p, i) => { const mesh = new THREE.Mesh(p.geometry, i ? backM : faceM); mesh.userData.pack = index; this.turn.add(mesh); this.hits.push(mesh); });
     this.strips.forEach((p, i) => { const mesh = new THREE.Mesh(p.geometry, i ? backM : faceM); mesh.userData.pack = index; this.strip.add(mesh); this.hits.push(mesh); });
     this.turn.add(this.strip);
     this.group.add(this.turn);
-    if (spec.art) {
-      const img = new Image(); img.crossOrigin = "anonymous"; img.decoding = "async";
-      img.onload = () => { this.art = img; this.repaint(); };
-      img.src = spec.art;
+  }
+
+  /** Sends the painted faces to the GPU and lets the canvases go: nothing repaints them. */
+  upload(renderer: THREE.WebGLRenderer) {
+    for (const set of this.sets) {
+      for (const texture of [set.color, set.maps, set.bump]) renderer.initTexture(texture);
+      for (const canvas of set.canvases) { canvas.width = 1; canvas.height = 1; }
     }
   }
-
-  private paintSet(draw: PaintSet["draw"]): PaintSet {
-    const color = document.createElement("canvas"), maps = document.createElement("canvas");
-    color.width = maps.width = TEX_W; color.height = maps.height = TEX_H;
-    const texture = new THREE.CanvasTexture(color); texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 8;
-    const set: PaintSet = { color, pbr: maps, texture, maps: new THREE.CanvasTexture(maps), draw };
-    this.canvases.push(set);
-    this.paint(set);
-    return set;
-  }
-
-  private paint(set: PaintSet) {
-    set.draw(set.color.getContext("2d")!, "color"); set.draw(set.pbr.getContext("2d")!, "pbr");
-    set.texture.needsUpdate = true; set.maps.needsUpdate = true;
-  }
-
-  repaint() { this.canvases.forEach((set) => this.paint(set)); }
 
   /** Peels the strip back from the left as far as `p` (0–1): the torn part swings up around the tear front and curls toward you. */
   peel(p: number) {
@@ -350,7 +416,7 @@ class Pack {
   dispose() {
     this.hits.forEach((m) => m.geometry.dispose());
     this.materials.forEach((m) => m.dispose());
-    this.canvases.forEach((c) => { c.texture.dispose(); c.maps.dispose(); });
+    this.sets.forEach((set) => { set.color.dispose(); set.maps.dispose(); set.bump.dispose(); });
   }
 }
 
@@ -409,7 +475,7 @@ export class PackScene {
     this.key.position.set(1.5, 2, 4); this.scene.add(this.key);
     this.rim.position.set(-1.6, 1.2, -1.2); this.scene.add(this.rim);
     this.packs = specs.map((spec, i) => new Pack(spec, i, this.env));
-    this.packs.forEach((p) => this.scene.add(p.group));
+    this.packs.forEach((p) => { this.scene.add(p.group); p.upload(this.renderer); });
     const glowMaterial = (color: number) => new THREE.SpriteMaterial({ map: this.glowTex, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 });
     this.glow = new THREE.Sprite(glowMaterial(0xffd890)); this.front = new THREE.Sprite(glowMaterial(0xfff4d6));
     this.rays = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.raysTex, color: 0xffe6b0, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
