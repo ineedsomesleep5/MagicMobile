@@ -1372,3 +1372,11 @@ contradicting one.
   (10) `upstream.py validate` doesn't run the gate's `apps/ios/MagicMobileTests/EngineChecks/run.sh`, so an upstream
   prompt change can pass validation and fail the gate an hour later. 3094d37 asks for the convoking creature even when
   only one can pay (`affordability` got PICK_TARGET). Run `run.sh` in the candidate (JDK 21 on `PATH`) before dispatching.
+  (11) The release Mac's disk fills up: every TestFlight run leaves a `build_output/testflight/native-release.*` folder
+  of about 1.2 GB in the release worktree, and old `NativeEngine-*`/`verified-native-*` copies pile up under
+  `packages/ondevice-engine/build/`. At 117 MB free, `stage-native` failed half-way and left a partial
+  `apps/ios/NativeEngine/lib` that blocks the next try ("already exists"): remove it and rerun. Check `df -h` before a
+  release and keep only the newest TestFlight folder and the current production engine copy.
+  (12) The guarded Android script's `settle` waits for memory pressure level ≤ 1. Browser-pane tabs left open on the
+  web game held about 2 GB and kept the Mac at level 2, so the build sat for two hours without a word in `run.log`.
+  Close preview tabs before a heavy build; if `run.log` stops at "== build", check `kern.memorystatus_vm_pressure_level`.
