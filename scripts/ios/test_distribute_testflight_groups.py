@@ -111,6 +111,18 @@ class DistributionTests(unittest.TestCase):
         self.assertTrue((self.evidence / 'testflight-groups.json').is_file())
         self.assertTrue((self.evidence / 'beta-app-review.json').is_file())
 
+    def test_asc7_empty_review_lookup_submits(self):
+        base = 'https://api.appstoreconnect.apple.com/v1/builds/'
+        self.config['review_before'] = {'data': None, 'links': {'self': base + 'build-5000000000/betaAppReviewSubmission'}}
+        result = self.run_script()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        addition = next(c for c in self.calls() if c[:2] == ['builds', 'add-groups'])
+        self.assertIn('--submit', addition)
+        (self.root / 'review-read').unlink()
+        (self.root / 'calls.jsonl').unlink()
+        self.config['review_before'] = {'data': None, 'links': {'self': base + 'other-build/betaAppReviewSubmission'}}
+        self.assert_failure(before_add=True)
+
     def test_resume_states_do_not_resubmit(self):
         for state in ('WAITING_FOR_REVIEW', 'IN_REVIEW', 'APPROVED'):
             with self.subTest(state=state):

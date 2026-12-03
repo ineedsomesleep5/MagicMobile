@@ -478,6 +478,13 @@ contradicting one.
 
 ## Native engine and releases
 
+- 2026-12-02 (Claude, TestFlight 80): asc 7.10 answers `builds beta-app-review-submission view` for a build with no
+  submission with exit 0 and `{"data": null}` (the error text moved to stderr), so the distribution step stopped as
+  "uncertain" before adding groups. **Fix / rule:** `distribute-testflight-groups.sh` reads an empty lookup whose
+  `links.self` names this build as "not submitted". After an uncertain distribution, read the release root's
+  `beta-app-review-before.*` first; if nothing was added, rerun the script directly with the controller's recorded
+  arguments. The controller also calls a run stale while any untracked file sits in the checkout: write the release
+  doc after distributing. Where: `scripts/ios/distribute-testflight-groups.sh`, `release/RELEASE_0.1.1_BUILD80.md`.
 - 2026-10-21 (Claude, web engine M1): the full engine's Web Image build fails in three places that the phone builds
   never hit.
   - **Compiling** ran out of a 10 GB builder heap with 4 threads. Two threads fit.
