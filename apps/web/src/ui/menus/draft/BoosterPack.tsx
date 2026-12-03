@@ -133,3 +133,51 @@ export function TearPack({ look, title, count, opened, still }: { look: PackLook
     </div>
   );
 }
+
+export interface Pack3DItem { look: PackLook; title: string; count?: string; art?: string; id?: string }
+
+/**
+ * The packs in real 3D (Pack3D.ts, loaded on first use): "choose" stands the offered packs side by side, a click picks one;
+ * "tear" is one sealed pack you rip open. Without WebGL the CSS packs above stand in. Hidden buttons keep both usable from
+ * the keyboard and by name.
+ */
+export function Pack3DView({ items, mode, still, onChoose, opened }: {
+  items: Pack3DItem[]; mode: "choose" | "tear"; still: boolean; onChoose?: (index: number) => void; opened?: () => void;
+}) {
+  const host = useRef<HTMLDivElement>(null);
+  const scene = useRef<import("./Pack3D").PackScene | undefined>(undefined);
+  const [failed, setFailed] = useState(false);
+  const calls = useRef({ onChoose, opened });
+  calls.current = { onChoose, opened };
+  const key = items.map((item) => `${item.look}|${item.title}|${item.art ?? ""}`).join(";");
+  useEffect(() => {
+    let live = true;
+    let made: import("./Pack3D").PackScene | undefined;
+    import("./Pack3D").then(({ PackScene }) => {
+      if (!live || !host.current) return;
+      try {
+        made = new PackScene(host.current, items.map((item) => ({ title: item.title, count: item.count, art: item.art, colors: FOIL[item.look],
+          sigil: SIGIL[item.look], prism: item.look === "roll" })), mode, still,
+        { choose: (i) => { gameAudio.play("ui-open"); calls.current.onChoose?.(i); }, opened: () => calls.current.opened?.(), rip: () => gameAudio.play("shuffle") });
+        scene.current = made;
+      } catch { setFailed(true); }
+    }, () => setFailed(true));
+    return () => { live = false; made?.dispose(); scene.current = undefined; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, mode]);
+  if (failed) {
+    return mode === "tear"
+      ? <TearPack look={items[0]!.look} title={items[0]!.title} count={items[0]!.count} still={still} opened={() => opened?.()} />
+      : <div className="pboosters">{items.map((item, i) => <PackChoice key={item.look} look={item.look} title={item.title} count={item.count} id={item.id} delay={i * 0.08} onChoose={() => onChoose?.(i)} />)}</div>;
+  }
+  return (
+    <div ref={host} className={`p3d ${mode}`} data-id={mode === "tear" ? "draft.pack.tear" : "draft.boosters"}>
+      <div className="p3dkeys">
+        {items.map((item, i) => (
+          <button key={item.look} type="button" data-id={item.id} aria-label={mode === "tear" ? `Open ${item.title}` : item.title}
+            onClick={() => { if (mode === "tear") scene.current?.rip(); else if (scene.current) scene.current.choose(i); else onChoose?.(i); }} />
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -8,12 +8,12 @@ import { useEffect, useMemo, useState } from "react";
 import type { Catalogue } from "../../../core/deckStudio/catalogue";
 import {
   autoStep, bestKeep, type BoosterChoice, cardTier, chooseCommander, type DraftStep, keepCards, keepCount, PACKS,
-  type PackDraftPool, type PackDraftState, packStage, replayPackDraft, themeTitle,
+  type BoosterTheme, type PackDraftPool, type PackDraftState, packStage, replayPackDraft, themeFits, themeTitle,
 } from "../../../core/draft/packDraft";
 import { gameAudio } from "../../audio";
 import { cardImageURL } from "../../cardArt";
 import { Btn, CloseButton } from "../kit";
-import { PackChoice, TearPack } from "./BoosterPack";
+import { Pack3DView } from "./BoosterPack";
 import { type DraftSeat, KeepDots, PackDots, SeatRow, TimerRing, useCountdown } from "./DraftChrome";
 import { CardReader, PremiumCard } from "./PremiumCard";
 
@@ -69,6 +69,28 @@ export function PackDraftScreen({ catalogue, pool, settings, steps, setSteps, ot
     else advance(autoStep(state, pool, catalogue));
   });
 
+  // Each pack's face: the most played card of its theme in your colours (the commander pack: the most played commander).
+  const packArt = useMemo(() => {
+    const identity = state?.commander ? catalogue.card(state.commander)?.colorIdentity : undefined;
+    const used = new Set<string>();
+    const art = (look: BoosterTheme | "commander"): string | undefined => {
+      let best: string | undefined; let most = -1;
+      for (const name of look === "commander" ? pool.commanders : pool.cards) {
+        if (used.has(name)) continue;
+        const card = catalogue.card(name);
+        if (!card || (look !== "lands" && card.types?.includes("LAND"))) continue;
+        if (look !== "commander" && look !== "everything" && !themeFits(card, look)) continue;
+        if (identity && !(card.colorIdentity ?? []).every((c) => identity.includes(c))) continue;
+        const played = pool.played.get(name) ?? 0;
+        if (played > most) { best = name; most = played; }
+      }
+      if (best) used.add(best);
+      return best ? cardImageURL(best, "art_crop") : undefined;
+    };
+    const looks: (BoosterTheme | "commander")[] = state?.opened ? [state.opened.theme] : state?.offers ?? ["commander"];
+    return new Map(looks.map((look) => [look, art(look)]));
+  }, [catalogue, pool, state?.commander, state?.offers?.join(","), state?.opened?.theme]);
+
   if (!state) return <div className="pdraft"><p className="mempty">This draft no longer matches the cards. Start a new one.</p><Btn kind="secondary" onClick={leave}>Leave</Btn></div>;
 
   const need = stage === "commander" ? 1 : keepCount(state);
@@ -116,17 +138,17 @@ export function PackDraftScreen({ catalogue, pool, settings, steps, setSteps, ot
 
       <main className="pdraftstage" onPointerDown={() => { if (!sealed && stage !== "booster") reveal(); }}>
         {stage === "booster" && (
-          <div className="pboosters" data-id="draft.boosters">
-            {(state.offers ?? []).map((theme, i) => <PackChoice key={theme} look={theme} title={themeTitle(theme)} count="12 cards · keep 5" delay={i * 0.08} id={`draft.booster.${theme}`} onChoose={() => choose(theme)} />)}
-            <PackChoice look="roll" title="Roll for one" count="A random theme · one gold card" delay={0.24} id="draft.booster.roll" onChoose={() => choose("roll")} />
-          </div>
+          <Pack3DView mode="choose" still={still}
+            items={[...(state.offers ?? []).map((theme) => ({ look: theme, title: themeTitle(theme), count: "12 cards · keep 5", art: packArt.get(theme), id: `draft.booster.${theme}` })),
+              { look: "roll" as const, title: "Roll for One", count: "One gold card", id: "draft.booster.roll" }]}
+            onChoose={(i) => choose(state.offers?.[i] ?? "roll")} />
         )}
         {sealed && (
           <div className="pseal">
-            <TearPack key={packKey} look={stage === "commander" ? "commander" : state.opened!.theme} title={pickedTitle}
-              count={stage === "commander" ? "Six commanders · keep one" : "12 cards · keep 5"} still={still}
+            <Pack3DView key={packKey} mode="tear" still={still}
+              items={[{ look: stage === "commander" ? "commander" : state.opened!.theme, title: pickedTitle,
+                count: stage === "commander" ? "Six commanders" : "12 cards · keep 5", art: packArt.get(stage === "commander" ? "commander" : state.opened!.theme) }]}
               opened={() => { setTorn(packKey); if (still) setRevealed(true); }} />
-            <p className="phint">Drag across the top to tear it open, or tap</p>
           </div>
         )}
         {!sealed && stage !== "booster" && (
