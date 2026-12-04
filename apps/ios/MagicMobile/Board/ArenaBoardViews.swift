@@ -116,7 +116,7 @@ struct ArenaOutlineGlow: View {
     /// The hand's playable glow breathes (full board effects only, never with Reduce Motion).
     var breathes = false
     @AppStorage(BoardFXLevel.key) private var level = BoardFXLevel.defaultValue
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     var body: some View {
         Group {
@@ -395,11 +395,13 @@ struct ArenaDeckPile: View {
     /// Your season sleeve (SeasonPass): the season's own cloth on the top card (SleeveFace, kept still on the board) and
     /// its glow.
     var sleeve: String? = nil
+    /// The season pass's living sleeve (75 XP): the cloth's light drifts on the table too.
+    var living = false
 
     var body: some View {
         ArenaPileStack(count: count, size: size, lean: lean) {
             if let sleeve {
-                SleeveFace(season: sleeve)
+                SleeveFace(season: sleeve, moving: living, living: living)
                     .clipShape(RoundedRectangle(cornerRadius: size.width * 0.06))
                     .shadow(color: SeasonPass.palette(sleeve).glow.opacity(0.5), radius: size.width * 0.12)
             } else {
@@ -587,7 +589,7 @@ struct ArenaPhaseStrip: View {
     let viewerTurn: Bool
     let width: CGFloat
     var iconSize: CGFloat = 16
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @State private var sparkX: CGFloat?
     @State private var ignite = false
     /// The latest move: a spark still travelling for an older one does nothing when it lands.
@@ -1004,7 +1006,7 @@ struct ArenaStackCard: View {
     /// XMage marks spells; everything else on the stack is an activated or triggered ability.
     static func isAbility(_ object: XmageStackObject) -> Bool { (object.objectType ?? "").uppercased() != "SPELL" && object.objectType != nil }
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @AppStorage(BoardFXLevel.key) private var fxLevel = BoardFXLevel.defaultValue
     /// The card settles onto the stack with a little overshoot.
     @State private var settled = false
@@ -1255,7 +1257,7 @@ extension View {
 struct ArenaPanelOverlay<Content: View>: View {
     @Binding var isPresented: Bool
     @ViewBuilder let content: () -> Content
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { proxy in
@@ -2905,7 +2907,7 @@ struct ArenaStackArc: View {
     let from: CGRect
     let to: [CGRect]
     let color: Color
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @State private var drawn: CGFloat = 0
 
     /// One arc, from the stack card's left edge up and over to the target's middle.
@@ -2947,7 +2949,7 @@ struct ArenaStackArc: View {
 struct ArenaTargetReticle: View {
     let rect: CGRect
     let color: Color
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @State private var shown = false
 
     var body: some View {
@@ -3048,10 +3050,12 @@ struct ArenaGameResultView: View {
     var rankChange: RankChange?
     /// Why a ranked win left the ladder alone, once the server says so.
     var rankNote: String?
+    /// The season pass XP this game earned.
+    var passGain: SeasonPass.Gain?
     var rematchTitle: String?
     let newGame: () -> Void
     let quitGame: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @State private var landed = false
     @State private var settled = false
     @State private var peeking = false
@@ -3189,6 +3193,9 @@ struct ArenaGameResultView: View {
                 Text(rankNote).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaGlass.text.opacity(0.8))
                     .multilineTextAlignment(.center)
                     .accessibilityIdentifier("board.result.rankNote")
+            }
+            if let passGain {
+                SeasonPassGain(gain: passGain)
             }
             if let stats, stats.turns > 0 {
                 HStack(spacing: landscape ? 22 : 28) {
