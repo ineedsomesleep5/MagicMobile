@@ -132,7 +132,7 @@ struct DraftTimerRing: View {
 
 /// A player at the draft.
 struct DraftSeat: Identifiable, Equatable {
-    enum Kind: Equatable { case you, ai, open }
+    enum Kind: Equatable { case you, friend, ai, open }
     let id: String
     let name: String
     /// Their commander once chosen: the portrait shows its art.

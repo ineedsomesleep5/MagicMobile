@@ -23,6 +23,8 @@ struct PremiumCard: View {
     /// Hold: `true` while the finger stays down (letting go calls `release`); `false` from VoiceOver's Read.
     var read: ((_ held: Bool) -> Void)? = nil
     var release: (() -> Void)? = nil
+    /// While held: how far the finger has moved up (negative) or down since the hold began, in points.
+    var lift: ((CGFloat) -> Void)? = nil
 
     @State private var turned: Double
     /// The back's glow before a blue or gold card flips, 0–1.
@@ -35,10 +37,11 @@ struct PremiumCard: View {
 
     init(name: String, info: PackDraft.Card? = nil, tier: PackDraft.Tier = .plain, selected: Bool = false, dim: Bool = false,
          revealDelay: Double? = nil, revealNow: Bool = false, still: Bool = false, identifier: String? = nil,
-         tap: (() -> Void)? = nil, read: ((_ held: Bool) -> Void)? = nil, release: (() -> Void)? = nil) {
+         tap: (() -> Void)? = nil, read: ((_ held: Bool) -> Void)? = nil, release: (() -> Void)? = nil,
+         lift: ((CGFloat) -> Void)? = nil) {
         self.name = name; self.info = info; self.tier = tier; self.selected = selected; self.dim = dim
         self.revealDelay = revealDelay; self.revealNow = revealNow; self.still = still; self.identifier = identifier
-        self.tap = tap; self.read = read; self.release = release
+        self.tap = tap; self.read = read; self.release = release; self.lift = lift
         _turned = State(initialValue: revealDelay == nil || still || revealNow ? 0 : 180)
     }
 
@@ -55,7 +58,7 @@ struct PremiumCard: View {
             glow
                 .opacity(faceUp ? (dim && !selected ? 0.25 : 1) : 0)
                 .animation(still ? nil : .easeOut(duration: 0.5), value: faceUp)
-            DraftFlip(angle: turned, soft: !still && !heat.isHot) {
+            DraftFlip(angle: turned, soft: !still && !heat.isLight) {
                 face(spot: spot, lit: lit)
             } back: {
                 DraftCardBack()
@@ -79,7 +82,8 @@ struct PremiumCard: View {
                                tap: { tap?() },
                                hold: faceUp && read != nil ? { read?(true) } : nil,
                                release: { release?() },
-                               moved: { touch = $0 })
+                               moved: { touch = $0 },
+                               lift: lift)
                     .accessibilityHidden(true)
             }
         }
@@ -286,14 +290,24 @@ struct DraftTextCard: View {
     }
 }
 
-/// A card read in full: the large picture and its words over the dimmed draft. Held, letting go closes it; otherwise a tap
-/// anywhere or the close button does.
+/// A card read in full: the real card large and its words over the dimmed draft. Held, its words wait in a panel under
+/// it that the holding finger drags up (Caleb, 2026-12-03); dragged past `pinLift`, the reading stays once the finger
+/// lifts, otherwise letting go closes it. Opened any other way (VoiceOver, the deck drawer), the words show at once and a
+/// tap anywhere or the close button closes it.
 struct DraftCardReader: View {
     let name: String
     let info: PackDraft.Card?
     let held: Bool
     let compact: Bool
+    /// The holding finger's travel since the hold began (negative is up).
+    var lift: CGFloat = 0
     let close: () -> Void
+
+    /// How far up the finger drags the words open and keeps the reading.
+    static let pinLift: CGFloat = 56
+
+    /// 0 closed … 1 open: the words panel.
+    private var open: CGFloat { held ? min(1, max(0, -lift / Self.pinLift)) : 1 }
 
     var body: some View {
         GeometryReader { proxy in
@@ -311,9 +325,18 @@ struct DraftCardReader: View {
                     .background(RoundedRectangle(cornerRadius: width * 0.045, style: .continuous).fill(Color.black)
                                     .shadow(color: .black.opacity(0.7), radius: 18, y: 8))
                     if info?.oracleText != nil || info?.typeLine != nil {
-                        words
-                            .frame(maxWidth: compact ? .infinity : 300, maxHeight: compact ? proxy.size.height * 0.34 : tall)
-                            .modifier(ArenaGlassPanel(cornerRadius: 12, opacity: 0.92))
+                        VStack(spacing: 6) {
+                            if held {
+                                Capsule().fill(ArenaMenuStyle.gold.opacity(0.4 + 0.6 * open)).frame(width: 36, height: 4)
+                                    .accessibilityHidden(true)
+                            }
+                            words
+                                .frame(maxWidth: compact ? .infinity : 300, maxHeight: compact ? proxy.size.height * 0.34 : tall)
+                                .modifier(ArenaGlassPanel(cornerRadius: 12, opacity: 0.92))
+                                .opacity(0.35 + 0.65 * open)
+                        }
+                        .offset(y: (1 - open) * (compact ? 90 : 60))
+                        .accessibilityIdentifier("draft.reader.details")
                     }
                 }
                 .padding(.horizontal, 20)
@@ -322,6 +345,9 @@ struct DraftCardReader: View {
         }
         .contentShape(Rectangle())
         .onTapGesture { if !held { close() } }
+        .onChange(of: open >= 1) { _, pinned in
+            if pinned && held { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+        }
         .overlay(alignment: .topTrailing) {
             if !held { ArenaCloseButton(identifier: "draft.reader.close", action: close).padding(6) }
         }
@@ -365,6 +391,7 @@ struct DraftCardTouch: UIViewRepresentable {
     let hold: (() -> Void)?
     let release: () -> Void
     let moved: (CGPoint?) -> Void
+    var lift: ((CGFloat) -> Void)? = nil
 
     func makeUIView(context: Context) -> TouchView { TouchView() }
 
@@ -374,6 +401,7 @@ struct DraftCardTouch: UIViewRepresentable {
         view.hold = hold
         view.release = release
         view.moved = moved
+        view.lift = lift
     }
 
     static func dismantleUIView(_ view: TouchView, coordinator: ()) { view.finish() }
@@ -384,7 +412,10 @@ struct DraftCardTouch: UIViewRepresentable {
         var hold: (() -> Void)?
         var release: (() -> Void)?
         var moved: ((CGPoint?) -> Void)?
+        var lift: ((CGFloat) -> Void)?
         private var holding = false
+        /// Where the hold began (window coordinates), for how far the finger drags up after it.
+        private var start: CGPoint?
         private var tilting = false
 
         override init(frame: CGRect) {
@@ -449,7 +480,10 @@ struct DraftCardTouch: UIViewRepresentable {
             case .began:
                 guard let hold else { return }
                 holding = true
+                start = gesture.location(in: nil)
                 hold()
+            case .changed:
+                if holding, let start { lift?(gesture.location(in: nil).y - start.y) }
             case .ended, .cancelled, .failed:
                 finish()
             default:
@@ -461,6 +495,7 @@ struct DraftCardTouch: UIViewRepresentable {
             settle()
             guard holding else { return }
             holding = false
+            start = nil
             release?()
         }
     }

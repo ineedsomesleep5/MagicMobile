@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Drafting pack by pack (DeckStudio/Core/PackDraft.swift; the web's draft/PackDraftScreen.tsx): "Pack 3 of 13" with the
 /// pack dots, the players' portraits and the timer ring across the top; the pack in the middle (a 3D foil pouch you tear
-/// open, then its cards flipping plain first, blue next and gold last, the better backs glowing in their tier's colour until
-/// they turn); "Deck", the keep dots and "Pick 5 more" at the foot.
+/// open, its cards dealt face down from the stack that slid out of it, then flipping plain first, blue next and gold last,
+/// the better backs glowing in their tier's colour until they turn); "Deck", the keep dots and "Pick 5 more" at the foot.
 /// Hold any card to read it. The draft is only its seed and steps; each step goes to `advance`, which keeps it.
 struct PackDraftScreen: View {
     let catalogue: NativeDeckMetadataCatalogue
@@ -21,12 +21,20 @@ struct PackDraftScreen: View {
 
     /// The pack whose seal you broke (its key), so a new pack starts sealed.
     @State private var torn: String?
+    /// Where the opened pack's card stack stood, in the stage's space: the cards are dealt from it face down to their places
+    /// (web 2daf981f). Nil without the 3D pack or with motion off.
+    @State private var deal: CGRect?
+    @State private var dealtAt = Date.distantPast
     @State private var revealed = false
     @State private var chosen: [String] = []
     @State private var reading: Reading?
+    /// The holding finger's travel while a card is read (DraftCardReader drags its words up with it).
+    @State private var readingLift: CGFloat = 0
     @State private var deckOpen = false
     @State private var moreUsed: Int?
     @StateObject private var clock = DraftClock()
+    /// The stage's coordinate space: the pack's card stack and the dealt cards meet in it.
+    static let stageSpace = "draft.stage"
 
     struct Reading: Equatable {
         let name: String
@@ -55,6 +63,8 @@ struct PackDraftScreen: View {
     private var need: Int { stage == .commander ? 1 : state.keepCount }
     private var seconds: Int? { timer ? DraftTimes.seconds(stage) : nil }
     private var step: Double { stage == .commander ? 0.22 : 0.16 }
+    /// The deal's length, which every flip waits for.
+    private var lead: Double { deal != nil && !still ? DraftDeal.seconds(cards.count) : 0 }
     /// When each card flips (the web's flips, Caleb 2026-12-03): plain cards first, then blue, then gold after a beat, gold
     /// slower; the reveal ends 0.6 s after the last flip.
     private var flips: (delays: [Double], end: Double, golds: [Double]) {
@@ -63,7 +73,7 @@ struct PackDraftScreen: View {
         let order = tiers.indices.sorted { (rank(tiers[$0]), $0) < (rank(tiers[$1]), $1) }
         var delays = Array(repeating: 0.0, count: tiers.count)
         var golds: [Double] = []
-        var at = 0.12
+        var at = 0.12 + lead
         for (k, i) in order.enumerated() {
             let tier = tiers[i]
             if k > 0, tier != tiers[order[k - 1]] { at += tier == .gold ? 0.55 : 0.2 }
@@ -82,6 +92,7 @@ struct PackDraftScreen: View {
             GeometryReader { proxy in
                 stageView(proxy.size)
                     .frame(width: proxy.size.width, height: proxy.size.height)
+                    .coordinateSpace(.named(Self.stageSpace))
                     .contentShape(Rectangle())
                     // A tap anywhere while the cards flip in shows them all.
                     .simultaneousGesture(TapGesture().onEnded { reveal() }, including: showing && !revealed ? .all : .subviews)
@@ -100,7 +111,7 @@ struct PackDraftScreen: View {
         .overlay {
             if let reading {
                 DraftCardReader(name: reading.name, info: catalogue.card(named: reading.name), held: reading.held, compact: compact,
-                                close: { self.reading = nil })
+                                lift: readingLift, close: { self.reading = nil })
                     .transition(.opacity)
             }
         }
@@ -109,6 +120,7 @@ struct PackDraftScreen: View {
         .onChange(of: packKey, initial: true) {
             chosen = []
             revealed = still
+            deal = nil
         }
         .onChange(of: ClockInput(seconds: seconds, key: packKey, paused: sealed || reading != nil || deckOpen), initial: true) { _, input in
             clock.configure(seconds: input.seconds, key: input.key, paused: input.paused)
@@ -127,6 +139,19 @@ struct PackDraftScreen: View {
             }
             try? await Task.sleep(for: .seconds(max(0, flips.end - now)))
             if !Task.isCancelled { revealed = true }
+        }
+        // The card-draw sound as each dealt card lands.
+        .task(id: deal) {
+            guard deal != nil, !still else { return }
+            let count = cards.count, gap = DraftDeal.gap(count)
+            var now = 0.0
+            for i in 0..<count {
+                let at = Double(i) * gap + DraftDeal.fly * 0.6
+                try? await Task.sleep(for: .seconds(at - now))
+                if Task.isCancelled { return }
+                now = at
+                GameAudio.shared.play(.cardDraw)
+            }
         }
         .onDisappear { clock.stop() }
         .accessibilityElement(children: .contain)
@@ -237,10 +262,15 @@ struct PackDraftScreen: View {
             let item = PackItem(look: stage == .commander ? .commander : .theme(state.opened?.theme ?? .everything), title: packTitle,
                                 count: stage == .commander ? String(localized: "Six commanders") : String(localized: "12 cards · keep 5"),
                                 id: "draft.pack.\(packKey)")
-            PackStage(items: [item], mode: .tear, still: still, opened: { torn = packKey })
-                .id(packKey)
+            PackStage(items: [item], mode: .tear, still: still, opened: { from in
+                deal = from
+                dealtAt = Date()
+                torn = packKey
+            })
+            .id(packKey)
         } else if showing {
-            cardGrid(size).id(packKey)
+            // A skipped deal starts a new grid, so the cards stand in their places at once.
+            cardGrid(size).id(deal == nil ? packKey : packKey + ".deal")
         }
     }
 
@@ -261,21 +291,29 @@ struct PackDraftScreen: View {
         .id(packKey)
     }
 
-    /// The open pack: one sideways row in landscape, three to a row upright.
+    /// The open pack: one sideways row in landscape, three to a row upright. While the cards are dealt, the first out lies on
+    /// top.
     @ViewBuilder private func cardGrid(_ size: CGSize) -> some View {
         let names = cards
         let delays = flips.delays
+        let gap = DraftDeal.gap(names.count)
+        let dealing = deal != nil
         if compact {
-            let gap: CGFloat = 12
-            let width = (size.width - 32 - gap * 2) / 3
+            let space: CGFloat = 12
+            let width = (size.width - 32 - space * 2) / 3
+            let rows = (names.count + 2) / 3
             ScrollView(.vertical) {
-                Grid(horizontalSpacing: gap, verticalSpacing: gap + 6) {
-                    ForEach(0..<((names.count + 2) / 3), id: \.self) { row in
-                        GridRow {
+                VStack(spacing: space + 6) {
+                    ForEach(0..<rows, id: \.self) { row in
+                        HStack(spacing: space) {
                             ForEach(Array(names.enumerated().filter { $0.offset / 3 == row }), id: \.element) { index, name in
                                 card(name, index: index, delay: delays[index]).frame(width: width)
+                                    .modifier(DealFlight(from: deal, delay: Double(index) * gap))
+                                    .zIndex(dealing ? Double(names.count - index) : 0)
                             }
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .zIndex(dealing ? Double(rows - row) : 0)
                     }
                 }
                 .padding(.horizontal, 16).padding(.top, 18).padding(.bottom, 24)
@@ -289,6 +327,8 @@ struct PackDraftScreen: View {
                 HStack(spacing: 14) {
                     ForEach(Array(names.enumerated()), id: \.element) { index, name in
                         card(name, index: index, delay: delays[index]).frame(width: height * 63 / 88, height: height)
+                            .modifier(DealFlight(from: deal, delay: Double(index) * gap))
+                            .zIndex(dealing ? Double(names.count - index) : 0)
                     }
                 }
                 .padding(.horizontal, 18).padding(.top, 22).padding(.bottom, 14)
@@ -306,13 +346,23 @@ struct PackDraftScreen: View {
                     revealDelay: delay, revealNow: revealed, still: still,
                     identifier: "draft.card.\(index)",
                     tap: { toggle(name) },
-                    read: { reading = Reading(name: name, held: $0) },
-                    release: { if reading?.held == true { reading = nil } })
+                    read: { readingLift = 0; reading = Reading(name: name, held: $0) },
+                    release: {
+                        // Dragged up far enough, the reading stays with its words open; otherwise letting go closes it.
+                        if reading?.held == true { reading = readingLift <= -DraftCardReader.pinLift ? Reading(name: name, held: false) : nil }
+                        readingLift = 0
+                    },
+                    lift: { readingLift = $0 })
     }
 
     // MARK: Choosing
 
-    private func reveal() { if !revealed { revealed = true } }
+    /// Shows every card face up; mid-deal the cards jump to their places.
+    private func reveal() {
+        guard !revealed else { return }
+        if deal != nil, Date().timeIntervalSince(dealtAt) < DraftDeal.seconds(cards.count) { deal = nil }
+        revealed = true
+    }
 
     private func toggle(_ name: String) {
         guard revealed else { reveal(); return }
@@ -355,6 +405,44 @@ struct PackDraftScreen: View {
             next = try? PackDraft.autoStep(state, pool, catalogue)
         }
         if let next { advance(next) }
+    }
+}
+
+/// The deal out of an opened pack (the web's DEAL): each card leaves the stack `gap` seconds after the one before and takes
+/// `fly` to reach its place.
+enum DraftDeal {
+    static let fly = 0.5
+    static func gap(_ cards: Int) -> Double { cards > 6 ? 0.045 : 0.07 }
+    static func seconds(_ cards: Int) -> Double { fly + Double(max(0, cards - 1)) * gap(cards) }
+}
+
+/// One dealt card: it starts on the stack's box (`from`, in the draft stage's space) and flies face down to its place,
+/// `delay` after the deal starts, on the web's cubic-bezier(.2,.75,.25,1). Hidden until its place is measured, so it never
+/// shows there first.
+private struct DealFlight: ViewModifier {
+    let from: CGRect?
+    let delay: Double
+    @State private var place: CGRect?
+    @State private var landed = false
+
+    func body(content: Content) -> some View {
+        let flying = from != nil && !landed
+        let start: (scale: CGFloat, offset: CGSize)? = flying ? from.flatMap { from in
+            place.map { place in (from.width / max(1, place.width), CGSize(width: from.midX - place.midX, height: from.midY - place.midY)) }
+        } : nil
+        content
+            .scaleEffect(start?.scale ?? 1)
+            .offset(start?.offset ?? .zero)
+            .opacity(flying && place == nil ? 0 : 1)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(PackDraftScreen.stageSpace)) } action: { if !landed { place = $0 } }
+            .task(id: from) {
+                guard from != nil else { landed = true; return }
+                // Its place first, and a frame drawn on the stack.
+                for _ in 0..<30 where place == nil { try? await Task.sleep(for: .milliseconds(16)) }
+                try? await Task.sleep(for: .seconds(delay + 1.0 / 60))
+                if Task.isCancelled { return }
+                withAnimation(.timingCurve(0.2, 0.75, 0.25, 1, duration: DraftDeal.fly)) { landed = true }
+            }
     }
 }
 

@@ -42,13 +42,15 @@ enum PackSceneSupport {
 }
 
 /// The packs: "choose" stands the offered packs side by side and a tap picks one; "tear" is one sealed pack you rip open
-/// (`opened` once it has fallen away). Still (Reduce Motion, effects Off): choosing is at once and a pack opens at once.
+/// (`opened` once it has fallen away, with the box in this view where the cards that slid out of it stand, for the screen
+/// to deal them from; nil from the flat packs). Still (Reduce Motion, effects Off): choosing is at once and a pack opens at
+/// once.
 struct PackStage: View {
     let items: [PackItem]
     let mode: PackScene.Mode
     let still: Bool
     var choose: (Int) -> Void = { _ in }
-    var opened: () -> Void = {}
+    var opened: (CGRect?) -> Void = { _ in }
     @State private var proxy = PackSceneProxy()
 
     var body: some View {
@@ -202,15 +204,24 @@ final class PackSceneHost: NSObject {
 
     private func build(specs: [PackSpec], arts: [PackArt], mode: PackScene.Mode, still: Bool) {
         guard !closed, let view else { return }
-        let scene = PackScene(specs: specs, arts: arts, mode: mode, still: still, events: PackSceneEvents(
+        let back = mode == .tear && !still ? Self.cardBack() : nil
+        let scene = PackScene(specs: specs, arts: arts, mode: mode, still: still, back: back, events: PackSceneEvents(
             choose: { [weak self] index in self?.events.choose?(index) },
-            opened: { [weak self] in self?.events.opened?() },
+            opened: { [weak self] rect in self?.events.opened?(rect) },
             rip: { [weak self] in self?.events.rip?() }))
         self.scene = scene
         view.scene = scene.scene
         view.pointOfView = scene.camera
         scene.layout(size: view.bounds.size)
         wake()
+    }
+
+    /// The card back as the draft screen draws it (DraftCardBack), for the cards that slide out of a torn pack, so the
+    /// screen's cards take over from them without a change.
+    private static func cardBack() -> CGImage? {
+        let renderer = ImageRenderer(content: DraftCardBack().frame(width: 488, height: 680))
+        renderer.scale = 2
+        return renderer.cgImage
     }
 
     func resize(_ size: CGSize) {
@@ -230,13 +241,13 @@ final class PackSceneHost: NSObject {
         wake()
     }
 
-    /// Starts the frames (at 60 a second, 30 while the phone is hot).
+    /// Starts the frames (at 60 a second, 30 while the phone draws light).
     func wake() {
         guard !closed, scene != nil, let view else { return }
         alarm?.cancel()
         alarm = nil
         quiet = 0
-        let isHot = DeviceHeat.shared.isHot
+        let isHot = DeviceHeat.shared.isLight
         if hot != isHot {
             hot = isHot
             view.preferredFramesPerSecond = isHot ? 30 : 60
@@ -299,7 +310,7 @@ private struct FlatPacks: View {
     let mode: PackScene.Mode
     let still: Bool
     let choose: (Int) -> Void
-    let opened: () -> Void
+    let opened: (CGRect?) -> Void
 
     var body: some View {
         GeometryReader { geo in
@@ -310,7 +321,7 @@ private struct FlatPacks: View {
                         let rect = rects[index]
                         Group {
                             if mode == .tear {
-                                TearPack(item: item, still: still, opened: opened)
+                                TearPack(item: item, still: still, opened: { opened(nil) })
                             } else {
                                 PackChoice(item: item, delay: Double(index) * 0.08, still: still) { choose(index) }
                             }
@@ -346,17 +357,17 @@ struct CrimpedPackShape: Shape {
     }
 }
 
-/// A sigil from its SVG path, in a 24-unit box.
-private struct SigilShape: Shape {
+/// A pack emblem from its SVG path, in its 512-unit box (PackEmblems).
+private struct EmblemShape: Shape {
     let path: String
 
     func path(in rect: CGRect) -> Path {
-        let scale = min(rect.width, rect.height) / 24
+        let scale = min(rect.width, rect.height) / PackEmblems.box
         return Path(SVGPath.parse(path)).applying(CGAffineTransform(translationX: rect.minX, y: rect.minY).scaledBy(x: scale, y: scale))
     }
 }
 
-/// A flat pack's face: the foil, the seals, the lettering, the emblem ring with the sigil, the title and its count.
+/// A flat pack's face: the foil, the seals, the lettering, the emblem raised on its coin in the ring, the title and its count.
 struct PackFace: View {
     let look: PackLook
     let title: String
@@ -381,10 +392,12 @@ struct PackFace: View {
                         .tracking(width * 0.011).opacity(0.72)
                     Spacer(minLength: 0)
                     ZStack {
+                        Circle().fill(Color.black.opacity(0.2)).padding(width * 0.028)
                         Circle().stroke(ink.opacity(0.85), lineWidth: max(1, width * 0.005))
-                        SigilShape(path: PackFoil.sigils[look.key] ?? "")
-                            .stroke(ink.opacity(0.9), style: StrokeStyle(lineWidth: max(1, width * 0.012), lineCap: .round, lineJoin: .round))
-                            .frame(width: width * 0.23, height: width * 0.23)
+                        EmblemShape(path: PackEmblems.path(look.key))
+                            .fill(ink.opacity(0.95))
+                            .shadow(color: .white.opacity(0.35), radius: 3)
+                            .frame(width: (width * 0.19 - width * 0.028) * 1.5, height: (width * 0.19 - width * 0.028) * 1.5)
                     }
                     .frame(width: width * 0.38, height: width * 0.38)
                     Spacer(minLength: 0)

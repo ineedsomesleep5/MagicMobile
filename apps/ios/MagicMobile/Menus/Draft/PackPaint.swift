@@ -10,43 +10,28 @@ import SwiftUI
 /// line and the heat seals cut in a zigzag), surface (R thin film, G roughness, B metalness) and height (turned into a normal
 /// map). Nothing here uses UIKit, so a Mac script can render the packs offscreen for review.
 
-/// One pack: its title and count in pressed lettering, its look's foil and sigil.
+/// One pack: its title and count in pressed lettering, its look's foil and emblem.
 struct PackSpec: Hashable, Sendable {
     let look: String
     let title: String
     let count: String?
 
     var colors: (String, String) { PackFoil.colors[look] ?? PackFoil.colors["everything"]! }
-    var sigil: String { PackFoil.sigils[look] ?? PackFoil.sigils["everything"]! }
+    /// The look's emblem (PackEmblems), filled in a 512-unit box.
+    var emblem: String { PackEmblems.path(look) }
     /// The roll pack runs through the rainbow.
     var prism: Bool { look == "roll" }
     /// The commander pack's seals are gold.
     var gold: Bool { look == "commander" }
 }
 
-/// Each look's foil (deep colour, the light that marbles through it) and sigil, as the web's BoosterPack.tsx FOIL and SIGIL.
+/// Each look's foil (deep colour, the light that marbles through it), as the web's BoosterPack.tsx FOIL.
 enum PackFoil {
     static let colors: [String: (String, String)] = [
         "creatures": ("#3d7a45", "#bfe08e"), "interaction": ("#2d5c9c", "#a4cdff"), "ramp": ("#2c7a5a", "#a6e8c4"),
         "cardDraw": ("#4a46a6", "#bcb8ff"), "voltron": ("#4f5663", "#c9d0da"), "graveyard": ("#5a3378", "#cfaaee"),
         "spells": ("#a8432b", "#ffb98a"), "artifacts": ("#4a463f", "#a89b85"), "lands": ("#7a5a32", "#ecc995"),
         "everything": ("#7d4290", "#ffd88a"), "commander": ("#9a6a22", "#ffe3a3"), "roll": ("#5c6684", "#dff6ff"),
-    ]
-
-    /// SVG paths in a 24-unit box, stroked.
-    static let sigils: [String: String] = [
-        "creatures": "M6 20c2-6 3-9 6-12M11 20c1-6 3-10 7-13M16 20c0-4 2-7 4-9",
-        "interaction": "M13 2 5 14h6l-2 8 9-13h-6z",
-        "ramp": "M5 19c0-8 6-13 14-14-1 8-6 14-14 14zM5 19l7-7",
-        "cardDraw": "M4 5h7a3 3 0 0 1 3 3v12a3 3 0 0 0-3-3H4zM20 5h-6M20 5v12h-6",
-        "voltron": "M14 3l7 7-9 9-3-3 2-2-4-4-2 2-3-3zM5 16l-2 5 5-2",
-        "graveyard": "M12 3a7 7 0 0 0-7 7v4l2 2v4h10v-4l2-2v-4a7 7 0 0 0-7-7zM9 11h.01M15 11h.01M10 16h4",
-        "spells": "M12 2c2 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 3 3 3 0-3-1-5 0-7z",
-        "artifacts": "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2",
-        "lands": "M2 20 9 8l4 6 3-4 6 10z",
-        "everything": "M12 2l2.6 6.4L21 9l-5 4.6L17.4 21 12 17.6 6.6 21 8 13.6 3 9l6.4-.6z",
-        "commander": "M3 8l4 4 5-7 5 7 4-4-2 11H5z",
-        "roll": "M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10",
     ]
 }
 
@@ -443,6 +428,19 @@ enum PackPaint {
         let sealTop = share * h, sealBottom = h - share * h
         foil(c, spec, layer, w, h, rand)
         let x0 = w * 0.065, x1 = w - x0, y0 = (1 - tear) * h + h * 0.035, y1 = sealBottom - h * 0.03
+        // The theme's emblem stands on a coin sunk into the foil inside the pressed ring (web Pack3D drawFace): darker in
+        // the height map, a shade on the colour, nothing on the surface map.
+        let mx = w / 2, my = h * 0.47, mr = w * 0.19, coin = mr - w * 0.028
+        let coinRect = CGRect(x: mx - coin, y: my - coin, width: coin * 2, height: coin * 2)
+        switch layer {
+        case .height: c.layer(blur: 2) { l in l.ctx.setFillColor(grey(70)); l.ctx.fillEllipse(in: coinRect) }
+        case .color:
+            c.ctx.saveGState()
+            c.ctx.setFillColor(rgba(0, 0, 0, 0.2))
+            c.ctx.fillEllipse(in: coinRect)
+            c.ctx.restoreGState()
+        case .surface: break
+        }
         pressed(c, spec, layer) { canvas, style in
             let ctx = canvas.ctx
             // The frame, pressed in, with a small sparkle at each corner.
@@ -460,8 +458,7 @@ enum PackPaint {
             spaced(ctx, "MAGICMOBILE", w / 2, y0 + h * 0.05, font: serif((w * 0.064).rounded()), spacing: w * 0.016)
             style(layer == .color ? 0.72 : 1)
             spaced(ctx, "COMMANDER DRAFT", w / 2, y0 + h * 0.085, font: sans((w * 0.024).rounded()), spacing: w * 0.011)
-            // The theme's emblem in a pressed ring.
-            let mx = w / 2, my = h * 0.47, mr = w * 0.19
+            // The pressed ring, and the theme's emblem raised in it at half again the old sigil's size.
             style(0.85)
             ctx.setLineWidth(w * 0.005)
             ctx.addEllipse(in: CGRect(x: mx - mr, y: my - mr, width: mr * 2, height: mr * 2))
@@ -471,14 +468,12 @@ enum PackPaint {
             ctx.addEllipse(in: CGRect(x: mx - ir, y: my - ir, width: ir * 2, height: ir * 2))
             ctx.strokePath()
             for angle in [0, CGFloat.pi / 2, .pi, .pi * 1.5] { sparkle(ctx, mx + cos(angle) * mr, my + sin(angle) * mr, w * 0.014) }
+            let size = coin * 1.5
             ctx.saveGState()
-            ctx.translateBy(x: mx - mr * 0.6, y: my - mr * 0.6)
-            ctx.scaleBy(x: mr * 1.2 / 24, y: mr * 1.2 / 24)
-            ctx.setLineWidth(1.9)
-            ctx.setLineCap(.round)
-            ctx.setLineJoin(.round)
-            ctx.addPath(SVGPath.parse(spec.sigil))
-            ctx.strokePath()
+            ctx.translateBy(x: mx - size / 2, y: my - size / 2)
+            ctx.scaleBy(x: size / PackEmblems.box, y: size / PackEmblems.box)
+            ctx.addPath(SVGPath.parse(spec.emblem))
+            ctx.fillPath()
             ctx.restoreGState()
             // The pack's name and what is inside.
             style(1)
@@ -584,25 +579,61 @@ enum PackPaint {
         return c.image()
     }
 
-    /// Light rays fanning up from the bottom middle, for the burst out of the opened pack.
-    static func rays() -> CGImage {
-        let c = PackCanvas(width: 512, height: 512, scale: 1)
-        c.layer(blur: 7) { l in
-            let ctx = l.ctx
-            for i in 0..<11 {
-                let a = -CGFloat.pi / 2 + CGFloat(i - 5) * 0.19 + (i % 2 == 1 ? 0.03 : -0.02), w = 0.025 + CGFloat(i % 3) * 0.018
-                ctx.move(to: CGPoint(x: 256, y: 512))
-                ctx.addLine(to: CGPoint(x: 256 + cos(a - w) * 700, y: 512 + sin(a - w) * 700))
-                ctx.addLine(to: CGPoint(x: 256 + cos(a + w) * 700, y: 512 + sin(a + w) * 700))
-                ctx.closePath()
-            }
+    /// Light pouring up out of the opening (web spillTexture): brightest at the lip, a column that widens a little and fades
+    /// as it rises, with faint shafts through it and feathered sides.
+    static func spill() -> CGImage {
+        let c = PackCanvas(width: 256, height: 512, scale: 1)
+        let up = CGGradient(colorsSpace: PackCanvas.space,
+                            colors: [rgba(255, 247, 226, 1), rgba(255, 224, 168, 0.6), rgba(255, 196, 120, 0.18), rgba(255, 176, 96, 0)] as CFArray,
+                            locations: [0, 0.16, 0.5, 1])!
+        func fillUp(_ ctx: CGContext) {
             ctx.clip()
-            let gradient = CGGradient(colorsSpace: PackCanvas.space,
-                                      colors: [rgba(255, 248, 220, 1), rgba(255, 214, 140, 0.55), rgba(255, 180, 90, 0)] as CFArray,
-                                      locations: [0, 0.35, 1])!
-            ctx.drawRadialGradient(gradient, startCenter: CGPoint(x: 256, y: 512), startRadius: 0, endCenter: CGPoint(x: 256, y: 512), endRadius: 500, options: [])
+            ctx.drawLinearGradient(up, start: CGPoint(x: 0, y: 512), end: CGPoint(x: 0, y: 0), options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
         }
+        c.layer(blur: 12) { l in
+            l.ctx.move(to: CGPoint(x: 44, y: 530))
+            l.ctx.addLine(to: CGPoint(x: 212, y: 530))
+            l.ctx.addLine(to: CGPoint(x: 246, y: -10))
+            l.ctx.addLine(to: CGPoint(x: 10, y: -10))
+            l.ctx.closePath()
+            fillUp(l.ctx)
+        }
+        // Faint shafts through it, so it reads as light and not a smear.
+        c.layer(blur: 5) { l in
+            l.ctx.setAlpha(0.4)
+            for i in 0..<7 {
+                l.ctx.addRect(CGRect(x: CGFloat(52 + i * 25 + (i % 2) * 7), y: 0, width: CGFloat(5 + (i % 3) * 3), height: 512))
+            }
+            fillUp(l.ctx)
+        }
+        // Feathered sides, so the column has no edge.
+        across(c, [0, 0.3, 0.7, 1], [0, 1, 1, 0])
         return c.image()
+    }
+
+    /// A thin line of light along the torn seam (web slitTexture): a white core in a warm halo, soft at both ends. The line
+    /// sits a quarter up the image.
+    static func slit() -> CGImage {
+        let c = PackCanvas(width: 512, height: 64, scale: 1)
+        c.layer(blur: 7) { l in
+            l.ctx.setFillColor(rgba(255, 206, 130, 0.75))
+            l.ctx.fill(CGRect(x: 14, y: 36, width: 484, height: 14))
+        }
+        c.layer(blur: 1.5) { l in
+            l.ctx.setFillColor(color("#fffaf0"))
+            l.ctx.fill(CGRect(x: 10, y: 46, width: 492, height: 3))
+        }
+        across(c, [0, 0.05, 0.95, 1], [0, 1, 1, 0])
+        return c.image()
+    }
+
+    /// Keeps the canvas only as much as a left-to-right ramp of `alphas` says (a canvas's destination-in).
+    private static func across(_ c: PackCanvas, _ locations: [CGFloat], _ alphas: [CGFloat]) {
+        let ramp = CGGradient(colorsSpace: PackCanvas.space, colors: alphas.map { rgba(0, 0, 0, $0) } as CFArray, locations: locations)!
+        c.ctx.saveGState()
+        c.ctx.setBlendMode(.destinationIn)
+        c.ctx.drawLinearGradient(ramp, start: .zero, end: CGPoint(x: c.width, y: 0), options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+        c.ctx.restoreGState()
     }
 
     /// A soft round light (the glows, and each spark).
@@ -709,7 +740,7 @@ final class PackCanvas {
     }
 }
 
-/// SVG path data (the sigils) as a CGPath: M L H V C S Q T A Z, absolute and relative.
+/// SVG path data (the emblems) as a CGPath: M L H V C S Q T A Z, absolute and relative.
 enum SVGPath {
     static func parse(_ d: String) -> CGPath {
         let path = CGMutablePath()

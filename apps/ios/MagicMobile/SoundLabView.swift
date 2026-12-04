@@ -158,6 +158,10 @@ struct SoundLabView: View {
                 String(localized: "3D props made with Meshy (meshy.ai). The medallion, corner ornament, candle and tankard are licensed under Creative Commons: By Attribution 4.0 License."),
                 String(localized: "Wood and leather textures from Poly Haven (polyhaven.com, CC0).")
             ])
+            creditBlock(String(localized: "Draft packs"), lines: [
+                String(localized: "Pack emblems by Lorc and Delapouite (game-icons.net), licensed under Creative Commons: By Attribution 3.0 License."),
+                "http://creativecommons.org/licenses/by/3.0/"
+            ])
         }
         .arenaCard(padding: 14)
         .accessibilityIdentifier("soundlab.credits")

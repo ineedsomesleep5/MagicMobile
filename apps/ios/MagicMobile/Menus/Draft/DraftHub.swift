@@ -3,15 +3,23 @@ import SwiftUI
 /// Commander Draft from the Play panel (the web's draft/DraftHub.tsx): "Create a Draft" (13 packs or Classic; the lobby;
 /// 2–4 players; the pick timer; house rules left out of every pack), then the draft, the deck and the game. A solo pack
 /// draft is kept as its settings and steps (PackDraft.Saved), so a relaunch carries on; Classic keeps its own
-/// (CommanderDraftScreen) and opens straight away while one is under way.
+/// (CommanderDraftScreen) and opens straight away while one is under way. Online drafts run through DraftRoom
+/// (OnlineDraft) and come back here for the screens.
 struct DraftHub: View {
     let compact: Bool
     let youName: String
     let close: () -> Void
     /// Your deck against the AI drafters' decks, all in the engine's "draft" format.
     let play: (_ mine: AIDeck, _ opponents: [AIDeck]) -> Void
-    /// Signed in for drafts with other people; until then Private and Public stay off.
+    /// The table relay is there for drafts with other people (this engine plays the cross-play tables); until then Private
+    /// and Public stay off.
     var canHost = false
+    /// Online drafts: how the finished decks reach a game table; nil keeps the draft solo.
+    var online: OnlineDraftPlay?
+    /// A public room picked in the table browser: joined at once.
+    var joinCode: String?
+    /// Lists a public room in the table browser while it fills (nil takes it off).
+    var list: ((TableListing?) -> Void)?
 
     @State private var catalogue: NativeDeckMetadataCatalogue?
     @State private var base: CommanderDraft.Pool?
@@ -22,7 +30,10 @@ struct DraftHub: View {
     /// The saved draft's pool and AI drafters, worked out off the main thread, and the draft replayed in it.
     @State private var table: Table?
     @State private var state: PackDraft.State?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var room: DraftRoom?
+    @State private var publicRoom = false
+    @State private var joinedFromBrowser = false
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @AppStorage(BoardFXLevel.key) private var effects = BoardFXLevel.defaultValue
 
     private struct Table {
@@ -46,7 +57,10 @@ struct DraftHub: View {
             } else if failed {
                 message(String(localized: "The cards didn't load."))
             } else if let catalogue, let base {
-                if let saved {
+                if let room, let online {
+                    OnlineDraft(room: room, catalogue: catalogue, base: base, youName: youName, still: still, compact: compact,
+                                play: online, leave: leaveRoom, list: publicRoom ? list : nil)
+                } else if let saved {
                     if let table, table.key == tableKey {
                         if let state {
                             drafting(saved: saved, state: state, table: table, catalogue: catalogue, base: base)
@@ -57,13 +71,22 @@ struct DraftHub: View {
                         message(String(localized: "Loading cards…"))
                     }
                 } else {
-                    DraftLobby(options: $options, canHost: canHost, compact: compact, back: close, start: start)
+                    DraftLobby(options: $options, canHost: canHost && online != nil, compact: compact, back: close, start: start,
+                               join: online == nil ? nil : { joinRoom($0, listed: false) })
                 }
             } else {
                 message(String(localized: "Loading cards…"))
             }
         }
         .task { await load() }
+        .onAppear {
+            // A room picked in the table browser is joined once, on opening.
+            if let joinCode, online != nil, !joinedFromBrowser {
+                joinedFromBrowser = true
+                joinRoom(joinCode, listed: true)
+            }
+        }
+        .onDisappear { room?.close() }
         .task(id: tableKey) { await prepare() }
         .onChange(of: options) { PackDraft.saveOptions(options) }
         .accessibilityElement(children: .contain)
@@ -138,11 +161,32 @@ struct DraftHub: View {
             classic = true
             return
         }
+        if options.lobby != .solo, canHost, online != nil {
+            let next = DraftRoom { RelayTransport() }
+            let settings = DraftRoomSettings(seed: CommanderDraft.newSeed(), players: options.players, rules: options.rules,
+                                             timer: options.timer, aiFill: options.aiFill)
+            Task { await next.host(name: youName, settings: settings) }
+            publicRoom = options.lobby == .public
+            room = next
+            return
+        }
         GameAudio.shared.play(.shuffle)
         let next = PackDraft.Saved(seed: CommanderDraft.newSeed(), players: options.players, rules: options.rules, timer: options.timer)
         PackDraft.save(next)
         state = nil
         saved = next
+    }
+
+    private func joinRoom(_ code: String, listed: Bool) {
+        let next = DraftRoom { RelayTransport() }
+        next.join(code: code, name: youName)
+        publicRoom = false
+        room = next
+    }
+
+    private func leaveRoom() {
+        room?.leave()
+        room = nil
     }
 
     private func restart() {
@@ -188,8 +232,12 @@ struct DraftLobby: View {
     let compact: Bool
     let back: () -> Void
     let start: () -> Void
+    /// Joins a friend's draft by its code.
+    var join: ((String) -> Void)?
+    @State private var code = ""
 
     private var packs: Bool { options.format == .packs }
+    private var validCode: Bool { code.range(of: "^[A-Z0-9]{6}$", options: .regularExpression) != nil }
     private var online: Bool { packs && canHost && options.lobby != .solo }
 
     var body: some View {
@@ -209,6 +257,26 @@ struct DraftLobby: View {
                     .lineLimit(1).minimumScaleFactor(0.7)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
+                if canHost, let join {
+                    TextField(String(localized: "CODE"), text: $code)
+                        .font(ArenaMenuStyle.font(15, .bold)).monospaced()
+                        .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                        .foregroundStyle(ArenaMenuStyle.text)
+                        .frame(width: 84, height: 34).padding(.horizontal, 8)
+                        .background(Capsule().fill(Color.black.opacity(0.35)))
+                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
+                        .onChange(of: code) { _, next in
+                            let clean = String(next.uppercased().filter { $0.isLetter || $0.isNumber }.prefix(6))
+                            if clean != next { code = clean }
+                        }
+                        .onSubmit { if validCode { join(code) } }
+                        .accessibilityLabel(String(localized: "Draft code"))
+                        .accessibilityIdentifier("draft.joinCode")
+                    Button(String(localized: "Join")) { join(code) }
+                        .buttonStyle(ArenaPillButtonStyle())
+                        .disabled(!validCode)
+                        .accessibilityIdentifier("draft.join")
+                }
             }
             .padding(.leading, 6).padding(.trailing, 14).padding(.top, 6)
             ScrollView {
@@ -221,10 +289,6 @@ struct DraftLobby: View {
                     if packs {
                         section(String(localized: "Lobby")) {
                             LobbyKindRow(selection: $options.lobby, canHost: canHost)
-                            if !canHost {
-                                Text(String(localized: "Sign in to draft with other people.")).font(ArenaMenuStyle.font(12.5, .semibold))
-                                    .foregroundStyle(ArenaMenuStyle.dim)
-                            }
                         }
                         section(String(localized: "Players")) {
                             ArenaSegmented(options: [("2", 2), ("3", 3), ("4", 4)], selection: $options.players,
@@ -296,7 +360,7 @@ struct DraftLobby: View {
     }
 }
 
-/// Public, Private, Solo as Arena's word tabs; the two online lobbies stay off until signed in.
+/// Public, Private, Solo as Arena's word tabs; the two online lobbies stay off without the table relay.
 private struct LobbyKindRow: View {
     @Binding var selection: PackDraft.Options.Lobby
     let canHost: Bool

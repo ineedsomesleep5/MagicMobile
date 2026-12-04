@@ -14,8 +14,15 @@ struct PackDraftBuild: View {
     let setDeck: (CommanderDraft.Deck) -> Void
     let restart: () -> Void
     let close: () -> Void
-    /// Your deck and the AI drafters' (their persona names as the deck names).
+    /// Your deck and the AI drafters' (their persona names as the deck names); online, your deck alone (Ready).
     let play: (CommanderDraft.Deck, [AIDeck]) -> Void
+    /// An online draft (OnlineDraft): the room's seats, Ready (then Waiting) instead of Play, and no New Draft.
+    struct Online: Equatable {
+        var seats: [DraftSeat]
+        var ready: Bool
+        var waiting: String?
+    }
+    let online: Online?
 
     @State private var deck: CommanderDraft.Deck?
     @State private var reading: PackDraftScreen.Reading?
@@ -24,9 +31,10 @@ struct PackDraftBuild: View {
     init(catalogue: NativeDeckMetadataCatalogue, base: CommanderDraft.Pool, pool: PackDraft.Pool, state: PackDraft.State,
          deck: CommanderDraft.Deck?, rivals: [PackDraft.Rival], compact: Bool, still: Bool,
          setDeck: @escaping (CommanderDraft.Deck) -> Void, restart: @escaping () -> Void, close: @escaping () -> Void,
-         play: @escaping (CommanderDraft.Deck, [AIDeck]) -> Void) {
+         online: Online? = nil, play: @escaping (CommanderDraft.Deck, [AIDeck]) -> Void) {
         self.catalogue = catalogue; self.base = base; self.pool = pool; self.state = state; self.rivals = rivals
         self.compact = compact; self.still = still; self.setDeck = setDeck; self.restart = restart; self.close = close; self.play = play
+        self.online = online
         groups = DraftGroups.of(state.picks, catalogue: catalogue)
         _deck = State(initialValue: deck ?? Self.auto(state, base: base, catalogue: catalogue))
     }
@@ -58,7 +66,8 @@ struct PackDraftBuild: View {
     }
 
     private var seats: [DraftSeat] {
-        rivals.map { DraftSeat(id: $0.persona.id, name: $0.persona.name, commander: $0.state.commander, progress: 1, kind: .ai,
+        if let online { return online.seats }
+        return rivals.map { DraftSeat(id: $0.persona.id, name: $0.persona.name, commander: $0.state.commander, progress: 1, kind: .ai,
                                color: Color(draftHex: $0.persona.color)) }
     }
 
@@ -96,10 +105,17 @@ struct PackDraftBuild: View {
                     .buttonStyle(ArenaPillButtonStyle())
                     .accessibilityIdentifier("draft.leave")
                 Spacer(minLength: 6)
-                Button(String(localized: "Play")) { start(deck) }
+                if let waiting = online?.waiting {
+                    Text(waiting).font(ArenaMenuStyle.font(12.5, .semibold)).foregroundStyle(ArenaMenuStyle.dim)
+                        .lineLimit(2).multilineTextAlignment(.trailing)
+                        .accessibilityIdentifier("draft.waiting")
+                }
+                Button(online == nil ? String(localized: "Play") : online?.ready == true ? String(localized: "Waiting") : String(localized: "Ready")) {
+                    start(deck)
+                }
                     .buttonStyle(ArenaPlayButtonStyle(fontSize: 17))
                     .frame(width: 168, height: 40)
-                    .disabled(!problems.isEmpty)
+                    .disabled(!problems.isEmpty || online?.ready == true)
                     .accessibilityIdentifier("draft.play")
             }
             .padding(.horizontal, 14).padding(.vertical, 6)
@@ -109,9 +125,11 @@ struct PackDraftBuild: View {
     @ViewBuilder private func header(_ deck: CommanderDraft.Deck) -> some View {
         let title = DraftTitle(title: String(localized: "Your Deck"), detail: String(localized: "\(deck.size) of 60"))
         let pills = HStack(spacing: 8) {
-            Button(String(localized: "New Draft")) { restart() }
-                .buttonStyle(ArenaPillButtonStyle())
-                .accessibilityIdentifier("draft.new")
+            if online == nil {
+                Button(String(localized: "New Draft")) { restart() }
+                    .buttonStyle(ArenaPillButtonStyle())
+                    .accessibilityIdentifier("draft.new")
+            }
             Button(String(localized: "Auto-build")) {
                 GameAudio.shared.play(.uiTap)
                 if let next = Self.auto(state, base: base, catalogue: catalogue) { change(next) }
@@ -245,6 +263,11 @@ struct PackDraftBuild: View {
 
     /// Your deck against every AI drafter's, each named for its drafter.
     private func start(_ deck: CommanderDraft.Deck) {
+        if online != nil {
+            GameAudio.shared.play(.uiConfirm)
+            play(deck, [])
+            return
+        }
         let opponents: [AIDeck] = rivals.enumerated().compactMap { index, rival in
             CommanderDraft.buildDeck(rival.state.drafted, pool: base, catalogue: catalogue, commander: rival.state.commander)
                 .map { CommanderDraftScreen.aiDeck($0, name: rival.persona.name, id: "draft-ai-\(index + 1)", catalogue: catalogue) }

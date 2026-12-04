@@ -8,13 +8,16 @@ import simd
 /// and pinched where it meets the heat seals, with its painted faces (PackPaint.swift) under physically based light from a
 /// dark studio with warm panels. Choose mode stands the offered packs side by side: the pack under your finger turns toward
 /// it and lifts, a tap chooses (the chosen pack comes forward, the others sink). Tear mode is one sealed pack: drag across
-/// its top and the strip peels after your finger, sparks fly from the tear; a tap rips it on its own. Once open, light
-/// flashes and rays rise from the opening, the strip flies off and the pack drops away. Nothing moves on its own: the
-/// scene asks for frames only while something moves (`step`), apart from the tear hint, which runs twice.
+/// its top and the strip peels after your finger with light along the seam, sparks fly from the tear; a tap rips it on its
+/// own. Once open, the strip flies off, warm light pours up out of the opening, the cards slide up out of the pack as it
+/// drops away, and the stack comes forward square to the screen for the screen to deal them out (`opened` gives the front
+/// card's box; web 2daf981f). Nothing moves on its own: the scene asks for frames only while something moves (`step`),
+/// apart from the tear hint, which runs twice.
 /// Platform-neutral (no UIKit): the iOS view (BoosterPack.swift) owns the SCNView, the frames and the touches.
 struct PackSceneEvents {
     var choose: ((Int) -> Void)?
-    var opened: (() -> Void)?
+    /// The pack is open: the front card's box in view points, for the screen to deal the cards from (nil without a stack).
+    var opened: ((CGRect?) -> Void)?
     var rip: (() -> Void)?
 }
 
@@ -35,8 +38,14 @@ final class PackScene {
     }
 
     static let fieldOfView: Float = 26
+    /// The exposure the camera adds; the card stack takes it off again, so its colours are the card back's.
+    private static let exposure: CGFloat = 0.1
     private static let pw = PackPouch.width
     private static let ph = PackPouch.height
+    /// The cards inside: a real card's shape, as wide as fits the pouch with room to spare; `stackCount` of them are drawn.
+    private static let cardWidth: Float = 0.8
+    private static let cardHeight: Float = cardWidth * 680 / 488
+    private static let stackCount = 5
 
     let scene = SCNScene()
     let camera = SCNNode()
@@ -46,9 +55,14 @@ final class PackScene {
     private(set) var packs: [PackModel] = []
     private let key = SCNNode()
     private let rim = SCNNode()
-    private let glow: SCNNode
+    /// Light along the seam as it tears, anchored at the seam's left end.
+    private let slit = SCNNode()
+    /// The hot point at the tear's front.
     private let front: SCNNode
-    private let rays = SCNNode()
+    /// Light pouring up out of the opening, behind the cards.
+    private let spill = SCNNode()
+    /// The opened pack's cards, front card first, in the pack's `turn`.
+    private var stack: [SCNNode] = []
     private let sparkNode = SCNNode()
     private let sparks: SCNParticleSystem
     private let burst: SCNParticleSystem
@@ -81,22 +95,27 @@ final class PackScene {
     private var hints = 2
     private var sparkUntil: Double = 0
 
-    init(specs: [PackSpec], arts: [PackArt], mode: Mode, still: Bool, events: PackSceneEvents) {
+    /// `back` is the card back as the screen draws it: given, a torn pack's cards slide up out of it.
+    init(specs: [PackSpec], arts: [PackArt], mode: Mode, still: Bool, back: CGImage? = nil, events: PackSceneEvents) {
         self.mode = mode
         self.still = still
         self.events = events
-        let glowImage = PackPaint.glow()
-        glow = Self.sprite(glowImage, tint: PackPaint.color("#ffd890"))
-        front = Self.sprite(glowImage, tint: PackPaint.color("#fff4d6"))
+        front = Self.sprite(PackPaint.glow(), tint: PackPaint.color("#fff4d6"))
         let spark = PackPaint.glow(PackPaint.rgba(255, 226, 160, 0.9), PackPaint.rgba(255, 190, 110, 0))
         sparks = Self.sparks(spark, burst: false)
         burst = Self.sparks(spark, burst: true)
-        let rayPlane = Self.sprite(PackPaint.rays(), tint: PackPaint.color("#ffe6b0"))
-        rayPlane.opacity = 1
-        rayPlane.simdPosition = SIMD3(0, 0.5, 0)
-        rays.addChildNode(rayPlane)
-        rays.opacity = 0
-        rays.renderingOrder = 10
+        // The seam's line sits a quarter up its image; it draws over the pack.
+        let slitPlane = Self.sprite(PackPaint.slit(), tint: PackPaint.color("#ffe6bc"))
+        slitPlane.opacity = 1
+        slitPlane.simdPosition = SIMD3(0.5, 0.25, 0)
+        slitPlane.geometry?.firstMaterial?.readsFromDepthBuffer = false
+        slitPlane.renderingOrder = 12
+        slit.addChildNode(slitPlane)
+        // Anchored at the lip. Depth-tested, so the cards stand dark against it with light around their edges.
+        let spillPlane = Self.sprite(PackPaint.spill(), tint: PackPaint.color("#ffe2b0"))
+        spillPlane.opacity = 1
+        spillPlane.simdPosition = SIMD3(0, 0.5, 0)
+        spill.addChildNode(spillPlane)
 
         let lens = SCNCamera()
         lens.fieldOfView = CGFloat(Self.fieldOfView)
@@ -105,7 +124,7 @@ final class PackScene {
         lens.zFar = 50
         lens.wantsHDR = true
         lens.wantsExposureAdaptation = false
-        lens.exposureOffset = 0.1
+        lens.exposureOffset = Self.exposure
         lens.minimumExposure = -1
         lens.maximumExposure = 1
         lens.bloomIntensity = 0
@@ -139,7 +158,20 @@ final class PackScene {
 
         packs = zip(specs, arts).enumerated().map { index, pair in PackModel(spec: pair.0, art: pair.1, index: index) }
         for pack in packs { scene.rootNode.addChildNode(pack.group) }
-        for node in [glow, front, rays] { scene.rootNode.addChildNode(node) }
+        for node in [slit, front, spill] {
+            node.opacity = 0
+            scene.rootNode.addChildNode(node)
+        }
+        if mode == .tear, !still, let back, let pack = packs.first {
+            let plane = SCNPlane(width: CGFloat(Self.cardWidth), height: CGFloat(Self.cardHeight))
+            plane.materials = [Self.cardMaterial(back)]
+            stack = (0..<Self.stackCount).map { _ in
+                let card = SCNNode(geometry: plane)
+                card.isHidden = true
+                pack.turn.addChildNode(card)
+                return card
+            }
+        }
         sparkNode.addParticleSystem(sparks)
         scene.rootNode.addChildNode(sparkNode)
 
@@ -148,7 +180,7 @@ final class PackScene {
             pack.torn = true
             pack.group.isHidden = true
             openedSent = true
-            DispatchQueue.main.async { [weak self] in self?.events.opened?() }
+            DispatchQueue.main.async { [weak self] in self?.events.opened?(nil) }
         }
     }
 
@@ -289,7 +321,8 @@ final class PackScene {
 
         for (i, pack) in packs.enumerated() {
             var tx: Float = 0, ty: Float = 0, lift: Float = 0
-            if pointer != nil && chosen == nil && !still {
+            // Once torn the pack settles square to the screen, so the card stack ends flat where the screen's cards take over.
+            if pointer != nil && chosen == nil && !still && !pack.torn {
                 if mode == .tear || hover == i {
                     tx = PackPouch.clamp(-(world.y - pack.home.y) * 0.28, -0.3, 0.3)
                     ty = PackPouch.clamp((world.x - pack.home.x) * 0.5, -0.42, 0.42)
@@ -343,8 +376,9 @@ final class PackScene {
     /// The tear and the opening; answers whether it is moving, and when the next hint is due.
     private func tearFrame(now: Double, dt: Double) -> (Bool, Double?) {
         guard let pack = packs.first else { return (false, nil) }
-        let turn = pack.turn
+        let shell = pack.shell
         let pw = Self.pw, ph = Self.ph
+        let lip = (PackPouch.tear - 0.5) * ph
         if !pack.torn {
             var busy = false
             if auto {
@@ -358,21 +392,22 @@ final class PackScene {
             let u = min(1, pack.tear * 1.3)
             var wake: Double?
             if pack.tear > 0.01 {
-                let at = turn.simdConvertPosition(SIMD3((u - 0.5) * pw, (PackPouch.tearV(u) - 0.5) * ph, 0.06), to: nil)
+                let at = shell.simdConvertPosition(SIMD3((u - 0.5) * pw, (PackPouch.tearV(u) - 0.5) * ph, 0.06), to: nil)
                 front.simdPosition = at
-                front.simdScale = SIMD3(repeating: 0.22 + Float.random(in: 0..<0.05))
+                front.simdScale = SIMD3(repeating: 0.2 + Float.random(in: 0..<0.05))
                 front.opacity = 0.9
                 sparkNode.simdPosition = at
                 sparks.birthRate = 54
                 sparkUntil = clock + 1.2
-                glow.simdPosition = turn.simdConvertPosition(SIMD3((u / 2 - 0.5) * pw, (PackPouch.tear - 0.5) * ph, 0), to: nil)
-                glow.simdScale = SIMD3(pw * 1.3 * u + 0.1, 0.32, 1)
-                glow.opacity = CGFloat(min(0.85, pack.tear))
+                // Light leaks out of the seam as far as it has torn.
+                slit.simdPosition = shell.simdConvertPosition(SIMD3(-pw / 2, lip, 0.04), to: nil)
+                slit.simdScale = SIMD3(max(0.02, u * pw), 0.1, 1)
+                slit.opacity = CGFloat(min(0.9, pack.tear * 3))
                 hintAt = now + 3.5
                 busy = true
             } else {
                 sparks.birthRate = 0
-                glow.opacity = 0
+                slit.opacity = 0
                 front.opacity = 0
                 if hints > 0, !still, let due = hintAt {
                     if now >= due {
@@ -383,7 +418,7 @@ final class PackScene {
                             hintAt = now + 2.2
                         } else {
                             let along = Float(PackPouch.ease(h))
-                            front.simdPosition = turn.simdConvertPosition(SIMD3((along - 0.5) * pw, (PackPouch.tearV(along) - 0.5) * ph, 0.07), to: nil)
+                            front.simdPosition = shell.simdConvertPosition(SIMD3((along - 0.5) * pw, (PackPouch.tearV(along) - 0.5) * ph, 0.07), to: nil)
                             front.simdScale = SIMD3(repeating: 0.18)
                             front.opacity = CGFloat(sin(Double.pi * min(1, max(0, h))) * 0.8)
                         }
@@ -397,7 +432,7 @@ final class PackScene {
                 pack.torn = true
                 openedAt = clock
                 sparks.birthRate = 0
-                let at = turn.simdConvertPosition(SIMD3(0, (PackPouch.tear - 0.5) * ph, 0.05), to: nil)
+                let at = shell.simdConvertPosition(SIMD3(0, lip, 0.05), to: nil)
                 var place = matrix_identity_float4x4
                 place.columns.3 = SIMD4(at.x, at.y, at.z, 1)
                 scene.addParticleSystem(burst, transform: SCNMatrix4(place))
@@ -408,32 +443,74 @@ final class PackScene {
         }
         guard let openedAt else { return (false, nil) }
         let s = clock - openedAt
-        // The strip flies off, light bursts from the opening, the pack drops away.
+        // The strip flies off.
         let f = Float(PackPouch.ease(s / 0.7))
         pack.strip.simdPosition = SIMD3(f * 0.9, f * 1.3, f * 0.5)
         pack.strip.simdEulerAngles = SIMD3(0, 0, -f * 1.1)
         pack.strip.isHidden = s >= 0.75
-        glow.opacity = CGFloat(s < 0.12 ? 1 : max(0, 1 - (s - 0.12) / 0.5))
-        glow.simdScale = SIMD3(pw * 1.25, 0.28 + Float(PackPouch.ease(s / 0.3)) * 0.25, 1)
-        if s < 0.05 { rays.simdPosition = turn.simdConvertPosition(SIMD3(0, (PackPouch.tear - 0.5) * ph, 0), to: nil) }
-        let r = Float(PackPouch.ease(s / 0.45))
-        rays.simdScale = SIMD3(pw * (0.8 + r * 0.9), ph * (0.15 + r * 0.6), 1)
-        rays.opacity = CGFloat((s < 0.45 ? Double(r) : max(0, 1 - (s - 0.45) / 0.4)) * 0.75)
-        front.opacity = CGFloat(max(0, 0.9 - s * 3))
-        let drop = Float(PackPouch.ease((s - 0.5) / 0.7))
-        pack.group.simdPosition = SIMD3(pack.home.x, pack.home.y - drop * 2.6, 0)
-        pack.group.simdEulerAngles = SIMD3(drop * 0.35, 0, 0)
-        if s > 0.75 { pack.group.opacity = CGFloat(max(0, 1 - (s - 0.75) / 0.45)) }
-        if s > 1.0 && !openedSent {
-            openedSent = true
-            events.opened?()
+        front.opacity = CGFloat(max(0, 0.9 - s * 6))
+        // The seam flashes its whole length and fades; light pours up out of the opening and goes with the pack.
+        slit.simdPosition = shell.simdConvertPosition(SIMD3(-pw / 2, lip, 0.04), to: nil)
+        slit.simdScale = SIMD3(pw, 0.1 + Float(PackPouch.ease(s / 0.2)) * 0.04, 1)
+        slit.opacity = CGFloat(max(0, 1 - s / 0.4))
+        // The pouch slides down and away (slow, then quicker) and fades.
+        let drop = PackPouch.smooth(0.22, 1.05, Float(s))
+        shell.simdPosition = SIMD3(0, -drop * 2.7, 0)
+        shell.simdEulerAngles = SIMD3(drop * 0.4, 0, 0)
+        shell.opacity = CGFloat(s > 0.65 ? max(0, 1 - (s - 0.65) / 0.4) : 1)
+        var handoff = 1.0
+        if !stack.isEmpty {
+            handoff = 1.15
+            // The cards slide up out of it, the back ones a beat behind, then the stack comes forward, squared up.
+            let start = lip - 0.035 - Self.cardHeight / 2
+            let present = PackPouch.smooth(0.55, 1.1, Float(s))
+            let loose = 1 - present, count = Float(stack.count)
+            for (k, card) in stack.enumerated() {
+                let kf = Float(k), side: Float = k % 2 == 1 ? -1 : 1
+                card.isHidden = false
+                let rise = Float(PackPouch.ease((s - 0.06 - Double(k) * 0.035) / 0.5))
+                let y = start + rise * 0.22
+                card.simdPosition = SIMD3(loose * side * kf * 0.006, y + (0.03 - y) * present - kf * 0.004 * loose,
+                                          (count / 2 - kf) * 0.004 + present * 0.4 - kf * present * 0.002)
+                card.simdEulerAngles = SIMD3(0, 0, -loose * side * kf * 0.012)
+            }
         }
-        if s > 1.4 {
-            pack.group.isHidden = true
+        // Behind the back card, whatever the falling pouch's tilt, so the cards stand against the light (web lesson: placed
+        // from the tilting pouch alone, it swung in front of them).
+        let r = Float(PackPouch.ease(s / 0.35))
+        var spillAt = shell.simdConvertPosition(SIMD3(0, lip - 0.01, -0.012), to: nil)
+        if let back = stack.last { spillAt.z = min(spillAt.z, back.simdWorldPosition.z - 0.03) }
+        spill.simdPosition = spillAt
+        spill.simdScale = SIMD3(pw * (1.1 + r * 0.3), ph * (0.15 + r * 0.7), 1)
+        spill.opacity = CGFloat(r * (1 - PackPouch.smooth(0.35, 0.8, Float(s))))
+        if s > handoff && !openedSent {
+            openedSent = true
+            events.opened?(stack.isEmpty ? nil : stackRect())
+        }
+        if s > handoff + 0.4 {
+            shell.isHidden = true
+            if stack.isEmpty { pack.group.isHidden = true }
             self.openedAt = nil
             return (false, nil)
         }
         return (true, nil)
+    }
+
+    /// The front card's box on screen, in view points (the camera looks straight down -z from `layout.distance`).
+    private func stackRect() -> CGRect {
+        guard let card = stack.first, size.width > 0, size.height > 0 else { return .zero }
+        let tanHalf = tan(Self.fieldOfView / 2 * .pi / 180), aspect = Float(size.width / size.height)
+        let eye = camera.simdWorldPosition
+        let corners: [SIMD2<Float>] = [SIMD2(-1, -1), SIMD2(1, -1), SIMD2(1, 1), SIMD2(-1, 1)]
+        let points = corners.map { corner -> CGPoint in
+            let p = card.simdConvertPosition(SIMD3(corner.x * Self.cardWidth / 2, corner.y * Self.cardHeight / 2, 0), to: nil) - eye
+            let depth = max(0.01, -p.z)
+            let x = p.x / depth / (tanHalf * aspect), y = p.y / depth / tanHalf
+            return CGPoint(x: CGFloat(x + 1) / 2 * size.width, y: CGFloat(1 - y) / 2 * size.height)
+        }
+        let xs = points.map(\.x), ys = points.map(\.y)
+        let left = xs.min() ?? 0, top = ys.min() ?? 0
+        return CGRect(x: left, y: top, width: (xs.max() ?? 0) - left, height: (ys.max() ?? 0) - top)
     }
 
     // MARK: Parts
@@ -453,6 +530,29 @@ final class PackScene {
         node.renderingOrder = 10
         node.opacity = 0
         return node
+    }
+
+    /// A card back in the stack: unlit, its rounded corners cut by the picture's alpha, and the camera's exposure taken off
+    /// so its colours are the picture's and the screen's cards take over without a change.
+    private static func cardMaterial(_ back: CGImage) -> SCNMaterial {
+        let material = SCNMaterial()
+        material.lightingModel = .constant
+        material.diffuse.contents = back
+        material.diffuse.mipFilter = .linear
+        material.diffuse.maxAnisotropy = 8
+        material.diffuse.wrapS = .clamp
+        material.diffuse.wrapT = .clamp
+        material.shaderModifiers = [.fragment: """
+        #pragma arguments
+        float exposureUndo;
+        #pragma body
+        if (_output.color.a < 0.5) {
+            discard_fragment();
+        }
+        _output.color = float4(_output.color.rgb * exposureUndo, 1.0);
+        """]
+        material.setValue(NSNumber(value: Double(pow(2, -exposure))), forKey: "exposureUndo")
+        return material
     }
 
     /// Sparks from the tear front (a stream while it tears), or the burst out of the opening.
@@ -495,6 +595,8 @@ final class PackScene {
 final class PackModel {
     let group = SCNNode()
     let turn = SCNNode()
+    /// The pouch itself, inside `turn`: it drops away on its own while the cards (also in `turn`) rise out of it.
+    let shell = SCNNode()
     let strip = SCNNode()
     private let stripNodes: [SCNNode]
     var home = SIMD2<Float>(0, 0)
@@ -517,9 +619,10 @@ final class PackModel {
         }
         let body = [node(PouchMesh.bodyFront, face), node(PouchMesh.bodyBack, back)]
         stripNodes = [node(PouchMesh.stripFront, face), node(PouchMesh.stripBack, back)]
-        for bodyNode in body { turn.addChildNode(bodyNode) }
+        for bodyNode in body { shell.addChildNode(bodyNode) }
         for stripNode in stripNodes { strip.addChildNode(stripNode) }
-        turn.addChildNode(strip)
+        shell.addChildNode(strip)
+        turn.addChildNode(shell)
         group.addChildNode(turn)
     }
 
