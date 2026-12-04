@@ -16,9 +16,21 @@ struct AppConfig: Equatable, Sendable {
         let sha256: String
     }
 
+    /// The server's event card (`event`): it shows on the home page until it ends, and its action opens `play`.
+    struct Event: Equatable, Sendable {
+        enum Play: String, Sendable { case quick, ranked, draft, custom }
+        let id: String
+        let title: String
+        var kicker: String?
+        var starts: Date?
+        let ends: Date
+        var play: Play?
+    }
+
     static let maxNameFixes = 500
 
     var notice: Notice?
+    var event: Event?
     /// The name a deck site sends → the app's card name (used only when that card is in the catalogue).
     var nameFixes: [String: String] = [:]
     var switches: [String: Bool] = [:]
@@ -35,6 +47,13 @@ struct AppConfig: Equatable, Sendable {
         if let notice = root["notice"] as? [String: Any], let id = notice["id"] as? String, let text = notice["text"] as? String,
            !id.isEmpty, !text.isEmpty {
             config.notice = Notice(id: String(id.prefix(80)), text: String(text.prefix(280)))
+        }
+        if let event = root["event"] as? [String: Any], let id = event["id"] as? String, let title = event["title"] as? String,
+           !id.isEmpty, !title.isEmpty, let ends = (event["ends"] as? String).flatMap(Self.date) {
+            let kicker = (event["kicker"] as? String).flatMap { $0.isEmpty ? nil : String($0.prefix(40)) }
+            config.event = Event(id: String(id.prefix(80)), title: String(title.prefix(80)), kicker: kicker,
+                                 starts: (event["starts"] as? String).flatMap(Self.date), ends: ends,
+                                 play: (event["play"] as? String).flatMap(Event.Play.init(rawValue:)))
         }
         if let fixes = root["nameFixes"] as? [String: Any] {
             for (from, to) in fixes.prefix(maxNameFixes) {
@@ -53,6 +72,15 @@ struct AppConfig: Equatable, Sendable {
             }
         }
         return config
+    }
+
+    /// An ISO 8601 time, with or without fractions of a second (the web reads any `Date.parse` string).
+    static func date(_ text: String) -> Date? {
+        let plain = ISO8601DateFormatter()
+        if let date = plain.date(from: text) { return date }
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return fractional.date(from: text)
     }
 }
 

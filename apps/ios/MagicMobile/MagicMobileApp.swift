@@ -385,7 +385,9 @@ private struct DesignPreviewFixtureScreen: View {
             // button, the opponent's round their medallion), replaying a decision's last 22 seconds on a loop.
             guard let previewClockFeed, let scenario = ProcessInfo.processInfo.environment["MAGICMOBILE_PREVIEW_TURN_ROPE"] else { return }
             let seat = scenario == "you" ? "player1" : "player2"
+            if scenario == "you" { previewClockFeed.askMoreTime = {} }
             while !Task.isCancelled {
+                previewClockFeed.resetMoreTime()
                 let deadline = ProcessInfo.processInfo.systemUptime + TurnClockRules.online.rope + 2
                 previewClockFeed.update(board: TurnClockBoard(clocks: [.init(seat: seat, deadline: deadline, limit: TurnClockRules.online.decision,
                                                                              strikes: scenario == "strike" ? 1 : 0)]),

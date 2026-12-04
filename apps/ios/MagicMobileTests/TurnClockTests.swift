@@ -29,7 +29,48 @@ final class TurnClockTests: XCTestCase {
         let rules = try XCTUnwrap(root["rules"])
         XCTAssertEqual(TurnClockRules(decision: try number(rules["decision"]), rope: try number(rules["rope"]),
                                       grace: try number(rules["grace"]), strikesToForfeit: Int(try XCTUnwrap(rules["strikesToForfeit"]?.integer)),
-                                      resumeFloor: try number(rules["resumeFloor"])), .online)
+                                      resumeFloor: try number(rules["resumeFloor"]), moreTime: try number(rules["moreTime"]),
+                                      moreTimeUses: Int(try XCTUnwrap(rules["moreTimeUses"]?.integer))), .online)
+    }
+
+    /// "More time" (the web's lobbyAndEvents.test.ts): 30 s more, once a decision and three times a game, within the wire's limit.
+    func testMoreTime() throws {
+        let prompt = { (id: String) in TurnClockPrompt(id: id, revision: 1) }
+        var clock = TurnClock()
+        clock.observe(seat: "player2", prompt: prompt("a"), now: 0)
+        XCTAssertFalse(clock.moreTime(seat: "player1", now: 50))
+        XCTAssertTrue(clock.moreTime(seat: "player2", now: 50))
+        XCTAssertEqual(clock.entries(now: 50).first, TurnClockEntry(seat: "player2", remaining: 40, limit: 40, strikes: 0))
+        XCTAssertTrue(clock.usedMoreTime(onCurrent: "player2"))
+        XCTAssertFalse(clock.moreTime(seat: "player2", now: 60))
+        // The packet stays valid for every phone.
+        XCTAssertNoThrow(try TurnClockWire.parse(TurnClockWire.packet(epoch: "e", paused: false, entries: clock.entries(now: 55))))
+        clock.observe(seat: "player2", prompt: prompt("b"), now: 100)
+        XCTAssertTrue(clock.moreTime(seat: "player2", now: 100))
+        XCTAssertEqual(clock.entries(now: 100).first?.limit, TurnClockRules.online.decision + TurnClockRules.online.moreTime)
+        clock.observe(seat: "player2", prompt: prompt("c"), now: 200)
+        XCTAssertTrue(clock.moreTime(seat: "player2", now: 200))
+        XCTAssertEqual(clock.moreTimeLeft("player2"), 0)
+        clock.observe(seat: "player2", prompt: prompt("d"), now: 300)
+        XCTAssertFalse(clock.moreTime(seat: "player2", now: 300))
+        // Never past the wire's 120 s.
+        var near = TurnClock(rules: TurnClockRules(decision: 110))
+        near.observe(seat: "player1", prompt: prompt("a"), now: 0)
+        XCTAssertTrue(near.moreTime(seat: "player1", now: 1))
+        XCTAssertEqual(near.entries(now: 1).first?.limit, 120)
+        near.clear()
+        XCTAssertEqual(near.moreTimeLeft("player1"), TurnClockRules.online.moreTimeUses)
+    }
+
+    func testMoreTimeWaitsWhilePausedAndAfterTheClockAnswered() {
+        let prompt = TurnClockPrompt(id: "a", revision: 1)
+        var clock = TurnClock()
+        clock.observe(seat: "player1", prompt: prompt, now: 0)
+        clock.setPaused(true, now: 10)
+        XCTAssertFalse(clock.moreTime(seat: "player1", now: 10))
+        clock.setPaused(false, now: 20)
+        XCTAssertEqual(clock.timeout(seat: "player1", prompt: prompt, hasDefault: true, now: 200), .answer)
+        XCTAssertFalse(clock.moreTime(seat: "player1", now: 200))
     }
 
     func testScenarios() throws {

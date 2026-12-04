@@ -9,6 +9,29 @@ final class TurnClockFeed: ObservableObject {
     @Published private(set) var localSeat: String?
     @Published private(set) var seatNames: [String: String] = [:]
 
+    /// "More time" (TurnClock.moreTime): uses taken this game and the decision the last one was for. The host's clock
+    /// decides; these only hide the pill once asking can't help.
+    @Published private(set) var moreTimeUsed = 0
+    @Published private(set) var moreTimeDecision: String?
+    /// Asks the table for more time on this seat's decision; nil where there is no table (solo games, previews).
+    var askMoreTime: (() -> Void)?
+
+    func canAskMoreTime(decision: String?) -> Bool {
+        askMoreTime != nil && decision != nil && moreTimeUsed < TurnClockRules.online.moreTimeUses && moreTimeDecision != decision
+    }
+
+    func takeMoreTime(decision: String?) {
+        guard canAskMoreTime(decision: decision) else { return }
+        moreTimeUsed += 1
+        moreTimeDecision = decision
+        askMoreTime?()
+    }
+
+    func resetMoreTime() {
+        if moreTimeUsed != 0 { moreTimeUsed = 0 }
+        if moreTimeDecision != nil { moreTimeDecision = nil }
+    }
+
     func update(board: TurnClockBoard, localSeat: String?, seatNames: [String: String]) {
         if self.board != board { self.board = board }
         if self.localSeat != localSeat { self.localSeat = localSeat }
@@ -96,7 +119,7 @@ private struct TurnClockRingFace: View {
     let name: String?
     let diameter: CGFloat
     let time: TimeInterval
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     private static let frost = Color(red: 0.45, green: 0.72, blue: 1)
 
     private var label: String {
@@ -157,5 +180,66 @@ private struct TurnClockRingFace: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityValue(String(localized: "\(Int(rope.remaining.rounded(.up))) seconds left"))
+    }
+}
+
+/// "More time" under your own medallion while your rope burns: 30 more seconds, once a decision and three times a game
+/// (TurnClock.moreTime; the web's `.amoretime`). Hidden once asking can't help.
+struct MoreTimePill: View {
+    @ObservedObject var feed: TurnClockFeed
+    /// The decision on screen (the prompt envelope's id).
+    let decision: String?
+    @State private var burning = false
+
+    var body: some View {
+        let seat = feed.localSeat
+        let board = TurnClockBoard(paused: feed.board.paused, clocks: feed.board.clocks.filter { $0.seat == seat })
+        ZStack {
+            if burning, feed.canAskMoreTime(decision: decision) {
+                Button {
+                    GameAudio.shared.play(.uiConfirm)
+                    feed.takeMoreTime(decision: decision)
+                } label: { MoreTimePillFace() }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("board.moreTime")
+                    .transition(.opacity)
+            }
+        }
+        .fixedSize()
+        .animation(.easeOut(duration: 0.2), value: burning)
+        .task(id: Watch(board: board, seat: seat)) { await watch(board, seat: seat) }
+    }
+
+    private struct Watch: Equatable { let board: TurnClockBoard; let seat: String? }
+
+    /// Sleeps until your rope lights, then until it burns out (the ring's own watch).
+    private func watch(_ board: TurnClockBoard, seat: String?) async {
+        while !Task.isCancelled {
+            let now = ProcessInfo.processInfo.systemUptime
+            guard let seat, let wait = board.secondsUntilRope(localSeat: seat, now: now) else { burning = false; return }
+            if wait > 0 {
+                burning = false
+                try? await Task.sleep(for: .seconds(wait))
+            } else {
+                burning = true
+                try? await Task.sleep(for: .seconds((board.rope(localSeat: seat, now: now)?.remaining ?? 0) + 0.25))
+            }
+        }
+    }
+}
+
+/// The gold pill: dark text on a gold gradient in a pale rim, with a warm glow (no animation, so the board stays still).
+private struct MoreTimePillFace: View {
+    var body: some View {
+        Text("More time")
+            .font(.system(size: 12, weight: .bold))
+            .foregroundStyle(Color(red: 0.14, green: 0.09, blue: 0.04))
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .background(Capsule().fill(LinearGradient(colors: [Color(red: 1, green: 0.88, blue: 0.56), Color(red: 0.88, green: 0.64, blue: 0.28)],
+                                                      startPoint: .top, endPoint: .bottom)))
+            .overlay(Capsule().strokeBorder(.white.opacity(0.5), lineWidth: 1))
+            .shadow(color: Color(red: 1, green: 0.7, blue: 0.42).opacity(0.6), radius: 7)
+            .shadow(color: .black.opacity(0.55), radius: 5, y: 2)
+            .contentShape(Capsule())
     }
 }

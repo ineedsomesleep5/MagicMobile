@@ -17,6 +17,10 @@ struct ArenaFeature: Identifiable {
     let title: String
     let art: ArenaHomeArt
     let action: () -> Void
+    /// A live countdown in the page's corner (the event card): its label and the moment it counts to.
+    var countdown: (label: String, at: Date)? = nil
+    /// The page has an X that takes it off the home page for good (a "New" card).
+    var dismiss: (() -> Void)? = nil
 }
 
 /// One of the tiles beside the featured panel.
@@ -39,8 +43,12 @@ struct ArenaHomeContent {
     var wins: Int
     var losses: Int
     var friendsOnline: Int
+    /// Players online now (the table browser's count); nil until the server answers.
+    var online: Int? = nil
     var unread: Bool
     let play: () -> Void
+    /// The online count opens the Play panel on its Tables tab.
+    var tables: () -> Void = {}
     let friends: () -> Void
     let updates: () -> Void
     let downloads: () -> Void
@@ -138,6 +146,22 @@ struct ArenaHomeView: View {
                 ArenaCornerButton(symbol: "arrow.down.circle.fill", title: String(localized: "Downloads"), identifier: "menu.downloads",
                                   action: content.downloads)
             }
+            if let online = content.online, online > 0 {
+                // openPlayPanel plays the opening sound.
+                Button(action: content.tables) {
+                    HStack(spacing: 6) {
+                        Circle().fill(Color(hex: 0x6FD27A)).frame(width: 7, height: 7).shadow(color: Color(hex: 0x6FD27A).opacity(0.8), radius: 3)
+                        Text(String(localized: "\(online) online")).font(ArenaMenuStyle.font(12.5, .semibold)).foregroundStyle(Color.white.opacity(0.78))
+                            .lineLimit(1).fixedSize()
+                    }
+                    .padding(.horizontal, 8)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(BrandPressStyle())
+                .accessibilityLabel(String(localized: "\(online) online. Open tables"))
+                .accessibilityIdentifier("home.online")
+            }
         }
     }
 
@@ -163,6 +187,31 @@ struct ArenaHomeView: View {
 
 // MARK: - Featured panel
 
+/// A live countdown in a page's corner, ticking once a second while it shows (web .mcountdown).
+private struct ArenaCountdown: View {
+    let id: String
+    let label: String
+    let at: Date
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            VStack(alignment: .trailing, spacing: 1) {
+                Text(label).font(ArenaMenuStyle.font(9, .bold)).tracking(1.3).textCase(.uppercase)
+                    .foregroundStyle(Color(red: 1, green: 0.886, blue: 0.667).opacity(0.8))
+                Text(HomeEvent.countdownText(at.timeIntervalSince(context.date)))
+                    .font(.system(size: 19, weight: .bold, design: .serif)).monospacedDigit()
+                    .foregroundStyle(Color(hex: 0xFFF3D8))
+            }
+            .shadow(color: .black, radius: 3)
+            .padding(.horizontal, 10).padding(.vertical, 7)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.black.opacity(0.45)))
+            .padding(12)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("home.feature.\(id).countdown")
+    }
+}
+
 /// The big panel: one feature at a time over its card's art, arrows and dots to move between them, and a slow turn on
 /// its own.
 struct ArenaFeaturePanel: View {
@@ -170,7 +219,7 @@ struct ArenaFeaturePanel: View {
     @State private var index = 0
     @State private var forward = true
     @GestureState private var dragX: CGFloat = 0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @Environment(\.brandAmbientMotion) private var ambient
 
     var body: some View {
@@ -190,6 +239,9 @@ struct ArenaFeaturePanel: View {
                         LinearGradient(stops: [.init(color: .clear, location: 0.45), .init(color: .black.opacity(0.88), location: 1)],
                                        startPoint: .top, endPoint: .bottom)
                         VStack(alignment: .leading, spacing: 4) {
+                            Text(feature.kicker).font(ArenaMenuStyle.font(11, .heavy)).tracking(1.5).textCase(.uppercase)
+                                .foregroundStyle(ArenaMenuStyle.ember).shadow(color: .black, radius: 2, y: 1)
+                                .lineLimit(1)
                             Text(feature.title).font(ArenaMenuStyle.title(24, .bold)).foregroundStyle(ArenaMenuStyle.text)
                                 .shadow(color: .black, radius: 3)
                                 .lineLimit(2).minimumScaleFactor(0.8)
@@ -198,6 +250,9 @@ struct ArenaFeaturePanel: View {
                         .padding(.trailing, 48)
                         .padding(.bottom, 22)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .overlay(alignment: .topTrailing) {
+                        if let countdown = feature.countdown { ArenaCountdown(id: feature.id, label: countdown.label, at: countdown.at) }
                     }
                     // Each page fills the frame exactly, so a sliding page never leaves the last one's edge showing.
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -208,6 +263,25 @@ struct ArenaFeaturePanel: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("home.feature.\(feature.id)")
                 .accessibilityHint(String(localized: "Opens it"))
+                .overlay(alignment: .topLeading) {
+                    if let dismiss = feature.dismiss {
+                        Button {
+                            GameAudio.shared.play(.uiTap)
+                            dismiss()
+                            index = 0
+                        } label: {
+                            Image(systemName: "xmark").font(.system(size: 12, weight: .heavy)).foregroundStyle(Color.white.opacity(0.85))
+                                .frame(width: 32, height: 32)
+                                .background(Circle().fill(Color(red: 0.08, green: 0.06, blue: 0.05).opacity(0.7)))
+                                .overlay(Circle().strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
+                                .padding(10)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(BrandPressStyle())
+                        .accessibilityLabel(String(localized: "Hide \(feature.title)"))
+                        .accessibilityIdentifier("home.feature.\(feature.id).dismiss")
+                    }
+                }
                 .id(feature.id)
                 .offset(x: dragX)
                 .transition(reduceMotion ? .opacity : slide)
