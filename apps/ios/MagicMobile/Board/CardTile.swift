@@ -38,7 +38,9 @@ struct CardTile: View {
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             Group {
-                if !NativeCardArtworkPolicy.permitsLookup(card: card) {
+                if NativeCardArtworkPolicy.showsBack(card: card) {
+                    ArenaCardBack()
+                } else if !NativeCardArtworkPolicy.permitsLookup(card: card) {
                     CardArtPlaceholder(card: card, width: width, height: height)
                 } else if let source = card.tokenCopySourceName {
                     TokenCopyCardFace(card: card, source: source, width: width, height: height, imageVariant: imageVariant,

@@ -1322,13 +1322,10 @@ struct TavernCardBackFan: View {
         ZStack(alignment: .bottom) {
             ForEach(0..<shown, id: \.self) { index in
                 let spread = shown > 1 ? (Double(index) / Double(shown - 1) - 0.5) : 0
-                // Leather card backs with a brass edge and an ember spark: the tavern's deck, not a blue one.
-                RoundedRectangle(cornerRadius: 3)
-                    .fill(LinearGradient(colors: [Color(red: 0.30, green: 0.18, blue: 0.08), Color(red: 0.14, green: 0.08, blue: 0.04)],
-                                         startPoint: .top, endPoint: .bottom))
-                    .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(TavernPalette.brass, lineWidth: 1.2))
-                    .overlay(Image(systemName: "sparkle").font(.system(size: 9, weight: .bold)).foregroundStyle(BrandTheme.ember))
+                // Our own card back (brand-card-back), never Magic's.
+                Image("brand-card-back").resizable()
                     .frame(width: 24, height: 34)
+                    .clipShape(RoundedRectangle(cornerRadius: 3))
                     .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
                     .rotationEffect(.degrees(spread * arc), anchor: .bottom)
                     .offset(x: spread * width, y: abs(spread) * 8)

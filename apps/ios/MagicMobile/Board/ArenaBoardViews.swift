@@ -325,63 +325,16 @@ struct ArenaPlaqueShape: Shape {
     }
 }
 
-/// The real Magic card back (the image the app already shows for hidden cards), fetched once with the player's
-/// artwork consent and kept in Caches; until then the tavern's leather back stands in.
-@MainActor
-final class ArenaCardBackArt: ObservableObject {
-    static let shared = ArenaCardBackArt()
-    @Published private(set) var image: UIImage?
-    private var started = false
-    private var cacheFile: URL {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("magic-card-back.jpg")
-    }
-
-    func load() {
-        guard !started else { return }
-        started = true
-        if let data = try? Data(contentsOf: cacheFile), let image = UIImage(data: data) {
-            self.image = image
-            return
-        }
-        guard MagicMobilePreferences.current.bool(forKey: NativeArtworkPreference.key),
-              let url = CardImageURL.image("Hidden card", variant: .board), url.scheme == "https" else { return }
-        let file = cacheFile
-        Task {
-            guard let (data, response) = try? await URLSession.shared.data(from: url),
-                  (response as? HTTPURLResponse)?.statusCode == 200, let image = UIImage(data: data) else { return }
-            try? data.write(to: file, options: .atomic)
-            self.image = image
-        }
-    }
-}
-
-/// A face-down Magic card.
+/// A face-down card: MagicMobile's own back (Caleb, 2026-12-03: "use our back of a card instead of magics"): walnut, a
+/// gold frame line, the ember glow and the M mark (brand-card-back, drawn by scripts/brand/card_back.mjs; web
+/// CARD_BACK_URL). It ships in the app, so there is nothing to wait for.
 struct ArenaCardBack: View {
-    @ObservedObject private var art = ArenaCardBackArt.shared
-
     var body: some View {
         GeometryReader { proxy in
-            let width = proxy.size.width
-            Group {
-                if let image = art.image {
-                    Image(uiImage: image).resizable()
-                } else {
-                    leatherBack(width: width)
-                }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: width * 0.06))
+            Image("brand-card-back").resizable()
+                .clipShape(RoundedRectangle(cornerRadius: proxy.size.width * 0.06))
         }
-        .onAppear { art.load() }
         .accessibilityHidden(true)
-    }
-
-    private func leatherBack(width: CGFloat) -> some View {
-        ZStack {
-            LinearGradient(colors: [Color(red: 0.16, green: 0.15, blue: 0.16), Color(red: 0.07, green: 0.065, blue: 0.07)],
-                           startPoint: .top, endPoint: .bottom)
-            LinearGradient(colors: [.white.opacity(0.08), .clear, .black.opacity(0.28)], startPoint: .top, endPoint: .bottom)
-        }
-        .overlay(RoundedRectangle(cornerRadius: width * 0.06).strokeBorder(Color.black.opacity(0.85), lineWidth: max(1, width * 0.06)))
     }
 }
 

@@ -275,23 +275,12 @@ struct DraftHaze: View {
     }
 }
 
-/// The app's own card back (walnut, a gold frame line, the M mark), never the Magic back.
+/// The app's own card back (brand-card-back: walnut, a gold frame line, the M mark), never the Magic back.
 struct DraftCardBack: View {
     var body: some View {
         GeometryReader { proxy in
-            let width = proxy.size.width
-            let shape = RoundedRectangle(cornerRadius: width * 0.05, style: .continuous)
-            ZStack {
-                LinearGradient(colors: [Color(red: 0.17, green: 0.10, blue: 0.06), Color(red: 0.07, green: 0.04, blue: 0.03)],
-                               startPoint: .top, endPoint: .bottom)
-                RadialGradient(colors: [ArenaMenuStyle.ember.opacity(0.35), .clear], center: .center, startRadius: 0, endRadius: width * 0.55)
-                RoundedRectangle(cornerRadius: width * 0.035, style: .continuous)
-                    .strokeBorder(ArenaMenuStyle.gold.opacity(0.7), lineWidth: max(0.6, width * 0.012))
-                    .padding(width * 0.07)
-                BrandMark(size: width * 0.5, glint: false)
-            }
-            .clipShape(shape)
-            .overlay(shape.strokeBorder(Color.black.opacity(0.85), lineWidth: max(1, width * 0.03)))
+            Image("brand-card-back").resizable()
+                .clipShape(RoundedRectangle(cornerRadius: proxy.size.width * 0.05, style: .continuous))
         }
         .accessibilityHidden(true)
     }
