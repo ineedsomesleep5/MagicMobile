@@ -119,7 +119,8 @@ final class ProfileHistoryUITests: XCTestCase {
         legacy.press(forDuration: 0.15)
         let legacyReview = app.buttons[secondGame.replacingOccurrences(of: ".expand", with: ".review")]
         XCTAssertTrue(legacyReview.waitForExistence(timeout: 5))
-        UITestHarness.reveal(legacyReview, in: page, swipes: 6, upward: false)
+        // The card was found swiping up, so it may sit on the bottom edge with its details opening below the screen.
+        UITestHarness.reveal(legacyReview, in: page, swipes: 6)
         legacyReview.press(forDuration: 0.15)
         XCTAssertTrue(dashboard.waitForExistence(timeout: 5))
         let missing = app.staticTexts["Detailed history was not recorded for this match."]

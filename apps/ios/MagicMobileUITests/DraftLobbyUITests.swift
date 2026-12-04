@@ -23,6 +23,20 @@ final class DraftLobbyUITests: XCTestCase {
 
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
 
+    /// The fixture account's games have reached season pass rewards and awards, so their ceremonies show once on launch,
+    /// over everything: close each as it comes.
+    private func closeCeremonies() {
+        let closers = [app.buttons["pass.ceremony.close"], app.buttons["award.ceremony.continue"]]
+        var quiet = Date().addingTimeInterval(4)
+        while Date() < quiet {
+            if let close = closers.first(where: { $0.exists }) {
+                UITestHarness.tapDrawn(close)
+                quiet = Date().addingTimeInterval(3)
+            }
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+    }
+
     private func capture(_ name: String) {
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = name
@@ -45,6 +59,7 @@ final class DraftLobbyUITests: XCTestCase {
     func testTablesTabListsTablesAndHostsOne() {
         launch(["MAGICMOBILE_UI_TEST_SOCIAL": "1", "MAGICMOBILE_UI_TEST_OPEN": "play-tables"])
         XCTAssertTrue(element("tables.lobby").waitForExistence(timeout: 30))
+        closeCeremonies()
         XCTAssertTrue(element("tables.ABC234").waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["tables.join.ABC234"].exists)
         XCTAssertTrue(element("tables.DEF567").exists, "Draft rooms show while Draft is available")
@@ -53,22 +68,22 @@ final class DraftLobbyUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
         capture("Tables, portrait")
 
-        app.buttons["tables.deck.change"].tap()
+        UITestHarness.tapDrawn(app.buttons["tables.deck.change"])
         XCTAssertTrue(element("play.decks").waitForExistence(timeout: 5), "Change shows the decks")
         capture("Tables, Your Deck")
-        app.buttons["tables.deck.change"].tap()
+        UITestHarness.tapDrawn(app.buttons["tables.deck.change"])
         XCTAssertTrue(element("tables.lobby").waitForExistence(timeout: 5), "Done goes back to the tables")
 
-        app.buttons["tables.host.seats.3"].tap()
+        UITestHarness.tapDrawn(app.buttons["tables.host.seats.3"])
         XCTAssertTrue(app.buttons["tables.host.seats.3"].isSelected)
-        app.buttons["tables.host.code"].tap()
+        UITestHarness.tapDrawn(app.buttons["tables.host.code"])
         XCTAssertTrue(app.buttons["tables.host.code"].isSelected)
 
         XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertTrue(app.buttons["tables.filter.draft"].waitForExistence(timeout: 10), "The filter shows in landscape")
         Thread.sleep(forTimeInterval: 1)
         capture("Tables, landscape")
-        app.buttons["tables.filter.draft"].tap()
+        UITestHarness.tapDrawn(app.buttons["tables.filter.draft"])
         XCTAssertTrue(element("tables.DEF567").waitForExistence(timeout: 5))
         XCTAssertFalse(element("tables.ABC234").exists, "Drafts shows draft rooms only")
         capture("Tables, drafts only")
@@ -87,11 +102,12 @@ final class DraftLobbyUITests: XCTestCase {
         XCTAssertTrue(app.buttons["draft.start"].waitForExistence(timeout: 60))
         app.buttons["draft.start"].tap()
 
+        // A pack is offered once its scene is drawn (painting the foil takes a while in a Debug build).
         let tear = element("draft.pack.tear")
         XCTAssertTrue(tear.waitForExistence(timeout: 60), "The commander pack")
         Thread.sleep(forTimeInterval: 1.5)
         capture("Commander pack, sealed")
-        tear.tap()
+        UITestHarness.tapDrawn(tear)
         burst("Commander pack", seconds: 3.5)
         XCTAssertTrue(element("draft.card.0").waitForExistence(timeout: 10))
         Thread.sleep(forTimeInterval: 2)
@@ -100,7 +116,7 @@ final class DraftLobbyUITests: XCTestCase {
         // Keep commanders until Keep is enabled.
         let keep = app.buttons["draft.keep"]
         for index in 0..<6 where !(keep.exists && keep.isEnabled) {
-            element("draft.card.\(index)").tap()
+            UITestHarness.tapDrawn(element("draft.card.\(index)"))
             Thread.sleep(forTimeInterval: 0.4)
         }
         XCTAssertTrue(keep.isEnabled)
@@ -108,14 +124,14 @@ final class DraftLobbyUITests: XCTestCase {
 
         let booster = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH 'draft.booster.' AND identifier != 'draft.booster.roll'")).firstMatch
-        XCTAssertTrue(booster.waitForExistence(timeout: 30), "The boosters to choose from")
+        XCTAssertTrue(booster.waitForExistence(timeout: 60), "The boosters to choose from")
         Thread.sleep(forTimeInterval: 1.5)
         capture("Boosters")
-        booster.tap()
-        XCTAssertTrue(tear.waitForExistence(timeout: 20), "The chosen booster, sealed")
+        UITestHarness.tapDrawn(booster)
+        XCTAssertTrue(tear.waitForExistence(timeout: 60), "The chosen booster, sealed")
         Thread.sleep(forTimeInterval: 1.5)
         capture("Booster, sealed")
-        tear.tap()
+        UITestHarness.tapDrawn(tear)
         burst("Booster", seconds: 3.5)
         XCTAssertTrue(element("draft.card.0").waitForExistence(timeout: 10))
         Thread.sleep(forTimeInterval: 2)

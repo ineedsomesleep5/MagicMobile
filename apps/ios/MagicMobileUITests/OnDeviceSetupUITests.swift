@@ -161,20 +161,20 @@ final class OnDeviceSetupUITests: XCTestCase {
         let custom = app.buttons["play.custom"]
         XCTAssertTrue(custom.waitForExistence(timeout: 10))
         custom.tap()
+        // The deck shelves' clipped content shares the pill's hit point, so XCUI never calls the pill hittable.
         for id in ["custom.gameCenter", "custom.online", "custom.ai", "custom.gameCenter"] {
             let way = app.buttons[id]
-            reveal(way)
-            way.tap()
+            UITestHarness.tapDrawn(way)
             waitFor(way, predicate: "selected == true")
             for other in ["custom.ai", "custom.online", "custom.gameCenter"] where other != id {
                 XCTAssertFalse(app.buttons[other].isSelected, "\(other) stays unlit after \(id)")
             }
         }
         // Set Up Table opens the Custom Table on the same choice.
-        app.buttons["play.start"].tap()
+        UITestHarness.tapDrawn(app.buttons["play.start"])
         XCTAssertTrue(app.buttons["custom.gameCenter"].waitForExistence(timeout: 5))
         waitFor(app.buttons["custom.gameCenter"], predicate: "selected == true")
-        app.buttons["custom.ai"].tap()
+        UITestHarness.tapDrawn(app.buttons["custom.ai"])
     }
 
     func testGameCenterSettingsAllowTwoThroughFourHumansWithoutSigningIn() {
