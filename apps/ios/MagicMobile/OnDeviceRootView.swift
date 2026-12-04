@@ -1719,7 +1719,7 @@ struct OnDeviceRootView: View {
             cancelSearch: { matchmaker.cancel() }, playAINow: { matchmaker.skipToAI() },
             cancelChallenge: { challenges.cancelOutgoing() },
             openCustom: { playPanel = false; showSetup = true },
-            draftReady: draftReady, draftSaved: PackDraft.anyDraftSaved(),
+            draftReady: draftReady, draftSaved: PackDraft.anyDraftSaved(MagicMobilePreferences.current),
             openDraft: { playPanel = false; showDraft = true },
             rankedHall: { playPanel = false; lobby = .rankedHall },
             leaderboard: { playPanel = false; lobby = .leaderboard },

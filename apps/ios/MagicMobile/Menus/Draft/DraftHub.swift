@@ -24,9 +24,9 @@ struct DraftHub: View {
     @State private var catalogue: NativeDeckMetadataCatalogue?
     @State private var base: CommanderDraft.Pool?
     @State private var failed = false
-    @State private var saved = PackDraft.loadSaved()
-    @State private var classic = CommanderDraft.loadSaved() != nil && PackDraft.loadSaved() == nil
-    @State private var options = PackDraft.loadOptions()
+    @State private var saved = PackDraft.loadSaved(MagicMobilePreferences.current)
+    @State private var classic = CommanderDraft.loadSaved(MagicMobilePreferences.current) != nil && PackDraft.loadSaved(MagicMobilePreferences.current) == nil
+    @State private var options = PackDraft.loadOptions(MagicMobilePreferences.current)
     /// The saved draft's pool and AI drafters, worked out off the main thread, and the draft replayed in it.
     @State private var table: Table?
     @State private var state: PackDraft.State?
@@ -88,7 +88,7 @@ struct DraftHub: View {
         }
         .onDisappear { room?.close() }
         .task(id: tableKey) { await prepare() }
-        .onChange(of: options) { PackDraft.saveOptions(options) }
+        .onChange(of: options) { PackDraft.saveOptions(options, MagicMobilePreferences.current) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("draft.hub")
     }
@@ -151,12 +151,12 @@ struct DraftHub: View {
     private func update(_ change: (inout PackDraft.Saved) -> Void) {
         guard var next = saved else { return }
         change(&next)
-        PackDraft.save(next)
+        PackDraft.save(next, MagicMobilePreferences.current)
         saved = next
     }
 
     private func start() {
-        PackDraft.saveOptions(options)
+        PackDraft.saveOptions(options, MagicMobilePreferences.current)
         if options.format == .classic {
             classic = true
             return
@@ -172,7 +172,7 @@ struct DraftHub: View {
         }
         GameAudio.shared.play(.shuffle)
         let next = PackDraft.Saved(seed: CommanderDraft.newSeed(), players: options.players, rules: options.rules, timer: options.timer)
-        PackDraft.save(next)
+        PackDraft.save(next, MagicMobilePreferences.current)
         state = nil
         saved = next
     }
@@ -190,7 +190,7 @@ struct DraftHub: View {
     }
 
     private func restart() {
-        PackDraft.save(nil)
+        PackDraft.save(nil, MagicMobilePreferences.current)
         saved = nil
         state = nil
         table = nil

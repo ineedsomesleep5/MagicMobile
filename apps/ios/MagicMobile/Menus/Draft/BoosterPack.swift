@@ -52,6 +52,8 @@ struct PackStage: View {
     var choose: (Int) -> Void = { _ in }
     var opened: (CGRect?) -> Void = { _ in }
     @State private var proxy = PackSceneProxy()
+    /// The scene is built and drawn: until then there is no pack to read or tap.
+    @State private var ready = false
 
     var body: some View {
         Group {
@@ -63,8 +65,9 @@ struct PackStage: View {
                                                            choose(index)
                                                        },
                                                        opened: opened,
-                                                       rip: { GameAudio.shared.play(.shuffle) }))
-                        .overlay { voiceOver(geo.size) }
+                                                       rip: { GameAudio.shared.play(.shuffle) }),
+                               loaded: { ready = true })
+                        .overlay { if ready { voiceOver(geo.size) } }
                 }
             } else {
                 FlatPacks(items: items, mode: mode, still: still, choose: choose, opened: opened)
@@ -117,6 +120,8 @@ struct Pack3DView: UIViewRepresentable {
     let still: Bool
     let proxy: PackSceneProxy
     let events: PackSceneEvents
+    /// Once the scene is built and in the view.
+    var loaded: () -> Void = {}
 
     func makeCoordinator() -> PackSceneHost { PackSceneHost() }
 
@@ -136,6 +141,7 @@ struct Pack3DView: UIViewRepresentable {
         let host = context.coordinator
         host.view = view
         host.events = events
+        host.loaded = loaded
         view.host = host
         proxy.host = host
         host.start(specs: specs, mode: mode, still: still)
@@ -144,6 +150,7 @@ struct Pack3DView: UIViewRepresentable {
 
     func updateUIView(_ view: PackSCNView, context: Context) {
         context.coordinator.events = events
+        context.coordinator.loaded = loaded
         proxy.host = context.coordinator
     }
 
@@ -189,6 +196,8 @@ final class PackSceneHost: NSObject {
     weak var view: PackSCNView?
     private(set) var scene: PackScene?
     var events = PackSceneEvents()
+    /// Called once the scene is in the view (PackStage then offers the packs to VoiceOver and UI tests).
+    var loaded: (() -> Void)?
     private var link: CADisplayLink?
     private var quiet = 0
     private var hot: Bool?
@@ -214,6 +223,7 @@ final class PackSceneHost: NSObject {
         view.pointOfView = scene.camera
         scene.layout(size: view.bounds.size)
         wake()
+        loaded?()
     }
 
     /// The card back as the draft screen draws it (DraftCardBack), for the cards that slide out of a torn pack, so the
