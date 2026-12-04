@@ -18,13 +18,14 @@ unchanged from build 82.
   tiers per device, hold-to-read commanders, reveal moments.
 
 ## Server
-Two migrations are on main but not applied live yet; they wait for Caleb's OK:
-- `20261203120000_season_pass_trophy.sql`: the 100 XP season trophy.
+Both migrations were applied live after the release, on Caleb's OK (December 3, 2026):
+- `20261203120000_season_pass_trophy.sql`: the 100 XP season trophy (`pass-2026-11`, Hearthfire Pass). The backfill
+  gave it to the one player already past 100 XP.
 - `20261203130000_table_browser.sql`: `open_tables`, `mm_table_publish` / `mm_table_unpublish` / `mm_lobby`, and the
-  `event` key in `mm_app_config`.
+  `event` key in `mm_app_config` (empty until an event is set).
 
-Until they are applied, both apps leave out the table listings, the online count and the event card, and no trophy is
-given at 100 XP. Nothing errors.
+Checked live: the functions and grants (players with a session only; `open_tables` closed to direct reads), and, in a
+transaction that rolled back, one player's published table showing in another player's lobby with its rules and wait.
 
 ## Release
 - **Source:** `codex/ios-build-83` in `~/Documents/MagicMobile-release-40` = main `54476fc2` + `prepare` (`9bc0f434`),
