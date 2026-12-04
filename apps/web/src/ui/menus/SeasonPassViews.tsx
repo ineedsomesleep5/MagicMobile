@@ -17,7 +17,7 @@ import { ARENA_TABLES, TABLE_TITLES, tablePlate } from "../arena/tables";
 import { DeckArt } from "./DeckBox";
 import { BackChevron, Btn, Caps } from "./kit";
 
-/** A card in a season's sleeve (SleeveFace), or the plain Magic back for no sleeve; `living` once the pass gave that. */
+/** A card in a season's sleeve (SleeveFace), or our plain card back for no sleeve; `living` once the pass gave that. */
 export function SleeveCard({ season, width = 72, tilt = true, living = false }: { season?: string; width?: number; tilt?: boolean; living?: boolean }) {
   return (
     <div className={`mpasssleeve ${tilt ? "tilt" : ""} ${season ? "" : "plain"}`}

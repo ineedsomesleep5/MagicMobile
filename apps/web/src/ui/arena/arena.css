@@ -41,8 +41,8 @@
 .acard .face img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
 .acard .face .fallback { position: absolute; inset: .4em; display: grid; place-items: center; text-align: center; padding: .6em; border-radius: .45em;
   font: 700 1.1em/1.15 var(--serif); color: var(--parchment-ink); background: url(/tavern/parchment.webp) center/12em; }
-/* until the Magic back loads: a dark gradient in a black edge (ArenaCardBack.leatherBack since the Arena look pass) */
-.acard .back { border-radius: .9em; background: linear-gradient(rgba(255,255,255,.08), transparent 50%, rgba(0,0,0,.28)), linear-gradient(#292629, #121012);
+/* until our card back loads: its walnut in a black edge */
+.acard .back { border-radius: .9em; background: linear-gradient(rgba(255,255,255,.06), transparent 50%, rgba(0,0,0,.28)), linear-gradient(#2e1c10, #110907);
   box-shadow: inset 0 0 0 .9em rgba(0,0,0,.85), 0 .4em .9em rgba(0,0,0,.6); }
 /* the hand's mana cost: a black capsule of flat symbols above the card's top-right corner (HandManaCost) */
 .acard .mcost { position: absolute; right: .35em; top: -2.75em; display: flex; gap: .12em; align-items: center; padding: .28em .38em; border-radius: 2em;
@@ -54,7 +54,7 @@
 .msym { display: block; flex: none; width: 20px; height: 20px; -webkit-user-drag: none; }
 .msym.inline { display: inline-block; width: 1.05em; height: 1.05em; margin: 0 .04em; vertical-align: -.16em; }
 .msym.disc { display: inline-grid; place-items: center; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.45); font: 900 .62em/1 system-ui, sans-serif; }
-/* the real Magic card back (ArenaCardBack); the dark back above is its stand-in until it loads */
+/* our card back (ArenaCardBack, cardArt CARD_BACK_URL); the walnut back above is its stand-in until it loads */
 .acard .spin > .mback { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: .9em; pointer-events: none; -webkit-user-drag: none;
   box-shadow: 0 .4em .9em rgba(0,0,0,.6); }
 

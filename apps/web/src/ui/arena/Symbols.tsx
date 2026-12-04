@@ -1,6 +1,6 @@
 /**
- * The Arena board's flat pieces (Caleb, 2026-10-21: the real Magic card back, and no 3D tavern pips in Arena mode):
- * Scryfall's mana symbols (iOS ManaSymbolView) and the Magic card back (ArenaCardBack). Both are <img> with
+ * The Arena board's flat pieces (Caleb, 2026-10-21: no 3D tavern pips in Arena mode): Scryfall's mana symbols (iOS
+ * ManaSymbolView) and the card back (ArenaCardBack), our own since 2026-12-03 (cardArt CARD_BACK_URL). Both are <img> with
  * crossorigin, which the page's cross-origin isolation allows; a CSS background from another origin would be blocked.
  * Until an image loads, or if it can't, a plain stand-in shows (a coloured disc, a dark back). Also Arena's count oval.
  */

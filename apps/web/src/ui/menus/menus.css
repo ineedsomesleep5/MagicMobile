@@ -626,7 +626,7 @@ input.mfeedbackbox { height: 40px; padding: 0 12px; }
 .reduce-motion .mpassfill::after, .reduce-motion .mprize.next .mprizeart::before { animation: none; }
 
 /* A sleeve on a card back, a commander's foil, the worlds' fan (prize art, Collection, ceremony). */
-/* A card in your sleeve (SleeveFace), or the plain Magic back for none. Not .msleeve: that is the builder's binder card. */
+/* A card in your sleeve (SleeveFace), or our plain card back for none. Not .msleeve: that is the builder's binder card. */
 .mpasssleeve { position: relative; border-radius: 6%/4.3%; overflow: hidden; flex: none; isolation: isolate;
   box-shadow: 0 0 0 1px rgba(0,0,0,.7), 0 0 18px rgba(var(--glow), .4), 0 8px 16px rgba(0,0,0,.6); }
 .mpasssleeve img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
