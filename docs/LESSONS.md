@@ -1415,3 +1415,21 @@ contradicting one.
   for sample tables (`apps/web/src/ui/menus/sampleLobby.ts`) and `?preview` to join one through the preview relay.
   The listing upsert keeps `listed_at` only while the code stays the same (`case when t.code = excluded.code`), so the
   30 s refresh doesn't reset a table's wait time.
+- 2026-12-03 (Claude, iOS port of the draft-era features: draft, lobby, card back, Reduce Motion, heat tiers): (1) XCUI
+  reports a visible control as not hittable when clipped scroll content or a screen under an overlay claims its hit
+  point; `.isModal` on the overlay doesn't change that. **Fix:** `UITestHarness.tapDrawn` taps where the control is
+  drawn. (2) State saved to `UserDefaults.standard` leaks between UI test launches (a left-open draft made the next
+  launch's plaque read "Continue Draft", so `draft.start` never appeared). **Rule:** app state goes through
+  `MagicMobilePreferences.current`. (3) Fixture launches that have games show the season pass ceremony over everything,
+  so a test must close it first. (4) The 3D pack's accessibility overlay appeared before its SceneKit scene was built;
+  offer a pack only once it is drawn. `ImageRenderer` doesn't draw SceneKit views. (5) `ProfileHistoryUITests` found
+  the older game card by swiping up, which can leave the card at the bottom edge with its details (Review) below the
+  screen, then swiped down, away from them. **Fix:** keep swiping up. It passed alone on a calm Mac before the fix, so
+  "flaky" was half the story. (6) `ios-ui-tests.py test` rejects signed bundles (its stamp holds bundle digests) and
+  unit-test selections. Run `xcodebuild test-without-building -xctestrun … -test-timeouts-enabled YES` under a time
+  limit, and read the `.xcresult` only after xcodebuild exits. Booting a simulator and launching still pushed the load
+  to about 280, so gate test runs on load. (7) SwiftUI: environment values don't cross a `UIHostingController`; a
+  ternary between different shape styles needs `AnyShapeStyle`; use a `Grid` for equal-height cards; test fakes need
+  `@MainActor`. (8) When one agent commits a large port in pieces, the project-file change that adds the new files
+  lands in one commit, so the commits before it may not build alone. Stage partial files with
+  `git apply --cached --recount`.
