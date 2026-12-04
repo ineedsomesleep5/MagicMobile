@@ -50,7 +50,7 @@ export interface DecksPageModel {
   exportText?: (id: string) => string | undefined;
   /** The season pass, for each deck's own sleeve and table (DeckLookSheet). */
   pass?: PassProgress;
-  tablesUnlocked?: boolean;
+  ownedTables?: readonly string[];
 }
 
 type Filter = "all" | "favorites" | "local" | "included" | "official";
@@ -248,7 +248,7 @@ export function DecksPage({ model }: { model: DecksPageModel }) {
       )}
       {looking && model.pass && (
         <DeckLookSheet deckID={looking.box.id} deckName={looking.box.name} commander={looking.box.commander} pass={model.pass}
-          tablesUnlocked={model.tablesUnlocked ?? false} onClose={() => { setLooking(undefined); setLookVersion((v) => v + 1); }} />
+          ownedTables={model.ownedTables ?? []} onClose={() => { setLooking(undefined); setLookVersion((v) => v + 1); }} />
       )}
       {deleting && (
         <Question title="Delete this local deck?" danger action={`Delete ${deleting.box.name}`}

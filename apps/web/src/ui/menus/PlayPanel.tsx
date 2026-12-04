@@ -39,8 +39,8 @@ export interface PlayModel {
   setQuickDeckID: (id: string) => void;
   /** The table for Advanced games: "random" or a table (TableRow). */
   tablePick: string;
-  /** The season pass's table reward: the table row shows at every level. */
-  tablesUnlocked?: boolean;
+  /** The tables the season pass lets you pick in Quick Match and Ranked (PassRewards.tables); none: every game draws its own. */
+  ownedTables?: readonly string[];
   setTablePick: (value: string) => void;
   /** The decks Quick Match can meet at the bracket it resolves to. */
   quickPool: AIDeck[];
@@ -336,7 +336,7 @@ function QuickOptions({ model }: { model: PlayModel }) {
           <TableRow pick={model.tablePick} setPick={model.setTablePick} />
         </>
       )}
-      {!advanced && model.tablesUnlocked && <TableRow pick={model.tablePick} setPick={model.setTablePick} />}
+      {!advanced && (model.ownedTables?.length ?? 0) > 0 && <TableRow pick={model.tablePick} setPick={model.setTablePick} tables={model.ownedTables} />}
       {advanced && <div className="mquickrow"><Stepper title="AI skill" value={model.quickSkill} min={1} max={10} onChange={model.setQuickSkill} compact id="quick.skill" /></div>}
       <BladeHead text="Who goes first" />
       <div className="msegment" role="group" aria-label="Who goes first">
@@ -404,6 +404,7 @@ function RankedOptions({ model }: { model: PlayModel }) {
         <span><b>{RankState.shownTitle(rank)}</b><small>{rank.wins} wins · {rank.losses} losses</small></span>
       </div>
       {searching && model.search && <RankedSearch phase={model.search} playAINow={() => model.playAINow?.()} />}
+      {!searching && (model.ownedTables?.length ?? 0) > 0 && <TableRow pick={model.tablePick} setPick={model.setTablePick} tables={model.ownedTables} />}
       {!searching && !eligible && model.deckBracket !== undefined && (
         <p className="mwarn" data-id="ranked.ineligible">
           {CommanderBracket.title(model.deckBracket)} is above {RankTier.name(limit)}'s limit (Bracket {RankTier.maxDeckBracket(limit)}). Choose another deck.

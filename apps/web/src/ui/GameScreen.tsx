@@ -33,7 +33,7 @@ import { Check, type MenuItem, MenuCard, Panel, PhaseStops } from "./arena/Menus
 import { TalkKeyButton } from "./menus/kit";
 import { Inspector } from "./arena/Inspector";
 import { StatusBadge } from "./arena/StatusBadge";
-import { GameResult } from "./arena/GameResult";
+import { GameResult, type PassBefore } from "./arena/GameResult";
 import { ComboLoopOverlay } from "./arena/ComboLoop";
 import { ORBIT, orbitOffsets, orbitOrder, orbitShown, statusBadges } from "../core/playerStatus";
 import { GameLog } from "./arena/GameLog";
@@ -68,7 +68,7 @@ import { isLessonNudge } from "../core/lessons";
 import { LessonTable } from "../table/lessonTable";
 import { gameAudio, SOUND_KEYS, worldSound } from "./audio";
 import { funnel } from "./menus/accountSession";
-import { chosenSleeve, PASS_GILDED_KEY, PASS_SLEEVE_KEY, PassRewards } from "../core/seasonPass";
+import { chosenSleeve, PASS_GILDED_DECK_KEY, PASS_GILDED_KEY, PASS_LIVING_KEY, PASS_SLEEVE_KEY, PassRewards } from "../core/seasonPass";
 
 const PHASE_TITLES = ["Beginning", "Main phase 1", "Declare attackers", "Declare blockers", "Combat damage", "End of combat", "Main phase 2", "End step"];
 
@@ -190,7 +190,7 @@ function phaseIndex(step: string | undefined): number | undefined {
  * chosen decks for the versus intro, when the table itself doesn't know its seats' commanders (a solo game); its
  * `you.tier` frames your seat in every intro, a table's own seats included.
  */
-export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pickedTable, sleeveSeason }: {
+export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pickedTable, sleeveSeason, pass }: {
   table: GameTable; rankChange?: RankChange; rankNote?: string; versus?: { you: VersusSeat; opponents: VersusSeat[] };
   /** Voice chat tokens (PlayerAccount.voiceToken); without it the board has no mic. */
   voiceToken?: VoiceTokenSource;
@@ -198,6 +198,8 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pi
   pickedTable?: string;
   /** This game's sleeve: a season, null for none, undefined to use the Collection's choice. */
   sleeveSeason?: string | null;
+  /** The season pass before this game, for the XP the result shows (games that count only). */
+  pass?: PassBefore;
 }) {
   useTable(table);
   const session = table.session;
@@ -215,12 +217,14 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pi
   // The three.js table bends to any height, so the board fills a tall window; the still plate stops at 4:3.
   const geo = useGeometry(wrapRef, canDrawWorlds() && (storage.get("mm.web.boardEffects") ?? "full") !== "off" ? TALL_BOARD : 717);
   // `?table=volcano` in development shows any table, as iOS's `-magicmobile.arenaTable` does (docs/ARENA_WORLDS.md).
-  // The season pass's rewards (seasonPass.ts), each with its switch in Options: your newest sleeve, the gilded foil.
+  // The season pass's rewards (seasonPass.ts), each with its switch in Options: your newest sleeve, the gilded foil, the
+  // living sleeve (75 XP) and the gilded deck (100 XP: a still gold edge on every card of yours, no extra animation).
   // A deck may wear its own sleeve (DeckLooks, set on the Decks page): the menu passes it in; null is none.
-  const [{ sleeve, gilded }] = useState(() => {
+  const [{ sleeve, gilded, living, gildedDeck }] = useState(() => {
     const rewards = new PassRewards(storage);
     const shown = sleeveSeason !== undefined ? sleeveSeason ?? undefined : chosenSleeve(rewards.sleeves(), storage.get(PASS_SLEEVE_KEY));
-    return { sleeve: shown, gilded: rewards.has("gilded") && storage.get(PASS_GILDED_KEY) !== "off" };
+    const on = (reward: "gilded" | "livingSleeve" | "gildedDeck", key: string) => rewards.has(reward) && storage.get(key) !== "off";
+    return { sleeve: shown, gilded: on("gilded", PASS_GILDED_KEY), living: on("livingSleeve", PASS_LIVING_KEY), gildedDeck: on("gildedDeck", PASS_GILDED_DECK_KEY) };
   });
   const world = drawTable(snapshot?.id, pickedTable ?? (import.meta.env.DEV ? new URLSearchParams(location.search).get("table") ?? undefined : undefined));
   const light = world === "walnut" ? undefined : TABLE_LIGHT[world];
@@ -740,7 +744,7 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pi
   const tileClasses = (card: ZoneCard, player: PlayerGameState) => {
     const foil = card.cardIcons?.some((icon) => icon.iconType.toUpperCase() === "COMMANDER")
       || (player.commanders ?? []).some((c) => c.name === card.card.name);
-    return `${classFor(card, true)}${foil ? " foil" : ""}${foil && gilded && player === me ? " gilded" : ""}`;
+    return `${classFor(card, true)}${foil ? " foil" : ""}${foil && gilded && player === me ? " gilded" : ""}${gildedDeck && player === me ? " gilt" : ""}`;
   };
   if (snapshot && me) {
     battlefieldPlaces(me.zones.battlefield, "me", undefined, geo, frames).forEach((place, id) => {
@@ -769,7 +773,7 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pi
         : arrival === 1 ? { ...home, x: ARENA.draw.x, y: Y(ARENA.draw.y), r: 0, s: (ARENA.draw.w * geo.grow) / home.w, z: 950 } : home;
       add({ id: card.instanceId, place, view: "face", card, owner: "me", inHand: true, drawnBack: arrival === 0 || arrival === 1 ? sleeve ?? "" : undefined,
         extraZone: extra ? actionsFor(snapshot, card.instanceId).find((a) => a.sourceZone)?.sourceZone ?? (me.zones.graveyard.includes(card) ? "graveyard" : "exile") : undefined,
-        classes: `${classFor(card, false)} ${carrying && carry?.id === card.instanceId ? "carried" : ""} ${arrival !== undefined ? `arrive-${arrival}` : ""} ${mulligan ? "opening" : ""} ${crowded && card.instanceId !== shownPop ? "nocost" : ""}`,
+        classes: `${classFor(card, false)}${gildedDeck ? " gilt" : ""} ${carrying && carry?.id === card.instanceId ? "carried" : ""} ${arrival !== undefined ? `arrive-${arrival}` : ""} ${mulligan ? "opening" : ""} ${crowded && card.instanceId !== shownPop ? "nocost" : ""}`,
         onClick: mulligan ? () => reader.open({ name: card.card.name, card }, false) : clickHand, onPress: mulligan ? undefined : pressHand, reader });
     });
     // Only the top of the stack stands on the table (ArenaStackCard); the tab opens the rest. Tucked, it steps aside.
@@ -1094,7 +1098,7 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pi
     return (
       <div key={`piles-${player.playerId}`}>
         <ArenaPile {...at(spots.library)} pile={lean(spots.library)} size={size} count={player.zones.libraryCount ?? 0} kind="library" label={`${whose} library`}
-          sleeve={mine ? sleeve : undefined} />
+          sleeve={mine ? sleeve : undefined} living={mine && living} />
         {(() => {
           // A revealed top card (Courser of Kruphix, Future Sight…) lies face up on the deck (TopOfLibraryCard), lit when you can play it.
           const top = player.zones.library[0];
@@ -1802,7 +1806,7 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pi
         {(finished || table.state.stage === "failed") && (
           // The result, Arena's (ArenaGameResultView): the word on its flare, then your medallion, rank, numbers and the ways on.
           <GameResult snapshot={snapshot} me={me} finished={finished} stoppedTitle={table.solo ? "Game stopped" : "Table closed"}
-            stoppedLine={table.state.status} numbers={stats.current} rankChange={rankChange} rankNote={rankNote}
+            stoppedLine={table.state.status} numbers={stats.current} rankChange={rankChange} rankNote={rankNote} pass={pass}
             rematch={table.rematch ? () => table.rematch?.() : undefined} rematchTitle={lesson?.nextTitle} leave={() => table.leave()} />
         )}
 

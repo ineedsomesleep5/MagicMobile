@@ -13,7 +13,7 @@ before TestFlight 64 / Android 42 don't read it.
 | `notice` | A banner on the main menu, shown once per `id` until the player closes it. `platforms` limits it to `ios`, `android`, `web`; `maxBuild` shows it only to builds at or below a number (to ask older builds to update). `null` shows nothing. | below |
 | `name_fixes` | Deck-import name fixes: the name a deck site sends → the app's card name. Used only when that card is in the app's catalogue, after the app's own matching (exact name, plain letters, front of a two-part name). | `{"Some Archidekt Name": "Engine Name"}` |
 | `ai_decks` | A newer AI deck file for each card catalogue, so decks and their Power change without a build. Apps from TestFlight 73 / Android 51 read it. See below. `{}` sends every app back to its own decks. | `{"<catalogue hash>": {"revision": 2, "url": "https://...", "sha256": "..."}}` |
-| `switches` | Turns newer features off without a build. A switch that isn't named is on, except `voiceChat`. `leaveVote`: the vote to go on without a player who is away (a player who leaves is still conceded). `stackAutoTuck`: the stack card tucking itself while you pick a target. `voiceChat`: the mic at online tables (docs/VOICE_CHAT.md), off unless named on. `worldMotion`, `worldMotionHalf`, `worldMotionTest`: how much Arena worlds move, below. `doubleWeekends` (web, 2026-12-01): Saturday and Sunday games count twice on the season pass. `webFunnel` (web): new-visitor steps, off until named on (Web drop-off, below). | `{"leaveVote": true, "stackAutoTuck": true, "voiceChat": true}` (voice on since 2026-10-27) |
+| `switches` | Turns newer features off without a build. A switch that isn't named is on, except `voiceChat`. `leaveVote`: the vote to go on without a player who is away (a player who leaves is still conceded). `stackAutoTuck`: the stack card tucking itself while you pick a target. `voiceChat`: the mic at online tables (docs/VOICE_CHAT.md), off unless named on. `worldMotion`, `worldMotionHalf`, `worldMotionTest`: how much Arena worlds move, below. `doubleWeekends` (web 2026-12-01, iOS and the pass trophy 2026-12-03): Saturday and Sunday games count twice on the season pass. `webFunnel` (web): new-visitor steps, off until named on (Web drop-off, below). | `{"leaveVote": true, "stackAutoTuck": true, "voiceChat": true}` (voice on since 2026-10-27) |
 
 ```sql
 -- A notice for iPhones on build 63 or older and Android on 41 or older.
@@ -104,6 +104,18 @@ Rules for trophies run after every game a player reports, ranked or not, as well
 | `{"kind": "games", "count": 10}` | That many games matching its filters. |
 | `{"kind": "commanders", "count": 5}` | Winning with that many different commanders. |
 | `{"kind": "placement_wins", "count": 5}` | That many placement wins in one season. |
+| `{"kind": "pass_xp", "count": 100, "from": "2026-11-01T00:00:00Z", "to": "2027-02-01T00:00:00Z"}` | That much season pass XP from games in [`from`, `to`): 2 a win, 1 otherwise, twice that Friday 12:00 to Monday 12:00 UTC while the `doubleWeekends` switch is on. |
+
+Each season gets its own pass trophy (`pass-<season>`, the season's first month). The next one, before February 1, 2027:
+
+```sql
+insert into public.awards (id, name, description, image_url, tint, rarity, rule, shelf, shelf_order)
+values ('pass-2027-02', '<Season> Pass', 'Reach 100 XP on the <Season> season pass.',
+        'https://raw.githubusercontent.com/ineedsomesleep5/MagicMobile/main/design/awards/pass-2027-02.png', '#E8B955', 3,
+        '{"kind": "pass_xp", "count": 100, "from": "2027-02-01T00:00:00Z", "to": "2027-05-01T00:00:00Z"}', true, 6);
+```
+
+Turning `doubleWeekends` off stops double XP in the apps and in the trophy's count at once.
 
 Filters for `games`, all optional: `mode` (`quick`, `ranked`, `casual`), `result` (`win`, `loss`, `draw`), `maxTurns`, `minTurns`,
 `maxSeconds`, `minColors`, `human` (`true` for games against people only).

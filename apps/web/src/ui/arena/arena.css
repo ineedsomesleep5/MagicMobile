@@ -893,6 +893,23 @@ img.bprinted.facedown { filter: brightness(.62); }
 .aresult .resultmed.lost .bmed { filter: saturate(.15); }
 .aresult .details > p { margin: 0; max-width: 480px; text-align: center; font: 500 14px/1.3 var(--sans); color: rgba(242,235,219,.8); }
 .aresult .details > p.rnote { font: 600 13px/1.3 var(--sans); }
+/* The XP a game earned (GameResult PassGain): a gold number beside the pass's bar filling toward the next reward. */
+.aresult .passgain { display: flex; align-items: center; gap: 14px; padding: 10px 18px 10px 14px; border-radius: 14px; min-width: 300px;
+  background: linear-gradient(rgba(36,26,14,.82), rgba(16,12,8,.86)); border: 1px solid rgba(250,214,133,.35); box-shadow: 0 0 22px rgba(250,200,90,.18); }
+.aresult .passgain > b { font: 700 32px/1 var(--serif); color: #ffd98a; text-shadow: 0 0 14px rgba(255,200,90,.6); font-variant-numeric: tabular-nums;
+  animation: passgainpop .7s cubic-bezier(.2,1.5,.35,1) both .2s; }
+.aresult .passgain > b small { font: 800 11px/1 var(--sans); letter-spacing: .1em; margin-left: 3px; color: #e8b955; }
+@keyframes passgainpop { from { opacity: 0; transform: scale(.4); } }
+.aresult .passgainbody { flex: 1; display: grid; gap: 7px; }
+.aresult .passgainline { display: flex; align-items: center; gap: 8px; font: 600 13px/1.2 var(--sans); color: rgba(242,235,219,.85); }
+.aresult .passgainline em { font-style: normal; color: #ffd98a; }
+.aresult .passgaindouble { font: normal 800 10px/1 var(--sans); color: #fff; padding: 3px 6px; border-radius: 999px; background: linear-gradient(#ffb24a, #e0601c); }
+.aresult .passgainbar { position: relative; height: 8px; border-radius: 6px; background: rgba(255,255,255,.08); box-shadow: inset 0 1px 2px rgba(0,0,0,.7); overflow: hidden; }
+.aresult .passgainbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; }
+.aresult .passgainbar .was { background: rgba(169,108,23,.85); }
+.aresult .passgainbar .now { background: linear-gradient(90deg, #a96c17, #f2bf55 70%, #ffe7a3); box-shadow: 0 0 10px rgba(250,214,133,.6); transition: width 1.1s cubic-bezier(.2,.8,.2,1); }
+.aresult .passgain.reached { border-color: rgba(255,214,120,.8); box-shadow: 0 0 26px rgba(255,200,90,.45); }
+.reduce-motion .aresult .passgain > b { animation: none; } .reduce-motion .aresult .passgainbar .now { transition: none; }
 .aresult .figures { display: flex; gap: 22px; }
 .aresult .figure { display: grid; justify-items: center; gap: 2px; }
 .aresult .figure b { font: 700 24px/1 var(--serif); color: var(--atext); font-variant-numeric: tabular-nums; }
@@ -1051,6 +1068,11 @@ img.bprinted.facedown { filter: brightness(.62); }
   background: radial-gradient(circle at var(--cmx, 50%) var(--cmy, 20%), rgba(255,240,200,.35), transparent 60%),
     linear-gradient(115deg, transparent calc(var(--foil) - 26%), rgba(255,196,84,.55) calc(var(--foil) - 8%), rgba(255,246,206,.7) var(--foil),
       rgba(214,150,52,.55) calc(var(--foil) + 8%), transparent calc(var(--foil) + 26%)); }
+/* The season pass's gilded deck (100 XP): every card of yours wears a still gold edge and a soft gold light; nothing moves. */
+.acard.gilt .face, .acard.gilt[data-view=tile] .tile, .acard.gilt[data-view=tile] .plain .pface { outline: .1em solid rgba(232,185,85,.95); outline-offset: -.1em; }
+.acard.gilt:not(.foil)[data-view=tile] .tile::after, .acard.gilt:not(.foil)[data-view=tile] .plain .pface::after { opacity: calc(.75 + .25 * var(--csh, 0));
+  background: radial-gradient(circle at var(--cmx, 50%) var(--cmy, 20%), rgba(255,255,255,.4), transparent 60%),
+    linear-gradient(135deg, rgba(255,226,150,.55), transparent 38%, transparent 62%, rgba(214,150,52,.5)); }
 /* The season pass's sleeve on your library: a coloured rim on the top card and the season's glow. */
 .apile.sleeved .ptop { box-shadow: 0 0 .9em rgba(var(--sleeveglow), .5), 0 0 0 .5px rgba(0,0,0,.6); }
 .apile.sleeved .ptop::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;

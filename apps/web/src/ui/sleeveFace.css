@@ -18,4 +18,14 @@
   background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.24) 45%, rgba(255,240,200,.08) 52%, transparent 62%) 0 0 / 260% 100% no-repeat;
   animation: sleevesheen 6s ease-in-out infinite; }
 @keyframes sleevesheen { 0%, 40% { background-position: 120% 0; } 100% { background-position: -40% 0; } }
-@media (prefers-reduced-motion: reduce) { .sleevesheen { animation: none; } }
+/* The living sleeve (seasonPass.ts, 75 XP): two pools of the season's light drift through the cloth (transform only) and the
+   mark's glow breathes. Still under Reduce Motion. */
+.sleevelife { position: absolute; inset: -40%; pointer-events: none; mix-blend-mode: screen; opacity: .85;
+  background: radial-gradient(22% 16% at 35% 40%, rgba(var(--glow), .55), transparent 70%), radial-gradient(18% 13% at 66% 62%, color-mix(in srgb, var(--edge) 60%, transparent), transparent 70%);
+  animation: sleevelife 9s ease-in-out infinite alternate; }
+@keyframes sleevelife { 0% { transform: translate(-8%, 6%) rotate(0deg); } 50% { transform: translate(7%, -5%) rotate(25deg); } 100% { transform: translate(-3%, -9%) rotate(-15deg); } }
+.sleeveface.living .sleevemark { animation: sleevebreathe 3.6s ease-in-out infinite; }
+@keyframes sleevebreathe { 50% { filter: drop-shadow(0 .6cqw 1.2cqw rgba(0,0,0,.75)) drop-shadow(0 0 6cqw rgba(var(--glow), .95)); } }
+.sleeveface.living .sleevesheen { animation-duration: 3.2s; }
+@media (prefers-reduced-motion: reduce) { .sleevesheen, .sleevelife, .sleeveface.living .sleevemark { animation: none; } }
+.reduce-motion .sleevesheen, .reduce-motion .sleevelife, .reduce-motion .sleeveface.living .sleevemark { animation: none; }
