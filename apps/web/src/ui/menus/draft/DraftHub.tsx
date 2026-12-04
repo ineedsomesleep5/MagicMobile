@@ -4,8 +4,9 @@
  * pack draft is kept as its settings and steps (`mm.web.draft.v2`), so a reload carries on; Classic keeps its own
  * (DraftScreen.tsx). Online drafts run through DraftRoom (draftRoom.ts) and come back here for the screens.
  */
+import type { TableListing } from "../../../core/tableBrowser";
 import type React from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DraftRoom } from "../../../table/draftRoom";
 import type { AIDeck } from "../../../core/aiDeckPool";
 import { personasFor } from "../../../core/aiPersonas";
@@ -44,7 +45,7 @@ export const readPackDraft = (): SavedPackDraft | undefined => {
 };
 const defaultOptions = (): DraftOptions => ({ format: "packs", lobby: "solo", players: 2, aiFill: true, timer: true, rules: [], ...(read<Partial<DraftOptions>>(SETTINGS) ?? {}) });
 
-export function DraftHub({ curated, youName, close, play, online, resumeClassic }: {
+export function DraftHub({ curated, youName, close, play, online, resumeClassic, joinCode, list }: {
   curated: readonly CuratedList[];
   youName: string;
   close: () => void;
@@ -54,6 +55,10 @@ export function DraftHub({ curated, youName, close, play, online, resumeClassic 
   online?: OnlineDraftPlay;
   /** A Classic draft is under way: open it straight away. */
   resumeClassic?: boolean;
+  /** A public room picked in the table browser: join it at once. */
+  joinCode?: string;
+  /** Lists a public room in the table browser while it fills (undefined takes it off). */
+  list?: (listing: TableListing | undefined) => void;
 }) {
   const [catalogue, setCatalogue] = useState<Catalogue>();
   const [failed, setFailed] = useState(false);
@@ -65,6 +70,14 @@ export function DraftHub({ curated, youName, close, play, online, resumeClassic 
   const setOptions = (next: DraftOptions) => { write(SETTINGS, next); setOptionsRaw(next); };
   const still = useReducedMotion();
   const [room, setRoom] = useState<DraftRoom>();
+  // A room picked in the table browser is joined once, on opening.
+  const joinedFromBrowser = useRef(false);
+  useEffect(() => {
+    if (!joinCode || !online || joinedFromBrowser.current) return;
+    joinedFromBrowser.current = true;
+    const next = new DraftRoom(); next.join(joinCode, youName); setRoom(next);
+  }, []);
+  const [publicRoom, setPublicRoom] = useState(false);
   useEffect(() => () => room?.close(), [room]);
   const leaveRoom = () => { room?.leave(); setRoom(undefined); };
 
@@ -80,16 +93,18 @@ export function DraftHub({ curated, youName, close, play, online, resumeClassic 
   if (!catalogue || !base) return <div className="mstudio"><p className="mempty">Loading cards…</p></div>;
 
   if (room && online) {
-    return <OnlineDraft room={room} catalogue={catalogue} base={base} youName={youName} still={still} play={online} leave={leaveRoom} />;
+    return <OnlineDraft room={room} catalogue={catalogue} base={base} youName={youName} still={still} play={online} leave={leaveRoom}
+      list={publicRoom ? list : undefined} />;
   }
   if (!saved) {
     return <DraftLobby options={options} setOptions={setOptions} canHost={online !== undefined} back={close} still={still}
-      join={(code) => { const next = new DraftRoom(); next.join(code, youName); setRoom(next); }}
+      join={(code) => { const next = new DraftRoom(); next.join(code, youName); setPublicRoom(false); setRoom(next); }}
       start={() => {
         if (options.format === "classic") { setClassic(true); return; }
         if (options.lobby !== "solo" && online) {
           const next = new DraftRoom();
           void next.host(youName, { seed: Math.floor(Math.random() * 2 ** 31), players: options.players, rules: options.rules, timer: options.timer, aiFill: options.aiFill });
+          setPublicRoom(options.lobby === "public");
           setRoom(next);
           return;
         }

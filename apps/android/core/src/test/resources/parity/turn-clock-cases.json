@@ -1,5 +1,5 @@
 {
-  "rules": {"decision": 60, "rope": 20, "grace": 20, "strikesToForfeit": 3, "resumeFloor": 10},
+  "rules": {"decision": 60, "rope": 20, "grace": 20, "strikesToForfeit": 3, "resumeFloor": 10, "moreTime": 30, "moreTimeUses": 3},
   "scenarios": [
     {
       "name": "a pass-like decision is answered at 60 s and the player's own answer clears the strike",

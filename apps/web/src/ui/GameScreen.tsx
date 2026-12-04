@@ -4,6 +4,8 @@
  * the corner plaques or on the table, and anything else in a full-table glass browser. Solo games and relay tables
  * share it; both answer through the same GuestSession.
  */
+import { reducedMotion } from "./motion";
+import { TurnClockRules } from "../core/turnClock";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { type BoardFXLevel, resolvedLevel } from "../core/boardEvents";
 import { EngineDisplayText } from "../core/displayText";
@@ -269,7 +271,8 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pi
   const [frames, setFrames] = useState(() => storage.get("mm.web.cardFrames") === "on");
   // Board effects (iOS magicmobile.boardEffectsLevel): Full by default; the system's Reduce Motion caps it at Reduced.
   const [fxSetting, setFxSetting] = useState(() => storage.get("mm.web.boardEffects") ?? "full");
-  const reduceMotion = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+  // Options › Reduce Motion, or the system's when set to follow it (motion.ts).
+  const reduceMotion = reducedMotion();
   // A long loop runs without the board's effects (BoardFXLevel.suppressedForLoop).
   const fxLevel: BoardFXLevel = session?.state.comboFast ? "off" : resolvedLevel(fxSetting, reduceMotion);
   const fx = useBoardFX(snapshot, session, fxLevel);
@@ -932,6 +935,10 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pi
 
   // The relay's turn clock burns its rope smoothly.
   const rope = table.state.turnClock.rope(table.state.localSeatID, performance.now() / 1000);
+  // "More time" (TurnClock.moreTime): offered on your own rope, once a decision and three times a game.
+  const [moreTime, setMoreTime] = useState<{ used: number; prompt?: string }>({ used: 0 });
+  const canAskMore = rope?.isLocal === true && table.moreTime !== undefined && moreTime.used < TurnClockRules.moreTimeUses
+    && envelope?.id !== undefined && moreTime.prompt !== envelope.id;
   useEffect(() => {
     if (!rope) return;
     const timer = window.setInterval(() => setClockTick((t) => t + 1), 250);
@@ -1031,6 +1038,12 @@ export function GameScreen({ table, rankChange, rankNote, versus, voiceToken, pi
             </svg>
           )}
         </button>
+        {mine && clock && canAskMore && (
+          <button type="button" className="amoretime" style={{ left: at.x, top: at.y + d / 2 + 16 }} data-id="board.moreTime"
+            onClick={(event) => { event.stopPropagation(); gameAudio.play("ui-confirm"); table.moreTime?.(); setMoreTime((m) => ({ used: m.used + 1, prompt: envelope?.id })); }}>
+            More time
+          </button>
+        )}
         {mine && showMic && (
           <button type="button" className={`amic ${voiceState.stage} ${voiceState.muted ? "muted" : ""} ${talking ? "speaking" : ""}`}
             style={{ left: ARENA.menu.x, top: T(ARENA.menu.y) + 36 }} data-id="board.voice.mic"

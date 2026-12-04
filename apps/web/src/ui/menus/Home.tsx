@@ -4,6 +4,7 @@
  * with ticks, friends in the lower left and the orange Play pill in the lower right. Nothing scrolls.
  */
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { countdownText } from "../../core/homeEvent";
 import { gameAudio } from "../audio";
 import { type DeckBoxModel, DeckArt } from "./DeckBox";
 import { Emblem, PlayButton, UnreadPip } from "./kit";
@@ -14,7 +15,11 @@ import { RankEmblem } from "./TopBar";
 export interface HomeArt { asset: string; focus: { x: number; y: number };
   /** A remote picture instead of a shipped asset (a new precon's commander art). */
   url?: string }
-export interface Feature { id: string; kicker: string; title: string; art: HomeArt; action: () => void }
+export interface Feature { id: string; kicker: string; title: string; art: HomeArt; action: () => void;
+  /** A live countdown in the page's corner (the event card). */
+  countdown?: { label: string; at: number };
+  /** The page has an X that takes it off the home page for good (a "New" card). */
+  dismiss?: () => void }
 export interface HomeTile { id: string; title: string; subtitle?: string; art: HomeArt; action: () => void }
 
 export interface HomeRank { tier: RankTier; title: string; pips: number; pipsPerDivision: number; mythic: boolean; placing?: boolean }
@@ -27,6 +32,8 @@ export interface HomeContent {
   wins: number;
   losses: number;
   friendsOnline?: number;
+  /** Players online now (the table browser's count); undefined until the server answers. */
+  online?: number;
   unread?: boolean;
   play: () => void;
   friends?: () => void;
@@ -56,6 +63,9 @@ export function Home({ content, still }: { content: HomeContent; still: boolean 
               <i><Emblem name="friends" size={18} lit={content.unread} />{content.unread && <span className="mcornerpip"><UnreadPip /></span>}</i>
               {(content.friendsOnline ?? 0) > 0 && <b>{content.friendsOnline}</b>}
             </button>
+          )}
+          {content.online !== undefined && content.online > 0 && (
+            <span className="monline" data-id="home.online"><i aria-hidden="true" />{content.online} online</span>
           )}
         </div>
         <ProgressRail content={content} />
@@ -93,6 +103,14 @@ function FeaturePanel({ features, still }: { features: Feature[]; still: boolean
     return () => window.clearTimeout(timer);
   }, [index, still, features.length]);
   const feature = features[Math.min(index, features.length - 1)];
+  // A countdown ticks once a second while its page is up.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!feature?.countdown) return;
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [feature?.id, feature?.countdown?.at]);
   if (!feature) return null;
   const old = leaving ? features[leaving.index] : undefined;
   // Each page keeps its key for the whole turn, so the one sliding in isn't rebuilt when the turn ends.
@@ -103,6 +121,11 @@ function FeaturePanel({ features, still }: { features: Feature[]; still: boolean
       onClick={() => { if (!extra?.live || moved.current) return; gameAudio.play("ui-open"); f.action(); }}>
       <FocusedArt art={f.art} />
       <i className="mband" />
+      {f.countdown && (
+        <span className="mcountdown" data-id={extra?.live ? `home.feature.${f.id}.countdown` : undefined}>
+          <small>{f.countdown.label}</small><b>{countdownText(f.countdown.at - now)}</b>
+        </span>
+      )}
       <small className="mkicker">{f.kicker}</small>
       <h2>{f.title}</h2>
     </button>
@@ -126,6 +149,12 @@ function FeaturePanel({ features, still }: { features: Feature[]; still: boolean
       {page(feature, leaving ? `in ${leaving.forward ? "fwd" : "back"}` : "", {
         live: true, style: drag ? { transform: `translate3d(${drag}px, 0, 0)`, transition: "none" } : undefined,
       })}
+      {feature.dismiss && !leaving && (
+        <button type="button" className="mfeaturex" aria-label={`Hide ${feature.title}`} data-id={`home.feature.${feature.id}.dismiss`}
+          onClick={() => { gameAudio.play("ui-close"); feature.dismiss?.(); setIndex(0); }}>
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      )}
       {features.length > 1 && <>
         <button type="button" className="marrow left" aria-label="Previous" onClick={() => step(-1)}><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7" /></svg></button>
         <button type="button" className="marrow right" aria-label="Next" onClick={() => step(1)}><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg></button>

@@ -11,6 +11,7 @@ import type { Catalogue } from "../../../core/deckStudio/catalogue";
 import { buildDeck, type DraftDeck, type DraftPool } from "../../../core/draft/commanderDraft";
 import { aiPackDraft, type DraftStep, draftedCards, HOUSE_RULES, PACKS, packDraftOver, packDraftPool, replayPackDraft } from "../../../core/draft/packDraft";
 import type { DraftRoom, DraftRoomSeat } from "../../../table/draftRoom";
+import type { TableListing } from "../../../core/tableBrowser";
 import { gameAudio } from "../../audio";
 import { draftAIDeck } from "../DraftScreen";
 import { BackChevron, Btn, Caps, PlayButton } from "../kit";
@@ -29,13 +30,24 @@ export interface OnlineDraftPlay {
 
 const seatColor = (seat: DraftRoomSeat) => (seat.ai ? AI_PERSONAS.find((p) => p.name === seat.name)?.color : undefined) ?? ["#e8be70", "#7fb0e8", "#9fd28a", "#e88a7f"][seat.seat % 4];
 
-export function OnlineDraft({ room, catalogue, base, youName, still, play, leave }: {
+export function OnlineDraft({ room, catalogue, base, youName, still, play, leave, list }: {
   room: DraftRoom; catalogue: Catalogue; base: DraftPool; youName: string; still: boolean; play: OnlineDraftPlay; leave: () => void;
+  /** A public room: listed in the table browser while it fills. */
+  list?: (listing: TableListing | undefined) => void;
 }) {
   const [, setVersion] = useState(0);
   useEffect(() => room.subscribe(() => setVersion((v) => v + 1)), [room]);
   const s = room.state;
   const settings = s.settings;
+  const peopleIn = s.seats.filter((x) => !x.ai).length;
+  const openSeats = settings ? settings.players - peopleIn : 0;
+  const listed = list && s.hosting && s.stage === "lobby" && s.code && settings && openSeats > 0
+    ? `${s.code}|${settings.players}|${openSeats}|${settings.rules.join(",")}` : "";
+  useEffect(() => {
+    if (!list) return;
+    list(listed && settings && s.code ? { code: s.code, kind: "draft", seats: settings.players, openSeats, rules: settings.rules } : undefined);
+  }, [listed]);
+  useEffect(() => () => list?.(undefined), []);
   const [steps, setSteps] = useState<DraftStep[]>([]);
   const [deck, setDeck] = useState<DraftDeck>();
   const [ready, setReady] = useState(false);

@@ -4,6 +4,7 @@
  * Each pill opens its page in the same panel with a back chevron; the settings lie flat on the glass in columns. Sound
  * Lab opens from Audio and Phase Stops from Gameplay. Every setting is the one the board reads, saved in this browser.
  */
+import { reduceMotionChoice, setReduceMotion } from "../motion";
 import { useEffect, useState } from "react";
 import { WEB_APP_BUILD, WEB_APP_VERSION } from "../../core/account";
 import { loadSmartPass, saveSmartPass, type SmartPassSettings } from "../../core/smartPass";
@@ -154,8 +155,12 @@ function BoardPage() {
   const [gilded, setGilded] = useSwitch(PASS_GILDED_KEY);
   const [living, setLiving] = useSwitch(PASS_LIVING_KEY);
   const [gildedDeck, setGildedDeck] = useSwitch(PASS_GILDED_DECK_KEY);
+  const [motion, setMotion] = useState(reduceMotionChoice);
   return (
     <div className="mflat">
+      <h3 className="mpagelabel">Reduce Motion</h3>
+      <Segmented stretch label="Reduce Motion" id="settings.reduceMotion" value={motion} onChange={(v) => { setMotion(v); setReduceMotion(v); }}
+        options={[{ label: "System", value: "system" }, { label: "On", value: "on" }, { label: "Off", value: "off" }]} />
       <h3 className="mpagelabel">Effects</h3>
       <Segmented stretch label="Effects" value={level} onChange={(v) => { setLevel(v); storage.set("mm.web.boardEffects", v); }}
         options={[{ label: "Full", value: "full" }, { label: "Reduced", value: "reduced" }, { label: "Off", value: "off" }]} />

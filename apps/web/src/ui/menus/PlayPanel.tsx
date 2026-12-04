@@ -11,11 +11,12 @@ import { RankPosition, RankState, RankTier } from "../../core/rankLadder";
 import { type RankedPhase, RankedMatchmaker } from "../../core/matchmaking";
 import { gameAudio } from "../audio";
 import { boxGeometry, DeckArt, DeckBox, type DeckBoxModel } from "./DeckBox";
-import { Caps, CloseButton, Emblem, OptionRow, Pill, Pips, PlayButton, SectionHeader, Seam, Stepper, TabBar } from "./kit";
+import { Caps, CloseButton, Emblem, OptionRow, Pill, PillSwitch, Pips, PlayButton, SectionHeader, Seam, Stepper, TabBar } from "./kit";
 import { RankEmblem } from "./TopBar";
 import { TableRow } from "./TableRow";
+import { houseRuleChip, type Lobby, type PublicTable } from "../../core/tableBrowser";
 
-export type PlayTab = "find" | "friends" | "recent";
+export type PlayTab = "find" | "friends" | "tables" | "recent";
 export type ArenaPlayMode = "quick" | "ranked" | "custom" | "draft";
 export type FriendWay = "challenge" | "host" | "join";
 
@@ -73,6 +74,10 @@ export interface PlayModel {
   leaderboard: () => void;
   friendWay: (way: FriendWay) => void;
   chooseRecent: (game: RecentGame) => void;
+  /** The table browser: who is online and the public tables (undefined until the server answers). */
+  lobby?: Lobby;
+  refreshLobby: () => void;
+  joinPublic: (table: PublicTable) => void;
   /** The ranked queue while it looks for a person (RankedMatchmaker.phase), with Cancel and "Play the AI now". */
   search?: RankedPhase;
   cancelSearch?: () => void;
@@ -80,8 +85,8 @@ export interface PlayModel {
 }
 
 const modeTitle = { quick: "Quick", ranked: "Ranked", custom: "Custom", draft: "Draft" } as const;
-const tabTitle = { find: "Find Match", friends: "Friends", recent: "Recently Played" } as const;
-const tabSymbol = { find: "find", friends: "friends", recent: "recent" } as const;
+const tabTitle = { find: "Find Match", friends: "Friends", tables: "Tables", recent: "Recent" } as const;
+const tabSymbol = { find: "find", friends: "friends", tables: "online", recent: "recent" } as const;
 const friendTitle = { challenge: "Challenge a friend", host: "Host an online table", join: "Join with a code" } as const;
 const friendPlay = { challenge: "Challenge", host: "Host Table", join: "Join Table" } as const;
 
@@ -98,6 +103,7 @@ export function PlayPanel({ model }: { model: PlayModel }) {
 function heading(model: PlayModel) {
   if (model.tab === "friends") return "Play with Friends";
   if (model.tab === "recent") return "Recently Played";
+  if (model.tab === "tables") return "Open Tables";
   return model.mode === "quick" ? "Quick Match" : model.mode === "ranked" ? "Ranked" : model.mode === "draft" ? "Commander Draft" : "Custom Table";
 }
 
@@ -203,11 +209,20 @@ function RecentShelf({ model }: { model: PlayModel }) {
 /** The right of the panel: tabs, the ways to play, options, and the Play plaque. */
 function Blade({ model }: { model: PlayModel }) {
   const [friendWay, setFriendWay] = useState<FriendWay>(model.friendWays[0] ?? "join");
+  const [picked, setPicked] = useState<string>();
+  // The browser refreshes every 15 s while it is open.
+  useEffect(() => {
+    if (model.tab !== "tables") return;
+    model.refreshLobby();
+    const timer = window.setInterval(model.refreshLobby, 15_000);
+    return () => window.clearInterval(timer);
+  }, [model.tab]);
+  const pickedTable = model.lobby?.tables.find((t) => t.code === picked);
   return (
     <aside className="mblade">
       <Seam vertical />
       <nav className="mbladetabs">
-        {(["find", "friends", "recent"] as PlayTab[]).map((tab) => {
+        {(["find", "friends", "tables", "recent"] as PlayTab[]).map((tab) => {
           const on = model.tab === tab;
           return (
             <button key={tab} type="button" className={on ? "on" : ""} aria-pressed={on} data-id={`play.tab.${tab}`}
@@ -236,8 +251,8 @@ function Blade({ model }: { model: PlayModel }) {
         {model.tab === "find" && model.mode === "custom" && (
           <>
             <BladeHead text="Players" />
-            <OptionRow title="Against the AI" selected={model.playerMode === "ai"} id="custom.ai" onClick={() => model.setPlayerMode("ai")} />
-            <OptionRow title="Online table" selected={model.playerMode === "online"} id="custom.online" onClick={() => model.setPlayerMode("online")} />
+            <PillSwitch label="Players" value={model.playerMode} onChange={model.setPlayerMode}
+              options={[{ value: "ai", label: "AI", id: "custom.ai", symbol: "ai" }, { value: "online", label: "Online", id: "custom.online", symbol: "online" }]} />
           </>
         )}
         {model.tab === "friends" && (
@@ -247,11 +262,12 @@ function Blade({ model }: { model: PlayModel }) {
           </>
         )}
         {model.tab === "recent" && <RecentOptions model={model} />}
+        {model.tab === "tables" && <TableBrowser lobby={model.lobby} picked={picked} pick={setPicked} />}
       </div>
       <footer className="mbladefoot">
         {model.tab === "find" && <BladeDeck model={model} />}
         {model.status && <p className="mstatus">{model.status}</p>}
-        <div className="mbladeplay"><Primary model={model} friendWay={friendWay} /></div>
+        <div className="mbladeplay"><Primary model={model} friendWay={friendWay} table={pickedTable} /></div>
       </footer>
     </aside>
   );
@@ -284,7 +300,13 @@ function LevelMark({ level }: { level: string }) {
   return <span className="mlevelpips" aria-hidden="true">{[1, 2, 3].map((i) => <i key={i} className={i <= pips ? "on" : ""} />)}</span>;
 }
 
-function Primary({ model, friendWay }: { model: PlayModel; friendWay: FriendWay }) {
+function Primary({ model, friendWay, table }: { model: PlayModel; friendWay: FriendWay; table?: PublicTable }) {
+  if (model.tab === "tables") {
+    if ((model.lobby?.tables.length ?? 0) === 0 && model.friendWays.includes("host")) {
+      return <PlayButton size={20} id="tables.host" onClick={() => model.friendWay("host")}>Host Table</PlayButton>;
+    }
+    return <PlayButton size={20} id="tables.join" disabled={!table} onClick={() => { if (table) model.joinPublic(table); }}>Join</PlayButton>;
+  }
   if (model.tab === "friends") return <PlayButton size={20} id="play.friends" onClick={() => model.friendWay(friendWay)}>{friendPlay[friendWay]}</PlayButton>;
   if (model.tab === "recent" && model.recent.length === 0) return <PlayButton size={20} id="play.recent" onClick={() => model.setTab("find")}>Find Match</PlayButton>;
   if (model.mode === "quick") return <PlayButton size={20} id="quick.start" disabled={!model.mayStart} onClick={model.startQuick}>Play</PlayButton>;
@@ -478,5 +500,33 @@ export function RankBadge({ position, size = 96, showsPips = true, unplaced = fa
         </span>
       )}
     </span>
+  );
+}
+
+/** The table browser: who is online, then each public table or draft room with a seat open, newest first. */
+function TableBrowser({ lobby, picked, pick }: { lobby?: Lobby; picked?: string; pick: (code: string) => void }) {
+  if (!lobby) return <p className="mtablesnote">No open tables right now.</p>;
+  return (
+    <div className="mtables" data-id="tables.list">
+      <p className="mtablesonline"><i aria-hidden="true" />{lobby.online} online</p>
+      {lobby.tables.length === 0 && <p className="mtablesnote">No open tables right now.</p>}
+      {lobby.tables.map((table) => {
+        const on = table.code === picked;
+        return (
+          <button key={table.code} type="button" className={`mtablerow ${on ? "on" : ""}`} aria-pressed={on} data-id={`tables.${table.code}`}
+            onClick={() => { gameAudio.play("ui-tap"); pick(table.code); }}>
+            <span className="mtablehead">
+              <Caps text={table.kind === "draft" ? "Draft" : "Game"} size={9} />
+              <b>{table.host}</b>
+              {table.bracket !== undefined && <em>B{table.bracket}</em>}
+              <span className="mtableseats" aria-label={`${table.seats - table.openSeats} of ${table.seats} seats taken`}>
+                {Array.from({ length: table.seats }, (_, i) => <i key={i} className={i < table.seats - table.openSeats ? "taken" : ""} />)}
+              </span>
+            </span>
+            {table.rules.length > 0 && <span className="mtablerules">{table.rules.map((r) => <span key={r} className="mrulechip on">{houseRuleChip(r)}</span>)}</span>}
+          </button>
+        );
+      })}
+    </div>
   );
 }

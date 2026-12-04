@@ -19,6 +19,7 @@ import { ProfileGame, ProfileSummary } from "./profileSummary";
 import { RankLadder, type RankOutcome, RankPosition, type RankState, type SeasonBadge, type SeasonRecord, type ServerRankChange } from "./rankLadder";
 import { SupabaseFailure, SupabaseLite, type LinkedIdentity } from "./supabaseLite";
 import { TableChatFilter, TableChatText, TableJoinLink } from "./tableChat";
+import { Lobby, type TableListing } from "./tableBrowser";
 
 // MARK: Rules
 
@@ -928,6 +929,10 @@ export interface AccountState {
   isSigningIn: boolean;
   /** The table this player hosts while it still has open seats (shared with friends). */
   hosting?: Hosting;
+  /** Players online now and the public tables with a seat open (mm_lobby); undefined until the server answers. */
+  lobby?: Lobby;
+  /** The table this player lists in the table browser while it waits for players. */
+  listing?: TableListing;
   /** Derived from `friends`. */
   incomingCount: number;
   onlineFriendCount: number;
@@ -978,6 +983,7 @@ export class PlayerAccount {
   private listeners = new Set<() => void>();
   private foregroundRun = 0;
   private cancelBeat?: () => void;
+  private cancelListing?: () => void;
   private starting?: Promise<void>;
   private searchRun = 0;
 
@@ -1117,6 +1123,32 @@ export class PlayerAccount {
     void this.heartbeat();
   }
 
+  /** Lists this player's table in the table browser now and every 30 s (a listing older than 90 s drops out); undefined takes it off. */
+  setListing(listing: TableListing | undefined) {
+    if (Lobby.same(this.state.listing, listing)) return;
+    const had = this.state.listing !== undefined;
+    this.cancelListing?.();
+    this.cancelListing = undefined;
+    this.set({ listing });
+    if (!this.hasName) return;
+    if (!listing) { if (had) void this.api.rpc("mm_table_unpublish", {}).catch(() => undefined); return; }
+    const publish = () => {
+      if (this.state.listing !== listing) return;
+      void this.api.rpc("mm_table_publish", Lobby.params(listing)).catch(() => undefined);
+      this.cancelListing = this.schedule(publish, 30_000);
+    };
+    publish();
+  }
+
+  /** Who is online and the public tables (mm_lobby). Best effort: an older server leaves `lobby` undefined. */
+  async refreshLobby(): Promise<void> {
+    if (!this.hasName) return;
+    try {
+      const lobby = Lobby.parse(await this.api.rpc("mm_lobby", {}));
+      if (lobby) this.set({ lobby });
+    } catch { /* no lobby */ }
+  }
+
   /** Presence while the page is open: once now, then every 45 seconds, with friends refreshed. */
   setForeground(active: boolean) {
     this.foregroundRun += 1;
@@ -1128,6 +1160,7 @@ export class PlayerAccount {
       if (run !== this.foregroundRun) return;
       await this.heartbeat();
       await this.refresh();
+      await this.refreshLobby();
       await this.afterRefresh?.();
       if (run === this.foregroundRun) this.cancelBeat = this.schedule(() => { void beat(); }, PlayerAccount.heartbeatInterval);
     };

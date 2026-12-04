@@ -9,8 +9,11 @@ import { AIDeckPool, type AIDeck, officialDeckID, playerDeckID } from "../../cor
 import { chosenPrintings } from "../../core/artChoices";
 import { setChosenArt } from "../cardArt";
 import { appConfig } from "../../core/appConfig";
+import { homeEvent } from "../../core/homeEvent";
+import type { HouseRule } from "../../core/draft/packDraft";
+import type { TableListing } from "../../core/tableBrowser";
 import { mergeMatches } from "../../core/remoteGames";
-import { DeckLooks, isWeekend, nextReward, PASS_REWARDS, PASS_SLEEVE_KEY, type PassReward, PassRewards, passProgress } from "../../core/seasonPass";
+import { DeckLooks, nextReward, PASS_REWARDS, PASS_SLEEVE_KEY, type PassReward, PassRewards, passProgress } from "../../core/seasonPass";
 import { CollectionPage, PassCeremony } from "./SeasonPassViews";
 import type { PassBefore } from "../arena/GameResult";
 import { BracketRules, type BracketRulesFile, CommanderBracket, DeckBracketPreference } from "../../core/brackets";
@@ -129,6 +132,8 @@ interface OnlineGame {
   drafted?: boolean;
   /** The season pass's XP when the table opened. */
   passBefore: number;
+  /** House rules from the table browser's listing (a table joined from it). */
+  rules?: HouseRule[];
 }
 
 export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; initialJoinCode?: string }) {
@@ -265,6 +270,9 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     const id = new URLSearchParams(location.search).get("deck");
     return id && !id.startsWith("local:") && deckFor(id) ? id : undefined;
   });
+  // Home pages the player closed ("New" cards), kept in this browser.
+  const [homeDismissed, setHomeDismissed] = useState<string[]>(() => read("mm.web.home.dismissed", "").split(",").filter(Boolean));
+  const dismissHome = (id: string) => setHomeDismissed((old) => { const next = [...new Set([...old, id])]; storage.set("mm.web.home.dismissed", next.join(",")); return next; });
   const [selectedDeckID, setSelectedDeckID] = useStored("mm.web.deck.selected", () => {
     if (linkedDeck) { storage.set("mm.web.deck.selected", linkedDeck); return linkedDeck; }
     const saved = storage.get("mm.web.deck.selected");
@@ -279,6 +287,8 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   const deckBracket = deck?.bracket;
   const [mode, setMode] = useStored<ArenaPlayMode>("mm.web.play.mode", () => (["quick", "ranked", "custom", "draft"].includes(read("mm.web.play.mode", "")) ? read("mm.web.play.mode", "") : "quick") as ArenaPlayMode);
   const [tab, setTab] = useState<PlayTab>("find");
+  /** A public draft room picked in the table browser: the draft opens straight into it. */
+  const [draftJoin, setDraftJoin] = useState<string>();
   const [quickBracket, setQuickBracket] = useStored("mm.web.quick.bracket", () => readNumber("mm.web.quick.bracket", 0, 0, 4));
   const [quickDeckID, setQuickDeckID] = useStored("mm.web.quick.deck", () => read("mm.web.quick.deck", ""));
   const [quickSkill, setQuickSkill] = useStored("mm.web.quick.skill", () => readNumber("mm.web.quick.skill", 3, 1, 10));
@@ -518,7 +528,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   /** Joins a table by its code, or opens one this browser hosts (`seats` people), with the chosen deck. */
   /** `drafted`: a Commander Draft deck (engine format "draft") instead of the chosen deck; `aiSeats`: AI drafters at a hosted table. */
   const openOnline = async (options: { host?: { seats: 2 | 3 | 4; kind: HostKind }; code?: string; mode: PlayMode; rankedMatchID?: string; waitingFor?: string;
-    drafted?: AIDeck; aiSeats?: AISeat[] }) => {
+    drafted?: AIDeck; aiSeats?: AISeat[]; rules?: HouseRule[] }) => {
     const playing = options.drafted ?? deck;
     const bracket = options.drafted ? options.drafted.bracket : deckBracket;
     if (!playing || bracket === undefined) return undefined;
@@ -529,7 +539,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     const preview = import.meta.env.DEV && new URLSearchParams(location.search).has("preview");
     const table = options.host ? new HostTable(identity, engine) : preview ? new GuestTable(identity, () => new PreviewRelay(identity) as never) : new GuestTable(identity);
     const game: OnlineGame = { table, key: ++onlineKey.current, hosting: options.host !== undefined, mode: options.mode, deck: playing, deckBracket: bracket, drafted: options.drafted !== undefined,
-      rankedMatchID: options.rankedMatchID, waitingFor: options.waitingFor, passBefore: pass.points };
+      rankedMatchID: options.rankedMatchID, waitingFor: options.waitingFor, passBefore: pass.points, rules: options.rules };
     setPlayPanel(false); setCustom(false); setPanel(undefined); setSocial(undefined); setDrafting(false);
     setOnline(game);
     if (table instanceof HostTable) {
@@ -726,19 +736,29 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     if (next === "learn") { setPanel("learn"); return; }
     setMenuTab(next); setPlayPanel(false); setCustom(false); setLeaderboard(false); setCollection(false);
   };
-  const joinTable = (code: string) => { void openOnline({ code, mode: "casual" }); };
+  const joinTable = (code: string, rules?: HouseRule[]) => { void openOnline({ code, mode: "casual", rules }); };
 
+  // Commander Draft needs the engine's "draft" deck format, which the dac400b engine doesn't have.
+  // `?draft` shows it in development, to try the draft screens before such an engine is staged.
+  const draftReady = (engineReady && engineState.manifest !== undefined && !engineState.manifest.upstream.startsWith("dac400b"))
+    || (import.meta.env.DEV && new URLSearchParams(window.location.search).has("draft"));
+  const event = homeEvent(Date.now(), appConfig.current.event, appConfig.isOn("doubleWeekends", true));
   const homeContent: HomeContent = {
     features: [
+      // New pages lead until closed (Caleb, 2026-12-03: "New · Commander Draft"), then the event with its countdown.
+      ...(draftReady && !homeDismissed.includes("draft")
+        ? [{ id: "draft", kicker: "New", title: "Commander Draft", art: { asset: "", focus: { x: 0.5, y: 0.3 }, url: cardImageURL("Kenrith, the Returned King", "art_crop") },
+          action: () => openPlay("draft"), dismiss: () => dismissHome("draft") }]
+        : []),
+      ...(event ? [{ id: event.id, kicker: event.kicker, title: event.title, countdown: event.countdown,
+        art: { asset: "home-art-yshtola", focus: { x: 0.5, y: 0.3 } },
+        action: () => (event.play === "draft" && draftReady ? openPlay("draft") : event.play === "ranked" ? openPlay("ranked") : event.play === "custom" ? openPlay("custom") : openPlay("quick")) }] : []),
       // Live pages first (2026-12-02): the pass's next reward, a weekend's double progress, the newest official precons.
       ...(() => {
         const next = nextReward(pass.points);
         return [{ id: "pass", kicker: "Season pass", title: next ? `${next.left} XP to ${next.title}` : "Every reward is yours",
           art: { asset: "home-art-miirym", focus: { x: 0.55, y: 0.35 } }, action: () => { selectTab("ranked"); } }];
       })(),
-      ...(appConfig.isOn("doubleWeekends", true) && isWeekend(Date.now())
-        ? [{ id: "weekend", kicker: "This weekend", title: "Double XP: 4 a win", art: { asset: "home-art-krenko", focus: { x: 0.5, y: 0.38 } }, action: () => openPlay("quick") }]
-        : []),
       ...(data.official && data.official.length > 0
         ? [{ id: "precons", kicker: "New decks", title: `${data.official.length} official precons to play`,
           art: { asset: "", focus: { x: 0.5, y: 0.3 }, url: cardImageURL([...data.official].sort((a, b) => b.subtitle.slice(-4).localeCompare(a.subtitle.slice(-4)))[0].commander, "art_crop") }, action: () => selectTab("decks") }]
@@ -757,7 +777,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     rank: { tier: shownRank.tier, title: RankState.shownTitle(rank), pips: shownRank.pips, pipsPerDivision: RankPosition.pipsPerDivision, mythic: shownRank.tier === "mythic", placing: RankState.isPlacing(rank) },
     wins: rank.wins, losses: rank.losses,
     play: () => openPlay(), openDeck: () => openPlay(), openRank: () => selectTab("ranked"),
-    friends: () => setPanel("friends"), friendsOnline: player.state.onlineFriendCount, unread: player.state.incomingCount + player.state.unreadMessages > 0,
+    friends: () => setPanel("friends"), friendsOnline: player.state.onlineFriendCount, online: player.state.lobby?.online, unread: player.state.incomingCount + player.state.unreadMessages > 0,
   };
 
   const quickResolvedBracket = quickBracket === 0 ? Math.min(4, deckBracket ?? 2) : quickBracket;
@@ -773,10 +793,6 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     }).slice(0, 6);
   }, [record, recordVersion, deckFor, sections]);
 
-  // Commander Draft needs the engine's "draft" deck format, which the dac400b engine doesn't have.
-  // `?draft` shows it in development, to try the draft screens before such an engine is staged.
-  const draftReady = (engineReady && engineState.manifest !== undefined && !engineState.manifest.upstream.startsWith("dac400b"))
-    || (import.meta.env.DEV && new URLSearchParams(window.location.search).has("draft"));
   const playModel: PlayModel = {
     sections, selectedDeckID, selectDeck: setSelectedDeckID, deckBracket, mode: mode === "draft" && !draftReady ? "quick" : mode, setMode, tab, setTab,
     draftReady, draftSaved: hasAnyDraft(), openDraft: () => { setPlayPanel(false); setDrafting(true); },
@@ -789,6 +805,11 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     friendWay: (way) => { if (way === "challenge") { setPlayPanel(false); setPanel("friends"); } else { setPlayerMode("online"); setPlayPanel(false); setCustom(true); } },
     search: rankedQueue.phase, cancelSearch: () => rankedQueue.cancel(), playAINow: () => rankedQueue.skipToAI(),
     chooseRecent: (g) => { setSelectedDeckID(g.deckID); setMode(g.mode === "quick" ? "quick" : g.mode === "ranked" ? "ranked" : "custom"); },
+    lobby: player.state.lobby, refreshLobby: () => { void account.refreshLobby(); },
+    joinPublic: (t) => {
+      if (t.kind === "draft") { setDraftJoin(t.code); setPlayPanel(false); setDrafting(true); return; }
+      joinTable(t.code, t.rules);
+    },
   };
 
   // The Decks page: your decks and the precons (DeckStudioRootView.records), with their ⋯ actions and price estimate.
@@ -859,7 +880,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
       pass={{ points: game.passBefore, doubleWeekends: appConfig.isOn("doubleWeekends", true) }} />;
   }
   if (online) return <OnlineScreen key={online.key} game={online} name={playerName()} tier={shownRank.tier} resolver={data.resolver} leave={() => leaveOnline(online)} cancelWait={() => challenges.cancelOutgoing()}
-    pass={{ points: online.passBefore, doubleWeekends: appConfig.isOn("doubleWeekends", true) }} />;
+    pass={{ points: online.passBefore, doubleWeekends: appConfig.isOn("doubleWeekends", true) }} list={(listing) => account.setListing(listing)} />;
 
   const lit = panel === "settings" ? "settings" : panel === "updates" ? "updates" : panel === "friends" ? "messages" : undefined;
   const covered = panel !== undefined;
@@ -899,7 +920,8 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
       </div>
       {playPanel && <PlayPanel model={playModel} />}
       {drafting && (
-        <DraftHub curated={curatedLists} youName={playerName()} close={() => setDrafting(false)} resumeClassic={hasSavedDraft() && !readPackDraft()}
+        <DraftHub curated={curatedLists} youName={playerName()} close={() => { setDrafting(false); setDraftJoin(undefined); }}
+          joinCode={draftJoin} list={(listing) => account.setListing(listing)} resumeClassic={hasSavedDraft() && !readPackDraft()}
           play={(mine, opponents) => begin("casual", opponents, 6, undefined, ownedTable(tablePick), mine)}
           online={{
             host: async (mine, ai, people) => {
@@ -970,13 +992,15 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
 }
 
 /** A table with people: its room until the game starts, then the board (App's guest view, now for hosts too). */
-function OnlineScreen({ game, name, tier, resolver, leave, cancelWait, pass }: {
+function OnlineScreen({ game, name, tier, resolver, leave, cancelWait, pass, list }: {
   game: OnlineGame; name: string; tier: RankTier; resolver: DeckResolver; leave: () => void; cancelWait: () => void; pass: PassBefore;
+  list: (listing: TableListing | undefined) => void;
 }) {
   const table = game.table;
   useSyncExternalStore((listener) => table.subscribe(listener), () => table.version);
   const stage = table.state.stage;
   if (stage === "playing" || stage === "starting" || (stage === "failed" && table.session)) return <GameScreen table={table} versus={{ you: { id: "you", name, tier }, opponents: [] }} voiceToken={voiceToken} pass={pass} />;
   return <GuestRoom table={table} name={name} deck={game.deck.deckList} resolver={resolver} leave={leave} hosting={game.hosting}
-    waitingFor={game.waitingFor} cancelWait={cancelWait} drafted={game.drafted} />;
+    waitingFor={game.waitingFor} cancelWait={cancelWait} drafted={game.drafted} rules={game.rules}
+    list={game.hosting && !game.drafted && !game.rankedMatchID && game.mode === "casual" ? list : undefined} bracket={game.deckBracket} />;
 }

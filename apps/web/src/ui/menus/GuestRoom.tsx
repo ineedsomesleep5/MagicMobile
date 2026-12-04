@@ -6,10 +6,12 @@
  */
 import { useEffect, useState } from "react";
 import type { DeckList, DeckResolver } from "../../core/deckResolver";
+import { HOUSE_RULES, type HouseRule } from "../../core/draft/packDraft";
+import { houseRuleChip, type TableListing } from "../../core/tableBrowser";
 import { TableJoinLink } from "../../core/tableChat";
 import type { J } from "../../core/json";
 import type { TableState } from "../../table/guestTable";
-import { Btn, Caps, MetalDefs, PlayButton, Question, useMenuZoom } from "./kit";
+import { Btn, Caps, MetalDefs, PillSwitch, PlayButton, Question, useMenuZoom } from "./kit";
 import { RoomBackdrop } from "./RoomBackdrop";
 
 /** What the room needs from a GuestTable or a HostTable. */
@@ -21,8 +23,27 @@ export interface RoomTable {
   remove?(peerID: string): void;
 }
 
-export function GuestRoom({ table, name, deck, resolver, leave, hosting, waitingFor, cancelWait, drafted }: {
+const SEAT_COLORS = ["#e8be70", "#7fb0e8", "#9fd28a", "#e88a7f"];
+
+/** A seat's portrait: the player's initial on their seat colour, a green dot while connected; an open seat is dashed. */
+function SeatAvatar({ name, seat, connected }: { name?: string; seat: number; connected?: boolean }) {
+  if (name === undefined) return <span className="mseatavatar open" aria-hidden="true" />;
+  return (
+    <span className="mseatavatar" aria-hidden="true" style={{ "--seat": SEAT_COLORS[seat % 4] } as React.CSSProperties}>
+      {[...name.trim()][0]?.toUpperCase() ?? "?"}
+      {connected !== undefined && <i className={connected ? "on" : ""} />}
+    </span>
+  );
+}
+
+export function GuestRoom({ table, name, deck, resolver, leave, hosting, waitingFor, cancelWait, drafted, rules, list, bracket }: {
   table: RoomTable; name: string; deck: DeckList; resolver: DeckResolver; leave: () => void;
+  /** House rules: from the table browser's listing when joining, chosen here when hosting. */
+  rules?: HouseRule[];
+  /** Hosts only: lists the table in the table browser (undefined takes it off). */
+  list?: (listing: TableListing | undefined) => void;
+  /** The host's deck bracket, shown on its listing. */
+  bracket?: number;
   /** A Commander Draft table: the deck plays in the engine's "draft" format and readies by itself (everyone already pressed Ready at the draft). */
   drafted?: boolean;
   /** This browser hosts the table. */
@@ -37,6 +58,17 @@ export function GuestRoom({ table, name, deck, resolver, leave, hosting, waiting
   const state = table.state;
   const room = state.room;
   const zoom = useMenuZoom();
+  // The host may list the table publicly with house rules while seats are open.
+  const [isPublic, setPublic] = useState(false);
+  const [hostRules, setHostRules] = useState<HouseRule[]>([]);
+  const shownRules = hosting ? hostRules : rules ?? [];
+  const open = Math.max(0, state.seatsWanted - state.seatsTaken);
+  const listing: TableListing | undefined = hosting && isPublic && state.tableCode && !room && !waitingFor && state.seatsTaken > 0 && open > 0
+    ? { code: state.tableCode, kind: "game", seats: state.seatsWanted, openSeats: Math.min(3, open), rules: hostRules, ...(bracket !== undefined ? { bracket } : {}) }
+    : undefined;
+  const listingKey = listing ? `${listing.code}|${listing.openSeats}|${listing.rules.join(",")}` : "";
+  useEffect(() => { list?.(listing); }, [listingKey]);
+  useEffect(() => () => list?.(undefined), []);
   const ready = () => {
     setError(undefined);
     try {
@@ -63,24 +95,48 @@ export function GuestRoom({ table, name, deck, resolver, leave, hosting, waiting
               </Btn>
             </div>
           )}
+          {hosting && !room && !waitingFor && state.tableCode && (
+            <div className="mguestpublic">
+              <PillSwitch label="Who can join" value={isPublic ? "public" : "friends"} onChange={(v) => setPublic(v === "public")}
+                options={[{ value: "friends", label: "Code only", id: "relay.host.private" }, { value: "public", label: "Public", id: "relay.host.public" }]} />
+            </div>
+          )}
+          {(shownRules.length > 0 || (hosting && isPublic && !room)) && (
+            <div className="mguestrules" data-id="relay.room.rules">
+              {(hosting && isPublic && !room ? HOUSE_RULES.map((r) => r.id) : shownRules).map((id) => {
+                const on = shownRules.includes(id);
+                return hosting && isPublic && !room
+                  ? <button key={id} type="button" className={`mrulechip ${on ? "on" : ""}`} aria-pressed={on} data-id={`relay.rule.${id}`}
+                      onClick={() => setHostRules((old) => (on ? old.filter((r) => r !== id) : [...old, id]))}>{houseRuleChip(id)}</button>
+                  : <span key={id} className="mrulechip on">{houseRuleChip(id)}</span>;
+              })}
+            </div>
+          )}
           <Caps text={room ? "Match room" : "Seated"} />
           <ul className="mguestseats">
-            {room ? room.players.map((player) => (
+            {room ? room.players.map((player, index) => (
               <li key={player.id}>
+                <SeatAvatar name={player.name} seat={index} />
                 <span className="grow"><b>{player.name}</b><small>{player.commanders.join(" · ") || (player.isReady ? "Ready" : "Choosing a deck…")}</small></span>
                 {player.isHost && <em>Host</em>}
                 <em className={player.isReady ? "ready" : ""}>{player.isReady ? "Ready" : "Waiting"}</em>
               </li>
-            )) : state.waiting.map((peer, index) => (
-              <li key={peer.id}>
-                <span className="grow"><b>{peer.name}</b></span>
-                {index === 0 && <em>Host</em>}
-                {peer.id === table.localPeerID && <em className="ready">You</em>}
-                {hosting && table.remove && index > 0 && peer.id !== table.localPeerID && (
-                  <Btn kind="secondary" compact className="pill" onClick={() => setRemoving({ id: peer.id, name: peer.name })}>Remove</Btn>
-                )}
-              </li>
-            ))}
+            )) : <>
+              {state.waiting.map((peer, index) => (
+                <li key={peer.id}>
+                  <SeatAvatar name={peer.name} seat={index} connected={peer.connected} />
+                  <span className="grow"><b>{peer.name}</b></span>
+                  {index === 0 && <em>Host</em>}
+                  {peer.id === table.localPeerID && <em className="ready">You</em>}
+                  {hosting && table.remove && index > 0 && peer.id !== table.localPeerID && (
+                    <Btn kind="secondary" compact className="pill" onClick={() => setRemoving({ id: peer.id, name: peer.name })}>Remove</Btn>
+                  )}
+                </li>
+              ))}
+              {Array.from({ length: state.waiting.length > 0 ? open : 0 }, (_, i) => (
+                <li key={`open-${i}`} className="open"><SeatAvatar seat={state.waiting.length + i} /><span className="grow"><b>Open seat</b></span></li>
+              ))}
+            </>}
           </ul>
           {room?.aiSummary && <p className="mnote">{room.aiSummary}</p>}
           <div className="mguestactions">
