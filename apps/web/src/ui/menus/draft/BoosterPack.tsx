@@ -1,13 +1,14 @@
 /**
  * The draft's booster packs (Caleb liked Manafold's 3D pack opening; ours is our own foil pack in CSS 3D, no engine): a
  * crimped foil pack with thickness that turns toward the pointer, in its theme's colour, with the MagicMobile mark and its
- * theme's sigil. Opening: drag across the crimped top to tear it off, or tap; the strip flies away, sparks rise and the
+ * theme's emblem. Opening: drag across the crimped top to tear it off, or tap; the strip flies away, sparks rise and the
  * pack drops away for the cards.
  */
 import { useEffect, useRef, useState } from "react";
 import type { BoosterTheme } from "../../../core/draft/packDraft";
 import { gameAudio } from "../../audio";
 import { BrandMark } from "../BrandMark";
+import { PACK_EMBLEM, PACK_EMBLEM_BOX } from "./packEmblems";
 
 export type PackLook = BoosterTheme | "commander" | "roll";
 
@@ -18,21 +19,6 @@ const FOIL: Record<PackLook, [string, string]> = {
   lands: ["#7a5a32", "#ecc995"], everything: ["#7d4290", "#ffd88a"], commander: ["#9a6a22", "#ffe3a3"], roll: ["#5c6684", "#dff6ff"],
 };
 
-/** Simple sigils, drawn in the foil's light. */
-const SIGIL: Record<PackLook, string> = {
-  creatures: "M6 20c2-6 3-9 6-12M11 20c1-6 3-10 7-13M16 20c0-4 2-7 4-9",
-  interaction: "M13 2 5 14h6l-2 8 9-13h-6z",
-  ramp: "M5 19c0-8 6-13 14-14-1 8-6 14-14 14zM5 19l7-7",
-  cardDraw: "M4 5h7a3 3 0 0 1 3 3v12a3 3 0 0 0-3-3H4zM20 5h-6M20 5v12h-6",
-  voltron: "M14 3l7 7-9 9-3-3 2-2-4-4-2 2-3-3zM5 16l-2 5 5-2",
-  graveyard: "M12 3a7 7 0 0 0-7 7v4l2 2v4h10v-4l2-2v-4a7 7 0 0 0-7-7zM9 11h.01M15 11h.01M10 16h4",
-  spells: "M12 2c2 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 3 3 3 0-3-1-5 0-7z",
-  artifacts: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2",
-  lands: "M2 20 9 8l4 6 3-4 6 10z",
-  everything: "M12 2l2.6 6.4L21 9l-5 4.6L17.4 21 12 17.6 6.6 21 8 13.6 3 9l6.4-.6z",
-  commander: "M3 8l4 4 5-7 5 7 4-4-2 11H5z",
-  roll: "M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10",
-};
 
 /** The crimped top and bottom edges as a clip path: small teeth along both ends. */
 const ZIG = (() => {
@@ -49,7 +35,7 @@ export function PackFace({ look, title, count }: { look: PackLook; title: string
       <i className="ppackfoil" aria-hidden="true" />
       <i className="ppackshine" aria-hidden="true" />
       <span className="ppackmark"><BrandMark size={44} glint /></span>
-      <svg className="ppacksigil" viewBox="0 0 24 24" aria-hidden="true"><path d={SIGIL[look]} /></svg>
+      <svg className="ppacksigil" viewBox={`0 0 ${PACK_EMBLEM_BOX} ${PACK_EMBLEM_BOX}`} aria-hidden="true"><path d={PACK_EMBLEM[look]} /></svg>
       <b className="ppacktitle">{title}</b>
       {count && <small className="ppackcount">{count}</small>}
     </span>
@@ -157,7 +143,7 @@ export function Pack3DView({ items, mode, still, onChoose, opened }: {
       if (!live || !host.current) return;
       try {
         made = new PackScene(host.current, items.map((item) => ({ title: item.title, count: item.count, colors: FOIL[item.look],
-          sigil: SIGIL[item.look], prism: item.look === "roll", gold: item.look === "commander" })), mode, still,
+          emblem: PACK_EMBLEM[item.look], prism: item.look === "roll", gold: item.look === "commander" })), mode, still,
         { choose: (i) => { gameAudio.play("ui-open"); calls.current.onChoose?.(i); }, opened: () => calls.current.opened?.(), rip: () => gameAudio.play("shuffle") });
         scene.current = made;
       } catch { setFailed(true); }

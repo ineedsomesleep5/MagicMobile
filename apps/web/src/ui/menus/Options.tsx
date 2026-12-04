@@ -261,6 +261,9 @@ function SoundLab() {
         <Caps text="Table art" size={9.5} />
         <p>3D props made with Meshy (meshy.ai). The medallion, corner ornament, candle and tankard are licensed under Creative Commons: By Attribution 4.0 License.</p>
         <p>Wood and leather textures from Poly Haven (polyhaven.com, CC0).</p>
+        <Caps text="Draft packs" size={9.5} />
+        <p>Pack emblems by Lorc and Delapouite (game-icons.net), licensed under Creative Commons: By Attribution 3.0 License.</p>
+        <p>http://creativecommons.org/licenses/by/3.0/</p>
       </div>
     </div>
   );

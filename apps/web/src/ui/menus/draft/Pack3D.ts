@@ -10,8 +10,9 @@
  */
 import * as THREE from "three";
 import { BRAND_MARK } from "../brandMarkPaths";
+import { PACK_EMBLEM_BOX } from "./packEmblems";
 
-export interface PackSpec { title: string; count?: string; colors: [string, string]; sigil: string; prism?: boolean; gold?: boolean }
+export interface PackSpec { title: string; count?: string; colors: [string, string]; emblem: string; prism?: boolean; gold?: boolean }
 export interface PackSceneEvents { choose?: (index: number) => void; opened?: () => void; rip?: () => void }
 
 /** The pouch in pack units; SEAL is each heat seal's share of the height, TEAR the line the top tears along (v, 0 bottom). */
@@ -221,15 +222,21 @@ function drawFace(ctx: Ctx, spec: PackSpec, paint: Paint) {
   ctx.globalAlpha = paint === "color" ? 0.72 : 1;
   spaced(ctx, "COMMANDER DRAFT", W / 2, y0 + H * 0.085, `600 ${Math.round(W * 0.024)}px ${SANS}`, W * 0.011);
   ctx.restore(); plain(ctx);
-  // The theme's emblem in a pressed ring.
-  const mx = W / 2, my = H * 0.47, mr = W * 0.19;
+  // The theme's emblem, raised on a coin sunk into the foil inside a pressed ring.
+  const mx = W / 2, my = H * 0.47, mr = W * 0.19, coin = mr - W * 0.028;
+  if (paint !== "pbr") {
+    ctx.save();
+    if (paint === "bump") { ctx.fillStyle = grey(70); ctx.filter = "blur(2px)"; } else ctx.fillStyle = "rgba(0,0,0,.2)";
+    ctx.beginPath(); ctx.arc(mx, my, coin, 0, Math.PI * 2); ctx.fill();
+    ctx.restore(); plain(ctx);
+  }
   ctx.save(); pressed(ctx, spec, paint, 0.85);
   ctx.lineWidth = W * 0.005; ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.stroke();
   ctx.lineWidth = W * 0.002; ctx.beginPath(); ctx.arc(mx, my, mr - W * 0.018, 0, Math.PI * 2); ctx.stroke();
   for (const a of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) sparkle(ctx, mx + Math.cos(a) * mr, my + Math.sin(a) * mr, W * 0.014);
-  ctx.translate(mx - mr * 0.6, my - mr * 0.6); ctx.scale((mr * 1.2) / 24, (mr * 1.2) / 24);
-  ctx.lineWidth = 1.9; ctx.lineCap = "round"; ctx.lineJoin = "round";
-  ctx.stroke(new Path2D(spec.sigil));
+  const es = coin * 1.5;
+  ctx.translate(mx - es / 2, my - es / 2); ctx.scale(es / PACK_EMBLEM_BOX, es / PACK_EMBLEM_BOX);
+  ctx.fill(new Path2D(spec.emblem));
   ctx.restore(); plain(ctx);
   // The pack's name and what is inside.
   ctx.save(); pressed(ctx, spec, paint);
