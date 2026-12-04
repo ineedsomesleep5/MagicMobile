@@ -228,7 +228,7 @@ struct NativeGameView: View {
     @State var combatLogReasons = CombatLogReasons()
     @AppStorage(BoardFXLevel.key) var boardFXLevel = BoardFXLevel.defaultValue
     @AppStorage(BoardFXSound.key) var boardSoundsEnabled = true
-    @Environment(\.accessibilityReduceMotion) var accessibilityReduceMotion
+    @Environment(\.magicReduceMotion) var accessibilityReduceMotion
     @Environment(\.verticalSizeClass) var verticalSizeClass
     /// The starting roll covers the board and answers its starting-player prompt itself.
     @Environment(\.startingRollVisible) var startingRollVisible

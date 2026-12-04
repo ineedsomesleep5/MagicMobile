@@ -12,7 +12,7 @@ struct GameLogDrawer: View {
     /// One-line combat reasons by entry ID (CombatLogReasons).
     var reasons: [String: String] = [:]
     let close: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
+    @Environment(\.magicReduceMotion) private var accessibilityReduceMotion
     /// The Arena board's log (Caleb, 2026-10-21): a gold serif title, a divider for each turn, an icon for each event,
     /// smart pass's lines dimmed, card names in gold, and the card read on the table rather than in a sheet.
     @Environment(\.arenaBoard) private var arena

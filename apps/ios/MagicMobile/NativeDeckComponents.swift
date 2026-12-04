@@ -598,7 +598,7 @@ struct CardFlipView<Front: View, Back: View>: View {
     let flipped: Bool
     @ViewBuilder let front: () -> Front
     @ViewBuilder let back: () -> Back
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {

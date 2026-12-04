@@ -503,7 +503,7 @@ struct PhaseChip: View {
 struct InspectionFoil: ViewModifier {
     let size: CGSize
     @AppStorage(BoardFXLevel.key) private var level = BoardFXLevel.defaultValue
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @ObservedObject private var heat = DeviceHeat.shared
     @State private var start = Date()
 

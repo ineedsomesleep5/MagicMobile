@@ -128,7 +128,7 @@ struct BoardPlayerEffects: View {
     var viewZone: ((String, [ZoneCard]) -> Void)? = nil
     var opponents: [PlayerGameState] = []
     var selectOpponent: ((String) -> Void)? = nil
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     private var counters: [(name: String, count: Int)] { BoardPlayerStatus.counters(player) }
     private var compactIcon: String {
         if opponents.count > 1 { return "person.2.fill" }
@@ -237,7 +237,7 @@ struct BoardResponseBanner: View {
 struct BoardLifeTotal: View {
     let life: Int
     var suffix = ""
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     /// Board effects draw their own floating life number; the badge covers Off only.
     @AppStorage(BoardFXLevel.key) private var boardEffects = BoardFXLevel.defaultValue
     @State private var delta = 0
@@ -436,7 +436,7 @@ struct ArenaBattlefieldCard: View {
     let zoneName: String
     let width: CGFloat
     let height: CGFloat
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     /// Tavern table: parchment frame, ink banner and stat gems, like the board concept.
     @Environment(\.tavernBoard) private var tavern
     /// The Arena board: the tile lies back with the leaning table, and a tapped one tilts a little and greys under a big

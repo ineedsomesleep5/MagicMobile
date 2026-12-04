@@ -199,7 +199,7 @@ struct RankSpinEmblem: View {
     var duration: Double = 1.4
     var forever = false
     var reverse = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @State private var frames: [UIImage] = []
 
     static func hasFrames(_ tier: RankTier) -> Bool { UIImage(named: "\(tier.assetName)-spin-00") != nil }

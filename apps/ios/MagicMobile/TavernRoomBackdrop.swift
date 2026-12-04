@@ -5,7 +5,7 @@ import CoreMotion
 /// depth layers that slide against each other as the phone tilts, with its candles, lanterns and hearth
 /// flickering on top. Android draws the same room (TavernRoomBackdrop.kt).
 struct TavernRoomBackdrop: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @Environment(\.brandAmbientMotion) private var ambient
     @StateObject private var tilt = DeviceTilt()
     @ObservedObject private var images = TavernRoomImages.shared
