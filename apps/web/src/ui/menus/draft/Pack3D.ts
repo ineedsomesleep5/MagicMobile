@@ -3,22 +3,36 @@
  * sealed foil pouch, puffed in the middle and pinched where it meets the heat seals, whose ends are ribbed and cut in a
  * zigzag, like a real booster. The foil is the pack's own colour with marbled light and a thin-film sheen; the frame,
  * lettering, emblem and mark are pressed into it (a bump map), not printed art. The back has the fin seal down the middle.
- * A dotted line under the top seal shows where to tear: the rip follows your drag, the strip peels and curls away, sparks
- * fly from the tear and light spills out, then the pack drops away for the cards. Choose mode stands the offered packs side
- * by side on one canvas. Everything is painted on 2D canvases (colour; roughness, metalness and iridescence; height), so no
+ * A dotted line under the top seal shows where to tear: the rip follows your drag with light along the seam, the strip
+ * curls away, warm light pours up out of the opening, the cards slide up out of the pack as it drops away, and the stack
+ * comes forward for the screen to deal them out (`opened` gives its box). Choose mode stands the offered packs side by side
+ * on one canvas. Everything is painted on 2D canvases (colour; roughness, metalness and iridescence; height), so no
  * image assets ship. Frames drop to 30 a second while nothing moves.
  */
 import * as THREE from "three";
 import { BRAND_MARK } from "../brandMarkPaths";
 import { PACK_EMBLEM_BOX } from "./packEmblems";
 
-export interface PackSpec { title: string; count?: string; colors: [string, string]; emblem: string; prism?: boolean; gold?: boolean }
-export interface PackSceneEvents { choose?: (index: number) => void; opened?: () => void; rip?: () => void }
+export interface PackSpec {
+  title: string; count?: string; colors: [string, string]; emblem: string; prism?: boolean; gold?: boolean;
+  /** The card back picture. Given, a torn pack's cards slide up out of it. */
+  back?: string;
+}
+/** A box on screen in CSS pixels, relative to the viewport. */
+export interface PackRect { left: number; top: number; width: number; height: number }
+export interface PackSceneEvents {
+  choose?: (index: number) => void;
+  /** The pack is open; `from` is where its card stack stands, for the screen to deal the cards from. */
+  opened?: (from?: PackRect) => void;
+  rip?: () => void;
+}
 
 /** The pouch in pack units; SEAL is each heat seal's share of the height, TEAR the line the top tears along (v, 0 bottom). */
 const PW = 1, PH = 1.62, SEAL = 0.056, TEAR = 0.905;
 const TEX_W = 640, TEX_H = Math.round(TEX_W * PH / PW);
 const COLS = 96, BODY_ROWS = 96, STRIP_ROWS = 12;
+/** The cards inside: a real card's shape, as wide as fits the pouch with room to spare; STACK of them are drawn. */
+const CW = 0.8, CH = CW * 680 / 488, STACK = 5;
 const SERIF = "\"Source Serif 4 Variable\", \"Iowan Old Style\", Georgia, serif";
 const SANS = "-apple-system, \"Segoe UI\", system-ui, sans-serif";
 
@@ -300,21 +314,52 @@ function studio(): THREE.Scene {
   return scene;
 }
 
-/** Light rays fanning up from the bottom middle, for the burst out of the opened pack. */
-function raysTexture() {
-  const c = document.createElement("canvas"); c.width = 512; c.height = 512;
+/** Light pouring up out of the opening: brightest at the lip, a column that widens a little and fades as it rises. */
+function spillTexture() {
+  const c = document.createElement("canvas"); c.width = 256; c.height = 512;
   const ctx = c.getContext("2d")!;
-  ctx.filter = "blur(7px)";
-  const g = ctx.createRadialGradient(256, 512, 0, 256, 512, 500);
-  g.addColorStop(0, "rgba(255,248,220,1)"); g.addColorStop(0.35, "rgba(255,214,140,.55)"); g.addColorStop(1, "rgba(255,180,90,0)");
-  ctx.fillStyle = g;
-  for (let i = 0; i < 11; i++) {
-    const a = -Math.PI / 2 + (i - 5) * 0.19 + (i % 2 ? 0.03 : -0.02), w = 0.025 + (i % 3) * 0.018;
-    ctx.beginPath(); ctx.moveTo(256, 512);
-    ctx.lineTo(256 + Math.cos(a - w) * 700, 512 + Math.sin(a - w) * 700); ctx.lineTo(256 + Math.cos(a + w) * 700, 512 + Math.sin(a + w) * 700);
-    ctx.fill();
-  }
+  const up = ctx.createLinearGradient(0, 512, 0, 0);
+  up.addColorStop(0, "rgba(255,247,226,1)"); up.addColorStop(0.16, "rgba(255,224,168,.6)"); up.addColorStop(0.5, "rgba(255,196,120,.18)");
+  up.addColorStop(1, "rgba(255,176,96,0)");
+  ctx.fillStyle = up;
+  ctx.filter = "blur(12px)";
+  ctx.beginPath(); ctx.moveTo(44, 530); ctx.lineTo(212, 530); ctx.lineTo(246, -10); ctx.lineTo(10, -10); ctx.closePath(); ctx.fill();
+  // Faint shafts through it, so it reads as light and not a smear.
+  ctx.filter = "blur(5px)"; ctx.globalAlpha = 0.4;
+  for (let i = 0; i < 7; i++) { const x = 52 + i * 25 + (i % 2) * 7; ctx.fillRect(x, 0, 5 + (i % 3) * 3, 512); }
+  // Feathered sides, so the column has no edge.
+  ctx.filter = "none"; ctx.globalAlpha = 1; ctx.globalCompositeOperation = "destination-in";
+  const across = ctx.createLinearGradient(0, 0, 256, 0);
+  across.addColorStop(0, "rgba(0,0,0,0)"); across.addColorStop(0.3, "#000"); across.addColorStop(0.7, "#000"); across.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = across; ctx.fillRect(0, 0, 256, 512);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** A thin line of light along the torn seam: a white core in a warm halo, soft at both ends. The line sits a quarter up. */
+function slitTexture() {
+  const c = document.createElement("canvas"); c.width = 512; c.height = 64;
+  const ctx = c.getContext("2d")!;
+  ctx.filter = "blur(7px)"; ctx.fillStyle = "rgba(255,206,130,.75)"; ctx.fillRect(14, 36, 484, 14);
+  ctx.filter = "blur(1.5px)"; ctx.fillStyle = "#fffaf0"; ctx.fillRect(10, 46, 492, 3);
+  ctx.filter = "none"; ctx.globalCompositeOperation = "destination-in";
+  const across = ctx.createLinearGradient(0, 0, 512, 0);
+  across.addColorStop(0, "rgba(0,0,0,0)"); across.addColorStop(0.05, "#000"); across.addColorStop(0.95, "#000"); across.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = across; ctx.fillRect(0, 0, 512, 64);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** The card back with a card's rounded corners (cut by alpha); dark until the picture loads. */
+function cardBackTexture(url: string) {
+  const c = document.createElement("canvas"); c.width = 488; c.height = 680;
+  const ctx = c.getContext("2d")!;
+  const shape = () => { ctx.beginPath(); ctx.roundRect(0, 0, 488, 680, 23); };
+  shape(); ctx.fillStyle = "#1c1511"; ctx.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const img = new Image();
+  img.onload = () => { ctx.save(); shape(); ctx.clip(); ctx.drawImage(img, 0, 0, 488, 680); ctx.restore(); t.needsUpdate = true; };
+  img.src = url;
   return t;
 }
 
@@ -348,6 +393,8 @@ function paintSet(width: number, height: number, draw: (ctx: Ctx, paint: Paint) 
 class Pack {
   readonly group = new THREE.Group();
   readonly turn = new THREE.Group();
+  /** The pouch itself, inside `turn`: it drops away on its own while the cards (also in `turn`) rise out of it. */
+  readonly shell = new THREE.Group();
   readonly strip = new THREE.Group();
   readonly materials: THREE.MeshPhysicalMaterial[] = [];
   readonly hits: THREE.Mesh[] = [];
@@ -355,7 +402,7 @@ class Pack {
   private readonly sets: PaintSet[];
   // Motion state
   rx = 0; ry = 0; lift = 0; tx = 0; ty = 0; tlift = 0; phase = Math.random() * 6;
-  tear = 0; torn = false;
+  tear = 0; torn = false; bob = 0;
 
   constructor(readonly spec: PackSpec, readonly index: number, env: THREE.Texture) {
     const face = paintSet(TEX_W, TEX_H, (ctx, paint) => drawFace(ctx, spec, paint));
@@ -373,9 +420,10 @@ class Pack {
     const faceM = make(face, 3), backM = make(back, 1.5);
     const body = [pouch(() => 0, tearV, BODY_ROWS, 1), pouch(() => 0, tearV, BODY_ROWS, -1)];
     this.strips = [pouch(tearV, () => 1, STRIP_ROWS, 1), pouch(tearV, () => 1, STRIP_ROWS, -1)];
-    body.forEach((p, i) => { const mesh = new THREE.Mesh(p.geometry, i ? backM : faceM); mesh.userData.pack = index; this.turn.add(mesh); this.hits.push(mesh); });
+    body.forEach((p, i) => { const mesh = new THREE.Mesh(p.geometry, i ? backM : faceM); mesh.userData.pack = index; this.shell.add(mesh); this.hits.push(mesh); });
     this.strips.forEach((p, i) => { const mesh = new THREE.Mesh(p.geometry, i ? backM : faceM); mesh.userData.pack = index; this.strip.add(mesh); this.hits.push(mesh); });
-    this.turn.add(this.strip);
+    this.shell.add(this.strip);
+    this.turn.add(this.shell);
     this.group.add(this.turn);
   }
 
@@ -437,10 +485,18 @@ export class PackScene {
   private readonly env: THREE.Texture;
   private readonly key = new THREE.DirectionalLight(0xfff1dc, 2.4);
   private readonly rim = new THREE.PointLight(0xff9a4a, 6, 6);
-  private readonly glow: THREE.Sprite;
+  /** Light along the seam as it tears, anchored at the seam's left end. */
+  private readonly slit: THREE.Sprite;
+  private readonly slitTex = slitTexture();
+  /** The hot point at the tear's front. */
   private readonly front: THREE.Sprite;
-  private readonly rays: THREE.Sprite;
-  private readonly raysTex = raysTexture();
+  /** Light pouring up out of the opening, behind the cards. */
+  private readonly spill: THREE.Sprite;
+  private readonly spillTex = spillTexture();
+  /** The opened pack's cards, front card first, in the pack's `turn`. */
+  private readonly stack: THREE.Mesh[] = [];
+  private readonly stackGeo = new THREE.PlaneGeometry(CW, CH);
+  private stackMat?: THREE.MeshBasicMaterial;
   private readonly sparks: THREE.Points;
   private readonly sparkVel: Float32Array;
   private readonly sparkLife: Float32Array;
@@ -483,11 +539,24 @@ export class PackScene {
     this.rim.position.set(-1.6, 1.2, -1.2); this.scene.add(this.rim);
     this.packs = specs.map((spec, i) => new Pack(spec, i, this.env));
     this.packs.forEach((p) => { this.scene.add(p.group); p.upload(this.renderer); });
-    const glowMaterial = (color: number) => new THREE.SpriteMaterial({ map: this.glowTex, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 });
-    this.glow = new THREE.Sprite(glowMaterial(0xffd890)); this.front = new THREE.Sprite(glowMaterial(0xfff4d6));
-    this.rays = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.raysTex, color: 0xffe6b0, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
-    this.rays.center.set(0.5, 0);
-    this.scene.add(this.glow, this.front, this.rays);
+    const light = (map: THREE.Texture, color: number, depthTest = true) =>
+      new THREE.SpriteMaterial({ map, color, blending: THREE.AdditiveBlending, depthWrite: false, depthTest, transparent: true, opacity: 0 });
+    this.slit = new THREE.Sprite(light(this.slitTex, 0xffe6bc, false)); this.slit.center.set(0, 0.25);
+    this.front = new THREE.Sprite(light(this.glowTex, 0xfff4d6));
+    // Behind the cards (depth-tested), so they stand dark against it with light around their edges.
+    this.spill = new THREE.Sprite(light(this.spillTex, 0xffe2b0)); this.spill.center.set(0.5, 0);
+    this.slit.renderOrder = 2;
+    this.scene.add(this.slit, this.front, this.spill);
+    const back = mode === "tear" ? specs[0]?.back : undefined;
+    if (back) {
+      // Colours as the picture is (no tone mapping), so the stack matches the screen's cards when they take over.
+      this.stackMat = new THREE.MeshBasicMaterial({ map: cardBackTexture(back), alphaTest: 0.5, toneMapped: false });
+      for (let k = 0; k < STACK; k++) {
+        const card = new THREE.Mesh(this.stackGeo, this.stackMat);
+        card.visible = false;
+        this.stack.push(card); this.packs[0]!.turn.add(card);
+      }
+    }
     const N = 140;
     const sparkGeo = new THREE.BufferGeometry();
     sparkGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(N * 3).fill(-99), 3));
@@ -638,15 +707,17 @@ export class PackScene {
     this.packs.forEach((pack, i) => {
       const at = pack.group.position;
       let tx = 0, ty = 0, lift = 0;
-      if (this.pointer && this.chosen === undefined) {
+      if (this.pointer && this.chosen === undefined && !pack.torn) {
         const mine = this.mode === "tear" || this.hover === i;
         if (mine) { tx = clamp(-(this.world.y - at.y) * 0.28, -0.3, 0.3); ty = clamp((this.world.x - at.x) * 0.5, -0.42, 0.42); }
         if (this.mode === "choose" && this.hover === i) lift = 1;
       }
-      if (moving && this.chosen === undefined) { tx += Math.sin(t * 0.9 + pack.phase) * 0.035; ty += Math.sin(t * 0.7 + pack.phase * 1.3) * 0.06; }
+      if (moving && this.chosen === undefined && !pack.torn) { tx += Math.sin(t * 0.9 + pack.phase) * 0.035; ty += Math.sin(t * 0.7 + pack.phase * 1.3) * 0.06; }
       const k = 1 - Math.exp(-dt * 8);
       pack.rx += (tx - pack.rx) * k; pack.ry += (ty - pack.ry) * k; pack.lift += (lift - pack.lift) * k;
-      let y = pack.lift * 0.1 + (moving ? Math.sin(t * 1.1 + pack.phase) * 0.018 : 0), z = pack.lift * 0.18, scale = 1 + pack.lift * 0.03;
+      // Once torn the pack settles square to the screen, so the card stack ends flat where the screen's cards take over.
+      pack.bob += ((moving && !pack.torn ? 1 : 0) - pack.bob) * (1 - Math.exp(-dt * 5));
+      let y = pack.lift * 0.1 + Math.sin(t * 1.1 + pack.phase) * 0.018 * pack.bob, z = pack.lift * 0.18, scale = 1 + pack.lift * 0.03;
       // Choosing: the chosen pack comes forward, the others sink and fade.
       if (this.chosen !== undefined) {
         const c = ease((now - this.chosenAt) / 420);
@@ -663,59 +734,96 @@ export class PackScene {
 
   private tearFrame(now: number, dt: number) {
     const pack = this.packs[0]!;
-    const turn = pack.turn;
+    const shell = pack.shell;
+    const lip = (TEAR - 0.5) * PH;
+    const slit = this.slit.material as THREE.SpriteMaterial, front = this.front.material as THREE.SpriteMaterial;
     if (!pack.torn) {
       if (this.auto) pack.tear = Math.min(1, pack.tear + dt * 2.4);
       else if (!this.drag && pack.tear > 0) pack.tear = Math.max(0, pack.tear - dt * 2.5);
       pack.peel(pack.tear);
       const u = Math.min(1, pack.tear * 1.3);
-      const local = new THREE.Vector3((u - 0.5) * PW, (tearV(u) - 0.5) * PH, 0.06);
       if (pack.tear > 0.01) {
-        const world = turn.localToWorld(local.clone());
-        this.front.position.copy(world); this.front.scale.setScalar(0.22 + Math.random() * 0.05);
-        (this.front.material as THREE.SpriteMaterial).opacity = 0.9;
+        const world = shell.localToWorld(new THREE.Vector3((u - 0.5) * PW, (tearV(u) - 0.5) * PH, 0.06));
+        this.front.position.copy(world); this.front.scale.setScalar(0.2 + Math.random() * 0.05);
+        front.opacity = 0.9;
         if (Math.random() < 0.9) this.spawnSpark(world.x, world.y, world.z);
-        this.glow.position.copy(turn.localToWorld(new THREE.Vector3((u / 2 - 0.5) * PW, (TEAR - 0.5) * PH, 0)));
-        this.glow.scale.set(PW * 1.3 * u + 0.1, 0.32, 1);
-        (this.glow.material as THREE.SpriteMaterial).opacity = Math.min(0.85, pack.tear);
+        // Light leaks out of the seam as far as it has torn.
+        this.slit.position.copy(shell.localToWorld(new THREE.Vector3(-PW / 2, lip, 0.04)));
+        this.slit.scale.set(Math.max(0.02, u * PW), 0.1, 1);
+        slit.opacity = Math.min(0.9, pack.tear * 3);
         this.hintAt = now + 3500;
       } else if (now > this.hintAt) {
         // An idle pack shows where to tear: a light runs along the line.
         const h = (now - this.hintAt) / 1100;
         if (h > 1) this.hintAt = now + 2200;
-        const world = turn.localToWorld(new THREE.Vector3((ease(h) - 0.5) * PW, (tearV(ease(h)) - 0.5) * PH, 0.07));
+        const world = shell.localToWorld(new THREE.Vector3((ease(h) - 0.5) * PW, (tearV(ease(h)) - 0.5) * PH, 0.07));
         this.front.position.copy(world); this.front.scale.setScalar(0.18);
-        (this.front.material as THREE.SpriteMaterial).opacity = Math.sin(Math.PI * clamp(h, 0, 1)) * 0.8;
+        front.opacity = Math.sin(Math.PI * clamp(h, 0, 1)) * 0.8;
+        slit.opacity = 0;
         this.wake();
-      } else (this.front.material as THREE.SpriteMaterial).opacity = 0;
+      } else { front.opacity = 0; slit.opacity = 0; }
       if (pack.tear >= 1) {
         pack.torn = true; this.openedAt = this.clock;
-        const at = turn.localToWorld(new THREE.Vector3(0, (TEAR - 0.5) * PH, 0.05));
+        const at = shell.localToWorld(new THREE.Vector3(0, lip, 0.05));
         for (let i = 0; i < 46; i++) this.spawnSpark(at.x + (Math.random() - 0.5) * PW, at.y, at.z, true);
       }
       return;
     }
     if (this.openedAt === undefined) return;
     const s = this.clock - this.openedAt;
-    // The strip flies off, light bursts from the opening, the pack drops away.
+    // The strip flies off.
     const f = ease(s / 0.7);
     pack.strip.position.set(f * 0.9, f * 1.3, f * 0.5); pack.strip.rotation.set(0, 0, -f * 1.1);
     pack.strip.visible = s < 0.75;
-    // A flash at the opening, then rays rise out of it while the pack holds still; then it drops away.
-    const glow = this.glow.material as THREE.SpriteMaterial;
-    glow.opacity = s < 0.12 ? 1 : Math.max(0, 1 - (s - 0.12) / 0.5);
-    this.glow.scale.set(PW * 1.25, 0.28 + ease(s / 0.3) * 0.25, 1);
-    if (s < 0.05) this.rays.position.copy(pack.turn.localToWorld(new THREE.Vector3(0, (TEAR - 0.5) * PH, 0)));
-    const r = ease(s / 0.45);
-    this.rays.scale.set(PW * (0.8 + r * 0.9), PH * (0.15 + r * 0.6), 1);
-    (this.rays.material as THREE.SpriteMaterial).opacity = (s < 0.45 ? r : Math.max(0, 1 - (s - 0.45) / 0.4)) * 0.75;
-    (this.front.material as THREE.SpriteMaterial).opacity = Math.max(0, 0.9 - s * 3);
-    const drop = ease((s - 0.5) / 0.7);
-    pack.group.position.y = -drop * 2.6; pack.group.rotation.x = drop * 0.35;
-    if (s > 0.75) pack.fade(Math.max(0, 1 - (s - 0.75) / 0.45));
-    if (s > 1.0 && !this.openedSent) { this.openedSent = true; this.events.opened?.(); }
-    if (s > 1.4) { pack.group.visible = false; this.openedAt = undefined; }
+    front.opacity = Math.max(0, 0.9 - s * 6);
+    // The seam flashes its whole length and fades; light pours up out of the opening and goes with the pack.
+    this.slit.position.copy(shell.localToWorld(new THREE.Vector3(-PW / 2, lip, 0.04)));
+    this.slit.scale.set(PW, 0.1 + ease(s / 0.2) * 0.04, 1);
+    slit.opacity = Math.max(0, 1 - s / 0.4);
+    // The pouch slides down and away (slow, then quicker) and fades.
+    const drop = smooth(0.22, 1.05, s);
+    shell.position.y = -drop * 2.7; shell.rotation.x = drop * 0.4;
+    if (s > 0.65) pack.fade(Math.max(0, 1 - (s - 0.65) / 0.4));
+    let handoff = 1.0;
+    if (this.stack.length) {
+      handoff = 1.15;
+      // The cards slide up out of it, the back ones a beat behind, then the stack comes forward, squared up.
+      const start = lip - 0.035 - CH / 2;
+      const present = smooth(0.55, 1.1, s);
+      this.stack.forEach((card, k) => {
+        card.visible = true;
+        const rise = ease((s - 0.06 - k * 0.035) / 0.5);
+        const y = start + rise * 0.22;
+        const loose = 1 - present;
+        card.position.set(loose * (k % 2 ? -1 : 1) * k * 0.006, y + (0.03 - y) * present - k * 0.004 * loose,
+          (STACK / 2 - k) * 0.004 + present * 0.4 - k * present * 0.002);
+        card.rotation.set(0, 0, loose * (k % 2 ? 1 : -1) * k * 0.012);
+      });
+    }
+    // Behind the back card, whatever the falling pouch's tilt, so the cards stand against the light.
+    const r = ease(s / 0.35);
+    const spillAt = shell.localToWorld(new THREE.Vector3(0, lip - 0.01, -0.012));
+    if (this.stack.length) spillAt.z = Math.min(spillAt.z, this.stack[STACK - 1]!.getWorldPosition(new THREE.Vector3()).z - 0.03);
+    this.spill.position.copy(spillAt);
+    this.spill.scale.set(PW * (1.1 + r * 0.3), PH * (0.15 + r * 0.7), 1);
+    (this.spill.material as THREE.SpriteMaterial).opacity = r * (1 - smooth(0.35, 0.8, s));
+    if (s > handoff && !this.openedSent) { this.openedSent = true; this.events.opened?.(this.stack.length ? this.stackRect() : undefined); }
+    if (s > handoff + 0.4) { shell.visible = false; if (!this.stack.length) pack.group.visible = false; this.openedAt = undefined; }
     this.wake();
+  }
+
+  /** The front card's box on screen, in viewport CSS pixels. */
+  private stackRect(): PackRect {
+    const card = this.stack[0]!;
+    card.updateWorldMatrix(true, false);
+    const box = this.renderer.domElement.getBoundingClientRect();
+    const xs: number[] = [], ys: number[] = [];
+    for (const [x, y] of [[-CW / 2, -CH / 2], [CW / 2, -CH / 2], [CW / 2, CH / 2], [-CW / 2, CH / 2]] as const) {
+      const v = new THREE.Vector3(x, y, 0).applyMatrix4(card.matrixWorld).project(this.camera);
+      xs.push(box.left + ((v.x + 1) / 2) * box.width); ys.push(box.top + ((1 - v.y) / 2) * box.height);
+    }
+    const left = Math.min(...xs), top = Math.min(...ys);
+    return { left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top };
   }
 
   private updateSparks(dt: number) {
@@ -742,8 +850,9 @@ export class PackScene {
     canvas.removeEventListener("pointerup", this.onUp); canvas.removeEventListener("pointercancel", this.onUp); canvas.removeEventListener("pointerleave", this.onLeave);
     this.packs.forEach((p) => p.dispose());
     this.sparks.geometry.dispose(); (this.sparks.material as THREE.Material).dispose();
-    (this.glow.material as THREE.Material).dispose(); (this.front.material as THREE.Material).dispose();
-    (this.rays.material as THREE.Material).dispose(); this.raysTex.dispose();
+    (this.slit.material as THREE.Material).dispose(); this.slitTex.dispose(); (this.front.material as THREE.Material).dispose();
+    (this.spill.material as THREE.Material).dispose(); this.spillTex.dispose();
+    this.stackGeo.dispose(); this.stackMat?.map?.dispose(); this.stackMat?.dispose();
     this.glowTex.dispose(); this.env.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();

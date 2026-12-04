@@ -9,7 +9,8 @@ Draft a Commander deck from packs, then play it (Caleb, 2026-12-03). Two kinds, 
 
 - Pack 1 holds six commanders; you keep one. Hold a commander to read the whole card.
 - Packs 2–13 are boosters. Pick one of three themed boosters, or roll for one. Each opens 12 cards in your commander's
-  colours, and you keep 5. The 3D pack tears open by a drag across its top, or a tap.
+  colours, and you keep 5. The 3D pack tears open by a drag across its top, or a tap: light runs along the seam, the
+  cards slide up out of the pack as it drops away, and the stack is dealt face down to its places before the cards flip.
 - That is 60 picks. The deck is the commander plus 59 or more cards, copies allowed, basics free.
 - Nobody passes packs, so every seat drafts on its own. A seat's packs come only from the seed and its seat number
   (mulberry32 through `mixSeed(seed, seat, pack, salt)`). The web and iOS make the same packs from the same seed, and

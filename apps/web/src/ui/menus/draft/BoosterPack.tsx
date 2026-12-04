@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { BoosterTheme } from "../../../core/draft/packDraft";
 import { gameAudio } from "../../audio";
+import { CARD_BACK_URL } from "../../cardArt";
 import { BrandMark } from "../BrandMark";
 import { PACK_EMBLEM, PACK_EMBLEM_BOX } from "./packEmblems";
 
@@ -128,7 +129,9 @@ export interface Pack3DItem { look: PackLook; title: string; count?: string; id?
  * the keyboard and by name.
  */
 export function Pack3DView({ items, mode, still, onChoose, opened }: {
-  items: Pack3DItem[]; mode: "choose" | "tear"; still: boolean; onChoose?: (index: number) => void; opened?: () => void;
+  items: Pack3DItem[]; mode: "choose" | "tear"; still: boolean; onChoose?: (index: number) => void;
+  /** The pack is open; `from` is where its card stack stands on screen (not given without WebGL or with motion off). */
+  opened?: (from?: import("./Pack3D").PackRect) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<import("./Pack3D").PackScene | undefined>(undefined);
@@ -143,8 +146,8 @@ export function Pack3DView({ items, mode, still, onChoose, opened }: {
       if (!live || !host.current) return;
       try {
         made = new PackScene(host.current, items.map((item) => ({ title: item.title, count: item.count, colors: FOIL[item.look],
-          emblem: PACK_EMBLEM[item.look], prism: item.look === "roll", gold: item.look === "commander" })), mode, still,
-        { choose: (i) => { gameAudio.play("ui-open"); calls.current.onChoose?.(i); }, opened: () => calls.current.opened?.(), rip: () => gameAudio.play("shuffle") });
+          emblem: PACK_EMBLEM[item.look], prism: item.look === "roll", gold: item.look === "commander", back: CARD_BACK_URL })), mode, still,
+        { choose: (i) => { gameAudio.play("ui-open"); calls.current.onChoose?.(i); }, opened: (from) => calls.current.opened?.(from), rip: () => gameAudio.play("shuffle") });
         scene.current = made;
       } catch { setFailed(true); }
     }, () => setFailed(true));

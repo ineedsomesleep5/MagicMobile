@@ -1406,4 +1406,8 @@ contradicting one.
   on the web (`toEqual`) but key by key on iOS and Android. A new rule (`moreTime`) must be added to the fixture or
   the web test fails. (12) Porting seeded draft code from TypeScript to Swift: mulberry32 needs wrapping multiplies
   (`&*`), JavaScript's default `sort()` is UTF-16 order, and a draw from an empty list must still consume its random
-  number, or every later pack differs.
+  number, or every later pack differs. (13) Slow-motion checks of a canvas animation: override `performance.now`,
+  `requestAnimationFrame` and `setTimeout` in a Playwright init script so they run at a fraction of real time, and slow
+  the CSS and Web Animations with CDP `Animation.setPlaybackRate`, then screenshot in a loop. (14) An additive sprite
+  placed from a tilting group (`shell.localToWorld`) can swing in front of meshes it should sit behind (the falling
+  pack pushed the light over the cards). Clamp its depth behind the meshes it backlights.
