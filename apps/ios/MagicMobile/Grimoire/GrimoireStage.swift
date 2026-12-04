@@ -46,7 +46,7 @@ final class GrimoireStage {
 
     /// UI tests run without the film and page turns unless MAGICMOBILE_UI_TEST_GRIMOIRE_MOTION is set.
     static var motionEnabled: Bool {
-        if UIAccessibility.isReduceMotionEnabled { return false }
+        if MagicMotion.reduced { return false }
         let environment = ProcessInfo.processInfo.environment
         if environment["MAGICMOBILE_UI_TEST_GRIMOIRE_MOTION"] != nil { return true }
         return !HowToPlayLaunch.isAutomated(arguments: ProcessInfo.processInfo.arguments, environment: environment)
@@ -151,7 +151,7 @@ final class GrimoireStage {
         let environment = ProcessInfo.processInfo.environment
         let automated = HowToPlayLaunch.isAutomated(arguments: ProcessInfo.processInfo.arguments, environment: environment)
         if automated && environment["MAGICMOBILE_UI_TEST_GRIMOIRE_MOTION"] == nil { return .none }
-        if UIAccessibility.isReduceMotionEnabled { return .crossfade }
+        if MagicMotion.reduced { return .crossfade }
         return PageCurlRenderer.shared == nil ? .crossfade : .curl
     }
 

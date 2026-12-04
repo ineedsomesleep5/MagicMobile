@@ -83,7 +83,7 @@ struct ArenaWorldLife: View {
     /// A full-table screen covers the world.
     var covered = false
     @AppStorage(BoardFXLevel.key) private var level = BoardFXLevel.defaultValue
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @Environment(\.arenaWorldMotion) private var motion
     @ObservedObject private var activity = BoardActivity.shared
     @ObservedObject private var heat = DeviceHeat.shared
@@ -102,7 +102,7 @@ struct ArenaWorldLife: View {
         let mode: ArenaWorldLifeView.Mode = reduceMotion || chosen == .off || motion == .off ? .still
             : chosen == .reduced || ProcessInfo.processInfo.isLowPowerModeEnabled ? .light : .full
         return .init(theme: theme, band: band, mode: mode, resting: activity.isIdle || covered, covered: covered,
-                     hot: heat.isHot || motion == .half, dread: dread)
+                     hot: heat.isLight || motion == .half, dread: dread)
     }
 }
 

@@ -333,6 +333,14 @@ enum NativeCardArtworkPolicy {
     static func permitsLookup(name: String) -> Bool {
         NativeDeckArtwork.permitsSourceName(name)
     }
+
+    /// A card nobody may look at here (a face-down permanent, a hidden library card) shows our card back; a card whose
+    /// details didn't arrive keeps its placeholder.
+    static func showsBack(card: ZoneCard) -> Bool {
+        let name = card.card.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return ["hidden card", "face-down card", "face down card", "face-down", "face down"].contains(name)
+            || (card.card.faceDown != true && (card.cardIcons ?? []).contains { $0.iconType.uppercased() == "OTHER_FACEDOWN" })
+    }
 }
 
 /// The one consent-aware artwork route for native deck and gameplay cards.
@@ -598,7 +606,7 @@ struct CardFlipView<Front: View, Back: View>: View {
     let flipped: Bool
     @ViewBuilder let front: () -> Front
     @ViewBuilder let back: () -> Back
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {

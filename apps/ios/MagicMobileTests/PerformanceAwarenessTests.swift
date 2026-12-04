@@ -87,6 +87,7 @@ final class PerformanceAwarenessTests: XCTestCase {
         XCTAssertEqual(stats["cpuAI"] as? Double, 5)
         XCTAssertEqual(stats["slowFrames"] as? Double, 10)
         XCTAssertEqual(stats["batteryUsed"] as? Int, 3)
+        XCTAssertEqual(stats["heatTier"] as? String, "light")
         XCTAssertNotNil(try? JSONSerialization.data(withJSONObject: report), "it has to go through JSON")
         XCTAssertTrue(entry.line.hasSuffix("volcano, CPU 40% (board 20, updates 15, AI 5), 10.0% slow frames, battery 3%"), entry.line)
     }
@@ -100,6 +101,7 @@ final class PerformanceAwarenessTests: XCTestCase {
         XCTAssertNil(stats["batteryUsed"])
         XCTAssertEqual(stats["charging"] as? Bool, true)
         XCTAssertNil(stats["slowFrames"])
+        XCTAssertEqual(stats["heatTier"] as? String, "full")
         XCTAssertTrue(entry.line.contains("utopia motion off"), entry.line)
     }
 
@@ -238,6 +240,20 @@ final class PerformanceAwarenessTests: XCTestCase {
         XCTAssertTrue(DeviceHeat.isHot(.critical))
         XCTAssertEqual(DeviceHeat.ambientInterval(hot: false), 1.0 / 30, accuracy: 1e-9)
         XCTAssertEqual(DeviceHeat.ambientInterval(hot: true), 1.0 / 15, accuracy: 1e-9)
+    }
+
+    /// A phone that heats up fast starts light: listed models by their row, other iPhones by generation, the rest full.
+    func testPhonesThatHeatUpFastStartLight() {
+        XCTAssertEqual(DeviceHeatTier.tier("iPhone17,2"), .light, "34.6% CPU, hot after about 2 minutes")
+        XCTAssertEqual(DeviceHeatTier.tier("iPhone19,2"), .full, "17.2% CPU, hot after about 20 minutes")
+        XCTAssertEqual(DeviceHeatTier.tier("iPhone16,1"), .light)
+        XCTAssertEqual(DeviceHeatTier.tier("iPhone17,5"), .light)
+        XCTAssertEqual(DeviceHeatTier.tier("iPhone18,3"), .full)
+        XCTAssertEqual(DeviceHeatTier.tier("iPhone20,1"), .full)
+        XCTAssertEqual(DeviceHeatTier.tier("iPad16,3"), .full)
+        XCTAssertEqual(DeviceHeatTier.tier("arm64"), .full, "the simulator")
+        XCTAssertEqual(DeviceHeatTier.tier("iPhone"), .full)
+        XCTAssertEqual(DeviceHeatTier.tier("unknown"), .full)
     }
 
     /// Timelines that start at different moments step on the same grid, so the board redraws once per step however

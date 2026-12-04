@@ -15,6 +15,9 @@ protocol TablePacketTransport: AnyObject {
 
 extension GameKitTransport: TablePacketTransport {}
 
+/// An online draft's room runs over its own relay table (DraftRoom).
+extension RelayTransport: DraftRoomRelay {}
+
 enum RelayConfiguration {
     static let defaultURL = URL(string: "https://magicmobile-relay.calebjfeliciano.workers.dev")!
 

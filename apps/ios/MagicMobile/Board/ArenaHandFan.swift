@@ -26,7 +26,7 @@ struct ArenaHandFan: View {
     let onDropFeedback: (String) -> Void
     let onActionChoice: ([LegalAction], String) -> Void
     let runAction: (LegalAction) -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @Environment(\.holdCardInspection) private var inspection
     @State private var dragging: (id: String, start: CGPoint, offset: CGSize)?
     /// Where the popped card was when it was picked up: its touch surface stays there until the carry ends.

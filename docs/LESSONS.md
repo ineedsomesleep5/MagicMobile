@@ -1380,3 +1380,56 @@ contradicting one.
   (12) The guarded Android script's `settle` waits for memory pressure level ≤ 1. Browser-pane tabs left open on the
   web game held about 2 GB and kept the Mac at level 2, so the build sat for two hours without a word in `run.log`.
   Close preview tabs before a heavy build; if `run.log` stops at "== build", check `kern.memorystatus_vm_pressure_level`.
+
+- 2026-12-03 (Claude, pack draft, online draft, table browser, season pass on the web): (1) Sizing inside the menus:
+  they are scaled with a zoom, so `dvh`/`vh` and media widths don't match what you see. The draft grids overflowed
+  until they used `container-type: size` with `cqh`/`cqw` and `justify-content: safe center`. The pass rail got a
+  layout width of 676 under a 700 min-width and scrolled its first prize away. **Rule:** size menu content from its
+  container, and judge it at real PC sizes. (2) `.mroot` scrolled sideways at 375 px (scrollLeft 57) when an overlay
+  overflowed it. **Fix:** `overflow: clip`. (3) A grid row with `min-height: 0` gets an auto-row base size of 0, so the
+  mobile hero pack collapsed over the options. **Fix:** `grid-auto-rows: max-content`. (4) Canvas paint helpers: a
+  `mix()` that returns `rgb()` and is fed back into `mix` gives `rgb(NaN,…)`. Return hex. Fine ribs on a small seal
+  alias into a coloured moiré, so use fewer, softer ribs and no iridescence on the seal. (5) Headless checks: when the
+  Browser pane is hidden, use Playwright with Chrome for Testing (`executablePath` to chromium-1223, `--use-angle=metal`).
+  The first `goto` can time out because Vite re-optimizes deps (a new three.js import) and reloads, so use
+  `waitUntil: "commit"`. `useStored` reads localStorage only at mount, so drive the UI instead of seeding storage
+  after load. (6) The production relay refuses a localhost origin (CORS). `--disable-web-security` breaks the engine,
+  because the page loses cross-origin isolation. **Fix:** run a relay copy that allows the dev port (`wrangler dev
+  --port 8788`) and open the dev page with `?relay=http://127.0.0.1:8788`. (7) `OnlineScreen` replaces the menu tree,
+  so a host's draft room left before it could announce its code. Close rooms explicitly (`DraftRoom.close()`), not on
+  unmount. A drafted deck must reach the game room with format `"draft"`, and drafted players are auto-ready.
+  (8) `codex exec -i a.png "prompt"`: the variadic `-i` swallows the prompt ("No prompt provided via stdin"). Pass the
+  prompt on stdin, or put `-i` last. (9) PGlite SQL tests share one database, so earlier tests' `presence` rows counted
+  in `mm_lobby`'s online number. Compare against a count taken in the same test (`set_config('test.online', …)`).
+  (10) `app_settings` has a key check constraint (`app_settings_key_check`): a new key such as `event` needs the
+  constraint dropped and re-added in its migration. (11) The shared `turn-clock-cases.json` rules are compared whole
+  on the web (`toEqual`) but key by key on iOS and Android. A new rule (`moreTime`) must be added to the fixture or
+  the web test fails. (12) Porting seeded draft code from TypeScript to Swift: mulberry32 needs wrapping multiplies
+  (`&*`), JavaScript's default `sort()` is UTF-16 order, and a draw from an empty list must still consume its random
+  number, or every later pack differs. (13) Slow-motion checks of a canvas animation: override `performance.now`,
+  `requestAnimationFrame` and `setTimeout` in a Playwright init script so they run at a fraction of real time, and slow
+  the CSS and Web Animations with CDP `Animation.setPlaybackRate`, then screenshot in a loop. (14) An additive sprite
+  placed from a tilting group (`shell.localToWorld`) can swing in front of meshes it should sit behind (the falling
+  pack pushed the light over the cards). Clamp its depth behind the meshes it backlights. (15) The table browser
+  needs a username and the live `mm_lobby`, so a clean dev browser shows no tables. Open the dev page with `?tables`
+  for sample tables (`apps/web/src/ui/menus/sampleLobby.ts`) and `?preview` to join one through the preview relay.
+  The listing upsert keeps `listed_at` only while the code stays the same (`case when t.code = excluded.code`), so the
+  30 s refresh doesn't reset a table's wait time.
+- 2026-12-03 (Claude, iOS port of the draft-era features: draft, lobby, card back, Reduce Motion, heat tiers): (1) XCUI
+  reports a visible control as not hittable when clipped scroll content or a screen under an overlay claims its hit
+  point; `.isModal` on the overlay doesn't change that. **Fix:** `UITestHarness.tapDrawn` taps where the control is
+  drawn. (2) State saved to `UserDefaults.standard` leaks between UI test launches (a left-open draft made the next
+  launch's plaque read "Continue Draft", so `draft.start` never appeared). **Rule:** app state goes through
+  `MagicMobilePreferences.current`. (3) Fixture launches that have games show the season pass ceremony over everything,
+  so a test must close it first. (4) The 3D pack's accessibility overlay appeared before its SceneKit scene was built;
+  offer a pack only once it is drawn. `ImageRenderer` doesn't draw SceneKit views. (5) `ProfileHistoryUITests` found
+  the older game card by swiping up, which can leave the card at the bottom edge with its details (Review) below the
+  screen, then swiped down, away from them. **Fix:** keep swiping up. It passed alone on a calm Mac before the fix, so
+  "flaky" was half the story. (6) `ios-ui-tests.py test` rejects signed bundles (its stamp holds bundle digests) and
+  unit-test selections. Run `xcodebuild test-without-building -xctestrun … -test-timeouts-enabled YES` under a time
+  limit, and read the `.xcresult` only after xcodebuild exits. Booting a simulator and launching still pushed the load
+  to about 280, so gate test runs on load. (7) SwiftUI: environment values don't cross a `UIHostingController`; a
+  ternary between different shape styles needs `AnyShapeStyle`; use a `Grid` for equal-height cards; test fakes need
+  `@MainActor`. (8) When one agent commits a large port in pieces, the project-file change that adds the new files
+  lands in one commit, so the commits before it may not build alone. Stage partial files with
+  `git apply --cached --recount`.

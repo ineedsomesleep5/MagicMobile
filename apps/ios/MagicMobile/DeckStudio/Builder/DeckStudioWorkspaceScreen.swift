@@ -17,7 +17,7 @@ struct DeckStudioWorkspaceScreen: View {
     @Environment(\.grimoireClose) private var grimoireClose
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var dynamicType
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     private var compactLandscape: Bool { verticalSizeClass == .compact && !dynamicType.isAccessibilitySize }
     /// Sideways the book lies open as a spread: two pages, each with its own content.

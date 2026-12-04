@@ -11,7 +11,7 @@ import SwiftUI
 struct ArenaCastPlate: View {
     let plan: ArenaCastPlatePlan
     let width: CGFloat
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     private static let mineEdge = Color(red: 0.55, green: 0.85, blue: 1)
     private static let theirEdge = Color(red: 1, green: 0.38, blue: 0.27)
@@ -77,7 +77,7 @@ struct ArenaActionStrip: View {
     let width: CGFloat
     var height: CGFloat = 44
     var alignment: Alignment = .topLeading
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     private struct Shown: Equatable {
         let serial: Int

@@ -71,7 +71,7 @@ struct ArenaVoiceHalo: View {
     let seat: String
     let diameter: CGFloat
     var badge = true
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @State private var pulse = false
 
     var body: some View {

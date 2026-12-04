@@ -8,6 +8,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { type GameSnapshot, type PlayerGameState } from "../../core/models";
 import { RankChange, RankLadder, RankPosition, type RankTier } from "../../core/rankLadder";
+import { gameXP, isWeekend, nextReward, PASS_REWARDS } from "../../core/seasonPass";
 import { gameAudio } from "../audio";
 import { BrandMark } from "../menus/BrandMark";
 import { RankBadge } from "../menus/PlayPanel";
@@ -21,8 +22,10 @@ type Outcome = "victory" | "defeat" | "draw" | "stopped";
 const FLARE: Record<Outcome, string> = { victory: "255,133,36", defeat: "117,148,189", draw: "158,102,245", stopped: "117,148,189" };
 
 export interface ResultNumbers { turns: number; combatDamage: number; creaturesDestroyed: number }
+/** The season pass before a game that counts: its XP, and whether weekends count double. */
+export interface PassBefore { points: number; doubleWeekends: boolean }
 
-export function GameResult({ snapshot, me, finished, stoppedTitle, stoppedLine, numbers, rankChange, rankNote, rematch, rematchTitle, leave }: {
+export function GameResult({ snapshot, me, finished, stoppedTitle, stoppedLine, numbers, rankChange, rankNote, rematch, rematchTitle, leave, pass }: {
   snapshot?: GameSnapshot; me?: PlayerGameState; finished: boolean;
   /** A table that ended without a result: its word ("Game stopped") and why. */
   stoppedTitle: string; stoppedLine?: string;
@@ -34,6 +37,8 @@ export function GameResult({ snapshot, me, finished, stoppedTitle, stoppedLine, 
   rematch?: () => void; leave: () => void;
   /** The rematch button's word when it isn't a new game (a lesson's Next Lesson). */
   rematchTitle?: string;
+  /** The season pass before this game: the result shows the XP it earned (seasonPass.ts). */
+  pass?: PassBefore;
 }) {
   const winners = snapshot?.winnerPlayerIds ?? [];
   const outcome: Outcome = !finished ? "stopped" : winners.length === 0 ? "draw" : winners.includes(snapshot?.viewerPlayerId ?? "") ? "victory" : "defeat";
@@ -47,8 +52,9 @@ export function GameResult({ snapshot, me, finished, stoppedTitle, stoppedLine, 
     const settle = window.setTimeout(() => setSettled(true), reduce ? 300 : 1800);
     return () => { window.clearTimeout(land); window.clearTimeout(settle); };
   }, [reduce]);
-  // The last placement match: the rank's moment, after the result's own reveal. The server can still hold the win back.
-  const placed = rankChange !== undefined && RankChange.kind(rankChange) === "placed";
+  // The last placement match or a new tier: the rank's moment, after the result's own reveal. The server can still hold the
+  // win back.
+  const placed = rankChange !== undefined && (RankChange.kind(rankChange) === "placed" || RankChange.kind(rankChange) === "tierUp");
   const [moment, setMoment] = useState<"waiting" | "open" | "seen">("waiting");
   useEffect(() => {
     if (!settled || !placed || moment !== "waiting") return;
@@ -77,6 +83,7 @@ export function GameResult({ snapshot, me, finished, stoppedTitle, stoppedLine, 
               {!finished && stoppedLine && <p>{stoppedLine}</p>}
               {rankChange && <RankProgress change={rankChange} />}
               {rankNote && <p className="rnote" data-id="board.result.rankNote">{rankNote}</p>}
+              {finished && pass && <PassGain before={pass} outcome={outcome} />}
               {finished && numbers.turns > 0 && (
                 <div className="figures">
                   <Figure value={numbers.turns} label="Turns" />
@@ -127,17 +134,55 @@ function PlacementProgress({ title, left }: { title: string; left: number }) {
   );
 }
 
-/** The rank ceremony's placed moment (RankCeremonyOverlay): the rank earned, over the result. Only Continue closes it. */
+/**
+ * The XP a game earned (Caleb, 2026-12-03: "make sure the XP actually gains something"): the number, doubled on a
+ * weekend, and the pass's bar filling from before to after toward the next reward, which it names (its ceremony waits
+ * in the menus).
+ */
+function PassGain({ before, outcome }: { before: PassBefore; outcome: Outcome }) {
+  const now = Date.now();
+  const gained = gameXP({ outcome: outcome === "victory" ? "win" : outcome === "defeat" ? "loss" : "draw", date: now }, before.doubleWeekends);
+  const doubled = before.doubleWeekends && isWeekend(now);
+  const after = before.points + gained;
+  const reached = PASS_REWARDS.find((r) => before.points < r.at && after >= r.at);
+  const next = nextReward(after);
+  const target = reached ?? (next && PASS_REWARDS.find((r) => r.reward === next.reward));
+  const from = target ? PASS_REWARDS[PASS_REWARDS.indexOf(target) - 1]?.at ?? 0 : 0;
+  const span = target ? target.at - from : 1;
+  const [filled, setFilled] = useState(false);
+  useEffect(() => { const t = window.setTimeout(() => setFilled(true), 350); return () => window.clearTimeout(t); }, []);
+  const width = (points: number) => `${Math.min(100, Math.max(0, ((points - from) / span) * 100))}%`;
+  return (
+    <div className={`passgain ${reached ? "reached" : ""}`} data-id="board.result.xp" aria-label={`${gained} XP earned`}>
+      <b>+{gained}<small>XP</small></b>
+      <div className="passgainbody">
+        <span className="passgainline">
+          {reached ? <>Unlocked: <em>{reached.title}</em></> : next ? <>{next.left} XP to <em>{next.title}</em></> : <>Every reward is yours</>}
+          {doubled && <i className="passgaindouble">2×</i>}
+        </span>
+        {target && (
+          <span className="passgainbar" aria-hidden="true">
+            <i className="was" style={{ width: width(before.points) }} />
+            <i className="now" style={{ width: width(filled ? after : before.points) }} />
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** The rank ceremony's moment (RankCeremonyOverlay): placed, or a new tier, over the result. Only Continue closes it. */
 function PlacedMoment({ change, close }: { change: RankChange; close: () => void }) {
   const [tint, shade] = TINT[change.after.tier];
   const title = RankPosition.title(change.after);
+  const placed = RankChange.kind(change) === "placed";
   return (
-    <div className="aplaced" role="dialog" aria-modal="true" aria-label={`Placed in ${title}`} data-id="rank.ceremony"
+    <div className="aplaced" role="dialog" aria-modal="true" aria-label={`${placed ? "Placed in" : "Promoted to"} ${title}`} data-id="rank.ceremony"
       style={{ ["--tint" as string]: tint, ["--shade" as string]: shade }} onClick={(event) => event.stopPropagation()}>
       <span className="rbadge"><i className="rglow" /><RankBadge position={change.after} size={170} showsPips={false} /></span>
-      <em>PLACED</em>
+      <em>{placed ? "PLACED" : "PROMOTED"}</em>
       <b>{title}</b>
-      <p>Your season starts here.</p>
+      {placed && <p>Your season starts here.</p>}
       <button type="button" className="aplaque primary" data-id="rank.ceremony.continue" onClick={close}>Continue</button>
     </div>
   );

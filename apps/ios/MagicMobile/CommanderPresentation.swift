@@ -31,7 +31,7 @@ extension View {
 struct CommanderDeckPortrait: View {
     let name: String?
     var namespace: Namespace.ID? = nil
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     var body: some View {
         Group {

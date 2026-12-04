@@ -18,7 +18,7 @@ struct DeckStudioRootView: View {
     @State private var lookRevision = 0
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicType
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @State private var query = DeckStudioLibraryQuery()
     @State private var tags: [String: [String]] = [:]
     @State private var tagLoadToken = UUID()

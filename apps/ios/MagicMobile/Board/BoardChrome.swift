@@ -178,6 +178,7 @@ struct AIWaitFallbackControls: View {
 struct GameRematchTitleKey: EnvironmentKey { static let defaultValue: String? = nil }
 struct GameRankChangeKey: EnvironmentKey { static let defaultValue: RankChange? = nil }
 struct GameRankNoteKey: EnvironmentKey { static let defaultValue: String? = nil }
+struct GamePassGainKey: EnvironmentKey { static let defaultValue: SeasonPass.Gain? = nil }
 
 /// On-device games concede through the engine. Hosted games keep XMage's own "concede" action.
 struct GameConcedeHandler {
@@ -219,6 +220,12 @@ extension EnvironmentValues {
         get { self[GameRankNoteKey.self] }
         set { self[GameRankNoteKey.self] = newValue }
     }
+
+    /// The season pass XP the finished game earned, on the result screen.
+    var gamePassGain: SeasonPass.Gain? {
+        get { self[GamePassGainKey.self] }
+        set { self[GamePassGainKey.self] = newValue }
+    }
 }
 
 extension EnvironmentValues {
@@ -237,6 +244,7 @@ struct GameCompletionOverlay: View {
     @Environment(\.gameRematchTitle) private var rematchTitle
     @Environment(\.gameRankChange) private var rankChange
     @Environment(\.gameRankNote) private var rankNote
+    @Environment(\.gamePassGain) private var passGain
 
     private var title: String {
         guard let winners = snapshot.winnerPlayerIds, !winners.isEmpty else { return "Game Over" }
@@ -256,7 +264,7 @@ struct GameCompletionOverlay: View {
     }
 
     private var isVictory: Bool { snapshot.winnerPlayerIds?.contains(snapshot.viewerID) == true }
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @Environment(\.tavernBoard) private var tavern
     /// The Arena board shows Arena's own result (ArenaGameResultView); this card is the Hearth board's.
     @Environment(\.arenaBoard) private var arena
@@ -264,8 +272,8 @@ struct GameCompletionOverlay: View {
 
     @ViewBuilder var body: some View {
         if arena {
-            ArenaGameResultView(snapshot: snapshot, stats: stats, rankChange: rankChange, rankNote: rankNote, rematchTitle: rematchTitle,
-                                newGame: newGame, quitGame: quitGame)
+            ArenaGameResultView(snapshot: snapshot, stats: stats, rankChange: rankChange, rankNote: rankNote, passGain: passGain,
+                                rematchTitle: rematchTitle, newGame: newGame, quitGame: quitGame)
         } else {
             tavernResult
         }
@@ -546,7 +554,7 @@ struct BoardStackTray: View {
     let objects: [XmageStackObject]
     var count: Int? = nil
     let open: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     struct Group {
         let object: XmageStackObject
@@ -994,7 +1002,7 @@ struct TavernPrimaryButtonStyle: ButtonStyle {
     var showsTitle = true
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.tavernCanvas) private var canvas
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         let diameter = TavernDesign.passDiameter(in: canvas)
@@ -1055,7 +1063,7 @@ struct TavernPassStage<Content: View>: View {
     let turnsOnTap: Bool
     let content: Content
     @Environment(\.tavernCanvas) private var canvas
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     /// Half turns: even shows the glowing face, odd the waiting face.
     @State private var turns: Double
     @State private var wantsFront: Bool
@@ -1314,13 +1322,10 @@ struct TavernCardBackFan: View {
         ZStack(alignment: .bottom) {
             ForEach(0..<shown, id: \.self) { index in
                 let spread = shown > 1 ? (Double(index) / Double(shown - 1) - 0.5) : 0
-                // Leather card backs with a brass edge and an ember spark: the tavern's deck, not a blue one.
-                RoundedRectangle(cornerRadius: 3)
-                    .fill(LinearGradient(colors: [Color(red: 0.30, green: 0.18, blue: 0.08), Color(red: 0.14, green: 0.08, blue: 0.04)],
-                                         startPoint: .top, endPoint: .bottom))
-                    .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(TavernPalette.brass, lineWidth: 1.2))
-                    .overlay(Image(systemName: "sparkle").font(.system(size: 9, weight: .bold)).foregroundStyle(BrandTheme.ember))
+                // Our own card back (brand-card-back), never Magic's.
+                Image("brand-card-back").resizable()
                     .frame(width: 24, height: 34)
+                    .clipShape(RoundedRectangle(cornerRadius: 3))
                     .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
                     .rotationEffect(.degrees(spread * arc), anchor: .bottom)
                     .offset(x: spread * width, y: abs(spread) * 8)
@@ -1341,7 +1346,7 @@ struct TavernManaGemFace: View {
     let count: Int
     var payable = false
     var diameter: CGFloat = 26
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     private var glowColor: Color {
         switch symbol {
@@ -1483,7 +1488,7 @@ struct TavernButtonStyle: ButtonStyle {
     var fontSize: CGFloat?
     var fullWidth = false
     @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @Environment(\.arenaBoard) private var arena
 
     @ViewBuilder func makeBody(configuration: Configuration) -> some View {
@@ -2705,7 +2710,7 @@ struct TavernCoinBack: View {
 /// breathing around it and a crown spark above. Distinct from the ember glow of your turn.
 struct TavernCommanderReadyGlow: View {
     let diameter: CGFloat
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     var body: some View {
         let ring = Circle()
@@ -2753,7 +2758,7 @@ struct TopOfLibraryCard: View {
     let owner: String
     var height: CGFloat = 52
     let open: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     var body: some View {
         let width = height / BattlefieldLayoutMetrics.magicCardHeightToWidth

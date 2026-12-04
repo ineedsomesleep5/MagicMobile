@@ -14,7 +14,7 @@ struct HowToPlayView: View {
     @Environment(\.arenaPanelClose) private var panelClose
     /// Closes the Arena menu panel this page is shown in, or the sheet elsewhere.
     private func closePanel() { if let panelClose { panelClose() } else { dismiss() } }
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @State private var tutorial: HowToPlayTutorial?
     @State private var lessons = false
 
@@ -212,7 +212,7 @@ private struct HowToPlayBook: View {
     /// Returns to the chooser; nil when the book opened by itself.
     let backToChooser: (() -> Void)?
     let close: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var index = 0
 
@@ -406,7 +406,7 @@ private struct HowToPlayPageView: View {
 /// Seconds since the scene appeared, looping scenes on one clock. With Reduce Motion the clock
 /// holds at one second, a representative still.
 private struct HowToPlayClock<Content: View>: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @State private var start = Date()
     @ViewBuilder let content: (Double) -> Content
 

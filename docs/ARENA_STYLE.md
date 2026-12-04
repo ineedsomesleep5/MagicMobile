@@ -263,8 +263,10 @@ Arena's deck boxes, shut and open: `~/Movies/motion-assets/yt/ZvNnTWRy3xU/f/` (`
   and fully clear of the black one-line name plate (with Arena's pencil where the deck can be edited). Choosing a deck
   opens its box: the lid stands raised and tilted back with the art on top, the front folds to half height with a lit
   lip, and the commander card rises in front of two card backs. Rows leave room for an open lid. "+" is a dark tile.
-- **Opened boxes hold the app's own card backs** (`ArenaBoxCardBack`: walnut, a gold frame line, the M mark), never
-  the Magic back.
+- **Every card back is the app's own** (Caleb, 2026-12-03): walnut, a gold frame line, an ember glow and the M mark.
+  Opened boxes draw it (`ArenaBoxCardBack`); face-down cards, libraries, the opponent's hand, packs and draft flips use
+  the image from `scripts/brand/card_back.mjs` (web `public/brand/card-back.jpg`, iOS `brand-card-back`). Never the
+  Magic back.
 - **Custom Table:** Arena's event page on two glass plates: your open deck box, its bracket and check, your name
   written on the plate (a gold line and pencil while it can be edited; no field capsule) and Change deck on the left;
   player tiles, seat slots (deck boxes; × empties one, a "+" seat adds an AI), an AI skill slider and Who goes first

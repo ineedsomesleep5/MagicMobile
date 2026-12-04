@@ -164,7 +164,7 @@ final class BoardPolishUITests: XCTestCase {
         XCTAssertTrue(application.buttons["menu.play"].waitForExistence(timeout: 20))
         application.buttons["menu.play"].press(forDuration: 0.15)
         UITestHarness.chooseCustomTable(application)
-        let ai = application.buttons["setup.mode.ai"]
+        let ai = application.buttons["custom.ai"]
         for _ in 0..<5 {
             if ai.isHittable { break }
             application.swipeUp()
@@ -172,12 +172,12 @@ final class BoardPolishUITests: XCTestCase {
         visible(ai, in: application)
         ai.press(forDuration: 0.15)
         XCTAssertTrue(application.buttons["Start game"].exists)
-        let gameCenter = application.buttons["setup.mode.gamecenter"]
+        let gameCenter = application.buttons["custom.gameCenter"]
         gameCenter.press(forDuration: 0.15)
         XCTAssertTrue(application.buttons["Sign in to Game Center"].waitForExistence(timeout: 10))
         XCTAssertTrue(application.buttons["Find players"].exists)
         // "Online" is the iPhone + Android relay table; there is no hosted sign-in or lobby.
-        application.buttons["setup.mode.online"].press(forDuration: 0.15)
+        application.buttons["custom.online"].press(forDuration: 0.15)
         XCTAssertTrue(application.buttons["ondevice.relay.host"].waitForExistence(timeout: 10))
         XCTAssertFalse(application.textFields["Email"].exists)
         XCTAssertFalse(application.secureTextFields["Password"].exists)

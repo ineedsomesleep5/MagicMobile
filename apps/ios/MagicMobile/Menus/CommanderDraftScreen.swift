@@ -12,7 +12,7 @@ struct CommanderDraftScreen: View {
     @State private var catalogue: NativeDeckMetadataCatalogue?
     @State private var pool: CommanderDraft.Pool?
     @State private var failed = false
-    @State private var saved = CommanderDraft.loadSaved()
+    @State private var saved = CommanderDraft.loadSaved(MagicMobilePreferences.current)
     @State private var state: CommanderDraft.State?
 
     var body: some View {
@@ -79,7 +79,7 @@ struct CommanderDraftScreen: View {
     }
 
     private func save(_ next: CommanderDraft.Saved?) {
-        CommanderDraft.save(next)
+        CommanderDraft.save(next, MagicMobilePreferences.current)
         saved = next
         if let pool, let catalogue { state = next.flatMap { CommanderDraft.replay($0, pool: pool, catalogue: catalogue) } }
     }
@@ -89,7 +89,7 @@ struct CommanderDraftScreen: View {
               let after = try? CommanderDraft.pick(state, mine: cards, pool: pool, catalogue: catalogue) else { return }
         GameAudio.shared.play(.uiTap)
         next.turns.append(cards)
-        CommanderDraft.save(next)
+        CommanderDraft.save(next, MagicMobilePreferences.current)
         saved = next
         self.state = after
     }

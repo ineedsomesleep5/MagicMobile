@@ -136,6 +136,7 @@ struct MagicMobileApp: App {
         // Walnut Tavern is the only table (Caleb, 2026-10-11), so a board saved from the retired picker goes back
         // to it. Launch arguments live in the argument domain, so UI tests that pin a board keep theirs.
         UserDefaults.standard.removeObject(forKey: BoardAppearancePreference.key)
+        MagicMotion.defaults = MagicMobilePreferences.current
         #if DEBUG
         // UI tests that change the board pick a starting board here: a launch argument would
         // pin it in the argument domain, so the in-app choice could never take effect.
@@ -148,28 +149,34 @@ struct MagicMobileApp: App {
     var body: some Scene {
         WindowGroup {
             OrientationHostingRoot {
-                #if DEBUG
-                if ProcessInfo.processInfo.environment["MAGICMOBILE_MULTIPLAYER_D20_FIXTURE"] == "1" {
-                    MultiplayerD20FixtureScreen()
-                } else if ProcessInfo.processInfo.environment["MAGICMOBILE_STARTING_ROLL_FIXTURE"] == "1" {
-                    StartingRollFixtureScreen()
-                } else if ProcessInfo.processInfo.environment["MAGICMOBILE_VERSUS_FIXTURE"] == "1" {
-                    VersusFixtureScreen()
-                } else if ProcessInfo.processInfo.environment["MAGICMOBILE_SOUND_LAB_FIXTURE"] == "1" {
-                    SoundLabView()
-                } else if let preview = ProcessInfo.processInfo.environment["MAGICMOBILE_DESIGN_PREVIEW"], !preview.isEmpty {
-                    DesignPreviewFixtureScreen(fixture: preview)
-                } else {
-                    productionRoot
-                }
-                #else
-                productionRoot
-                #endif
+                // Inside the host: its own hosting controller doesn't inherit the scene's environment.
+                rootContent.modifier(MagicReduceMotionRoot())
             }
             // The UIKit host owns the real safe-area insets. Let its surface
             // reach the window edges instead of clipping it to SwiftUI's inset.
             .ignoresSafeArea(.container)
         }
+    }
+
+    @ViewBuilder
+    private var rootContent: some View {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["MAGICMOBILE_MULTIPLAYER_D20_FIXTURE"] == "1" {
+            MultiplayerD20FixtureScreen()
+        } else if ProcessInfo.processInfo.environment["MAGICMOBILE_STARTING_ROLL_FIXTURE"] == "1" {
+            StartingRollFixtureScreen()
+        } else if ProcessInfo.processInfo.environment["MAGICMOBILE_VERSUS_FIXTURE"] == "1" {
+            VersusFixtureScreen()
+        } else if ProcessInfo.processInfo.environment["MAGICMOBILE_SOUND_LAB_FIXTURE"] == "1" {
+            SoundLabView()
+        } else if let preview = ProcessInfo.processInfo.environment["MAGICMOBILE_DESIGN_PREVIEW"], !preview.isEmpty {
+            DesignPreviewFixtureScreen(fixture: preview)
+        } else {
+            productionRoot
+        }
+        #else
+        productionRoot
+        #endif
     }
 
     @ViewBuilder
@@ -378,7 +385,9 @@ private struct DesignPreviewFixtureScreen: View {
             // button, the opponent's round their medallion), replaying a decision's last 22 seconds on a loop.
             guard let previewClockFeed, let scenario = ProcessInfo.processInfo.environment["MAGICMOBILE_PREVIEW_TURN_ROPE"] else { return }
             let seat = scenario == "you" ? "player1" : "player2"
+            if scenario == "you" { previewClockFeed.askMoreTime = {} }
             while !Task.isCancelled {
+                previewClockFeed.resetMoreTime()
                 let deadline = ProcessInfo.processInfo.systemUptime + TurnClockRules.online.rope + 2
                 previewClockFeed.update(board: TurnClockBoard(clocks: [.init(seat: seat, deadline: deadline, limit: TurnClockRules.online.decision,
                                                                              strikes: scenario == "strike" ? 1 : 0)]),

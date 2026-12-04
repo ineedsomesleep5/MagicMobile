@@ -8,9 +8,10 @@ import { ARENA_TABLES, isArenaTable, RANDOM_TABLE, TABLE_TITLES } from "../arena
 
 export const TABLE_PICK_KEY = "mm.web.arenaTablePick";
 
-export function TableRow({ pick, setPick }: { pick: string; setPick: (value: string) => void }) {
+/** `tables`: the ones you may pick (the season pass's, outside Advanced and Custom); every table when left out. */
+export function TableRow({ pick, setPick, tables = ARENA_TABLES }: { pick: string; setPick: (value: string) => void; tables?: readonly string[] }) {
   const [open, setOpen] = useState(false);
-  const chosen = isArenaTable(pick) ? pick : undefined;
+  const chosen = isArenaTable(pick) && tables.includes(pick) ? pick : undefined;
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -33,7 +34,7 @@ export function TableRow({ pick, setPick }: { pick: string; setPick: (value: str
       {open && (
         <div ref={list} className="mpopover glass" role="listbox">
           <button type="button" role="option" aria-selected={!chosen} className={!chosen ? "on" : ""} onClick={() => choose(RANDOM_TABLE)}><i />Random</button>
-          {ARENA_TABLES.map((table) => (
+          {ARENA_TABLES.filter((table) => tables.includes(table)).map((table) => (
             <button key={table} type="button" role="option" aria-selected={table === chosen} className={table === chosen ? "on" : ""}
               onClick={() => choose(table)}><i />{TABLE_TITLES[table]}</button>
           ))}

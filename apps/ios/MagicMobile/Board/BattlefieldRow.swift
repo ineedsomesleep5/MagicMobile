@@ -44,7 +44,7 @@ struct BattlefieldRowOverflowLane: Equatable {
 struct BattlefieldRowFadeMask: View {
     let lane: BattlefieldRowOverflowLane
     let offsets: BattlefieldRowScrollOffsets
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     var body: some View {
         let overflow = lane.overflow(offsets)
@@ -71,7 +71,7 @@ struct BattlefieldRowFadeMask: View {
 struct BattlefieldRowOverflowMarkers: View {
     let lane: BattlefieldRowOverflowLane
     let offsets: BattlefieldRowScrollOffsets
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     var body: some View {
         let overflow = lane.overflow(offsets)
@@ -155,7 +155,7 @@ struct BattlefieldRow: View {
     @State private var choiceOpenedGroupIds: Set<String> = []
     @State private var scrollOffsets = BattlefieldRowScrollOffsets()
     @State private var layoutCache = BattlefieldRowLayoutCache()
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @Environment(\.tavernBoard) private var tavern
     /// The Arena board piles identical lands the reference's way: each copy peeks out from under the one on top.
     @Environment(\.arenaBoard) private var arena
@@ -586,6 +586,14 @@ struct BattlefieldRow: View {
         // A commander on the table wears a slow foil (web arena.css `.acard.foil`, 2026-12-02).
         // Yours is gilded once the season pass gave you that (SeasonPass).
         .overlay { if arena && Self.isCommander(card) { ArenaCommanderFoil(cornerRadius: renderedCardWidth * 0.09, gilded: !flipped && SeasonPass.gilded()) } }
+        // The season pass's gilded deck (100 XP): a still gold edge on every card of yours (web arena.css `.acard.gilt`).
+        .overlay {
+            if arena && !flipped && SeasonPass.gildedDeck() {
+                RoundedRectangle(cornerRadius: renderedCardWidth * 0.06, style: .continuous)
+                    .strokeBorder(Color(red: 0.91, green: 0.73, blue: 0.33).opacity(0.95), lineWidth: max(1.2, renderedCardWidth * 0.025))
+                    .allowsHitTesting(false)
+            }
+        }
         .overlay(alignment: .topTrailing) {
             // Chosen in a multi-card prompt: an ember seal, so it reads apart from the cards still to choose from.
             if isChosen(card) {
@@ -818,7 +826,7 @@ struct ArenaCommanderFoil: View {
     let cornerRadius: CGFloat
     /// The season pass's gilded foil: the sweep in gold instead of the rainbow.
     var gilded = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     private var bands: [Color] {
         gilded ? [Color(red: 1, green: 0.77, blue: 0.33).opacity(0.55), Color(red: 1, green: 0.96, blue: 0.81).opacity(0.7), Color(red: 0.84, green: 0.59, blue: 0.2).opacity(0.55)]

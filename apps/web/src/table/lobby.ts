@@ -24,7 +24,8 @@ export const hasControlCharacters = (text: string) => /[\p{Cc}\p{Cf}]/u.test(tex
 const foldedKey = (text: string) => text.normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase();
 
 /** One AI seat a host adds to its table (OnDeviceMultiplayerAISeatDescriptor): a resolved deck and a skill of 1–10. */
-export interface AISeat { deck: J; skill: number }
+/** `name`: the AI seat's name at the table (a draft's AI drafter); AI 1–3 when missing. */
+export interface AISeat { deck: J; skill: number; name?: string }
 
 const invalidSettings = () => EngineError.invalid("A table needs 2–4 total human and AI seats, with AI skill from 1–10.");
 
@@ -37,7 +38,9 @@ export const Lobby = {
     const commanders = arr(get(deck ?? null, "commanders"));
     if (utf8Length(EngineJson.encode(value)) > 64 * 1024 || !fields || !keysEqual(fields, ["name", "deck"]) || name === undefined ||
       name.trim().length === 0 || codePointCount(name) > 40 || hasControlCharacters(name) || !deck ||
-      !Object.keys(deck).every((k) => ["name", "main", "commanders", "companions"].includes(k)) || !main || !commanders) {
+      !Object.keys(deck).every((k) => ["name", "main", "commanders", "companions", "format"].includes(k)) || !main || !commanders ||
+      // A Commander Draft table's decks play in the engine's "draft" format (draftRoom.ts); nothing else may be named.
+      (deck.format !== undefined && deck.format !== "draft")) {
       throw EngineError.invalid("Invalid player name or resolved deck. Names must contain 1–40 characters.");
     }
     if (deck.name !== undefined && (str(deck.name) === undefined || codePointCount(str(deck.name)!) > 200)) throw EngineError.invalid("Invalid deck name.");
@@ -234,6 +237,8 @@ export class GuestLobby {
 export class HostLobby {
   readonly peerIDs: string[];
   readonly aiSettings: J;
+  /** The AI seats' names (AISeat.name); they stay on the host, the seat names reach the guests in the handshake. */
+  private readonly aiNames: (string | undefined)[];
   private submissions = new Map<string, J>();
 
   constructor(peerIDs: string[], readonly localPeerID: string, aiSeats: AISeat[] = []) {
@@ -245,6 +250,7 @@ export class HostLobby {
     // The relay's peer IDs sort in seat order and the creator holds seat 1, so the host sorts first.
     if (this.hostID !== localPeerID) throw EngineError.invalid("Only the player who opened the table hosts it.");
     this.aiSettings = Lobby.makeAISettings(aiSeats, this.peerIDs.length);
+    this.aiNames = aiSeats.map((seat) => seat.name);
   }
 
   get hostID() { return this.peerIDs[0]; }
@@ -321,7 +327,7 @@ export class HostLobby {
       return name === undefined ? [] : [[`player${index + 1}`, name]];
     });
     if (humans.length !== this.peerIDs.length) return new Map();
-    const bots = this.aiSeats.map((_, index): [string, string] => [`player${this.peerIDs.length + index + 1}`, `AI ${index + 1}`]);
+    const bots = this.aiSeats.map((_, index): [string, string] => [`player${this.peerIDs.length + index + 1}`, this.aiNames[index]?.trim().slice(0, 40) || `AI ${index + 1}`]);
     return Lobby.uniqueSeatNames([...humans, ...bots]);
   }
 

@@ -4,7 +4,7 @@ import SwiftUI
 /// bonuses that earned extra pips.
 struct RankProgressPanel: View {
     let change: RankChange
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @State private var shownPoints: Int?
 
     private var shown: RankPosition { RankPosition(points: shownPoints ?? change.before.points) }
@@ -108,7 +108,7 @@ struct RankProgressPanel: View {
 struct RankCeremonyOverlay: View {
     let change: RankChange
     let done: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @State private var stage = 0
     @State private var burstAt: Date?
     @State private var finished = false

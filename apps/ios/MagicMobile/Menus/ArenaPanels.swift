@@ -60,7 +60,7 @@ private struct ArenaMenuPanelHost<Content: View>: View {
     let fitsContent: Bool
     let onDismiss: (() -> Void)?
     @ViewBuilder let content: () -> Content
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { proxy in
@@ -353,7 +353,9 @@ struct ArenaOptionsView: View {
                 BoardModePicker()
                 BoardEffectsPicker(includesAudio: false)
             }
+            ReduceMotionPicker()
             CardFramesToggle()
+            SeasonPassToggles()
         case .audio:
             GameAudioSettings().modifier(TavernSettingsPanel())
                 .environment(\.arenaOpenSoundLab, { self.page = .soundLab })

@@ -118,7 +118,7 @@ struct WinRateRing: View {
     let draws: Int
     var size: CGFloat = 132
     @State private var progress: CGFloat = 0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     private var total: Int { wins + losses + draws }
     private var line: CGFloat { size * 0.13 }

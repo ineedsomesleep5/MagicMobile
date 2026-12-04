@@ -238,7 +238,7 @@ struct RankedHallView: View {
 private struct HallEntrance: ViewModifier {
     let shown: Bool
     let delay: Double
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
@@ -252,7 +252,7 @@ private struct HallEntrance: ViewModifier {
 private struct RankGlow: View {
     let tier: RankTier
     let size: CGFloat
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     var body: some View {
         if reduceMotion {
@@ -308,7 +308,7 @@ struct RankedLeaderboardView: View {
     @State private var active = true
     @State private var profile: ProfileTarget?
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @Environment(\.joinFriendTable) private var joinFriendTable
     /// Compact height: the phone held sideways.
     @Environment(\.verticalSizeClass) private var verticalSize
@@ -653,7 +653,7 @@ struct RankedLeaderboardView: View {
 struct LeaderboardOnlineDot: View {
     static let color = Color(red: 0.45, green: 0.92, blue: 0.45)
     var size: CGFloat = 8
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     var body: some View {
         if reduceMotion {
@@ -683,7 +683,7 @@ struct LeaderboardOnlineDot: View {
 private struct MythicShimmer: ViewModifier {
     let active: Bool
     var cornerRadius: CGFloat = 10
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         if active && !reduceMotion {

@@ -6,7 +6,8 @@
 import { EnginePrompt, type MatchPoll } from "./engineClient";
 import { arr, bool, EngineError, get, int, type J, keysEqual, obj, str } from "./json";
 
-export const TurnClockRules = { decision: 60, rope: 20, grace: 20, strikesToForfeit: 3, resumeFloor: 10 } as const;
+/** `moreTime`: what "More time" adds to a running decision, once a decision and `moreTimeUses` times a game. */
+export const TurnClockRules = { decision: 60, rope: 20, grace: 20, strikesToForfeit: 3, resumeFloor: 10, moreTime: 30, moreTimeUses: 3 } as const;
 
 export interface TurnClockPrompt { id: string; revision: number }
 export type TurnClockTimeout = "answer" | "grace" | "forfeit";
@@ -22,6 +23,8 @@ export class TurnClock {
   private running = new Map<string, Running>();
   private strikeCounts = new Map<string, number>();
   private answeredByClock = new Map<string, TurnClockPrompt>();
+  private moreUsed = new Map<string, number>();
+  private moreFor = new Map<string, TurnClockPrompt>();
   paused = false;
 
   strikes(seat: string) { return this.strikeCounts.get(seat) ?? 0; }
@@ -77,7 +80,22 @@ export class TurnClock {
     this.answeredByClock.delete(seat);
   }
 
-  clear() { this.running.clear(); this.strikeCounts.clear(); this.answeredByClock.clear(); this.paused = false; }
+  /**
+   * "More time": 30 s more on the seat's running decision (the limit stays within the wire's 120 s), once a decision and
+   * three times a game. False when there is nothing to extend or the seat has used it.
+   */
+  moreTime(seat: string, now: number): boolean {
+    const clock = this.running.get(seat);
+    const used = this.moreUsed.get(seat) ?? 0;
+    if (!clock || clock.handled || this.paused || used >= TurnClockRules.moreTimeUses || samePrompt(this.moreFor.get(seat), clock.prompt)) return false;
+    clock.limit = Math.min(120, Math.max(0, clock.deadline - now) + TurnClockRules.moreTime);
+    clock.deadline = now + clock.limit;
+    this.moreUsed.set(seat, used + 1);
+    this.moreFor.set(seat, clock.prompt);
+    return true;
+  }
+
+  clear() { this.running.clear(); this.strikeCounts.clear(); this.answeredByClock.clear(); this.moreUsed.clear(); this.moreFor.clear(); this.paused = false; }
 
   entries(now: number): TurnClockEntry[] {
     return this.sortedRunning().filter(([, c]) => !c.handled).map(([seat, c]) => ({

@@ -53,7 +53,7 @@ struct BrandMark: View {
     var size: CGFloat = 72
     var glint = true
     var tile = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @Environment(\.brandAmbientMotion) private var ambient
     @State private var start = Date()
 
@@ -130,7 +130,7 @@ struct BrandBackdrop: View {
     /// Looked up once, not on every frame of the sparks.
     private static let wall = UIImage(named: "menu-backdrop-tavern")
     var cards = true
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @Environment(\.brandAmbientMotion) private var ambient
     @ObservedObject private var heat = DeviceHeat.shared
     @State private var start = Date()
@@ -350,7 +350,7 @@ private struct BrandButtonFace<Label: View>: View {
     let pressed: Bool
     let kind: BrandButtonStyle.Kind
     @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @Environment(\.brandAmbientMotion) private var ambient
 
     @Environment(\.arenaBoard) private var arena
@@ -549,7 +549,7 @@ struct BrandIconButton: View {
 
 /// Press feedback without chrome, for custom-drawn controls.
 struct BrandPressStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -830,7 +830,7 @@ struct TavernSlider: View {
 
 struct TavernSwitchFace: View {
     let isOn: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack(alignment: isOn ? .trailing : .leading) {

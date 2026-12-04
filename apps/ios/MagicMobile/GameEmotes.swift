@@ -163,7 +163,7 @@ struct EmoteBubbleSlot: View {
     @ObservedObject var center: EmoteCenter
     let playerID: String
     var pointsUp = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -183,7 +183,7 @@ struct OpponentEmoteSlot: View {
     @ObservedObject var center: EmoteCenter
     let snapshot: GameSnapshot
     let focusedID: String
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     private var latest: (player: PlayerGameState, bubble: EmoteCenter.Bubble)? {
         snapshot.players.filter { !snapshot.isViewer($0.playerId) }

@@ -151,9 +151,35 @@ final class OnDeviceSetupUITests: XCTestCase {
         }
     }
 
+    /// The Play panel's Custom route: the player pill picks Game Center (it once couldn't be selected there), and Online
+    /// and AI again, each lit alone.
+    func testCustomRoutePlayerSwitchSelectsEachWay() {
+        let play = app.buttons["menu.play"]
+        reveal(play)
+        UITestHarness.settleFirstTouch(app)
+        tapDiagnosed(play)
+        let custom = app.buttons["play.custom"]
+        XCTAssertTrue(custom.waitForExistence(timeout: 10))
+        custom.tap()
+        // The deck shelves' clipped content shares the pill's hit point, so XCUI never calls the pill hittable.
+        for id in ["custom.gameCenter", "custom.online", "custom.ai", "custom.gameCenter"] {
+            let way = app.buttons[id]
+            UITestHarness.tapDrawn(way)
+            waitFor(way, predicate: "selected == true")
+            for other in ["custom.ai", "custom.online", "custom.gameCenter"] where other != id {
+                XCTAssertFalse(app.buttons[other].isSelected, "\(other) stays unlit after \(id)")
+            }
+        }
+        // Set Up Table opens the Custom Table on the same choice.
+        UITestHarness.tapDrawn(app.buttons["play.start"])
+        XCTAssertTrue(app.buttons["custom.gameCenter"].waitForExistence(timeout: 5))
+        waitFor(app.buttons["custom.gameCenter"], predicate: "selected == true")
+        UITestHarness.tapDrawn(app.buttons["custom.ai"])
+    }
+
     func testGameCenterSettingsAllowTwoThroughFourHumansWithoutSigningIn() {
         openSetup()
-        let gameCenter = app.buttons["setup.mode.gamecenter"]
+        let gameCenter = app.buttons["custom.gameCenter"]
         reveal(gameCenter)
         gameCenter.tap()
         let humans = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Human players")).firstMatch
@@ -172,7 +198,7 @@ final class OnDeviceSetupUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Find players"].isEnabled)
         // Neither sign-in nor matchmaking is invoked by this test.
         // The player-mode picker reads AI / Game Center / Online since the relay tables.
-        let ai = app.buttons["setup.mode.ai"]
+        let ai = app.buttons["custom.ai"]
         reveal(ai, scrollingUp: false)
         ai.tap()
         XCTAssertTrue(app.buttons["Start game"].waitForExistence(timeout: 5))

@@ -50,7 +50,7 @@ struct LessonFocusIfAny: ViewModifier {
 struct LessonFocusRing: View {
     let rect: CGRect
     var circle = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @State private var breathe = false
 
     var body: some View {
@@ -87,7 +87,7 @@ struct LessonCoachCard: View {
     @State private var nudged = false
     /// The player opened the tucked chip: the card shows until the next note or the panel closes.
     @State private var untucked = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     /// Where the card sits now: a tucked chip opened by a tap shows low instead.
     private var placement: LessonCoachPlacement { run.placement == .tucked && untucked ? .low : run.placement }
