@@ -1419,7 +1419,8 @@ struct OnDeviceRootView: View {
                 ArenaRoomBackdrop(dim: lobby == nil && !showSetup && !showImport && !showDraft ? 0 : (showImport || showDraft ? 0.62 : 0.55))
                 Group {
                     if showDraft {
-                        CommanderDraftScreen(compact: compact, close: { showDraft = false; openPlayPanel(.draft) }, play: startDraftGame)
+                        DraftHub(compact: compact, youName: account.username ?? playerDisplayName,
+                                 close: { showDraft = false; openPlayPanel(.draft) }, play: startDraftGame)
                             .transition(.opacity)
                     } else if showImport {
                         // The Decks tab: Deck Studio under the top bar, as Arena's Decks page.
@@ -1676,7 +1677,7 @@ struct OnDeviceRootView: View {
             cancelSearch: { matchmaker.cancel() }, playAINow: { matchmaker.skipToAI() },
             cancelChallenge: { challenges.cancelOutgoing() },
             openCustom: { playPanel = false; showSetup = true },
-            draftReady: draftReady, draftSaved: CommanderDraft.loadSaved() != nil,
+            draftReady: draftReady, draftSaved: PackDraft.anyDraftSaved(),
             openDraft: { playPanel = false; showDraft = true },
             rankedHall: { playPanel = false; lobby = .rankedHall },
             leaderboard: { playPanel = false; lobby = .leaderboard },
@@ -1758,22 +1759,23 @@ struct OnDeviceRootView: View {
     /// Commander Draft needs the engine's "draft" deck format, which the dac400b engine doesn't have.
     private var draftReady: Bool { CommanderDraft.isReady(upstreamCommit: setup.identity?.upstreamCommit) }
 
-    /// A Commander Draft game: your drafted deck against an AI drafter's, both in the engine's "draft" format. It records
-    /// as a casual game.
-    private func startDraftGame(mine: AIDeck, opponent: AIDeck) {
+    /// A Commander Draft game: your drafted deck against the AI drafters' (one to three, named for their drafters), all in
+    /// the engine's "draft" format. It records as a casual game.
+    private func startDraftGame(mine: AIDeck, opponents: [AIDeck]) {
+        guard let opponent = opponents.first else { return }
         diagnostics.beginAttempt()
         do { playerDisplayName = try OnDeviceSetupModel.playerName(playerDisplayName) }
         catch { setup.errorMessage = error.localizedDescription; return }
         let skill = 6
         activeMatch = ActiveMatch(mode: .casual, deckID: mine.id, deckName: mine.name, commander: mine.commander,
                                   colors: mine.colors.map(String.init), deckBracket: mine.bracket.rawValue,
-                                  opponents: [.init(name: opponent.name, commander: opponent.commander, isAI: true)],
+                                  opponents: opponents.map { .init(name: $0.name, commander: $0.commander, isAI: true) },
                                   opponentBracket: opponent.bracket.rawValue, aiSkill: skill, aiDeckID: nil)
         rankChange = nil; rankNote = nil
         pendingTable = SeasonPass.tablesUnlocked(seasonPass) ? tablePick : nil
         showDraft = false
         Task {
-            await setup.startAI(name: playerDisplayName, deck: mine.deckList, aiDecks: [opponent.deckList], aiSkill: skill,
+            await setup.startAI(name: playerDisplayName, deck: mine.deckList, aiDecks: opponents.map(\.deckList), aiSkill: skill,
                                 deckID: mine.id, aiDeckIDs: [], startingPlayerMode: PlayMode.casual.startingPlayerMode(preference: aiStartingPlayerMode),
                                 mode: .casual, deckBracket: mine.bracket.rawValue, deckFormat: "draft")
             if session.matchID == nil { activeMatch = nil; pendingTable = nil; showDraft = true }
