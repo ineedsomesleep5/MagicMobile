@@ -41,11 +41,13 @@ export function OnlineDraft({ room, catalogue, base, youName, still, play, leave
   const settings = s.settings;
   const peopleIn = s.seats.filter((x) => !x.ai).length;
   const openSeats = settings ? settings.players - peopleIn : 0;
+  // The others seated (the host is seat 0), shown on the listing's card.
+  const seated = s.seats.filter((x) => !x.ai && x.seat !== 0).map((x) => x.name).filter((n) => n.trim().length > 0);
   const listed = list && s.hosting && s.stage === "lobby" && s.code && settings && openSeats > 0
-    ? `${s.code}|${settings.players}|${openSeats}|${settings.rules.join(",")}` : "";
+    ? `${s.code}|${settings.players}|${openSeats}|${settings.rules.join(",")}|${seated.join(",")}` : "";
   useEffect(() => {
     if (!list) return;
-    list(listed && settings && s.code ? { code: s.code, kind: "draft", seats: settings.players, openSeats, rules: settings.rules } : undefined);
+    list(listed && settings && s.code ? { code: s.code, kind: "draft", seats: settings.players, openSeats, rules: settings.rules, players: seated } : undefined);
   }, [listed]);
   useEffect(() => () => list?.(undefined), []);
   const [steps, setSteps] = useState<DraftStep[]>([]);

@@ -1410,4 +1410,8 @@ contradicting one.
   `requestAnimationFrame` and `setTimeout` in a Playwright init script so they run at a fraction of real time, and slow
   the CSS and Web Animations with CDP `Animation.setPlaybackRate`, then screenshot in a loop. (14) An additive sprite
   placed from a tilting group (`shell.localToWorld`) can swing in front of meshes it should sit behind (the falling
-  pack pushed the light over the cards). Clamp its depth behind the meshes it backlights.
+  pack pushed the light over the cards). Clamp its depth behind the meshes it backlights. (15) The table browser
+  needs a username and the live `mm_lobby`, so a clean dev browser shows no tables. Open the dev page with `?tables`
+  for sample tables (`apps/web/src/ui/menus/sampleLobby.ts`) and `?preview` to join one through the preview relay.
+  The listing upsert keeps `listed_at` only while the code stays the same (`case when t.code = excluded.code`), so the
+  30 s refresh doesn't reset a table's wait time.

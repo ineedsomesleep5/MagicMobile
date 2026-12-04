@@ -294,12 +294,16 @@ Edge Functions → Secrets). Then `voiceChat: true` in the switches turns the mi
 
 ## Table browser (2026-12-03, web and iOS)
 
-The Play panel's Tables tab lists public game tables and draft rooms that have a seat open, and shows how many players
-are online. Migration: `20261203130000_table_browser.sql`. Test: `supabase/tests/table_browser.sql`, run by
+The Play panel's Tables tab (after Caleb's Manafold screenshots, in our own look) shows how many players are online and
+a card for each public game table or draft room with a seat open: its host, who sits there, the open seats, the
+bracket, the house rules, how long it has waited, and Join. The blade beside it hosts a table: 2–4 players, Public or
+code only, and house rules. Migration: `20261203130000_table_browser.sql`. Test: `supabase/tests/table_browser.sql`, run by
 `verify-ranked.mjs`.
 
 - **Listing.** A host who makes a room Public lists it with `mm_table_publish(code, kind, seats, open_seats, bracket,
-  rules)`. It sends this again every 30 s while seats are open, and calls `mm_table_unpublish()` when the room starts,
+  rules, players)`. `players` are the other seated players' names (at most 3); the lobby shows only names that are
+  real usernames. `listed_at` keeps the time a code was first listed, so the lobby's `since` (seconds waiting) survives
+  the 30 s refreshes. It sends this again every 30 s while seats are open, and calls `mm_table_unpublish()` when the room starts,
   fills, closes or goes back to code only.
 - **What the lobby shows.** `mm_lobby()` returns:
   - players seen in the last 2 minutes (the heartbeat writes `presence` every 45 s);

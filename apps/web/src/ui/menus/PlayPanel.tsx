@@ -14,7 +14,9 @@ import { boxGeometry, DeckArt, DeckBox, type DeckBoxModel } from "./DeckBox";
 import { Caps, CloseButton, Emblem, OptionRow, Pill, PillSwitch, Pips, PlayButton, SectionHeader, Seam, Stepper, TabBar } from "./kit";
 import { RankEmblem } from "./TopBar";
 import { TableRow } from "./TableRow";
-import { houseRuleChip, type Lobby, type PublicTable } from "../../core/tableBrowser";
+import { houseRuleChip, type Lobby, type PublicTable, waitedFor } from "../../core/tableBrowser";
+import { HOUSE_RULES, type HouseRule } from "../../core/draft/packDraft";
+import { SeatAvatar } from "./GuestRoom";
 
 export type PlayTab = "find" | "friends" | "tables" | "recent";
 export type ArenaPlayMode = "quick" | "ranked" | "custom" | "draft";
@@ -78,6 +80,8 @@ export interface PlayModel {
   lobby?: Lobby;
   refreshLobby: () => void;
   joinPublic: (table: PublicTable) => void;
+  /** Opens a table this browser hosts with the chosen deck; a listed one shows in the table browser. */
+  hostTable: (options: { seats: 2 | 3 | 4; listed: boolean; rules: HouseRule[] }) => void;
   /** The ranked queue while it looks for a person (RankedMatchmaker.phase), with Cancel and "Play the AI now". */
   search?: RankedPhase;
   cancelSearch?: () => void;
@@ -91,11 +95,16 @@ const friendTitle = { challenge: "Challenge a friend", host: "Host an online tab
 const friendPlay = { challenge: "Challenge", host: "Host Table", join: "Join Table" } as const;
 
 export function PlayPanel({ model }: { model: PlayModel }) {
+  // The Tables tab shows the tables on the left; "Change" swaps in the decks until one is picked.
+  const [choosingDeck, setChoosingDeck] = useState(false);
+  useEffect(() => setChoosingDeck(false), [model.tab]);
+  const lobbyShown = model.tab === "tables" && !choosingDeck;
+  const picking = choosingDeck ? { ...model, selectDeck: (id: string) => { model.selectDeck(id); setChoosingDeck(false); } } : model;
   return (
     <div className="mplay" data-id="play.panel">
       <div className="mplaydim" />
-      <DeckPicker model={model} />
-      <Blade model={model} />
+      {lobbyShown ? <TableLobby model={model} /> : <DeckPicker model={picking} choosing={choosingDeck} />}
+      <Blade model={model} changeDeck={() => setChoosingDeck((on) => !on)} choosingDeck={choosingDeck} />
     </div>
   );
 }
@@ -108,7 +117,7 @@ function heading(model: PlayModel) {
 }
 
 /** The left of the panel: the way to play in a few words, and every deck as a box, by shelf. */
-function DeckPicker({ model }: { model: PlayModel }) {
+function DeckPicker({ model, choosing }: { model: PlayModel; choosing?: boolean }) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const scroller = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(600);
@@ -138,7 +147,7 @@ function DeckPicker({ model }: { model: PlayModel }) {
     <div className="mpicker">
       <header>
         <div className="grow">
-          <h2>{heading(model)}</h2>
+          <h2>{choosing ? "Your Deck" : heading(model)}</h2>
           <div className="mpickermeta">
             {model.tab === "find" && <Caps text={oneOpponent ? "100 cards · 1v1" : "100 cards · up to 4 players"} size={9.5} />}
             {model.deckBracket !== undefined && (
@@ -207,9 +216,9 @@ function RecentShelf({ model }: { model: PlayModel }) {
 }
 
 /** The right of the panel: tabs, the ways to play, options, and the Play plaque. */
-function Blade({ model }: { model: PlayModel }) {
+function Blade({ model, changeDeck, choosingDeck }: { model: PlayModel; changeDeck: () => void; choosingDeck: boolean }) {
   const [friendWay, setFriendWay] = useState<FriendWay>(model.friendWays[0] ?? "join");
-  const [picked, setPicked] = useState<string>();
+  const [host, setHost] = useState<HostChoice>({ seats: 4, listed: true, rules: [] });
   // The browser refreshes every 15 s while it is open.
   useEffect(() => {
     if (model.tab !== "tables") return;
@@ -217,7 +226,6 @@ function Blade({ model }: { model: PlayModel }) {
     const timer = window.setInterval(model.refreshLobby, 15_000);
     return () => window.clearInterval(timer);
   }, [model.tab]);
-  const pickedTable = model.lobby?.tables.find((t) => t.code === picked);
   return (
     <aside className="mblade">
       <Seam vertical />
@@ -262,25 +270,30 @@ function Blade({ model }: { model: PlayModel }) {
           </>
         )}
         {model.tab === "recent" && <RecentOptions model={model} />}
-        {model.tab === "tables" && <TableBrowser lobby={model.lobby} picked={picked} pick={setPicked} />}
+        {model.tab === "tables" && <HostOptions host={host} setHost={setHost} />}
       </div>
       <footer className="mbladefoot">
         {model.tab === "find" && <BladeDeck model={model} />}
+        {model.tab === "tables" && <BladeDeck model={model} change={changeDeck} changing={choosingDeck} />}
         {model.status && <p className="mstatus">{model.status}</p>}
-        <div className="mbladeplay"><Primary model={model} friendWay={friendWay} table={pickedTable} /></div>
+        <div className="mbladeplay"><Primary model={model} friendWay={friendWay} host={host} /></div>
       </footer>
     </aside>
   );
 }
 
 /** The deck you'll play, as an art banner over the Play plaque (Arena keeps your deck beside the button). */
-function BladeDeck({ model }: { model: PlayModel }) {
+function BladeDeck({ model, change, changing }: { model: PlayModel; change?: () => void; changing?: boolean }) {
   const deck = model.sections.flatMap((s) => s.decks).find((d) => d.id === model.selectedDeckID);
   if (!deck) return null;
   return (
     <div className="mbladedeck" data-id="play.blade.deck" title={deck.subtitle}>
       <DeckArt name={deck.commander} colors={deck.colors} />
       <span className="mbladedeckname"><b>{deck.name}</b><Pips colors={deck.colors} size={12} /></span>
+      {change && (
+        <button type="button" className={`mbladedeckchange ${changing ? "on" : ""}`} data-id="tables.deck.change" aria-pressed={changing}
+          onClick={() => { gameAudio.play("ui-tap"); change(); }}>{changing ? "Done" : "Change"}</button>
+      )}
     </div>
   );
 }
@@ -300,13 +313,8 @@ function LevelMark({ level }: { level: string }) {
   return <span className="mlevelpips" aria-hidden="true">{[1, 2, 3].map((i) => <i key={i} className={i <= pips ? "on" : ""} />)}</span>;
 }
 
-function Primary({ model, friendWay, table }: { model: PlayModel; friendWay: FriendWay; table?: PublicTable }) {
-  if (model.tab === "tables") {
-    if ((model.lobby?.tables.length ?? 0) === 0 && model.friendWays.includes("host")) {
-      return <PlayButton size={20} id="tables.host" onClick={() => model.friendWay("host")}>Host Table</PlayButton>;
-    }
-    return <PlayButton size={20} id="tables.join" disabled={!table} onClick={() => { if (table) model.joinPublic(table); }}>Join</PlayButton>;
-  }
+function Primary({ model, friendWay, host }: { model: PlayModel; friendWay: FriendWay; host: HostChoice }) {
+  if (model.tab === "tables") return <PlayButton size={20} id="tables.host" disabled={!model.mayStart} onClick={() => model.hostTable(host)}>Host Table</PlayButton>;
   if (model.tab === "friends") return <PlayButton size={20} id="play.friends" onClick={() => model.friendWay(friendWay)}>{friendPlay[friendWay]}</PlayButton>;
   if (model.tab === "recent" && model.recent.length === 0) return <PlayButton size={20} id="play.recent" onClick={() => model.setTab("find")}>Find Match</PlayButton>;
   if (model.mode === "quick") return <PlayButton size={20} id="quick.start" disabled={!model.mayStart} onClick={model.startQuick}>Play</PlayButton>;
@@ -503,30 +511,102 @@ export function RankBadge({ position, size = 96, showsPips = true, unplaced = fa
   );
 }
 
-/** The table browser: who is online, then each public table or draft room with a seat open, newest first. */
-function TableBrowser({ lobby, picked, pick }: { lobby?: Lobby; picked?: string; pick: (code: string) => void }) {
-  if (!lobby) return <p className="mtablesnote">No open tables right now.</p>;
+interface HostChoice { seats: 2 | 3 | 4; listed: boolean; rules: HouseRule[] }
+
+/** Hosting from the Tables tab: how many players, listed or by code only, and the house rules joiners agree to. */
+function HostOptions({ host, setHost }: { host: HostChoice; setHost: (next: HostChoice) => void }) {
   return (
-    <div className="mtables" data-id="tables.list">
-      <p className="mtablesonline"><i aria-hidden="true" />{lobby.online} online</p>
-      {lobby.tables.length === 0 && <p className="mtablesnote">No open tables right now.</p>}
-      {lobby.tables.map((table) => {
-        const on = table.code === picked;
-        return (
-          <button key={table.code} type="button" className={`mtablerow ${on ? "on" : ""}`} aria-pressed={on} data-id={`tables.${table.code}`}
-            onClick={() => { gameAudio.play("ui-tap"); pick(table.code); }}>
-            <span className="mtablehead">
-              <Caps text={table.kind === "draft" ? "Draft" : "Game"} size={9} />
-              <b>{table.host}</b>
-              {table.bracket !== undefined && <em>B{table.bracket}</em>}
-              <span className="mtableseats" aria-label={`${table.seats - table.openSeats} of ${table.seats} seats taken`}>
-                {Array.from({ length: table.seats }, (_, i) => <i key={i} className={i < table.seats - table.openSeats ? "taken" : ""} />)}
-              </span>
-            </span>
-            {table.rules.length > 0 && <span className="mtablerules">{table.rules.map((r) => <span key={r} className="mrulechip on">{houseRuleChip(r)}</span>)}</span>}
-          </button>
-        );
-      })}
+    <>
+      <BladeHead text="Host a table" />
+      <PillSwitch label="Players" value={String(host.seats)} onChange={(v) => setHost({ ...host, seats: Number(v) as 2 | 3 | 4 })}
+        options={[2, 3, 4].map((n) => ({ value: String(n), label: String(n), id: `tables.host.seats.${n}` }))} />
+      <PillSwitch label="Who can join" value={host.listed ? "public" : "code"} onChange={(v) => setHost({ ...host, listed: v === "public" })}
+        options={[{ value: "public", label: "Public", id: "tables.host.public" }, { value: "code", label: "Code only", id: "tables.host.code" }]} />
+      <BladeHead text="House rules" />
+      <div className="mguestrules mhostrules" data-id="tables.host.rules">
+        {HOUSE_RULES.map(({ id }) => {
+          const on = host.rules.includes(id);
+          return (
+            <button key={id} type="button" className={`mrulechip ${on ? "on" : ""}`} aria-pressed={on} data-id={`tables.rule.${id}`}
+              onClick={() => { gameAudio.play("ui-tap"); setHost({ ...host, rules: on ? host.rules.filter((r) => r !== id) : [...host.rules, id] }); }}>
+              {houseRuleChip(id)}
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+type LobbyFilter = "all" | "game" | "draft";
+
+/**
+ * The table browser (after Caleb's Manafold screenshots, in our own look): who is online, then every public table and
+ * draft room with a seat open as a card with its host, who sits there, the open seats, the bracket and the house rules,
+ * and Join. Joining plays the deck chosen in the blade.
+ */
+function TableLobby({ model }: { model: PlayModel }) {
+  const [filter, setFilter] = useState<LobbyFilter>("all");
+  const tables = (model.lobby?.tables ?? []).filter((t) => (model.draftReady || t.kind !== "draft") && (filter === "all" || t.kind === filter));
+  return (
+    <div className="mpicker mlobby" data-id="tables.lobby">
+      <header>
+        <div className="grow">
+          <h2>Open Tables</h2>
+          <div className="mpickermeta">
+            {model.lobby && <span className="monline" data-id="tables.online"><i aria-hidden="true" />{model.lobby.online} online</span>}
+            {model.deckBracket !== undefined && (
+              <button type="button" className="mbracketchip" data-id="tables.deck.bracket" onClick={model.explainBracket}
+                aria-label={`Your deck: ${CommanderBracket.title(model.deckBracket)}. Bracket details`}>
+                <span>{CommanderBracket.title(model.deckBracket)}</span><i>i</i>
+              </button>
+            )}
+          </div>
+        </div>
+        {model.draftReady && (
+          <div className="mlobbyfilter">
+            <PillSwitch label="Show" value={filter} onChange={(v) => setFilter(v as LobbyFilter)}
+              options={[{ value: "all", label: "All", id: "tables.filter.all" }, { value: "game", label: "Games", id: "tables.filter.game" }, { value: "draft", label: "Drafts", id: "tables.filter.draft" }]} />
+          </div>
+        )}
+        <CloseButton onClose={model.close} id="lobby.back" />
+      </header>
+      {tables.length === 0 ? (
+        <div className="mrecentempty" data-id="tables.empty">
+          <Emblem name="online" size={30} />
+          <b>No open tables</b>
+        </div>
+      ) : (
+        <div className="mlobbygrid mscroll" data-id="tables.list">
+          {tables.map((table) => <LobbyTable key={table.code} table={table} join={() => model.joinPublic(table)} />)}
+        </div>
+      )}
     </div>
+  );
+}
+
+/** One public table: kind and how long it has waited, the host, the seats (people, then dashed open seats), rules, Join. */
+function LobbyTable({ table, join }: { table: PublicTable; join: () => void }) {
+  const people = [table.host, ...(table.players ?? [])];
+  const taken = table.seats - table.openSeats;
+  return (
+    <article className="mlobbytable" data-id={`tables.${table.code}`}>
+      <header>
+        <Caps text={table.kind === "draft" ? "Commander Draft" : "Commander"} size={9} />
+        {table.since !== undefined && <small>{waitedFor(table.since)}</small>}
+      </header>
+      <b className="mlobbyhost">{table.host}</b>
+      {table.bracket !== undefined && <span className="mlobbybracket">{CommanderBracket.title(table.bracket as CommanderBracket)}</span>}
+      <div className="mlobbyseats" aria-label={`${taken} of ${table.seats} seats taken`}>
+        {Array.from({ length: table.seats }, (_, i) => (
+          <span key={i} className="mlobbyseat" title={i < taken ? people[i] ?? "Player" : "Open seat"}>
+            <SeatAvatar name={i < taken ? people[i] ?? "" : undefined} seat={i} />
+          </span>
+        ))}
+        <small>{taken}/{table.seats}</small>
+      </div>
+      {table.rules.length > 0 && <div className="mlobbyrules">{table.rules.map((r) => <span key={r} className="mrulechip on">{houseRuleChip(r)}</span>)}</div>}
+      <div className="mlobbyjoin"><PlayButton size={16} id={`tables.join.${table.code}`} onClick={join}>Join</PlayButton></div>
+    </article>
   );
 }

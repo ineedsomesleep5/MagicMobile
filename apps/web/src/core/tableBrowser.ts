@@ -7,8 +7,16 @@ import { HOUSE_RULES, type HouseRule } from "./draft/packDraft";
 import { arr, get, int, type J, str } from "./json";
 
 export type TableKind = "game" | "draft";
-export interface TableListing { code: string; kind: TableKind; seats: number; openSeats: number; bracket?: number; rules: HouseRule[] }
-export interface PublicTable extends TableListing { host: string }
+export interface TableListing {
+  code: string; kind: TableKind; seats: number; openSeats: number; bracket?: number; rules: HouseRule[];
+  /** The other players seated so far (the host not counted). */
+  players?: string[];
+}
+export interface PublicTable extends TableListing {
+  host: string;
+  /** Seconds since the table was first listed. */
+  since?: number;
+}
 export interface Lobby { online: number; tables: PublicTable[] }
 
 const RULE_IDS = new Set<string>(HOUSE_RULES.map((r) => r.id));
@@ -26,21 +34,28 @@ export const Lobby = {
       if (!code || !CODE.test(code) || (kind !== "game" && kind !== "draft") || !host || seats === undefined || seats < 2 || seats > 4
         || openSeats === undefined || openSeats < 1 || openSeats >= seats) return [];
       const rules = (arr(get(row, "rules")) ?? []).map((r) => str(r)).filter((r): r is HouseRule => r !== undefined && RULE_IDS.has(r));
-      return [{ code, kind, host: host.slice(0, 40), seats, openSeats, rules, ...(bracket !== undefined && bracket >= 1 && bracket <= 5 ? { bracket } : {}) }];
+      const players = (arr(get(row, "players")) ?? []).map((n) => str(n)).filter((n): n is string => n !== undefined && n.length > 0)
+        .slice(0, seats - openSeats - 1).map((n) => n.slice(0, 40));
+      const since = int(get(row, "since"));
+      return [{ code, kind, host: host.slice(0, 40), seats, openSeats, rules, players,
+        ...(bracket !== undefined && bracket >= 1 && bracket <= 5 ? { bracket } : {}), ...(since !== undefined && since >= 0 ? { since } : {}) }];
     });
     return { online, tables };
   },
   /** mm_table_publish's arguments. */
   params(listing: TableListing): Record<string, J> {
     return { p_code: listing.code, p_kind: listing.kind, p_seats: listing.seats, p_open_seats: listing.openSeats,
-      p_bracket: listing.bracket ?? null, p_rules: listing.rules };
+      p_bracket: listing.bracket ?? null, p_rules: listing.rules, p_players: (listing.players ?? []).slice(0, 3) };
   },
   same(a: TableListing | undefined, b: TableListing | undefined): boolean {
     if (!a || !b) return a === b;
     return a.code === b.code && a.kind === b.kind && a.seats === b.seats && a.openSeats === b.openSeats && a.bracket === b.bracket
-      && a.rules.join(",") === b.rules.join(",");
+      && a.rules.join(",") === b.rules.join(",") && (a.players ?? []).join("\n") === (b.players ?? []).join("\n");
   },
 };
+
+/** How long a table has waited: "New", "4 min", "1 hr". */
+export const waitedFor = (seconds: number) => (seconds < 60 ? "New" : seconds < 3600 ? `${Math.floor(seconds / 60)} min` : `${Math.floor(seconds / 3600)} hr`);
 
 /** A house rule as a chip: "No extra turns". */
 export const houseRuleChip = (rule: HouseRule) => {

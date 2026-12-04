@@ -50,6 +50,7 @@ import type { VoiceTokenSource } from "../../table/voiceRoom";
 const voiceToken: VoiceTokenSource = (channel, seat) => account.voiceToken(channel, seat);
 import { ChallengeBanner } from "./ChallengeBanner";
 import { GuestRoom } from "./GuestRoom";
+import { SAMPLE_LOBBY } from "./sampleLobby";
 import { Conversation } from "./Conversation";
 import { ARENA_TABLES, RANDOM_TABLE } from "../arena/tables";
 import { TABLE_PICK_KEY } from "./TableRow";
@@ -132,8 +133,10 @@ interface OnlineGame {
   drafted?: boolean;
   /** The season pass's XP when the table opened. */
   passBefore: number;
-  /** House rules from the table browser's listing (a table joined from it). */
+  /** House rules: from the table browser's listing (a table joined from it), or chosen when hosting from it. */
   rules?: HouseRule[];
+  /** A table hosted from the table browser starts listed. */
+  listPublic?: boolean;
 }
 
 export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; initialJoinCode?: string }) {
@@ -528,7 +531,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   /** Joins a table by its code, or opens one this browser hosts (`seats` people), with the chosen deck. */
   /** `drafted`: a Commander Draft deck (engine format "draft") instead of the chosen deck; `aiSeats`: AI drafters at a hosted table. */
   const openOnline = async (options: { host?: { seats: 2 | 3 | 4; kind: HostKind }; code?: string; mode: PlayMode; rankedMatchID?: string; waitingFor?: string;
-    drafted?: AIDeck; aiSeats?: AISeat[]; rules?: HouseRule[] }) => {
+    drafted?: AIDeck; aiSeats?: AISeat[]; rules?: HouseRule[]; listPublic?: boolean }) => {
     const playing = options.drafted ?? deck;
     const bracket = options.drafted ? options.drafted.bracket : deckBracket;
     if (!playing || bracket === undefined) return undefined;
@@ -539,7 +542,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     const preview = import.meta.env.DEV && new URLSearchParams(location.search).has("preview");
     const table = options.host ? new HostTable(identity, engine) : preview ? new GuestTable(identity, () => new PreviewRelay(identity) as never) : new GuestTable(identity);
     const game: OnlineGame = { table, key: ++onlineKey.current, hosting: options.host !== undefined, mode: options.mode, deck: playing, deckBracket: bracket, drafted: options.drafted !== undefined,
-      rankedMatchID: options.rankedMatchID, waitingFor: options.waitingFor, passBefore: pass.points, rules: options.rules };
+      rankedMatchID: options.rankedMatchID, waitingFor: options.waitingFor, passBefore: pass.points, rules: options.rules, listPublic: options.listPublic };
     setPlayPanel(false); setCustom(false); setPanel(undefined); setSocial(undefined); setDrafting(false);
     setOnline(game);
     if (table instanceof HostTable) {
@@ -743,6 +746,8 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   const draftReady = (engineReady && engineState.manifest !== undefined && !engineState.manifest.upstream.startsWith("dac400b"))
     || (import.meta.env.DEV && new URLSearchParams(window.location.search).has("draft"));
   const event = homeEvent(Date.now(), appConfig.current.event, appConfig.isOn("doubleWeekends", true));
+  // `?tables` fills the table browser with sample tables in development, to see it without a server.
+  const lobby = player.state.lobby ?? (import.meta.env.DEV && new URLSearchParams(window.location.search).has("tables") ? SAMPLE_LOBBY : undefined);
   const homeContent: HomeContent = {
     features: [
       // New pages lead until closed (Caleb, 2026-12-03: "New · Commander Draft"), then the event with its countdown.
@@ -777,7 +782,8 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     rank: { tier: shownRank.tier, title: RankState.shownTitle(rank), pips: shownRank.pips, pipsPerDivision: RankPosition.pipsPerDivision, mythic: shownRank.tier === "mythic", placing: RankState.isPlacing(rank) },
     wins: rank.wins, losses: rank.losses,
     play: () => openPlay(), openDeck: () => openPlay(), openRank: () => selectTab("ranked"),
-    friends: () => setPanel("friends"), friendsOnline: player.state.onlineFriendCount, online: player.state.lobby?.online, unread: player.state.incomingCount + player.state.unreadMessages > 0,
+    friends: () => setPanel("friends"), friendsOnline: player.state.onlineFriendCount, online: lobby?.online,
+    tables: () => { setTab("tables"); openPlay(); }, unread: player.state.incomingCount + player.state.unreadMessages > 0,
   };
 
   const quickResolvedBracket = quickBracket === 0 ? Math.min(4, deckBracket ?? 2) : quickBracket;
@@ -805,11 +811,12 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     friendWay: (way) => { if (way === "challenge") { setPlayPanel(false); setPanel("friends"); } else { setPlayerMode("online"); setPlayPanel(false); setCustom(true); } },
     search: rankedQueue.phase, cancelSearch: () => rankedQueue.cancel(), playAINow: () => rankedQueue.skipToAI(),
     chooseRecent: (g) => { setSelectedDeckID(g.deckID); setMode(g.mode === "quick" ? "quick" : g.mode === "ranked" ? "ranked" : "custom"); },
-    lobby: player.state.lobby, refreshLobby: () => { void account.refreshLobby(); },
+    lobby, refreshLobby: () => { void account.refreshLobby(); },
     joinPublic: (t) => {
       if (t.kind === "draft") { setDraftJoin(t.code); setPlayPanel(false); setDrafting(true); return; }
       joinTable(t.code, t.rules);
     },
+    hostTable: ({ seats, listed, rules }) => { void openOnline({ host: { seats, kind: "custom" }, mode: "casual", rules, listPublic: listed }); },
   };
 
   // The Decks page: your decks and the precons (DeckStudioRootView.records), with their ⋯ actions and price estimate.
@@ -1001,6 +1008,6 @@ function OnlineScreen({ game, name, tier, resolver, leave, cancelWait, pass, lis
   const stage = table.state.stage;
   if (stage === "playing" || stage === "starting" || (stage === "failed" && table.session)) return <GameScreen table={table} versus={{ you: { id: "you", name, tier }, opponents: [] }} voiceToken={voiceToken} pass={pass} />;
   return <GuestRoom table={table} name={name} deck={game.deck.deckList} resolver={resolver} leave={leave} hosting={game.hosting}
-    waitingFor={game.waitingFor} cancelWait={cancelWait} drafted={game.drafted} rules={game.rules}
+    waitingFor={game.waitingFor} cancelWait={cancelWait} drafted={game.drafted} rules={game.rules} startPublic={game.listPublic}
     list={game.hosting && !game.drafted && !game.rankedMatchID && game.mode === "casual" ? list : undefined} bracket={game.deckBracket} />;
 }

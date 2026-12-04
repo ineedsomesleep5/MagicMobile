@@ -26,7 +26,7 @@ export interface RoomTable {
 const SEAT_COLORS = ["#e8be70", "#7fb0e8", "#9fd28a", "#e88a7f"];
 
 /** A seat's portrait: the player's initial on their seat colour, a green dot while connected; an open seat is dashed. */
-function SeatAvatar({ name, seat, connected }: { name?: string; seat: number; connected?: boolean }) {
+export function SeatAvatar({ name, seat, connected }: { name?: string; seat: number; connected?: boolean }) {
   if (name === undefined) return <span className="mseatavatar open" aria-hidden="true" />;
   return (
     <span className="mseatavatar" aria-hidden="true" style={{ "--seat": SEAT_COLORS[seat % 4] } as React.CSSProperties}>
@@ -36,7 +36,7 @@ function SeatAvatar({ name, seat, connected }: { name?: string; seat: number; co
   );
 }
 
-export function GuestRoom({ table, name, deck, resolver, leave, hosting, waitingFor, cancelWait, drafted, rules, list, bracket }: {
+export function GuestRoom({ table, name, deck, resolver, leave, hosting, waitingFor, cancelWait, drafted, rules, list, bracket, startPublic }: {
   table: RoomTable; name: string; deck: DeckList; resolver: DeckResolver; leave: () => void;
   /** House rules: from the table browser's listing when joining, chosen here when hosting. */
   rules?: HouseRule[];
@@ -44,6 +44,8 @@ export function GuestRoom({ table, name, deck, resolver, leave, hosting, waiting
   list?: (listing: TableListing | undefined) => void;
   /** The host's deck bracket, shown on its listing. */
   bracket?: number;
+  /** Hosts only: the table starts listed (hosted from the table browser). */
+  startPublic?: boolean;
   /** A Commander Draft table: the deck plays in the engine's "draft" format and readies by itself (everyone already pressed Ready at the draft). */
   drafted?: boolean;
   /** This browser hosts the table. */
@@ -59,14 +61,15 @@ export function GuestRoom({ table, name, deck, resolver, leave, hosting, waiting
   const room = state.room;
   const zoom = useMenuZoom();
   // The host may list the table publicly with house rules while seats are open.
-  const [isPublic, setPublic] = useState(false);
-  const [hostRules, setHostRules] = useState<HouseRule[]>([]);
+  const [isPublic, setPublic] = useState(startPublic === true);
+  const [hostRules, setHostRules] = useState<HouseRule[]>(() => (hosting ? rules ?? [] : []));
   const shownRules = hosting ? hostRules : rules ?? [];
   const open = Math.max(0, state.seatsWanted - state.seatsTaken);
   const listing: TableListing | undefined = hosting && isPublic && state.tableCode && !room && !waitingFor && state.seatsTaken > 0 && open > 0
-    ? { code: state.tableCode, kind: "game", seats: state.seatsWanted, openSeats: Math.min(3, open), rules: hostRules, ...(bracket !== undefined ? { bracket } : {}) }
+    ? { code: state.tableCode, kind: "game", seats: state.seatsWanted, openSeats: Math.min(3, open), rules: hostRules,
+        players: state.waiting.slice(1).map((peer) => peer.name).filter((n) => n.trim().length > 0), ...(bracket !== undefined ? { bracket } : {}) }
     : undefined;
-  const listingKey = listing ? `${listing.code}|${listing.openSeats}|${listing.rules.join(",")}` : "";
+  const listingKey = listing ? `${listing.code}|${listing.openSeats}|${listing.rules.join(",")}|${(listing.players ?? []).join(",")}` : "";
   useEffect(() => { list?.(listing); }, [listingKey]);
   useEffect(() => () => list?.(undefined), []);
   const ready = () => {

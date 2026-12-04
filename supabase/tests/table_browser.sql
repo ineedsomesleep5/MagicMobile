@@ -18,13 +18,17 @@ select set_config('test.online', (select count(*) from public.presence where las
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'd9910000-0000-0000-0000-000000000001', true);
 do $t$ begin
-  perform public.mm_table_publish('ABC234', 'game', 4, 2, 3, array['stax', 'combos', 'stax']);
+  perform public.mm_table_publish('ABC234', 'game', 4, 2, 3, array['stax', 'combos', 'stax'], array['Browser', 'Not A Player']);
   -- Bad input is refused.
   begin perform public.mm_table_publish('abc234', 'game', 2, 1); raise exception 'lowercase code';
   exception when sqlstate '22023' then null; end;
   begin perform public.mm_table_publish('ABC234', 'game', 2, 2); raise exception 'every seat open';
   exception when sqlstate '22023' then null; end;
   begin perform public.mm_table_publish('ABC234', 'draft', 2, 1, null, array['proxies']); raise exception 'unknown rule';
+  exception when sqlstate '22023' then null; end;
+  begin perform public.mm_table_publish('ABC234', 'game', 4, 1, null, '{}', array['A', 'B', 'C', 'D']); raise exception 'too many players';
+  exception when sqlstate '22023' then null; end;
+  begin perform public.mm_table_publish('ABC234', 'game', 4, 1, null, '{}', array['']); raise exception 'empty player';
   exception when sqlstate '22023' then null; end;
   -- Your own table isn't in your list.
   if jsonb_array_length(public.mm_lobby() -> 'tables') <> 0 then raise exception 'own table listed'; end if;
@@ -35,8 +39,27 @@ do $t$ declare r jsonb := public.mm_lobby(); t jsonb := r -> 'tables' -> 0; begi
   if (r ->> 'online')::int <> current_setting('test.online')::int or current_setting('test.online')::int < 1 then raise exception 'online: %', r; end if;
   if jsonb_array_length(r -> 'tables') <> 1 or t ->> 'code' <> 'ABC234' or t ->> 'host' <> 'TableHost' or (t ->> 'openSeats')::int <> 2
      or (t ->> 'bracket')::int <> 3 or t -> 'rules' <> '["combos", "stax"]'::jsonb or t ? 'hostId' then raise exception 'table: %', t; end if;
+  -- Only real usernames are shown as seated; the table has only just opened.
+  if t -> 'players' <> '["Browser"]'::jsonb or (t ->> 'since')::int <> 0 then raise exception 'players or since: %', t; end if;
   begin perform 1 from public.open_tables; raise exception 'table readable';
   exception when insufficient_privilege then null; end;
+end $t$;
+
+-- Re-listing the same code keeps how long it has waited; a new code starts again.
+reset role;
+update public.open_tables set listed_at = now() - interval '3 minutes';
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'd9910000-0000-0000-0000-000000000001', true);
+do $t$ begin perform public.mm_table_publish('ABC234', 'game', 4, 1); end $t$;
+select set_config('request.jwt.claim.sub', 'd9910000-0000-0000-0000-000000000002', true);
+do $t$ declare t jsonb := public.mm_lobby() -> 'tables' -> 0; begin
+  if (t ->> 'since')::int <> 180 or t -> 'players' <> '[]'::jsonb then raise exception 'kept since: %', t; end if;
+end $t$;
+select set_config('request.jwt.claim.sub', 'd9910000-0000-0000-0000-000000000001', true);
+do $t$ begin perform public.mm_table_publish('ABD234', 'game', 4, 1); end $t$;
+select set_config('request.jwt.claim.sub', 'd9910000-0000-0000-0000-000000000002', true);
+do $t$ declare t jsonb := public.mm_lobby() -> 'tables' -> 0; begin
+  if t ->> 'code' <> 'ABD234' or (t ->> 'since')::int <> 0 then raise exception 'new code since: %', t; end if;
 end $t$;
 
 -- A player without a name lists nothing.
@@ -45,7 +68,7 @@ do $t$ begin perform public.mm_table_publish('XYZ789', 'draft', 2, 1); end $t$;
 
 -- Full, stale and unlisted tables drop out.
 select set_config('request.jwt.claim.sub', 'd9910000-0000-0000-0000-000000000001', true);
-do $t$ begin perform public.mm_table_publish('ABC234', 'game', 4, 0); end $t$;
+do $t$ begin perform public.mm_table_publish('ABD234', 'game', 4, 0); end $t$;
 select set_config('request.jwt.claim.sub', 'd9910000-0000-0000-0000-000000000002', true);
 do $t$ begin if jsonb_array_length(public.mm_lobby() -> 'tables') <> 0 then raise exception 'full table listed'; end if; end $t$;
 reset role;

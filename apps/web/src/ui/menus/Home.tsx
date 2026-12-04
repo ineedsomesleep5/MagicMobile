@@ -34,6 +34,8 @@ export interface HomeContent {
   friendsOnline?: number;
   /** Players online now (the table browser's count); undefined until the server answers. */
   online?: number;
+  /** Opens the table browser. */
+  tables?: () => void;
   unread?: boolean;
   play: () => void;
   friends?: () => void;
@@ -65,7 +67,9 @@ export function Home({ content, still }: { content: HomeContent; still: boolean 
             </button>
           )}
           {content.online !== undefined && content.online > 0 && (
-            <span className="monline" data-id="home.online"><i aria-hidden="true" />{content.online} online</span>
+            <button type="button" className="monline" data-id="home.online" onClick={content.tables} aria-label={`${content.online} online. Open tables`}>
+              <i aria-hidden="true" />{content.online} online
+            </button>
           )}
         </div>
         <ProgressRail content={content} />

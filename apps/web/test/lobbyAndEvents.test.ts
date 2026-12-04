@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { AppConfig } from "../src/core/appConfig";
 import { countdownText, doubleWeekend, homeEvent } from "../src/core/homeEvent";
-import { houseRuleChip, Lobby } from "../src/core/tableBrowser";
+import { houseRuleChip, Lobby, waitedFor } from "../src/core/tableBrowser";
 import { TurnClock, TurnClockRules, TurnClockWire } from "../src/core/turnClock";
 
 describe("table browser", () => {
@@ -10,7 +10,7 @@ describe("table browser", () => {
     const lobby = Lobby.parse({
       online: 7,
       tables: [
-        { code: "ABC234", kind: "game", seats: 4, openSeats: 2, bracket: 3, rules: ["stax", "proxies", "combos"], host: "Jed" },
+        { code: "ABC234", kind: "game", seats: 4, openSeats: 2, bracket: 3, rules: ["stax", "proxies", "combos"], host: "Jed", players: ["Ana", "", "Extra"], since: 125 },
         { code: "abc234", kind: "game", seats: 2, openSeats: 1, rules: [], host: "Lower" },
         { code: "XYZ789", kind: "draft", seats: 3, openSeats: 3, rules: [], host: "Every seat open" },
         { code: "QRS456", kind: "draft", seats: 2, openSeats: 1, bracket: 9, rules: [], host: "Maren" },
@@ -18,8 +18,8 @@ describe("table browser", () => {
     });
     expect(lobby?.online).toBe(7);
     expect(lobby?.tables).toEqual([
-      { code: "ABC234", kind: "game", seats: 4, openSeats: 2, bracket: 3, rules: ["stax", "combos"], host: "Jed" },
-      { code: "QRS456", kind: "draft", seats: 2, openSeats: 1, rules: [], host: "Maren" },
+      { code: "ABC234", kind: "game", seats: 4, openSeats: 2, bracket: 3, rules: ["stax", "combos"], host: "Jed", players: ["Ana"], since: 125 },
+      { code: "QRS456", kind: "draft", seats: 2, openSeats: 1, rules: [], host: "Maren", players: [] },
     ]);
     expect(Lobby.parse({ tables: [] })).toBeUndefined();
     expect(Lobby.parse(null)).toBeUndefined();
@@ -27,7 +27,10 @@ describe("table browser", () => {
 
   it("sends a listing as mm_table_publish's arguments and words rules as chips", () => {
     expect(Lobby.params({ code: "ABC234", kind: "draft", seats: 3, openSeats: 1, rules: ["extraTurns"] }))
-      .toEqual({ p_code: "ABC234", p_kind: "draft", p_seats: 3, p_open_seats: 1, p_bracket: null, p_rules: ["extraTurns"] });
+      .toEqual({ p_code: "ABC234", p_kind: "draft", p_seats: 3, p_open_seats: 1, p_bracket: null, p_rules: ["extraTurns"], p_players: [] });
+    expect(Lobby.params({ code: "ABC234", kind: "game", seats: 3, openSeats: 1, rules: [], players: ["Ana"] }).p_players).toEqual(["Ana"]);
+    expect(Lobby.same({ code: "ABC234", kind: "game", seats: 3, openSeats: 1, rules: [], players: ["Ana"] }, { code: "ABC234", kind: "game", seats: 3, openSeats: 1, rules: [] })).toBe(false);
+    expect([waitedFor(20), waitedFor(250), waitedFor(7300)]).toEqual(["New", "4 min", "2 hr"]);
     expect(houseRuleChip("extraTurns")).toBe("No extra turns");
     expect(houseRuleChip("landDestruction")).toBe("No mass land destruction");
     expect(Lobby.same({ code: "ABC234", kind: "game", seats: 2, openSeats: 1, rules: [] }, { code: "ABC234", kind: "game", seats: 2, openSeats: 1, rules: [] })).toBe(true);
