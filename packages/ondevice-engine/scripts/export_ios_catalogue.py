@@ -78,18 +78,15 @@ def name_aliases(cards: list[dict], metadata: list[dict]) -> dict[str, str]:
         if key in seen:
             raise ValueError('Ambiguous selected printing metadata')
         seen.add(key)
-        # CardInfo.doubleFaced means transformable. Modal spell/land and
-        # creature/sorcery cards have a real reverse face but are not
-        # transformable; doubleFacedCard records the actual DoubleFacedCard.
+        # doubleFacedCard is every card with a real reverse face: transforming,
+        # and modal spell/land or creature/sorcery cards.
         if row.get('doubleFacedCard') is not True or row.get('nightCard') is not False:
             continue
         if row.get('splitCard') is True or row.get('splitCardHalf') is True:
             continue
-        back = row.get('secondSideName')
+        back = row.get('doubleFacedSecondSideName')
         if not isinstance(back, str) or not back.strip() or back != back.strip():
             raise ValueError('Double-faced front has no exact second-side name')
-        if row.get('doubleFacedSecondSideName') != back:
-            raise ValueError('Conflicting double-faced second-side metadata')
         alias = row['name'] + ' // ' + back
         if alias in canonical:
             continue  # An exact compiled split-card name always wins.
@@ -231,7 +228,7 @@ class ExportTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 color_identity(invalid)
         cards = [dict(name='Front', setCode='SET', collectorNumber='1')]
-        row = dict(name='Front', setCode='SET', cardNumber='1', doubleFaced=True,
+        row = dict(name='Front', setCode='SET', cardNumber='1', doubleFacedCard=True,
                    white=True, blue=False, black=False, red=False, green=False,
                    manaCosts='{W}', rules='Transform this.', colorIdentity=['W', 'R'])
         result = card_metadata(cards, [row], cards)['Front']
@@ -300,35 +297,35 @@ class ExportTests(unittest.TestCase):
 
     def test_alias_requires_selected_front_printing_and_exact_back(self):
         cards = [dict(name='Front', setCode='SET', collectorNumber='1')]
-        front = dict(name='Front', setCode='SET', cardNumber='1', doubleFaced=True, doubleFacedCard=True,
-                     nightCard=False, secondSideName='Back', doubleFacedSecondSideName='Back')
+        front = dict(name='Front', setCode='SET', cardNumber='1', doubleFacedCard=True,
+                     nightCard=False, doubleFacedSecondSideName='Back')
         self.assertEqual(name_aliases(cards, [front]), {'Front // Back': 'Front'})
         for changed in [dict(cardNumber='2'), dict(setCode='OTHER'), dict(nightCard=True),
                         dict(doubleFacedCard=False), dict(splitCard=True), dict(splitCardHalf=True)]:
             self.assertEqual(name_aliases(cards, [front | changed]), {})
-        for rows in [[front, front], [front | dict(secondSideName='Wrong')], [front | dict(secondSideName='')]]:
+        for rows in [[front, front], [front | dict(doubleFacedSecondSideName='')], [front | dict(doubleFacedSecondSideName=' Back')]]:
             with self.assertRaises(ValueError):
                 name_aliases(cards, rows)
 
     def test_modal_spell_face_alias_uses_double_faced_card_metadata(self):
         cards = [dict(name='Revitalizing Repast', setCode='MH3', collectorNumber='256')]
         row = dict(name='Revitalizing Repast', setCode='MH3', cardNumber='256',
-                   doubleFaced=False, doubleFacedCard=True, nightCard=False,
+                   doubleFacedCard=True, modalDoubleFacedCard=True, nightCard=False,
                    splitCard=False, splitCardHalf=False,
-                   secondSideName='Old-Growth Grove', doubleFacedSecondSideName='Old-Growth Grove')
+                   doubleFacedSecondSideName='Old-Growth Grove')
         self.assertEqual(name_aliases(cards, [row]),
                          {'Revitalizing Repast // Old-Growth Grove': 'Revitalizing Repast'})
 
     def test_exact_split_name_wins_and_conflicting_aliases_reject(self):
         cards = [dict(name='Front', setCode='SET', collectorNumber='1'),
                  dict(name='Front // Back', setCode='SET', collectorNumber='2')]
-        row = dict(name='Front', setCode='SET', cardNumber='1', doubleFaced=True, doubleFacedCard=True,
-                   nightCard=False, secondSideName='Back', doubleFacedSecondSideName='Back')
+        row = dict(name='Front', setCode='SET', cardNumber='1', doubleFacedCard=True,
+                   nightCard=False, doubleFacedSecondSideName='Back')
         self.assertEqual(name_aliases(cards, [row]), {})
         cards[1]['name'] = 'Front // Middle'
-        second = row | dict(name='Front // Middle', cardNumber='2', secondSideName='Back')
+        second = row | dict(name='Front // Middle', cardNumber='2', doubleFacedSecondSideName='Back')
         with self.assertRaises(ValueError):
-            name_aliases(cards, [row | dict(secondSideName='Middle // Back'), second])
+            name_aliases(cards, [row | dict(doubleFacedSecondSideName='Middle // Back'), second])
 
 
 def main():
