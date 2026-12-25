@@ -247,7 +247,8 @@ def prepare(repo, project, report, approval, destination):
     # Bootstrap requires a real exact-HEAD checkout. Import objects without checkout,
     # so no checkout filters or upstream hooks can run over the transformed files.
     git(upstream, 'init')
-    git(upstream, 'fetch', '--no-tags', str(repo.resolve()), report['candidate'])
+    # One commit deep: a blob:none clone would otherwise download every historical blob one by one.
+    git(upstream, 'fetch', '--depth=1', '--no-tags', str(repo.resolve()), report['candidate'])
     git(upstream, 'update-ref', 'HEAD', report['candidate'])
     git(upstream, 'read-tree', report['candidate'])
     state = {'schema': 1, 'projectCommit': source, 'detectionDigest': approval,
