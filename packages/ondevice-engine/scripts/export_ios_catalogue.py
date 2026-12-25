@@ -19,12 +19,12 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT.parents[1] / 'apps/ios/MagicMobile/Resources/ondevice-catalogue.json'
-UPSTREAM = '3094d3759325641498c084f912e33b2149e65143'
-CATALOGUE_SHA256 = '8cd741de27ce9182a600b6089560f8b8dd4410f02ea0a9a654d563d7abb77df2'
-REPORT_SHA256 = '55c5ea2a63f6b82f1ee5bdd2f2607569cbad3ddfe89178d8b9d5257925365b23'
-REGISTRY_HASH = '1434d094fce49ccd4b7c9a637ab14520b8b4f78ef3e6f213442d99c4641621f5'
-SET_ELIGIBILITY_SHA256 = 'd1eb489ac1748bd8ff6be23d845e7bc6c22de367cf984dc0167a934901de4a07'
-METADATA_SHA256 = 'c96e0bc6dd8d2954a5a185b311a7e6af167e8d68826f78d3629d1f127a041750'
+UPSTREAM = '33eab4774e183885fe97e97f134bb92291a0b7a2'
+CATALOGUE_SHA256 = '13eab10309e46deae587937a66f20fd24a5acc17d94bf5852116ab395c29da4d'
+REPORT_SHA256 = 'aa4d693e11f8e858cd44968332134c8e701064b79fc09a06db0d95624c56f467'
+REGISTRY_HASH = 'b5410628deafaa07012647fbc5dfd5dde788a6d955d956668f80f5322f63db4c'
+SET_ELIGIBILITY_SHA256 = 'df325482ea803248ef1ede170a77e39a81dc9470aad06d8bac34c7485b0e2d29'
+METADATA_SHA256 = '5af0517efdfe6dc0accb4d0c4c559e70f883d01711957afe710919898f94b375'
 ROLE_TAGS_SHA256 = 'f0b9f48e4e0c43f6f847dcd8f51954ede58bcdaca58effbf6d8710237fcdbf86'
 
 
@@ -78,18 +78,15 @@ def name_aliases(cards: list[dict], metadata: list[dict]) -> dict[str, str]:
         if key in seen:
             raise ValueError('Ambiguous selected printing metadata')
         seen.add(key)
-        # CardInfo.doubleFaced means transformable. Modal spell/land and
-        # creature/sorcery cards have a real reverse face but are not
-        # transformable; doubleFacedCard records the actual DoubleFacedCard.
+        # doubleFacedCard is every card with a real reverse face: transforming,
+        # and modal spell/land or creature/sorcery cards.
         if row.get('doubleFacedCard') is not True or row.get('nightCard') is not False:
             continue
         if row.get('splitCard') is True or row.get('splitCardHalf') is True:
             continue
-        back = row.get('secondSideName')
+        back = row.get('doubleFacedSecondSideName')
         if not isinstance(back, str) or not back.strip() or back != back.strip():
             raise ValueError('Double-faced front has no exact second-side name')
-        if row.get('doubleFacedSecondSideName') != back:
-            raise ValueError('Conflicting double-faced second-side metadata')
         alias = row['name'] + ' // ' + back
         if alias in canonical:
             continue  # An exact compiled split-card name always wins.
@@ -231,7 +228,7 @@ class ExportTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 color_identity(invalid)
         cards = [dict(name='Front', setCode='SET', collectorNumber='1')]
-        row = dict(name='Front', setCode='SET', cardNumber='1', doubleFaced=True,
+        row = dict(name='Front', setCode='SET', cardNumber='1', doubleFacedCard=True,
                    white=True, blue=False, black=False, red=False, green=False,
                    manaCosts='{W}', rules='Transform this.', colorIdentity=['W', 'R'])
         result = card_metadata(cards, [row], cards)['Front']
@@ -300,35 +297,35 @@ class ExportTests(unittest.TestCase):
 
     def test_alias_requires_selected_front_printing_and_exact_back(self):
         cards = [dict(name='Front', setCode='SET', collectorNumber='1')]
-        front = dict(name='Front', setCode='SET', cardNumber='1', doubleFaced=True, doubleFacedCard=True,
-                     nightCard=False, secondSideName='Back', doubleFacedSecondSideName='Back')
+        front = dict(name='Front', setCode='SET', cardNumber='1', doubleFacedCard=True,
+                     nightCard=False, doubleFacedSecondSideName='Back')
         self.assertEqual(name_aliases(cards, [front]), {'Front // Back': 'Front'})
         for changed in [dict(cardNumber='2'), dict(setCode='OTHER'), dict(nightCard=True),
                         dict(doubleFacedCard=False), dict(splitCard=True), dict(splitCardHalf=True)]:
             self.assertEqual(name_aliases(cards, [front | changed]), {})
-        for rows in [[front, front], [front | dict(secondSideName='Wrong')], [front | dict(secondSideName='')]]:
+        for rows in [[front, front], [front | dict(doubleFacedSecondSideName='')], [front | dict(doubleFacedSecondSideName=' Back')]]:
             with self.assertRaises(ValueError):
                 name_aliases(cards, rows)
 
     def test_modal_spell_face_alias_uses_double_faced_card_metadata(self):
         cards = [dict(name='Revitalizing Repast', setCode='MH3', collectorNumber='256')]
         row = dict(name='Revitalizing Repast', setCode='MH3', cardNumber='256',
-                   doubleFaced=False, doubleFacedCard=True, nightCard=False,
+                   doubleFacedCard=True, modalDoubleFacedCard=True, nightCard=False,
                    splitCard=False, splitCardHalf=False,
-                   secondSideName='Old-Growth Grove', doubleFacedSecondSideName='Old-Growth Grove')
+                   doubleFacedSecondSideName='Old-Growth Grove')
         self.assertEqual(name_aliases(cards, [row]),
                          {'Revitalizing Repast // Old-Growth Grove': 'Revitalizing Repast'})
 
     def test_exact_split_name_wins_and_conflicting_aliases_reject(self):
         cards = [dict(name='Front', setCode='SET', collectorNumber='1'),
                  dict(name='Front // Back', setCode='SET', collectorNumber='2')]
-        row = dict(name='Front', setCode='SET', cardNumber='1', doubleFaced=True, doubleFacedCard=True,
-                   nightCard=False, secondSideName='Back', doubleFacedSecondSideName='Back')
+        row = dict(name='Front', setCode='SET', cardNumber='1', doubleFacedCard=True,
+                   nightCard=False, doubleFacedSecondSideName='Back')
         self.assertEqual(name_aliases(cards, [row]), {})
         cards[1]['name'] = 'Front // Middle'
-        second = row | dict(name='Front // Middle', cardNumber='2', secondSideName='Back')
+        second = row | dict(name='Front // Middle', cardNumber='2', doubleFacedSecondSideName='Back')
         with self.assertRaises(ValueError):
-            name_aliases(cards, [row | dict(secondSideName='Middle // Back'), second])
+            name_aliases(cards, [row | dict(doubleFacedSecondSideName='Middle // Back'), second])
 
 
 def main():

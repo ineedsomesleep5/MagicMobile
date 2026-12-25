@@ -1381,6 +1381,13 @@ contradicting one.
   web game held about 2 GB and kept the Mac at level 2, so the build sat for two hours without a word in `run.log`.
   Close preview tabs before a heavy build; if `run.log` stops at "== build", check `kern.memorystatus_vm_pressure_level`.
 
+- 2026-12-24 (Claude, engine 33eab47): (1) Patches applying cleanly says little about adapter risk. Read the diff of
+  `GameImpl`, `SimulatedPlayer2` and `CardInfo` for new transient fields, constructors that changed meaning and renamed
+  columns: 33eab47 had one of each, and only the renames would have failed to compile. (2) `upstream.py prepare` timed out
+  after 180 s fetching from the blob:none clone, because it asked for the whole history; it now imports one commit deep,
+  and detection reads objects in one batch (6 minutes to seconds). (3) The weekly check runs in the main checkout, which
+  can sit on an old branch with an old `upstream.lock.json`: run detection and the patch dry run from `origin/main`.
+
 - 2026-12-03 (Claude, pack draft, online draft, table browser, season pass on the web): (1) Sizing inside the menus:
   they are scaled with a zoom, so `dvh`/`vh` and media widths don't match what you see. The draft grids overflowed
   until they used `container-type: size` with `cqh`/`cqw` and `justify-content: safe center`. The pass rail got a

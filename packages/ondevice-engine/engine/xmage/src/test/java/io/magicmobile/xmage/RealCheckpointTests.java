@@ -577,6 +577,7 @@ public final class RealCheckpointTests {
             result.put("readDepth",peak[0]);result.put("readReferences",peak[1]);result.put("readStreamBytes",peak[2]);
             String id=Json.requiredString(restored,"matchId");
             Game game=game(engine,id);
+            transientsRebuilt(game);
             AtomicInteger errors=new AtomicInteger();
             game.addTableEventListener(e->{if(e.getEventType()==TableEvent.EventType.ERROR)errors.incrementAndGet();});
             Map<String,Object> restoredInfo=Json.object(restored.get("restored"));
@@ -1129,6 +1130,22 @@ public final class RealCheckpointTests {
     private static Map<String,Object> solo(Map<String,Object> humanDeck,Map<String,Object> aiDeck,String path) {
         return Json.map("seats",List.of(seat(HUMAN,"Human",humanDeck,null),seat("ai","AI",aiDeck,1)),
             "checkpoint",Json.map("path",path));
+    }
+    /** GameImpl transients a live game also starts with as null. */
+    private static final Set<String> NULL_IN_A_LIVE_GAME=Set.of("customData","losingPlayer","playerList","lastPlayersLifes","ownedCards");
+
+    /**
+     * Java deserialization leaves a transient field null unless readObject rebuilds it, and upstream adds such fields
+     * (33eab47's triggered mana queue would have crashed the first Mirari's Wake after a resume).
+     */
+    private static void transientsRebuilt(Game game) throws Exception {
+        for(Field field:mage.game.GameImpl.class.getDeclaredFields()) {
+            int modifiers=field.getModifiers();
+            if(!java.lang.reflect.Modifier.isTransient(modifiers) || java.lang.reflect.Modifier.isStatic(modifiers)
+                || field.getType().isPrimitive() || NULL_IN_A_LIVE_GAME.contains(field.getName())) continue;
+            field.setAccessible(true);
+            check(field.get(game)!=null,"GameImpl."+field.getName()+" is null after a restore: prepare_upstream.patch_game must rebuild it");
+        }
     }
     static Game game(XmageEngine engine,String id) throws Exception {
         Field matches=XmageEngine.class.getDeclaredField("matches");matches.setAccessible(true);
