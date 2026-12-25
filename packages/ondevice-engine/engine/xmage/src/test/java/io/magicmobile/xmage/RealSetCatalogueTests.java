@@ -202,18 +202,22 @@ public final class RealSetCatalogueTests {
     }
 
     /** Upstream Sets.findCardByClass, over the real set classes. */
+    /** Upstream's Sets.findCardByClass (33eab47) over the real set classes: the first set with the card answers. */
     private static ExpansionSet.SetCardInfo findCardByClass(Map<String, ExpansionSet> sets, Class<?> clazz, String code, String number) {
-        ExpansionSet.SetCardInfo info = null;
-        if (sets.containsKey(code))
-            info = sets.get(code).findCardInfoByClass(clazz).stream()
-                    .filter(card -> number.isEmpty() || card.getCardNumber().equals(number)).findFirst().orElse(null);
-        if (info == null)
-            for (ExpansionSet set : sets.values()) {
-                info = set.findCardInfoByClass(clazz).stream()
-                        .filter(card -> number.isEmpty() || card.getCardNumber().equals(number)).findFirst().orElse(null);
-                if (info != null) break;
-            }
-        return info;
+        List<ExpansionSet.SetCardInfo> found = sets.containsKey(code) ? sets.get(code).findCardInfoByClass(clazz) : List.of();
+        for (ExpansionSet set : sets.values()) {
+            if (!found.isEmpty()) break;
+            found = set.findCardInfoByClass(clazz);
+        }
+        if (found.isEmpty()) return null;
+        if (number.isEmpty()) return found.get(0);
+        for (ExpansionSet.SetCardInfo card : found) if (card.getCardNumber().equals(number)) return card;
+        // A meld card's back carries its front's number with a "b": 15 -> 15b, promo 15s -> 15bs.
+        String digits = String.valueOf(mage.util.CardUtil.parseCardNumberAsInt(number));
+        String promo = number.startsWith(digits) ? digits + "b" + number.substring(digits.length()) : "";
+        for (ExpansionSet.SetCardInfo card : found)
+            if (card.getCardNumber().equals(number + "b") || card.getCardNumber().equals(promo)) return card;
+        return found.get(0);
     }
 
     private static void fields(ExpansionSet expected, ExpansionSet actual) throws Exception {
