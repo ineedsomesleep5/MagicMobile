@@ -39,7 +39,7 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def git(repo, *args):
+def git(repo, *args, stdin=None):
     # No credentials, global configuration, hooks, replace refs or external diff.
     env = {k: v for k, v in os.environ.items()
            if k in ('PATH', 'SYSTEMROOT', 'TMPDIR')}
@@ -47,7 +47,7 @@ def git(repo, *args):
                GIT_TERMINAL_PROMPT='0', GIT_NO_REPLACE_OBJECTS='1')
     return subprocess.check_output(
         ['git', '-c', 'core.hooksPath=/dev/null', '-C', str(repo), *args],
-        env=env, timeout=180)
+        env=env, timeout=180, **({} if stdin is None else {'input': stdin}))
 
 
 def exact(sha):
@@ -74,6 +74,32 @@ def object_info(repo, sha, path):
     return {'blob': oid, 'mode': mode, 'sha256': digest(data)}
 
 
+def objects_info(repo, sha, paths):
+    """object_info for many paths with two git processes instead of two per path."""
+    entries = {}
+    for entry in git(repo, 'ls-tree', '-r', '-z', sha).split(b'\0'):
+        if entry:
+            metadata, name = entry.split(b'\t', 1)
+            entries[name.decode()] = metadata.decode().split()
+    wanted = [p for p in paths if p in entries]
+    for path in wanted:
+        if entries[path][1] != 'blob':
+            raise ValueError('Not a single source blob: ' + path)
+    data = git(repo, 'cat-file', '--batch', stdin=''.join(entries[p][2] + '\n' for p in wanted).encode())
+    result, at = dict.fromkeys(paths), 0
+    for path in wanted:
+        mode, _, oid = entries[path]
+        end = data.index(b'\n', at)
+        name, kind, size = data[at:end].decode().split()
+        if name != oid or kind != 'blob':
+            raise ValueError('Unexpected git object for: ' + path)
+        start, at = end + 1, end + 1 + int(size) + 1
+        result[path] = {'blob': oid, 'mode': mode, 'sha256': digest(data[start:at - 1])}
+    if at != len(data):
+        raise ValueError('Unexpected trailing git object data')
+    return result
+
+
 def detect(repo, lock, candidate, repository_lock):
     old = exact(lock['commit']); candidate = exact(candidate)
     if repository_lock['commit'] != old:
@@ -83,8 +109,8 @@ def detect(repo, lock, candidate, repository_lock):
             raise ValueError('Object is not a commit')
     paths = sorted(p.decode() for p in git(
         repo, 'diff', '--no-ext-diff', '--no-renames', '--name-only', '-z', old, candidate).split(b'\0') if p)
-    changes = [{'path': p, 'old': object_info(repo, old, p),
-                'candidate': object_info(repo, candidate, p)} for p in paths]
+    before, after = objects_info(repo, old, paths), objects_info(repo, candidate, paths)
+    changes = [{'path': p, 'old': before[p], 'candidate': after[p]} for p in paths]
     sources = {}
     for path, expected in lock['sourceBlobs'].items():
         before = object_info(repo, old, path)
