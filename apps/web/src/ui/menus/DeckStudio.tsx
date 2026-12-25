@@ -12,12 +12,13 @@ import { bracketReasons, type BracketRules, CommanderBracket } from "../../core/
 import { averageManaValue, cardGroups, manaCurve, RoleGroups, SampleHand, statistics } from "../../core/deckStudio/analysis";
 import type { DeckResolver } from "../../core/deckResolver";
 import { type Catalogue, type CatalogueCard, loadCatalogue } from "../../core/deckStudio/catalogue";
+import { type CardPrices, ComboIndex, type DeckCombo, dollars, loadCombos, loadPrices, type NearCombo, priceDate } from "../../core/deckStudio/deckData";
 import {
   changeDraft, type DeckDraft, draftDeck, draftFromDeck, draftFromDeckList, draftHistory, DraftPresentation, type DraftRow,
   EditorOperations, emptyDraft,
 } from "../../core/deckStudio/draft";
 import { type DeckLibrary, DeckLibraryRecord } from "../../core/deckStudio/library";
-import { type CuratedList, fillDeck, fillRoom } from "../../core/deckStudio/fill";
+import { type CuratedList, deckNeeds, fillDeck, fillRoom, type NeedKey, suggestCards } from "../../core/deckStudio/fill";
 import { isCommanderCandidate } from "../../core/deckStudio/search";
 import { gameAudio } from "../audio";
 import { cardImageURL, manaSymbols } from "../cardArt";
@@ -88,7 +89,8 @@ function Workspace(props: Props & { catalogue?: Catalogue; loadError?: string; r
   const [recordID, setRecordID] = useState(start.recordID);
   const readOnly = start.readOnly;
   const draft = history.value;
-  const [chapter, setChapter] = useState<Chapter>("Cards");
+  // A new deck starts on Ideas, where the commander is chosen first.
+  const [chapter, setChapter] = useState<Chapter>(start.draft.rows.length === 0 && !readOnly ? "Ideas" : "Cards");
   const [shelf, setShelf] = useState<"all" | "deck">(readOnly ? "deck" : "all");
   const [filters, setFilters] = useState<CardFilters>({ query: "", type: "", color: "", mana: new Set(), withinIdentity: true });
   const [error, setError] = useState<string>();
@@ -145,6 +147,20 @@ function Workspace(props: Props & { catalogue?: Catalogue; loadError?: string; r
     if (id) props.play(id);
   };
 
+  // Combos and the price estimate (deckData.ts): offline files, loaded once; the builder works without them.
+  const [combos, setCombos] = useState<ComboIndex>();
+  const [prices, setPrices] = useState<CardPrices>();
+  useEffect(() => { loadCombos().then(setCombos, () => undefined); loadPrices().then(setPrices, () => undefined); }, []);
+  const playing = useMemo(() => draft.rows.filter((row) => ["deck", "commanders"].includes(DraftPresentation.section(row))), [draft]);
+  const found = useMemo(() => {
+    if (!combos) return undefined;
+    const identity = new Set(colors ?? []);
+    // A missing piece must fit the commander's colours (or the deck has no commander yet).
+    const allowed = (name: string) => !colors || (catalogue?.card(name)?.colorIdentity ?? ["?"]).every((c) => identity.has(c));
+    return combos.find(playing.map((row) => row.cardName), allowed);
+  }, [combos, playing, colors?.join(""), catalogue]);
+  const price = useMemo(() => prices?.deck(playing.map((row) => ({ name: row.cardName, quantity: row.quantity }))), [prices, playing]);
+
   const text = useMemo(() => deckText(draft), [draft]);
   const more: PopItem[] = [
     { label: "Validate deck", onClick: () => setCheckOpen(true) },
@@ -159,10 +175,11 @@ function Workspace(props: Props & { catalogue?: Catalogue; loadError?: string; r
   // Fill to 100: the rest of the deck from the commander's plan and the app's own decks, in one edit Undo takes back.
   const room = fillRoom(draft);
   const mayFill = !readOnly && catalogue !== undefined && commanders.length > 0 && room > 0;
+  const rules = props.bracketRules;
+  const excluded = useMemo(() => new Set([...rules.gameChangers, ...rules.massLandDenial, ...rules.extraTurns]), [rules]);
   const fill = () => {
     if (!catalogue) return;
-    const rules = props.bracketRules;
-    const adds = fillDeck(draft, catalogue, props.curated, new Set([...rules.gameChangers, ...rules.massLandDenial, ...rules.extraTurns]));
+    const adds = fillDeck(draft, catalogue, props.curated, excluded);
     if (adds.length === 0) return;
     edit((d) => adds.reduce((next, add) => EditorOperations.addCopies(next, add.name, "deck", add.quantity), d));
     setShelf("deck");
@@ -232,9 +249,14 @@ function Workspace(props: Props & { catalogue?: Catalogue; loadError?: string; r
             </div>
           </>
         ) : chapter === "Analysis" ? (
-          <Analysis draft={draft} catalogue={catalogue} bracketRules={props.bracketRules} inspect={setInspect} />
+          <Analysis draft={draft} catalogue={catalogue} bracketRules={props.bracketRules} inspect={setInspect}
+            combos={found?.complete} price={price} pricesAsOf={prices?.asOf} />
         ) : (
-          <Ideas commanders={commanders} />
+          <Ideas commanders={commanders} near={found?.near ?? []} inspect={setInspect} draft={draft} catalogue={catalogue}
+            curated={props.curated} excluded={excluded} count={countHere}
+            add={readOnly ? undefined : (name) => edit((d) => EditorOperations.addOne(d, name))}
+            choose={readOnly ? undefined : (name) => edit((d) => EditorOperations.startWithCommander(d, name))}
+            searchAll={() => { setShelf("all"); setChapter("Cards"); }} />
         )}
       </section>
 
@@ -253,6 +275,16 @@ function Workspace(props: Props & { catalogue?: Catalogue; loadError?: string; r
           <span className="grow">
             <b>{draft.name || "Untitled draft"}</b>
             <small>{commanders.join(" • ")}</small>
+            {(price?.cents || found?.complete.length) ? (
+              <span className="mdeckfacts">
+                {price && price.cents > 0 && <small title={prices ? `Scryfall prices from ${priceDate(prices.asOf)}` : undefined}>About {dollars(price.cents)}</small>}
+                {found && found.complete.length > 0 && (
+                  <button type="button" className="mcombochip" data-id="deckStudio.combos" onClick={() => setChapter("Analysis")}>
+                    ✦ {found.complete.length} {found.complete.length === 1 ? "combo" : "combos"}
+                  </button>
+                )}
+              </span>
+            ) : null}
           </span>
           <button type="button" className={`mcheckchip ${check.issueCount === 0 ? "" : "warn"} ${checkOpen ? "on" : ""}`} aria-expanded={checkOpen}
             aria-label={`Quick check: ${check.summary}`} onClick={() => setCheckOpen(!checkOpen)}>
@@ -470,7 +502,10 @@ function Rename({ name, close, rename }: { name: string; close: () => void; rena
  * The deck at a glance (DeckStudioAnalysisContent): counts, the curve and the coloured symbols; its roles
  * (RoleInsights); and a goldfish sample hand (DeckStudioSampleHand). Facts from the catalogue, not a legality check.
  */
-function Analysis({ draft, catalogue, bracketRules, inspect }: { draft: DeckDraft; catalogue?: Catalogue; bracketRules: BracketRules; inspect: (name: string) => void }) {
+function Analysis({ draft, catalogue, bracketRules, inspect, combos, price, pricesAsOf }: {
+  draft: DeckDraft; catalogue?: Catalogue; bracketRules: BracketRules; inspect: (name: string) => void;
+  combos?: DeckCombo[]; price?: { cents: number; unpriced: number }; pricesAsOf?: string;
+}) {
   const deck = useMemo(() => { try { return draftDeck({ ...draft, name: draft.name || "Draft" }); } catch { return undefined; } }, [draft]);
   const stats = useMemo(() => (catalogue && deck ? statistics(catalogue, deck) : undefined), [catalogue, deck]);
   const roles = useMemo(() => {
@@ -492,6 +527,7 @@ function Analysis({ draft, catalogue, bracketRules, inspect }: { draft: DeckDraf
           <span><b>{stats?.landCount ?? 0}</b><small>LANDS</small></span>
           <span><b>{average === undefined ? "–" : average.toFixed(2)}</b><small>AVERAGE MANA VALUE</small></span>
           <span><b>{CommanderBracket.name(report.minimum)}</b><small>BRACKET AT LEAST</small></span>
+          {price && price.cents > 0 && <span><b>{dollars(price.cents)}</b><small>ABOUT{pricesAsOf ? ` · ${priceDate(pricesAsOf).toUpperCase()}` : ""}</small></span>}
         </div>
         {bracketReasons(report).map((line) => <p key={line} className="mnote">{line}</p>)}
         <div className="manalysiscurve"><Curve bins={manaCurve(draft, catalogue)} /></div>
@@ -499,6 +535,13 @@ function Analysis({ draft, catalogue, bracketRules, inspect }: { draft: DeckDraf
           <div className="msymbols">{symbols.map(([symbol, count]) => <span key={symbol}><ManaSymbol symbol={symbol} size={16} /><b>{count}</b></span>)}</div>
         )}
       </section>
+      {combos && combos.length > 0 && (
+        <section data-id="deckStudio.combosList">
+          <Caps text={`Combos in this deck · ${combos.length}`} />
+          <div className="mcombos">{combos.map((combo) => <ComboRow key={combo.id} combo={combo} inspect={inspect} />)}</div>
+          <small className="mcredit">From <a href="https://commanderspellbook.com" target="_blank" rel="noopener">Commander Spellbook</a></small>
+        </section>
+      )}
       <section>
         <Caps text="Roles" />
         <div className="mroles">
@@ -537,7 +580,11 @@ function Analysis({ draft, catalogue, bracketRules, inspect }: { draft: DeckDraf
  * its combos on Commander Spellbook, each in a new tab. The phone shows them inside the app; this page is cross-origin
  * isolated, so it can't.
  */
-function Ideas({ commanders }: { commanders: string[] }) {
+function Ideas({ commanders, near, inspect, add, choose, searchAll, draft, catalogue, curated, excluded, count }: {
+  commanders: string[]; near: NearCombo[]; inspect: (name: string) => void; add?: (name: string) => void; choose?: (name: string) => void;
+  searchAll: () => void; draft: DeckDraft; catalogue?: Catalogue; curated: readonly CuratedList[]; excluded: ReadonlySet<string>;
+  count: (name: string) => number;
+}) {
   const [busy, setBusy] = useState<string>();
   const [error, setError] = useState<string>();
   const openEDHREC = async (name: string) => {
@@ -555,7 +602,10 @@ function Ideas({ commanders }: { commanders: string[] }) {
       setError("Could not find this commander's EDHREC page. Browse EDHREC or copy the name instead.");
     } finally { setBusy(undefined); }
   };
-  if (commanders.length === 0) return <div className="mbuilderpage"><p className="mempty">Choose a commander first</p></div>;
+  if (commanders.length === 0) {
+    return choose ? <CommanderPicker curated={curated} catalogue={catalogue} choose={choose} inspect={inspect} searchAll={searchAll} />
+      : <div className="mbuilderpage"><p className="mempty">No commander</p></div>;
+  }
   return (
     <div className="mbuilderpage mscroll mideas">
       {commanders.map((name) => (
@@ -571,6 +621,115 @@ function Ideas({ commanders }: { commanders: string[] }) {
         </section>
       ))}
       {error && <p className="mnote warn" role="status">{error}</p>}
+      {catalogue && <Suggestions draft={draft} catalogue={catalogue} curated={curated} excluded={excluded} count={count} add={add} inspect={inspect} />}
+      {near.length > 0 && (
+        <section className="mnearcombos" data-id="deckStudio.nearCombos">
+          <Caps text="One card away" />
+          <div className="mcombos">
+            {near.map(({ combo, missing }) => (
+              <ComboRow key={combo.id} combo={combo} inspect={inspect} missing={missing} add={add ? () => add(missing) : undefined} />
+            ))}
+          </div>
+          <small className="mcredit">From <a href="https://commanderspellbook.com" target="_blank" rel="noopener">Commander Spellbook</a></small>
+        </section>
+      )}
+    </div>
+  );
+}
+
+const NEED_LABEL: Record<NeedKey, string> = { lands: "Lands", ramp: "Ramp", cardFlow: "Card draw", interaction: "Removal", boardWipe: "Wipes" };
+
+/**
+ * Suggested for the commander (fill.ts suggestCards: what the app's decks play, on the commander's plan): one row of
+ * needs with the deck's count against the template, the cards for the chosen one, each added with one tap.
+ */
+function Suggestions({ draft, catalogue, curated, excluded, count, add, inspect }: {
+  draft: DeckDraft; catalogue: Catalogue; curated: readonly CuratedList[]; excluded: ReadonlySet<string>;
+  count: (name: string) => number; add?: (name: string) => void; inspect: (name: string) => void;
+}) {
+  const [need, setNeed] = useState<NeedKey>();
+  const needs = useMemo(() => deckNeeds(draft, catalogue), [draft, catalogue]);
+  const cards = useMemo(() => suggestCards(draft, catalogue, curated, excluded, need, 24), [draft, catalogue, curated, excluded, need]);
+  return (
+    <section className="msuggest" data-id="deckStudio.suggestions">
+      <Caps text="Suggested" />
+      <div className="mneeds" role="radiogroup" aria-label="Suggest for">
+        <button type="button" role="radio" aria-checked={need === undefined} className={need === undefined ? "on" : ""} onClick={() => setNeed(undefined)}>Best</button>
+        {needs.map(({ key, have, target }) => (
+          <button key={key} type="button" role="radio" aria-checked={need === key} className={`${need === key ? "on" : ""} ${have >= target ? "met" : ""}`}
+            onClick={() => setNeed(key)} aria-label={`${NEED_LABEL[key]}, ${have} of ${target}`}>
+            {NEED_LABEL[key]} <b>{have}/{target}</b>
+          </button>
+        ))}
+      </div>
+      {cards.length === 0 ? <p className="mempty">Nothing more to suggest here</p> : (
+        <div className="msleeves">
+          {cards.map((card) => (
+            <Sleeve key={card.name} name={card.name} quantity={count(card.name)} add={add ? () => add(card.name) : undefined} inspect={() => inspect(card.name)} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** A new deck's first step: the commanders the app's decks lead with, one tap each, or a search of every legendary creature. */
+function CommanderPicker({ curated, catalogue, choose, inspect, searchAll }: {
+  curated: readonly CuratedList[]; catalogue?: Catalogue; choose: (name: string) => void; inspect: (name: string) => void; searchAll: () => void;
+}) {
+  const [query, setQuery] = useState("");
+  const leaders = useMemo(() => {
+    const seen = new Map<string, number>();
+    for (const list of curated) for (const entry of list.entries) {
+      if (entry.section !== "commanders") continue;
+      const name = catalogue?.card(entry.name)?.name ?? entry.name;
+      seen.set(name, (seen.get(name) ?? 0) + 1);
+    }
+    return [...seen.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name]) => name);
+  }, [curated, catalogue]);
+  const shown = leaders.filter((name) => name.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 48);
+  return (
+    <div className="mbuilderpage mscroll mideas" data-id="deckStudio.commanderPicker">
+      <div className="mpickerhead">
+        <Caps text="Choose your commander" />
+        <span className="grow" />
+        <div className="mfiltersearch"><SearchField placeholder="Search" value={query} onChange={setQuery} /></div>
+        <Btn kind="secondary" compact className="pill" onClick={searchAll}>All cards</Btn>
+      </div>
+      {shown.length === 0 && <p className="mempty">No matching commanders</p>}
+      <div className="mleaders">
+        {shown.map((name) => (
+          <div key={name} className="mleader">
+            <button type="button" className="mleaderart" onClick={() => inspect(name)} aria-label={`Inspect ${name}`}>
+              <img src={cardImageURL(name, "art_crop")} alt="" crossOrigin="anonymous" loading="lazy" draggable={false} />
+            </button>
+            <b>{name}</b>
+            <Btn kind="primary" compact className="pill" onClick={() => choose(name)}>Choose</Btn>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A combo as one line: its cards (the missing one marked), what it does, and its page with the steps. */
+function ComboRow({ combo, inspect, missing, add }: { combo: DeckCombo; inspect: (name: string) => void; missing?: string; add?: () => void }) {
+  return (
+    <div className="mcomborow">
+      <div className="mcombocards">
+        {combo.cards.map((name) => (
+          <button key={name} type="button" className={`mcombocard ${name === missing ? "missing" : ""}`} onClick={() => inspect(name)} aria-label={`Inspect ${name}`}>
+            <img src={cardImageURL(name, "art_crop")} alt="" crossOrigin="anonymous" loading="lazy" draggable={false} />
+            <span>{name}</span>
+          </button>
+        ))}
+      </div>
+      <div className="mcomboresult">
+        <b>{combo.results[0]}</b>
+        {combo.results.length > 1 && <small>{combo.results.slice(1).join(" · ")}</small>}
+      </div>
+      {add && <Btn kind="primary" compact className="pill" onClick={add}>{`Add ${missing}`}</Btn>}
+      <a className="mcombolink" href={ComboIndex.link(combo)} target="_blank" rel="noopener" aria-label="How it works, on Commander Spellbook">How</a>
     </div>
   );
 }

@@ -32,7 +32,7 @@ struct SocialNotice: View {
 /// A line of waiting, drawn without a system spinner: three gold pips that breathe in turn.
 struct SocialWaiting: View {
     let text: String
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 10) {

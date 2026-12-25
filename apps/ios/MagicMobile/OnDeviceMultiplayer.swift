@@ -186,7 +186,9 @@ struct OnDeviceMultiplayerLobby {
               let name = fields["name"]?.string, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               name.count <= 40, !name.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains),
               let deck = fields["deck"]?.object,
-              Set(deck.keys).isSubset(of: ["name", "main", "commanders", "companions"]),
+              Set(deck.keys).isSubset(of: ["name", "main", "commanders", "companions", "format"]),
+              // A Commander Draft table's decks play in the engine's "draft" format (DraftRoom); nothing else may be named.
+              deck["format"] == nil || deck["format"]?.string == "draft",
               let main = deck["main"]?.array, let commanders = deck["commanders"]?.array else {
             throw EngineError.invalidMessage("Invalid player name or resolved deck. Names must contain 1–40 characters.")
         }
@@ -725,6 +727,19 @@ final class OnDeviceMultiplayer: NSObject, ObservableObject, GKMatchmakerViewCon
         self.identity = identity; self.gameCenterIdentity = identity
         self.makeHostEngine = makeHostEngine; self.closeHostEngine = closeHostEngine
         super.init()
+        clockFeed.askMoreTime = { [weak self] in self?.requestMoreTime() }
+    }
+
+    /// "More time" on this seat's running decision (TurnClock.moreTime). The host applies it to its own clock; a guest
+    /// asks the host with `{"type":"moreTime","epoch"}`, which an older host or Android drops, and the rope runs out as before.
+    func requestMoreTime() {
+        guard let lobby, let epoch, let seat = endpoint?.seatID else { return }
+        if lobby.localPeerID == lobby.hostID {
+            guard nativeMatchID != nil, hostClock.moreTime(seat: seat, now: ProcessInfo.processInfo.systemUptime) else { return }
+            publishHostClock()
+        } else {
+            try? send(.object(["type": .string("moreTime"), "epoch": .string(epoch.uuidString)]), to: lobby.hostID)
+        }
     }
 
     /// A human tap advances only that authenticated seat. The host owns the
@@ -1128,6 +1143,12 @@ final class OnDeviceMultiplayer: NSObject, ObservableObject, GKMatchmakerViewCon
             guard peer == lobby.hostID, lobby.localPeerID != lobby.hostID else { throw EngineError.unboundPeer }
             let clock = try TurnClockWire.parse(value)
             turnClock = .from(paused: clock.paused, entries: clock.entries, now: ProcessInfo.processInfo.systemUptime)
+        case "moreTime":
+            // "More time" on the sender's own running decision (TurnClock.moreTime); a request it can't grant is dropped.
+            guard Set(fields.keys) == ["type", "epoch"], lobby.localPeerID == lobby.hostID, nativeMatchID != nil else {
+                throw EngineError.invalidMessage("Invalid request for more time.")
+            }
+            if hostClock.moreTime(seat: try lobby.seatID(for: peer), now: ProcessInfo.processInfo.systemUptime) { publishHostClock() }
         case "ready":
             reportedReady = try lobby.acceptReadyPacket(value, from: peer)
             updateRoom()
@@ -1482,6 +1503,7 @@ final class OnDeviceMultiplayer: NSObject, ObservableObject, GKMatchmakerViewCon
         clockTask?.cancel(); clockTask = nil
         hostClock = TurnClock(); clockReads = [:]; clockDirty = false
         turnClock = TurnClockBoard()
+        clockFeed.resetMoreTime()
     }
 
     private func sendPresence(_ suspended: Bool, to peer: String) {

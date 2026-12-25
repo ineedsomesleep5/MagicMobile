@@ -11,9 +11,10 @@ before TestFlight 64 / Android 42 don't read it.
 | Key | What it does | Example |
 | --- | --- | --- |
 | `notice` | A banner on the main menu, shown once per `id` until the player closes it. `platforms` limits it to `ios`, `android`, `web`; `maxBuild` shows it only to builds at or below a number (to ask older builds to update). `null` shows nothing. | below |
+| `event` | The Home event card with a live countdown (web and iOS, 2026-12-03; migration `20261203130000_table_browser.sql`). The card needs `id`, `title` and `ends` (ISO time, in the future). It can also take `kicker` (default "Event"), `starts` (shows "Starts in" until then) and `play` (`quick`, `ranked`, `draft` or `custom`: what the card opens). Malformed or ended events are dropped by the server. With no event, the card counts down to the next double XP weekend while `doubleWeekends` is on. | below |
 | `name_fixes` | Deck-import name fixes: the name a deck site sends → the app's card name. Used only when that card is in the app's catalogue, after the app's own matching (exact name, plain letters, front of a two-part name). | `{"Some Archidekt Name": "Engine Name"}` |
 | `ai_decks` | A newer AI deck file for each card catalogue, so decks and their Power change without a build. Apps from TestFlight 73 / Android 51 read it. See below. `{}` sends every app back to its own decks. | `{"<catalogue hash>": {"revision": 2, "url": "https://...", "sha256": "..."}}` |
-| `switches` | Turns newer features off without a build. A switch that isn't named is on, except `voiceChat`. `leaveVote`: the vote to go on without a player who is away (a player who leaves is still conceded). `stackAutoTuck`: the stack card tucking itself while you pick a target. `voiceChat`: the mic at online tables (docs/VOICE_CHAT.md), off unless named on. `worldMotion`, `worldMotionHalf`, `worldMotionTest`: how much Arena worlds move, below. `doubleWeekends` (web, 2026-12-01): Saturday and Sunday games count twice on the season pass. `webFunnel` (web): new-visitor steps, off until named on (Web drop-off, below). | `{"leaveVote": true, "stackAutoTuck": true, "voiceChat": true}` (voice on since 2026-10-27) |
+| `switches` | Turns newer features off without a build. A switch that isn't named is on, except `voiceChat`. `leaveVote`: the vote to go on without a player who is away (a player who leaves is still conceded). `stackAutoTuck`: the stack card tucking itself while you pick a target. `voiceChat`: the mic at online tables (docs/VOICE_CHAT.md), off unless named on. `worldMotion`, `worldMotionHalf`, `worldMotionTest`: how much Arena worlds move, below. `doubleWeekends` (web 2026-12-01, iOS and the pass trophy 2026-12-03): Saturday and Sunday games count twice on the season pass. `webFunnel` (web): new-visitor steps, off until named on (Web drop-off, below). | `{"leaveVote": true, "stackAutoTuck": true, "voiceChat": true}` (voice on since 2026-10-27) |
 
 ```sql
 -- A notice for iPhones on build 63 or older and Android on 41 or older.
@@ -25,6 +26,12 @@ update public.app_settings set value = 'null', updated_at = now() where key = 'n
 update public.app_settings set value = value || '{"Name A Site Sends": "App Card Name"}', updated_at = now() where key = 'name_fixes';
 -- Turn the table vote off.
 update public.app_settings set value = value || '{"leaveVote": false}', updated_at = now() where key = 'switches';
+-- A draft weekend on the Home event card (insert once, then update).
+insert into public.app_settings(key, value) values ('event', '{"id": "draft-weekend-1", "kicker": "Event", "title": "Draft Weekend",
+  "starts": "2026-12-12T00:00:00Z", "ends": "2026-12-14T23:59:00Z", "play": "draft"}')
+  on conflict (key) do update set value = excluded.value, updated_at = now();
+-- No event card (back to the double XP weekend countdown).
+delete from public.app_settings where key = 'event';
 -- What an app sees.
 select public.mm_app_config('ios', 63);
 ```
@@ -104,6 +111,18 @@ Rules for trophies run after every game a player reports, ranked or not, as well
 | `{"kind": "games", "count": 10}` | That many games matching its filters. |
 | `{"kind": "commanders", "count": 5}` | Winning with that many different commanders. |
 | `{"kind": "placement_wins", "count": 5}` | That many placement wins in one season. |
+| `{"kind": "pass_xp", "count": 100, "from": "2026-11-01T00:00:00Z", "to": "2027-02-01T00:00:00Z"}` | That much season pass XP from games in [`from`, `to`): 2 a win, 1 otherwise, twice that Friday 12:00 to Monday 12:00 UTC while the `doubleWeekends` switch is on. |
+
+Each season gets its own pass trophy (`pass-<season>`, the season's first month). The next one, before February 1, 2027:
+
+```sql
+insert into public.awards (id, name, description, image_url, tint, rarity, rule, shelf, shelf_order)
+values ('pass-2027-02', '<Season> Pass', 'Reach 100 XP on the <Season> season pass.',
+        'https://raw.githubusercontent.com/ineedsomesleep5/MagicMobile/main/design/awards/pass-2027-02.png', '#E8B955', 3,
+        '{"kind": "pass_xp", "count": 100, "from": "2027-02-01T00:00:00Z", "to": "2027-05-01T00:00:00Z"}', true, 6);
+```
+
+Turning `doubleWeekends` off stops double XP in the apps and in the trophy's count at once.
 
 Filters for `games`, all optional: `mode` (`quick`, `ranked`, `casual`), `result` (`win`, `loss`, `draw`), `maxTurns`, `minTurns`,
 `maxSeconds`, `minColors`, `human` (`true` for games against people only).
@@ -272,6 +291,38 @@ Edge Functions → Secrets). Then `voiceChat: true` in the switches turns the mi
   (`mm_ranked_ai_begin`; the web from this change, the phones once they call it) with no result 30 minutes on counts as
   a crushing loss at the player's next ranked start (`settlement = 'abandoned'`). Late tickets are never begun, so they
   never count. Apply it whenever; apps that don't call `mm_ranked_ai_begin` are unaffected.
+
+## Table browser (2026-12-03, web and iOS)
+
+The Play panel's Tables tab (after Caleb's Manafold screenshots, in our own look) shows how many players are online and
+a card for each public game table or draft room with a seat open: its host, who sits there, the open seats, the
+bracket, the house rules, how long it has waited, and Join. The blade beside it hosts a table: 2–4 players, Public or
+code only, and house rules. Migration: `20261203130000_table_browser.sql`. Test: `supabase/tests/table_browser.sql`, run by
+`verify-ranked.mjs`.
+
+- **Listing.** A host who makes a room Public lists it with `mm_table_publish(code, kind, seats, open_seats, bracket,
+  rules, players)`. `players` are the other seated players' names (at most 3); the lobby shows only names that are
+  real usernames. `listed_at` keeps the time a code was first listed, so the lobby's `since` (seconds waiting) survives
+  the 30 s refreshes. It sends this again every 30 s while seats are open, and calls `mm_table_unpublish()` when the room starts,
+  fills, closes or goes back to code only.
+- **What the lobby shows.** `mm_lobby()` returns:
+  - players seen in the last 2 minutes (the heartbeat writes `presence` every 45 s);
+  - up to 40 listings that were updated in the last 90 s, have a seat open and aren't the caller's own.
+
+  A closed browser or a sleeping phone drops off the list by itself.
+- **Rules.**
+  - Only players with a username can list a table.
+  - One listing per player.
+  - `rules` are house-rule ids from the draft's six.
+  - `open_tables` can't be read directly. Every call needs a signed-in player.
+
+```sql
+-- What is listed right now.
+select t.code, t.kind, t.seats, t.open_seats, t.rules, p.username, t.updated_at
+  from public.open_tables t join public.profiles p on p.id = t.host_id order by t.updated_at desc;
+-- Take a listing down (a bad name, say).
+delete from public.open_tables where code = 'ABC234';
+```
 
 ## Social
 

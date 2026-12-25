@@ -31,7 +31,7 @@ struct MultiplayerD20View: View {
         self.onDismiss = onDismiss
     }
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// The Arena board: the dice roll on the board itself under one line of title, with glass plates and Arena's buttons
     /// (Caleb, 2026-10-22: the roll belongs on the board it will be played on). The Hearth board keeps its tavern table.

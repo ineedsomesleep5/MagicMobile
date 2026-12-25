@@ -70,7 +70,7 @@ with (out/'printings.tsv').open('w') as f:
 (out/'precons.json').write_text(json.dumps({'decks':decks},ensure_ascii=False))
 # Ranked: the bracket card lists and the AI decks per bracket ship unchanged from the iOS resources,
 # as does the tavern room's layout (scripts/brand/install_tavern_room.sh).
-for name in ('commander-brackets.json', 'ai-decks.json', 'tavern-room.json', 'official-precons.json'):
+for name in ('commander-brackets.json', 'ai-decks.json', 'tavern-room.json', 'official-precons.json', 'deck-combos.json', 'card-prices.json'):
     source = repo/'apps/ios/MagicMobile/Resources'/name
     if name == 'tavern-room.json' and not source.exists(): continue  # the room is optional art
     data_bytes = source.read_bytes()

@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "brand-card-back.jpg",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

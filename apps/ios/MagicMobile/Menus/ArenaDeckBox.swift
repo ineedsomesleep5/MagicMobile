@@ -22,7 +22,7 @@ struct ArenaDeckBox: View {
     var width: CGFloat = 120
     /// The plate's pencil: open the deck in Deck Studio.
     var edit: (() -> Void)? = nil
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @State private var openness: CGFloat = 0
 
     var body: some View {

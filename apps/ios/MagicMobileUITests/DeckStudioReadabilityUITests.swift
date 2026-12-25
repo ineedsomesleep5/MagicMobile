@@ -71,6 +71,10 @@ final class DeckStudioReadabilityUITests: XCTestCase {
         let app = launch(extra: ["--deck-combo-readability-ui-test"])
         defer { app.terminate(); XCUIDevice.shared.orientation = .portrait }
         app.buttons["Ideas"].tap()
+        // The online lookup is the Combos source; Ideas opens on Suggested.
+        let source = app.buttons["Combos"].firstMatch
+        XCTAssertTrue(source.waitForExistence(timeout: 10))
+        source.tap()
         // Sheets wear the binder's own head (its title on the parchment), not a system navigation bar.
         XCTAssertTrue(app.staticTexts["Combo details"].waitForExistence(timeout: 10))
         let cards = app.scrollViews["deckStudio.combo.cards"]

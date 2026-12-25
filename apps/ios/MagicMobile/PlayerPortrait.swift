@@ -8,7 +8,7 @@ struct PlayerPortrait: View {
     var size: CGFloat = 44
     var active = false
     var thinking = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     private var commanderName: String? {
         player.commanders?.compactMap(\.name).first { !$0.isEmpty }
@@ -72,7 +72,7 @@ private struct ThinkingRing: View {
         if still {
             Circle().stroke(color.opacity(0.7), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
         } else {
-            OrbitingArc(color: UIColor(color), hot: heat.isHot)
+            OrbitingArc(color: UIColor(color), hot: heat.isLight)
         }
     }
 }
@@ -161,7 +161,7 @@ final class OrbitingArcView: UIView {
 /// "Aurelia is thinking" with three pulsing dots.
 struct ThinkingLabel: View {
     let name: String
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @State private var phase = 0
 
     var body: some View {

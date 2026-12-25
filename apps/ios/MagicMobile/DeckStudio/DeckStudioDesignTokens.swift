@@ -30,7 +30,7 @@ enum DeckStudioMetrics {
 struct DeckStudioButtonStyle: ButtonStyle {
     var primary = true
     @Environment(\.isEnabled) private var enabled
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @ViewBuilder
     func makeBody(configuration: Configuration) -> some View {
         if TavernUIKit.available {
@@ -56,7 +56,7 @@ struct DeckStudioButtonStyle: ButtonStyle {
 
 /// Artwork buttons lift only through their own press; list edits remain immediate.
 struct DeckStudioArtworkButtonStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .opacity(configuration.isPressed ? 0.86 : 1)

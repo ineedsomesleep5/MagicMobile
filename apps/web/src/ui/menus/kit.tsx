@@ -187,6 +187,27 @@ export function Segmented<T extends string | number>({ options, value, onChange,
   );
 }
 
+/** A pill switch: the choices on one dark track and a gold thumb that slides to the chosen one ("AI · Online"). */
+export function PillSwitch<T extends string>({ options, value, onChange, label }: {
+  options: { value: T; label: string; id?: string; symbol?: string }[]; value: T; onChange: (value: T) => void; label: string;
+}) {
+  const index = Math.max(0, options.findIndex((o) => o.value === value));
+  return (
+    <div className="mpillswitch" role="radiogroup" aria-label={label} style={{ "--n": options.length, "--i": index } as React.CSSProperties}>
+      <i className="mpillthumb" aria-hidden="true" />
+      {options.map((option) => {
+        const on = option.value === value;
+        return (
+          <button key={option.value} type="button" role="radio" aria-checked={on} className={on ? "on" : ""} data-id={option.id}
+            onClick={() => { if (!on) { gameAudio.play("ui-tap"); onChange(option.value); } }}>
+            {option.symbol && <Emblem name={option.symbol} size={15} lit={on} />}{option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /** One option in a list: a diamond lit when chosen, the title, a value on the right (ArenaOptionRow). */
 export function OptionRow({ title, detail, value, selected, chevron, onClick, id }: {
   title: string; detail?: string; value?: string; selected?: boolean; chevron?: boolean; onClick: () => void; id?: string;

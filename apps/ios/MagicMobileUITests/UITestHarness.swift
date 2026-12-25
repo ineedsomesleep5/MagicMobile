@@ -106,4 +106,16 @@ enum UITestHarness {
         XCTFail("Could not reveal \(element.identifier) in \(scrollView.identifier) after \(swipes) swipes", file: file, line: line)
         return false
     }
+
+    /// Taps a control where it is drawn. SwiftUI keeps a scroll view's clipped content, and a screen under an overlay, in
+    /// the accessibility tree, where they can claim a visible control's hit point; XCUI then calls the control not
+    /// hittable and its plain tap lands on whatever claimed the point.
+    static func tapDrawn(_ element: XCUIElement, timeout: TimeInterval = 5,
+                         file: StaticString = #filePath, line: UInt = #line) {
+        guard element.waitForExistence(timeout: timeout) else {
+            XCTFail("Missing control: \(element)", file: file, line: line)
+            return
+        }
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    }
 }

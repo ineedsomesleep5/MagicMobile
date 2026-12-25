@@ -89,6 +89,8 @@ describe("solo table", () => {
     });
     const three = soloConfiguration({ ...setup, aiDecks: [aiDecks[0], deck, aiDecks[0]] }) as { seats: { seatId: string; name: string }[] };
     expect(three.seats.map((seat) => `${seat.seatId}:${seat.name}`)).toEqual(["player1:Caleb", "player2:AI 1", "player3:AI 2", "player4:AI 3"]);
+    const named = soloConfiguration({ ...setup, aiDecks: [aiDecks[0], deck], aiNames: ["Old Tobin"] }) as { seats: { name: string }[] };
+    expect(named.seats.map((seat) => seat.name)).toEqual(["Caleb", "Old Tobin", "AI 2"]);
     expect(() => soloConfiguration({ ...setup, aiSkill: 11 })).toThrow(/1–10/);
     expect(() => soloConfiguration({ ...setup, aiDecks: [] })).toThrow(/1–3/);
   });

@@ -161,7 +161,7 @@ private struct DeckStudioPlayFeedback: ViewModifier {
     let validation: DeckStudioValidationState?
     let fix: (String?, [String]) -> Void
     @State private var afterDismiss: (() -> Void)?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content

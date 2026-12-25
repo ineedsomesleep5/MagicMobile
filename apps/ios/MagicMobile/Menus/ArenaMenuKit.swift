@@ -343,7 +343,7 @@ struct ArenaButtonFace<Label: View>: View {
     /// Play's slow sweep of light.
     var shine = false
     @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @Environment(\.brandAmbientMotion) private var ambient
 
     var body: some View {
@@ -904,6 +904,131 @@ struct ArenaScrollFade: View {
             if top > 0 { LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: top) }
             Color.black
             LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: depth)
+        }
+    }
+}
+
+/// A pill switch (web kit PillSwitch): two or three choices in a dark capsule, a gold thumb sliding to the chosen one.
+/// Read as a radio group: each choice is a button with the selected trait.
+struct ArenaPillSwitch<Value: Hashable>: View {
+    struct Option { let value: Value; let label: String; var symbol: String? = nil; let identifier: String }
+    let label: String
+    let options: [Option]
+    @Binding var selection: Value
+    @Environment(\.magicReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        let index = max(0, options.firstIndex { $0.value == selection } ?? 0)
+        GeometryReader { geometry in
+            let inner = geometry.size.width - 6
+            let width = inner / CGFloat(max(1, options.count))
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(LinearGradient(stops: [.init(color: Color(hex: 0xF3D58C), location: 0), .init(color: Color(hex: 0xC9963F), location: 0.55),
+                                                 .init(color: Color(hex: 0xA97A2C), location: 1)], startPoint: .top, endPoint: .bottom))
+                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.35), lineWidth: 0.6).blendMode(.overlay))
+                    .shadow(color: .black.opacity(0.5), radius: 4, y: 2)
+                    .shadow(color: Color(hex: 0xE8B955).opacity(0.35), radius: 7)
+                    .frame(width: width, height: geometry.size.height - 6)
+                    .offset(x: 3 + width * CGFloat(index))
+                    .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.72), value: index)
+                    .accessibilityHidden(true)
+                HStack(spacing: 0) {
+                    ForEach(Array(options.enumerated()), id: \.offset) { _, option in
+                        let on = option.value == selection
+                        Button {
+                            guard !on else { return }
+                            GameAudio.shared.play(.uiTap)
+                            selection = option.value
+                        } label: {
+                            HStack(spacing: 6) {
+                                if let symbol = option.symbol { Image(systemName: symbol).font(.system(size: 12, weight: .bold)) }
+                                Text(option.label).lineLimit(1).minimumScaleFactor(0.7)
+                            }
+                            .font(ArenaMenuStyle.font(13, .bold))
+                            .foregroundStyle(on ? Color(hex: 0x23170A) : Color.white.opacity(0.72))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .contentShape(Capsule())
+                        }
+                        .buttonStyle(BrandPressStyle())
+                        .accessibilityLabel(option.label)
+                        .accessibilityAddTraits(on ? [.isSelected] : [])
+                        .accessibilityIdentifier(option.identifier)
+                    }
+                }
+                .padding(3)
+            }
+        }
+        .frame(height: 40)
+        .background(Capsule().fill(Color(red: 0.03, green: 0.024, blue: 0.02).opacity(0.66)))
+        .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
+        .opacity(isEnabled ? 1 : 0.5)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(label)
+        .padding(.top, 4).padding(.bottom, 8)
+    }
+}
+
+/// A seat's portrait (web SeatAvatar): the player's initial on their seat colour with a green dot while connected; an open
+/// seat is a dashed ring.
+struct ArenaSeatAvatar: View {
+    var name: String?
+    let seat: Int
+    var connected: Bool? = nil
+    /// 34 in a room, 30 on a table browser card.
+    var size: CGFloat = 34
+    private static let colours: [UInt32] = [0xE8BE70, 0x7FB0E8, 0x9FD28A, 0xE88A7F]
+
+    var body: some View {
+        Group {
+            if let name {
+                let colour = Color(hex: Self.colours[seat % 4])
+                Text(name.trimmingCharacters(in: .whitespaces).first.map { String($0).uppercased() } ?? "?")
+                    .font(.system(size: min(15, size * 0.47), weight: .bold, design: .serif)).foregroundStyle(Color(hex: 0x1C120A))
+                    .frame(width: size, height: size)
+                    .background(Circle().fill(RadialGradient(colors: [Color.white.opacity(0.53), .clear], center: UnitPoint(x: 0.35, y: 0.3),
+                                                             startRadius: 0, endRadius: size * 14 / 34)).background(Circle().fill(colour)))
+                    .overlay(Circle().strokeBorder(Color.black.opacity(0.5), lineWidth: 2))
+                    .background(Circle().stroke(colour.opacity(0.6), lineWidth: 1).padding(-1.5))
+                    .overlay(alignment: .bottomTrailing) {
+                        if let connected {
+                            Circle().fill(connected ? Color(hex: 0x6FD27A) : Color(hex: 0x8A8178)).frame(width: 10, height: 10)
+                                .overlay(Circle().strokeBorder(Color(hex: 0x15110D), lineWidth: 2))
+                                .offset(x: 2, y: 2)
+                        }
+                    }
+            } else {
+                Circle().strokeBorder(Color.white.opacity(0.3), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])).frame(width: size, height: size)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// A house rule as a chip (web .mrulechip): solid gold while on, dashed while off; a button when it can change.
+struct ArenaRuleChip: View {
+    let rule: PackDraft.HouseRule
+    let on: Bool
+    var toggle: (() -> Void)? = nil
+    var identifier: String? = nil
+    /// The table browser's cards use a smaller chip.
+    var small = false
+
+    var body: some View {
+        let face = Text(rule.chip).font(ArenaMenuStyle.font(small ? 10.5 : 11, .semibold)).lineLimit(1).fixedSize()
+            .foregroundStyle(on ? Color(hex: 0xFFE2AA) : ArenaMenuStyle.dim)
+            .padding(.horizontal, small ? 8 : 9).padding(.vertical, small ? 5 : 6)
+            .background(Capsule().fill(on ? Color(hex: 0xE8B955).opacity(0.12) : Color.black.opacity(0.25)))
+            .overlay(Capsule().strokeBorder(on ? Color(hex: 0xE8B955).opacity(0.55) : Color.white.opacity(0.22),
+                                            style: StrokeStyle(lineWidth: 1, dash: on ? [] : [3, 2])))
+        if let toggle {
+            Button { GameAudio.shared.play(.uiTap); toggle() } label: { face }
+                .buttonStyle(BrandPressStyle())
+                .accessibilityAddTraits(on ? [.isSelected] : [])
+                .accessibilityIdentifier(identifier ?? "rule.\(rule.rawValue)")
+        } else {
+            face.accessibilityIdentifier(identifier ?? "rule.\(rule.rawValue)")
         }
     }
 }

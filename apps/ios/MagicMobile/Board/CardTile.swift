@@ -19,7 +19,7 @@ struct CardTile: View {
     var tokenCopyTagTrailingReserve: CGFloat = 0
     /// A token copy's "Token copy" tag; off where the caller marks the copy itself (an Arena tile crops the card).
     var tokenCopyTag = true
-    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
+    @Environment(\.magicReduceMotion) private var accessibilityReduceMotion
     @Environment(\.nativeTurnControl) private var nativeTurnControl
     /// The Arena board: the hand's cards glow around their own outline (ArenaOutlineGlow) instead of a coloured line.
     @Environment(\.arenaBoard) private var arena
@@ -38,7 +38,9 @@ struct CardTile: View {
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             Group {
-                if !NativeCardArtworkPolicy.permitsLookup(card: card) {
+                if NativeCardArtworkPolicy.showsBack(card: card) {
+                    ArenaCardBack()
+                } else if !NativeCardArtworkPolicy.permitsLookup(card: card) {
                     CardArtPlaceholder(card: card, width: width, height: height)
                 } else if let source = card.tokenCopySourceName {
                     TokenCopyCardFace(card: card, source: source, width: width, height: height, imageVariant: imageVariant,
@@ -254,7 +256,7 @@ struct CardTile: View {
 struct PlayableGlowPulse: ViewModifier {
     let active: Bool
     @AppStorage(BoardFXLevel.key) private var level = BoardFXLevel.defaultValue
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         if active && BoardFXLevel(rawValue: level) == .full && !reduceMotion {

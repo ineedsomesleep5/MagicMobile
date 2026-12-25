@@ -6,7 +6,9 @@
 import { get, isObject, type J, str } from "./json";
 
 export interface AppNotice { id: string; text: string }
-export interface AppConfig { notice?: AppNotice; nameFixes: Record<string, string>; switches: Record<string, boolean> }
+/** The server's event card (app_settings 'event'): times in ms; `play` opens that way to play. */
+export interface AppEvent { id: string; title: string; kicker?: string; starts?: number; ends: number; play?: "quick" | "ranked" | "draft" | "custom" }
+export interface AppConfig { notice?: AppNotice; event?: AppEvent; nameFixes: Record<string, string>; switches: Record<string, boolean> }
 
 const KEY = "mm.web.appConfig";
 const DISMISSED_KEY = "mm.web.appConfig.dismissedNotice";
@@ -20,6 +22,14 @@ export const AppConfig = {
     const config = AppConfig.empty();
     const notice = get(json, "notice"), id = str(get(notice, "id")), text = str(get(notice, "text"));
     if (id && text) config.notice = { id: id.slice(0, 80), text: text.slice(0, 280) };
+    const event = get(json, "event"), eventID = str(get(event, "id")), title = str(get(event, "title"));
+    const ends = Date.parse(str(get(event, "ends")) ?? ""), starts = Date.parse(str(get(event, "starts")) ?? "");
+    const kicker = str(get(event, "kicker")), play = str(get(event, "play"));
+    if (eventID && title && Number.isFinite(ends)) {
+      config.event = { id: eventID.slice(0, 80), title: title.slice(0, 80), ends, ...(kicker ? { kicker: kicker.slice(0, 40) } : {}),
+        ...(Number.isFinite(starts) ? { starts } : {}),
+        ...(play === "quick" || play === "ranked" || play === "draft" || play === "custom" ? { play } : {}) };
+    }
     const fixes = get(json, "nameFixes");
     if (isObject(fixes)) {
       for (const [from, to] of Object.entries(fixes).slice(0, MAX_NAME_FIXES)) {

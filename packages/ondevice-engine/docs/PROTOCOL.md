@@ -407,6 +407,12 @@ travels instead of a deadline, so phones' clocks never need to agree. Only the h
 `apps/android/core/src/test/resources/parity/turn-clock-cases.json` holds the shared cases. The adapter
 identity includes `clock-1`.
 
+A player whose rope is burning can ask for **More time** (2026-12-03, web and iOS): 30 more seconds, once a decision and
+three times a game, never past the 120-second limit (`limit = min(120, remaining + 30)`). A guest sends
+`{"type":"moreTime","epoch":"..."}` (exactly those keys) to the host; the host taps its own seat's pill locally. The host
+applies it to the sender's seat and sends the next `clock` packet as usual, so nothing else changes on the wire. The
+identity is unchanged: an older host, or Android, drops the unknown packet and the rope runs out as before.
+
 ### Players who leave
 
 A table with people plays on when a guest leaves (`TableLeaveRules.swift`, `TableLeaveRules.kt`, `apps/web/src/core/tableLeave.ts`;

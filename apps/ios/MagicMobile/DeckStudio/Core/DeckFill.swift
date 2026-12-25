@@ -101,6 +101,82 @@ enum DeckFill {
         return themes.contains { plan.themes.contains($0.0) && matches($0.1, text) }
     }
 
+    /// A need the builder's Suggested row counts against the template (`targets`).
+    enum Need: String, CaseIterable, Identifiable, Sendable {
+        case lands, ramp, cardFlow, interaction, boardWipe
+        var id: String { rawValue }
+        var target: Int {
+            switch self {
+            case .lands: return targets.lands
+            case .ramp: return targets.ramp
+            case .cardFlow: return targets.cardFlow
+            case .interaction: return targets.interaction
+            case .boardWipe: return targets.boardWipe
+            }
+        }
+    }
+
+    /// The deck's lands and roles against the template: what the Suggested row's need chips show (web `deckNeeds`).
+    static func needs(_ draft: NativeDeckDraft, catalogue: NativeDeckMetadataCatalogue) -> [(need: Need, have: Int, target: Int)] {
+        var have: [Need: Int] = [:]
+        for row in draft.rows where isMain(row.section) && !isCommanderRow(row) {
+            let card = catalogue.card(named: row.cardName)
+            if isLand(card) { have[.lands, default: 0] += row.quantity }
+            for need in Need.allCases where need != .lands && card?.roles.contains(need.rawValue) == true { have[need, default: 0] += row.quantity }
+        }
+        return Need.allCases.map { ($0, have[$0] ?? 0, $0.target) }
+    }
+
+    /// Cards to suggest for a deck with a commander, best first: the same ranking Fill to 100 uses (played by the app's
+    /// decks, on the commander's plan, not too costly), narrowed to one need when asked. Empty without a commander
+    /// (web `suggestCards`).
+    static func suggest(_ draft: NativeDeckDraft, catalogue: NativeDeckMetadataCatalogue, curated: [DeckList], excluded: Set<String>,
+                        need: Need? = nil, limit: Int = 60) -> [Card] {
+        let commanders = draft.rows.filter(isCommanderRow).compactMap { catalogue.card(named: $0.cardName) }
+        guard !commanders.isEmpty else { return [] }
+        let identity = Set(commanders.flatMap { $0.colorIdentity ?? [] })
+        let inDeck = Set(draft.rows.map { catalogue.card(named: $0.cardName)?.name ?? $0.cardName })
+        var played: [String: Int] = [:]
+        var cards: [String: Card] = [:]
+        for list in curated {
+            for name in Set(list.entries.filter { isMain($0.section) }.map(\.cardName)) {
+                guard let card = catalogue.card(named: name) else { continue }
+                played[card.name, default: 0] += 1
+                cards[card.name] = card
+            }
+        }
+        let plan = commanderPlan(commanders)
+        func wanted(_ card: Card) -> Bool {
+            guard let need else { return !isLand(card) }
+            return need == .lands ? isLand(card) : !isLand(card) && card.roles.contains(need.rawValue)
+        }
+        func isExcluded(_ name: String) -> Bool {
+            excluded.contains(name) || name.components(separatedBy: " // ").first.map(excluded.contains) == true
+        }
+        let fitting = cards.values.filter { card in
+            guard let colors = card.colorIdentity, card.types != nil else { return false }
+            return colors.allSatisfy(identity.contains) && !inDeck.contains(card.name) && !isExcluded(card.name)
+                && !NativeDeckDraft.basicLandNames.contains(card.name) && wanted(card)
+        }
+        let scored = fitting.map { card in
+            (card, Double(played[card.name] ?? 0) + (onPlan(card, plan) ? 4 : 0) - max(0, (card.manaValue ?? 0) - 4) * 0.5)
+        }
+        return scored.sorted { a, b in
+            if a.1 != b.1 { return a.1 > b.1 }
+            return a.0.name.compare(b.0.name, locale: Locale(identifier: "en_US_POSIX")) == .orderedAscending
+        }.prefix(limit).map(\.0)
+    }
+
+    /// The commanders the app's own decks lead with, most used first (a new deck's commander picker).
+    static func leaders(_ curated: [DeckList], catalogue: NativeDeckMetadataCatalogue?) -> [String] {
+        var seen: [String: Int] = [:]
+        for list in curated {
+            let names = (list.commander.map { [$0] } ?? []) + list.entries.filter { ["commander", "commanders"].contains(section($0.section)) }
+            for name in Set(names.map { catalogue?.card(named: $0.cardName)?.name ?? $0.cardName }) { seen[name, default: 0] += 1 }
+        }
+        return seen.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.map(\.key)
+    }
+
     /// What to add so the deck reaches 100: nothing when it has no commander the catalogue knows or is already full.
     /// Cards already in the deck count toward every target, so a half-built deck keeps its own choices.
     static func fill(_ draft: NativeDeckDraft, catalogue: NativeDeckMetadataCatalogue, curated: [DeckList], excluded: Set<String>) -> [Add] {

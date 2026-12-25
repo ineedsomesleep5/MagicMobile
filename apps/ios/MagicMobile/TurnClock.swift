@@ -18,6 +18,9 @@ struct TurnClockRules: Equatable {
     var strikesToForfeit = 3
     /// A paused clock comes back with at least this long, so nobody returns to an instant timeout.
     var resumeFloor: TimeInterval = 10
+    /// What "More time" adds to a running decision, once a decision and `moreTimeUses` times a game.
+    var moreTime: TimeInterval = 30
+    var moreTimeUses = 3
     static let online = TurnClockRules()
 }
 
@@ -49,6 +52,8 @@ struct TurnClock {
     private var running: [String: Running] = [:]
     private var strikeCounts: [String: Int] = [:]
     private var answeredByClock: [String: TurnClockPrompt] = [:]
+    private var moreUsed: [String: Int] = [:]
+    private var moreFor: [String: TurnClockPrompt] = [:]
     private(set) var paused = false
 
     init(rules: TurnClockRules = .online) { self.rules = rules }
@@ -121,7 +126,33 @@ struct TurnClock {
         answeredByClock[seat] = nil
     }
 
-    mutating func clear() { running = [:]; strikeCounts = [:]; answeredByClock = [:]; paused = false }
+    /// "More time": `moreTime` more seconds on the seat's running decision (the limit stays within the wire's 120 s),
+    /// once a decision and `moreTimeUses` times a game. False when there is nothing to extend or the seat has used it.
+    @discardableResult
+    mutating func moreTime(seat: String, now: TimeInterval) -> Bool {
+        let used = moreUsed[seat] ?? 0
+        guard var clock = running[seat], !clock.handled, !paused, used < rules.moreTimeUses,
+              moreFor[seat] != clock.prompt else { return false }
+        clock.limit = min(Double(TurnClockWire.maxLimitMillis) / 1000, max(0, clock.deadline - now) + rules.moreTime)
+        clock.deadline = now + clock.limit
+        running[seat] = clock
+        moreUsed[seat] = used + 1
+        moreFor[seat] = clock.prompt
+        return true
+    }
+
+    /// Uses of "More time" the seat has left this game.
+    func moreTimeLeft(_ seat: String) -> Int { max(0, rules.moreTimeUses - (moreUsed[seat] ?? 0)) }
+
+    /// True when the seat already took "More time" on the decision it is on now.
+    func usedMoreTime(onCurrent seat: String) -> Bool {
+        guard let clock = running[seat] else { return false }
+        return moreFor[seat] == clock.prompt
+    }
+
+    mutating func clear() {
+        running = [:]; strikeCounts = [:]; answeredByClock = [:]; moreUsed = [:]; moreFor = [:]; paused = false
+    }
 
     func entries(now: TimeInterval) -> [TurnClockEntry] {
         running.keys.sorted().compactMap { seat in

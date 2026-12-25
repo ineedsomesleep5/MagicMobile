@@ -1,39 +1,90 @@
 import SwiftUI
 
-/// The free season pass (Caleb, 2026-12-01: "a reason to come back"): every game you finish this season moves it on,
-/// games on a Saturday or Sunday twice while the server's `doubleWeekends` switch is on (on unless named off). Three
-/// cosmetic rewards, each yours for good once reached: 10 games, the season's sleeve on your library; 25, a gilded foil
-/// on your commander; 50, choosing your table in Quick Match and Ranked. Web: seasonPass.ts (the same numbers);
-/// Android: SeasonPass.kt.
+/// The free season pass (Caleb, 2026-12-01: "a reason to come back"; 2026-12-03: "make sure the XP actually gains
+/// something"). Every game you finish this season earns XP: 2 for a win, 1 otherwise, and twice that on a Saturday or Sunday
+/// while the server's `doubleWeekends` switch is on (on unless named off). Seven cosmetic rewards, each yours for good once
+/// reached: 10 XP the season's sleeve on your library; 20 the Volcano table; 25 a gilded foil on your commander; 35 the
+/// Utopia table; 50 every table; 75 the living sleeve (its light moves); 100 the gilded deck (gold on every card you play)
+/// and the season's trophy (the server's `pass_xp` award rule). Tables you own are yours to pick in Quick Match and Ranked.
+/// Web: seasonPass.ts (the same numbers and reward ids).
 enum SeasonPass {
-    enum Reward: String, CaseIterable { case sleeve, gilded, tables }
+    enum Reward: String, CaseIterable { case sleeve, tableVolcano, gilded, tableUtopia, tables, livingSleeve, gildedDeck }
     static let rewards: [(at: Int, reward: Reward, title: String)] = [
         (10, .sleeve, String(localized: "Season Sleeve")),
+        (20, .tableVolcano, String(localized: "Volcano Table")),
         (25, .gilded, String(localized: "Gilded Foil")),
-        (50, .tables, String(localized: "Choose Your Table")),
+        (35, .tableUtopia, String(localized: "Utopia Table")),
+        (50, .tables, String(localized: "Every Table")),
+        (75, .livingSleeve, String(localized: "Living Sleeve")),
+        (100, .gildedDeck, String(localized: "Gilded Deck")),
     ]
-    static let length = 50
+    static let length = 100
+    /// The tables single rewards give (ArenaTableTheme raw values); `tables` gives them all.
+    static let rewardTables: [(reward: Reward, table: String)] = [(.tableVolcano, "volcano"), (.tableUtopia, "utopia")]
+    /// The house table, which comes with the first table reward.
+    static let houseTable = "walnut"
 
     struct Progress: Equatable {
         let season: String
         let points: Int
         let games: Int
+        var wins = 0
         let weekendGames: Int
         var reached: [Reward] { SeasonPass.rewards.filter { points >= $0.at }.map(\.reward) }
     }
 
     static func isWeekend(_ date: Date, calendar: Calendar = .current) -> Bool { calendar.isDateInWeekend(date) }
 
-    /// This season's games, once each by id, weekend games twice when `doubleWeekends`.
+    /// One game's XP: 2 for a win, 1 for a loss or draw, doubled on a weekend while double weekends are on.
+    static func gameXP(outcome: RankOutcome, date: Date, doubleWeekends: Bool, calendar: Calendar = .current) -> Int {
+        (outcome == .win ? 2 : 1) * (doubleWeekends && isWeekend(date, calendar: calendar) ? 2 : 1)
+    }
+
+    /// This season's XP from its games, once each by id.
     static func progress(_ matches: [MatchRecord], now: Date = Date(), doubleWeekends: Bool, calendar: Calendar = .current) -> Progress {
         let season = RankLadder.season(for: now)
-        var seen = Set<MatchRecord.ID>(), games = 0, weekend = 0
+        var seen = Set<MatchRecord.ID>(), games = 0, wins = 0, weekend = 0, points = 0
         for match in matches where !seen.contains(match.id) && RankLadder.season(for: match.date) == season {
             seen.insert(match.id)
             games += 1
+            if match.outcome == .win { wins += 1 }
             if isWeekend(match.date, calendar: calendar) { weekend += 1 }
+            points += gameXP(outcome: match.outcome, date: match.date, doubleWeekends: doubleWeekends, calendar: calendar)
         }
-        return Progress(season: season, points: games + (doubleWeekends ? weekend : 0), games: games, weekendGames: weekend)
+        return Progress(season: season, points: points, games: games, wins: wins, weekendGames: weekend)
+    }
+
+    /// What one finished game did for the pass (the result shows it, web GameResult PassGain): the XP before it, the XP it
+    /// earned, and whether a double weekend doubled it.
+    struct Gain: Equatable {
+        let before: Int
+        let gained: Int
+        let doubled: Bool
+        var after: Int { before + gained }
+        /// The reward this game reached, if any.
+        var reached: (reward: Reward, title: String)? {
+            SeasonPass.rewards.first { before < $0.at && after >= $0.at }.map { ($0.reward, $0.title) }
+        }
+        /// The stretch of the track the bar shows: from the reward before the one reached or next, to it.
+        var span: (from: Int, to: Int)? {
+            let target = reached?.reward ?? SeasonPass.nextReward(after)?.reward
+            guard let target, let index = SeasonPass.rewards.firstIndex(where: { $0.reward == target }) else { return nil }
+            return (index == 0 ? 0 : SeasonPass.rewards[index - 1].at, SeasonPass.rewards[index].at)
+        }
+    }
+
+    static func gain(before: Int, outcome: RankOutcome, date: Date, doubleWeekends: Bool, calendar: Calendar = .current) -> Gain {
+        Gain(before: before, gained: gameXP(outcome: outcome, date: date, doubleWeekends: doubleWeekends, calendar: calendar),
+             doubled: doubleWeekends && isWeekend(date, calendar: calendar))
+    }
+
+    /// The XP a reward is reached at.
+    static func rewardAt(_ reward: Reward) -> Int { rewards.first { $0.reward == reward }?.at ?? length }
+
+    /// The XP a table unlocks at: its own reward, or every table's (walnut comes with the first table reward).
+    static func tableUnlockAt(_ table: String) -> Int {
+        if let own = rewardTables.first(where: { $0.table == table }) { return rewardAt(own.reward) }
+        return table == houseTable ? rewardTables.map { rewardAt($0.reward) }.min() ?? rewardAt(.tables) : rewardAt(.tables)
     }
 
     // MARK: Rewards kept on this phone: once reached they stay through later seasons; sleeves are per season.
@@ -41,6 +92,8 @@ enum SeasonPass {
     static let rewardsKey = "magicmobile.pass.rewards"
     static let sleeveKey = "magicmobile.pass.sleeve"
     static let gildedKey = "magicmobile.pass.gilded"
+    static let livingKey = "magicmobile.pass.living"
+    static let gildedDeckKey = "magicmobile.pass.gildedDeck"
 
     private static func kept(_ defaults: UserDefaults) -> [String: String] {
         defaults.dictionary(forKey: rewardsKey) as? [String: String] ?? [:]
@@ -61,6 +114,21 @@ enum SeasonPass {
 
     static func has(_ reward: Reward, in defaults: UserDefaults = MagicMobilePreferences.current) -> Bool {
         reward == .sleeve ? !sleeves(in: defaults).isEmpty : kept(defaults)[reward.rawValue] != nil
+    }
+
+    /// Kept, or just `reached` by this season's progress.
+    static func owns(_ reward: Reward, _ progress: Progress?, in defaults: UserDefaults = MagicMobilePreferences.current) -> Bool {
+        has(reward, in: defaults) || progress?.reached.contains(reward) == true
+    }
+
+    /// The tables you may pick (ArenaTableTheme raw values, in `all`'s order), kept or just reached: every one with "tables",
+    /// else those the single rewards gave, with the walnut house table alongside the first. Empty until then: every game
+    /// draws its own.
+    static func ownedTables(_ all: [String], progress: Progress?, in defaults: UserDefaults = MagicMobilePreferences.current) -> [String] {
+        if owns(.tables, progress, in: defaults) { return all }
+        var picked = Set(rewardTables.filter { owns($0.reward, progress, in: defaults) }.map(\.table))
+        if !picked.isEmpty { picked.insert(houseTable) }
+        return all.filter(picked.contains)
     }
 
     /// The seasons whose sleeve you earned, newest first.
@@ -100,11 +168,31 @@ enum SeasonPass {
     static func gilded(in defaults: UserDefaults = MagicMobilePreferences.current) -> Bool {
         has(.gilded, in: defaults) && defaults.object(forKey: gildedKey) as? Bool != false
     }
-    static func tablesUnlocked(_ progress: Progress?, in defaults: UserDefaults = MagicMobilePreferences.current) -> Bool {
-        has(.tables, in: defaults) || progress?.reached.contains(.tables) == true
+    /// The living sleeve (75 XP): earned, and not switched back to still.
+    static func living(in defaults: UserDefaults = MagicMobilePreferences.current) -> Bool {
+        has(.livingSleeve, in: defaults) && defaults.object(forKey: livingKey) as? Bool != false
+    }
+    /// The gilded deck (100 XP): a still gold edge on every card of yours; earned and not switched off.
+    static func gildedDeck(in defaults: UserDefaults = MagicMobilePreferences.current) -> Bool {
+        has(.gildedDeck, in: defaults) && defaults.object(forKey: gildedDeckKey) as? Bool != false
     }
 
-    /// Which reward comes next and how many games are left to it; nil once the pass is complete.
+    /// Where a prize stands on the track (0…1): evenly apart, a column each (web prizeSpot).
+    static func prizeSpot(_ index: Int) -> Double { (Double(index) + 0.5) / Double(rewards.count) }
+
+    /// The track's fill for your XP (0…1): the XP between two prizes fills the gap between them; past the last, the whole
+    /// track (web trackFill).
+    static func trackFill(_ points: Int) -> Double {
+        var from = 0, at = 0.0
+        for (index, step) in rewards.enumerated() {
+            if points < step.at { return at + Double(max(0, points) - from) / Double(step.at - from) * (prizeSpot(index) - at) }
+            from = step.at
+            at = prizeSpot(index)
+        }
+        return 1
+    }
+
+    /// Which reward comes next and how much XP is left to it; nil once the pass is complete.
     static func nextReward(_ points: Int) -> (reward: Reward, title: String, left: Int)? {
         rewards.first { points < $0.at }.map { ($0.reward, $0.title, $0.at - points) }
     }

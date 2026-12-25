@@ -81,7 +81,8 @@ private fun Metric(label: String, value: String) {
 
 /** DeckStudioAnalysisView.swift: statistics, curve, printed symbols, types, colours and land odds. */
 @Composable
-fun DeckStudioAnalysisContent(draft: NativeDeckDraft, metadata: NativeDeckMetadataCatalogue?, curveOnly: Boolean, inspect: (String) -> Unit) {
+fun DeckStudioAnalysisContent(draft: NativeDeckDraft, metadata: NativeDeckMetadataCatalogue?, curveOnly: Boolean, inspect: (String) -> Unit,
+                              facts: DeckStudioDeckFacts? = null) {
     var selectedBin by remember { mutableStateOf<Int?>(null) }
     var requiredLands by remember { mutableStateOf(3) }
     var cardsSeen by remember { mutableStateOf(7) }
@@ -115,8 +116,12 @@ fun DeckStudioAnalysisContent(draft: NativeDeckDraft, metadata: NativeDeckMetada
             Metric("Other sections", "${draft.rows.filter { DeckStudioDraftPresentation.section(it) !in setOf("deck", "commanders") }.sumOf { it.quantity }}")
             Metric("Lands in main", "${statistics.landCount}")
             Metric("Average nonland mana value", statistics.averageManaValue?.let { String.format(java.util.Locale.US, "%.2f", it) } ?: "Unavailable")
+            facts?.priceCents?.let { cents ->
+                Metric("About" + (facts.pricesAsOf?.let { " · ${DeckDataText.priceDate(it)}" } ?: ""), DeckDataText.dollars(cents))
+            }
             Text("Deck statistics · check legality with Validate deck in the ⋯ menu.", color = DeckStudioPalette.secondaryInk, style = StudioText.caption)
         }
+        if (!curveOnly && facts != null && facts.combos.isNotEmpty()) DeckStudioCombosPanel(facts.combos, inspect)
         StudioPanel {
             Text("Main-deck mana curve", color = DeckStudioPalette.ink, style = StudioText.headline)
             Text("Tap a bar to see its cards. Main-deck nonlands only.", color = DeckStudioPalette.secondaryInk, style = StudioText.caption)

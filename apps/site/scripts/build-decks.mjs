@@ -6,7 +6,8 @@
  *   node apps/site/scripts/build-decks.mjs
  *
  * Reads apps/web/public/generated (made by apps/web/scripts/prepare_data.py) and writes apps/site/decks/, which Vite builds
- * as pages (vite.config.ts). Commander art and its artist come from Scryfall once and are kept in scripts/deck-art.json, so
+ * as pages (vite.config.ts), with /cards/: which Commander cards the game plays (public/card-support.json, written by
+ * scripts/decks/build_deck_data.py). Commander art and its artist come from Scryfall once and are kept in scripts/deck-art.json, so
  * a rebuild asks Scryfall only about new commanders. Run it again after the decks change and commit what it writes.
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -113,6 +114,7 @@ function page({ title, description, path, image, body }) {
   <header class="dbar">
     <a class="dbrand" href="/"><img src="/site/mark.png" width="96" height="96" alt="">MagicMobile</a>
     <a class="dlink" href="/decks/">Decks</a>
+    <a class="dlink" href="/cards/">Cards</a>
   </header>
   <main id="main">
 ${body}
@@ -121,7 +123,7 @@ ${body}
     <p class="disclaimer">Unofficial fan project. Not affiliated with or endorsed by Wizards of the Coast.</p>
     <p>MagicMobile is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p>
     <p>Card images and art from <a href="https://scryfall.com">Scryfall</a>; each artist is credited beside their art.</p>
-    <nav aria-label="More"><a href="/">Home</a><a href="/decks/">Decks</a><a href="/support/">Support</a><a href="/privacy/">Privacy</a></nav>
+    <nav aria-label="More"><a href="/">Home</a><a href="/decks/">Decks</a><a href="/cards/">Card support</a><a href="/support/">Support</a><a href="/privacy/">Privacy</a></nav>
   </footer>
 </body>
 </html>
@@ -197,6 +199,33 @@ ${sections.map(([group, title]) => {
     description: `${decks.length} ready-to-play Commander decks, from precons to optimized lists. Pick one and play it free in your browser.` });
 }
 
+/** /cards/: how many Commander-legal cards the engine plays, and a searchable list of the ones it doesn't yet. */
+function cardsPage() {
+  const support = JSON.parse(readFileSync(join(site, "public/card-support.json"), "utf8"));
+  const share = (n, d) => `${((100 * n) / d).toFixed(1)}%`;
+  const count = (n) => n.toLocaleString("en-US");
+  const commit = support.upstreamCommit.slice(0, 7);
+  const asOf = new Date(`${support.asOf}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+  const top = support.top1000Supported === support.top1000 ? "All of them" : `${count(support.top1000Supported)} of ${count(support.top1000)}`;
+  const body = `    <section class="dindex dcards">
+      <h1>Card support</h1>
+      <p class="dlede">MagicMobile plays on XMage, the open-source rules engine, so cards follow their real rules. A card it can\'t run yet never shows up in a deck.</p>
+      <div class="dstats">
+        <div><b>${share(support.supported, support.commanderLegal)}</b><span>${count(support.supported)} of ${count(support.commanderLegal)} Commander-legal cards</span></div>
+        <div><b>${top}</b><span>of the 1,000 most-played Commander cards</span></div>
+        <div><b>${count(support.missing.length)}</b><span>cards still to come</span></div>
+      </div>
+      <p class="dnote">Checked ${esc(asOf)} against Scryfall's card list. Engine: XMage <a href="https://github.com/magefree/mage/commit/${esc(support.upstreamCommit)}">${esc(commit)}</a>. New cards arrive with engine updates.</p>
+      <h2>Not playable yet <span>${count(support.missing.length)}</span></h2>
+      <input class="dsearch" type="search" placeholder="Search for a card" aria-label="Search cards not playable yet" data-filter="dmissing">
+      <p class="dnote" data-empty hidden>That card isn't on this list, so if it's legal in Commander, you can play it.</p>
+      <ul class="dmissing" id="dmissing">${support.missing.map((m) =>
+        `<li data-name="${esc(m.name.toLowerCase())}"><b>${esc(m.name)}</b><span>${esc(m.type)}</span><i>${esc(m.set)}</i></li>`).join("")}</ul>
+    </section>`;
+  return page({ title: "Which Commander cards can you play? Card support | MagicMobile", path: "/cards/", image: art[decks[0].commander].crop, body,
+    description: `MagicMobile plays ${share(support.supported, support.commanderLegal)} of Commander-legal cards (${count(support.supported)}) with their real rules, free in your browser and on your phone.` });
+}
+
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, "index.html"), indexPage());
@@ -205,10 +234,13 @@ for (const deck of decks) {
   writeFileSync(join(out, deck.slug, "index.html"), deckPage(deck));
 }
 // The pages Vite builds (vite.config.ts), relative to the site.
-writeFileSync(join(out, "pages.json"), `${JSON.stringify(["decks/index.html", ...decks.map((d) => `decks/${d.slug}/index.html`)], null, 1)}\n`);
+const cardsOut = join(site, "cards");
+mkdirSync(cardsOut, { recursive: true });
+writeFileSync(join(cardsOut, "index.html"), cardsPage());
+writeFileSync(join(out, "pages.json"), `${JSON.stringify(["decks/index.html", ...decks.map((d) => `decks/${d.slug}/index.html`), "cards/index.html"], null, 1)}\n`);
 writeFileSync(join(site, "public/sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${["/", "/decks/", ...decks.map((d) => `/decks/${d.slug}/`), "/support/", "/privacy/"].map((p) => `  <url><loc>${SITE}${p}</loc></url>`).join("\n")}
+${["/", "/decks/", ...decks.map((d) => `/decks/${d.slug}/`), "/cards/", "/support/", "/privacy/"].map((p) => `  <url><loc>${SITE}${p}</loc></url>`).join("\n")}
 </urlset>
 `);
 console.log(`Wrote ${decks.length} deck pages and the index to ${out}`);

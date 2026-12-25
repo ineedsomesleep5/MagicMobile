@@ -4,6 +4,7 @@
  * Each pill opens its page in the same panel with a back chevron; the settings lie flat on the glass in columns. Sound
  * Lab opens from Audio and Phase Stops from Gameplay. Every setting is the one the board reads, saved in this browser.
  */
+import { reduceMotionChoice, setReduceMotion } from "../motion";
 import { useEffect, useState } from "react";
 import { WEB_APP_BUILD, WEB_APP_VERSION } from "../../core/account";
 import { loadSmartPass, saveSmartPass, type SmartPassSettings } from "../../core/smartPass";
@@ -13,7 +14,7 @@ import {
   worldSound,
 } from "../audio";
 import { ARENA_TABLES, TABLE_TITLES } from "../arena/tables";
-import { PASS_GILDED_KEY, PASS_SLEEVE_KEY, PassRewards } from "../../core/seasonPass";
+import { PASS_GILDED_DECK_KEY, PASS_GILDED_KEY, PASS_LIVING_KEY, PASS_SLEEVE_KEY, PassRewards } from "../../core/seasonPass";
 import { PhaseStops } from "../arena/Menus";
 import { storage } from "../storage";
 import { performanceReport, readPerformance } from "./performanceLog";
@@ -146,11 +147,20 @@ function BoardPage() {
   const [level, setLevel] = useState(() => storage.get("mm.web.boardEffects") ?? "full");
   const [frames, setFrames] = useSwitch("mm.web.cardFrames", false);
   // The season pass's rewards, each on once earned (seasonPass.ts).
-  const [earned] = useState(() => { const rewards = new PassRewards(storage); return { sleeve: rewards.sleeves().length > 0, gilded: rewards.has("gilded") }; });
+  const [earned] = useState(() => {
+    const rewards = new PassRewards(storage);
+    return { sleeve: rewards.sleeves().length > 0, gilded: rewards.has("gilded"), living: rewards.has("livingSleeve"), deck: rewards.has("gildedDeck") };
+  });
   const [sleeve, setSleeve] = useSwitch(PASS_SLEEVE_KEY);
   const [gilded, setGilded] = useSwitch(PASS_GILDED_KEY);
+  const [living, setLiving] = useSwitch(PASS_LIVING_KEY);
+  const [gildedDeck, setGildedDeck] = useSwitch(PASS_GILDED_DECK_KEY);
+  const [motion, setMotion] = useState(reduceMotionChoice);
   return (
     <div className="mflat">
+      <h3 className="mpagelabel">Reduce Motion</h3>
+      <Segmented stretch label="Reduce Motion" id="settings.reduceMotion" value={motion} onChange={(v) => { setMotion(v); setReduceMotion(v); }}
+        options={[{ label: "System", value: "system" }, { label: "On", value: "on" }, { label: "Off", value: "off" }]} />
       <h3 className="mpagelabel">Effects</h3>
       <Segmented stretch label="Effects" value={level} onChange={(v) => { setLevel(v); storage.set("mm.web.boardEffects", v); }}
         options={[{ label: "Full", value: "full" }, { label: "Reduced", value: "reduced" }, { label: "Off", value: "off" }]} />
@@ -158,6 +168,8 @@ function BoardPage() {
         hint="Tavern frames on the Arena board's battlefield cards. Off, they show the card's art without the frame." />
       {earned.sleeve && <Checkbox title="Season Sleeve" on={sleeve} onChange={setSleeve} id="settings.passSleeve" />}
       {earned.gilded && <Checkbox title="Gilded Foil" on={gilded} onChange={setGilded} id="settings.passGilded" />}
+      {earned.living && <Checkbox title="Living Sleeve" on={living} onChange={setLiving} id="settings.passLiving" />}
+      {earned.deck && <Checkbox title="Gilded Deck" on={gildedDeck} onChange={setGildedDeck} id="settings.passGildedDeck" />}
     </div>
   );
 }
@@ -249,6 +261,9 @@ function SoundLab() {
         <Caps text="Table art" size={9.5} />
         <p>3D props made with Meshy (meshy.ai). The medallion, corner ornament, candle and tankard are licensed under Creative Commons: By Attribution 4.0 License.</p>
         <p>Wood and leather textures from Poly Haven (polyhaven.com, CC0).</p>
+        <Caps text="Draft packs" size={9.5} />
+        <p>Pack emblems by Lorc and Delapouite (game-icons.net), licensed under Creative Commons: By Attribution 3.0 License.</p>
+        <p>http://creativecommons.org/licenses/by/3.0/</p>
       </div>
     </div>
   );

@@ -5,7 +5,7 @@ struct ChallengeInviteBanner: View {
     let challenge: FriendChallenge
     let accept: () -> Void
     let decline: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @State private var pulse = false
 
     var body: some View {

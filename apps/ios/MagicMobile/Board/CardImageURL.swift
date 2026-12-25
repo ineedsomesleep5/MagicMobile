@@ -14,7 +14,7 @@ enum CardImageCacheVariant {
     }
 }
 
-/// Card image locations: forced placeholders, the card back, DEBUG design-preview art, or an
+/// Card image locations: forced placeholders, DEBUG design-preview art, or an
 /// image an earlier build saved on this phone. There is no server fallback; the shipped board
 /// loads artwork through NativeCardArtworkView.
 enum CardImageURL {
@@ -31,8 +31,8 @@ enum CardImageURL {
             return nil
         }
         if name == "Hidden card" {
-            // The Magic card back as Scryfall serves it (Gatherer's old CardBack.jpg answers 404 since its redesign).
-            return URL(string: "https://backs.scryfall.io/large/0/a/0aeebaf5-8c7d-4636-9e82-8c27447861f7.jpg")
+            // A hidden card shows our own back (ArenaCardBack, brand-card-back), never an image found by name.
+            return nil
         }
         #if DEBUG
         // Explicit design-preview assets only; never a production image or engine fallback.

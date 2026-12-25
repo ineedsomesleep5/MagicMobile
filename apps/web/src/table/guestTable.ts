@@ -469,6 +469,12 @@ export class GuestTable implements GameTable {
     if (this.state.localSeatID) this.set({ bubbles: { ...this.state.bubbles, [this.state.localSeatID]: { emote, at: Date.now() } } });
   }
 
+  /** Asks the host for "More time" on this seat's decision (TurnClock.moreTime); an older host drops the request. */
+  moreTime() {
+    if (!this.epoch || !this.remote || !this.lobby) return;
+    this.trySend({ type: "moreTime", epoch: this.epoch }, this.lobby.hostID);
+  }
+
   /** A typed chat line to every other player in the running match. */
   sendChat(message: string) {
     if (!this.epoch || !this.remote) return;

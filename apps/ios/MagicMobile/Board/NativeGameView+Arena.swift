@@ -530,7 +530,7 @@ extension NativeGameView {
     private func arenaViewerSeat(snapshot: GameSnapshot, human: PlayerGameState, opponent: PlayerGameState, canvas: ArenaCanvas) -> some View {
         let layout = canvas.layout
         ArenaDeckPile(count: human.zones.visibleLibraryCount, size: canvas.size(layout.viewerPile), lean: layout.pileLean(at: layout.viewerLibrary),
-                      label: "Your library, \(human.zones.visibleLibraryCount) cards", sleeve: SeasonPass.shownSleeve())
+                      label: "Your library, \(human.zones.visibleLibraryCount) cards", sleeve: SeasonPass.shownSleeve(), living: SeasonPass.living())
             .overlay {
                 if let top = Self.arenaRevealedTop(human) {
                     TopOfLibraryCard(card: top, playable: GameplayAffordances.castableZones(player: human, snapshot: snapshot,
@@ -558,6 +558,13 @@ extension NativeGameView {
         arenaViewerMedallion(snapshot: snapshot, human: human, canvas: canvas)
             .position(canvas.point(layout.viewerMedallion))
             .zIndex(65)
+        if let turnClockFeed {
+            // "More time" under your medallion while your rope burns (online tables only).
+            MoreTimePill(feed: turnClockFeed, decision: snapshot.promptEnvelopeV2?.id)
+                .position(x: canvas.point(layout.viewerMedallion).x,
+                          y: canvas.point(layout.viewerMedallion).y + canvas.length(layout.viewerMedallionDiameter) / 2 + 16)
+                .zIndex(68)
+        }
         if let pool = human.manaPool, pool.W + pool.U + pool.B + pool.R + pool.G + pool.C > 0 {
             // The reference's floating mana: plain symbols by your portrait. XMage still asks for floating mana while
             // you pay, so a symbol takes a tap then (Auto Pay spends it first).

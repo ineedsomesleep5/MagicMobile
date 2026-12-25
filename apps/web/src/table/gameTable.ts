@@ -25,6 +25,8 @@ export interface GameTable {
   sendEmote(emote: GameEmote): void;
   /** A table with people: vote to go on without the player who is away (TableLeaveRules). */
   voteToContinue?(): void;
+  /** A table with people: "More time" on the local seat's running decision (TurnClock.moreTime). */
+  moreTime?(): void;
   /** Clears the "Jed left. The game goes on." notice once shown. */
   clearTableNotice?(): void;
   /** A table with people, once the game has its epoch: the voice channel (VoiceChat.channel). */

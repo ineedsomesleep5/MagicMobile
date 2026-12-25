@@ -163,6 +163,11 @@ class ArenaPlayPanelModel(
     val hostOnline: () -> Unit,
     val joinOnline: () -> Unit,
     val chooseRecent: (ArenaRecentGame) -> Unit,
+    /** Commander Draft: shown only on an engine with the "draft" deck format (CommanderDraft.available). */
+    val draftReady: Boolean = false,
+    /** A draft in progress: the plaque reads Continue Draft. */
+    val draftSaved: Boolean = false,
+    val openDraft: () -> Unit = {},
 ) {
     val quickResolvedBracket: Int get() = ArenaPlayRules.quickResolvedBracket(quickBracket, deckBracket)
     val rankedEligible: Boolean get() = ArenaPlayRules.rankedEligible(deckBracket, rank.deckLimitTier)
@@ -383,6 +388,7 @@ private fun ArenaPlayBlade(model: ArenaPlayPanelModel, compact: Boolean, modifie
                         ArenaPlayMode.QUICK -> QuickOptions(model)
                         ArenaPlayMode.RANKED -> RankedOptions(model)
                         ArenaPlayMode.CUSTOM -> CustomOptions(model)
+                        ArenaPlayMode.DRAFT -> {}
                     }
                     ArenaPlayTab.FRIENDS -> {
                         ArenaCaps("With friends", 9.5f, Modifier.padding(top = 8.dp, bottom = 2.dp))
@@ -425,7 +431,7 @@ private fun BladeTabs(model: ArenaPlayPanelModel, compact: Boolean) {
 private fun BladeModes(model: ArenaPlayPanelModel, compact: Boolean) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp).padding(top = 8.dp, bottom = 4.dp).alpha(if (model.busy) 0.4f else 1f),
         horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        ArenaPlayMode.entries.forEach { mode ->
+        ArenaPlayMode.entries.filter { it != ArenaPlayMode.DRAFT || model.draftReady }.forEach { mode ->
             val on = model.mode == mode
             val shape = RoundedCornerShape(10.dp)
             BrandPressable({ GameAudio.play(GameSound.UI_TAP); model.setMode(mode) }, Modifier.weight(1f).testTag("play.${mode.raw}")
@@ -628,7 +634,7 @@ private fun BladeFooter(model: ArenaPlayPanelModel, friendWay: ArenaFriendWay, c
                 enabled = search !is RankedMatchmaker.Phase.Matched, identifier = "ranked.search.cancel")
             friend != null -> ArenaPlayButton("Withdraw", model.cancelChallenge, plaque, cancel = true, fontSize = 19f, identifier = "challenge.cancel")
             else -> {
-                val primary = ArenaPlayRules.primary(model.tab, friendWay, model.mode, model.recent.isEmpty(), model.mayStart, model.rankedEligible)
+                val primary = ArenaPlayRules.primary(model.tab, friendWay, model.mode, model.recent.isEmpty(), model.mayStart, model.rankedEligible, model.draftSaved)
                 val action: () -> Unit = when (primary.action) {
                     ArenaPlayAction.CHALLENGE -> model.challengeFriend
                     ArenaPlayAction.HOST -> model.hostOnline
@@ -637,6 +643,7 @@ private fun BladeFooter(model: ArenaPlayPanelModel, friendWay: ArenaFriendWay, c
                     ArenaPlayAction.START_QUICK -> model.startQuick
                     ArenaPlayAction.FIND_RANKED -> model.findRanked
                     ArenaPlayAction.OPEN_CUSTOM -> model.openCustom
+                    ArenaPlayAction.OPEN_DRAFT -> model.openDraft
                 }
                 ArenaPlayButton(primary.title, action, plaque, fontSize = 20f, enabled = primary.enabled, identifier = primary.identifier)
             }
@@ -644,7 +651,7 @@ private fun BladeFooter(model: ArenaPlayPanelModel, friendWay: ArenaFriendWay, c
     }
 }
 
-/** A way to play as a cut gem: an ember bolt for Quick, your rank's emblem for Ranked, a table for Custom. */
+/** A way to play as a cut gem: an ember bolt for Quick, your rank's emblem for Ranked, a table for Custom, packs for Draft. */
 @Composable
 fun ArenaModeGem(mode: ArenaPlayMode, rank: RankPosition, lit: Boolean, size: Dp = 40.dp) {
     Box(Modifier.size(size).glow(if (lit) ArenaMenuStyle.ember.copy(alpha = 0.55f) else Color.Transparent, 8.dp, size / 2)
@@ -655,6 +662,7 @@ fun ArenaModeGem(mode: ArenaPlayMode, rank: RankPosition, lit: Boolean, size: Dp
             ArenaPlayMode.QUICK -> ArenaGlyph("bolt.fill", 17.dp, Brush.verticalGradient(listOf(rgb(1.0, 0.88, 0.56), ArenaMenuStyle.ember)), emboss = false)
             ArenaPlayMode.RANKED -> RankEmblem(rank.tier, size * 0.8f)
             ArenaPlayMode.CUSTOM -> ArenaGlyph("person.3.fill", 14.dp, ArenaMenuStyle.metal, emboss = false)
+            ArenaPlayMode.DRAFT -> ArenaGlyph("rectangle.stack.fill", 15.dp, ArenaMenuStyle.metal, emboss = false)
         }
     }
 }

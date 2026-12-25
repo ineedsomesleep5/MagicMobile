@@ -63,7 +63,7 @@ extension View {
 
 private struct BinderOverlayHostModifier: ViewModifier {
     @StateObject private var host = BinderOverlayHost()
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content

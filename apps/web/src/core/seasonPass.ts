@@ -1,42 +1,64 @@
 /**
- * The free season pass (Caleb, 2026-12-01: "a reason to come back"): every game you finish this season, against the AI or
- * people, moves it on; games on a Saturday or Sunday count twice while the server's `doubleWeekends` switch is on (on
- * unless named off). Three cosmetic rewards, each yours for good once reached:
- *   10 games: the season's card sleeve on your library,
- *   25 games: a gilded foil on your commander,
- *   50 games: choosing your table in Quick Match and Ranked.
- * Progress is read from your games (this browser's and, signed in, every device's: mm_my_games), so it needs nothing new
- * on the server. Checked by test/seasonPass.test.ts.
+ * The free season pass (Caleb, 2026-12-01: "a reason to come back"; 2026-12-03: "make sure the XP actually gains
+ * something"). Every game you finish this season earns XP: 2 for a win, 1 otherwise, and twice that on a Saturday or Sunday
+ * while the server's `doubleWeekends` switch is on (on unless named off). Seven cosmetic rewards, each yours for good once
+ * reached:
+ *   10 XP: the season's card sleeve on your library,
+ *   20 XP: the Volcano table, yours to pick in Quick Match and Ranked,
+ *   25 XP: a gilded foil on your commander,
+ *   35 XP: the Utopia table,
+ *   50 XP: every table,
+ *   75 XP: the living sleeve (your sleeve's light moves),
+ *  100 XP: the gilded deck (gold on every card you play) and the season's trophy on your profile shelf (the server's
+ *          `pass_xp` award rule counts the same XP from your saved games).
+ * Progress is read from your games (this browser's and, signed in, every device's: mm_my_games). Checked by
+ * test/seasonPass.test.ts; iOS mirrors it in SeasonPass.swift.
  */
 import type { MatchRecord } from "./playerRecord";
 import { RankLadder } from "./rankLadder";
 
-export type PassReward = "sleeve" | "gilded" | "tables";
+export type PassReward = "sleeve" | "tableVolcano" | "gilded" | "tableUtopia" | "tables" | "livingSleeve" | "gildedDeck";
 export const PASS_REWARDS: readonly { at: number; reward: PassReward; title: string }[] = [
   { at: 10, reward: "sleeve", title: "Season Sleeve" },
+  { at: 20, reward: "tableVolcano", title: "Volcano Table" },
   { at: 25, reward: "gilded", title: "Gilded Foil" },
-  { at: 50, reward: "tables", title: "Choose Your Table" },
+  { at: 35, reward: "tableUtopia", title: "Utopia Table" },
+  { at: 50, reward: "tables", title: "Every Table" },
+  { at: 75, reward: "livingSleeve", title: "Living Sleeve" },
+  { at: 100, reward: "gildedDeck", title: "Gilded Deck" },
 ];
 export const PASS_LENGTH = PASS_REWARDS[PASS_REWARDS.length - 1].at;
+/** The tables single rewards give; "tables" gives them all. */
+export const PASS_TABLES: Partial<Record<PassReward, string>> = { tableVolcano: "volcano", tableUtopia: "utopia" };
+/** The XP a table unlocks at: its own reward, or every table's (walnut comes with the first). */
+export function tableUnlockAt(table: string): number {
+  const own = PASS_REWARDS.find((r) => PASS_TABLES[r.reward] === table);
+  return own?.at ?? (table === "walnut" ? PASS_REWARDS.find((r) => PASS_TABLES[r.reward])!.at : rewardAt("tables"));
+}
 
 /** Saturday or Sunday where the game was played. */
 export const isWeekend = (date: number) => { const day = new Date(date).getDay(); return day === 0 || day === 6; };
 
-export interface PassProgress { season: string; points: number; games: number; weekendGames: number; reached: PassReward[] }
+/** One game's XP: 2 for a win, 1 for a loss or draw, doubled on a weekend while double weekends are on. */
+export const gameXP = (match: Pick<MatchRecord, "outcome" | "date">, doubleWeekends: boolean) =>
+  (match.outcome === "win" ? 2 : 1) * (doubleWeekends && isWeekend(match.date) ? 2 : 1);
 
-/** This season's games, once each by id, the weekend ones twice when `doubleWeekends`. */
+export interface PassProgress { season: string; points: number; games: number; wins: number; weekendGames: number; reached: PassReward[] }
+
+/** This season's XP from its games, once each by id. */
 export function passProgress(matches: readonly MatchRecord[], now: number, doubleWeekends: boolean): PassProgress {
   const season = RankLadder.season(now);
   const seen = new Set<string>();
-  let games = 0, weekendGames = 0;
+  let games = 0, wins = 0, weekendGames = 0, points = 0;
   for (const match of matches) {
     if (seen.has(match.id) || RankLadder.season(match.date) !== season) continue;
     seen.add(match.id);
     games += 1;
+    if (match.outcome === "win") wins += 1;
     if (isWeekend(match.date)) weekendGames += 1;
+    points += gameXP(match, doubleWeekends);
   }
-  const points = games + (doubleWeekends ? weekendGames : 0);
-  return { season, points, games, weekendGames, reached: PASS_REWARDS.filter((r) => points >= r.at).map((r) => r.reward) };
+  return { season, points, games, wins, weekendGames, reached: PASS_REWARDS.filter((r) => points >= r.at).map((r) => r.reward) };
 }
 
 interface Store { get(key: string): string | undefined; set(key: string, value: string): void }
@@ -44,6 +66,8 @@ interface Store { get(key: string): string | undefined; set(key: string, value: 
 /** Options switches for the rewards once earned (on unless turned off). */
 export const PASS_SLEEVE_KEY = "mm.web.pass.sleeve";
 export const PASS_GILDED_KEY = "mm.web.pass.gilded";
+export const PASS_LIVING_KEY = "mm.web.pass.living";
+export const PASS_GILDED_DECK_KEY = "mm.web.pass.gildedDeck";
 
 /**
  * Rewards kept in this browser: once reached they stay through later seasons (the pass starts again; what you earned
@@ -70,6 +94,16 @@ export class PassRewards {
   }
 
   has(reward: Exclude<PassReward, "sleeve">) { return this.read()[reward] !== undefined; }
+  /**
+   * The tables you may pick, kept or just `reached`: every one with "tables", else those the single rewards gave, with the
+   * walnut house table alongside the first. Empty until then: every game draws its own.
+   */
+  tables(all: readonly string[], reached: readonly PassReward[] = []): string[] {
+    const owns = (reward: Exclude<PassReward, "sleeve">) => this.has(reward) || reached.includes(reward);
+    const picked = new Set(owns("tables") ? all : (Object.entries(PASS_TABLES) as [Exclude<PassReward, "sleeve">, string][]).filter(([reward]) => owns(reward)).map(([, table]) => table));
+    if (picked.size > 0) picked.add("walnut");
+    return all.filter((table) => picked.has(table));
+  }
   /** The seasons whose sleeve you earned, newest first. */
   sleeves(): string[] { return Object.keys(this.read()).filter((k) => k.startsWith("sleeve:")).map((k) => k.slice(7)).sort().reverse(); }
 }
@@ -102,7 +136,10 @@ export function chosenSleeve(earned: readonly string[], choice: string | undefin
   return earned[0];
 }
 
-/** Which reward comes next and how many games are left to it; undefined once the pass is complete. */
+/** The XP a reward is reached at. */
+export const rewardAt = (reward: PassReward) => PASS_REWARDS.find((r) => r.reward === reward)!.at;
+
+/** Which reward comes next and how much XP is left to it; undefined once the pass is complete. */
 export function nextReward(points: number): { reward: PassReward; title: string; left: number } | undefined {
   const next = PASS_REWARDS.find((r) => points < r.at);
   return next && { reward: next.reward, title: next.title, left: next.at - points };

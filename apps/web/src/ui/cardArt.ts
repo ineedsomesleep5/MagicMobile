@@ -42,10 +42,11 @@ export const cardImageURL = (name: string, version: ArtVersion): string => {
 };
 
 /**
- * The Magic card back (iOS CardImageURL's "Hidden card"; the Arena board's ArenaCardBack), from the site's own copy of
- * Scryfall's backs.scryfall.io image: a work filter that blocks that host would otherwise leave every back blank.
+ * MagicMobile's own card back (Caleb, 2026-12-03: "use our back of a card instead of magics"): walnut, a gold frame line
+ * and the mark, drawn by scripts/brand/card_back.mjs. Every face-down card, library, opponent's hand, pack and draft
+ * flip shows it (iOS brand-card-back).
  */
-export const CARD_BACK_URL = "/arena/card-back.jpg";
+export const CARD_BACK_URL = "/brand/card-back.jpg";
 
 /** A mana symbol, flat, as Scryfall draws it (iOS ManaSymbolView; the Arena board has no 3D tavern pips): {W/U} is WU.svg. */
 const symbolFile = (symbol: string) => encodeURIComponent(symbol.toUpperCase().replace(/\//g, ""));

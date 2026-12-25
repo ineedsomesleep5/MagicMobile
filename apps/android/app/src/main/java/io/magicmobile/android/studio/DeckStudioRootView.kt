@@ -128,6 +128,9 @@ fun DeckStudioRootView(setup: OnDeviceSetupModel, selectedDeckID: String, select
     var catalogue by remember { mutableStateOf<StudioCatalogue?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var route by remember { mutableStateOf<StudioRoute?>(null) }
+    // Ideas' suggestions and commander picker draw on the app's own decks (the precons and the bracket AI decks).
+    val curated = remember(setup.aiPool) { setup.aiPool.map { it.deck } }
+    val excluded = remember(setup.bracketRules) { DeckFill.excluded(setup.bracketRules) }
     val stage = rememberGrimoireStage()
     fun turn(next: StudioRoute?) = stage.turnPage(forward = next != null) { route = next }
     var pendingDelete by remember { mutableStateOf<DeckLibraryRecord?>(null) }
@@ -158,6 +161,12 @@ fun DeckStudioRootView(setup: OnDeviceSetupModel, selectedDeckID: String, select
     }
     fun bracket(entry: Entry): CommanderBracket = if (entry.included) CommanderBracket.CORE else deckBracket(entry.id, entry.record)
     fun reloadTags() { scope.launch { tags = withContext(Dispatchers.IO) { DeckStudioServices.organization.tagIndex(records.map { it.record.id }) } } }
+    // Each deck's estimate from the prices the app ships (card-prices.json), and the budget the shelf keeps to.
+    val deckData = rememberDeckStudioData()
+    var budget by rememberSaveable { mutableStateOf<Long?>(null) }
+    val priceCents = remember(records.map { it.id to it.record.revision }, deckData.prices) {
+        records.associate { it.id to DeckStudioDeckFacts.priceCents(NativeDeckDraft.of(it.record.deckList), deckData.prices) }
+    }
     val visible = run {
         val items = records.map { value ->
             DeckStudioShelfItem(value.id, value.record.name, DeckStudioDraftPresentation.commanders(NativeDeckDraft.of(value.record.deckList)),
@@ -165,7 +174,7 @@ fun DeckStudioRootView(setup: OnDeviceSetupModel, selectedDeckID: String, select
                 if (value.included) null else value.record.updatedAt)
         }
         val byID = records.associateBy { it.id }
-        query.apply(items, favorites).mapNotNull { byID[it.id] }
+        query.apply(items, favorites).mapNotNull { byID[it.id] }.filter { DeckStudioDeckFacts.withinBudget(priceCents[it.id], budget) }
     }
     val focusedID = ArenaDecksPage.focusedID(focused, selectedDeckID, records.map { it.id }, visible.map { it.id })
     val focusedEntry = records.firstOrNull { it.id == focusedID }
@@ -280,7 +289,7 @@ fun DeckStudioRootView(setup: OnDeviceSetupModel, selectedDeckID: String, select
                 Column(Modifier.fillMaxSize().navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     LibraryBar(wide, query, { query = it }, importEnabled = resolver != null, import = { turn(StudioRoute.Importer) },
-                        preferences = { showPreferences = true })
+                        preferences = { showPreferences = true }, budget = budget, setBudget = { budget = it }, pricesAsOf = deckData.prices?.asOf)
                     // Anything to tell the player: the library's notices and the artwork invitation.
                     (error ?: library.notice)?.let { DeckStudioNotice("Your library is preserved", it, "exclamationmark.triangle") }
                     catalogue?.error?.let { message ->
@@ -317,7 +326,8 @@ fun DeckStudioRootView(setup: OnDeviceSetupModel, selectedDeckID: String, select
                         val draft = remember(entry.record) { NativeDeckDraft.of(entry.record.deckList) }
                         DeckStrip(entry.id, entry.record.name, DeckStudioDraftPresentation.commanders(draft),
                             entry.record.commander?.cardName ?: "", DeckStudioDraftPresentation.colors(draft, metadata) ?: emptyList(), bracket(entry),
-                            "${CardCountText.label(DeckStudioDraftPresentation.gameCount(draft))} · ${if (entry.included) "Included" else "Your deck"}",
+                            "${CardCountText.label(DeckStudioDraftPresentation.gameCount(draft))} · ${if (entry.included) "Included" else "Your deck"}" +
+                                (priceCents[entry.id]?.takeIf { it > 0 }?.let { " · About ${DeckDataText.dollars(it)}" } ?: ""),
                             needsFixes(entry.id), wide, favorite = entry.id in favorites, toggleFavorite = { toggleFavorite(entry.id) }, actions = { actions(entry) },
                             playEnabled = resolver != null && !play.checking, edit = { openEntry(entry) }, play = { playEntry(entry) })
                     }
@@ -327,7 +337,8 @@ fun DeckStudioRootView(setup: OnDeviceSetupModel, selectedDeckID: String, select
             StudioCover(route != null, animated = false) {
                 when (val current = route) {
                     is StudioRoute.Deck -> DeckStudioWorkspaceScreen(library, current.record, current.included, metadata, catalogue?.resolver,
-                        play = play, close = { turn(null); reloadTags() }, fix = pendingFix, consumeFix = { pendingFix = null })
+                        play = play, close = { turn(null); reloadTags() }, fix = pendingFix, consumeFix = { pendingFix = null },
+                        curated = curated, excluded = excluded)
                     // A new import opens in its workspace, where Play is one tap away; the playing deck is unchanged.
                     StudioRoute.Importer -> DeckStudioImportScreen(library, catalogue?.resolver, metadata = metadata, didImport = { saved -> reloadTags(); turn(StudioRoute.Deck(saved, false)) },
                         close = { turn(null); reloadTags() })
@@ -355,7 +366,7 @@ fun DeckStudioRootView(setup: OnDeviceSetupModel, selectedDeckID: String, select
 /** The bar over the boxes: search, which decks, their order, Import and the artwork settings. */
 @Composable
 private fun LibraryBar(wide: Boolean, query: DeckStudioLibraryQuery, change: (DeckStudioLibraryQuery) -> Unit, importEnabled: Boolean, import: () -> Unit,
-                       preferences: () -> Unit) {
+                       preferences: () -> Unit, budget: Long?, setBudget: (Long?) -> Unit, pricesAsOf: String?) {
     val artwork: @Composable () -> Unit = {
         BinderPlaque(icon = "photo.on.rectangle.angled", square = true, label = "Deck artwork and privacy", onClick = preferences)
     }
@@ -373,6 +384,14 @@ private fun LibraryBar(wide: Boolean, query: DeckStudioLibraryQuery, change: (De
                     MenuEntry.Item(sort.title, checked = sort == query.sort) { change(query.copy(sort = sort)) }
                 }
             }) { BinderPlaque(title = query.sort.title, trailingIcon = "chevron.down") }
+            // The budget, once the prices have loaded (web DecksPage): unpriced decks drop out while one is set.
+            if (pricesAsOf != null) StudioMenu({
+                listOf<MenuEntry>(MenuEntry.Section("Prices from ${DeckDataText.priceDate(pricesAsOf)}"),
+                    MenuEntry.Item("Any budget", checked = budget == null) { setBudget(null) }) +
+                    DeckDataText.BUDGETS.map { cents -> MenuEntry.Item("Under ${DeckDataText.dollars(cents)}", checked = budget == cents) { setBudget(cents) } }
+            }, Modifier.testTag("deckStudio.filter.budget")) {
+                BinderPlaque(title = budget?.let { "Under ${DeckDataText.dollars(it)}" } ?: "Budget", on = budget != null, trailingIcon = "chevron.down")
+            }
             BinderPlaque(Modifier.testTag("deckStudio.import"), title = "Import", icon = "square.and.arrow.down", enabled = importEnabled, onClick = import)
         }
     }

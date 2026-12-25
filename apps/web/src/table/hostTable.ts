@@ -380,6 +380,11 @@ export class HostTable implements GameTable {
         this.addChat(this.nameOf(peer), text, false);
         break;
       }
+      case "moreTime":
+        // "More time" on the sender's own running decision (TurnClock.moreTime); a request it can't grant is dropped.
+        if (!keysEqual(fields, ["type", "epoch"]) || !this.matchID) throw EngineError.invalid("Invalid request for more time.");
+        if (this.hostClock.moreTime(lobby.seatID(peer), now())) this.clockChanged = true;
+        break;
       case "end":
         if (!keysEqual(fields, ["type", "epoch"])) throw EngineError.invalid("Invalid match ending.");
         if (this.matchID) this.retire(peer);
@@ -716,6 +721,12 @@ export class HostTable implements GameTable {
   }
 
   /** A typed chat line to every other player in the running match. */
+  /** "More time" on the host's own decision; the next clock tick sends it to everyone. */
+  moreTime() {
+    const seat = this.state.localSeatID;
+    if (seat && this.matchID && this.hostClock.moreTime(seat, now())) this.clockChanged = true;
+  }
+
   sendChat(text: string) {
     if (!this.epoch || !this.matchID) return;
     const clean = TableChatText.sanitize(text);

@@ -17,12 +17,16 @@ final class DeviceHeat: ObservableObject {
     @Published private(set) var thermal: ProcessInfo.ThermalState
     private var observer: NSObjectProtocol?
 
+    /// How this phone's model starts: light on chips that heat up fast (DeviceHeatTier).
+    let tier = DeviceHeatTier.current
     /// Serious or critical: the system is already slowing the phone down to cool it.
     var isHot: Bool { Self.isHot(thermal) }
-    /// Board effects' frame rate: 60 fps normally, 30 while hot.
-    var effectsFrameInterval: Double { isHot ? 1.0 / 30 : 1.0 / 60 }
-    /// The board's slow ambient motion (breathing glows, the inspector's foil): 30 steps a second, 15 while hot.
-    var ambientInterval: Double { Self.ambientInterval(hot: isHot) }
+    /// Draw lighter: hot now, or a phone whose model starts light. Visuals only; the AI's pace follows `isHot` alone.
+    var isLight: Bool { isHot || tier == .light }
+    /// Board effects' frame rate: 60 fps normally, 30 while light.
+    var effectsFrameInterval: Double { isLight ? 1.0 / 30 : 1.0 / 60 }
+    /// The board's slow ambient motion (breathing glows, the inspector's foil): 30 steps a second, 15 while light.
+    var ambientInterval: Double { Self.ambientInterval(hot: isLight) }
 
     nonisolated static func isHot(_ state: ProcessInfo.ThermalState) -> Bool { state == .serious || state == .critical }
     nonisolated static func ambientInterval(hot: Bool) -> Double { hot ? 1.0 / 15 : 1.0 / 30 }
@@ -174,6 +178,27 @@ enum DeviceModel {
         let version = ProcessInfo.processInfo.operatingSystemVersion
         return "\(version.majorVersion).\(version.minorVersion)"
     }
+}
+
+/// How a phone model handles heat, so a phone that heats up fast starts with lighter world motion, effects at 30 fps and
+/// slower ambient steps before the system says it is hot; the thermal state still lightens any phone once it is serious.
+/// From the heat reports (mm_game_heat, 2026-12): iPhone17,2 used 34.6% CPU and ran hot after about 2 minutes; iPhone19,2
+/// used 17.2% and ran hot after about 20. A listed model goes by its row; other iPhones by their generation (the number
+/// before the comma), up to `lightThrough` light; anything else (iPads, the simulator) full. The heat report says which.
+enum DeviceHeatTier: String, Sendable {
+    case light, full
+
+    static let models: [String: DeviceHeatTier] = ["iPhone17,2": .light, "iPhone19,2": .full]
+    /// iPhone generations up to this one start light.
+    static let lightThrough = 17
+
+    static func tier(_ model: String) -> DeviceHeatTier {
+        if let listed = models[model] { return listed }
+        guard model.hasPrefix("iPhone"), let generation = Int(model.dropFirst(6).prefix { $0.isNumber }) else { return .full }
+        return generation <= lightThrough ? .light : .full
+    }
+
+    static let current = tier(DeviceModel.identifier)
 }
 
 /// The app's CPU time so far, in seconds. The graphics chip's work isn't in it: the system doesn't say.
@@ -408,6 +433,7 @@ struct GamePerformanceEntry: Codable, Equatable, Sendable {
         }
         if let frames, frames > 0 { stats["slowFrames"] = tenth(100 * Double(slowFrames ?? 0) / Double(frames)) }
         if let batteryUsed { stats["batteryUsed"] = batteryUsed }
+        stats["heatTier"] = DeviceHeatTier.tier(device).rawValue
         let stamp = ISO8601DateFormatter()
         stamp.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         var report: [String: Any] = ["p_client_id": id.uuidString, "p_played_at": stamp.string(from: started), "p_platform": "ios", "p_build": build,

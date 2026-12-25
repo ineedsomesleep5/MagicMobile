@@ -82,7 +82,7 @@ public final class RealSetCatalogueTests {
             printings += expected.size();
             if (set.hasCustomBooster()) custom++;
         }
-        check(printings == 94902, "pinned printing inventory: " + printings);
+        check(printings == 94954, "pinned printing inventory: " + printings);
         System.out.println("PASS fields, card lists, class and number lookups of " + mobile.size() + " sets, " + printings
                 + " printings; " + custom + " sets make packs in their own class");
 

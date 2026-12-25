@@ -1038,6 +1038,20 @@ struct BoardModePicker: View {
     }
 }
 
+/// Reduce Motion: follow the system, or always on or off in MagicMobile alone (MagicMotion).
+struct ReduceMotionPicker: View {
+    @AppStorage(MagicMotion.key) private var setting = MagicMotion.Setting.system.rawValue
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Reduce Motion").font(.system(size: 16, weight: .semibold, design: .serif))
+            ArenaSegmented(options: MagicMotion.Setting.allCases.map { ($0.title, $0.rawValue) }, selection: $setting,
+                           identifier: "settings.reduceMotion", stretch: true)
+        }
+        .modifier(TavernSettingsPanel())
+    }
+}
+
 struct BoardEffectsPicker: View {
     /// Off where sound has a page of its own (the menu's Options).
     var includesAudio = true
@@ -1486,7 +1500,7 @@ struct BoardTurnBanner: View {
     let title: String
     let turn: Int
     let isViewer: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @Environment(\.tavernBoard) private var tavern
     @Environment(\.arenaBoard) private var arena
     @State private var shown = false
@@ -1629,7 +1643,7 @@ struct BoardTurnBanner: View {
 /// turning rays and rising motes for a win, falling ash for a loss.
 struct GameResultBackdrop: View {
     let victory: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @State private var start = Date()
 
     var body: some View {

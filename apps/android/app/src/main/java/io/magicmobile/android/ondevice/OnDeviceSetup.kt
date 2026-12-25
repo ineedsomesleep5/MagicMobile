@@ -313,8 +313,9 @@ class OnDeviceSetupModel(private val context: Context, val session: OnDeviceSess
     }
 
     /** `settings` are the setup choices kept with a checkpoint, so a resumed game can rebuild its menu state and Rematch. */
+    /** [format]: the engine deck format for every seat ("draft" for Commander Draft, CommanderDraft.FORMAT); null is Commander. */
     suspend fun startAI(name: String, deck: Deck, aiDecks: List<Deck>, aiSkill: Int = 2, settings: GameResumeSettings? = null, deckID: String? = null,
-                        seed: Long? = null, aiMistakePercent: Int? = null) {
+                        seed: Long? = null, aiMistakePercent: Int? = null, format: String? = null) {
         val identity = identity ?: return
         if (isBusy || needsLeave) return
         isBusy = true; errorMessage = null; feedback = null; status = "Starting XMage"
@@ -323,9 +324,11 @@ class OnDeviceSetupModel(private val context: Context, val session: OnDeviceSess
         var humanDeck: J? = null
         try {
             val playerName = playerName(name)
-            val resolvedDeck = resolve(deck)
+            fun formatted(resolved: J): J = if (format == null) resolved
+                else kotlinx.serialization.json.JsonObject((resolved as kotlinx.serialization.json.JsonObject) + ("format" to kotlinx.serialization.json.JsonPrimitive(format)))
+            val resolvedDeck = formatted(resolve(deck))
             humanDeck = resolvedDeck
-            val opponentDecks = aiDecks.map(::resolve)
+            val opponentDecks = aiDecks.map { formatted(resolve(it)) }
             val seats = OnDeviceAppConfiguration.aiGameSeats(playerName, resolvedDeck, opponentDecks, aiSkill, aiMistakePercent)
             val client = runtime.makeClient(identity)
             runtimeOpen = runtime.isOpen

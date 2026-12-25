@@ -9,7 +9,7 @@ import { CommanderBracket } from "../../core/brackets";
 import { gameAudio } from "../audio";
 import { boxGeometry, DeckBox, type DeckBoxModel, NewDeckBox } from "./DeckBox";
 import { TableRow } from "./TableRow";
-import { BackChevron, Caps, Emblem, Pill, PlayButton, Segmented, Slider } from "./kit";
+import { BackChevron, Caps, Emblem, Pill, PillSwitch, PlayButton, Segmented, Slider } from "./kit";
 
 export interface AIDeckChoice { id: string; name: string; commander?: string; colors: string[]; bracket: number }
 export interface AIDeckGroup { title: string; decks: AIDeckChoice[] }
@@ -81,10 +81,8 @@ export function CustomTable({ model }: { model: CustomTableModel }) {
           <div className="mcustomcols">
             <div className="mcustomcol">
               <Caps text="Players" />
-              <div className="mtiles">
-                <SetupTile title="AI" symbol="ai" on={!online} id="setup.mode.ai" onClick={() => model.setPlayerMode("ai")} />
-                <SetupTile title="Online" symbol="online" on={online} id="setup.mode.online" onClick={() => model.setPlayerMode("online")} />
-              </div>
+              <PillSwitch label="Players" value={model.playerMode} onChange={model.setPlayerMode}
+                options={[{ value: "ai", label: "AI", id: "setup.mode.ai", symbol: "ai" }, { value: "online", label: "Online", id: "setup.mode.online", symbol: "online" }]} />
               {!online && <>
                 <hr />
                 <Caps text="Seats" />

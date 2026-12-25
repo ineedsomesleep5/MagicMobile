@@ -13,6 +13,8 @@ struct DeckStudioAnalysisContent: View {
     let metadata: NativeDeckMetadataCatalogue?
     let curveOnly: Bool
     let inspect: (String) -> Void
+    /// The deck's combos and price estimate (DeckData.swift); empty when the files didn't load.
+    var facts = DeckStudioDeckFacts()
     @State private var selectedBin: Int?
     @State private var requiredLands = 3
     @State private var cardsSeen = 7
@@ -49,9 +51,17 @@ struct DeckStudioAnalysisContent: View {
                             metric("Other sections", "\(draft.rows.filter { !["deck", "commanders"].contains(DeckStudioDraftPresentation.section($0)) }.reduce(0) { $0 + $1.quantity })")
                             metric("Lands in main", "\(statistics.landCount)")
                             metric("Average nonland mana value", statistics.averageManaValue.map { String(format: "%.2f", $0) } ?? "Unavailable")
+                            if facts.cents > 0 {
+                                metric("About" + (facts.asOf.map { " · " + DeckDataFormat.priceDate($0) } ?? ""), DeckDataFormat.dollars(facts.cents))
+                            }
                             Text("Deck statistics · check legality with Validate deck in the ⋯ menu.")
                                 .font(.caption).foregroundStyle(DeckStudioPalette.secondaryInk)
                         }
+                    }
+                    if !facts.complete.isEmpty {
+                        DeckStudioComboList(title: "Combos in this deck · \(facts.complete.count)",
+                                            rows: facts.complete.map { ($0, nil) }, inspect: inspect)
+                            .accessibilityElement(children: .contain).accessibilityIdentifier("deckStudio.combosList")
                     }
                 }
                 DeckStudioPanel {

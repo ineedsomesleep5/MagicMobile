@@ -9,12 +9,14 @@ import { sleevePalette } from "../core/seasonPass";
 import { BRAND_MARK } from "./menus/brandMarkPaths";
 import "./sleeveFace.css";
 
-export function SleeveFace({ season, className = "" }: { season: string; className?: string }) {
+/** `living`: the season pass's living sleeve (75 XP): light drifts through the cloth and the mark breathes. */
+export function SleeveFace({ season, className = "", living = false }: { season: string; className?: string; living?: boolean }) {
   const { edge, glow, deep, mid } = sleevePalette(season);
   const id = useId().replace(/:/g, "");
   return (
-    <div className={`sleeveface ${className}`} aria-hidden="true"
+    <div className={`sleeveface ${living ? "living" : ""} ${className}`} aria-hidden="true"
       style={{ ["--edge" as string]: edge, ["--glow" as string]: glow, ["--deep" as string]: deep, ["--mid" as string]: mid } as CSSProperties}>
+      {living && <i className="sleevelife" />}
       <i className="sleevelattice" />
       <i className="sleevetrim" />
       <svg className="sleevemark" viewBox="150 120 700 760">

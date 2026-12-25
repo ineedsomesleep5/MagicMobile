@@ -53,3 +53,21 @@ document.addEventListener("click", (event) => {
   show(button, innerWidth / 2 - 122 - 16, innerHeight / 2);
 });
 addEventListener("scroll", () => { if (shown) hide(); }, { passive: true });
+
+// The card support page's search: it narrows the list as you type, and says so when a card isn't on it.
+for (const input of document.querySelectorAll<HTMLInputElement>("input[data-filter]")) {
+  const list = document.getElementById(input.dataset.filter!);
+  const empty = document.querySelector<HTMLElement>("[data-empty]");
+  if (!list) continue;
+  const items = [...list.querySelectorAll<HTMLElement>("li")];
+  input.addEventListener("input", () => {
+    const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let shownCount = 0;
+    for (const item of items) {
+      const on = words.every((word) => item.dataset.name!.includes(word));
+      item.hidden = !on;
+      if (on) shownCount += 1;
+    }
+    if (empty) empty.hidden = !(words.length > 0 && shownCount === 0);
+  });
+}

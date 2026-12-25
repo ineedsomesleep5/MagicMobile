@@ -126,7 +126,7 @@ struct AwardCeremony: View {
     let award: Award
     var isNew = false
     let close: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @State private var shown = false
 
     var body: some View {

@@ -498,7 +498,7 @@ struct PortraitHandRow: View {
     let runAction: (LegalAction) -> Void
     /// A spectator's stand-in: their hand stays hidden and only its size shows.
     var hiddenCount: Int? = nil
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     /// On the tavern table the hand rests as a full, curved fan: no tuck, no expand button.
     @Environment(\.tavernBoard) private var tavern
     @State private var draggingCardId: String?

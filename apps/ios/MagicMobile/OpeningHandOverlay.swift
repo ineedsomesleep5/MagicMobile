@@ -45,7 +45,7 @@ struct OpeningHandOverlay: View {
     /// the title over a thin rule, XMage's question under it, the hand fanned across the board, the blue Mulligan pill
     /// beside the orange Keep.
     @Environment(\.arenaBoard) private var arena
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     @State private var dealt = false
     @State private var focused: ZoneCard?
 

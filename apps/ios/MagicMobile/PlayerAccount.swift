@@ -173,8 +173,17 @@ final class PlayerAccount: ObservableObject {
         didSet { if hosting?.code != oldValue?.code || hosting?.openSeats != oldValue?.openSeats { Task { await heartbeat() } } }
     }
 
+    /// Players online now and the public tables with a seat open (mm_lobby); nil until the server answers.
+    @Published private(set) var lobby: TableLobby?
+    /// The table this player lists in the table browser (mm_table_publish), sent again every 30 s.
+    private(set) var listing: TableListing?
+
     private let api: SupabaseLite
     private var heartbeatTask: Task<Void, Never>?
+    private var listingTask: Task<Void, Never>?
+    /// The server has no table browser yet (its migration isn't live): the lobby and listings stay quiet until the next
+    /// launch instead of asking again and again.
+    private var tableBrowserMissing = false
 
     init(api: SupabaseLite = SupabaseLite()) { self.api = api }
 
@@ -198,6 +207,7 @@ final class PlayerAccount: ObservableObject {
         friends = SocialFixtures.startingFriends()
         friendRanks = Dictionary(uniqueKeysWithValues: friends.compactMap { friend in SocialFixtures.rank(friend.username).map { (friend.username, $0) } })
         visibilityKnown = true
+        lobby = SocialFixtures.lobby
         if SocialFixtures.signedIn { linkedIdentities = [LinkedIdentity(provider: "google", email: "player@gmail.com")] }
     }
 
@@ -759,10 +769,52 @@ final class PlayerAccount: ObservableObject {
             while !Task.isCancelled {
                 await self?.heartbeat()
                 await self?.refresh()
+                await self?.refreshLobby()
                 await self?.afterRefresh?()
                 try? await Task.sleep(for: .seconds(45))
             }
         }
+    }
+
+    /// Who is online and the public tables (mm_lobby). Best effort and silent: an older server leaves `lobby` nil.
+    func refreshLobby() async {
+        guard phase == .ready, username != nil, !tableBrowserMissing else { return }
+        #if DEBUG
+        if SocialFixtures.isActive { return }
+        #endif
+        do {
+            if let lobby = TableLobby.parse(try await api.rpc("mm_lobby")) { self.lobby = lobby }
+        } catch {
+            if Self.isMissing(error) { tableBrowserMissing = true }
+        }
+    }
+
+    /// Lists this player's table in the table browser now and every 30 s (a listing older than 90 s drops out); nil takes
+    /// it off. Silent: a server without the table browser simply never lists it.
+    func setListing(_ next: TableListing?) {
+        guard next != listing else { return }
+        let had = listing != nil
+        listing = next
+        listingTask?.cancel()
+        listingTask = nil
+        guard phase == .ready, username != nil, !tableBrowserMissing else { return }
+        guard let next else {
+            if had { Task { [api] in _ = try? await api.rpc("mm_table_unpublish") } }
+            return
+        }
+        listingTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self, self.listing == next, !self.tableBrowserMissing else { return }
+                do { _ = try await self.api.rpc("mm_table_publish", TableLobby.params(next)) }
+                catch { if Self.isMissing(error) { self.tableBrowserMissing = true; return } }
+                try? await Task.sleep(for: .seconds(30))
+            }
+        }
+    }
+
+    /// The function isn't on the server (PostgREST's 404, or its "function not found").
+    private static func isMissing(_ error: Error) -> Bool {
+        ["feature_unavailable", "PGRST202", "not_found"].contains(SupabaseLite.code(of: error))
     }
 
     private func heartbeat() async {

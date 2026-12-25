@@ -6,7 +6,7 @@ import SwiftUI
 struct ComboLoopOverlay: View {
     @ObservedObject var session: OnDeviceSession
     @State private var count = ComboLoop.pickerDefault
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.magicReduceMotion) private var reduceMotion
     /// The Arena board wears its glass here too, and shows a running loop as a slim bar.
     @AppStorage(BoardMode.key) private var boardMode = BoardMode.defaultValue
     private var arena: Bool { BoardMode.resolved(boardMode) == .arena }

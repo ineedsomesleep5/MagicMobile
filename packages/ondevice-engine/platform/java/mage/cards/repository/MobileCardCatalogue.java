@@ -140,8 +140,8 @@ public final class MobileCardCatalogue {
                 result = select(row -> same(row.name, front), limit);
             }
         } else if (result.isEmpty()) {
-            result = select(row -> same(row.flipCardName, name) || same(row.secondSideName, name)
-                    || same(row.spellOptionCardName, name) || same(row.doubleFacedSecondSideName, name), limit);
+            result = select(row -> same(row.flipCardName, name) || same(row.spellOptionCardName, name)
+                    || same(row.doubleFacedSecondSideName, name), limit);
         } else if (result.get(0).splitCardHalf && !returnSplitHalf) {
             CardInfo first = result.get(0);
             List<CardInfo> parents = select(row -> same(row.setCode, first.setCode)

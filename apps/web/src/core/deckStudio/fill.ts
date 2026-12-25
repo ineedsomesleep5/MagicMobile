@@ -62,6 +62,47 @@ export function onPlan(card: CatalogueCard, plan: ReturnType<typeof commanderPla
   return THEMES.some(([theme, pattern]) => plan.themes.has(theme) && pattern.test(text));
 }
 
+/** The deck's lands and roles against the template (FILL_TARGETS): what the builder's "needs" meters show. */
+export type NeedKey = keyof typeof FILL_TARGETS;
+export function deckNeeds(draft: DeckDraft, catalogue: Catalogue): { key: NeedKey; have: number; target: number }[] {
+  const have = { lands: 0, ramp: 0, cardFlow: 0, interaction: 0, boardWipe: 0 };
+  for (const row of draft.rows) {
+    if (!isMain(row.section) || isCommanderRow(row.section, row.isPrimaryCommander)) continue;
+    const card = catalogue.card(row.cardName);
+    if (isLand(card)) have.lands += row.quantity;
+    for (const role of ROLE_ORDER) if (card?.roles.includes(role)) have[role] += row.quantity;
+  }
+  return (Object.keys(FILL_TARGETS) as NeedKey[]).map((key) => ({ key, have: have[key], target: FILL_TARGETS[key] }));
+}
+
+/**
+ * Cards to suggest for a deck with a commander, best first: the same ranking Fill to 100 uses (played by the app's decks,
+ * on the commander's plan, not too costly), narrowed to one need when asked. Empty without a commander.
+ */
+export function suggestCards(draft: DeckDraft, catalogue: Catalogue, curated: readonly CuratedList[], excluded: ReadonlySet<string>,
+  need?: NeedKey, limit = 60): CatalogueCard[] {
+  const commanderRows = draft.rows.filter((row) => isCommanderRow(row.section, row.isPrimaryCommander));
+  const commanders = commanderRows.map((row) => catalogue.card(row.cardName)).filter((c): c is CatalogueCard => c !== undefined);
+  if (commanders.length === 0) return [];
+  const identity = new Set(commanders.flatMap((c) => c.colorIdentity ?? []));
+  const inDeck = new Set(draft.rows.map((row) => catalogue.card(row.cardName)?.name ?? row.cardName));
+  const played = new Map<string, number>();
+  for (const list of curated) {
+    for (const name of new Set(list.entries.filter((e) => isMain(e.section) || e.section === "deck").map((e) => e.name))) {
+      const card = catalogue.card(name);
+      if (card) played.set(card.name, (played.get(card.name) ?? 0) + 1);
+    }
+  }
+  const plan = commanderPlan(commanders);
+  const wanted = (card: CatalogueCard) => need === undefined ? !isLand(card) : need === "lands" ? isLand(card) : !isLand(card) && card.roles.includes(need);
+  const score = (card: CatalogueCard) => (played.get(card.name) ?? 0) + (onPlan(card, plan) ? 4 : 0) - Math.max(0, (card.manaValue ?? 0) - 4) * 0.5;
+  return [...played.keys()].map((name) => catalogue.card(name)!)
+    .filter((card) => card.colorIdentity !== undefined && card.colorIdentity.every((c) => identity.has(c)) && !inDeck.has(card.name)
+      && !excluded.has(card.name) && !(basicLandNames as readonly string[]).includes(card.name) && card.types !== undefined && wanted(card))
+    .sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name))
+    .slice(0, limit);
+}
+
 /**
  * What to add so the deck reaches 100: nothing when it has no commander the catalogue knows or is already full. Cards
  * already in the deck count toward every target, so a half-built deck keeps its own choices.
