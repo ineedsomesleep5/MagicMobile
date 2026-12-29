@@ -35,3 +35,16 @@ it when we took it. It is fetched by SHA from `magefree/mage`, like any pin.
 - **Generated review digest:** `096acead5a504cf927ae4a80b517d33dc73baf75d609239e7ba3318cb89535ca`, accepted.
 - **Catalogue:** 32,432 supported names (was 32,351) from 95,120 printings (was 94,954). 81 added, none removed, none newly
   excluded.
+
+## Validation
+
+Local maintenance run in `~/Documents/MagicMobile-xmage/candidate-0ca4e5bd` (JDK 21, `scripts/dev/heavy.sh`), with the
+maintenance tool at `b96f9058`:
+
+- `regenerate --execute` and `apps/ios/MagicMobileTests/EngineChecks/run.sh` passed.
+- `validate --execute` passed all 13 steps, the real-engine suite (save/resume, game record replays) and seeded soak
+  included. Receipt: `maintenance-validation.json` in that tree.
+- **Upstream's own tests on the patched engine:** 541 passed, none failed or skipped: every Star Trek test class (135),
+  foretell and mulligans. The harness needs one test-only change, see `docs/LESSONS.md`.
+- **Deck data** rebuilt from the December 2 downloads: 32,357 of 32,652 Commander-legal cards play (was 32,276), 33,375
+  combos.

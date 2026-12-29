@@ -1392,6 +1392,10 @@ contradicting one.
   session's background shell dies with the session: check `gh run list` for a dispatch it never made. (6) In zsh,
   `$SHA:refs/...` applies the `:r` modifier; write `"${SHA}:refs/..."`.
 
+- **Upstream's JUnit tests on our patched engine (Dec 2026).** `mvn -pl Mage.Tests -am test -Dtest=...` in a candidate's
+  `.upstream/mage` fails every test with "Couldn't load deck, deck size=0": the patched `Sets()` is empty and
+  `MobileCardFactories` has no factory. In the throwaway tree, add a static block to `MageTestPlayerBase` that installs a
+  reflective factory and adds the sets `ClassScanner` finds in `mage.sets`, then delete `Mage.Tests/db`. About 2 minutes.
 - 2026-12-03 (Claude, pack draft, online draft, table browser, season pass on the web): (1) Sizing inside the menus:
   they are scaled with a zoom, so `dvh`/`vh` and media widths don't match what you see. The draft grids overflowed
   until they used `container-type: size` with `cqh`/`cqw` and `justify-content: safe center`. The pass rail got a
