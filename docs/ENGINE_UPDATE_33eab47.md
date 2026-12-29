@@ -36,3 +36,11 @@ Local maintenance run in `~/Documents/MagicMobile-xmage/candidate-33eab47` (JDK 
 
 - `regenerate --execute` passed.
 - `apps/ios/MagicMobileTests/EngineChecks/run.sh` passed: 8 card-choice and 7 payment checks.
+- `validate --execute` passed all 13 steps, the real-engine suite (save/resume, game record replays) and seeded soak
+  included. Receipt: `maintenance-validation.json` in that tree. It ran with the maintenance tool at `75a83441`, the
+  commit that prepared the candidate: the review receipt hashes `export_ios_catalogue.py`, so committing the new pins
+  before validating makes a later tool version refuse the receipts.
+- `RealSetCatalogueTests` compares `Sets.findCardByClass` with a copy of upstream's rule. Upstream changed that rule
+  (first set holding the card, then number, then a meld back's number), so the copy follows it.
+- **Deck data** rebuilt from the December 2 downloads: 32,276 of 32,652 Commander-legal cards play (was 32,249), 33,363
+  combos.
