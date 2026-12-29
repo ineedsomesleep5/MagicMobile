@@ -44,3 +44,9 @@ Local maintenance run in `~/Documents/MagicMobile-xmage/candidate-33eab47` (JDK 
   (first set holding the card, then number, then a meld back's number), so the copy follows it.
 - **Deck data** rebuilt from the December 2 downloads: 32,276 of 32,652 Commander-legal cards play (was 32,249), 33,363
   combos.
+
+## Released
+
+December 28, 2026: TestFlight 84, Android build 59 and web (engine `web-engine-33eab47-79695e69`, identity
+`web-1:sha256:b44a3066…9111`). Both identities are in `ranked_engine_builds`. Records:
+`release/RELEASE_0.1.1_BUILD84.md` and `release/RELEASE_ANDROID_0.1.1_BUILD59.md`.
