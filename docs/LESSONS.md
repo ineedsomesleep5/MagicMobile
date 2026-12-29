@@ -1387,6 +1387,10 @@ contradicting one.
   after 180 s fetching from the blob:none clone, because it asked for the whole history; it now imports one commit deep,
   and detection reads objects in one batch (6 minutes to seconds). (3) The weekly check runs in the main checkout, which
   can sit on an old branch with an old `upstream.lock.json`: run detection and the patch dry run from `origin/main`.
+  (4) `upstream.py validate` refuses the receipts once the new pins are committed to the checkout whose tool it runs.
+  Validate before committing them, or run the tool from a detached worktree at the prepare commit. (5) A CI watcher in a
+  session's background shell dies with the session: check `gh run list` for a dispatch it never made. (6) In zsh,
+  `$SHA:refs/...` applies the `:r` modifier; write `"${SHA}:refs/..."`.
 
 - 2026-12-03 (Claude, pack draft, online draft, table browser, season pass on the web): (1) Sizing inside the menus:
   they are scaled with a zoom, so `dvh`/`vh` and media widths don't match what you see. The draft grids overflowed
