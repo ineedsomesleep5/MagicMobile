@@ -48,3 +48,9 @@ maintenance tool at `b96f9058`:
   foretell and mulligans. The harness needs one test-only change, see `docs/LESSONS.md`.
 - **Deck data** rebuilt from the December 2 downloads: 32,357 of 32,652 Commander-legal cards play (was 32,276), 33,375
   combos.
+
+## Released
+
+December 29, 2026: TestFlight 85, Android build 60 and web (engine `web-engine-0ca4e5bd-21eb2c53`, identity
+`web-1:sha256:26549097…f6d1`). Both identities are in `ranked_engine_builds`. Records:
+`release/RELEASE_0.1.1_BUILD85.md` and `release/RELEASE_ANDROID_0.1.1_BUILD60.md`.
