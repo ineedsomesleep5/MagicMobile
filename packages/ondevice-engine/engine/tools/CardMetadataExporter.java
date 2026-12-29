@@ -99,7 +99,7 @@ public final class CardMetadataExporter {
         try (BufferedWriter stream = compressed(nameFile)) {
             GSON.toJson(Map.of("format", 1, "names", names), stream);
         }
-        Map<String, Object> report = Json.map("format", 1, "upstream", "33eab4774e183885fe97e97f134bb92291a0b7a2",
+        Map<String, Object> report = Json.map("format", 1, "upstream", "0ca4e5bd559aa63649d8bbdf0e76e30ef796767a",
                 "registryHash", GeneratedCardFactory.CATALOGUE_HASH, "printings", printings,
                 "rowsIncludingSplitHalves", rows.size(), "nameCounts", counts,
                 "resources", Json.map("card-metadata.jsonl.gz", hash(metadata), "card-names.json.gz", hash(nameFile)),

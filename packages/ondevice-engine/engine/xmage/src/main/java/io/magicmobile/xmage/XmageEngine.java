@@ -20,7 +20,7 @@ import java.util.concurrent.*;
  * This adapter must pass the real-engine and native build gates before being released.
  */
 public final class XmageEngine implements EnginePort {
-    public static final String UPSTREAM="33eab4774e183885fe97e97f134bb92291a0b7a2";
+    public static final String UPSTREAM="0ca4e5bd559aa63649d8bbdf0e76e30ef796767a";
     private final Map<String,Running> matches=new HashMap<>();
     private final String execution;
     private boolean closed;
