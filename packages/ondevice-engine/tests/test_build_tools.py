@@ -32,8 +32,9 @@ class PatchTests(unittest.TestCase):
         exile=patch.patch_exile('private static final UUID PERMANENT = UUID.randomUUID();')
         self.assertIn('UUID.fromString("c276a832-6671-479c-af2d-841c8d22a391")',exile)
         game=patch.patch_game('private transient final LinkedList<UUID> stackObjectsCheck = new LinkedList<>();\n'
+            'private transient final Deque<TriggeredAbility> triggeredManaAbilitiesQueue = new ArrayDeque<>();\n'
             '        playerQueryEventSource = new PlayerQueryEventSource();\n        gameStates = new GameStates();\n    }')
-        self.assertIn('stackObjectsCheck = new LinkedList<>();\n    }',game);self.assertIn('gameStatesRollBack = new HashMap<>();',game)
+        self.assertIn('stackObjectsCheck = new LinkedList<>();\n        triggeredManaAbilitiesQueue = new ArrayDeque<>();\n    }',game);self.assertIn('gameStatesRollBack = new HashMap<>();',game)
         rng=patch.patch_random('private static final Random random = new Random(); // thread safe with seed support\n'
             '    public static void setSeed(long newSeed) {')
         self.assertIn('public static void restoreRandom(Random state)',rng);self.assertIn('private static volatile Random random',rng)

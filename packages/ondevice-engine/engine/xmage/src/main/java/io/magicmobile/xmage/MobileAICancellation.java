@@ -559,9 +559,8 @@ final class MobileAICancellation {
                 // Upstream's option generator clears a modal ability's default mode on the ability it was given.
                 cleared.getModes().clearSelectedModes();
                 List<Ability> candidates=new ArrayList<>(List.of(plain,cleared));
-                // As ComputerPlayer6.createSimulation: a simulated player starts empty until restored from the real one.
+                // As ComputerPlayer6.createSimulation: the constructor copies the real player's state.
                 SimulatedPlayer2 generator=new SimulatedPlayer2(this,true);
-                generator.restore(this);
                 candidates.addAll(generator.getPlayableOptions(base.copy(),game));
                 for(Ability candidate:candidates) {
                     String described;

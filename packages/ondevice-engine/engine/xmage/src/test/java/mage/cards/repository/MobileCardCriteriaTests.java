@@ -67,6 +67,7 @@ public final class MobileCardCriteriaTests {
                     .noneMatch(row -> row.splitCardHalf), "split halves leaked");
             for (boolean value : new boolean[]{false, true}) {
                 check(dao, rows, "double faced " + value, () -> new CardCriteria().nightCard(null).doubleFaced(value));
+                check(dao, rows, "modal double faced " + value, () -> new CardCriteria().nightCard(null).modalDoubleFaced(value));
                 check(dao, rows, "various art " + value, () -> new CardCriteria().variousArt(value));
             }
             for (String name : new String[]{"Lightning Bolt", "LIGHTNING BOLT", "lightning bolt", "missing", ""}) {
@@ -136,15 +137,12 @@ public final class MobileCardCriteriaTests {
             rejected(dao, rows, "zero offset without limit", () -> new CardCriteria().start(0L));
             rejected(dao, rows, "limit overflow", () -> new CardCriteria().count(Long.MAX_VALUE));
             rejected(dao, rows, "offset overflow", () -> new CardCriteria().start(Long.MAX_VALUE).count(1L));
-            rejected(dao, rows, "modal true", () -> new CardCriteria().modalDoubleFaced(true));
-            rejected(dao, rows, "modal false", () -> new CardCriteria().modalDoubleFaced(false));
             rejected(dao, rows, "invalid sort", () -> new CardCriteria().setOrderBy("notAColumn"));
             rejected(dao, rows, "SQL sort expression", () -> new CardCriteria().setOrderBy("name DESC"));
             rejectMobile(rows, new CardCriteria().start(-1L));
             rejectMobile(rows, new CardCriteria().count(-1L));
             rejectMobile(rows, new CardCriteria().start(1L).count((long) Integer.MAX_VALUE));
             rejectMobile(Collections.emptyList(), new CardCriteria().setOrderBy("invalid"));
-            rejectMobile(Collections.emptyList(), new CardCriteria().modalDoubleFaced(false));
             // Seeded LIKE combinations catch escapes next to wildcards and suffix escaping.
             Random random = new Random(9241);
             String alphabet = "liBO%_\\ .";

@@ -25,9 +25,6 @@ public final class MobileCardCriteria {
     public static List<CardInfo> find(List<CardInfo> rows, CardCriteria criteria) {
         Objects.requireNonNull(rows, "rows");
         Objects.requireNonNull(criteria, "criteria");
-        if (criteria.getModalDoubleFaced() != null) {
-            throw new IllegalArgumentException("Unknown upstream CardInfo column: modalDoubleFacedCard");
-        }
         Long start = criteria.getStart();
         Long count = criteria.getCount();
         if ((start != null && start < 0) || (count != null && count < 0)) {
@@ -53,7 +50,8 @@ public final class MobileCardCriteria {
         addLike(filters, row -> row.name, criteria.getNameContains(), false);
         addLike(filters, row -> row.rules, criteria.getRules(), false);
         if (criteria.getVariousArt() != null) filters.add(row -> row.variousArt == criteria.getVariousArt());
-        if (criteria.getDoubleFaced() != null) filters.add(row -> row.doubleFaced == criteria.getDoubleFaced());
+        if (criteria.getDoubleFaced() != null) filters.add(row -> row.doubleFacedCard == criteria.getDoubleFaced());
+        if (criteria.getModalDoubleFaced() != null) filters.add(row -> row.modalDoubleFacedCard == criteria.getModalDoubleFaced());
         if (!criteria.getRarities().isEmpty()
                 && !criteria.getRarities().containsAll(Arrays.asList(Rarity.values()))) {
             filters.add(row -> criteria.getRarities().contains(row.rarity));
@@ -154,15 +152,16 @@ public final class MobileCardCriteria {
             case "splitCardAftermath": return row -> row.splitCardAftermath;
             case "splitCardHalf": return row -> row.splitCardHalf;
             case "flipCard": return row -> row.flipCard;
-            case "doubleFaced": return row -> row.doubleFaced;
             case "nightCard": return row -> row.nightCard;
             case "meldCard": return row -> row.meldCard;
             case "flipCardName": return row -> row.flipCardName;
-            case "secondSideName": return row -> row.secondSideName;
             case "cardWithSpellOption": return row -> row.cardWithSpellOption;
             case "spellOptionCardName": return row -> row.spellOptionCardName;
             case "doubleFacedCard": return row -> row.doubleFacedCard;
+            case "modalDoubleFacedCard": return row -> row.modalDoubleFacedCard;
             case "doubleFacedSecondSideName": return row -> row.doubleFacedSecondSideName;
+            case "alternativeTypes": return row -> row.alternativeTypes;
+            case "alternativeSupertypes": return row -> row.alternativeSupertypes;
             case "meldsToCardName": return row -> row.meldsToCardName;
             case "isExtraDeckCard": return row -> row.isExtraDeckCard;
             default: throw new IllegalArgumentException("Unknown upstream CardInfo column: " + name);

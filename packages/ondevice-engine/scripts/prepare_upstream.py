@@ -74,10 +74,13 @@ def patch_game(text: str) -> str:
     text=exact(text,'private transient final LinkedList<UUID> stackObjectsCheck = new LinkedList<>();',
         'private transient LinkedList<UUID> stackObjectsCheck = new LinkedList<>(); // MOBILE_CHECKPOINT: recreated by readObject',
         'GameImpl stack loop check')
+    text=exact(text,'private transient final Deque<TriggeredAbility> triggeredManaAbilitiesQueue = new ArrayDeque<>();',
+        'private transient Deque<TriggeredAbility> triggeredManaAbilitiesQueue = new ArrayDeque<>(); // MOBILE_CHECKPOINT: recreated by readObject;',
+        'GameImpl triggered mana queue')
     return exact(text,'        playerQueryEventSource = new PlayerQueryEventSource();\n        gameStates = new GameStates();\n    }',
         '        playerQueryEventSource = new PlayerQueryEventSource();\n        gameStates = new GameStates();\n'
         '        // MOBILE_CHECKPOINT: the remaining transients a live (not replay) game uses.\n'
-        '        gameStatesRollBack = new HashMap<>();\n        stackObjectsCheck = new LinkedList<>();\n    }',
+        '        gameStatesRollBack = new HashMap<>();\n        stackObjectsCheck = new LinkedList<>();\n        triggeredManaAbilitiesQueue = new ArrayDeque<>();\n    }',
         'GameImpl.readObject')
 
 def patch_random(text: str) -> str:
