@@ -41,6 +41,12 @@ export const cardImageURL = (name: string, version: ArtVersion): string => {
   return (version === "art_crop" ? customArtCropURL(name) : composedCardURL(name, version)) ?? printed;
 };
 
+/** The player chose another printing for this card: the showcase look shows it as printed. */
+export const hasChosenArt = (name: string) => chosenArt.has(artKey(name));
+/** The art the showcase look draws: your own picture, else Scryfall's own choice of printing, whose artist card-faces.json credits. */
+export const showcaseArtURL = (name: string): string => (hasCustomArt(name) ? customArtCropURL(name) : undefined)
+  ?? `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name.split(" // ")[0])}&format=image&version=art_crop`;
+
 /**
  * MagicMobile's own card back (Caleb, 2026-12-03: "use our back of a card instead of magics"): walnut, a gold frame line
  * and the mark, drawn by scripts/brand/card_back.mjs. Every face-down card, library, opponent's hand, pack and draft

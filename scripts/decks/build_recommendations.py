@@ -230,7 +230,7 @@ class Recommender:
                 for i, value in r[2][1]: wants[i] += 3 * value
         for i in plan: wants[i] += 6
         said = sorted((-wants[i], i) for i in row[1] if i in wants and (self.features[i][1] or self.features[i][0].startswith('type:')))
-        def say(i): return self.features[i][1] or 'One of your ' + self.features[i][0][5:] + ' cards'
+        def say(i): return self.features[i][1] or 'On theme: ' + self.features[i][0][5:]
         if said and -said[0][0] >= 3: return say(said[0][1])
         for role, label in (('boardWipe', 'Clears the table'), ('interaction', 'Answers a threat'), ('ramp', 'Gets you mana sooner'), ('cardFlow', 'Finds more cards'), ('protection', 'Keeps your team safe')):
             if role in (meta.get('roles') or []): return label

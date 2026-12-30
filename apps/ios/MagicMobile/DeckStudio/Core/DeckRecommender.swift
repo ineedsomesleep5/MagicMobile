@@ -167,7 +167,7 @@ final class DeckRecommender: @unchecked Sendable {
         let said = (row?.features ?? []).filter { wants[$0] != nil && (!features[$0].label.isEmpty || features[$0].id.hasPrefix("type:")) }
             .min { wants[$0]! != wants[$1]! ? wants[$0]! > wants[$1]! : $0 < $1 }
         func say(_ feature: Int) -> String {
-            features[feature].label.isEmpty ? String(localized: "One of your \(String(features[feature].id.dropFirst(5))) cards") : features[feature].label
+            features[feature].label.isEmpty ? String(localized: "On theme: \(String(features[feature].id.dropFirst(5)))") : features[feature].label
         }
         if let said, wants[said]! >= 3 { return say(said) }
         if let role = Self.roleReasons.first(where: { card.roles.contains($0.0) }) { return role.1 }

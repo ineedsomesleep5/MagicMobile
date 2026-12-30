@@ -21,6 +21,17 @@ struct ShowcaseCard: View {
     private var ink: ShowcaseInk { ShowcaseInk(card) }
 
     var body: some View {
+        Group {
+            if CardArtChoices.shared.selection(forName: name) != nil {
+                NativeCardArtworkView(name: name, variant: .board, contentMode: .fill) { _, _ in showcase }
+                    .frame(width: width, height: width * Self.aspect).clipShape(shape)
+            } else { showcase }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+    }
+
+    private var showcase: some View {
         ZStack(alignment: .topLeading) {
             ink.ground
             ArenaArt(name: name, colors: card?.colorIdentity ?? [], focus: 0.3)
@@ -34,8 +45,6 @@ struct ShowcaseCard: View {
         .clipShape(shape)
         .overlay(shape.strokeBorder(style == .full ? ink.accent.opacity(0.45) : .white.opacity(0.28), lineWidth: 1))
         .task { await faces.load() }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
     }
 
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: (style == .full ? 11 : 8) * unit, style: .continuous) }

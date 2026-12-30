@@ -6,6 +6,8 @@
  * - card-prices.json: one USD price per card from Scryfall, in cents, dated.
  */
 
+import type { RecommendationsFile } from "./recommend";
+
 /** A combo the deck can put together: its cards, what it does (best first) and its page on Commander Spellbook. */
 export interface DeckCombo {
   id: string;
@@ -127,4 +129,13 @@ function loader<W, T>(path: string, decode: (raw: W) => T): () => Promise<T> {
 }
 
 export const loadCombos = loader("/generated/deck-combos.json", (raw: CombosWire) => new ComboIndex(raw));
+interface FacesWire { schemaVersion: number; artists: string[]; cards: Record<string, [artist: number, stats: string]> }
+/** card-faces.json (scripts/decks/build_card_faces.py): power and toughness (or loyalty) and the artist, for the showcase card look. */
+export class CardFaces {
+  constructor(private readonly wire: FacesWire) { if (wire.schemaVersion !== 1) throw new Error("Invalid card-faces.json"); }
+  stats(name: string): string | undefined { return this.wire.cards[name]?.[1] || undefined; }
+  artist(name: string): string | undefined { const row = this.wire.cards[name]; return row && (this.wire.artists[row[0]] || undefined); }
+}
+export const loadFaces = loader("/generated/card-faces.json", (raw: FacesWire) => new CardFaces(raw));
+export const loadRecommendations = loader("/generated/deck-recommendations.json", (raw: RecommendationsFile) => raw);
 export const loadPrices = loader("/generated/card-prices.json", (raw: PricesWire) => new CardPrices(raw));

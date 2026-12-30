@@ -132,6 +132,26 @@ export class BracketRules {
     return this.evaluate(played.map((entry) => entry.name));
   }
 
+  /** Cards that would push a deck holding `report` past `bracket`: what suggestions leave out. */
+  blocked(bracket: CommanderBracket, report: BracketReport, deck: string[]): Set<string> {
+    const limits = this.limits(bracket), out = new Set<string>();
+    if (!limits) return out;
+    const full = (count: number, most: number | null) => most !== null && count >= most;
+    const block = (names: Iterable<string>) => { for (const name of names) out.add(name); };
+    if (!limits.massLandDenial) block(this.massLandDenial);
+    if (full(report.gameChangers.length, limits.maxGameChangers)) block(this.gameChangers);
+    if (full(report.fastMana.length, limits.maxFastMana)) block(this.fastMana);
+    if (full(report.extraTurns.length, limits.maxExtraTurns)) block(this.extraTurns);
+    if (!limits.combos) {
+      const have = BracketRules.names(deck);
+      for (const combo of this.combos) {
+        const missing = combo.filter((card) => !have.has(card));
+        if (missing.length === 1) out.add(missing[0]);
+      }
+    }
+    return out;
+  }
+
   /** The fewest cards to take out so the deck fits `bracket`, never one of `keeping` (its commanders) unless a combo is made only of them. */
   cardsOver(bracket: CommanderBracket, report: BracketReport, keeping: ReadonlySet<string> = new Set()): string[] {
     const limits = this.limits(bracket);

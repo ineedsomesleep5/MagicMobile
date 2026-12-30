@@ -254,7 +254,7 @@ struct DeckBracketSheet: View {
                         }
                     }
                 }
-                Text(most.map { count > $0 ? String(localized: "\(count - $0) too many") : String(localized: "\(count) of \($0)") } ?? String(localized: "No limit"))
+                Text(most.map { count > $0 ? String(localized: "\(count - $0) too many") : $0 == 0 ? String(localized: "None") : String(localized: "\(count) of \($0)") } ?? String(localized: "No limit"))
                     .font(ArenaMenuStyle.font(15)).monospacedDigit().foregroundStyle(ok ? Self.good : Self.bad)
             }
             .padding(.horizontal, 16)
@@ -296,9 +296,7 @@ struct DeckBracketSheet: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 12).frame(minHeight: 60)
-        .background(DeckStudioPalette.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(over ? Self.bad.opacity(0.6) : ArenaMenuStyle.gold.opacity(0.2), lineWidth: 1))
+        .frame(minHeight: 50)
         .accessibilityElement(children: .combine)
     }
 

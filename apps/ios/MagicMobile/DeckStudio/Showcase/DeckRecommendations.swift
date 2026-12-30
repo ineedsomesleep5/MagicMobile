@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Recommended (Caleb, 2026-12-30: "go through all the recommended lands, all the recommended creatures"): what to add to
 /// this deck, best first, by kind, each with why. The picks are DeckRecommender's, worked out on the phone; cards that would
-/// push the deck past its bracket are left out.
+/// push the deck past its bracket are left out. No boxes (Caleb, 2026-12-30): only cards, art and buttons have edges.
 struct DeckRecommendations: View {
     let draft: NativeDeckDraft
     let metadata: NativeDeckMetadataCatalogue
@@ -82,7 +82,7 @@ struct DeckRecommendations: View {
 
     private var plans: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 11) {
+            HStack(spacing: 22) {
                 ForEach(board.themes, id: \.theme.id) { item in
                     let lit = plan.contains(item.theme.id)
                     Button {
@@ -90,14 +90,13 @@ struct DeckRecommendations: View {
                         plan = lit ? plan.filter { $0 != item.theme.id } : (plan + [item.theme.id]).suffix(2)
                         DeckPlanPreference.set(plan, for: commanders)
                     } label: {
-                        VStack(alignment: .leading, spacing: 8) {
+                        VStack(spacing: 8) {
                             ShowcaseFan(names: item.cover, metadata: metadata, width: 84)
-                            Text(item.theme.label).font(ArenaMenuStyle.title(17)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.8)
+                            Text(item.theme.label).font(ArenaMenuStyle.title(17)).foregroundStyle(lit ? ArenaMenuStyle.gold : ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.8)
+                            Capsule().fill(ArenaMenuStyle.gold).frame(height: 3).padding(.horizontal, 40)
+                                .shadow(color: ArenaMenuStyle.gold.opacity(0.8), radius: 5).opacity(lit ? 1 : 0)
                         }
-                        .padding(12)
-                        .background(DeckStudioPalette.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .strokeBorder(lit ? ArenaMenuStyle.gold : .white.opacity(0.14), lineWidth: lit ? 2.5 : 1))
+                        .opacity(lit || plan.isEmpty ? 1 : 0.55)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(item.theme.label).accessibilityAddTraits(lit ? .isSelected : [])
@@ -194,7 +193,7 @@ struct DeckRecommendations: View {
             if all {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 12)], spacing: 12) { ForEach(near) { combo($0) } }
             } else {
-                ScrollView(.horizontal) { HStack(spacing: 12) { ForEach(near.prefix(8)) { combo($0).frame(width: 300) } } }
+                ScrollView(.horizontal) { HStack(spacing: 26) { ForEach(near.prefix(8)) { combo($0).frame(width: 276) } } }
                     .scrollIndicators(.hidden).scrollClipDisabled()
             }
         }
@@ -228,9 +227,6 @@ struct DeckRecommendations: View {
                 }
             }
         }
-        .padding(12)
-        .background(DeckStudioPalette.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.white.opacity(0.12), lineWidth: 1))
     }
 
     // MARK: Working it out

@@ -115,6 +115,13 @@ export class DeckRecommender {
     return out.sort((a, b) => b.score - a.score || (a.card.name < b.card.name ? -1 : 1));
   }
 
+  /** The best cards for one theme of the plan: its cover. */
+  showing(theme: string, input: RecommendInput): Recommendation[] {
+    const [feature] = this.planFeatures([theme]);
+    return this.recommend({ ...input, plan: [theme], popular: 0.3 })
+      .filter(({ card }) => !isLand(card) && this.rows.get(front(card.name))?.row[1].includes(feature) === true);
+  }
+
   /** One short line on why a card is here: a combo first, then what the commander wants, then its job. */
   reason(card: CatalogueCard, { commanders, deck = [], plan }: RecommendInput): string {
     const near = new Set([...commanders, ...deck].map(front));
@@ -136,7 +143,7 @@ export class DeckRecommender {
     for (const feature of this.planFeatures(plan)) wants.set(feature, (wants.get(feature) ?? 0) + 6);
     const said = (row?.[1] ?? []).filter((i) => wants.has(i) && (this.features[i][1] || this.features[i][0].startsWith("type:")))
       .sort((a, b) => wants.get(b)! - wants.get(a)! || a - b)[0];
-    const say = () => this.features[said][1] || `One of your ${this.features[said][0].slice(5)} cards`;
+    const say = () => this.features[said][1] || `On theme: ${this.features[said][0].slice(5)}`;
     if (said !== undefined && wants.get(said)! >= 3) return say();
     const role = ROLE_REASONS.find(([key]) => card.roles.includes(key));
     if (role) return role[1];

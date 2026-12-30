@@ -8,24 +8,29 @@ checks the shared rules on both.
 
 ## Commander brackets
 
-`apps/ios/MagicMobile/Resources/commander-brackets.json`, built by `scripts/ranked/build_bracket_rules.py`
-from Wizards' Commander Brackets beta (brackets last changed 2025-10-21; Game Changers list of 2026-02-09,
-53 cards). Every card name is checked against the bundled XMage catalogue.
+`apps/ios/MagicMobile/Resources/commander-brackets.json`, built by `scripts/ranked/build_bracket_rules.py` from
+[Wizards' update of December 14, 2026](https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-december-14-2026)
+(59 Game Changers, 12 of them permanent fast mana). The limits are in the file (`brackets`), so the apps only compare counts.
 
-| Bracket | What the list may contain |
-|---|---|
-| 1 Exhibition, 2 Core | no Game Changers, no mass land denial, no chained extra turns, no two-card combos |
-| 3 Upgraded | up to 3 Game Changers, no mass land denial, no chained extra turns, no early two-card combos |
-| 4 Optimized, 5 cEDH | anything legal |
+| Bracket | Game Changers | Fast mana | Extra-turn cards | Two-card combos | Mass land denial |
+|---|---|---|---|---|---|
+| 1 Exhibition, 2 Battlecruiser | 0 | 0 | 1 | no | no |
+| 3 Clash | 3 | 0 | 1 | no | no |
+| 4 High-Power | 6 | 3 | any | yes | no |
+| 5 Unlimited (cEDH included) | any | any | any | yes | yes |
 
-The list check gives the lowest bracket a deck can be in (Core at least). Bracket 1 vs 2 and 4 vs 5 are
-intent, so the player may label their own deck higher, or call a Core list Exhibition (Deck bracket sheet,
-`DeckBracketPreference`). Included decks have a fixed bracket. Heuristics, stated plainly:
+The list check gives the lowest bracket a deck can be in (Battlecruiser at least). Bracket 1 vs 2 and 4 vs 5 are intent, so the
+player may label their own deck higher, or call a Battlecruiser list Exhibition (`DeckBracketSheet`, `DeckBracketPreference`).
+Included decks have a fixed bracket. Heuristics, stated plainly:
 
-- Extra turns come from the catalogue's rules text ("takes an extra turn"); three or more read as chaining.
-- Two-card combos are a curated list of 49 well-known pairs, not Commander Spellbook's full database. A pair
-  whose total mana value is 6 or less counts as early (Bracket 4).
+- Extra turns come from the catalogue's rules text ("takes an extra turn").
+- Two-card combos are a curated list of 49 well-known pairs, not Commander Spellbook's full database.
 - Mass land denial is a curated list (Armageddon, Blood Moon, Winter Orb, …).
+
+Wizards' next check-ins: 2027-03-08, 06-21, 10-04 and 12-13. To take one: edit the lists and `BRACKETS`, run
+`build_bracket_rules.py`, `build_ai_decks.py --offline` (re-tags the shipped AI decks), and write a migration with
+`build_bracket_rules.py --sql` (the last one: `20261230120000_bracket_update.sql`). The server's reading only decides the
+underdog pip and the higher claim counts, so older apps keep working.
 
 ## The ladder (`RankLadder.swift`, `Ranked.kt`)
 
@@ -51,8 +56,8 @@ intent, so the player may label their own deck higher, or call a Core list Exhib
 | Silver | 4–5 | 2 | 2 |
 | Gold | 6–7 | 3 | 3 |
 | Platinum | 6.75–7.75 | 3 | 4 |
-| Diamond | 8–9 | 4 | 6 (server; apps' own 5) |
-| Mythic | 8.75–9.75 | 4 | 6 |
+| Diamond | 8–9 | any | 6 (server; apps' own 5) |
+| Mythic | 8.75–9.75 | any | 6 |
 
 Since 2026-10-29 the server sets Diamond's skill and both bands (`ranked_ai_tuning.ai_skill`, docs/DECK_POWER.md
 "Fourth tuning"): Diamond played no harder than Platinum for 254DADDY. Deck Power counts games against people too (Power v3).

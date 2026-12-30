@@ -142,6 +142,26 @@ signal needs the rank baked into the catalogue at build time (Scryfall's `edhrec
 - Table Power's bands and the cut weights are first guesses. The plan is to run the AI decks and a few of Caleb's
   own decks through the test bed and tune until the ordering feels right, then port.
 
+## Recommendations (2026-12-30, Caleb: "as close to EDHREC as possible")
+
+The deck builder's Recommended page (iOS `DeckRecommendations.swift`, web `showcase.tsx`) ranks every card the deck may play:
+
+    score = -ln(popularity place) + colours + shared themes + what the commander asks for + combos + the deck so far
+
+`scripts/decks/build_recommendations.py` reads the rules text once and writes `deck-recommendations.json` (0.8 MB); the
+apps only add numbers (`DeckRecommender.swift`, `DeckRecommender.kt`, `recommend.ts`), and `parity/recommend-cases.json`
+holds them to the script's own answers. Popularity is the order in Scryfall's bulk file; combos are Commander Spellbook's.
+
+**Why not EDHREC's own numbers.** EDHREC's terms allow personal, noncommercial use, and forbid automated requests and
+using the site to build a similar one; Archidekt's say the same, and Moxfield forbids robots without written approval.
+The public dump of 189,000 Moxfield decks on Hugging Face has no licence. EDHREC's published formula (lift: how often two
+cards meet against chance) needs those decks, so asking them for permission is the way to go further.
+
+**How close it is.** Against the app's 37 AI decks' commanders, with weights fitted on half and scored on the other half:
+41% of the top 60 are in the real decks and the top 200 hold 59% of a deck (popularity alone: 29% and 39%). With 30 cards
+already in the deck it finds 66% of the rest. Creature-type commanders do best (Miirym 87%), odd ones worst (Kynaios 30%).
+Tried and dropped: lift learned from Wizards' precons (one point). Next: Scryfall's Tagger tags (CC-BY, one bulk file).
+
 ## Screens (redesign of 2026-10-26, Caleb: "super user friendly and intuitive, with images of the cards")
 
 Paste once, then five screens under a sticky bar that shows the commander's art, the read in one line, and the running

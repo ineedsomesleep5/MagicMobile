@@ -142,7 +142,7 @@ class DeckRecommender(text: String, private val card: (String) -> CardInfo?, pri
         val said = row?.features.orEmpty().filter { it in wants && (features[it].label.isNotEmpty() || features[it].id.startsWith("type:")) }
             .sortedWith(compareByDescending<Int> { wants.getValue(it) }.thenBy { it }).firstOrNull()
         val want = said?.let(wants::getValue) ?: 0.0
-        fun say(feature: Int) = features[feature].label.ifEmpty { "One of your ${features[feature].id.drop(5)} cards" }
+        fun say(feature: Int) = features[feature].label.ifEmpty { "On theme: ${features[feature].id.drop(5)}" }
         if (said != null && want >= 3) return say(said)
         ROLES.firstOrNull { card.roles.orEmpty().contains(it.first) }?.let { return it.second }
         return if (said != null && want >= 1) say(said) else "Fits your colors"

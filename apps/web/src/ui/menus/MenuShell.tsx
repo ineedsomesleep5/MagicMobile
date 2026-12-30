@@ -74,6 +74,7 @@ import type { J } from "../../core/json";
 import { ProfilePage } from "./ProfilePage";
 import { RankedPage } from "./RankedPage";
 import { RoomBackdrop } from "./RoomBackdrop";
+import { BracketPage } from "./showcase";
 import { type MenuTab, TopBar } from "./TopBar";
 import { UpdatesPanel } from "./Updates";
 import "./menus.css";
@@ -900,7 +901,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
       {passCeremony && !newAward && <PassCeremony reward={passCeremony} season={pass.season} commander={deck?.commander}
         onClose={() => setPassCeremony(undefined)} openCollection={() => { selectTab("ranked"); setCollection(true); }} />}
       {newAward && <AwardCeremony key={newAward.id} award={newAward} isNew onClose={() => player.markAwardSeen(newAward)} />}
-      <RoomBackdrop dim={studio ? 0.72 : playPanel ? 0 : page === "home" ? (covered ? 0.55 : 0) : page === "decks" ? 0.72 : 0.55} still={covered || playPanel} />
+      <RoomBackdrop dim={studio ? 0.88 : playPanel ? 0 : page === "home" ? (covered ? 0.55 : 0) : page === "decks" ? 0.72 : 0.55} still={covered || playPanel} />
       <div className="mpage" style={{ opacity: playPanel || studio || drafting ? 0 : 1 }}>
         {page === "custom" && (
           <CustomTable model={{
@@ -988,10 +989,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
       <MenuPanel open={panel === "bracket"} onClose={() => setPanel(undefined)} label="Bracket" maxWidth={560} fits>
         <PanelHeader title={deck?.name ?? "Bracket"} onClose={() => setPanel(undefined)} />
         {deckBracket !== undefined && (
-          <div className="mbracketsheet">
-            <b>{CommanderBracket.title(deckBracket)}</b>
-            <p>{CommanderBracket.blurb(deckBracket)}</p>
-          </div>
+          <BracketPage key={deck?.id} rules={bracketRules} report={bracketRules.evaluateDeck(deck!.deckList)} fixed={deckBracket} commanders={[deck!.commander]} close={() => setPanel(undefined)} />
         )}
       </MenuPanel>
     </div>

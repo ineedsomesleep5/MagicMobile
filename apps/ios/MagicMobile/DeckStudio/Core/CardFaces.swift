@@ -39,7 +39,7 @@ enum ShowcaseText {
 
     static func lines(_ oracle: String, reminders: Bool = false) -> [String] {
         var text = oracle.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
-            .replacingOccurrences(of: "&mdash;", with: "—").replacingOccurrences(of: "&bull;", with: "•")
+            .replacingOccurrences(of: "&mdash;?", with: "—", options: .regularExpression).replacingOccurrences(of: "&bull;?", with: "•", options: .regularExpression)
         if !reminders { text = text.replacingOccurrences(of: #" ?\([^)]*\)"#, with: "", options: .regularExpression) }
         var out: [String] = [], held: [String] = []
         for line in text.components(separatedBy: "\n").map({ $0.trimmingCharacters(in: .whitespaces) }) where !line.isEmpty {

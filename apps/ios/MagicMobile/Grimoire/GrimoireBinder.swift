@@ -37,21 +37,17 @@ struct BinderCover: View {
     }
 }
 
-/// A page of Deck Studio: a dark glass panel in the gold hairline. Its content keeps its own layout; the page only
-/// frames and clips it. (`gutter` was the binder's spine shadow; Arena's panels have none.)
+/// A page of Deck Studio: dark, edge to edge. Its content keeps its own layout. (`gutter` was the binder's spine shadow.)
 struct BinderPage<Content: View>: View {
     var gutter: Edge? = nil
     @ViewBuilder var content: Content
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        // No box round it (Caleb, 2026-12-30): the page is the screen, and only cards, art and buttons have edges.
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background(GrimoirePaper())
-            .clipShape(shape)
-            .overlay(shape.strokeBorder(ArenaGlass.hairline, lineWidth: 1).allowsHitTesting(false))
-            .shadow(color: .black.opacity(0.5), radius: 10, y: 4)
-            .padding(4)
+            // Past the workspace's own margins, so no strip of the room shows as a frame.
+            .background { GrimoirePaper().padding(-8).ignoresSafeArea(edges: [.horizontal, .bottom]) }
     }
 }
 
@@ -78,15 +74,11 @@ private struct BinderScreenModifier: ViewModifier {
     }
 }
 
-/// A panel set into the page (the deck's title plate): a lighter pane of glass in the gold hairline.
+/// What was a panel set into the page (the deck's title plate): it sits on the page now, with no pane or line.
 struct BinderPlate: ViewModifier {
     var corners: BinderCorners.Style = .leaf
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         content
-            .background(GrimoirePaper(tone: .plate))
-            .clipShape(shape)
-            .overlay(shape.strokeBorder(ArenaGlass.hairline, lineWidth: 0.9).opacity(0.8).allowsHitTesting(false))
     }
 }
 

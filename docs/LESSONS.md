@@ -21,6 +21,14 @@ contradicting one.
 
 ## Style and Android parity
 
+- 2026-12-30 (Claude, brackets and recommendations): (1) Regenerate the iOS project with `--spec native-engine.yml` (below);
+  the plain `xcodegen generate` drops the native engine's settings without a word. (2) The catalogue has no power, toughness
+  or artist: `card-faces.json` does, for the picture Scryfall's `cards/named` picks. The web's usual art is the engine's own
+  printing, a different picture by a different artist, so the showcase look asks for `cards/named` (`showcaseArtURL`) and a
+  card with a chosen printing shows as printed. (3) `oracleText` still holds XMage markup, `&bull` without its semicolon
+  included. (4) A new `Resources/*.json` needs a line in `apps/web/scripts/prepare_data.py`, `scripts/android/prepare_assets.py`
+  and the `inputs.file` list in `apps/android/app/build.gradle.kts`. (5) The simulator tool refuses when nobody is at the Mac.
+
 - 2026-11-01 (Claude, trophies on Android and web): the same scroller clips differently on each platform. iOS cuts all
   four sides. CSS `overflow-x: auto` makes `overflow-y` clip too, at the padding box. Compose's `horizontalScroll` cuts only
   left and right and leaves 30 dp above and below (`clipScrollableContainer`, read from foundation 1.7.6), so the season

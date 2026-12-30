@@ -12,6 +12,14 @@ Reference footage and frames: `~/Movies/motion-assets/yt/arena-browsers` (gamepl
 and `build_output/arena-amounts-reference.jpg`. When Arena has a screen for something, copy its layout. When we found
 no footage, design it in the same language (below) and say so in the PR.
 
+## No boxes in the menus (Caleb, 2026-12-30)
+
+"Don't you think less boxes the more modern it looks?" Only cards, art and buttons have edges. Everything else sits straight
+on the page: headings, lists, counts and gauges are kept apart by space, never by a panel, a card or an outline inside
+another. Art runs to the page's edges and fades into it. What is chosen turns gold with a short gold bar under it. The deck
+builder's Recommended and bracket pages do this now; the other menus follow as they are rebuilt. The board's glass
+(browsers, the stack) stays, because it must stand apart from the table.
+
 ## Principles
 
 1. **The table is the interface.** A choice is made on or over the table, never in a sheet, alert, popover or form.
