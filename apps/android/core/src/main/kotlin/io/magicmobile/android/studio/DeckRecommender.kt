@@ -33,6 +33,8 @@ class DeckRecommender(text: String, private val card: (String) -> CardInfo?, pri
         val excluded: Set<String> = emptySet(),
         /** Also scores the cards already in the deck. */
         val held: Boolean = false,
+        /** False ranks without combos (Fill, where the bracket has none). */
+        val combos: Boolean = true,
     )
     /** A card in the deck and up to three that do its job and suit the deck better. */
     data class Upgrade(val card: CardInfo, val better: List<CardInfo>)
@@ -42,6 +44,8 @@ class DeckRecommender(text: String, private val card: (String) -> CardInfo?, pri
         val wants: List<String> = emptyList(), val fresh: Boolean = false, val gems: Boolean = false,
     )
 
+    private class Template(val lands: Int, val special: List<Int>, val least: Map<String, Int>, val most: Map<String, Int>, val five: Int, val six: Int, val basics: Map<String, String>)
+    data class FillAdd(val name: String, val quantity: Int)
     private class Feature(val id: String, val label: String, val rarity: Double)
     private class Lead(val themes: List<Int>, val asks: List<Pair<Int, Double>>)
     private class Row(val name: String, val features: IntArray, val lead: Lead?, val colours: String, val tapped: Boolean)
@@ -57,6 +61,8 @@ class DeckRecommender(text: String, private val card: (String) -> CardInfo?, pri
     private val reach: DoubleArray
     /** Rows of cards first printed in the last six months. */
     private val fresh: Set<Int>
+    /** What a filled deck is made of (Fill to 100). */
+    private val template: Template
 
     init {
         val file = Json.parseToJsonElement(text).jsonObject
@@ -75,6 +81,11 @@ class DeckRecommender(text: String, private val card: (String) -> CardInfo?, pri
         rows.forEachIndexed { index, row -> place[frontOf(row.name)] = index; for (feature in row.features) usual[feature]++ }
         cards = rows.map { card(it.name) }
         fresh = file.getValue("fresh").jsonArray.mapTo(HashSet()) { it.jsonPrimitive.int }
+        template = file.getValue("fill").jsonObject.let { fill ->
+            fun counts(key: String) = fill.getValue(key).jsonObject.mapValues { it.value.jsonPrimitive.int }
+            Template(fill.getValue("lands").jsonPrimitive.int, ints(fill.getValue("special").jsonArray), counts("least"), counts("most"), fill.getValue("five").jsonPrimitive.int,
+                fill.getValue("six").jsonPrimitive.int, fill.getValue("basics").jsonObject.mapValues { it.value.jsonPrimitive.content })
+        }
         val byColours = file.getValue("reach").jsonObject.mapValues { it.value.jsonPrimitive.double }
         reach = DoubleArray(rows.size) { index -> byColours["WUBRG".filter { it.toString() in cards[index]?.identity.orEmpty() }] ?: 0.0 }
     }
@@ -119,7 +130,7 @@ class DeckRecommender(text: String, private val card: (String) -> CardInfo?, pri
         val w = { key: String -> weights[key] ?: 0.0 }
         // The fuller the deck, the more it speaks for itself: a deck may ignore what its commander usually does.
         val voice = 1 - w("handover") * min(1.0, played / 60.0)
-        val theme = w("theme"); val enough = w("enough"); val beyond = w("beyond"); val fixing = w("fixing"); val oneColour = w("oneColour"); val tapped = w("tapped")
+        val theme = w("theme"); val enough = w("enough"); val beyond = w("beyond"); val fixing = w("fixing"); val oneColour = w("oneColour"); val tapped = w("tapped"); val spare = w("spare")
         val comboWeight = w("combo"); val deckCombo = w("deckCombo"); val deckWeight = w("deck")
         val out = ArrayList<Pick>()
         rows.forEachIndexed { index, row ->
@@ -138,13 +149,71 @@ class DeckRecommender(text: String, private val card: (String) -> CardInfo?, pri
                 val made = row.colours.count { it.toString() in identity }
                 if (row.colours.isNotEmpty() && made == 0) score += oneColour
                 else if (identity.size > 1) score += if (made > 1) fixing * made / identity.size else oneColour
+                // A land for several colours is only a plain land in a deck of one.
+                if (identity.size == 1 && row.colours.length > 1) score += spare
                 if (row.tapped) score += tapped
             }
-            score += voice * comboWeight * ln1p(combo[name] ?: 0.0) + deckCombo * ln1p(near[name] ?: 0.0)
+            if (input.combos) score += voice * comboWeight * ln1p(combo[name] ?: 0.0) + deckCombo * ln1p(near[name] ?: 0.0)
             if (lean.isNotEmpty()) score += deckWeight * lift / sqrt(4.0 + row.features.size)
             out += Pick(card, Math.round(score * 1e6) / 1e6)
         }
         return out.sortedWith(compareByDescending<Pick> { it.score }.thenBy { it.card.name })
+    }
+
+    /**
+     * Fill to 100: the rest of the deck ([Input.deck] names every copy it holds). The cards are ranked once, from the commander
+     * and what the player chose: ranking again after each pick lets Fill learn from itself, and it runs away. They are taken best
+     * first inside the template: at least so many of each job, never too many, not too many costly ones, and within the bracket.
+     */
+    fun fill(input: Input, rules: io.magicmobile.android.game.BracketRules, bracket: io.magicmobile.android.game.CommanderBracket): List<FillAdd> {
+        val basics = template.basics.values + "Wastes"; val held = (input.commanders + input.deck).toMutableList()
+        fun landed(name: String) = name in basics || isLand(card(name))
+        val own = identity(input.commanders); val colours = "WUBRG".map { it.toString() }.filter { it in own }
+        val have = HashMap<String, Int>()
+        fun has(key: String) = have[key] ?: 0
+        fun plus(key: String) { have[key] = has(key) + 1 }
+        fun count(name: String) {
+            if (landed(name)) { plus("lands"); if (name !in basics) plus("special"); return }
+            val info = card(name) ?: return; val mana = info.manaValue ?: 0.0
+            for (job in JOBS) if (info.roles.orEmpty().contains(job)) plus(job)
+            if (mana == 5.0) plus("five")
+            if (mana >= 6) plus("six")
+        }
+        input.deck.forEach(::count)
+        val wanted = input.plan.toMutableSet()
+        for (lead in input.commanders.mapNotNull { row(it)?.lead }) for (feature in lead.themes + lead.asks.map { it.first }) wanted += features[feature].id
+        val big = wanted.any { id -> id == "cheat" || id.startsWith("stat:mv>=") || id.startsWith("stat:cmv>=") || id.startsWith("stat:pow>=") }
+        val walkers = "pw" in wanted || "is:PLANESWALKER" in wanted
+        // Where the bracket has no two-card combos, a deck that chases longer ones isn't in its spirit either.
+        val ranked = recommend(input.copy(popular = 1.0, held = false, excluded = emptySet(), combos = rules.limits(bracket)?.combos ?: true)).map { it.card }; val out = ArrayList<FillAdd>()
+        var stop = rules.blocked(bracket, rules.evaluate(held), held)
+        fun stopped(name: String) = name in stop || frontOf(name) in stop
+        fun take(name: String) { out += FillAdd(name, 1); held += name; count(name); stop = rules.blocked(bracket, rules.evaluate(held), held) }
+        var room = 100 - held.size; var spells = room - maxOf(0, template.lands - has("lands"))
+        for (info in ranked) {
+            if (spells <= 0) break
+            if (landed(info.name) || stopped(info.name) || (info.types.orEmpty().contains("PLANESWALKER") && !walkers)) continue
+            val jobs = JOBS.filter { info.roles.orEmpty().contains(it) }; val mana = info.manaValue ?: 0.0
+            val short = JOBS.filter { has(it) < template.least.getValue(it) }
+            if (spells <= short.sumOf { template.least.getValue(it) - has(it) } && jobs.none { it in short }) continue
+            if (jobs.any { has(it) >= template.most.getValue(it) }) continue
+            if (!big && ((mana >= 6 && has("six") >= template.six) || (mana == 5.0 && has("five") >= template.five))) continue
+            take(info.name); spells--
+        }
+        room -= out.size
+        for (info in ranked) {
+            if (room <= 0 || has("lands") >= template.lands || has("special") >= template.special[colours.size]) break
+            if (landed(info.name) && info.name !in basics && !stopped(info.name)) { take(info.name); room-- }
+        }
+        if (room <= 0) return out
+        if (colours.isEmpty()) return out + FillAdd("Wastes", room)
+        // The rest are basics, split by the coloured pips of every card in the deck; the largest remainders take what rounding left.
+        val costs = held.map { card(it)?.cost.orEmpty() }
+        val weight = colours.map { colour -> maxOf(1, costs.sumOf { cost -> cost.count { it.toString() == colour } }) }; val total = weight.sum()
+        val counts = weight.map { room * it / total }.toMutableList()
+        val order = weight.indices.sortedWith(compareByDescending<Int> { room * weight[it] / total.toDouble() - counts[it] }.thenBy { it })
+        for (index in 0 until room - counts.sum()) counts[order[index % order.size]]++
+        return out + colours.indices.filter { counts[it] > 0 }.map { FillAdd(template.basics.getValue(colours[it]), counts[it]) }
     }
 
     /** How much sharing a feature makes two cards alike. */
@@ -234,6 +303,7 @@ class DeckRecommender(text: String, private val card: (String) -> CardInfo?, pri
     private companion object {
         /** "Hidden gems" are past this many places in the popularity order. */
         const val GEMS_AFTER = 1500
+        val JOBS = listOf("ramp", "cardFlow", "interaction", "boardWipe")
         val ROLES = listOf("boardWipe" to "Clears the table", "interaction" to "Answers a threat", "ramp" to "Gets you mana sooner",
             "cardFlow" to "Finds more cards", "protection" to "Keeps your team safe")
     }

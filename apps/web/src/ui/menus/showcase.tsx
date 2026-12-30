@@ -191,6 +191,20 @@ function holds(kind: Kind, card: CatalogueCard): boolean {
 }
 
 const PLAN_KEY = "mm.web.deckPlans";
+/** The plan the player picked for these commanders (theme ids), kept in this browser. */
+export const deckPlan = (commanders: string[]): string[] => plans()[[...commanders].sort().join("|")] ?? [];
+
+/** The recommendations, once the catalogue and the combos are in. */
+export function useRecommender(catalogue?: Catalogue, combos?: ComboIndex): DeckRecommender | undefined {
+  const [engine, setEngine] = useState<DeckRecommender>();
+  useEffect(() => {
+    if (!catalogue || !combos) return;
+    let live = true;
+    loadRecommendations().then((file) => { if (live) setEngine(new DeckRecommender(file, (name) => catalogue.card(name), combos)); }, () => undefined);
+    return () => { live = false; };
+  }, [catalogue, combos]);
+  return engine;
+}
 const plans = (): Record<string, string[]> => { try { return JSON.parse(localStorage.getItem(PLAN_KEY) ?? "{}") as Record<string, string[]>; } catch { return {}; } };
 
 /** Upgrades need a deck to read: before this many cards every card is still an open question. */
@@ -245,21 +259,15 @@ function Filters({ filter, set, engine, commanders, colours }: {
  * Recommended (Caleb, 2026-12-30): what to add to this deck, best first, by kind, each with why (core recommend.ts). Cards
  * that would push the deck past its bracket are left out.
  */
-export function Recommended({ draft, catalogue, combos, near, rules, bracket, count, add, remove, swap, inspect }: {
-  draft: DeckDraft; catalogue: Catalogue; combos: ComboIndex; near: NearCombo[]; rules: BracketRules; bracket: CommanderBracket;
+export function Recommended({ draft, catalogue, engine, near, rules, bracket, count, add, remove, swap, inspect }: {
+  draft: DeckDraft; catalogue: Catalogue; engine?: DeckRecommender; near: NearCombo[]; rules: BracketRules; bracket: CommanderBracket;
   count: (name: string) => number; add?: (name: string) => void; remove: (name: string) => void; swap?: (old: string, next: string) => void; inspect: (name: string) => void;
 }) {
   const commanders = useMemo(() => DraftPresentation.commanders(draft), [draft]);
   const key = [...commanders].sort().join("|");
-  const [engine, setEngine] = useState<DeckRecommender>();
   const [kind, setKind] = useState<Kind>("all");
   const [filter, setFilter] = useState<RecommendFilter>(NO_FILTER);
-  const [plan, setPlan] = useState<string[]>(() => plans()[key] ?? []);
-  useEffect(() => {
-    let live = true;
-    loadRecommendations().then((file) => { if (live) setEngine(new DeckRecommender(file, (name) => catalogue.card(name), combos)); }, () => undefined);
-    return () => { live = false; };
-  }, [catalogue, combos]);
+  const [plan, setPlan] = useState<string[]>(() => deckPlan(commanders));
   const choosePlan = (id: string) => {
     gameAudio.play("ui-tap");
     const next = plan.includes(id) ? plan.filter((x) => x !== id) : [...plan, id].slice(-2);

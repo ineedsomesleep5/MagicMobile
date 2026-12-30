@@ -1456,6 +1456,9 @@ contradicting one.
   `@MainActor`. (8) When one agent commits a large port in pieces, the project-file change that adds the new files
   lands in one commit, so the commits before it may not build alone. Stage partial files with
   `git apply --cached --recount`.
+- 2026-12-30 (Claude, Fill to 100): a greedy fill that re-ranks from its own picks feeds on itself (40 ramp cards, matches fell
+  from 42% to 28%). Rank once from what the player chose. And look at the finished deck, not only its score: the match was
+  fine while a Bracket 2 Krenko deck held 43 combos.
 - 2026-12-30 (Claude, card recommendations): (1) An average over real decks hides a whole kind of failure: Ruxa's first
   card without abilities stood at place 1,283 while the score looked fine, because few commanders ask for such a thing.
   **Rule:** besides `--measure`, read the picks of a dozen odd commanders (no text, stats, colours, small types), and

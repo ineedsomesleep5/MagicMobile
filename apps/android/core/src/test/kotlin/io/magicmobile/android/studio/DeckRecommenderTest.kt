@@ -24,11 +24,12 @@ class DeckRecommenderTest {
     private fun card(name: String): CardInfo? {
         val row = metadata[name]?.jsonObject ?: return catalogue.getValue("nameAliases").jsonObject[name]?.let { card(it.jsonPrimitive.content) }
         fun list(key: String) = row[key]?.jsonArray?.map { it.jsonPrimitive.content }
-        return CardInfo(name, "", "", row["typeLine"]?.jsonPrimitive?.contentOrNull, row["oracleText"]?.jsonPrimitive?.contentOrNull, null, list("colorIdentity"),
+        return CardInfo(name, "", "", row["typeLine"]?.jsonPrimitive?.contentOrNull, row["oracleText"]?.jsonPrimitive?.contentOrNull, row["manaCost"]?.jsonPrimitive?.contentOrNull, list("colorIdentity"),
             manaValue = row["manaValue"]?.jsonPrimitive?.double, roles = list("roles"), types = list("types"))
     }
     private val recommender = DeckRecommender(File(resources, "deck-recommendations.json").readText(), ::card,
         ComboIndex(File(resources, "deck-combos.json").readText()))
+    private val rules = io.magicmobile.android.game.BracketRules.parse(File(resources, "commander-brackets.json").readText())
     private fun JsonObject.names(key: String) = getValue(key).jsonArray.map { it.jsonPrimitive.content }
 
     @Test fun matchesTheReferenceOnEveryCase() {
@@ -40,6 +41,10 @@ class DeckRecommenderTest {
             assertEquals(name, item.getValue("score").jsonPrimitive.double, all[0].score, .001)
             assertEquals(name, item.names("lands"), all.filter { "LAND" in it.card.types.orEmpty() }.take(12).map { it.card.name })
             assertEquals(name, item.names("reasons"), all.take(40).map { recommender.reason(it.card, input) })
+            for ((key, bracket) in listOf("fill" to io.magicmobile.android.game.CommanderBracket.BATTLECRUISER, "fillHigh" to io.magicmobile.android.game.CommanderBracket.HIGH_POWER)) {
+                assertEquals("$name $key", item.getValue(key).jsonArray.map { it.jsonArray }.map { (card, copies) -> card.jsonPrimitive.content to copies.jsonPrimitive.content.toInt() },
+                    recommender.fill(input, rules, bracket).map { it.name to it.quantity })
+            }
             val swaps = item.getValue("upgrades").jsonArray.map { it.jsonArray }.map { (old, better) -> old.jsonPrimitive.content to better.jsonArray.map { it.jsonPrimitive.content } }
             if (swaps.isNotEmpty()) assertEquals(name, swaps, recommender.upgrades(input).take(12).map { swap -> swap.card.name to swap.better.map { it.name } })
             assertEquals(name, item.names("picks"), recommender.recommend(input.copy(popular = .3)).take(24).map { it.card.name })

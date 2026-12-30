@@ -45,7 +45,6 @@ The web copies the two resources in `apps/web/scripts/prepare_data.py`, Android 
 
 ## Suggestions and the commander picker
 
-`fill.ts` `suggestCards` (and its Swift and Kotlin ports) ranks cards the way Fill to 100 does: how many of the app's
-decks play a card, plus a bonus when it fits the commander's plan, less for costly cards. `deckNeeds` counts lands, ramp,
-card draw, removal and wipes against Fill to 100's template (37 / 10 / 10 / 10 / 2). A new deck opens on Ideas with
-"Choose your commander", listing the commanders the app's decks lead with.
+Ideas, Upgrades and Fill to 100 all rank with `DeckRecommender` (docs/DECK_HELPER.md, "Recommendations"). `deckNeeds` counts
+lands, ramp, card draw, removal and wipes against a template (37 / 10 / 10 / 10 / 2). A new deck opens on Ideas with "Choose
+your commander", which lists the commanders the app's decks lead with first; tap a card to choose it, hold it to read it.

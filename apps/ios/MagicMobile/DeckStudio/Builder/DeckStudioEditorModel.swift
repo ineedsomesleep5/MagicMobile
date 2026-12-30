@@ -104,10 +104,11 @@ final class DeckStudioEditorModel: ObservableObject {
               !DeckStudioDraftPresentation.commanders(draft).contains(card.name) else { return nil }
         return { [weak self] in _ = self?.commander(card.name, keepOld: true) }
     }
-    /// Fill to 100 from the commander and the decks the app ships, as one edit Undo takes back.
-    @discardableResult func fill(metadata: NativeDeckMetadataCatalogue, curated: [DeckList] = AIDeckPool.all.map(\.deckList),
+    /// Fill to 100 from the commander, its plan and the cards already here, as one edit Undo takes back.
+    @discardableResult func fill(metadata: NativeDeckMetadataCatalogue, recommender: DeckRecommender, bracket: CommanderBracket,
                                  rules: BracketRules = .bundled) -> Bool {
-        let adds = DeckFill.fill(draft, catalogue: metadata, curated: curated, excluded: DeckFill.excluded(rules))
+        let adds = DeckFill.fill(draft, catalogue: metadata, recommender: recommender, rules: rules, bracket: bracket,
+                                 plan: DeckPlanPreference.plan(DeckStudioDraftPresentation.commanders(draft)))
         guard !adds.isEmpty else { return false }
         return change { try DeckFill.apply(adds, to: &$0) }
     }

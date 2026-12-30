@@ -1,8 +1,8 @@
 import XCTest
 @testable import MagicMobile
 
-/// The deck builder's combos, prices and suggestions (DeckStudio/Core/DeckData.swift, DeckFill.suggest), against the
-/// shipped files. Ports of the web's test/deckData.test.ts and test/deckSuggest.test.ts.
+/// The deck builder's combos, prices and needs (DeckStudio/Core/DeckData.swift, DeckFill.needs), against the shipped
+/// files. Ports of the web's test/deckData.test.ts and test/deckFill.test.ts.
 final class DeckDataTests: XCTestCase {
     private static let resources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("MagicMobile/Resources")
@@ -117,23 +117,6 @@ final class DeckDataTests: XCTestCase {
         var draft = NativeDeckDraft(name: "", rows: [])
         try DeckStudioEditorOperations.startWithCommander(in: &draft, name: "Goblin Boss")
         return draft
-    }
-
-    func testSuggestsNothingWithoutACommander() throws {
-        XCTAssertEqual(DeckFill.suggest(NativeDeckDraft(name: "", rows: []), catalogue: try catalogue(), curated: curated, excluded: []), [])
-    }
-
-    func testKeepsToTheCommandersColoursSkipsExcludedPicksAndRanksOnPlanPlayedCardsFirst() throws {
-        let names = DeckFill.suggest(try boss(), catalogue: try catalogue(), curated: curated, excluded: ["Mana Crypt"]).map(\.name)
-        XCTAssertEqual(names, ["Goblin Raider", "Arcane Signet", "Lightning Bolt"])
-    }
-
-    func testNarrowsToOneNeedAndLeavesOutCardsAlreadyInTheDeck() throws {
-        let catalogue = try catalogue()
-        var draft = try boss()
-        XCTAssertEqual(DeckFill.suggest(draft, catalogue: catalogue, curated: curated, excluded: ["Mana Crypt"], need: .ramp).map(\.name), ["Arcane Signet"])
-        try DeckStudioEditorOperations.add(in: &draft, name: "Arcane Signet", quantity: 1, section: "deck")
-        XCTAssertEqual(DeckFill.suggest(draft, catalogue: catalogue, curated: curated, excluded: ["Mana Crypt"], need: .ramp), [])
     }
 
     func testCountsTheDecksNeedsAgainstTheTemplate() throws {

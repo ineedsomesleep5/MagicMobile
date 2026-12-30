@@ -5,6 +5,7 @@
  * the reference, and parity/recommend-cases.json checks every port against it.
  */
 import type { CatalogueCard } from "./catalogue";
+import type { BracketRules, CommanderBracket } from "../brackets";
 import type { ComboIndex } from "./deckData";
 
 type Lead = [themes: number[], asks: [feature: number, weight: number][]];
@@ -15,8 +16,14 @@ export interface RecommendationsFile {
   /** How much a card's colours hold its popularity down: -ln of the share of decks that could play it, by "WUBRG" letters. */
   reach: Record<string, number>;
   /** Rows of cards first printed in the last six months. */
-  fresh: number[]; features: [id: string, label: string, rarity: number][]; cards: Row[];
+  fresh: number[];
+  /** What a filled deck is made of (Fill to 100). */
+  fill: FillTemplate; features: [id: string, label: string, rarity: number][]; cards: Row[];
 }
+type Job = "ramp" | "cardFlow" | "interaction" | "boardWipe";
+interface FillTemplate { lands: number; special: number[]; least: Record<Job, number>; most: Record<Job, number>; five: number; six: number; basics: Record<string, string> }
+const JOBS: Job[] = ["ramp", "cardFlow", "interaction", "boardWipe"];
+export interface FillAdd { name: string; quantity: number }
 export interface RecommendInput {
   commanders: string[]; deck?: string[];
   /** Theme ids of the plan chosen ("drain", "counter"). */
@@ -25,6 +32,8 @@ export interface RecommendInput {
   popular?: number;
   /** Also scores the cards already in the deck. */
   held?: boolean;
+  /** False ranks without combos (Fill, where the bracket has none). */
+  combos?: boolean;
   excluded?: ReadonlySet<string>;
 }
 export interface Recommendation { card: CatalogueCard; score: number }
@@ -52,6 +61,7 @@ export class DeckRecommender {
   private readonly w: Record<string, number>;
   private readonly reach: Record<string, number>;
   private readonly fresh: ReadonlySet<number>;
+  private readonly template: FillTemplate;
   private readonly features: [string, string, number][];
 
   constructor(file: RecommendationsFile, private readonly card: (name: string) => CatalogueCard | undefined, private readonly combos: ComboIndex) {
@@ -59,6 +69,7 @@ export class DeckRecommender {
     this.w = file.weights;
     this.reach = file.reach;
     this.fresh = new Set(file.fresh);
+    this.template = file.fill;
     this.features = file.features;
     this.usual = file.features.map(() => 0);
     file.cards.forEach((row, index) => {
@@ -127,6 +138,61 @@ export class DeckRecommender {
     return out.sort((a, b) => b.worth - a.worth || (a.upgrade.card.name < b.upgrade.card.name ? -1 : 1)).map((o) => o.upgrade);
   }
 
+  /**
+   * Fill to 100: the rest of the deck (`input.deck` names every copy it holds). The cards are ranked once, from the commander
+   * and what the player chose: ranking again after each pick lets Fill learn from itself, and it runs away. They are taken best
+   * first inside the template: at least so many of each job, never too many, not too many costly ones, and within the bracket.
+   */
+  fill(input: RecommendInput, rules: BracketRules, bracket: CommanderBracket): FillAdd[] {
+    const t = this.template, basics = new Set([...Object.values(t.basics), "Wastes"]), deck = input.deck ?? [], held = [...input.commanders, ...deck];
+    const landed = (name: string) => basics.has(name) || this.card(name)?.types?.includes("LAND") === true;
+    const identity = [..."WUBRG"].filter((c) => input.commanders.some((name) => this.card(name)?.colorIdentity?.includes(c)));
+    const have = { lands: 0, special: 0, five: 0, six: 0, ramp: 0, cardFlow: 0, interaction: 0, boardWipe: 0 };
+    const count = (name: string) => {
+      if (landed(name)) { have.lands += 1; if (!basics.has(name)) have.special += 1; return; }
+      const card = this.card(name), mana = card?.manaValue ?? 0;
+      for (const job of JOBS) if (card?.roles.includes(job)) have[job] += 1;
+      if (mana === 5) have.five += 1;
+      if (mana >= 6) have.six += 1;
+    };
+    deck.forEach(count);
+    const wanted = new Set(input.plan ?? []);
+    for (const name of input.commanders) {
+      const wants = lead(this.rows.get(front(name))?.row);
+      for (const i of [...(wants?.[0] ?? []), ...(wants?.[1] ?? []).map(([feature]) => feature)]) wanted.add(this.features[i][0]);
+    }
+    const big = [...wanted].some((id) => id === "cheat" || /^stat:(mv|cmv|pow)>=/.test(id)), walkers = wanted.has("pw") || wanted.has("is:PLANESWALKER");
+    // Where the bracket has no two-card combos, a deck that chases longer ones isn't in its spirit either.
+    const ranked = this.recommend({ ...input, popular: 1, held: false, excluded: undefined, combos: rules.limits(bracket)?.combos !== false }).map((r) => r.card), out: FillAdd[] = [];
+    let stop = rules.blocked(bracket, rules.evaluate(held), held);
+    const stopped = (name: string) => stop.has(name) || stop.has(front(name));
+    const take = (name: string) => { out.push({ name, quantity: 1 }); held.push(name); count(name); stop = rules.blocked(bracket, rules.evaluate(held), held); };
+    let room = 100 - held.length, spells = room - Math.max(0, t.lands - have.lands);
+    for (const card of ranked) {
+      if (spells <= 0) break;
+      if (landed(card.name) || stopped(card.name) || (card.types?.includes("PLANESWALKER") && !walkers)) continue;
+      const jobs = JOBS.filter((job) => card.roles.includes(job)), mana = card.manaValue ?? 0;
+      const short = JOBS.filter((job) => have[job] < t.least[job]);
+      if (spells <= short.reduce((sum, job) => sum + t.least[job] - have[job], 0) && !jobs.some((job) => short.includes(job))) continue;
+      if (jobs.some((job) => have[job] >= t.most[job])) continue;
+      if (!big && ((mana >= 6 && have.six >= t.six) || (mana === 5 && have.five >= t.five))) continue;
+      take(card.name); spells -= 1;
+    }
+    room -= out.length;
+    for (const card of ranked) {
+      if (room <= 0 || have.lands >= t.lands || have.special >= t.special[identity.length]) break;
+      if (landed(card.name) && !basics.has(card.name) && !stopped(card.name)) { take(card.name); room -= 1; }
+    }
+    if (room <= 0) return out;
+    if (identity.length === 0) return [...out, { name: "Wastes", quantity: room }];
+    // The rest are basics, split by the coloured pips of every card in the deck; the largest remainders take what rounding left.
+    const weight = identity.map((c) => Math.max(1, held.reduce((sum, name) => sum + [...(this.card(name)?.manaCost ?? "")].filter((x) => x === c).length, 0)));
+    const total = weight.reduce((a, b) => a + b, 0), counts = weight.map((w) => Math.floor((room * w) / total));
+    const order = weight.map((w, i) => [(room * w) / total - counts[i], i] as const).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+    for (let left = room - counts.reduce((a, b) => a + b, 0), k = 0; left > 0; left--, k++) counts[order[k % order.length][1]] += 1;
+    return [...out, ...identity.map((c, i) => ({ name: t.basics[c], quantity: counts[i] })).filter((add) => add.quantity > 0)];
+  }
+
   /** The commander's own themes, most telling first: what its plans are made from. */
   themes(commanders: string[]): { id: string; label: string }[] {
     const found = new Set(commanders.flatMap((name) => lead(this.rows.get(front(name))?.row)?.[0] ?? []));
@@ -150,7 +216,7 @@ export class DeckRecommender {
     return { lifts, played: rows.length };
   }
 
-  recommend({ commanders, deck = [], plan, popular = 1, excluded, held }: RecommendInput): Recommendation[] {
+  recommend({ commanders, deck = [], plan, popular = 1, excluded, held, combos = true }: RecommendInput): Recommendation[] {
     const w = this.w;
     const identity = new Set(commanders.flatMap((name) => this.card(name)?.colorIdentity ?? []));
     const themes = new Set(this.planFeatures(plan));
@@ -191,9 +257,11 @@ export class DeckRecommender {
         const made = [...colours].filter((c) => identity.has(c)).length;
         if (colours && made === 0) score += w.oneColour;
         else if (identity.size > 1) score += made > 1 ? (w.fixing * made) / identity.size : w.oneColour;
+        // A land for several colours is only a plain land in a deck of one.
+        if (identity.size === 1 && colours.length > 1) score += w.spare;
         if (tapped) score += w.tapped;
       }
-      score += voice * w.combo * Math.log1p(combo.get(name) ?? 0) + w.deckCombo * Math.log1p(near.get(name) ?? 0);
+      if (combos) score += voice * w.combo * Math.log1p(combo.get(name) ?? 0) + w.deckCombo * Math.log1p(near.get(name) ?? 0);
       if (lean.size > 0) score += (w.deck * leaning) / Math.sqrt(4 + row[1].length);
       out.push({ card, score: round(score) });
     }

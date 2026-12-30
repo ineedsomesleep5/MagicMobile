@@ -260,9 +260,13 @@ struct DeckStudioWorkspaceScreen: View {
         return room
     }
     private func fill() {
-        guard let metadata, model.fill(metadata: metadata) else { return }
-        shelf = .deck
-        GameAudio.shared.play(.shuffle)
+        guard let metadata else { return }
+        let bracket = bracket
+        Task {
+            guard let recommender = await DeckDataStore.shared.recommender(metadata), model.fill(metadata: metadata, recommender: recommender, bracket: bracket) else { return }
+            shelf = .deck
+            GameAudio.shared.play(.shuffle)
+        }
     }
     private var doneButton: some View {
         Button("Done") { if model.isDirty { confirmClose = true } else { leave() } }

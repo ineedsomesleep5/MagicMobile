@@ -130,7 +130,6 @@ fun DeckStudioRootView(setup: OnDeviceSetupModel, selectedDeckID: String, select
     var route by remember { mutableStateOf<StudioRoute?>(null) }
     // Ideas' suggestions and commander picker draw on the app's own decks (the precons and the bracket AI decks).
     val curated = remember(setup.aiPool) { setup.aiPool.map { it.deck } }
-    val excluded = remember(setup.bracketRules) { DeckFill.excluded(setup.bracketRules) }
     val stage = rememberGrimoireStage()
     fun turn(next: StudioRoute?) = stage.turnPage(forward = next != null) { route = next }
     var pendingDelete by remember { mutableStateOf<DeckLibraryRecord?>(null) }
@@ -150,14 +149,14 @@ fun DeckStudioRootView(setup: OnDeviceSetupModel, selectedDeckID: String, select
     val records = library.decks.map { Entry(it, false) } + setup.precons.map { Entry(DeckLibraryRecord.included(it), true) }
     // A saved deck's bracket: the list check, raised by the player's own label (DeckBracketPreference).
     val bracketPrefs by io.magicmobile.android.ui.AppPreferences.string(io.magicmobile.android.game.DeckBracketPreference.KEY, "{}")
+    fun declaredBracket(id: String): CommanderBracket? = runCatching {
+        (kotlinx.serialization.json.Json.parseToJsonElement(bracketPrefs) as kotlinx.serialization.json.JsonObject)[id]
+            ?.let { (it as kotlinx.serialization.json.JsonPrimitive).content.toIntOrNull() }?.let(CommanderBracket::of)
+    }.getOrNull()
     fun deckBracket(id: String, record: DeckLibraryRecord): CommanderBracket {
         val played = record.entries.filter { it.section in setOf("deck", "main", "commander", "commanders") }.map { it.cardName }
         val minimum = setup.bracketRules.evaluate(listOfNotNull(record.commander?.cardName) + played).minimum
-        val declared = runCatching {
-            (kotlinx.serialization.json.Json.parseToJsonElement(bracketPrefs) as kotlinx.serialization.json.JsonObject)[id]
-                ?.let { (it as kotlinx.serialization.json.JsonPrimitive).content.toIntOrNull() }?.let(CommanderBracket::of)
-        }.getOrNull()
-        return io.magicmobile.android.game.DeckBracketPreference.effective(minimum, declared)
+        return io.magicmobile.android.game.DeckBracketPreference.effective(minimum, declaredBracket(id))
     }
     fun bracket(entry: Entry): CommanderBracket = if (entry.included) CommanderBracket.BATTLECRUISER else deckBracket(entry.id, entry.record)
     fun reloadTags() { scope.launch { tags = withContext(Dispatchers.IO) { DeckStudioServices.organization.tagIndex(records.map { it.record.id }) } } }
@@ -338,7 +337,8 @@ fun DeckStudioRootView(setup: OnDeviceSetupModel, selectedDeckID: String, select
                 when (val current = route) {
                     is StudioRoute.Deck -> DeckStudioWorkspaceScreen(library, current.record, current.included, metadata, catalogue?.resolver,
                         play = play, close = { turn(null); reloadTags() }, fix = pendingFix, consumeFix = { pendingFix = null },
-                        curated = curated, excluded = excluded)
+                        curated = curated, rules = setup.bracketRules,
+                        declaredBracket = current.record?.takeUnless { current.included }?.let { declaredBracket("local:${it.id}") })
                     // A new import opens in its workspace, where Play is one tap away; the playing deck is unchanged.
                     StudioRoute.Importer -> DeckStudioImportScreen(library, catalogue?.resolver, metadata = metadata, didImport = { saved -> reloadTags(); turn(StudioRoute.Deck(saved, false)) },
                         close = { turn(null); reloadTags() })

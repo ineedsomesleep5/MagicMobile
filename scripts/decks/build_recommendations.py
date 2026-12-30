@@ -60,9 +60,14 @@ SUBTYPES = ['Aura', 'Equipment', 'Vehicle', 'Saga', 'Treasure', 'Food', 'Clue', 
 ASKS = re.compile(r"(?:whenever|for each|you control|spells? you cast|\bwith\b|number of|you may (?:cast|play)|sacrifice|equip|target)[^.\n]*", re.I)
 KEYWORD_LINE = re.compile(r"^[\w' ]{3,14}(?:, [\w' ]{3,14})*$")
 WEIGHTS = {'theme': .44, 'asks': 1, 'tribe': 2.1, 'tribeText': 1.75, 'anyTribe': .5, 'ownTribe': .5, 'combo': 4, 'deckCombo': 5,
-           'deck': 1.6, 'handover': .8, 'enough': 4, 'beyond': .35, 'fixing': .5, 'oneColour': -2.8, 'tapped': -.12,
+           'deck': 1.6, 'handover': .8, 'enough': 4, 'beyond': .35, 'fixing': .5, 'oneColour': -2.8, 'tapped': -.12, 'spare': -4,
            'swapGain': .8, 'swapAlike': .42}  # an upgrade: how much better it must suit the deck, and how alike the two must be
 TAG_WEIGHT = .5  # a shared Tagger tag against a shared theme
+# Fill's template, from what the app's AI decks and Wizards' precons hold: 37 lands, `special` of them not basic by number of
+# colours; at least and at most this many of each job; and only so many cards at five mana and at six or more.
+FILL = {'lands': 37, 'special': [20, 6, 14, 20, 24, 26], 'least': {'ramp': 10, 'cardFlow': 10, 'interaction': 10, 'boardWipe': 2},
+        'most': {'ramp': 14, 'cardFlow': 14, 'interaction': 13, 'boardWipe': 3}, 'five': 8, 'six': 9,
+        'basics': {'W': 'Plains', 'U': 'Island', 'B': 'Swamp', 'R': 'Mountain', 'G': 'Forest'}}
 BASIC = {'Plains': 'W', 'Island': 'U', 'Swamp': 'B', 'Mountain': 'R', 'Forest': 'G'}
 
 
@@ -324,6 +329,7 @@ class Builder:
         meta = self.meta[name]
         text, line = plain(meta.get('oracleText')), meta.get('typeLine') or ''
         made = set(re.findall(r'\{([WUBRG])\}', ' '.join(re.findall(r'adds? [^.]*', text, re.I)))) | {c for b, c in BASIC.items() if b in line}
+        made |= {c for b, c in BASIC.items() if re.search(r'lands?[^.]* (?:is|are) (?:an? )?' + b, text)}  # Urborg
         if re.search(r'any color|color identity', text, re.I): made |= set('WUBRG')
         if 'search your library' in text.lower():
             made |= {c for b, c in BASIC.items() if b in text}
@@ -357,7 +363,7 @@ class Builder:
             f = self.features[i]; rarity = round(math.log(len(rows) / max(1, count[i])) * (1 if i < len(THEMES) else self.tag_weight), 2) if i < len(THEMES) or f.startswith('tag:') else 0
             features.append([f, labels.get(f, ''), rarity])
         return {'schemaVersion': 2, 'source': 'Card text, Scryfall popularity order, Scryfall Tagger tags (CC-BY)', 'catalogueHash': self.catalogue['catalogueHash'],
-                'weights': WEIGHTS, 'fresh': [i for i, n in enumerate(kept) if front(n) in self.printed and (self.today - self.printed[front(n)][0]).days < SETTLED], 'reach': self.reach(), 'features': features, 'cards': rows}
+                'weights': WEIGHTS, 'fill': FILL, 'fresh': [i for i, n in enumerate(kept) if front(n) in self.printed and (self.today - self.printed[front(n)][0]).days < SETTLED], 'reach': self.reach(), 'features': features, 'cards': rows}
 
 
 class Recommender:
@@ -374,7 +380,7 @@ class Recommender:
 
         self.busy = {name: sum(others.values()) for name, others in self.partners.items()}
 
-    def scores(self, commanders, deck=(), plan=(), held=False):
+    def scores(self, commanders, deck=(), plan=(), held=False, combos=True):
         """Each playable card's parts. `held` also scores the cards already in the deck."""
         w, leads = self.w, [self.rows[front(c)] for c in commanders if front(c) in self.rows]
         identity = {c for name in commanders for c in self.meta[name]['colorIdentity']}
@@ -404,11 +410,13 @@ class Recommender:
                 made = len(set(made) & identity)
                 if useless: parts['colours'] = w['oneColour']
                 elif len(identity) > 1: parts['colours'] = w['fixing'] * made / len(identity) if made > 1 else w['oneColour']
+                # A land for several colours is only a plain land in a deck of one.
+                if len(identity) == 1 and len(row[2][0] if len(row) > 2 and isinstance(row[2][0], str) else '') > 1: parts['colours'] = parts.get('colours', 0) + w['spare']
                 if tapped: parts['colours'] = parts.get('colours', 0) + w['tapped']
             combo = sum(self.partners.get(front(c), {}).get(name, 0) for c in commanders)
             # A card in hundreds of combos says little about any one partner, so each deck card has one vote to share out.
             near = sum(self.partners[c].get(name, 0) / (1 + self.busy[c]) for c in have if c in self.busy and c not in leads_named)
-            parts['combo'] = voice * w['combo'] * math.log1p(combo) + w['deckCombo'] * math.log1p(max(0, near))
+            parts['combo'] = 0 if not combos else voice * w['combo'] * math.log1p(combo) + w['deckCombo'] * math.log1p(max(0, near))
             if lean: parts['deck'] = w['deck'] * sum(lean.get(i, 0) for i in features) / math.sqrt(4 + len(features))
             out[row[0]] = parts
         return out
@@ -475,9 +483,73 @@ class Recommender:
             if found: out.append((found[0][0], old, [n for _, n in found[:3]]))
         return [(old, new) for _, old, new in sorted(out, key=lambda o: (-o[0], o[1]))]
 
-    def recommend(self, commanders, deck=(), plan=(), popular=1):
+    def blocked(self, rules, bracket, deck):
+        """BracketRules.blocked: the cards that would push this deck past its bracket."""
+        limits = next(b for b in rules['brackets'] if b['level'] == bracket)
+        names, out = {n for c in deck for n in (c, front(c))}, set()
+        if not limits['massLandDenial']: out |= set(rules['massLandDenial'])
+        for cards, most in (('gameChangers', limits['maxGameChangers']), ('fastMana', limits['maxFastMana']), ('extraTurns', limits['maxExtraTurns'])):
+            if most is not None and len(names & set(rules[cards])) >= most: out |= set(rules[cards])
+        if not limits['combos']:
+            for combo in rules['combos']:
+                missing = [c for c in combo if c not in names]
+                if len(missing) == 1: out.add(missing[0])
+        return out
+
+    def fill(self, commanders, deck, plan, rules, bracket):
+        """The rest of the hundred, [name, copies]. The cards are ranked once, from the commander and what the player chose:
+        ranking again after each pick lets Fill learn from itself, and it runs away (40 ramp cards in one deck). They are taken
+        best first inside FILL: at least so many of each job, never too many, not too many costly ones, within the bracket."""
+        meta, basics = self.meta, set(FILL['basics'].values()) | {'Wastes'}
+        is_land = lambda n: n in basics or 'LAND' in (meta.get(n, {}).get('types') or [])
+        identity = [c for c in 'WUBRG' if any(c in meta[n]['colorIdentity'] for n in commanders)]
+        room, held = 100 - len(commanders) - len(deck), [*commanders, *deck]
+        have = collections.Counter()
+        def count(name):
+            card = meta.get(name)
+            if is_land(name): have['lands'] += 1; have['special'] += name not in basics; return
+            if not card: return
+            for job in FILL['least']: have[job] += job in (card.get('roles') or [])
+            mana = card.get('manaValue') or 0
+            have['five'] += mana == 5; have['six'] += mana >= 6
+        for name in deck: count(name)
+        wanted = {self.features[i][0] for c in commanders if front(c) in self.rows and len(self.rows[front(c)][1]) > 2 for i in [*self.rows[front(c)][1][2][0], *[a for a, _ in self.rows[front(c)][1][2][1]]]} | {self.features[i][0] for i in plan}
+        big = any(w.startswith(('stat:mv>=', 'stat:cmv>=', 'stat:pow>=')) or w == 'cheat' for w in wanted)
+        walkers = bool(wanted & {'pw', 'is:PLANESWALKER'})
+        # Where the bracket has no two-card combos, a deck that chases longer ones isn't in its spirit either.
+        chase = next(b for b in rules['brackets'] if b['level'] == bracket)['combos']
+        ranked, stop, out = self.recommend(commanders, deck, plan, combos=chase), self.blocked(rules, bracket, held), []
+        def take(name):
+            nonlocal stop
+            out.append([name, 1]); held.append(name); count(name); stop = self.blocked(rules, bracket, held)
+        spells = room - max(0, FILL['lands'] - have['lands'])
+        for name in ranked:
+            if spells <= 0: break
+            card = meta[name]
+            if is_land(name) or name in stop or front(name) in stop or ('PLANESWALKER' in card['types'] and not walkers): continue
+            jobs, mana = [j for j in FILL['least'] if j in (card.get('roles') or [])], card.get('manaValue') or 0
+            short = {j: FILL['least'][j] - have[j] for j in FILL['least'] if have[j] < FILL['least'][j]}
+            if spells <= sum(short.values()) and not any(j in short for j in jobs): continue
+            if any(have[j] >= FILL['most'][j] for j in jobs): continue
+            if not big and (mana >= 6 and have['six'] >= FILL['six'] or mana == 5 and have['five'] >= FILL['five']): continue
+            take(name); spells -= 1
+        room -= len(out)
+        for name in ranked:
+            if room <= 0 or have['lands'] >= FILL['lands'] or have['special'] >= FILL['special'][len(identity)]: break
+            if is_land(name) and name not in basics and name not in stop and front(name) not in stop: take(name); room -= 1
+        if room > 0:
+            pips = collections.Counter(s for n in held for s in re.findall('[WUBRG]', meta.get(n, {}).get('manaCost') or '') if s in identity)
+            if not identity: return out + [['Wastes', room]]
+            weight = [max(1, pips[c]) for c in identity]
+            counts = [room * w // sum(weight) for w in weight]
+            order = sorted(range(len(identity)), key=lambda i: (-(room * weight[i] / sum(weight) - counts[i]), i))
+            for k in range(room - sum(counts)): counts[order[k % len(order)]] += 1
+            out += [[FILL['basics'][c], n] for c, n in zip(identity, counts) if n]
+        return out
+
+    def recommend(self, commanders, deck=(), plan=(), popular=1, combos=True):
         """Best first. `popular` below 1 makes room for what suits this commander over what everyone plays (Top picks: 0.3)."""
-        scored = self.scores(commanders, deck, plan)
+        scored = self.scores(commanders, deck, plan, combos=combos)
         return sorted(scored, key=lambda n: (-round(sum(scored[n].values()) - (1 - popular) * scored[n]['popular'], 6), n))
 
 
@@ -512,6 +584,7 @@ def measure(builder):
 
 
 def cases(engine):
+    rules = json.loads((resources / 'commander-brackets.json').read_bytes())
     """A few decks and the names every port must return, in order."""
     out = []
     precon = next(d for d in json.loads((resources / 'official-precons.json').read_bytes())['decks'] if d['name'] == 'Wretched Ranks')
@@ -526,6 +599,7 @@ def cases(engine):
         ranked = engine.recommend(commanders, deck, ids); scored = engine.scores(commanders, deck, ids)
         out.append({'commanders': commanders, 'deck': deck, 'plan': plan, 'top': ranked[:40], 'picks': engine.recommend(commanders, deck, ids, .3)[:24], 'lands': [n for n in ranked if 'LAND' in engine.meta[n]['types']][:12],
                     'score': round(sum(scored[ranked[0]].values()), 4), 'upgrades': engine.upgrades(commanders, deck, ids)[:12] if len(deck) > 40 else [],
+                    'fill': engine.fill(commanders, deck, ids, rules, 2), 'fillHigh': engine.fill(commanders, deck, ids, rules, 4),
                     'reasons': [engine.reason(n, commanders, deck, ids) for n in ranked[:40]]})
     return out
 

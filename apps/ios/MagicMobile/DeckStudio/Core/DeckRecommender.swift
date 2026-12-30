@@ -18,6 +18,8 @@ final class DeckRecommender: @unchecked Sendable {
         var excluded: Set<String> = []
         /// Also scores the cards already in the deck.
         var held = false
+        /// False ranks without combos (Fill, where the bracket has none).
+        var combos = true
     }
     /// A card in the deck and up to three that do its job and suit the deck better.
     struct Upgrade: Identifiable { let card: Card; let better: [Card]; var id: String { card.name } }
@@ -53,12 +55,16 @@ final class DeckRecommender: @unchecked Sendable {
             lead = (themes, try extra.decode([[Double]].self).map { (Int($0[0]), $0[1]) })
         }
     }
-    private struct File: Decodable { let schemaVersion: Int, weights: [String: Double], reach: [String: Double], fresh: [Int], features: [Feature], cards: [Row] }
+    /// What a filled deck is made of (Fill to 100).
+    private struct Template: Decodable { let lands: Int, special: [Int], least: [String: Int], most: [String: Int], five: Int, six: Int, basics: [String: String] }
+    private static let jobs = ["ramp", "cardFlow", "interaction", "boardWipe"]
+    private struct File: Decodable { let schemaVersion: Int, weights: [String: Double], reach: [String: Double], fresh: [Int], fill: Template, features: [Feature], cards: [Row] }
 
     private let features: [Feature], rows: [Row], place: [String: Int], usual: [Int]
     private let weights: [String: Double]
     /// Rows of cards first printed in the last six months.
     private let fresh: Set<Int>
+    private let template: Template
     /// How much a card's colours hold its popularity down: -ln of the share of decks that could play it, by "WUBRG" letters.
     private let reach: [Double]
     private let combos: ComboIndex
@@ -72,6 +78,7 @@ final class DeckRecommender: @unchecked Sendable {
         (features, rows, weights) = (file.features, file.cards, file.weights)
         (self.catalogue, self.combos) = (catalogue, combos)
         fresh = Set(file.fresh)
+        template = file.fill
         place = Dictionary(file.cards.enumerated().map { (frontFace($1.name), $0) }, uniquingKeysWith: { $1 })
         var usual = Array(repeating: 0, count: file.features.count)
         for row in file.cards { for feature in row.features { usual[feature] += 1 } }
@@ -129,7 +136,7 @@ final class DeckRecommender: @unchecked Sendable {
         }
         func weight(_ key: String) -> Double { weights[key] ?? 0 }
         let (themeWeight, enough, beyond) = (weight("theme"), weight("enough"), weight("beyond"))
-        let (fixing, oneColour, tapped) = (weight("fixing"), weight("oneColour"), weight("tapped"))
+        let (fixing, oneColour, tapped) = (weight("fixing"), weight("oneColour"), weight("tapped")), spare = weight("spare")
         let (comboWeight, deckCombo, deckWeight) = (weight("combo"), weight("deckCombo"), weight("deck"))
         // One flag per feature: a set lookup for every feature of every card would be the slow part.
         let isTheme = features.indices.map(themes.contains), asked = features.indices.map { asks[$0] ?? 0 }, leaning = features.indices.map { lean[$0] ?? 0 }
@@ -151,13 +158,81 @@ final class DeckRecommender: @unchecked Sendable {
                 let land = row.land ?? ("", false), made = land.colours.filter { identity.contains(String($0)) }.count
                 if !land.colours.isEmpty, made == 0 { score += oneColour }
                 else if identity.count > 1 { score += made > 1 ? fixing * Double(made) / Double(identity.count) : oneColour }
+                // A land for several colours is only a plain land in a deck of one.
+                if identity.count == 1, land.colours.count > 1 { score += spare }
                 if land.tapped { score += tapped }
             }
-            score += voice * comboWeight * log1p(combo[name] ?? 0) + deckCombo * log1p(near[name] ?? 0)
+            if input.combos { score += voice * comboWeight * log1p(combo[name] ?? 0) + deckCombo * log1p(near[name] ?? 0) }
             if !lean.isEmpty { score += deckWeight * lift / Double(4 + row.features.count).squareRoot() }
             out.append(Pick(card: card, score: (score * 1e6).rounded() / 1e6))
         }
         return out.sorted { $0.score != $1.score ? $0.score > $1.score : $0.card.name.utf16.lexicographicallyPrecedes($1.card.name.utf16) }
+    }
+
+    /// Fill to 100: the rest of the deck (`input.deck` names every copy it holds). The cards are ranked once, from the
+    /// commander and what the player chose: ranking again after each pick lets Fill learn from itself, and it runs away. They
+    /// are taken best first inside the template: at least so many of each job, never too many, not too many costly ones, and
+    /// within the bracket.
+    func fill(_ input: Input, rules: BracketRules, bracket: CommanderBracket) -> [(name: String, quantity: Int)] {
+        let basics = Set(template.basics.values).union(["Wastes"])
+        var held = input.commanders + input.deck
+        func landed(_ name: String) -> Bool { basics.contains(name) || isLand(catalogue.card(named: name)) }
+        let own = identity(input.commanders), colours = ["W", "U", "B", "R", "G"].filter(own.contains)
+        var have: [String: Int] = [:]
+        func has(_ key: String) -> Int { have[key] ?? 0 }
+        func count(_ name: String) {
+            if landed(name) { have["lands", default: 0] += 1; if !basics.contains(name) { have["special", default: 0] += 1 }; return }
+            guard let card = catalogue.card(named: name) else { return }
+            for job in Self.jobs where card.roles.contains(job) { have[job, default: 0] += 1 }
+            let mana = Double(card.manaValue ?? 0)
+            if mana == 5 { have["five", default: 0] += 1 }
+            if mana >= 6 { have["six", default: 0] += 1 }
+        }
+        input.deck.forEach(count)
+        var wanted = Set(input.plan)
+        for name in input.commanders {
+            guard let lead = row(name)?.lead else { continue }
+            for index in lead.themes + lead.asks.map(\.feature) { wanted.insert(features[index].id) }
+        }
+        let big = wanted.contains { id in id == "cheat" || ["stat:mv>=", "stat:cmv>=", "stat:pow>="].contains { id.hasPrefix($0) } }
+        let walkers = wanted.contains("pw") || wanted.contains("is:PLANESWALKER")
+        var asked = input
+        (asked.popular, asked.held, asked.excluded) = (1, false, [])
+        // Where the bracket has no two-card combos, a deck that chases longer ones isn't in its spirit either.
+        asked.combos = rules.limits(bracket)?.combos ?? true
+        let ranked = recommend(asked).map(\.card)
+        var out: [(name: String, quantity: Int)] = []
+        var stop = rules.blocked(at: bracket, given: rules.evaluate(cardNames: held), deck: held)
+        func stopped(_ name: String) -> Bool { stop.contains(name) || stop.contains(frontFace(name)) }
+        func take(_ name: String) {
+            out.append((name, 1)); held.append(name); count(name)
+            stop = rules.blocked(at: bracket, given: rules.evaluate(cardNames: held), deck: held)
+        }
+        var room = 100 - held.count, spells = room - max(0, template.lands - has("lands"))
+        for card in ranked {
+            if spells <= 0 { break }
+            if landed(card.name) || stopped(card.name) || (card.types?.contains("PLANESWALKER") == true && !walkers) { continue }
+            let jobs = Self.jobs.filter(card.roles.contains), mana = Double(card.manaValue ?? 0)
+            let short = Self.jobs.filter { has($0) < template.least[$0] ?? 0 }
+            if spells <= short.reduce(0, { $0 + (template.least[$1] ?? 0) - has($1) }), !jobs.contains(where: short.contains) { continue }
+            if jobs.contains(where: { has($0) >= template.most[$0] ?? .max }) { continue }
+            if !big, (mana >= 6 && has("six") >= template.six) || (mana == 5 && has("five") >= template.five) { continue }
+            take(card.name); spells -= 1
+        }
+        room -= out.count
+        for card in ranked {
+            if room <= 0 || has("lands") >= template.lands || has("special") >= template.special[colours.count] { break }
+            if landed(card.name), !basics.contains(card.name), !stopped(card.name) { take(card.name); room -= 1 }
+        }
+        guard room > 0 else { return out }
+        guard !colours.isEmpty else { return out + [("Wastes", room)] }
+        // The rest are basics, split by the coloured pips of every card in the deck; the largest remainders take what rounding left.
+        let costs = held.map { catalogue.card(named: $0)?.manaCost ?? "" }
+        let weight = colours.map { colour in max(1, costs.reduce(0) { $0 + $1.filter { String($0) == colour }.count }) }, total = weight.reduce(0, +)
+        var counts = weight.map { room * $0 / total }
+        let order = weight.indices.map { (Double(room * weight[$0]) / Double(total) - Double(counts[$0]), $0) }.sorted { $0.0 != $1.0 ? $0.0 > $1.0 : $0.1 < $1.1 }
+        for index in 0..<(room - counts.reduce(0, +)) { counts[order[index % order.count].1] += 1 }
+        return out + zip(colours, counts).filter { $0.1 > 0 }.map { (template.basics[$0.0]!, $0.1) }
     }
 
     /// How much sharing a feature makes two cards alike.

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,10 +53,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** The builder's two offline files (deck-combos.json, card-prices.json); either is null when it didn't load. */
-data class DeckStudioData(val combos: ComboIndex? = null, val prices: CardPrices? = null)
+/** The builder's offline files (deck-combos.json, card-prices.json, deck-recommendations.json's text); each is null when it didn't load. */
+data class DeckStudioData(val combos: ComboIndex? = null, val prices: CardPrices? = null, val recommendations: String? = null)
 
-/** Reads both files from the app's assets once, off the main thread (2 MB of JSON), and keeps them for every deck. */
+/** Reads the files from the app's assets once, off the main thread (2 MB of JSON), and keeps them for every deck. */
 object DeckStudioDataFiles {
     private val lock = Mutex()
     @Volatile private var loaded: DeckStudioData? = null
@@ -66,7 +67,7 @@ object DeckStudioDataFiles {
         loaded ?: withContext(Dispatchers.IO) {
             fun text(name: String) = runCatching { context.assets.open(name).bufferedReader().use { it.readText() } }.getOrNull()
             DeckStudioData(text("deck-combos.json")?.let { runCatching { ComboIndex(it) }.getOrNull() },
-                text("card-prices.json")?.let { runCatching { CardPrices(it) }.getOrNull() })
+                text("card-prices.json")?.let { runCatching { CardPrices(it) }.getOrNull() }, text("deck-recommendations.json"))
         }.also { loaded = it }
     }
 }
@@ -77,6 +78,17 @@ fun rememberDeckStudioData(): DeckStudioData {
     val context = LocalContext.current.applicationContext
     val data by produceState(DeckStudioDataFiles.cached ?: DeckStudioData()) { value = DeckStudioDataFiles.load(context) }
     return data
+}
+
+/** The recommendations against the catalogue, built off the main thread once both are in; null until then. */
+@Composable
+fun rememberDeckRecommender(data: DeckStudioData, metadata: NativeDeckMetadataCatalogue?): DeckRecommender? {
+    val engine by produceState<DeckRecommender?>(null, data, metadata) {
+        val text = data.recommendations; val combos = data.combos
+        value = if (text == null || combos == null || metadata == null) null
+            else withContext(Dispatchers.Default) { runCatching { DeckRecommender(text, { metadata.card(it) }, combos) }.getOrNull() }
+    }
+    return engine
 }
 
 /** "✦ 2 combos". */
@@ -149,8 +161,9 @@ fun DeckStudioCombosPanel(combos: List<DeckCombo>, inspect: (String) -> Unit) {
  * with, or All cards); a deck with one gets the need chips with its count against the template, the cards for the chosen need
  * (one tap adds a copy), and the combos it is one card away from.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 fun LazyListScope.deckStudioSuggestedItems(
-    draft: NativeDeckDraft, metadata: NativeDeckMetadataCatalogue?, curated: List<Deck>, excluded: Set<String>, near: List<NearCombo>,
+    draft: NativeDeckDraft, metadata: NativeDeckMetadataCatalogue?, curated: List<Deck>, cards: List<CardInfo>?, near: List<NearCombo>,
     columns: Int, readOnly: Boolean, need: DeckFill.Need?, setNeed: (DeckFill.Need?) -> Unit, query: String, setQuery: (String) -> Unit,
     count: (String) -> Int, add: (String) -> Unit, remove: (String) -> Unit, inspect: (String) -> Unit, choose: (String) -> Unit, searchAll: () -> Unit,
     minHeight: Dp, top: @Composable () -> Unit,
@@ -173,11 +186,10 @@ fun LazyListScope.deckStudioSuggestedItems(
         }
         items(leaders.chunked(columns), key = { "picker/${it.first()}" }) { chunk ->
             BinderSleeveRow(chunk, columns) { name, modifier ->
-                Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.fillMaxWidth().clickable(role = Role.Button) { inspect(name) }.semantics { contentDescription = "Inspect $name" }) {
-                        DeckStudioCardImage(name, card(name), Modifier.fillMaxWidth())
-                    }
-                    StudioButton("Choose", { choose(name) }, Modifier.semantics { contentDescription = "Choose $name" }, compactText = true)
+                // The card is the button (Caleb, 2026-12-30: no Choose under each); held, it opens for reading.
+                Box(modifier.combinedClickable(role = Role.Button, onClickLabel = "Choose", onLongClickLabel = "Read card",
+                    onLongClick = { inspect(name) }) { GameAudio.play(GameSound.UI_CONFIRM); choose(name) }.semantics { contentDescription = "Choose $name" }) {
+                    DeckStudioCardImage(name, card(name), Modifier.fillMaxWidth())
                 }
             }
         }
@@ -185,7 +197,6 @@ fun LazyListScope.deckStudioSuggestedItems(
         return
     }
     val needs = if (metadata != null) DeckFill.needs(draft, card) else emptyList()
-    val cards = if (metadata != null) DeckFill.suggest(draft, card, curated, excluded, need, 24) else emptyList()
     item(key = "suggested/head") {
         Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 12.dp).testTag("deckStudio.suggestions"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ArenaCaps("Suggested", 10.5f)
@@ -199,12 +210,12 @@ fun LazyListScope.deckStudioSuggestedItems(
             }
         }
     }
-    if (metadata == null) item(key = "suggested/loading") {
+    if (metadata == null || cards == null) item(key = "suggested/loading") {
         Text("Loading cards…", Modifier.fillMaxWidth().padding(24.dp), color = DeckStudioPalette.secondaryInk, style = StudioText.subheadline)
     } else if (cards.isEmpty()) item(key = "suggested/none") {
         Text("Nothing more to suggest here", Modifier.fillMaxWidth().padding(24.dp), color = DeckStudioPalette.secondaryInk, style = StudioText.subheadline)
     }
-    items(cards.chunked(columns), key = { "suggested/${need?.key ?: "best"}/${it.first().name}" }) { chunk ->
+    items(cards.orEmpty().chunked(columns), key = { "suggested/${need?.key ?: "best"}/${it.first().name}" }) { chunk ->
         BinderSleeveRow(chunk, columns) { info, modifier ->
             BinderSleeve(info.name, count(info.name), info, modifier, canEdit = !readOnly, addLabel = "Add ${info.name} to deck",
                 removeLabel = "Remove one ${info.name} from deck", tapLabel = "Inspect ${info.name}",

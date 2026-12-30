@@ -19,6 +19,7 @@ import {
 } from "../../core/deckStudio/draft";
 import { type DeckLibrary, DeckLibraryRecord } from "../../core/deckStudio/library";
 import { type CuratedList, fillDeck, fillRoom } from "../../core/deckStudio/fill";
+import type { DeckRecommender } from "../../core/deckStudio/recommend";
 import { commanderSearch, isCommanderCandidate } from "../../core/deckStudio/search";
 import { gameAudio } from "../audio";
 import { cardImageURL, manaSymbols } from "../cardArt";
@@ -27,7 +28,7 @@ import { ManaSymbol, RulesText } from "../arena/Symbols";
 import { ImportPanel } from "./DeckImport";
 import { Btn, Caps, MenuPanel, PanelHeader, PlayButton, PopMenu, type PopItem, SearchField, Segmented } from "./kit";
 import { watchHold } from "../arena/inspectGesture";
-import { BracketPage, BracketSwell, bracketTone, Recommended, ShowcaseCard } from "./showcase";
+import { BracketPage, BracketSwell, bracketTone, deckPlan, Recommended, ShowcaseCard, useRecommender } from "./showcase";
 import { deckCurve, deckGroups, deckText, preflightOf, searchCards, type CardFilters } from "./studioAdapter";
 
 export type StudioRoute = { kind: "deck"; id: string } | { kind: "new" } | { kind: "import" };
@@ -175,11 +176,11 @@ function Workspace(props: Props & { catalogue?: Catalogue; loadError?: string; r
   ];
 
   const countHere = (name: string) => EditorOperations.cardCount(draft, name, "deck");
-  // Fill to 100: the rest of the deck from the commander's plan and the app's own decks, in one edit Undo takes back.
+  const engine = useRecommender(catalogue, combos);
+  // Fill to 100: the rest of the deck from its commander, plan and cards, inside its bracket, in one edit Undo takes back.
   const room = fillRoom(draft);
-  const mayFill = !readOnly && catalogue !== undefined && commanders.length > 0 && room > 0;
+  const mayFill = !readOnly && catalogue !== undefined && engine !== undefined && commanders.length > 0 && room > 0;
   const rules = props.bracketRules;
-  const excluded = useMemo(() => new Set([...rules.gameChangers, ...rules.massLandDenial, ...rules.extraTurns]), [rules]);
   // The deck's bracket: its list's, or the player's own call for it, kept with the setup screen's once the deck is saved.
   const report = useMemo(() => rules.evaluate(playing.map((row) => row.cardName)), [rules, playing]);
   const [declared, setDeclared] = useState(() => (start.selection && !readOnly ? DeckBracketPreference.declared(start.selection, bracketStore) : undefined));
@@ -193,8 +194,8 @@ function Workspace(props: Props & { catalogue?: Catalogue; loadError?: string; r
     }
   }, [declared, recordID]); // eslint-disable-line react-hooks/exhaustive-deps
   const fill = () => {
-    if (!catalogue) return;
-    const adds = fillDeck(draft, catalogue, props.curated, excluded);
+    if (!catalogue || !engine) return;
+    const adds = fillDeck(draft, catalogue, engine, rules, bracket, deckPlan(commanders));
     if (adds.length === 0) return;
     edit((d) => adds.reduce((next, add) => EditorOperations.addCopies(next, add.name, "deck", add.quantity), d));
     setShelf("deck");
@@ -267,7 +268,7 @@ function Workspace(props: Props & { catalogue?: Catalogue; loadError?: string; r
           <Analysis draft={draft} catalogue={catalogue} bracketRules={props.bracketRules} inspect={setInspect}
             combos={found?.complete} price={price} pricesAsOf={prices?.asOf} />
         ) : (
-          <Ideas commanders={commanders} near={found?.near ?? []} inspect={setInspect} draft={draft} catalogue={catalogue} combos={combos}
+          <Ideas commanders={commanders} near={found?.near ?? []} inspect={setInspect} draft={draft} catalogue={catalogue} combos={combos} engine={engine}
             curated={props.curated} rules={rules} bracket={bracket} count={countHere} remove={(name) => edit((d) => EditorOperations.removeOne(d, name, "deck"))}
             swap={readOnly ? undefined : (old, next) => edit((d) => EditorOperations.addOne(EditorOperations.removeOne(d, old, "deck"), next))}
             add={readOnly ? undefined : (name) => edit((d) => EditorOperations.addOne(d, name))}
@@ -604,9 +605,9 @@ function Analysis({ draft, catalogue, bracketRules, inspect, combos, price, pric
  * its combos on Commander Spellbook, each in a new tab. The phone shows them inside the app; this page is cross-origin
  * isolated, so it can't.
  */
-function Ideas({ commanders, near, inspect, add, choose, searchAll, draft, catalogue, combos, curated, rules, bracket, count, remove, swap }: {
+function Ideas({ commanders, near, inspect, add, choose, searchAll, draft, catalogue, combos, engine, curated, rules, bracket, count, remove, swap }: {
   commanders: string[]; near: NearCombo[]; inspect: (name: string) => void; add?: (name: string) => void; choose?: (name: string) => void;
-  searchAll: () => void; draft: DeckDraft; catalogue?: Catalogue; combos?: ComboIndex; curated: readonly CuratedList[]; rules: BracketRules; bracket: CommanderBracket;
+  searchAll: () => void; draft: DeckDraft; catalogue?: Catalogue; combos?: ComboIndex; engine?: DeckRecommender; curated: readonly CuratedList[]; rules: BracketRules; bracket: CommanderBracket;
   count: (name: string) => number; remove: (name: string) => void; swap?: (old: string, next: string) => void;
 }) {
   const [busy, setBusy] = useState<string>();
@@ -645,7 +646,7 @@ function Ideas({ commanders, near, inspect, add, choose, searchAll, draft, catal
         </section>
       ))}
       {error && <p className="mnote warn" role="status">{error}</p>}
-      {catalogue && combos ? <Recommended draft={draft} catalogue={catalogue} combos={combos} near={near} rules={rules} bracket={bracket} count={count} add={add} remove={remove} swap={swap} inspect={inspect} />
+      {catalogue && combos ? <Recommended draft={draft} catalogue={catalogue} engine={engine} near={near} rules={rules} bracket={bracket} count={count} add={add} remove={remove} swap={swap} inspect={inspect} />
         : near.length > 0 && (
         <section className="mnearcombos" data-id="deckStudio.nearCombos">
           <Caps text="One card away" />

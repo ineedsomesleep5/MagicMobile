@@ -81,6 +81,22 @@ class BracketRules(
     fun evaluate(deck: Deck): BracketReport =
         evaluate(deck.entries.filter { it.section == "deck" || it.section == "commanders" }.map { it.name })
 
+    /** Cards that would push a deck holding `report` past `bracket`: what suggestions and Fill leave out. */
+    fun blocked(bracket: CommanderBracket, report: BracketReport, deck: Collection<String>): Set<String> {
+        val limits = limits(bracket) ?: return emptySet()
+        val out = HashSet<String>()
+        fun full(count: Int, most: Int?) = most != null && count >= most
+        if (!limits.massLandDenial) out += massLandDenial
+        if (full(report.gameChangers.size, limits.maxGameChangers)) out += gameChangers
+        if (full(report.fastMana.size, limits.maxFastMana)) out += fastMana
+        if (full(report.extraTurns.size, limits.maxExtraTurns)) out += extraTurns
+        if (!limits.combos) {
+            val have = names(deck.toList())
+            for (combo in combos) combo.filter { it !in have }.singleOrNull()?.let { out += it }
+        }
+        return out
+    }
+
     /** The fewest cards to take out so the deck fits `bracket`, never one of `keeping` (its commanders) unless a combo is made only of them. */
     fun cardsOver(bracket: CommanderBracket, report: BracketReport, keeping: Set<String> = emptySet()): List<String> {
         val limits = limits(bracket) ?: return emptyList()

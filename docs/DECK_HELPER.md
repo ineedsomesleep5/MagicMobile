@@ -166,6 +166,12 @@ gzipped); the apps only add numbers (`DeckRecommender.swift`, `DeckRecommender.k
   every pick towards itself.
 - **Upgrades** (`upgrades`): for a card in the deck, up to three that do the same first job, are as much a creature, cost
   at most one more, and are alike (`swapAlike`) but suit the deck clearly better (`swapGain`).
+- **Fill to 100** (`fill`, on all three apps since 2026-12-30; before that only the cards in the app's own decks): the cards
+  are ranked once from the commander, the plan and what the player chose, then taken best first inside `FILL`: 37 lands with
+  6 to 26 special ones by number of colours, 10 to 14 of ramp and card draw, 10 to 13 removal, 2 or 3 wipes, few cards at five
+  mana and up, and nothing past the deck's bracket. Below High-Power it doesn't chase combos (Krenko went from 43 to 4).
+  Against the AI decks, with each commander's own decks hidden: spells 23% to 41% right, special lands 36% to 58%. Ranking
+  again after every few picks looked clever and was far worse (28%): Fill learns from itself and runs to 40 ramp cards.
 - **Filters** (`allows`): words, mana value, colour, what it does, new cards (first printed within six months) and hidden
   gems (past place 1,500).
 

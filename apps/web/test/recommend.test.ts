@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { BracketRules } from "../src/core/brackets";
 import { Catalogue } from "../src/core/deckStudio/catalogue";
 import { ComboIndex } from "../src/core/deckStudio/deckData";
 import { DeckRecommender, NO_FILTER, type RecommendFilter } from "../src/core/deckStudio/recommend";
@@ -12,6 +13,8 @@ const resource = (name: string) => read(`apps/ios/MagicMobile/Resources/${name}`
 const catalogue = Catalogue.fromJSON(read("apps/web/public/generated/catalogue.json"));
 const recommender = new DeckRecommender(resource("deck-recommendations.json"), (name) => catalogue.card(name), new ComboIndex(resource("deck-combos.json")));
 
+const rules = new BracketRules(resource("commander-brackets.json"));
+
 describe("deck recommendations", () => {
   for (const item of read("apps/android/core/src/test/resources/parity/recommend-cases.json")) {
     it(`${item.commanders.join(" and ")}${item.deck.length ? `, ${item.deck.length} cards in` : ""}`, () => {
@@ -21,6 +24,9 @@ describe("deck recommendations", () => {
       expect(all[0].score).toBeCloseTo(item.score, 3);
       expect(all.filter((r) => r.card.types?.includes("LAND")).slice(0, 12).map((r) => r.card.name)).toEqual(item.lands);
       expect(recommender.recommend({ ...input, popular: 0.3 }).slice(0, 24).map((r) => r.card.name)).toEqual(item.picks);
+      const copies = (adds: { name: string; quantity: number }[]) => adds.map((a) => [a.name, a.quantity]);
+      expect(copies(recommender.fill(input, rules, 2))).toEqual(item.fill);
+      expect(copies(recommender.fill(input, rules, 4))).toEqual(item.fillHigh);
       if (item.upgrades.length) expect(recommender.upgrades(input).slice(0, 12).map((u) => [u.card.name, u.better.map((c) => c.name)])).toEqual(item.upgrades);
       expect(all.slice(0, 40).map((r) => recommender.reason(r.card, input))).toEqual(item.reasons);
     });

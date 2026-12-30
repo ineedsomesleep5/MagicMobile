@@ -3,7 +3,16 @@ import XCTest
 
 /// parity/recommend-cases.json: the same picks, order and reasons on every platform (web recommend.test.ts, Android DeckRecommenderTest).
 final class DeckRecommenderTests: XCTestCase {
-    private struct Case: Decodable { let commanders, deck, plan, top, picks, lands, reasons: [String]; let score: Double; let upgrades: [Swap] }
+    private struct Case: Decodable { let commanders, deck, plan, top, picks, lands, reasons: [String]; let score: Double; let upgrades: [Swap]; let fill, fillHigh: [Copies] }
+    /// ["card", copies]
+    private struct Copies: Decodable, Equatable {
+        let name: String, quantity: Int
+        init(_ add: (name: String, quantity: Int)) { (name, quantity) = add }
+        init(from decoder: Decoder) throws {
+            var row = try decoder.unkeyedContainer()
+            name = try row.decode(String.self); quantity = try row.decode(Int.self)
+        }
+    }
     /// ["old card", ["better", …]]
     private struct Swap: Decodable, Equatable {
         let old: String, better: [String]
@@ -24,6 +33,7 @@ final class DeckRecommenderTests: XCTestCase {
         let recommender = try XCTUnwrap(Self.recommender)
         let cases = try JSONDecoder().decode([Case].self, from: Data(contentsOf: Self.ios.deletingLastPathComponent()
             .appendingPathComponent("android/core/src/test/resources/parity/recommend-cases.json")))
+        let rules = try JSONDecoder().decode(BracketRules.self, from: Data(contentsOf: Self.ios.appendingPathComponent("MagicMobile/Resources/commander-brackets.json")))
         for item in cases {
             var input = DeckRecommender.Input(commanders: item.commanders, deck: item.deck, plan: item.plan)
             let all = recommender.recommend(input), name = item.commanders.joined()
@@ -31,6 +41,8 @@ final class DeckRecommenderTests: XCTestCase {
             XCTAssertEqual(all[0].score, item.score, accuracy: 0.001, name)
             XCTAssertEqual(all.filter { $0.card.types?.contains("LAND") == true }.prefix(12).map(\.card.name), item.lands, name)
             XCTAssertEqual(all.prefix(40).map { recommender.reason($0.card, input) }, item.reasons, name)
+            XCTAssertEqual(recommender.fill(input, rules: rules, bracket: .battlecruiser).map(Copies.init), item.fill, name)
+            XCTAssertEqual(recommender.fill(input, rules: rules, bracket: .highPower).map(Copies.init), item.fillHigh, name)
             if !item.upgrades.isEmpty {
                 XCTAssertEqual(recommender.upgrades(input).prefix(12).map { Swap(old: $0.card.name, better: $0.better.map(\.name)) }, item.upgrades, name)
             }

@@ -4,10 +4,9 @@ import io.magicmobile.android.core.CardEntry
 import io.magicmobile.android.core.CardInfo
 import io.magicmobile.android.core.Deck
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Suggestions and need counts: a port of apps/web test/deckSuggest.test.ts. */
+/** Need counts and leaders (apps/web test/deckFill.test.ts); DeckRecommenderTest checks Fill itself. */
 class DeckFillTest {
     private fun card(name: String, identity: List<String> = emptyList(), types: List<String> = listOf("CREATURE"), typeLine: String? = null,
                      oracle: String? = null, roles: List<String> = emptyList()) =
@@ -22,24 +21,8 @@ class DeckFillTest {
         card("Mana Crypt", types = listOf("ARTIFACT"), roles = listOf("ramp")),
     ).associateBy { it.name }
     private val lookup = { name: String -> cards[name] }
-    private fun list(vararg names: String) = Deck("Curated", names.map { CardEntry(it, 1, "deck") })
-    private val curated = listOf(list("Goblin Raider", "Arcane Signet", "Lightning Bolt", "Counterspell", "Mana Crypt"), list("Arcane Signet", "Lightning Bolt"))
     private val draft = DeckStudioEditorOperations.startWithCommander(NativeDeckDraft(), "Goblin Boss")
     private val withSignet = DeckStudioEditorOperations.addCopies(draft, "Arcane Signet", "deck", 1)
-
-    @Test fun suggestsNothingWithoutACommander() {
-        assertTrue(DeckFill.suggest(NativeDeckDraft(), lookup, curated, emptySet()).isEmpty())
-    }
-
-    @Test fun keepsToColoursSkipsExcludedAndRanksOnPlanPlayedFirst() {
-        assertEquals(listOf("Goblin Raider", "Arcane Signet", "Lightning Bolt"),
-            DeckFill.suggest(draft, lookup, curated, setOf("Mana Crypt")).map { it.name })
-    }
-
-    @Test fun narrowsToOneNeedAndSkipsCardsInTheDeck() {
-        assertEquals(listOf("Arcane Signet"), DeckFill.suggest(draft, lookup, curated, setOf("Mana Crypt"), DeckFill.Need.RAMP).map { it.name })
-        assertTrue(DeckFill.suggest(withSignet, lookup, curated, setOf("Mana Crypt"), DeckFill.Need.RAMP).isEmpty())
-    }
 
     @Test fun countsNeedsAgainstTheTemplate() {
         val needs = DeckFill.needs(withSignet, lookup).associate { it.need.key to "${it.have}/${it.target}" }

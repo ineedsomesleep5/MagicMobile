@@ -80,13 +80,11 @@
    "Pitiless Plunderer",
    "Black Market Connections",
    "Bolas's Citadel",
-   "Command Tower",
    "Reanimate",
    "Blood Artist",
    "Fellwar Stone",
    "Thought Vessel",
    "Accursed Marauder",
-   "Exotic Orchard",
    "Toxic Deluge",
    "Plague Belcher",
    "Lost Monarch of Ifnir",
@@ -113,7 +111,9 @@
    "Relentless Dead",
    "Liliana, Untouched by Death",
    "Shepherd of Rot",
-   "Gempalm Polluter"
+   "Gempalm Polluter",
+   "Malakir Rebirth",
+   "Village Rites"
   ],
   "picks": [
    "Phyrexian Altar",
@@ -142,18 +142,18 @@
    "Crowded Crypt"
   ],
   "lands": [
-   "Command Tower",
-   "Exotic Orchard",
    "Reliquary Tower",
-   "Evolving Wilds",
-   "Path of Ancestry",
    "Rogue's Passage",
-   "Terramorphic Expanse",
-   "Polluted Delta",
-   "Myriad Landscape",
-   "Fabled Passage",
    "Phyrexian Tower",
-   "Bloodstained Mire"
+   "Takenuma, Abandoned Mire",
+   "Cabal Coffers",
+   "Field of the Dead",
+   "Ancient Tomb",
+   "Urborg, Tomb of Yawgmoth",
+   "Temple of the False God",
+   "Urza's Saga",
+   "Unholy Grotto",
+   "Scavenger Grounds"
   ],
   "score": 0.9023,
   "upgrades": [
@@ -236,6 +236,34 @@
     ]
    ]
   ],
+  "fill": [
+   [
+    "Warren Soultrader",
+    1
+   ],
+   [
+    "Fellwar Stone",
+    1
+   ],
+   [
+    "Swamp",
+    30
+   ]
+  ],
+  "fillHigh": [
+   [
+    "Phyrexian Altar",
+    1
+   ],
+   [
+    "Warren Soultrader",
+    1
+   ],
+   [
+    "Swamp",
+    30
+   ]
+  ],
   "reasons": [
    "Combos with Bontu's Monument",
    "Combos with Gravecrawler",
@@ -243,13 +271,11 @@
    "Combos with Carrion Feeder",
    "Gets you mana sooner",
    "Combos with Carrion Feeder",
-   "A land that does more",
    "Fits your colors",
    "Combos with Carrion Feeder",
    "Gets you mana sooner",
    "Gets you mana sooner",
    "On theme: Zombie",
-   "A land that does more",
    "Clears the table",
    "Combos with Carrion Feeder",
    "On theme: Zombie",
@@ -276,7 +302,9 @@
    "On theme: Zombie",
    "Combos with Carrion Feeder",
    "On theme: Zombie",
-   "On theme: Zombie"
+   "On theme: Zombie",
+   "Keeps your team safe",
+   "Finds more cards"
   ]
  },
  {
@@ -294,10 +322,8 @@
    "Ashnod's Altar",
    "Sol Ring",
    "Thornbite Staff",
-   "Command Tower",
    "Goblin Trashmaster",
    "Arcane Signet",
-   "Exotic Orchard",
    "Reliquary Tower",
    "Krenko, Tin Street Kingpin",
    "Blasphemous Act",
@@ -310,12 +336,10 @@
    "Siege-Gang Commander",
    "Legion Warboss",
    "Lightning Greaves",
-   "Path of Ancestry",
    "Goblin Matron",
    "Fellwar Stone",
    "Rogue's Passage",
    "Siege-Gang Lieutenant",
-   "Evolving Wilds",
    "Pashalik Mons",
    "Goblin Bombardment",
    "Thermopod",
@@ -325,7 +349,11 @@
    "Goblin Rabblemaster",
    "The Fire Crystal",
    "Guttersnipe",
-   "Conspicuous Snoop"
+   "Conspicuous Snoop",
+   "Hobgoblin Bandit Lord",
+   "Goblin King",
+   "Goblin Recruiter",
+   "Mogg War Marshal"
   ],
   "picks": [
    "Skirk Prospector",
@@ -354,21 +382,577 @@
    "Boneclub Berserker"
   ],
   "lands": [
-   "Command Tower",
-   "Exotic Orchard",
    "Reliquary Tower",
-   "Path of Ancestry",
    "Rogue's Passage",
-   "Evolving Wilds",
-   "Terramorphic Expanse",
-   "Myriad Landscape",
-   "Fabled Passage",
-   "Bloodstained Mire",
-   "Wooded Foothills",
-   "Scalding Tarn"
+   "Ancient Tomb",
+   "Temple of the False God",
+   "Urza's Saga",
+   "Command Tower",
+   "Three Tree City",
+   "Great Furnace",
+   "Arena of Glory",
+   "Reflecting Pool",
+   "Den of the Bugbear",
+   "Nykthos, Shrine to Nyx"
   ],
   "score": 9.2226,
   "upgrades": [],
+  "fill": [
+   [
+    "Sol Ring",
+    1
+   ],
+   [
+    "Arcane Signet",
+    1
+   ],
+   [
+    "Krenko, Tin Street Kingpin",
+    1
+   ],
+   [
+    "Blasphemous Act",
+    1
+   ],
+   [
+    "Howlsquad Heavy",
+    1
+   ],
+   [
+    "Swiftfoot Boots",
+    1
+   ],
+   [
+    "General Kreat, the Boltbringer",
+    1
+   ],
+   [
+    "Skirk Prospector",
+    1
+   ],
+   [
+    "Chaos Warp",
+    1
+   ],
+   [
+    "Siege-Gang Commander",
+    1
+   ],
+   [
+    "Legion Warboss",
+    1
+   ],
+   [
+    "Lightning Greaves",
+    1
+   ],
+   [
+    "Goblin Matron",
+    1
+   ],
+   [
+    "Fellwar Stone",
+    1
+   ],
+   [
+    "Siege-Gang Lieutenant",
+    1
+   ],
+   [
+    "Goblin Warchief",
+    1
+   ],
+   [
+    "Pashalik Mons",
+    1
+   ],
+   [
+    "Thought Vessel",
+    1
+   ],
+   [
+    "Goblin Chieftain",
+    1
+   ],
+   [
+    "Searslicer Goblin",
+    1
+   ],
+   [
+    "Goblin Rabblemaster",
+    1
+   ],
+   [
+    "Guttersnipe",
+    1
+   ],
+   [
+    "Conspicuous Snoop",
+    1
+   ],
+   [
+    "Hobgoblin Bandit Lord",
+    1
+   ],
+   [
+    "Goblin King",
+    1
+   ],
+   [
+    "Goblin Recruiter",
+    1
+   ],
+   [
+    "Mogg War Marshal",
+    1
+   ],
+   [
+    "Goblin Instigator",
+    1
+   ],
+   [
+    "Goblin Trashmaster",
+    1
+   ],
+   [
+    "Muxus, Goblin Grandee",
+    1
+   ],
+   [
+    "Goblin Chirurgeon",
+    1
+   ],
+   [
+    "Beetleback Chief",
+    1
+   ],
+   [
+    "Battle Cry Goblin",
+    1
+   ],
+   [
+    "Hexing Squelcher",
+    1
+   ],
+   [
+    "Goblin Ringleader",
+    1
+   ],
+   [
+    "Mind Stone",
+    1
+   ],
+   [
+    "Deflecting Swat",
+    1
+   ],
+   [
+    "Rundvelt Hordemaster",
+    1
+   ],
+   [
+    "Goblin Lackey",
+    1
+   ],
+   [
+    "Gempalm Incinerator",
+    1
+   ],
+   [
+    "Squee, Dubious Monarch",
+    1
+   ],
+   [
+    "Kiki-Jiki, Mirror Breaker",
+    1
+   ],
+   [
+    "Brash Taunter",
+    1
+   ],
+   [
+    "Krenko, Baron of Tin Street",
+    1
+   ],
+   [
+    "Warren Instigator",
+    1
+   ],
+   [
+    "Moria Marauder",
+    1
+   ],
+   [
+    "Faithless Looting",
+    1
+   ],
+   [
+    "Goblin Traprunner",
+    1
+   ],
+   [
+    "Vandalblast",
+    1
+   ],
+   [
+    "Volley Veteran",
+    1
+   ],
+   [
+    "Goblin Spymaster",
+    1
+   ],
+   [
+    "Skullclamp",
+    1
+   ],
+   [
+    "Boggart Shenanigans",
+    1
+   ],
+   [
+    "Goblin Piledriver",
+    1
+   ],
+   [
+    "Big Score",
+    1
+   ],
+   [
+    "Boneclub Berserker",
+    1
+   ],
+   [
+    "Solemn Simulacrum",
+    1
+   ],
+   [
+    "Goblin Engineer",
+    1
+   ],
+   [
+    "Bothersome Noisemaker",
+    1
+   ],
+   [
+    "Commander's Sphere",
+    1
+   ],
+   [
+    "Goblin Lookout",
+    1
+   ],
+   [
+    "Ardoz, Cobbler of War",
+    1
+   ],
+   [
+    "Reliquary Tower",
+    1
+   ],
+   [
+    "Rogue's Passage",
+    1
+   ],
+   [
+    "Temple of the False God",
+    1
+   ],
+   [
+    "Urza's Saga",
+    1
+   ],
+   [
+    "Command Tower",
+    1
+   ],
+   [
+    "Three Tree City",
+    1
+   ],
+   [
+    "Mountain",
+    31
+   ]
+  ],
+  "fillHigh": [
+   [
+    "Skirk Prospector",
+    1
+   ],
+   [
+    "Goblin Warchief",
+    1
+   ],
+   [
+    "Howlsquad Heavy",
+    1
+   ],
+   [
+    "Phyrexian Altar",
+    1
+   ],
+   [
+    "Goblin Chieftain",
+    1
+   ],
+   [
+    "Ashnod's Altar",
+    1
+   ],
+   [
+    "Sol Ring",
+    1
+   ],
+   [
+    "Thornbite Staff",
+    1
+   ],
+   [
+    "Goblin Trashmaster",
+    1
+   ],
+   [
+    "Arcane Signet",
+    1
+   ],
+   [
+    "Krenko, Tin Street Kingpin",
+    1
+   ],
+   [
+    "Blasphemous Act",
+    1
+   ],
+   [
+    "Staff of Domination",
+    1
+   ],
+   [
+    "Anger",
+    1
+   ],
+   [
+    "Aggravated Assault",
+    1
+   ],
+   [
+    "Swiftfoot Boots",
+    1
+   ],
+   [
+    "General Kreat, the Boltbringer",
+    1
+   ],
+   [
+    "Chaos Warp",
+    1
+   ],
+   [
+    "Siege-Gang Commander",
+    1
+   ],
+   [
+    "Legion Warboss",
+    1
+   ],
+   [
+    "Lightning Greaves",
+    1
+   ],
+   [
+    "Goblin Matron",
+    1
+   ],
+   [
+    "Fellwar Stone",
+    1
+   ],
+   [
+    "Siege-Gang Lieutenant",
+    1
+   ],
+   [
+    "Pashalik Mons",
+    1
+   ],
+   [
+    "Goblin Bombardment",
+    1
+   ],
+   [
+    "Thermopod",
+    1
+   ],
+   [
+    "Thought Vessel",
+    1
+   ],
+   [
+    "Searslicer Goblin",
+    1
+   ],
+   [
+    "Umbral Mantle",
+    1
+   ],
+   [
+    "Goblin Rabblemaster",
+    1
+   ],
+   [
+    "The Fire Crystal",
+    1
+   ],
+   [
+    "Guttersnipe",
+    1
+   ],
+   [
+    "Conspicuous Snoop",
+    1
+   ],
+   [
+    "Hobgoblin Bandit Lord",
+    1
+   ],
+   [
+    "Goblin King",
+    1
+   ],
+   [
+    "Goblin Recruiter",
+    1
+   ],
+   [
+    "Mogg War Marshal",
+    1
+   ],
+   [
+    "Goblin Instigator",
+    1
+   ],
+   [
+    "Muxus, Goblin Grandee",
+    1
+   ],
+   [
+    "Goblin Chirurgeon",
+    1
+   ],
+   [
+    "Beetleback Chief",
+    1
+   ],
+   [
+    "Battle Cry Goblin",
+    1
+   ],
+   [
+    "Mass Hysteria",
+    1
+   ],
+   [
+    "Hexing Squelcher",
+    1
+   ],
+   [
+    "Rising of the Day",
+    1
+   ],
+   [
+    "Goblin Ringleader",
+    1
+   ],
+   [
+    "Mind Stone",
+    1
+   ],
+   [
+    "Deflecting Swat",
+    1
+   ],
+   [
+    "Rundvelt Hordemaster",
+    1
+   ],
+   [
+    "Goblin Lackey",
+    1
+   ],
+   [
+    "Gempalm Incinerator",
+    1
+   ],
+   [
+    "Squee, Dubious Monarch",
+    1
+   ],
+   [
+    "Kiki-Jiki, Mirror Breaker",
+    1
+   ],
+   [
+    "Brash Taunter",
+    1
+   ],
+   [
+    "Krenko, Baron of Tin Street",
+    1
+   ],
+   [
+    "Warren Instigator",
+    1
+   ],
+   [
+    "Moria Marauder",
+    1
+   ],
+   [
+    "Faithless Looting",
+    1
+   ],
+   [
+    "Goblin Traprunner",
+    1
+   ],
+   [
+    "Vandalblast",
+    1
+   ],
+   [
+    "Jeska's Will",
+    1
+   ],
+   [
+    "Reliquary Tower",
+    1
+   ],
+   [
+    "Rogue's Passage",
+    1
+   ],
+   [
+    "Ancient Tomb",
+    1
+   ],
+   [
+    "Temple of the False God",
+    1
+   ],
+   [
+    "Urza's Saga",
+    1
+   ],
+   [
+    "Command Tower",
+    1
+   ],
+   [
+    "Mountain",
+    31
+   ]
+  ],
   "reasons": [
    "Combos with Krenko",
    "Combos with Krenko",
@@ -378,10 +962,8 @@
    "Combos with Krenko",
    "Gets you mana sooner",
    "Combos with Krenko",
-   "A land that does more",
    "Combos with Krenko",
    "Gets you mana sooner",
-   "A land that does more",
    "A land that does more",
    "On theme: Goblin",
    "Clears the table",
@@ -394,12 +976,10 @@
    "On theme: Goblin",
    "On theme: Goblin",
    "Keeps your team safe",
-   "A land that does more",
    "On theme: Goblin",
    "Gets you mana sooner",
    "A land that does more",
    "On theme: Goblin",
-   "A land that does more",
    "On theme: Goblin",
    "Combos with Krenko",
    "Combos with Krenko",
@@ -408,6 +988,10 @@
    "Combos with Krenko",
    "On theme: Goblin",
    "Combos with Krenko",
+   "On theme: Goblin",
+   "On theme: Goblin",
+   "On theme: Goblin",
+   "On theme: Goblin",
    "On theme: Goblin",
    "On theme: Goblin"
   ]
@@ -502,6 +1086,634 @@
   ],
   "score": 0.0,
   "upgrades": [],
+  "fill": [
+   [
+    "Sol Ring",
+    1
+   ],
+   [
+    "Swords to Plowshares",
+    1
+   ],
+   [
+    "Arcane Signet",
+    1
+   ],
+   [
+    "Path to Exile",
+    1
+   ],
+   [
+    "Cultivate",
+    1
+   ],
+   [
+    "Garruk's Uprising",
+    1
+   ],
+   [
+    "Farseek",
+    1
+   ],
+   [
+    "Beast Within",
+    1
+   ],
+   [
+    "Nature's Lore",
+    1
+   ],
+   [
+    "Heroic Intervention",
+    1
+   ],
+   [
+    "Swiftfoot Boots",
+    1
+   ],
+   [
+    "Rampant Growth",
+    1
+   ],
+   [
+    "Lightning Greaves",
+    1
+   ],
+   [
+    "Birds of Paradise",
+    1
+   ],
+   [
+    "Enchantress's Presence",
+    1
+   ],
+   [
+    "Three Visits",
+    1
+   ],
+   [
+    "Kodama's Reach",
+    1
+   ],
+   [
+    "Fellwar Stone",
+    1
+   ],
+   [
+    "Esper Sentinel",
+    1
+   ],
+   [
+    "Jukai Naturalist",
+    1
+   ],
+   [
+    "Beast Whisperer",
+    1
+   ],
+   [
+    "Llanowar Elves",
+    1
+   ],
+   [
+    "Thought Vessel",
+    1
+   ],
+   [
+    "Skullclamp",
+    1
+   ],
+   [
+    "Sylvan Library",
+    1
+   ],
+   [
+    "Satyr Enchanter",
+    1
+   ],
+   [
+    "Guardian Project",
+    1
+   ],
+   [
+    "Ghostly Prison",
+    1
+   ],
+   [
+    "Kutzil, Malamet Exemplar",
+    1
+   ],
+   [
+    "Eidolon of Blossoms",
+    1
+   ],
+   [
+    "Generous Gift",
+    1
+   ],
+   [
+    "Doubling Season",
+    1
+   ],
+   [
+    "Hardened Scales",
+    1
+   ],
+   [
+    "Mind Stone",
+    1
+   ],
+   [
+    "Sterling Grove",
+    1
+   ],
+   [
+    "Authority of the Consuls",
+    1
+   ],
+   [
+    "Sram, Senior Edificer",
+    1
+   ],
+   [
+    "Mesa Enchantress",
+    1
+   ],
+   [
+    "Enduring Innocence",
+    1
+   ],
+   [
+    "Strength of the Harvest",
+    1
+   ],
+   [
+    "Austere Command",
+    1
+   ],
+   [
+    "All That Glitters",
+    1
+   ],
+   [
+    "Blind Obedience",
+    1
+   ],
+   [
+    "Sigil of the Empty Throne",
+    1
+   ],
+   [
+    "Land Tax",
+    1
+   ],
+   [
+    "Branching Evolution",
+    1
+   ],
+   [
+    "Anointed Procession",
+    1
+   ],
+   [
+    "Sphere of Safety",
+    1
+   ],
+   [
+    "Parallel Lives",
+    1
+   ],
+   [
+    "Heliod, Sun-Crowned",
+    1
+   ],
+   [
+    "Akroma's Will",
+    1
+   ],
+   [
+    "Unnatural Growth",
+    1
+   ],
+   [
+    "Flawless Maneuver",
+    1
+   ],
+   [
+    "Nature's Claim",
+    1
+   ],
+   [
+    "Grand Abolisher",
+    1
+   ],
+   [
+    "Ethereal Armor",
+    1
+   ],
+   [
+    "Witch Enchanter",
+    1
+   ],
+   [
+    "Stroke of Midnight",
+    1
+   ],
+   [
+    "Reclamation Sage",
+    1
+   ],
+   [
+    "Darksteel Mutation",
+    1
+   ],
+   [
+    "Sheltered by Ghosts",
+    1
+   ],
+   [
+    "Fumigate",
+    1
+   ],
+   [
+    "Command Tower",
+    1
+   ],
+   [
+    "Exotic Orchard",
+    1
+   ],
+   [
+    "Temple Garden",
+    1
+   ],
+   [
+    "Canopy Vista",
+    1
+   ],
+   [
+    "Sunpetal Grove",
+    1
+   ],
+   [
+    "Path of Ancestry",
+    1
+   ],
+   [
+    "Evolving Wilds",
+    1
+   ],
+   [
+    "Bountiful Promenade",
+    1
+   ],
+   [
+    "Brushland",
+    1
+   ],
+   [
+    "Overgrown Farmland",
+    1
+   ],
+   [
+    "Terramorphic Expanse",
+    1
+   ],
+   [
+    "Myriad Landscape",
+    1
+   ],
+   [
+    "Risa",
+    1
+   ],
+   [
+    "Fabled Passage",
+    1
+   ],
+   [
+    "Plains",
+    12
+   ],
+   [
+    "Forest",
+    11
+   ]
+  ],
+  "fillHigh": [
+   [
+    "Sol Ring",
+    1
+   ],
+   [
+    "Swords to Plowshares",
+    1
+   ],
+   [
+    "Arcane Signet",
+    1
+   ],
+   [
+    "Path to Exile",
+    1
+   ],
+   [
+    "Cultivate",
+    1
+   ],
+   [
+    "Garruk's Uprising",
+    1
+   ],
+   [
+    "Farseek",
+    1
+   ],
+   [
+    "Smothering Tithe",
+    1
+   ],
+   [
+    "Beast Within",
+    1
+   ],
+   [
+    "Nature's Lore",
+    1
+   ],
+   [
+    "Heroic Intervention",
+    1
+   ],
+   [
+    "Swiftfoot Boots",
+    1
+   ],
+   [
+    "Rampant Growth",
+    1
+   ],
+   [
+    "Lightning Greaves",
+    1
+   ],
+   [
+    "Birds of Paradise",
+    1
+   ],
+   [
+    "Enchantress's Presence",
+    1
+   ],
+   [
+    "Three Visits",
+    1
+   ],
+   [
+    "Kodama's Reach",
+    1
+   ],
+   [
+    "Fellwar Stone",
+    1
+   ],
+   [
+    "Esper Sentinel",
+    1
+   ],
+   [
+    "Jukai Naturalist",
+    1
+   ],
+   [
+    "Beast Whisperer",
+    1
+   ],
+   [
+    "Llanowar Elves",
+    1
+   ],
+   [
+    "Thought Vessel",
+    1
+   ],
+   [
+    "Skullclamp",
+    1
+   ],
+   [
+    "Sylvan Library",
+    1
+   ],
+   [
+    "Satyr Enchanter",
+    1
+   ],
+   [
+    "Guardian Project",
+    1
+   ],
+   [
+    "Ghostly Prison",
+    1
+   ],
+   [
+    "Kutzil, Malamet Exemplar",
+    1
+   ],
+   [
+    "Eidolon of Blossoms",
+    1
+   ],
+   [
+    "Generous Gift",
+    1
+   ],
+   [
+    "Doubling Season",
+    1
+   ],
+   [
+    "Hardened Scales",
+    1
+   ],
+   [
+    "Sterling Grove",
+    1
+   ],
+   [
+    "Aura Shards",
+    1
+   ],
+   [
+    "Authority of the Consuls",
+    1
+   ],
+   [
+    "Sram, Senior Edificer",
+    1
+   ],
+   [
+    "Enlightened Tutor",
+    1
+   ],
+   [
+    "Mesa Enchantress",
+    1
+   ],
+   [
+    "Enduring Innocence",
+    1
+   ],
+   [
+    "Elemental Bond",
+    1
+   ],
+   [
+    "Strength of the Harvest",
+    1
+   ],
+   [
+    "Teferi's Protection",
+    1
+   ],
+   [
+    "Austere Command",
+    1
+   ],
+   [
+    "All That Glitters",
+    1
+   ],
+   [
+    "Farewell",
+    1
+   ],
+   [
+    "Blind Obedience",
+    1
+   ],
+   [
+    "Sigil of the Empty Throne",
+    1
+   ],
+   [
+    "Land Tax",
+    1
+   ],
+   [
+    "Branching Evolution",
+    1
+   ],
+   [
+    "Anointed Procession",
+    1
+   ],
+   [
+    "Sphere of Safety",
+    1
+   ],
+   [
+    "Parallel Lives",
+    1
+   ],
+   [
+    "Heliod, Sun-Crowned",
+    1
+   ],
+   [
+    "Akroma's Will",
+    1
+   ],
+   [
+    "Unnatural Growth",
+    1
+   ],
+   [
+    "Nature's Claim",
+    1
+   ],
+   [
+    "Witch Enchanter",
+    1
+   ],
+   [
+    "Stroke of Midnight",
+    1
+   ],
+   [
+    "Reclamation Sage",
+    1
+   ],
+   [
+    "Darksteel Mutation",
+    1
+   ],
+   [
+    "Command Tower",
+    1
+   ],
+   [
+    "Exotic Orchard",
+    1
+   ],
+   [
+    "Temple Garden",
+    1
+   ],
+   [
+    "Canopy Vista",
+    1
+   ],
+   [
+    "Sunpetal Grove",
+    1
+   ],
+   [
+    "Path of Ancestry",
+    1
+   ],
+   [
+    "Evolving Wilds",
+    1
+   ],
+   [
+    "Bountiful Promenade",
+    1
+   ],
+   [
+    "Brushland",
+    1
+   ],
+   [
+    "Overgrown Farmland",
+    1
+   ],
+   [
+    "Terramorphic Expanse",
+    1
+   ],
+   [
+    "Myriad Landscape",
+    1
+   ],
+   [
+    "Risa",
+    1
+   ],
+   [
+    "Fabled Passage",
+    1
+   ],
+   [
+    "Plains",
+    12
+   ],
+   [
+    "Forest",
+    11
+   ]
+  ],
   "reasons": [
    "Gets you mana sooner",
    "Makes all your colors",
@@ -639,6 +1851,682 @@
   ],
   "score": 0.0,
   "upgrades": [],
+  "fill": [
+   [
+    "Sol Ring",
+    1
+   ],
+   [
+    "Swords to Plowshares",
+    1
+   ],
+   [
+    "Arcane Signet",
+    1
+   ],
+   [
+    "Path to Exile",
+    1
+   ],
+   [
+    "Counterspell",
+    1
+   ],
+   [
+    "Talisman of Dominance",
+    1
+   ],
+   [
+    "An Offer You Can't Refuse",
+    1
+   ],
+   [
+    "Swiftfoot Boots",
+    1
+   ],
+   [
+    "Archmage Emeritus",
+    1
+   ],
+   [
+    "Lightning Greaves",
+    1
+   ],
+   [
+    "Talisman of Progress",
+    1
+   ],
+   [
+    "Talisman of Hierarchy",
+    1
+   ],
+   [
+    "Anguished Unmaking",
+    1
+   ],
+   [
+    "Esper Sentinel",
+    1
+   ],
+   [
+    "Dark Ritual",
+    1
+   ],
+   [
+    "Reanimate",
+    1
+   ],
+   [
+    "Negate",
+    1
+   ],
+   [
+    "Mystic Remora",
+    1
+   ],
+   [
+    "Kambal, Consul of Allocation",
+    1
+   ],
+   [
+    "Phyrexian Arena",
+    1
+   ],
+   [
+    "Gray Merchant of Asphodel",
+    1
+   ],
+   [
+    "Arcane Denial",
+    1
+   ],
+   [
+    "Faramir, Steward of Gondor",
+    1
+   ],
+   [
+    "Dovin's Veto",
+    1
+   ],
+   [
+    "Blood Artist",
+    1
+   ],
+   [
+    "Fellwar Stone",
+    1
+   ],
+   [
+    "Dimir Signet",
+    1
+   ],
+   [
+    "Queza, Augur of Agonies",
+    1
+   ],
+   [
+    "Elas il-Kor, Sadistic Pilgrim",
+    1
+   ],
+   [
+    "Feed the Swarm",
+    1
+   ],
+   [
+    "Lotho, Corrupt Shirriff",
+    1
+   ],
+   [
+    "Brainstorm",
+    1
+   ],
+   [
+    "Sheoldred, the Apocalypse",
+    1
+   ],
+   [
+    "Thought Vessel",
+    1
+   ],
+   [
+    "Orzhov Signet",
+    1
+   ],
+   [
+    "Skullclamp",
+    1
+   ],
+   [
+    "Black Market Connections",
+    1
+   ],
+   [
+    "Oloro, Ageless Ascetic",
+    1
+   ],
+   [
+    "Zulaport Cutthroat",
+    1
+   ],
+   [
+    "Azorius Signet",
+    1
+   ],
+   [
+    "Swan Song",
+    1
+   ],
+   [
+    "Kambal, Profiteering Mayor",
+    1
+   ],
+   [
+    "Morbid Opportunist",
+    1
+   ],
+   [
+    "Toxic Deluge",
+    1
+   ],
+   [
+    "Exsanguinate",
+    1
+   ],
+   [
+    "Generous Gift",
+    1
+   ],
+   [
+    "G'raha Tia, Scion Reborn",
+    1
+   ],
+   [
+    "Papalymo Totolymo",
+    1
+   ],
+   [
+    "Princess Irulan Corrino",
+    1
+   ],
+   [
+    "Baleful Strix",
+    1
+   ],
+   [
+    "Cruel Celebrant",
+    1
+   ],
+   [
+    "Frantic Search",
+    1
+   ],
+   [
+    "Mirkwood Bats",
+    1
+   ],
+   [
+    "Dirgur Focusmage",
+    1
+   ],
+   [
+    "Void Rend",
+    1
+   ],
+   [
+    "Syr Konrad, the Grim",
+    1
+   ],
+   [
+    "Bloodthirsty Conqueror",
+    1
+   ],
+   [
+    "Bastion of Remembrance",
+    1
+   ],
+   [
+    "Runo Stromkirk",
+    1
+   ],
+   [
+    "Propaganda",
+    1
+   ],
+   [
+    "Supreme Verdict",
+    1
+   ],
+   [
+    "Command Tower",
+    1
+   ],
+   [
+    "Exotic Orchard",
+    1
+   ],
+   [
+    "Watery Grave",
+    1
+   ],
+   [
+    "Hallowed Fountain",
+    1
+   ],
+   [
+    "Godless Shrine",
+    1
+   ],
+   [
+    "Glacial Fortress",
+    1
+   ],
+   [
+    "Sunken Hollow",
+    1
+   ],
+   [
+    "Caves of Koilos",
+    1
+   ],
+   [
+    "Isolated Chapel",
+    1
+   ],
+   [
+    "Underground River",
+    1
+   ],
+   [
+    "Drowned Catacomb",
+    1
+   ],
+   [
+    "Prairie Stream",
+    1
+   ],
+   [
+    "Adarkar Wastes",
+    1
+   ],
+   [
+    "Path of Ancestry",
+    1
+   ],
+   [
+    "Arcane Sanctum",
+    1
+   ],
+   [
+    "Morphic Pool",
+    1
+   ],
+   [
+    "Evolving Wilds",
+    1
+   ],
+   [
+    "Raffine's Tower",
+    1
+   ],
+   [
+    "Sea of Clouds",
+    1
+   ],
+   [
+    "Vault of Champions",
+    1
+   ],
+   [
+    "Plains",
+    4
+   ],
+   [
+    "Island",
+    5
+   ],
+   [
+    "Swamp",
+    8
+   ]
+  ],
+  "fillHigh": [
+   [
+    "Sol Ring",
+    1
+   ],
+   [
+    "Swords to Plowshares",
+    1
+   ],
+   [
+    "Arcane Signet",
+    1
+   ],
+   [
+    "Path to Exile",
+    1
+   ],
+   [
+    "Counterspell",
+    1
+   ],
+   [
+    "Rhystic Study",
+    1
+   ],
+   [
+    "Talisman of Dominance",
+    1
+   ],
+   [
+    "An Offer You Can't Refuse",
+    1
+   ],
+   [
+    "Swiftfoot Boots",
+    1
+   ],
+   [
+    "Archmage Emeritus",
+    1
+   ],
+   [
+    "Lightning Greaves",
+    1
+   ],
+   [
+    "Talisman of Progress",
+    1
+   ],
+   [
+    "Talisman of Hierarchy",
+    1
+   ],
+   [
+    "Anguished Unmaking",
+    1
+   ],
+   [
+    "Esper Sentinel",
+    1
+   ],
+   [
+    "Dark Ritual",
+    1
+   ],
+   [
+    "Reanimate",
+    1
+   ],
+   [
+    "Negate",
+    1
+   ],
+   [
+    "Mystic Remora",
+    1
+   ],
+   [
+    "Kambal, Consul of Allocation",
+    1
+   ],
+   [
+    "Phyrexian Arena",
+    1
+   ],
+   [
+    "Gray Merchant of Asphodel",
+    1
+   ],
+   [
+    "Arcane Denial",
+    1
+   ],
+   [
+    "Faramir, Steward of Gondor",
+    1
+   ],
+   [
+    "Dovin's Veto",
+    1
+   ],
+   [
+    "Blood Artist",
+    1
+   ],
+   [
+    "Fellwar Stone",
+    1
+   ],
+   [
+    "Dimir Signet",
+    1
+   ],
+   [
+    "Queza, Augur of Agonies",
+    1
+   ],
+   [
+    "Elas il-Kor, Sadistic Pilgrim",
+    1
+   ],
+   [
+    "Feed the Swarm",
+    1
+   ],
+   [
+    "Lotho, Corrupt Shirriff",
+    1
+   ],
+   [
+    "Fierce Guardianship",
+    1
+   ],
+   [
+    "Cyclonic Rift",
+    1
+   ],
+   [
+    "Brainstorm",
+    1
+   ],
+   [
+    "Sheoldred, the Apocalypse",
+    1
+   ],
+   [
+    "Thought Vessel",
+    1
+   ],
+   [
+    "Orzhov Signet",
+    1
+   ],
+   [
+    "Skullclamp",
+    1
+   ],
+   [
+    "Black Market Connections",
+    1
+   ],
+   [
+    "Oloro, Ageless Ascetic",
+    1
+   ],
+   [
+    "Zulaport Cutthroat",
+    1
+   ],
+   [
+    "Bloodthirsty Conqueror",
+    1
+   ],
+   [
+    "Azorius Signet",
+    1
+   ],
+   [
+    "Swan Song",
+    1
+   ],
+   [
+    "Kambal, Profiteering Mayor",
+    1
+   ],
+   [
+    "Morbid Opportunist",
+    1
+   ],
+   [
+    "Toxic Deluge",
+    1
+   ],
+   [
+    "Exquisite Blood",
+    1
+   ],
+   [
+    "Demonic Tutor",
+    1
+   ],
+   [
+    "Exsanguinate",
+    1
+   ],
+   [
+    "Generous Gift",
+    1
+   ],
+   [
+    "G'raha Tia, Scion Reborn",
+    1
+   ],
+   [
+    "Princess Irulan Corrino",
+    1
+   ],
+   [
+    "Baleful Strix",
+    1
+   ],
+   [
+    "Cruel Celebrant",
+    1
+   ],
+   [
+    "Frantic Search",
+    1
+   ],
+   [
+    "Mirkwood Bats",
+    1
+   ],
+   [
+    "Syr Konrad, the Grim",
+    1
+   ],
+   [
+    "Vampiric Tutor",
+    1
+   ],
+   [
+    "Bastion of Remembrance",
+    1
+   ],
+   [
+    "Command Tower",
+    1
+   ],
+   [
+    "Exotic Orchard",
+    1
+   ],
+   [
+    "Watery Grave",
+    1
+   ],
+   [
+    "Hallowed Fountain",
+    1
+   ],
+   [
+    "Godless Shrine",
+    1
+   ],
+   [
+    "Glacial Fortress",
+    1
+   ],
+   [
+    "Sunken Hollow",
+    1
+   ],
+   [
+    "Caves of Koilos",
+    1
+   ],
+   [
+    "Isolated Chapel",
+    1
+   ],
+   [
+    "Underground River",
+    1
+   ],
+   [
+    "Drowned Catacomb",
+    1
+   ],
+   [
+    "Prairie Stream",
+    1
+   ],
+   [
+    "Adarkar Wastes",
+    1
+   ],
+   [
+    "Path of Ancestry",
+    1
+   ],
+   [
+    "Arcane Sanctum",
+    1
+   ],
+   [
+    "Morphic Pool",
+    1
+   ],
+   [
+    "Evolving Wilds",
+    1
+   ],
+   [
+    "Raffine's Tower",
+    1
+   ],
+   [
+    "Sea of Clouds",
+    1
+   ],
+   [
+    "Vault of Champions",
+    1
+   ],
+   [
+    "Plains",
+    4
+   ],
+   [
+    "Island",
+    5
+   ],
+   [
+    "Swamp",
+    8
+   ]
+  ],
   "reasons": [
    "Gets you mana sooner",
    "Combos with Vito",
@@ -772,6 +2660,690 @@
   ],
   "score": 0.9766,
   "upgrades": [],
+  "fill": [
+   [
+    "The Pride of Hull Clade",
+    1
+   ],
+   [
+    "High Alert",
+    1
+   ],
+   [
+    "Sol Ring",
+    1
+   ],
+   [
+    "Trostani, Selesnya's Voice",
+    1
+   ],
+   [
+    "Assault Formation",
+    1
+   ],
+   [
+    "Plagon, Lord of the Beach",
+    1
+   ],
+   [
+    "Wall of Omens",
+    1
+   ],
+   [
+    "Ghalta the Immovable",
+    1
+   ],
+   [
+    "Sokrates, Athenian Teacher",
+    1
+   ],
+   [
+    "Swords to Plowshares",
+    1
+   ],
+   [
+    "Walking Bulwark",
+    1
+   ],
+   [
+    "Wall of Denial",
+    1
+   ],
+   [
+    "Tree of Redemption",
+    1
+   ],
+   [
+    "Birds of Paradise",
+    1
+   ],
+   [
+    "Ms. Bumbleflower",
+    1
+   ],
+   [
+    "Wall of Blossoms",
+    1
+   ],
+   [
+    "Pollywog Prodigy",
+    1
+   ],
+   [
+    "Ohran Frostfang",
+    1
+   ],
+   [
+    "Arcane Signet",
+    1
+   ],
+   [
+    "Path to Exile",
+    1
+   ],
+   [
+    "Counterspell",
+    1
+   ],
+   [
+    "Baldin, Century Herdmaster",
+    1
+   ],
+   [
+    "Gyre Sage",
+    1
+   ],
+   [
+    "Fathom Mage",
+    1
+   ],
+   [
+    "Bedrock Tortoise",
+    1
+   ],
+   [
+    "Flumph",
+    1
+   ],
+   [
+    "Yuna, Grand Summoner",
+    1
+   ],
+   [
+    "Sylvan Caryatid",
+    1
+   ],
+   [
+    "The Council of Four",
+    1
+   ],
+   [
+    "Overgrown Battlement",
+    1
+   ],
+   [
+    "Cultivate",
+    1
+   ],
+   [
+    "Tyranid Prime",
+    1
+   ],
+   [
+    "Crystal Barricade",
+    1
+   ],
+   [
+    "Jungle Barrier",
+    1
+   ],
+   [
+    "Axebane Guardian",
+    1
+   ],
+   [
+    "Righteous Valkyrie",
+    1
+   ],
+   [
+    "Tetsuko Umezawa, Fugitive",
+    1
+   ],
+   [
+    "Farseek",
+    1
+   ],
+   [
+    "Forgotten Ancient",
+    1
+   ],
+   [
+    "Beast Whisperer",
+    1
+   ],
+   [
+    "Fanatic of Rhonas",
+    1
+   ],
+   [
+    "Noble Hierarch",
+    1
+   ],
+   [
+    "Elusive Krasis",
+    1
+   ],
+   [
+    "Beast Within",
+    1
+   ],
+   [
+    "Sarek, Federation Ambassador",
+    1
+   ],
+   [
+    "Padeem, Consul of Innovation",
+    1
+   ],
+   [
+    "Drift of Phantasms",
+    1
+   ],
+   [
+    "Nature's Lore",
+    1
+   ],
+   [
+    "Clinging Anemones",
+    1
+   ],
+   [
+    "Crashing Drawbridge",
+    1
+   ],
+   [
+    "Stalwart Shield-Bearers",
+    1
+   ],
+   [
+    "Heroic Intervention",
+    1
+   ],
+   [
+    "Swiftfoot Boots",
+    1
+   ],
+   [
+    "Towering Titan",
+    1
+   ],
+   [
+    "An Offer You Can't Refuse",
+    1
+   ],
+   [
+    "Riptide Gearhulk",
+    1
+   ],
+   [
+    "Elesh Norn, Grand Cenobite",
+    1
+   ],
+   [
+    "Thing in the Ice",
+    1
+   ],
+   [
+    "Negate",
+    1
+   ],
+   [
+    "Swan Song",
+    1
+   ],
+   [
+    "Dovin's Veto",
+    1
+   ],
+   [
+    "Generous Gift",
+    1
+   ],
+   [
+    "Command Tower",
+    1
+   ],
+   [
+    "Exotic Orchard",
+    1
+   ],
+   [
+    "Hallowed Fountain",
+    1
+   ],
+   [
+    "Breeding Pool",
+    1
+   ],
+   [
+    "Glacial Fortress",
+    1
+   ],
+   [
+    "Temple Garden",
+    1
+   ],
+   [
+    "Prairie Stream",
+    1
+   ],
+   [
+    "Hinterland Harbor",
+    1
+   ],
+   [
+    "Canopy Vista",
+    1
+   ],
+   [
+    "Path of Ancestry",
+    1
+   ],
+   [
+    "Sunpetal Grove",
+    1
+   ],
+   [
+    "Spara's Headquarters",
+    1
+   ],
+   [
+    "Seaside Citadel",
+    1
+   ],
+   [
+    "Rejuvenating Springs",
+    1
+   ],
+   [
+    "Sea of Clouds",
+    1
+   ],
+   [
+    "Dreamroot Cascade",
+    1
+   ],
+   [
+    "Adarkar Wastes",
+    1
+   ],
+   [
+    "Yavimaya Coast",
+    1
+   ],
+   [
+    "Evolving Wilds",
+    1
+   ],
+   [
+    "Bountiful Promenade",
+    1
+   ],
+   [
+    "Plains",
+    5
+   ],
+   [
+    "Island",
+    5
+   ],
+   [
+    "Forest",
+    7
+   ]
+  ],
+  "fillHigh": [
+   [
+    "The Pride of Hull Clade",
+    1
+   ],
+   [
+    "High Alert",
+    1
+   ],
+   [
+    "Sol Ring",
+    1
+   ],
+   [
+    "Trostani, Selesnya's Voice",
+    1
+   ],
+   [
+    "Assault Formation",
+    1
+   ],
+   [
+    "Plagon, Lord of the Beach",
+    1
+   ],
+   [
+    "Wall of Omens",
+    1
+   ],
+   [
+    "Ghalta the Immovable",
+    1
+   ],
+   [
+    "Sokrates, Athenian Teacher",
+    1
+   ],
+   [
+    "Swords to Plowshares",
+    1
+   ],
+   [
+    "Walking Bulwark",
+    1
+   ],
+   [
+    "Wall of Denial",
+    1
+   ],
+   [
+    "Tree of Redemption",
+    1
+   ],
+   [
+    "Birds of Paradise",
+    1
+   ],
+   [
+    "Ms. Bumbleflower",
+    1
+   ],
+   [
+    "Wall of Blossoms",
+    1
+   ],
+   [
+    "Pollywog Prodigy",
+    1
+   ],
+   [
+    "Ohran Frostfang",
+    1
+   ],
+   [
+    "Arcane Signet",
+    1
+   ],
+   [
+    "Path to Exile",
+    1
+   ],
+   [
+    "Counterspell",
+    1
+   ],
+   [
+    "Baldin, Century Herdmaster",
+    1
+   ],
+   [
+    "Gyre Sage",
+    1
+   ],
+   [
+    "Fathom Mage",
+    1
+   ],
+   [
+    "Bedrock Tortoise",
+    1
+   ],
+   [
+    "Flumph",
+    1
+   ],
+   [
+    "Yuna, Grand Summoner",
+    1
+   ],
+   [
+    "Sylvan Caryatid",
+    1
+   ],
+   [
+    "The Council of Four",
+    1
+   ],
+   [
+    "Overgrown Battlement",
+    1
+   ],
+   [
+    "Cultivate",
+    1
+   ],
+   [
+    "Tyranid Prime",
+    1
+   ],
+   [
+    "Crystal Barricade",
+    1
+   ],
+   [
+    "Jungle Barrier",
+    1
+   ],
+   [
+    "Axebane Guardian",
+    1
+   ],
+   [
+    "Righteous Valkyrie",
+    1
+   ],
+   [
+    "Tetsuko Umezawa, Fugitive",
+    1
+   ],
+   [
+    "Farseek",
+    1
+   ],
+   [
+    "Forgotten Ancient",
+    1
+   ],
+   [
+    "Beast Whisperer",
+    1
+   ],
+   [
+    "Fanatic of Rhonas",
+    1
+   ],
+   [
+    "Rhystic Study",
+    1
+   ],
+   [
+    "Noble Hierarch",
+    1
+   ],
+   [
+    "Elusive Krasis",
+    1
+   ],
+   [
+    "Beast Within",
+    1
+   ],
+   [
+    "Sarek, Federation Ambassador",
+    1
+   ],
+   [
+    "Drift of Phantasms",
+    1
+   ],
+   [
+    "Nature's Lore",
+    1
+   ],
+   [
+    "Clinging Anemones",
+    1
+   ],
+   [
+    "Crashing Drawbridge",
+    1
+   ],
+   [
+    "Stalwart Shield-Bearers",
+    1
+   ],
+   [
+    "Heroic Intervention",
+    1
+   ],
+   [
+    "Swiftfoot Boots",
+    1
+   ],
+   [
+    "Towering Titan",
+    1
+   ],
+   [
+    "An Offer You Can't Refuse",
+    1
+   ],
+   [
+    "Riptide Gearhulk",
+    1
+   ],
+   [
+    "Elesh Norn, Grand Cenobite",
+    1
+   ],
+   [
+    "Thing in the Ice",
+    1
+   ],
+   [
+    "Negate",
+    1
+   ],
+   [
+    "Cyclonic Rift",
+    1
+   ],
+   [
+    "Swan Song",
+    1
+   ],
+   [
+    "Dovin's Veto",
+    1
+   ],
+   [
+    "Command Tower",
+    1
+   ],
+   [
+    "Exotic Orchard",
+    1
+   ],
+   [
+    "Hallowed Fountain",
+    1
+   ],
+   [
+    "Breeding Pool",
+    1
+   ],
+   [
+    "Glacial Fortress",
+    1
+   ],
+   [
+    "Temple Garden",
+    1
+   ],
+   [
+    "Prairie Stream",
+    1
+   ],
+   [
+    "Hinterland Harbor",
+    1
+   ],
+   [
+    "Canopy Vista",
+    1
+   ],
+   [
+    "Path of Ancestry",
+    1
+   ],
+   [
+    "Sunpetal Grove",
+    1
+   ],
+   [
+    "Spara's Headquarters",
+    1
+   ],
+   [
+    "Seaside Citadel",
+    1
+   ],
+   [
+    "Rejuvenating Springs",
+    1
+   ],
+   [
+    "Sea of Clouds",
+    1
+   ],
+   [
+    "Dreamroot Cascade",
+    1
+   ],
+   [
+    "Adarkar Wastes",
+    1
+   ],
+   [
+    "Yavimaya Coast",
+    1
+   ],
+   [
+    "Evolving Wilds",
+    1
+   ],
+   [
+    "Bountiful Promenade",
+    1
+   ],
+   [
+    "Plains",
+    5
+   ],
+   [
+    "Island",
+    5
+   ],
+   [
+    "Forest",
+    7
+   ]
+  ],
   "reasons": [
    "Very tough for its power",
    "Likes defenders",
@@ -839,8 +3411,6 @@
    "Ancient Tomb",
    "Exotic Orchard",
    "The One Ring",
-   "Urborg, Tomb of Yawgmoth",
-   "Yavimaya, Cradle of Growth",
    "Not of This World",
    "Chromatic Lantern",
    "Temple of the False God",
@@ -861,7 +3431,9 @@
    "Reflecting Pool",
    "Herald's Horn",
    "Chrome Mox",
-   "Nykthos, Shrine to Nyx"
+   "Nykthos, Shrine to Nyx",
+   "Three Tree City",
+   "Command Beacon"
   ],
   "picks": [
    "Syr Ginger, the Meal Ender",
@@ -895,16 +3467,684 @@
    "Command Tower",
    "Ancient Tomb",
    "Exotic Orchard",
-   "Urborg, Tomb of Yawgmoth",
-   "Yavimaya, Cradle of Growth",
    "Temple of the False God",
    "Bonders' Enclave",
    "Urza's Saga",
    "Reflecting Pool",
-   "Nykthos, Shrine to Nyx"
+   "Nykthos, Shrine to Nyx",
+   "Three Tree City",
+   "Command Beacon"
   ],
   "score": 0.0,
   "upgrades": [],
+  "fill": [
+   [
+    "Sol Ring",
+    1
+   ],
+   [
+    "Arcane Signet",
+    1
+   ],
+   [
+    "Swiftfoot Boots",
+    1
+   ],
+   [
+    "Lightning Greaves",
+    1
+   ],
+   [
+    "Fellwar Stone",
+    1
+   ],
+   [
+    "Thought Vessel",
+    1
+   ],
+   [
+    "Mind Stone",
+    1
+   ],
+   [
+    "Skullclamp",
+    1
+   ],
+   [
+    "Solemn Simulacrum",
+    1
+   ],
+   [
+    "Commander's Sphere",
+    1
+   ],
+   [
+    "Syr Ginger, the Meal Ender",
+    1
+   ],
+   [
+    "Not of This World",
+    1
+   ],
+   [
+    "Chromatic Lantern",
+    1
+   ],
+   [
+    "Idol of Oblivion",
+    1
+   ],
+   [
+    "Threefold Thunderhulk",
+    1
+   ],
+   [
+    "Shadowspear",
+    1
+   ],
+   [
+    "Lotus Petal",
+    1
+   ],
+   [
+    "Giggling Skitterspike",
+    1
+   ],
+   [
+    "Whispersilk Cloak",
+    1
+   ],
+   [
+    "Wayfarer's Bauble",
+    1
+   ],
+   [
+    "Roaming Throne",
+    1
+   ],
+   [
+    "Ashnod's Altar",
+    1
+   ],
+   [
+    "Altar of Dementia",
+    1
+   ],
+   [
+    "Herald's Horn",
+    1
+   ],
+   [
+    "Sensei's Divining Top",
+    1
+   ],
+   [
+    "Thran Dynamo",
+    1
+   ],
+   [
+    "Patchwork Banner",
+    1
+   ],
+   [
+    "Ugin's Mastery",
+    1
+   ],
+   [
+    "Ornithopter of Paradise",
+    1
+   ],
+   [
+    "Brotherhood Regalia",
+    1
+   ],
+   [
+    "Smuggler's Copter",
+    1
+   ],
+   [
+    "Wrecking Ball Arm",
+    1
+   ],
+   [
+    "Strength-Testing Hammer",
+    1
+   ],
+   [
+    "Mithril Coat",
+    1
+   ],
+   [
+    "Cosmic Cube",
+    1
+   ],
+   [
+    "Foundry Inspector",
+    1
+   ],
+   [
+    "Key to the City",
+    1
+   ],
+   [
+    "Basilisk Collar",
+    1
+   ],
+   [
+    "Academy Manufactor",
+    1
+   ],
+   [
+    "Jet Medallion",
+    1
+   ],
+   [
+    "Panharmonicon",
+    1
+   ],
+   [
+    "Sire of Seven Deaths",
+    1
+   ],
+   [
+    "Vanquisher's Banner",
+    1
+   ],
+   [
+    "Emrakul, the Promised End",
+    1
+   ],
+   [
+    "Ruby Medallion",
+    1
+   ],
+   [
+    "The Ozolith",
+    1
+   ],
+   [
+    "Urza's Incubator",
+    1
+   ],
+   [
+    "Aetherflux Reservoir",
+    1
+   ],
+   [
+    "Psychosis Crawler",
+    1
+   ],
+   [
+    "Sapphire Medallion",
+    1
+   ],
+   [
+    "Blightsteel Colossus",
+    1
+   ],
+   [
+    "Mighty Servant of Leuk-o",
+    1
+   ],
+   [
+    "Surgehacker Mech",
+    1
+   ],
+   [
+    "Walking Ballista",
+    1
+   ],
+   [
+    "Vexing Bauble",
+    1
+   ],
+   [
+    "Gruesome Slaughter",
+    1
+   ],
+   [
+    "Dawnsire, Sunstar Dreadnought",
+    1
+   ],
+   [
+    "Eldrazi Conscription",
+    1
+   ],
+   [
+    "Skysovereign, Consul Flagship",
+    1
+   ],
+   [
+    "Kaldra Compleat",
+    1
+   ],
+   [
+    "Extinguisher Battleship",
+    1
+   ],
+   [
+    "Nevinyrral's Disk",
+    1
+   ],
+   [
+    "Rogue's Passage",
+    1
+   ],
+   [
+    "Reliquary Tower",
+    1
+   ],
+   [
+    "Command Tower",
+    1
+   ],
+   [
+    "Exotic Orchard",
+    1
+   ],
+   [
+    "Temple of the False God",
+    1
+   ],
+   [
+    "Bonders' Enclave",
+    1
+   ],
+   [
+    "Urza's Saga",
+    1
+   ],
+   [
+    "Reflecting Pool",
+    1
+   ],
+   [
+    "Nykthos, Shrine to Nyx",
+    1
+   ],
+   [
+    "Three Tree City",
+    1
+   ],
+   [
+    "Command Beacon",
+    1
+   ],
+   [
+    "Path of Ancestry",
+    1
+   ],
+   [
+    "Buried Ruin",
+    1
+   ],
+   [
+    "Karn's Bastion",
+    1
+   ],
+   [
+    "Ash Barrens",
+    1
+   ],
+   [
+    "Geier Reach Sanitarium",
+    1
+   ],
+   [
+    "Access Tunnel",
+    1
+   ],
+   [
+    "Evolving Wilds",
+    1
+   ],
+   [
+    "Inventors' Fair",
+    1
+   ],
+   [
+    "Darksteel Citadel",
+    1
+   ],
+   [
+    "Wastes",
+    17
+   ]
+  ],
+  "fillHigh": [
+   [
+    "Sol Ring",
+    1
+   ],
+   [
+    "Arcane Signet",
+    1
+   ],
+   [
+    "Swiftfoot Boots",
+    1
+   ],
+   [
+    "Lightning Greaves",
+    1
+   ],
+   [
+    "Fellwar Stone",
+    1
+   ],
+   [
+    "Thought Vessel",
+    1
+   ],
+   [
+    "Mind Stone",
+    1
+   ],
+   [
+    "Skullclamp",
+    1
+   ],
+   [
+    "Solemn Simulacrum",
+    1
+   ],
+   [
+    "Commander's Sphere",
+    1
+   ],
+   [
+    "Syr Ginger, the Meal Ender",
+    1
+   ],
+   [
+    "The One Ring",
+    1
+   ],
+   [
+    "Not of This World",
+    1
+   ],
+   [
+    "Chromatic Lantern",
+    1
+   ],
+   [
+    "Idol of Oblivion",
+    1
+   ],
+   [
+    "Threefold Thunderhulk",
+    1
+   ],
+   [
+    "Shadowspear",
+    1
+   ],
+   [
+    "Lotus Petal",
+    1
+   ],
+   [
+    "Giggling Skitterspike",
+    1
+   ],
+   [
+    "Mana Vault",
+    1
+   ],
+   [
+    "Whispersilk Cloak",
+    1
+   ],
+   [
+    "Wayfarer's Bauble",
+    1
+   ],
+   [
+    "Roaming Throne",
+    1
+   ],
+   [
+    "Ashnod's Altar",
+    1
+   ],
+   [
+    "Mox Diamond",
+    1
+   ],
+   [
+    "Altar of Dementia",
+    1
+   ],
+   [
+    "Herald's Horn",
+    1
+   ],
+   [
+    "Chrome Mox",
+    1
+   ],
+   [
+    "Sensei's Divining Top",
+    1
+   ],
+   [
+    "Ugin's Mastery",
+    1
+   ],
+   [
+    "Brotherhood Regalia",
+    1
+   ],
+   [
+    "Smuggler's Copter",
+    1
+   ],
+   [
+    "Wrecking Ball Arm",
+    1
+   ],
+   [
+    "Strength-Testing Hammer",
+    1
+   ],
+   [
+    "Mithril Coat",
+    1
+   ],
+   [
+    "Cosmic Cube",
+    1
+   ],
+   [
+    "Foundry Inspector",
+    1
+   ],
+   [
+    "Key to the City",
+    1
+   ],
+   [
+    "Basilisk Collar",
+    1
+   ],
+   [
+    "Academy Manufactor",
+    1
+   ],
+   [
+    "Jet Medallion",
+    1
+   ],
+   [
+    "Panharmonicon",
+    1
+   ],
+   [
+    "Sire of Seven Deaths",
+    1
+   ],
+   [
+    "Vanquisher's Banner",
+    1
+   ],
+   [
+    "Emrakul, the Promised End",
+    1
+   ],
+   [
+    "Ruby Medallion",
+    1
+   ],
+   [
+    "The Ozolith",
+    1
+   ],
+   [
+    "Urza's Incubator",
+    1
+   ],
+   [
+    "Aetherflux Reservoir",
+    1
+   ],
+   [
+    "Psychosis Crawler",
+    1
+   ],
+   [
+    "Sapphire Medallion",
+    1
+   ],
+   [
+    "Blightsteel Colossus",
+    1
+   ],
+   [
+    "Surgehacker Mech",
+    1
+   ],
+   [
+    "Walking Ballista",
+    1
+   ],
+   [
+    "Vexing Bauble",
+    1
+   ],
+   [
+    "Gruesome Slaughter",
+    1
+   ],
+   [
+    "Dawnsire, Sunstar Dreadnought",
+    1
+   ],
+   [
+    "Eldrazi Conscription",
+    1
+   ],
+   [
+    "Skysovereign, Consul Flagship",
+    1
+   ],
+   [
+    "Kaldra Compleat",
+    1
+   ],
+   [
+    "Extinguisher Battleship",
+    1
+   ],
+   [
+    "Nevinyrral's Disk",
+    1
+   ],
+   [
+    "Rogue's Passage",
+    1
+   ],
+   [
+    "Reliquary Tower",
+    1
+   ],
+   [
+    "Command Tower",
+    1
+   ],
+   [
+    "Exotic Orchard",
+    1
+   ],
+   [
+    "Temple of the False God",
+    1
+   ],
+   [
+    "Bonders' Enclave",
+    1
+   ],
+   [
+    "Urza's Saga",
+    1
+   ],
+   [
+    "Reflecting Pool",
+    1
+   ],
+   [
+    "Nykthos, Shrine to Nyx",
+    1
+   ],
+   [
+    "Three Tree City",
+    1
+   ],
+   [
+    "Command Beacon",
+    1
+   ],
+   [
+    "Path of Ancestry",
+    1
+   ],
+   [
+    "Buried Ruin",
+    1
+   ],
+   [
+    "Karn's Bastion",
+    1
+   ],
+   [
+    "Ash Barrens",
+    1
+   ],
+   [
+    "Geier Reach Sanitarium",
+    1
+   ],
+   [
+    "Access Tunnel",
+    1
+   ],
+   [
+    "Evolving Wilds",
+    1
+   ],
+   [
+    "Inventors' Fair",
+    1
+   ],
+   [
+    "Darksteel Citadel",
+    1
+   ],
+   [
+    "Wastes",
+    17
+   ]
+  ],
   "reasons": [
    "Gets you mana sooner",
    "Gets you mana sooner",
@@ -923,8 +4163,6 @@
    "A land that does more",
    "A land that does more",
    "Finds more cards",
-   "A land that does more",
-   "A land that does more",
    "Rewards big creatures",
    "Gets you mana sooner",
    "A land that does more",
@@ -945,6 +4183,8 @@
    "A land that does more",
    "Finds more cards",
    "Gets you mana sooner",
+   "A land that does more",
+   "A land that does more",
    "A land that does more"
   ]
  },
@@ -956,9 +4196,7 @@
   "plan": [],
   "top": [
    "Sol Ring",
-   "Command Tower",
    "Arcane Signet",
-   "Exotic Orchard",
    "Cultivate",
    "Reliquary Tower",
    "Farseek",
@@ -970,13 +4208,11 @@
    "Rampant Growth",
    "Lightning Greaves",
    "Eternal Witness",
-   "Path of Ancestry",
    "Llanowar Elves",
    "Three Visits",
    "Kodama's Reach",
    "Fellwar Stone",
    "Rogue's Passage",
-   "Evolving Wilds",
    "Gigantosaurus",
    "Thought Vessel",
    "Quakestrider Ceratops",
@@ -986,15 +4222,19 @@
    "Sakura-Tribe Elder",
    "Muraganda Petroglyphs",
    "Boseiju, Who Endures",
-   "Myriad Landscape",
    "Garruk's Uprising",
    "Memnite",
    "Terrian, World Tyrant",
-   "Terramorphic Expanse",
    "Mind Stone",
    "Delighted Halfling",
    "Grizzly Bears",
-   "Alpine Grizzly"
+   "Alpine Grizzly",
+   "Tireless Provisioner",
+   "Runeclaw Bear",
+   "Phyrexian Walker",
+   "Bear Cub",
+   "Craterhoof Behemoth",
+   "Skullclamp"
   ],
   "picks": [
    "Fang-Druid Summoner",
@@ -1023,26 +4263,580 @@
    "Quilled Slagwurm"
   ],
   "lands": [
-   "Command Tower",
-   "Exotic Orchard",
    "Reliquary Tower",
-   "Path of Ancestry",
    "Rogue's Passage",
-   "Evolving Wilds",
    "Boseiju, Who Endures",
-   "Myriad Landscape",
-   "Terramorphic Expanse",
-   "Fabled Passage",
-   "Misty Rainforest",
-   "Windswept Heath"
+   "Mosswort Bridge",
+   "Ancient Tomb",
+   "Shifting Woodland",
+   "Yavimaya, Cradle of Growth",
+   "Temple of the False God",
+   "Command Tower",
+   "Urza's Saga",
+   "Buried Ruin",
+   "Gaea's Cradle"
   ],
   "score": 0.0,
   "upgrades": [],
+  "fill": [
+   [
+    "Sol Ring",
+    1
+   ],
+   [
+    "Arcane Signet",
+    1
+   ],
+   [
+    "Cultivate",
+    1
+   ],
+   [
+    "Farseek",
+    1
+   ],
+   [
+    "Birds of Paradise",
+    1
+   ],
+   [
+    "Beast Within",
+    1
+   ],
+   [
+    "Nature's Lore",
+    1
+   ],
+   [
+    "Heroic Intervention",
+    1
+   ],
+   [
+    "Swiftfoot Boots",
+    1
+   ],
+   [
+    "Rampant Growth",
+    1
+   ],
+   [
+    "Lightning Greaves",
+    1
+   ],
+   [
+    "Eternal Witness",
+    1
+   ],
+   [
+    "Llanowar Elves",
+    1
+   ],
+   [
+    "Three Visits",
+    1
+   ],
+   [
+    "Kodama's Reach",
+    1
+   ],
+   [
+    "Fellwar Stone",
+    1
+   ],
+   [
+    "Gigantosaurus",
+    1
+   ],
+   [
+    "Thought Vessel",
+    1
+   ],
+   [
+    "Quakestrider Ceratops",
+    1
+   ],
+   [
+    "Fang-Druid Summoner",
+    1
+   ],
+   [
+    "Elvish Mystic",
+    1
+   ],
+   [
+    "Solemn Simulacrum",
+    1
+   ],
+   [
+    "Muraganda Petroglyphs",
+    1
+   ],
+   [
+    "Garruk's Uprising",
+    1
+   ],
+   [
+    "Memnite",
+    1
+   ],
+   [
+    "Terrian, World Tyrant",
+    1
+   ],
+   [
+    "Grizzly Bears",
+    1
+   ],
+   [
+    "Alpine Grizzly",
+    1
+   ],
+   [
+    "Runeclaw Bear",
+    1
+   ],
+   [
+    "Phyrexian Walker",
+    1
+   ],
+   [
+    "Bear Cub",
+    1
+   ],
+   [
+    "Craterhoof Behemoth",
+    1
+   ],
+   [
+    "Skullclamp",
+    1
+   ],
+   [
+    "Balduvian Bears",
+    1
+   ],
+   [
+    "Return of the Wildspeaker",
+    1
+   ],
+   [
+    "Leatherback Baloth",
+    1
+   ],
+   [
+    "Scute Swarm",
+    1
+   ],
+   [
+    "Garruk's Gorehorn",
+    1
+   ],
+   [
+    "Beast Whisperer",
+    1
+   ],
+   [
+    "Ancient Brontodon",
+    1
+   ],
+   [
+    "Kalonian Tusker",
+    1
+   ],
+   [
+    "Finale of Devastation",
+    1
+   ],
+   [
+    "Vorstclaw",
+    1
+   ],
+   [
+    "Primordial Wurm",
+    1
+   ],
+   [
+    "Forest Bear",
+    1
+   ],
+   [
+    "Ordinary Bear",
+    1
+   ],
+   [
+    "Terrain Elemental",
+    1
+   ],
+   [
+    "Orazca Frillback",
+    1
+   ],
+   [
+    "Bala Ged Recovery",
+    1
+   ],
+   [
+    "Reclamation Sage",
+    1
+   ],
+   [
+    "Six",
+    1
+   ],
+   [
+    "Toski, Bearer of Secrets",
+    1
+   ],
+   [
+    "Nature's Claim",
+    1
+   ],
+   [
+    "Haywire Mite",
+    1
+   ],
+   [
+    "Kogla, the Titan Ape",
+    1
+   ],
+   [
+    "Cankerbloom",
+    1
+   ],
+   [
+    "Return to Nature",
+    1
+   ],
+   [
+    "Kenrith's Transformation",
+    1
+   ],
+   [
+    "Bane of Progress",
+    1
+   ],
+   [
+    "Terastodon",
+    1
+   ],
+   [
+    "Bridgeworks Battle",
+    1
+   ],
+   [
+    "Ezuri's Predation",
+    1
+   ],
+   [
+    "Reliquary Tower",
+    1
+   ],
+   [
+    "Rogue's Passage",
+    1
+   ],
+   [
+    "Boseiju, Who Endures",
+    1
+   ],
+   [
+    "Mosswort Bridge",
+    1
+   ],
+   [
+    "Shifting Woodland",
+    1
+   ],
+   [
+    "Yavimaya, Cradle of Growth",
+    1
+   ],
+   [
+    "Forest",
+    31
+   ]
+  ],
+  "fillHigh": [
+   [
+    "Sol Ring",
+    1
+   ],
+   [
+    "Arcane Signet",
+    1
+   ],
+   [
+    "Cultivate",
+    1
+   ],
+   [
+    "Farseek",
+    1
+   ],
+   [
+    "Birds of Paradise",
+    1
+   ],
+   [
+    "Beast Within",
+    1
+   ],
+   [
+    "Nature's Lore",
+    1
+   ],
+   [
+    "Heroic Intervention",
+    1
+   ],
+   [
+    "Swiftfoot Boots",
+    1
+   ],
+   [
+    "Rampant Growth",
+    1
+   ],
+   [
+    "Lightning Greaves",
+    1
+   ],
+   [
+    "Eternal Witness",
+    1
+   ],
+   [
+    "Llanowar Elves",
+    1
+   ],
+   [
+    "Three Visits",
+    1
+   ],
+   [
+    "Kodama's Reach",
+    1
+   ],
+   [
+    "Fellwar Stone",
+    1
+   ],
+   [
+    "Gigantosaurus",
+    1
+   ],
+   [
+    "Thought Vessel",
+    1
+   ],
+   [
+    "Quakestrider Ceratops",
+    1
+   ],
+   [
+    "Fang-Druid Summoner",
+    1
+   ],
+   [
+    "Elvish Mystic",
+    1
+   ],
+   [
+    "Solemn Simulacrum",
+    1
+   ],
+   [
+    "Muraganda Petroglyphs",
+    1
+   ],
+   [
+    "Garruk's Uprising",
+    1
+   ],
+   [
+    "Memnite",
+    1
+   ],
+   [
+    "Terrian, World Tyrant",
+    1
+   ],
+   [
+    "Grizzly Bears",
+    1
+   ],
+   [
+    "Alpine Grizzly",
+    1
+   ],
+   [
+    "Runeclaw Bear",
+    1
+   ],
+   [
+    "Phyrexian Walker",
+    1
+   ],
+   [
+    "Bear Cub",
+    1
+   ],
+   [
+    "Craterhoof Behemoth",
+    1
+   ],
+   [
+    "Skullclamp",
+    1
+   ],
+   [
+    "Balduvian Bears",
+    1
+   ],
+   [
+    "Return of the Wildspeaker",
+    1
+   ],
+   [
+    "Leatherback Baloth",
+    1
+   ],
+   [
+    "Scute Swarm",
+    1
+   ],
+   [
+    "Garruk's Gorehorn",
+    1
+   ],
+   [
+    "Beast Whisperer",
+    1
+   ],
+   [
+    "Ancient Brontodon",
+    1
+   ],
+   [
+    "Kalonian Tusker",
+    1
+   ],
+   [
+    "Finale of Devastation",
+    1
+   ],
+   [
+    "Vorstclaw",
+    1
+   ],
+   [
+    "Primordial Wurm",
+    1
+   ],
+   [
+    "Forest Bear",
+    1
+   ],
+   [
+    "Ordinary Bear",
+    1
+   ],
+   [
+    "Terrain Elemental",
+    1
+   ],
+   [
+    "Orazca Frillback",
+    1
+   ],
+   [
+    "Bala Ged Recovery",
+    1
+   ],
+   [
+    "Reclamation Sage",
+    1
+   ],
+   [
+    "Six",
+    1
+   ],
+   [
+    "Toski, Bearer of Secrets",
+    1
+   ],
+   [
+    "Nature's Claim",
+    1
+   ],
+   [
+    "Haywire Mite",
+    1
+   ],
+   [
+    "Kogla, the Titan Ape",
+    1
+   ],
+   [
+    "Cankerbloom",
+    1
+   ],
+   [
+    "Return to Nature",
+    1
+   ],
+   [
+    "Kenrith's Transformation",
+    1
+   ],
+   [
+    "Bane of Progress",
+    1
+   ],
+   [
+    "Terastodon",
+    1
+   ],
+   [
+    "Bridgeworks Battle",
+    1
+   ],
+   [
+    "Ezuri's Predation",
+    1
+   ],
+   [
+    "Reliquary Tower",
+    1
+   ],
+   [
+    "Rogue's Passage",
+    1
+   ],
+   [
+    "Boseiju, Who Endures",
+    1
+   ],
+   [
+    "Mosswort Bridge",
+    1
+   ],
+   [
+    "Ancient Tomb",
+    1
+   ],
+   [
+    "Shifting Woodland",
+    1
+   ],
+   [
+    "Forest",
+    31
+   ]
+  ],
   "reasons": [
    "Gets you mana sooner",
-   "A land that does more",
    "Gets you mana sooner",
-   "A land that does more",
    "Gets you mana sooner",
    "A land that does more",
    "Gets you mana sooner",
@@ -1054,12 +4848,10 @@
    "Gets you mana sooner",
    "Keeps your team safe",
    "Finds more cards",
-   "A land that does more",
    "Gets you mana sooner",
    "Gets you mana sooner",
    "Gets you mana sooner",
    "Gets you mana sooner",
-   "A land that does more",
    "A land that does more",
    "Has no abilities, as wanted",
    "Gets you mana sooner",
@@ -1070,15 +4862,19 @@
    "Gets you mana sooner",
    "Fits your colors",
    "A land that does more",
-   "A land that does more",
    "Finds more cards",
    "Has no abilities, as wanted",
    "Has no abilities, as wanted",
-   "A land that does more",
    "Gets you mana sooner",
    "Gets you mana sooner",
    "Has no abilities, as wanted",
-   "Has no abilities, as wanted"
+   "Has no abilities, as wanted",
+   "Gets you mana sooner",
+   "Has no abilities, as wanted",
+   "Has no abilities, as wanted",
+   "Has no abilities, as wanted",
+   "A creature to cast",
+   "Finds more cards"
   ]
  },
  {
@@ -1171,6 +4967,634 @@
   ],
   "score": 0.6811,
   "upgrades": [],
+  "fill": [
+   [
+    "Garruk's Uprising",
+    1
+   ],
+   [
+    "Sol Ring",
+    1
+   ],
+   [
+    "Overwhelming Stampede",
+    1
+   ],
+   [
+    "Return of the Wildspeaker",
+    1
+   ],
+   [
+    "Arcane Signet",
+    1
+   ],
+   [
+    "The Great Henge",
+    1
+   ],
+   [
+    "Rishkar's Expertise",
+    1
+   ],
+   [
+    "Goreclaw, Terror of Qal Sisma",
+    1
+   ],
+   [
+    "Jarad, Golgari Lich Lord",
+    1
+   ],
+   [
+    "Cultivate",
+    1
+   ],
+   [
+    "Farseek",
+    1
+   ],
+   [
+    "Shamanic Revelation",
+    1
+   ],
+   [
+    "Herd Heirloom",
+    1
+   ],
+   [
+    "Selvala, Heart of the Wilds",
+    1
+   ],
+   [
+    "Fanatic of Rhonas",
+    1
+   ],
+   [
+    "Beast Within",
+    1
+   ],
+   [
+    "Ram Through",
+    1
+   ],
+   [
+    "Nature's Lore",
+    1
+   ],
+   [
+    "Unnatural Growth",
+    1
+   ],
+   [
+    "Heroic Intervention",
+    1
+   ],
+   [
+    "Swiftfoot Boots",
+    1
+   ],
+   [
+    "Entish Restoration",
+    1
+   ],
+   [
+    "Rampant Growth",
+    1
+   ],
+   [
+    "Lightning Greaves",
+    1
+   ],
+   [
+    "The Skullspore Nexus",
+    1
+   ],
+   [
+    "Goldvein Hydra",
+    1
+   ],
+   [
+    "Assassin's Trophy",
+    1
+   ],
+   [
+    "Dark Ritual",
+    1
+   ],
+   [
+    "Birds of Paradise",
+    1
+   ],
+   [
+    "Vaultborn Tyrant",
+    1
+   ],
+   [
+    "Season of Gathering",
+    1
+   ],
+   [
+    "Pathbreaker Ibex",
+    1
+   ],
+   [
+    "Ghalta, Primal Hunger",
+    1
+   ],
+   [
+    "Jenova, Ancient Calamity",
+    1
+   ],
+   [
+    "Thickest in the Thicket",
+    1
+   ],
+   [
+    "Tifa Lockhart",
+    1
+   ],
+   [
+    "Reanimate",
+    1
+   ],
+   [
+    "Tyvar, the Pummeler",
+    1
+   ],
+   [
+    "Railway Brawler",
+    1
+   ],
+   [
+    "Lifeblood Hydra",
+    1
+   ],
+   [
+    "The Chief Warg",
+    1
+   ],
+   [
+    "Toxic Deluge",
+    1
+   ],
+   [
+    "Kraven the Hunter",
+    1
+   ],
+   [
+    "Zopandrel, Hunger Dominus",
+    1
+   ],
+   [
+    "Rapacious Guest",
+    1
+   ],
+   [
+    "Berserk",
+    1
+   ],
+   [
+    "Dreadhorde Invasion",
+    1
+   ],
+   [
+    "Ouroboroid",
+    1
+   ],
+   [
+    "Legolas's Quick Reflexes",
+    1
+   ],
+   [
+    "Feral Ghoul",
+    1
+   ],
+   [
+    "Putrefy",
+    1
+   ],
+   [
+    "Feed the Swarm",
+    1
+   ],
+   [
+    "Rhonas the Indomitable",
+    1
+   ],
+   [
+    "Experiment Twelve",
+    1
+   ],
+   [
+    "Deadly Rollick",
+    1
+   ],
+   [
+    "Gruff Triplets",
+    1
+   ],
+   [
+    "World War Hulk",
+    1
+   ],
+   [
+    "Inscription of Abundance",
+    1
+   ],
+   [
+    "Victimize",
+    1
+   ],
+   [
+    "Bite Down",
+    1
+   ],
+   [
+    "Champion of Lambholt",
+    1
+   ],
+   [
+    "Blood Artist",
+    1
+   ],
+   [
+    "Command Tower",
+    1
+   ],
+   [
+    "Exotic Orchard",
+    1
+   ],
+   [
+    "Overgrown Tomb",
+    1
+   ],
+   [
+    "Woodland Cemetery",
+    1
+   ],
+   [
+    "Llanowar Wastes",
+    1
+   ],
+   [
+    "Path of Ancestry",
+    1
+   ],
+   [
+    "Undergrowth Stadium",
+    1
+   ],
+   [
+    "Evolving Wilds",
+    1
+   ],
+   [
+    "Deathcap Glade",
+    1
+   ],
+   [
+    "Terramorphic Expanse",
+    1
+   ],
+   [
+    "Twilight Mire",
+    1
+   ],
+   [
+    "Golgari Rot Farm",
+    1
+   ],
+   [
+    "Myriad Landscape",
+    1
+   ],
+   [
+    "Bayou",
+    1
+   ],
+   [
+    "Swamp",
+    5
+   ],
+   [
+    "Forest",
+    18
+   ]
+  ],
+  "fillHigh": [
+   [
+    "Garruk's Uprising",
+    1
+   ],
+   [
+    "Sol Ring",
+    1
+   ],
+   [
+    "Overwhelming Stampede",
+    1
+   ],
+   [
+    "Return of the Wildspeaker",
+    1
+   ],
+   [
+    "Arcane Signet",
+    1
+   ],
+   [
+    "The Great Henge",
+    1
+   ],
+   [
+    "Rishkar's Expertise",
+    1
+   ],
+   [
+    "Goreclaw, Terror of Qal Sisma",
+    1
+   ],
+   [
+    "Jarad, Golgari Lich Lord",
+    1
+   ],
+   [
+    "Cultivate",
+    1
+   ],
+   [
+    "Farseek",
+    1
+   ],
+   [
+    "Shamanic Revelation",
+    1
+   ],
+   [
+    "Herd Heirloom",
+    1
+   ],
+   [
+    "Selvala, Heart of the Wilds",
+    1
+   ],
+   [
+    "Fanatic of Rhonas",
+    1
+   ],
+   [
+    "Beast Within",
+    1
+   ],
+   [
+    "Ram Through",
+    1
+   ],
+   [
+    "Nature's Lore",
+    1
+   ],
+   [
+    "Unnatural Growth",
+    1
+   ],
+   [
+    "Heroic Intervention",
+    1
+   ],
+   [
+    "Swiftfoot Boots",
+    1
+   ],
+   [
+    "Entish Restoration",
+    1
+   ],
+   [
+    "Rampant Growth",
+    1
+   ],
+   [
+    "Lightning Greaves",
+    1
+   ],
+   [
+    "The Skullspore Nexus",
+    1
+   ],
+   [
+    "Goldvein Hydra",
+    1
+   ],
+   [
+    "Assassin's Trophy",
+    1
+   ],
+   [
+    "Dark Ritual",
+    1
+   ],
+   [
+    "Birds of Paradise",
+    1
+   ],
+   [
+    "Vaultborn Tyrant",
+    1
+   ],
+   [
+    "Season of Gathering",
+    1
+   ],
+   [
+    "Pathbreaker Ibex",
+    1
+   ],
+   [
+    "Ghalta, Primal Hunger",
+    1
+   ],
+   [
+    "Jenova, Ancient Calamity",
+    1
+   ],
+   [
+    "Thickest in the Thicket",
+    1
+   ],
+   [
+    "Tifa Lockhart",
+    1
+   ],
+   [
+    "Reanimate",
+    1
+   ],
+   [
+    "Tyvar, the Pummeler",
+    1
+   ],
+   [
+    "Railway Brawler",
+    1
+   ],
+   [
+    "Lifeblood Hydra",
+    1
+   ],
+   [
+    "The Chief Warg",
+    1
+   ],
+   [
+    "Toxic Deluge",
+    1
+   ],
+   [
+    "Demonic Tutor",
+    1
+   ],
+   [
+    "Kraven the Hunter",
+    1
+   ],
+   [
+    "Zopandrel, Hunger Dominus",
+    1
+   ],
+   [
+    "Rapacious Guest",
+    1
+   ],
+   [
+    "Berserk",
+    1
+   ],
+   [
+    "Dreadhorde Invasion",
+    1
+   ],
+   [
+    "Ouroboroid",
+    1
+   ],
+   [
+    "Legolas's Quick Reflexes",
+    1
+   ],
+   [
+    "Feral Ghoul",
+    1
+   ],
+   [
+    "Putrefy",
+    1
+   ],
+   [
+    "Feed the Swarm",
+    1
+   ],
+   [
+    "Rhonas the Indomitable",
+    1
+   ],
+   [
+    "Experiment Twelve",
+    1
+   ],
+   [
+    "Deadly Rollick",
+    1
+   ],
+   [
+    "Gruff Triplets",
+    1
+   ],
+   [
+    "Vampiric Tutor",
+    1
+   ],
+   [
+    "World War Hulk",
+    1
+   ],
+   [
+    "Inscription of Abundance",
+    1
+   ],
+   [
+    "Victimize",
+    1
+   ],
+   [
+    "Bite Down",
+    1
+   ],
+   [
+    "Command Tower",
+    1
+   ],
+   [
+    "Exotic Orchard",
+    1
+   ],
+   [
+    "Overgrown Tomb",
+    1
+   ],
+   [
+    "Woodland Cemetery",
+    1
+   ],
+   [
+    "Llanowar Wastes",
+    1
+   ],
+   [
+    "Path of Ancestry",
+    1
+   ],
+   [
+    "Undergrowth Stadium",
+    1
+   ],
+   [
+    "Evolving Wilds",
+    1
+   ],
+   [
+    "Deathcap Glade",
+    1
+   ],
+   [
+    "Terramorphic Expanse",
+    1
+   ],
+   [
+    "Twilight Mire",
+    1
+   ],
+   [
+    "Golgari Rot Farm",
+    1
+   ],
+   [
+    "Myriad Landscape",
+    1
+   ],
+   [
+    "Bayou",
+    1
+   ],
+   [
+    "Swamp",
+    5
+   ],
+   [
+    "Forest",
+    18
+   ]
+  ],
   "reasons": [
    "Rewards big creatures",
    "Gets you mana sooner",
@@ -1320,6 +5744,522 @@
   ],
   "score": 2.9955,
   "upgrades": [],
+  "fill": [
+   [
+    "Siege-Gang Lieutenant",
+    1
+   ],
+   [
+    "Goblin Electromancer",
+    1
+   ],
+   [
+    "Blasphemous Act",
+    1
+   ],
+   [
+    "Professional Face-Breaker",
+    1
+   ],
+   [
+    "Sol Ring",
+    1
+   ],
+   [
+    "Stormcatch Mentor",
+    1
+   ],
+   [
+    "Hobgoblin Bandit Lord",
+    1
+   ],
+   [
+    "General Kreat, the Boltbringer",
+    1
+   ],
+   [
+    "Spawn-Gang Commander",
+    1
+   ],
+   [
+    "Guttersnipe",
+    1
+   ],
+   [
+    "Niv-Mizzet, Parun",
+    1
+   ],
+   [
+    "Lightning Bolt",
+    1
+   ],
+   [
+    "Dragon Tempest",
+    1
+   ],
+   [
+    "Broadside Bombardiers",
+    1
+   ],
+   [
+    "Ral, Monsoon Mage",
+    1
+   ],
+   [
+    "Goblin Chirurgeon",
+    1
+   ],
+   [
+    "Swiftfoot Boots",
+    1
+   ],
+   [
+    "Lightning Greaves",
+    1
+   ],
+   [
+    "Terror of the Peaks",
+    1
+   ],
+   [
+    "Arcane Signet",
+    1
+   ],
+   [
+    "Howlsquad Heavy",
+    1
+   ],
+   [
+    "Battle Cry Goblin",
+    1
+   ],
+   [
+    "Vivi Ornitier",
+    1
+   ],
+   [
+    "Searslicer Goblin",
+    1
+   ],
+   [
+    "Krenko, Tin Street Kingpin",
+    1
+   ],
+   [
+    "Goblin Sledder",
+    1
+   ],
+   [
+    "The Fire Crystal",
+    1
+   ],
+   [
+    "Goblin Lookout",
+    1
+   ],
+   [
+    "Dropkick Bomber",
+    1
+   ],
+   [
+    "Third Path Iconoclast",
+    1
+   ],
+   [
+    "Enthusiastic Mechanaut",
+    1
+   ],
+   [
+    "Storm-Kiln Artist",
+    1
+   ],
+   [
+    "Glaring Fleshraker",
+    1
+   ],
+   [
+    "Veyran, Voice of Duality",
+    1
+   ],
+   [
+    "Inspired Skypainter",
+    1
+   ],
+   [
+    "Talisman of Creativity",
+    1
+   ],
+   [
+    "Anger",
+    1
+   ],
+   [
+    "Coruscation Mage",
+    1
+   ],
+   [
+    "Agate Instigator",
+    1
+   ],
+   [
+    "Kaza, Roil Chaser",
+    1
+   ],
+   [
+    "Ragavan, Nimble Pilferer",
+    1
+   ],
+   [
+    "Frostcliff Siege",
+    1
+   ],
+   [
+    "The Locust God",
+    1
+   ],
+   [
+    "Exalted Flamer of Tzeentch",
+    1
+   ],
+   [
+    "Rundvelt Hordemaster",
+    1
+   ],
+   [
+    "Goblin Chainwhirler",
+    1
+   ],
+   [
+    "Mind Stone",
+    1
+   ],
+   [
+    "Tellah, Great Sage",
+    1
+   ],
+   [
+    "Command Tower",
+    1
+   ],
+   [
+    "Shivan Reef",
+    1
+   ],
+   [
+    "Exotic Orchard",
+    1
+   ],
+   [
+    "Steam Vents",
+    1
+   ],
+   [
+    "Sulfur Falls",
+    1
+   ],
+   [
+    "Evolving Wilds",
+    1
+   ],
+   [
+    "Path of Ancestry",
+    1
+   ],
+   [
+    "Training Center",
+    1
+   ],
+   [
+    "Terramorphic Expanse",
+    1
+   ],
+   [
+    "Stormcarved Coast",
+    1
+   ],
+   [
+    "Myriad Landscape",
+    1
+   ],
+   [
+    "Fabled Passage",
+    1
+   ],
+   [
+    "Cascade Bluffs",
+    1
+   ],
+   [
+    "Scalding Tarn",
+    1
+   ],
+   [
+    "Island",
+    4
+   ],
+   [
+    "Mountain",
+    18
+   ]
+  ],
+  "fillHigh": [
+   [
+    "Siege-Gang Lieutenant",
+    1
+   ],
+   [
+    "Goblin Electromancer",
+    1
+   ],
+   [
+    "Blasphemous Act",
+    1
+   ],
+   [
+    "General Kreat, the Boltbringer",
+    1
+   ],
+   [
+    "Professional Face-Breaker",
+    1
+   ],
+   [
+    "Sol Ring",
+    1
+   ],
+   [
+    "Stormcatch Mentor",
+    1
+   ],
+   [
+    "Hobgoblin Bandit Lord",
+    1
+   ],
+   [
+    "Spawn-Gang Commander",
+    1
+   ],
+   [
+    "Guttersnipe",
+    1
+   ],
+   [
+    "Niv-Mizzet, Parun",
+    1
+   ],
+   [
+    "Lightning Bolt",
+    1
+   ],
+   [
+    "Storm-Kiln Artist",
+    1
+   ],
+   [
+    "Breath of Fury",
+    1
+   ],
+   [
+    "Dragon Tempest",
+    1
+   ],
+   [
+    "Phyrexian Altar",
+    1
+   ],
+   [
+    "Broadside Bombardiers",
+    1
+   ],
+   [
+    "Ral, Monsoon Mage",
+    1
+   ],
+   [
+    "Goblin Chirurgeon",
+    1
+   ],
+   [
+    "Swiftfoot Boots",
+    1
+   ],
+   [
+    "Lightning Greaves",
+    1
+   ],
+   [
+    "Battle Cry Goblin",
+    1
+   ],
+   [
+    "The Locust God",
+    1
+   ],
+   [
+    "Terror of the Peaks",
+    1
+   ],
+   [
+    "Howlsquad Heavy",
+    1
+   ],
+   [
+    "Arcane Signet",
+    1
+   ],
+   [
+    "Vivi Ornitier",
+    1
+   ],
+   [
+    "Ashnod's Altar",
+    1
+   ],
+   [
+    "The Fire Crystal",
+    1
+   ],
+   [
+    "Searslicer Goblin",
+    1
+   ],
+   [
+    "Krenko, Tin Street Kingpin",
+    1
+   ],
+   [
+    "Goblin Sledder",
+    1
+   ],
+   [
+    "Goblin Lookout",
+    1
+   ],
+   [
+    "Dropkick Bomber",
+    1
+   ],
+   [
+    "Third Path Iconoclast",
+    1
+   ],
+   [
+    "Enthusiastic Mechanaut",
+    1
+   ],
+   [
+    "Frostcliff Siege",
+    1
+   ],
+   [
+    "Anger",
+    1
+   ],
+   [
+    "Glaring Fleshraker",
+    1
+   ],
+   [
+    "Veyran, Voice of Duality",
+    1
+   ],
+   [
+    "Urabrask",
+    1
+   ],
+   [
+    "Inspired Skypainter",
+    1
+   ],
+   [
+    "Talisman of Creativity",
+    1
+   ],
+   [
+    "Ragavan, Nimble Pilferer",
+    1
+   ],
+   [
+    "Rhystic Study",
+    1
+   ],
+   [
+    "Exalted Flamer of Tzeentch",
+    1
+   ],
+   [
+    "Rundvelt Hordemaster",
+    1
+   ],
+   [
+    "Tellah, Great Sage",
+    1
+   ],
+   [
+    "Command Tower",
+    1
+   ],
+   [
+    "Shivan Reef",
+    1
+   ],
+   [
+    "Exotic Orchard",
+    1
+   ],
+   [
+    "Steam Vents",
+    1
+   ],
+   [
+    "Sulfur Falls",
+    1
+   ],
+   [
+    "Evolving Wilds",
+    1
+   ],
+   [
+    "Path of Ancestry",
+    1
+   ],
+   [
+    "Training Center",
+    1
+   ],
+   [
+    "Terramorphic Expanse",
+    1
+   ],
+   [
+    "Stormcarved Coast",
+    1
+   ],
+   [
+    "Myriad Landscape",
+    1
+   ],
+   [
+    "Fabled Passage",
+    1
+   ],
+   [
+    "Cascade Bluffs",
+    1
+   ],
+   [
+    "Scalding Tarn",
+    1
+   ],
+   [
+    "Island",
+    4
+   ],
+   [
+    "Mountain",
+    18
+   ]
+  ],
   "reasons": [
    "Answers a threat",
    "Makes spells cheaper",
@@ -1386,7 +6326,6 @@
    "Rampant Growth",
    "Birds of Paradise",
    "Kodama's Reach",
-   "Command Tower",
    "Farseek",
    "Arcane Signet",
    "Llanowar Elves",
@@ -1395,7 +6334,6 @@
    "Primal Vigor",
    "Bristly Bill, Spine Sower",
    "Elvish Mystic",
-   "Exotic Orchard",
    "Three Visits",
    "Incubation Druid",
    "Innkeeper's Talent",
@@ -1415,13 +6353,15 @@
    "Delighted Halfling",
    "Thought Vessel",
    "Lightning Greaves",
-   "Path of Ancestry",
    "Tireless Provisioner",
    "Lotus Cobra",
    "Avenger of Zendikar",
    "Rogue's Passage",
    "Primordial Hydra",
-   "The Great Henge"
+   "The Great Henge",
+   "Boseiju, Who Endures",
+   "Scythecat Cub",
+   "Invigorating Surge"
   ],
   "picks": [
    "Primal Vigor",
@@ -1450,27 +6390,502 @@
    "Ornery Tumblewagg"
   ],
   "lands": [
-   "Command Tower",
-   "Exotic Orchard",
    "Reliquary Tower",
-   "Path of Ancestry",
    "Rogue's Passage",
    "Boseiju, Who Endures",
-   "Evolving Wilds",
-   "Myriad Landscape",
-   "Terramorphic Expanse",
-   "Fabled Passage",
-   "Misty Rainforest",
-   "Karn's Bastion"
+   "Karn's Bastion",
+   "Ancient Tomb",
+   "Mosswort Bridge",
+   "Temple of the False God",
+   "Urza's Saga",
+   "Yavimaya, Cradle of Growth",
+   "Command Tower",
+   "Oran-Rief, the Vastwood",
+   "Shifting Woodland"
   ],
   "score": 1.3091,
   "upgrades": [],
+  "fill": [
+   [
+    "Sol Ring",
+    1
+   ],
+   [
+    "Rampant Growth",
+    1
+   ],
+   [
+    "Birds of Paradise",
+    1
+   ],
+   [
+    "Kodama's Reach",
+    1
+   ],
+   [
+    "Farseek",
+    1
+   ],
+   [
+    "Arcane Signet",
+    1
+   ],
+   [
+    "Llanowar Elves",
+    1
+   ],
+   [
+    "Mossborn Hydra",
+    1
+   ],
+   [
+    "Nature's Lore",
+    1
+   ],
+   [
+    "Bristly Bill, Spine Sower",
+    1
+   ],
+   [
+    "Primal Vigor",
+    1
+   ],
+   [
+    "Elvish Mystic",
+    1
+   ],
+   [
+    "Three Visits",
+    1
+   ],
+   [
+    "Incubation Druid",
+    1
+   ],
+   [
+    "Heroic Intervention",
+    1
+   ],
+   [
+    "Innkeeper's Talent",
+    1
+   ],
+   [
+    "Gyre Sage",
+    1
+   ],
+   [
+    "The Earth Crystal",
+    1
+   ],
+   [
+    "Hydra's Growth",
+    1
+   ],
+   [
+    "Inspiring Call",
+    1
+   ],
+   [
+    "Ozolith, the Shattered Spire",
+    1
+   ],
+   [
+    "Court of Garenbrig",
+    1
+   ],
+   [
+    "Swiftfoot Boots",
+    1
+   ],
+   [
+    "Lightning Greaves",
+    1
+   ],
+   [
+    "Avenger of Zendikar",
+    1
+   ],
+   [
+    "Primordial Hydra",
+    1
+   ],
+   [
+    "Scythecat Cub",
+    1
+   ],
+   [
+    "Invigorating Surge",
+    1
+   ],
+   [
+    "Terrasymbiosis",
+    1
+   ],
+   [
+    "Garruk's Uprising",
+    1
+   ],
+   [
+    "Fangs of Kalonia",
+    1
+   ],
+   [
+    "Scute Swarm",
+    1
+   ],
+   [
+    "Parallel Lives",
+    1
+   ],
+   [
+    "Eternal Witness",
+    1
+   ],
+   [
+    "Voracious Hydra",
+    1
+   ],
+   [
+    "Snakeskin Veil",
+    1
+   ],
+   [
+    "Evolution Witness",
+    1
+   ],
+   [
+    "Champion of Lambholt",
+    1
+   ],
+   [
+    "Managorger Hydra",
+    1
+   ],
+   [
+    "Return of the Wildspeaker",
+    1
+   ],
+   [
+    "Tireless Tracker",
+    1
+   ],
+   [
+    "Skullclamp",
+    1
+   ],
+   [
+    "Reclamation Sage",
+    1
+   ],
+   [
+    "Kinetic Ooze",
+    1
+   ],
+   [
+    "Nature's Claim",
+    1
+   ],
+   [
+    "Steelbane Hydra",
+    1
+   ],
+   [
+    "Walking Ballista",
+    1
+   ],
+   [
+    "Cankerbloom",
+    1
+   ],
+   [
+    "Bane of Progress",
+    1
+   ],
+   [
+    "Song of the Dryads",
+    1
+   ],
+   [
+    "Krosan Grip",
+    1
+   ],
+   [
+    "Season of Gathering",
+    1
+   ],
+   [
+    "Reliquary Tower",
+    1
+   ],
+   [
+    "Rogue's Passage",
+    1
+   ],
+   [
+    "Boseiju, Who Endures",
+    1
+   ],
+   [
+    "Karn's Bastion",
+    1
+   ],
+   [
+    "Mosswort Bridge",
+    1
+   ],
+   [
+    "Temple of the False God",
+    1
+   ],
+   [
+    "Forest",
+    30
+   ]
+  ],
+  "fillHigh": [
+   [
+    "Sol Ring",
+    1
+   ],
+   [
+    "Rampant Growth",
+    1
+   ],
+   [
+    "Birds of Paradise",
+    1
+   ],
+   [
+    "Kodama's Reach",
+    1
+   ],
+   [
+    "Farseek",
+    1
+   ],
+   [
+    "Arcane Signet",
+    1
+   ],
+   [
+    "Llanowar Elves",
+    1
+   ],
+   [
+    "Mossborn Hydra",
+    1
+   ],
+   [
+    "Nature's Lore",
+    1
+   ],
+   [
+    "Primal Vigor",
+    1
+   ],
+   [
+    "Bristly Bill, Spine Sower",
+    1
+   ],
+   [
+    "Elvish Mystic",
+    1
+   ],
+   [
+    "Three Visits",
+    1
+   ],
+   [
+    "Incubation Druid",
+    1
+   ],
+   [
+    "Innkeeper's Talent",
+    1
+   ],
+   [
+    "The Earth Crystal",
+    1
+   ],
+   [
+    "Heroic Intervention",
+    1
+   ],
+   [
+    "Gyre Sage",
+    1
+   ],
+   [
+    "Hydra's Growth",
+    1
+   ],
+   [
+    "Inspiring Call",
+    1
+   ],
+   [
+    "Ozolith, the Shattered Spire",
+    1
+   ],
+   [
+    "Court of Garenbrig",
+    1
+   ],
+   [
+    "Swiftfoot Boots",
+    1
+   ],
+   [
+    "Lightning Greaves",
+    1
+   ],
+   [
+    "Avenger of Zendikar",
+    1
+   ],
+   [
+    "Primordial Hydra",
+    1
+   ],
+   [
+    "Scythecat Cub",
+    1
+   ],
+   [
+    "Invigorating Surge",
+    1
+   ],
+   [
+    "Terrasymbiosis",
+    1
+   ],
+   [
+    "Garruk's Uprising",
+    1
+   ],
+   [
+    "Parallel Lives",
+    1
+   ],
+   [
+    "Fangs of Kalonia",
+    1
+   ],
+   [
+    "Scute Swarm",
+    1
+   ],
+   [
+    "Eternal Witness",
+    1
+   ],
+   [
+    "Voracious Hydra",
+    1
+   ],
+   [
+    "Snakeskin Veil",
+    1
+   ],
+   [
+    "Evolution Witness",
+    1
+   ],
+   [
+    "Crop Rotation",
+    1
+   ],
+   [
+    "Champion of Lambholt",
+    1
+   ],
+   [
+    "Return of the Wildspeaker",
+    1
+   ],
+   [
+    "Tireless Tracker",
+    1
+   ],
+   [
+    "Walking Ballista",
+    1
+   ],
+   [
+    "Skullclamp",
+    1
+   ],
+   [
+    "Reclamation Sage",
+    1
+   ],
+   [
+    "Kinetic Ooze",
+    1
+   ],
+   [
+    "Nature's Claim",
+    1
+   ],
+   [
+    "Steelbane Hydra",
+    1
+   ],
+   [
+    "Cankerbloom",
+    1
+   ],
+   [
+    "Bane of Progress",
+    1
+   ],
+   [
+    "Song of the Dryads",
+    1
+   ],
+   [
+    "Krosan Grip",
+    1
+   ],
+   [
+    "Season of Gathering",
+    1
+   ],
+   [
+    "Reliquary Tower",
+    1
+   ],
+   [
+    "Rogue's Passage",
+    1
+   ],
+   [
+    "Boseiju, Who Endures",
+    1
+   ],
+   [
+    "Karn's Bastion",
+    1
+   ],
+   [
+    "Ancient Tomb",
+    1
+   ],
+   [
+    "Mosswort Bridge",
+    1
+   ],
+   [
+    "Forest",
+    30
+   ]
+  ],
   "reasons": [
    "Gets you mana sooner",
    "Gets you mana sooner",
    "Gets you mana sooner",
    "Gets you mana sooner",
-   "A land that does more",
    "Gets you mana sooner",
    "Gets you mana sooner",
    "Gets you mana sooner",
@@ -1479,7 +6894,6 @@
    "Combos with Doubling Season",
    "Grows with counters",
    "Gets you mana sooner",
-   "A land that does more",
    "Gets you mana sooner",
    "Gets you mana sooner",
    "Combos with Hardened Scales",
@@ -1499,13 +6913,15 @@
    "Gets you mana sooner",
    "Gets you mana sooner",
    "Keeps your team safe",
-   "A land that does more",
    "Combos with Doubling Season",
    "Combos with Doubling Season",
    "Grows with counters",
    "A land that does more",
    "Grows with counters",
-   "Gets you mana sooner"
+   "Gets you mana sooner",
+   "A land that does more",
+   "Grows with counters",
+   "Grows with counters"
   ]
  }
 ]
