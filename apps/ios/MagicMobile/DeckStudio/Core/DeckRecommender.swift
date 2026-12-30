@@ -305,6 +305,18 @@ final class DeckRecommender: @unchecked Sendable {
         return recommend(input).filter { pick in !isLand(pick.card) && row(pick.card.name)?.features.contains(feature) == true }
     }
 
+    /// The plans to choose from, each with three cards of its own as its cover. The cover is an array before `used` grows:
+    /// a lazy one still reads `used` while the set is being changed, and Swift stops the app (TestFlight 86, Ideas).
+    func covers(_ input: Input) -> [(theme: Theme, cover: [String])] {
+        var used = Set<String>()
+        return themes(input.commanders).prefix(6).compactMap { theme in
+            let cover = Array(showing(theme: theme.id, input).map(\.card.name).filter { !used.contains($0) }.prefix(3))
+            guard cover.count == 3 else { return nil }
+            used.formUnion(cover)
+            return (theme, cover)
+        }
+    }
+
     private static let roleReasons: [(String, String)] = [
         ("boardWipe", String(localized: "Clears the table")), ("interaction", String(localized: "Answers a threat")),
         ("ramp", String(localized: "Gets you mana sooner")), ("cardFlow", String(localized: "Finds more cards")),

@@ -51,6 +51,18 @@ final class DeckRecommenderTests: XCTestCase {
         }
     }
 
+    /// TestFlight 86 stopped here every time the Ideas page opened.
+    func testEveryPlanHasItsOwnThreeCards() throws {
+        let recommender = try XCTUnwrap(Self.recommender)
+        for commander in ["Krenko, Mob Boss", "Jadzia Dax, Living Legacy", "Atraxa, Praetors' Voice"] {
+            var input = DeckRecommender.Input(commanders: [commander]); input.popular = 0.3
+            let covers = recommender.covers(input), names = covers.flatMap(\.cover)
+            XCTAssertFalse(covers.isEmpty, commander)
+            XCTAssertTrue(covers.allSatisfy { $0.cover.count == 3 }, commander)
+            XCTAssertEqual(Set(names).count, names.count, commander)
+        }
+    }
+
     func testKeepsToWhatThePlayerAsksFor() throws {
         let recommender = try XCTUnwrap(Self.recommender), krenko = ["Krenko, Mob Boss"], all = recommender.recommend(.init(commanders: krenko)).map(\.card)
         func ask(_ filter: DeckRecommender.Filter) -> ArraySlice<DeckRecommender.Card> { all.filter { recommender.allows($0, filter) }.prefix(30) }

@@ -395,14 +395,7 @@ struct DeckRecommendations: View {
             board.wants = recommender.wants(commanders)
             input.popular = 0.3
             board.shelves[.picks] = entries(kept(recommender.recommend(input)).lazy.filter { Kind.picks.holds($0.card) }, 60)
-            if first {
-                var used = Set<String>()
-                for theme in recommender.themes(commanders).prefix(6) {
-                    let cover = recommender.showing(theme: theme.id, input).lazy.map(\.card.name).filter { !used.contains($0) }.prefix(3)
-                    guard cover.count == 3 else { continue }
-                    used.formUnion(cover); board.themes.append((theme, Array(cover)))
-                }
-            }
+            if first { board.themes = recommender.covers(input) }
             return board
         }.value
         guard !Task.isCancelled else { return }
