@@ -1138,14 +1138,16 @@ struct ArenaStackCard: View {
 // MARK: - Arena chrome
 
 /// The Arena board's own surfaces, the reference game's dialogs and browsers rather than the Hearth board's tooled
-/// leather and parchment: dark glass a little lighter at the top, edged in a fine gold hairline. The plaques and gold
-/// titles stay; they are already the Arena corner's.
+/// leather and parchment: one flat dark tone with a faint pale edge. No gradients and no gold lines (Caleb, 2026-12-30: "we
+/// have that light gradient background, it doesn't look modern, there's too many boxes"); gold is for what is chosen.
 enum ArenaGlass {
-    static let top = Color(red: 0.10, green: 0.11, blue: 0.14)
-    static let bottom = Color(red: 0.04, green: 0.045, blue: 0.06)
-    static let hairline = LinearGradient(colors: [Color(red: 0.96, green: 0.80, blue: 0.46).opacity(0.85),
-                                                  Color(red: 0.55, green: 0.38, blue: 0.14).opacity(0.7)],
+    static let top = Color(red: 0.078, green: 0.09, blue: 0.122)
+    static let bottom = Color(red: 0.071, green: 0.082, blue: 0.112)
+    static let hairline = LinearGradient(colors: [Color(red: 0.96, green: 0.94, blue: 0.88).opacity(0.2),
+                                                  Color(red: 0.96, green: 0.94, blue: 0.88).opacity(0.14)],
                                          startPoint: .top, endPoint: .bottom)
+    /// The page itself, under everything.
+    static let ground = Color(red: 0.043, green: 0.051, blue: 0.067)
     static let text = Color(red: 0.95, green: 0.92, blue: 0.86)
 }
 
@@ -1158,7 +1160,7 @@ struct ArenaGlassBackground: View {
     }
 }
 
-/// A floating glass panel with rounded corners in the gold hairline.
+/// A floating panel over a page or the table: flat, round-cornered, a faint edge.
 struct ArenaGlassPanel: ViewModifier {
     var cornerRadius: CGFloat = 14
     var opacity: Double = 0.92
@@ -1171,7 +1173,6 @@ struct ArenaGlassPanel: ViewModifier {
                 // again on every frame a scroll moves it, and a page of panels (the profile) dropped frames.
                 shape.fill(LinearGradient(colors: [ArenaGlass.top.opacity(opacity), ArenaGlass.bottom.opacity(opacity)],
                                           startPoint: .top, endPoint: .bottom))
-                    .overlay(shape.fill(LinearGradient(colors: [.white.opacity(0.06), .clear], startPoint: .top, endPoint: .center)))
                     .shadow(color: .black.opacity(0.55), radius: 14, y: 6)
             }
             .overlay { shape.strokeBorder(ArenaGlass.hairline, lineWidth: 1) }
@@ -1244,7 +1245,7 @@ struct ArenaPanelOverlay<Content: View>: View {
     }
 }
 
-/// A row or option on glass: a lighter pane in the hairline; primary rows a touch brighter.
+/// A row or option on a panel: a soft fill, primary rows a touch brighter, only danger edged.
 struct ArenaGlassRow: ViewModifier {
     var primary = false
     var danger = false
@@ -1257,8 +1258,7 @@ struct ArenaGlassRow: ViewModifier {
                 shape.fill(danger ? Color(red: 0.42, green: 0.08, blue: 0.07).opacity(0.85)
                                   : Color.white.opacity(primary ? 0.11 : 0.06))
             }
-            .overlay { shape.strokeBorder(danger ? AnyShapeStyle(Color(red: 0.9, green: 0.4, blue: 0.3).opacity(0.7)) : AnyShapeStyle(ArenaGlass.hairline),
-                                          lineWidth: primary ? 1.2 : 0.8) }
+            .overlay { if danger { shape.strokeBorder(Color(red: 0.9, green: 0.4, blue: 0.3).opacity(0.7), lineWidth: 1) } }
     }
 }
 

@@ -63,6 +63,27 @@ enum ShowcaseText {
         return out
     }
 
+    /// The card's own name where its text says "this": a legend by its short name, as printed; the rest "This" at the start of a
+    /// sentence and "this" inside one.
+    static func named(_ line: String, _ name: String, legendary: Bool) -> String {
+        guard line.contains("{this}") else { return line }
+        if legendary { return line.replacingOccurrences(of: "{this}", with: short(name)) }
+        var out = "", rest = Substring(line)
+        while let range = rest.range(of: "{this}") {
+            out += rest[..<range.lowerBound]
+            let before = out.trimmingCharacters(in: .whitespaces)
+            out += before.isEmpty || [".", ":", "—", "•", "\""].contains(where: before.hasSuffix) ? String(localized: "This") : String(localized: "this")
+            rest = rest[range.upperBound...]
+        }
+        return out + rest
+    }
+
+    /// The largest size up to `size` at which the name's longest word still fits `width` on one line: a word is never broken.
+    static func size(_ name: String, _ size: Double, width: Double) -> Double {
+        let longest = name.split(whereSeparator: { $0 == " " || $0 == "-" }).map(\.count).max() ?? 1
+        return min(size, max(6, width / (Double(max(1, longest)) * 0.6)))
+    }
+
     /// The name before its title: "Krenko" for "Krenko, Mob Boss".
     static func short(_ name: String) -> String { String(frontFace(name).split(separator: ",").first ?? Substring(name)) }
 

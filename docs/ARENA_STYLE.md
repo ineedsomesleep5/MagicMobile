@@ -68,6 +68,14 @@ builder's Recommended and bracket pages do this now; the other menus follow as t
   usable non-mana ability yellow `#ffe03a` (XMage's canPlayObjects; Caleb, 2026-10-26), target
   `#c6f8ff`, selected `#ffe08f`, attacking `#ff5a2e`, blocking `#ffd38a`, and orange while a payment is open. No badges
   or arrows on playable cards.
+- **The modern look, everywhere** (Caleb, 2026-12-30: "no light gradient, too many boxes"): every page but home stands on the flat
+  `ArenaGlass.ground`; panels over a page are one flat tone with a faint pale edge (`ArenaGlass.hairline` is no longer gold); parts
+  of a page have a large heading and room round them, not a box (`PageSection`, `DeckStudioPanel`); fields and choices are
+  soft fills with no line. Gold marks what is chosen. A button that is off is the quiet pill, dimmed.
+- **Menu pages** are along the foot upright (`ArenaBottomBar`), across the top sideways; the Play panel has the foot to itself.
+- **Long lists name their parts:** a deck by card type, the Decks page by whose decks they are, and the heading you are under
+  stays at the top until the next takes its place.
+- **Buttons side by side are one size.**
 - **Every card is the showcase face** (`ShowcaseFace`; Caleb, 2026-12-30: "most cards are still showing original printing"):
   deck builder, search, drafts, opening hand, hand, stack, piles and pickers. A chosen printing keeps its own art inside the
   face. The printed card shows only on a card's own page and where the player made their own picture. In the hand the cost

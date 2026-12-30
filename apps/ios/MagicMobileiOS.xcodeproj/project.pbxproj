@@ -375,6 +375,7 @@
 		C5B358EFCF9EF237D0CEFC19 /* music-game-1.m4a in Resources */ = {isa = PBXBuildFile; fileRef = B7801D6046DE8BA6DF1EF6CC /* music-game-1.m4a */; };
 		C5B8267EE6CFE68F2820BDBC /* OnDeviceDeckResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9C7F1985BCD3636167CFE7F /* OnDeviceDeckResolver.swift */; };
 		C5B88010AB5F126D71E79E54 /* CommanderDraftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A79AFF16FA7F42074DFABA5 /* CommanderDraftTests.swift */; };
+		C62A26897E849E2A2A6B93B1 /* PageKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0C813E4156E5D03358E3106 /* PageKit.swift */; };
 		C700140EBAF98F3D81E6CE79 /* d20-throws.json in Resources */ = {isa = PBXBuildFile; fileRef = 9A355B8478CC74C10279C9E6 /* d20-throws.json */; };
 		C72A6B2024B2328C55983C67 /* creature-orc-3.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 1C33F00C6B05F6DD641B49A4 /* creature-orc-3.m4a */; };
 		C74E7A8A9CDD55F62FF87629 /* d20.glb in Resources */ = {isa = PBXBuildFile; fileRef = 977CE2995BC04EE850483D4A /* d20.glb */; };
@@ -876,6 +877,7 @@
 		BFC719A2D4CD649677617480 /* OnDeviceYieldPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceYieldPolicy.swift; sourceTree = "<group>"; };
 		C0AA3C25E97B009EA6663333 /* emote.caf */ = {isa = PBXFileReference; path = emote.caf; sourceTree = "<group>"; };
 		C0AB32FF139A6E4C1FD1C5D5 /* PackPaint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PackPaint.swift; sourceTree = "<group>"; };
+		C0C813E4156E5D03358E3106 /* PageKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageKit.swift; sourceTree = "<group>"; };
 		C12E7391A9F7D253D9DC0B6C /* NativePresentationRefinementUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativePresentationRefinementUITests.swift; sourceTree = "<group>"; };
 		C14A9E7B17B8E893749658AE /* DeckStudioCardGridView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckStudioCardGridView.swift; sourceTree = "<group>"; };
 		C27EE3CDC455B9EB8C93EE49 /* OnDeviceDiagnosticsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceDiagnosticsTests.swift; sourceTree = "<group>"; };
@@ -1047,6 +1049,7 @@
 				544601C78D539FD690E10BDB /* BracketGauge.swift */,
 				89F700973DA2AAD6672E06AB /* DeckRecommendations.swift */,
 				D2837C80F9BBC632E27BD4EA /* DeckShowcase.swift */,
+				C0C813E4156E5D03358E3106 /* PageKit.swift */,
 				27FE55659DD959A488BEC2CC /* ShowcaseCard.swift */,
 			);
 			path = Showcase;
@@ -2208,6 +2211,7 @@
 				EA415BD7D592F3EB0D78342A /* PackEmblems.swift in Sources */,
 				CDAEED33C378D8D44259116F /* PackPaint.swift in Sources */,
 				D427B72C060696322A131804 /* PageCurl.metal in Sources */,
+				C62A26897E849E2A2A6B93B1 /* PageKit.swift in Sources */,
 				296E0E09585BCF42B8182A96 /* PerformanceAwareness.swift in Sources */,
 				B1FC1993442DE0508DA1472B /* PlayModeViews.swift in Sources */,
 				96BFFC36ABF3E8ECB6513F69 /* PlayerAccount.swift in Sources */,

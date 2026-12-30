@@ -255,6 +255,15 @@ struct DeckStudioRootView: View {
         }
     }
 
+    private struct Shelf: Identifiable { let title: String?; let decks: [Entry]; var id: String { title ?? "all" } }
+    /// All decks in order of whose they are; one kind alone needs no heading.
+    private func sections(_ decks: [Entry]) -> [Shelf] {
+        guard query.filter == .all || query.filter == .favorites else { return [Shelf(title: nil, decks: decks)] }
+        let kinds = [Shelf(title: "My decks", decks: decks.filter { !$0.included }), Shelf(title: "Included", decks: decks.filter { $0.included && $0.official == nil }),
+                     Shelf(title: "Official", decks: decks.filter { $0.official != nil })].filter { !$0.decks.isEmpty }
+        return kinds.count > 1 ? kinds : [Shelf(title: nil, decks: decks)]
+    }
+
     /// Every deck as its commander's art; the chosen one stands taller with Edit and Play under it.
     private func shelf(wide: Bool) -> some View {
         let decks = visible, chosen = focused ?? selectedDeckID
@@ -264,20 +273,29 @@ struct DeckStudioRootView: View {
                     BinderEmptyLeaf(title: query.text.isEmpty ? "Your next deck starts here" : "No matching decks",
                                     icon: "rectangle.stack", message: "Create a deck, import a list, or change your filters.")
                 }
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: wide ? 2 : 1), spacing: 12) {
-                    ForEach(decks) { entry in
-                        VStack(spacing: 10) {
-                            banner(entry, chosen: entry.id == chosen)
-                            if entry.id == chosen { detail(entry) }
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: wide ? 2 : 1), spacing: 12, pinnedViews: .sectionHeaders) {
+                    ForEach(sections(decks)) { section in
+                        Section {
+                            ForEach(section.decks) { entry in
+                                VStack(spacing: 10) {
+                                    banner(entry, chosen: entry.id == chosen)
+                                    if entry.id == chosen { detail(entry) }
+                                }
+                                .id(entry.id)
+                            }
+                        } header: {
+                            // It stays at the top until the next kind of deck takes its place (Caleb, 2026-12-30).
+                            if let title = section.title {
+                                SectionTitle(title: title, count: section.decks.count).padding(.vertical, 9)
+                                    .background { ArenaGlass.ground.padding(.horizontal, -16).mask(LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom)) }
+                            }
                         }
-                        .id(entry.id)
                     }
                 }
-                .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 24)
+                .padding(.horizontal, 16).padding(.bottom, 24)
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.immediately)
-            .mask(ArenaScrollFade(depth: 24, top: 8))
             .accessibilityIdentifier("deckStudio.library.grid")
             .task {
                 // The playing deck comes into view when it stands below the first screen.

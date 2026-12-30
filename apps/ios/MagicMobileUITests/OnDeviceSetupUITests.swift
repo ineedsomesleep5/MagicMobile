@@ -323,18 +323,12 @@ final class OnDeviceSetupUITests: XCTestCase {
         let edhrec = app.buttons["EDHREC"].firstMatch
         tapDiagnosed(edhrec)
         waitFor(edhrec, predicate: "selected == true")
-        let copy = app.buttons["Copy commander names"]
         // Ideas scrolls in one list with the deck header, below the pinned tabs.
         let panel = app.scrollViews["deckStudio.ideas.list"]
-        UITestHarness.reveal(copy, in: panel)
-        XCTAssertTrue(copy.isEnabled)
-        tapDiagnosed(copy)
-        let confirmation = app.buttons["Commander names copied"]
-        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
-        let website = app.buttons["Browse commanders on EDHREC"]
+        let website = app.buttons["All commanders"]
         UITestHarness.reveal(website, in: panel)
         XCTAssertTrue(website.isEnabled)
-        XCTAssertEqual(app.webViews.count, 0, "Copying must not open the website")
+        XCTAssertEqual(app.webViews.count, 0, "Choosing EDHREC opens nothing by itself")
         XCTAssertFalse(app.buttons["Reload EDHREC"].exists)
         capture("EDHREC explicit manual handoff")
         // No external browser is opened and no deck is submitted by this test.

@@ -64,10 +64,19 @@ struct DeckStudioPlayDeckButton: View {
         Button { DeckStudioPlayAction.perform(selection, model: model) } label: {
             Label(short ? (action.kind == .playing ? String(localized: "Playing") : String(localized: "Play")) : action.title, systemImage: action.icon).frame(maxWidth: .infinity)
         }
-        .buttonStyle(DeckStudioPlayButtonStyle(settled: action.kind == .playing, compact: compact, jewel: true))
+        // Beside other buttons it is their size exactly.
+        .modifier(PlaySize(short: short, settled: action.kind == .playing, compact: compact))
         .disabled(!action.enabled)
         .accessibilityLabel(action.kind == .playing ? DeckStudioPlayText.playingAccessibility : action.title)
         .accessibilityIdentifier("deckStudio.play")
+    }
+
+    private struct PlaySize: ViewModifier {
+        let short: Bool, settled: Bool, compact: Bool
+        func body(content: Content) -> some View {
+            if short { content.buttonStyle(ArenaButtonStyle(kind: settled ? .secondary : .primary, fontSize: 16, fullWidth: true)) }
+            else { content.buttonStyle(DeckStudioPlayButtonStyle(settled: settled, compact: compact, jewel: true)) }
+        }
     }
 }
 

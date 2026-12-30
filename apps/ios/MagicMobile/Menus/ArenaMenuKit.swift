@@ -146,6 +146,8 @@ enum ArenaMenuTab: String, CaseIterable, Identifiable {
         case .learn: return "book.fill"
         }
     }
+    /// The same symbol in outline, for the pages you're not on.
+    var line: String { symbol.replacingOccurrences(of: ".fill", with: "") }
 
     /// The identifiers the older menu's buttons had, which UI tests still use.
     var identifier: String {
@@ -186,7 +188,7 @@ struct ArenaTopBar: View {
                 .accessibilityLabel("MagicMobile")
                 .accessibilityAddTraits(.isImage)
                 .accessibilityIdentifier("menu.brand")
-            ForEach(ArenaMenuTab.allCases) { tab in tabButton(tab) }
+            if !compact { ForEach(ArenaMenuTab.allCases) { tab in ArenaTabButton(tab: tab, lit: selected == tab, compact: false, select: select) } }
             Spacer(minLength: 4)
             if !compact, let rank {
                 Button {
@@ -218,45 +220,8 @@ struct ArenaTopBar: View {
             icon("gearshape.fill", String(localized: "Settings"), identifier: "menu.settings", action: settings)
         }
         .frame(height: ArenaMenuStyle.barHeight)
-        .background { ArenaTopBarBackground() }
+        .background { if !compact { ArenaTopBarBackground() } }
         .accessibilityElement(children: .contain)
-    }
-
-    private func tabButton(_ tab: ArenaMenuTab) -> some View {
-        let lit = selected == tab
-        return Button {
-            guard !lit || tab == .learn else { return }
-            GameAudio.shared.play(.uiTap)
-            select(tab)
-        } label: {
-            // Every emblem in the same box and every label on one line, so the labels share a baseline.
-            VStack(spacing: 2) {
-                ArenaEmblem(symbol: tab.symbol, size: 17, lit: lit)
-                    .frame(width: 26, height: 22)
-                Text(tab.title).font(ArenaMenuStyle.font(compact ? 9 : 10, .semibold))
-                    .foregroundStyle(lit ? Color.white : ArenaMenuStyle.text.opacity(0.7))
-                    .lineLimit(1).minimumScaleFactor(0.75)
-                    .frame(height: 12)
-            }
-            .frame(width: compact ? 56 : 64)
-            .frame(maxHeight: .infinity)
-            .background {
-                if lit { LinearGradient(colors: [.clear, ArenaMenuStyle.ember.opacity(0.18)], startPoint: .top, endPoint: .bottom) }
-            }
-            .overlay(alignment: .bottom) {
-                if lit {
-                    Capsule().fill(ArenaMenuStyle.ember)
-                        .frame(height: 3)
-                        .padding(.horizontal, 9)
-                        .shadow(color: ArenaMenuStyle.ember, radius: 6)
-                }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(BrandPressStyle())
-        .accessibilityLabel(tab.title)
-        .accessibilityAddTraits(lit ? [.isSelected] : [])
-        .accessibilityIdentifier(tab.identifier)
     }
 
     private func icon(_ symbol: String, _ label: String, unread: Bool = false, identifier: String,
@@ -278,14 +243,58 @@ struct ArenaTopBar: View {
     }
 }
 
-/// The bar's backing: near-black glass under the status bar, edged in the gold hairline.
+/// One of the menu's pages: a line symbol over its name, gold when it is the page you're on.
+struct ArenaTabButton: View {
+    let tab: ArenaMenuTab
+    let lit: Bool
+    let compact: Bool
+    let select: (ArenaMenuTab) -> Void
+
+    var body: some View {
+        Button {
+            guard !lit || tab == .learn else { return }
+            GameAudio.shared.play(.uiTap)
+            select(tab)
+        } label: {
+            VStack(spacing: compact ? 5 : 2) {
+                Image(systemName: lit ? tab.symbol : tab.line).font(.system(size: compact ? 20 : 16, weight: .medium)).frame(height: compact ? 24 : 20)
+                Text(tab.title).font(.system(size: compact ? 11.5 : 10, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(lit ? ArenaMenuStyle.gold : ArenaMenuStyle.dim)
+            .frame(width: compact ? nil : 64).frame(maxWidth: compact ? .infinity : nil, maxHeight: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(BrandPressStyle())
+        .accessibilityLabel(tab.title)
+        .accessibilityAddTraits(lit ? [.isSelected] : [])
+        .accessibilityIdentifier(tab.identifier)
+    }
+}
+
+/// The menu's pages along the foot of an upright phone, under the thumb (Caleb, 2026-12-30: the bar on top "might look old").
+struct ArenaBottomBar: View {
+    let selected: ArenaMenuTab?
+    let select: (ArenaMenuTab) -> Void
+    static let height: CGFloat = 56
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach([ArenaMenuTab.home, .decks, .ranked, .profile, .learn]) { ArenaTabButton(tab: $0, lit: selected == $0, compact: true, select: select) }
+        }
+        .padding(.horizontal, 8)
+        .frame(height: Self.height)
+        .background {
+            ArenaGlass.top.overlay(alignment: .top) { Rectangle().fill(ArenaGlass.hairline).frame(height: 1) }
+                .ignoresSafeArea(edges: [.bottom, .horizontal])
+        }
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// The bar's backing: the page's own dark.
 struct ArenaTopBarBackground: View {
     var body: some View {
-        LinearGradient(colors: [Color(red: 0.055, green: 0.052, blue: 0.065).opacity(0.97),
-                                Color(red: 0.035, green: 0.035, blue: 0.045).opacity(0.94)],
-                       startPoint: .top, endPoint: .bottom)
-            .overlay(alignment: .bottom) { Rectangle().fill(ArenaGlass.hairline).frame(height: 1).opacity(0.75) }
-            .shadow(color: .black.opacity(0.55), radius: 8, y: 3)
+        ArenaGlass.ground.opacity(0.94)
             .ignoresSafeArea(edges: [.top, .horizontal])
     }
 }
@@ -357,7 +366,9 @@ struct ArenaButtonFace<Label: View>: View {
     @Environment(\.brandAmbientMotion) private var ambient
 
     var body: some View {
-        let lit = kind == .primary && isEnabled
+        // Off, the call to action is the quiet dark pill, dimmed: fire without colour looked like a grey bruise.
+        let kind: ArenaButtonKind = self.kind == .primary && !isEnabled ? .secondary : self.kind
+        let lit = kind == .primary
         label
             .font(font)
             .foregroundStyle(kind == .secondary || kind == .quiet ? Color(red: 0.95, green: 0.91, blue: 0.85) : kind == .primary ? Color(red: 1, green: 0.96, blue: 0.87) : Color.white)
@@ -368,12 +379,12 @@ struct ArenaButtonFace<Label: View>: View {
             .padding(.vertical, fills ? 0 : inset)
             .frame(maxWidth: fills ? .infinity : nil, maxHeight: fills ? .infinity : nil)
             .background {
-                if kind != .quiet { fill.padding(.vertical, edge) }
+                if kind != .quiet { fill(kind).padding(.vertical, edge) }
             }
             .overlay {
                 if shine && lit && !reduceMotion && ambient { ShineSweep().clipShape(Capsule(style: .circular)).padding(.vertical, edge) }
             }
-            .overlay { if kind != .quiet { rim.padding(.vertical, edge) } }
+            .overlay { if kind != .quiet { rim(kind).padding(.vertical, edge) } }
             .background {
                 if lit && glow > 0 {
                     Capsule(style: .circular).fill(Color(red: 1, green: 0.47, blue: 0.12)).blur(radius: 10).opacity(0.55 * glow)
@@ -382,8 +393,8 @@ struct ArenaButtonFace<Label: View>: View {
                 }
             }
             .contentShape(Rectangle())
-            .saturation(isEnabled ? 1 : 0.15)
-            .brightness(isEnabled ? (pressed ? 0.08 : 0) : -0.15)
+            .opacity(isEnabled ? 1 : 0.45)
+            .brightness(pressed ? 0.08 : 0)
             .scaleEffect(pressed && !reduceMotion ? 0.97 : 1)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: pressed)
     }
@@ -391,7 +402,7 @@ struct ArenaButtonFace<Label: View>: View {
     /// The pill's distance from the frame's top and bottom: the inset when filling a frame, none when hugging the word.
     private var edge: CGFloat { fills ? inset : 0 }
 
-    @ViewBuilder private var fill: some View {
+    @ViewBuilder private func fill(_ kind: ArenaButtonKind) -> some View {
         switch kind {
         case .primary:
             Capsule(style: .circular).fill(ArenaMenuStyle.emberGlass).overlay(Capsule(style: .circular).fill(ArenaMenuStyle.emberFire))
@@ -410,7 +421,7 @@ struct ArenaButtonFace<Label: View>: View {
         }
     }
 
-    private var rim: some View {
+    private func rim(_ kind: ArenaButtonKind) -> some View {
         let edge: Color = switch kind {
         case .primary: Color(red: 1, green: 0.70, blue: 0.38).opacity(0.6)
         case .danger: Color(red: 1, green: 0.66, blue: 0.58).opacity(0.7)
@@ -868,7 +879,7 @@ struct ArenaRoomBackdrop: View {
     }
 }
 
-/// A glass card for a page's section: ArenaGlassPanel with padding, light text.
+/// A part of a page that holds together (a rank, a record): padding on a soft fill.
 struct ArenaCard: ViewModifier {
     var padding: CGFloat = 14
     var cornerRadius: CGFloat = 14
@@ -878,7 +889,8 @@ struct ArenaCard: ViewModifier {
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .foregroundStyle(ArenaMenuStyle.text)
-            .modifier(ArenaGlassPanel(cornerRadius: cornerRadius, opacity: 0.9))
+            // A shade lighter than the page, with no line round it.
+            .background(Color.white.opacity(0.045), in: RoundedRectangle(cornerRadius: max(cornerRadius, 20), style: .continuous))
     }
 }
 
@@ -921,7 +933,7 @@ struct ArenaScrollFade: View {
     }
 }
 
-/// A pill switch (web kit PillSwitch): two or three choices in a dark capsule, a gold thumb sliding to the chosen one.
+/// A pill switch (web kit PillSwitch): two or three choices in a soft capsule, a lighter thumb sliding to the chosen one.
 /// Read as a radio group: each choice is a button with the selected trait.
 struct ArenaPillSwitch<Value: Hashable>: View {
     struct Option { let value: Value; let label: String; var symbol: String? = nil; let identifier: String }
@@ -937,12 +949,7 @@ struct ArenaPillSwitch<Value: Hashable>: View {
             let inner = geometry.size.width - 6
             let width = inner / CGFloat(max(1, options.count))
             ZStack(alignment: .leading) {
-                Capsule()
-                    .fill(LinearGradient(stops: [.init(color: Color(hex: 0xF3D58C), location: 0), .init(color: Color(hex: 0xC9963F), location: 0.55),
-                                                 .init(color: Color(hex: 0xA97A2C), location: 1)], startPoint: .top, endPoint: .bottom))
-                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.35), lineWidth: 0.6).blendMode(.overlay))
-                    .shadow(color: .black.opacity(0.5), radius: 4, y: 2)
-                    .shadow(color: Color(hex: 0xE8B955).opacity(0.35), radius: 7)
+                Capsule().fill(Color.white.opacity(0.12))
                     .frame(width: width, height: geometry.size.height - 6)
                     .offset(x: 3 + width * CGFloat(index))
                     .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.72), value: index)
@@ -960,7 +967,7 @@ struct ArenaPillSwitch<Value: Hashable>: View {
                                 Text(option.label).lineLimit(1).minimumScaleFactor(0.7)
                             }
                             .font(ArenaMenuStyle.font(13, .bold))
-                            .foregroundStyle(on ? Color(hex: 0x23170A) : Color.white.opacity(0.72))
+                            .foregroundStyle(on ? ArenaMenuStyle.gold : ArenaMenuStyle.dim)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .contentShape(Capsule())
                         }
@@ -974,8 +981,7 @@ struct ArenaPillSwitch<Value: Hashable>: View {
             }
         }
         .frame(height: 40)
-        .background(Capsule().fill(Color(red: 0.03, green: 0.024, blue: 0.02).opacity(0.66)))
-        .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
+        .background(Capsule().fill(Color.white.opacity(0.055)))
         .opacity(isEnabled ? 1 : 0.5)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)

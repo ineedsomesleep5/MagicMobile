@@ -1438,7 +1438,9 @@ struct OnDeviceRootView: View {
         GeometryReader { proxy in
             let compact = proxy.size.width < proxy.size.height
             ZStack(alignment: .top) {
-                ArenaRoomBackdrop(dim: lobby == nil && !showSetup && !showImport && !showDraft ? 0 : (showImport || showDraft ? 0.62 : 0.55))
+                ArenaRoomBackdrop()
+                // Every page but home stands on the flat dark ground (Caleb, 2026-12-30).
+                if lobby != nil || showSetup || showImport || showDraft { ArenaGlass.ground.opacity(0.97).ignoresSafeArea() }
                 Group {
                     if showDraft {
                         DraftHub(compact: compact, youName: account.username ?? playerDisplayName,
@@ -1463,6 +1465,7 @@ struct OnDeviceRootView: View {
                     }
                 }
                 .padding(.top, ArenaMenuStyle.barHeight)
+                .padding(.bottom, compact ? ArenaBottomBar.height : 0)
                 .environment(\.arenaMenuBackdrop, true)
                 // Only the room shows behind the Play panel, darkened.
                 .opacity(playPanel ? 0 : 1)
@@ -1480,6 +1483,10 @@ struct OnDeviceRootView: View {
                             lit: showAppearance ? "menu.settings" : showUpdates ? "menu.updates" : showDownloads ? "menu.downloads"
                                 : showFriends ? "menu.friends" : nil,
                             settings: { optionsStartPage = nil; showAppearance = true })
+                // The Play panel has the foot to itself.
+                if compact && !playPanel {
+                    ArenaBottomBar(selected: menuTab, select: selectMenuTab).frame(maxHeight: .infinity, alignment: .bottom).transition(.opacity)
+                }
             }
         }
     }

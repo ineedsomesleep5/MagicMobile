@@ -27,13 +27,12 @@ enum Binder {
 
 // MARK: - The binder itself
 
-/// Under the whole screen: the tavern room, darkened as behind Arena's deck builder (the menu shell's own room when
-/// Deck Studio is its Decks tab).
+/// Under the whole screen: the flat dark ground (the menu shell draws it when Deck Studio is its Decks tab).
 struct BinderCover: View {
     @Environment(\.arenaMenuBackdrop) private var shell
 
     var body: some View {
-        if shell { Color.clear } else { ArenaRoomBackdrop(dim: 0.45) }
+        if shell { Color.clear } else { ArenaGlass.ground }
     }
 }
 
@@ -307,8 +306,7 @@ struct BinderShelfSwitch: View {
             option(.all, title: "All cards", icon: "books.vertical.fill")
         }
         .padding(3)
-        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(.black.opacity(0.5)))
-        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(ArenaGlass.hairline, lineWidth: 0.9).opacity(0.7))
+        .background(Capsule().fill(Color.white.opacity(0.055)))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Show cards")
     }
@@ -320,11 +318,11 @@ struct BinderShelfSwitch: View {
                 .labelStyle(compact ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleAndIcon))
                 .font(ArenaMenuStyle.font(14, .bold))
                 .lineLimit(1).minimumScaleFactor(0.8)
-                .foregroundStyle(chosen ? Color(red: 0.11, green: 0.06, blue: 0.03) : ArenaMenuStyle.dim)
+                .foregroundStyle(chosen ? ArenaMenuStyle.gold : ArenaMenuStyle.dim)
                 .frame(maxWidth: compact ? nil : .infinity, minHeight: compact ? 34 : 36)
                 .frame(width: compact ? 42 : nil)
                 .background {
-                    if chosen { RoundedRectangle(cornerRadius: 7, style: .continuous).fill(ArenaMenuStyle.goldFill) }
+                    if chosen { Capsule().fill(Color.white.opacity(0.12)) }
                 }
                 .contentShape(Rectangle())
         }

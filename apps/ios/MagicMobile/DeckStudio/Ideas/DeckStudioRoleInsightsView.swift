@@ -7,7 +7,6 @@ struct DeckStudioRoleInsightsView: View {
     let metadata: NativeDeckMetadataCatalogue?
     let contextID: String?
     let inspect: (String) -> Void
-    @Environment(\.dynamicTypeSize) private var dynamicType
     @State private var preferences = DeckStudioRolePreferences()
     @State private var loadedKey: String?
     @State private var blocked = false
@@ -15,6 +14,7 @@ struct DeckStudioRoleInsightsView: View {
     @State private var selectedRole: DeckStudioRole?
     @State private var review: RoleReview?
     @State private var showTargets = false
+    @State private var assigning = false
     private let defaults = UserDefaults.standard
     private var key: String { "deckStudio.roles.v1." + (contextID ?? "new") }
     private struct RoleReview: Identifiable {
@@ -31,90 +31,54 @@ struct DeckStudioRoleInsightsView: View {
                          curated: (card?.roles ?? []).compactMap(DeckStudioRole.init(rawValue:)))
         }, overrides: preferences.overrides)
     }
-    private func sourceLabel(_ source: DeckStudioRoleEvidence.Source) -> String {
-        switch source {
-        case .reviewed: return "Your tag"
-        case .curated: return "Curated tag"
-        case .textPattern: return "Text-pattern hint"
-        }
-    }
     var body: some View {
-        DeckStudioPanel {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("What your cards do").font(.title2.weight(.semibold))
-                Text("Card roles · reviewable, not a deck score")
-                    .font(.caption).foregroundStyle(DeckStudioPalette.secondaryInk)
-                Text("Roles come from Scryfall's community-curated oracle tags, bundled with this build and used offline. Cards those tags miss fall back to conservative rules-text patterns, which leave triggered and conditional effects unclassified. Draw includes cantrips, not just net card advantage. Your own tags override everything here.")
-                    .font(.caption).foregroundStyle(DeckStudioPalette.secondaryInk)
-                if let error { Text(error).font(.caption).foregroundStyle(DeckStudioPalette.warning) }
-                if contextID == nil { Text("Save this draft once to customize role tags and target ranges for this deck.").font(.caption).foregroundStyle(DeckStudioPalette.secondaryInk) }
-                if let analysis {
+        PageSection(title: "What your cards do") {
+            if let error { Text(error).font(.system(size: 14)).foregroundStyle(DeckStudioPalette.warning) }
+            if let analysis {
+                let most = max(1, DeckStudioRole.allCases.map(analysis.count).max() ?? 1)
+                VStack(alignment: .leading, spacing: 6) {
                     ForEach(DeckStudioRole.allCases) { role in
-                        Button { selectedRole = selectedRole == role ? nil : role } label: {
-                            HStack(alignment: .firstTextBaseline) {
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(role.title).font(.subheadline.weight(.medium))
-                                    if let target = preferences.targets[role], let comparison = target.comparison(analysis.count(role)) {
-                                        Text("\(comparison) · \(target.lower)–\(target.upper)")
-                                            .font(.caption2).foregroundStyle(DeckStudioPalette.secondaryInk)
-                                    }
-                                }
-                                Spacer()
-                                Text("\(analysis.count(role))").font(.subheadline.monospacedDigit())
-                                Image(systemName: selectedRole == role ? "chevron.up" : "chevron.down").font(.caption2)
-                            }.frame(minHeight: 44)
-                        }.buttonStyle(.plain).accessibilityLabel("\(role.title), \(CardCountText.label(analysis.count(role))). Review detected cards.")
-                        if selectedRole == role {
+                        let open = selectedRole == role, target = preferences.targets[role]
+                        Button { GameAudio.shared.play(.uiTap); withAnimation(.easeOut(duration: 0.2)) { selectedRole = open ? nil : role } } label: {
+                            ShareRow(label: role.title, count: analysis.count(role), most: most, color: role.color,
+                                     note: target?.comparison(analysis.count(role)).map { "\($0) · \(target?.lower ?? 0)–\(target?.upper ?? 0)" }, open: open)
+                        }
+                        .buttonStyle(.plain).accessibilityLabel("\(role.title), \(CardCountText.label(analysis.count(role))). Review detected cards.")
+                        if open {
                             let matching = analysis.cards.filter { $0.evidence.contains { $0.role == role } }
-                            if matching.isEmpty {
-                                Text("No cards tagged for this role. Curated tags and text patterns are not exhaustive, so check the cards yourself before concluding your deck lacks the effect.")
-                                    .font(.caption).foregroundStyle(DeckStudioPalette.secondaryInk)
-                            }
-                            ForEach(matching) { card in
-                                VStack(alignment: .leading, spacing: 5) {
-                                    Button { inspect(card.name) } label: {
-                                        HStack(spacing: 10) {
-                                            if !dynamicType.isAccessibilitySize {
-                                                DeckStudioArtwork(name: card.name).frame(width: 40, height: 56)
-                                                    .clipShape(RoundedRectangle(cornerRadius: 5))
-                                            }
-                                            Text("\(card.quantity) × \(card.name)").font(.subheadline)
-                                                .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                                            Spacer(minLength: 0)
-                                        }
-                                    }.frame(minHeight: 44)
-                                    ForEach(card.evidence.filter { $0.role == role }, id: \.role) { evidence in
-                                        Text("\(sourceLabel(evidence.source)): \(evidence.explanation)")
-                                            .font(.caption).foregroundStyle(DeckStudioPalette.secondaryInk)
-                                    }
-                                }.padding(.leading, 12)
-                            }
+                            if matching.isEmpty { Text("No cards tagged").font(.system(size: 15)).foregroundStyle(ArenaMenuStyle.dim).padding(.bottom, 10) }
+                            else { CardStrip(cards: matching.map { ($0.name, $0.quantity) }, metadata: metadata, inspect: inspect).padding(.vertical, 8) }
                         }
                     }
-                    Divider()
-                    Text("\(analysis.unclassifiedCount) of \(analysis.mainCount) main-deck cards have no role tag. \(analysis.missingMetadataCount) have incomplete metadata. Counts include quantities; one card can have multiple roles. Lands can be tagged but do not count as automatic ramp.")
-                        .font(.caption).foregroundStyle(DeckStudioPalette.secondaryInk)
-                    Button("Set my target ranges", systemImage: "slider.horizontal.3") { showTargets = true }
-                        .frame(minHeight: 44).disabled(blocked || contextID == nil)
-                    DisclosureGroup("Review or assign card roles") {
-                        LazyVStack(alignment: .leading, spacing: 8) {
-                            ForEach(analysis.cards) { card in
-                                Button {
-                                    review = RoleReview(name: card.name, roles: Set(card.evidence.map(\.role)), key: key)
-                                } label: {
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text(card.name).font(.subheadline)
-                                        Text(card.evidence.isEmpty ? "Unclassified" : card.evidence.map(\.role.title).joined(separator: " · "))
-                                            .font(.caption).foregroundStyle(DeckStudioPalette.secondaryInk)
-                                        if card.userReviewed { Text("Your reviewed tags").font(.caption2) }
-                                    }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                                }.buttonStyle(.plain).disabled(blocked || contextID == nil)
-                            }
-                        }.padding(.top, 8)
-                    }
-                } else {
-                    Text("Role analysis is unavailable for malformed or oversized draft data. Your deck is unchanged.").font(.caption)
                 }
+                HStack(spacing: 10) {
+                    Button("Set targets") { showTargets = true }.buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 15, fullWidth: true))
+                    Button("Change roles") { withAnimation(.easeOut(duration: 0.2)) { assigning.toggle() } }.buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 15, fullWidth: true))
+                }
+                .disabled(blocked || contextID == nil)
+                if assigning {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        ForEach(analysis.cards) { card in
+                            Button { review = RoleReview(name: card.name, roles: Set(card.evidence.map(\.role)), key: key) } label: {
+                                HStack(spacing: 10) {
+                                    Text(card.name).font(.system(size: 16, weight: .medium)).lineLimit(1)
+                                    Spacer(minLength: 8)
+                                    Text(card.evidence.isEmpty ? "None" : card.evidence.map(\.role.title).joined(separator: ", ")).font(.system(size: 14))
+                                        .foregroundStyle(card.userReviewed ? ArenaMenuStyle.gold : ArenaMenuStyle.dim).lineLimit(1)
+                                }
+                                .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading).contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain).disabled(blocked || contextID == nil)
+                        }
+                    }
+                }
+                DisclosureGroup("Where roles come from") {
+                    Text("Scryfall's community card tags, bundled with the app, then the card's own text. \(analysis.unclassifiedCount) of \(analysis.mainCount) cards have none. A card can have several, and your own changes always win.\(contextID == nil ? " Save the deck once to change roles or set targets." : "")")
+                        .font(.system(size: 14)).foregroundStyle(ArenaMenuStyle.dim)
+                }
+                .font(.system(size: 15, weight: .medium))
+            } else {
+                Text("Not available for this draft").font(.system(size: 15)).foregroundStyle(ArenaMenuStyle.dim)
             }
         }
         .task(id: key) { load() }
@@ -149,6 +113,18 @@ struct DeckStudioRoleInsightsView: View {
             try changed.save(key: key, defaults: defaults)
             preferences = changed; error = nil; return true
         } catch { self.error = error.localizedDescription; return false }
+    }
+}
+
+extension DeckStudioRole {
+    /// The same colours as the deck page's make-up bar.
+    var color: Color {
+        switch self {
+        case .ramp: DeckMakeup.ramp.color
+        case .cardFlow, .tutor: DeckMakeup.draw.color
+        case .interaction, .boardWipe, .graveyardHate: DeckMakeup.removal.color
+        case .protection, .recursion: DeckMakeup.protection.color
+        }
     }
 }
 

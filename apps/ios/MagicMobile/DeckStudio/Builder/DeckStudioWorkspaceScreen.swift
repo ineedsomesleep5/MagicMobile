@@ -31,7 +31,7 @@ struct DeckStudioWorkspaceScreen: View {
     @State private var pageViewport: CGFloat = 0
     @State private var ideas = "Suggested"
     @State private var query = ""
-    @State private var grouping = "Everything"
+    @State private var grouping = "Type"
     /// The kind of card the make-up chips show; nil shows every card.
     @State private var makeup: DeckMakeup?
     @State private var heroScroll = DeckHeroScroll()
@@ -114,7 +114,7 @@ struct DeckStudioWorkspaceScreen: View {
                     VStack(spacing: 0) {
                         heroBar.zIndex(1)
                         portraitScrollingWorkspace(height: geometry.size.height - 70)
-                            .overlay(alignment: .top) { DeckPinnedChapters(scroll: heroScroll) { chapterStrip } }
+                            .overlay(alignment: .top) { DeckPinnedChapters(scroll: heroScroll, showsSection: tab == "Cards") { chapterStrip } }
                     }
                     .background { heroArt.ignoresSafeArea() }
                 } else {
@@ -514,7 +514,7 @@ struct DeckStudioWorkspaceScreen: View {
                         BinderEmptyLeaf(title: "A deck of possibilities", icon: "plus.rectangle.on.rectangle",
                                         message: "Add your commander and cards from the left.")
                     }
-                    ForEach(cardGroups(rows, byType: true)) { group in
+                    ForEach(cardGroups(rows)) { group in
                         HStack {
                             ArenaCaps(text: group.title, size: 9.5)
                             Spacer()
@@ -555,7 +555,7 @@ struct DeckStudioWorkspaceScreen: View {
     /// The deck as Arena's list of name bars under each type's heading, upright.
     private var readOnlyList: some View {
         LazyVStack(alignment: .leading, spacing: 2) {
-            ForEach(cardGroups(filteredRows(preflight), byType: true)) { group in
+            ForEach(cardGroups(filteredRows(preflight))) { group in
                 HStack {
                     ArenaCaps(text: group.title, size: 9.5)
                     Spacer()
@@ -863,7 +863,7 @@ struct DeckStudioWorkspaceScreen: View {
                 heroHeader().padding(.bottom, 8)
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("deckStudio.deckHeader")
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .scrollView) } action: { [heroScroll] in heroScroll.moved($0) }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { [heroScroll] in heroScroll.titleHeight = $0 }
                 if let error = model.error {
                     DeckStudioNotice(title: "Check this draft", message: error, icon: "exclamationmark.triangle")
                         .padding(.horizontal, 12).padding(.bottom, 10)
@@ -880,12 +880,14 @@ struct DeckStudioWorkspaceScreen: View {
                     ideasTab(embedded: true, viewport: content).padding(.top, 4)
                         .frame(minHeight: content, alignment: .top)
                 default:
-                    VStack(spacing: 16) {
+                    VStack(spacing: 36) {
                         DeckStudioAnalysisContent(draft: model.draft, metadata: metadata, curveOnly: false, inspect: inspect, facts: facts)
                         DeckStudioRoleInsightsView(draft: model.draft, metadata: metadata, contextID: model.record?.id, inspect: inspect)
-                    }.padding(16).frame(minHeight: content, alignment: .top)
+                    }.padding(16).padding(.top, 6).frame(minHeight: content, alignment: .top)
                 }
             }
+            // The page itself is measured: the lazy stack lets the title go once it is off the screen.
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .scrollView).minY } action: { [heroScroll] in heroScroll.moved($0) }
         }
         .scrollDismissesKeyboard(.interactively)
         // The page fades at its foot rather than cutting a row of cards (the judge, 2026-10-22).
@@ -903,7 +905,7 @@ struct DeckStudioWorkspaceScreen: View {
         // The chapter's lazy stack is rebuilt when the chapter changes, so the previous chapter's rows
         // never linger; the reader is rebuilt with it, so a landing scrolls only this chapter's view.
         .id(tab)
-        .onChange(of: tab) { _, value in landingTab = value }
+        .onChange(of: tab) { _, value in landingTab = value; heroScroll.forgetHeadings() }
     }
     /// Add, Combos and Play along the foot.
     private var heroFoot: some View {
@@ -917,7 +919,7 @@ struct DeckStudioWorkspaceScreen: View {
             Button { ideas = "Combos"; chooseTab("Ideas") } label: { Text("Combos").frame(maxWidth: .infinity) }
                 .buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 16, fullWidth: true))
                 .accessibilityIdentifier("deckStudio.foot.combos")
-            DeckStudioPlayDeckButton(selection: play, model: model, compact: true, short: true)
+            DeckStudioPlayDeckButton(selection: play, model: model, short: true)
         }
         .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 6)
         .background { shape.fill(Color(red: 0.078, green: 0.09, blue: 0.122)).shadow(color: .black.opacity(0.6), radius: 16, y: -6).ignoresSafeArea(edges: .bottom) }
@@ -1053,8 +1055,7 @@ struct DeckStudioWorkspaceScreen: View {
         BinderMenuDivider()
         BinderMenuButton("Clear filters", systemImage: "xmark.circle") { catalogueType = ""; colorFilter = ""; manaFilter = []; withinIdentity = true }
     }
-    private static let everything = "Everything"
-    private static let groupings = ["Everything", "Type", "Role", "Section", "Mana value", "Color", "Name"]
+    private static let groupings = ["Type", "Role", "Section", "Mana value", "Color", "Name"]
     private static let sortings = ["Name", "Quantity", "Mana value"]
     private func toggleLayout() { cardLayout = cardLayout == "Grid" ? "List" : "Grid" }
     private func toggleSelecting() {
@@ -1071,9 +1072,11 @@ struct DeckStudioWorkspaceScreen: View {
                         Button("Clear search and filters") { query = ""; sectionFilter = ""; colorFilter = ""; manaFilter = []; listFilter = nil; makeup = nil }
                             .buttonStyle(DeckStudioButtonStyle(primary: false))
                     }
-                    ForEach(cardGroups(rows)) { group in
+                    let groups = cardGroups(rows)
+                    ForEach(groups) { group in
                         Section {
-                            if cardLayout == "Grid" {
+                            // The commander is one line, not a card beside a hole.
+                            if cardLayout == "Grid", group.title != "Commander" {
                                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 11, alignment: .top)], alignment: .leading, spacing: 11) {
                                     ForEach(group.rows) { gridTile($0, issues: check.issues(for: $0.id)) }
                                 }
@@ -1081,13 +1084,11 @@ struct DeckStudioWorkspaceScreen: View {
                                 ForEach(group.rows) { cardRow($0, issues: check.issues(for: $0.id)) }
                             }
                         } header: {
-                            HStack(alignment: .firstTextBaseline) {
-                                Text(makeup.map { LocalizedStringKey($0.rawValue) } ?? LocalizedStringKey(group.title)).font(ArenaMenuStyle.title(20))
-                                Spacer()
-                                Text("\(group.count)").font(ArenaMenuStyle.font(14)).monospacedDigit().foregroundStyle(ArenaMenuStyle.dim)
-                                    .accessibilityLabel(CardCountText.label(group.count))
-                            }
-                            .padding(.top, 10).padding(.bottom, 4).accessibilityAddTraits(.isHeader)
+                            SectionTitle(title: group.title, count: group.count).padding(.top, 14).padding(.bottom, 4)
+                                // Past the pinned chapters this part of the deck is the one named there.
+                                .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY < 64 } action: { [heroScroll] above in
+                                    heroScroll.heading(group.title, above: above, in: groups.map { ($0.title, $0.count) })
+                                }
                         }
                     }
     }
@@ -1193,33 +1194,26 @@ struct DeckStudioWorkspaceScreen: View {
     }
     /// Commanders first, then main-deck groups, then the other boards. A Role group
     /// lists a card under every role it has.
-    /// `byType`: the sideways lists of names, which always stand under headings.
-    private func cardGroups(_ rows: [NativeDeckRow], byType: Bool = false) -> [CardGroup] {
-        let grouping = byType && grouping == Self.everything ? "Type" : grouping
+    private func cardGroups(_ rows: [NativeDeckRow]) -> [CardGroup] {
         let roles = grouping == "Role"
             ? DeckStudioRoleGroups.membership(rows: rows.filter { DeckStudioBoard.of($0) == "deck" }, metadata: metadata, overrides: rolePreferences.overrides)
             : [:]
         var groups: [String: CardGroup] = [:]
         for row in rows {
-            for (title, order) in groupKeys(row, roles: roles, by: grouping) {
+            for (title, order) in groupKeys(row, roles: roles) {
                 groups[title, default: CardGroup(title: title, order: order, rows: [], count: 0)].rows.append(row)
             }
         }
         return groups.values.map { group in
             var group = group
-            if group.title == Self.everything {
-                group.rows = group.rows.filter { DeckStudioBoard.of($0) == "commanders" } + group.rows.filter { DeckStudioBoard.of($0) != "commanders" }
-            }
             let byRole = grouping == "Role" && DeckStudioRoleGroups.order.contains(group.title)
             group.count = byRole ? DeckStudioRoleGroups.uniqueCards(group.rows) : group.rows.reduce(0) { $0 + $1.quantity }
             return group
         }.sorted { $0.order == $1.order ? $0.title < $1.title : $0.order < $1.order }
     }
-    private func groupKeys(_ row: NativeDeckRow, roles: [UUID: [String]], by grouping: String) -> [(String, Double)] {
+    private func groupKeys(_ row: NativeDeckRow, roles: [UUID: [String]]) -> [(String, Double)] {
         let section = DeckStudioBoard.of(row)
-        // Everything: the commander leads the deck's cards, with no heading of its own.
-        if grouping == "Everything", section == "commanders" || section == "deck" { return [(Self.everything, -1)] }
-        if section == "commanders" { return [("Commanders", -1)] }
+        if section == "commanders" { return [("Commander", -1)] }
         guard section == "deck" else { return [(section.capitalized, 2_000_000)] }
         let card = metadata?.card(named: row.cardName)
         switch grouping {
@@ -1234,7 +1228,10 @@ struct DeckStudioWorkspaceScreen: View {
         case "Color": return [(card?.colors.map { colors in colors.isEmpty ? "Colorless" : ["W", "U", "B", "R", "G"].filter(colors.contains).joined(separator: " / ") } ?? "Unknown color", 1_000_001)]
         default:
             guard let types = card?.types else { return [("Unclassified", 1_000_001)] }
-            return [(["LAND", "CREATURE", "PLANESWALKER", "INSTANT", "SORCERY", "ARTIFACT", "ENCHANTMENT", "BATTLE"].first(where: types.contains)?.capitalized ?? "Other types", 1_000_001)]
+            // The order a deck list reads in; a card of two types stands with the first that fits.
+            let kinds = [("LAND", "Lands", 7.0), ("CREATURE", "Creatures", 0), ("PLANESWALKER", "Planeswalkers", 1), ("ARTIFACT", "Artifacts", 2), ("ENCHANTMENT", "Enchantments", 3),
+                         ("INSTANT", "Instants", 4), ("SORCERY", "Sorceries", 5), ("BATTLE", "Battles", 6)]
+            return [kinds.first { types.contains($0.0) }.map { ($0.1, $0.2) } ?? ("Other cards", 1_000_001)]
         }
     }
     private var roleKey: String { "deckStudio.roles.v1." + (model.record?.id ?? "new") }
@@ -1291,9 +1288,10 @@ struct DeckStudioWorkspaceScreen: View {
             }
             else if ideas == "EDHREC" {
                 DeckStudioEDHRECPanel(model: browser, commanders: DeckStudioDraftPresentation.commanders(model.draft),
-                                      embedded: embedded, webHeight: max(320, viewport - 150))
+                                      embedded: embedded, webHeight: max(320, viewport - 176))
+                    .padding(.horizontal, embedded ? 16 : 0)
             }
-            else if ideas == "Combos" { combosPanel(embedded: embedded) }
+            else if ideas == "Combos" { combosPanel(embedded: embedded).padding(.horizontal, embedded ? 20 : 0).padding(.top, 6) }
         }
     }
     private struct FactsInput: Equatable { let draft: NativeDeckDraft; let combos: Bool; let prices: Bool }
@@ -1336,7 +1334,7 @@ struct DeckStudioWorkspaceScreen: View {
         DeckStudioComboPanel(model: combos, draft: model.draft, metadata: metadata, resolver: resolver, readOnly: model.readOnly, add: { name, section, approved in
             guard approved == DeckStudioSpellbookInput.make(model.draft, resolver: resolver), resolver?.canonicalCardName(name) == name else { return false }
             return model.add(name, section: section)
-        }, inspect: inspect, embedded: embedded)
+        }, inspect: inspect, embedded: embedded, facts: facts, addMissing: { model.add($0) })
     }
     private func keepBracket() {
         guard let id = model.playDeckID, !model.readOnly else { return }

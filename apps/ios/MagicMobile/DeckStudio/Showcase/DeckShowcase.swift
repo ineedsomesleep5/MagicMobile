@@ -61,25 +61,49 @@ struct DeckBanner: View {
 
 /// How far the deck page has scrolled. Only the art behind it listens, so a scroll never redraws the page.
 final class DeckHeroScroll: ObservableObject {
-    @Published var offset: CGFloat = 0
+    @Published private(set) var offset: CGFloat = 0
     /// The title has left the page, so the chapters stand at its top.
     @Published private(set) var pastTitle = false
-    func moved(_ title: CGRect) {
-        offset = -title.minY
-        if pastTitle != (title.maxY < -24) { pastTitle.toggle() }
+    /// The heading last scrolled past, shown under the chapters until the next one takes its place.
+    @Published private(set) var section: (title: String, count: Int)?
+    /// The title's height, kept while the lazy page has let the title itself go.
+    var titleHeight: CGFloat = 270
+    private var passed: Set<String> = []
+
+    /// `top` is the page's own top edge, above the screen by however far it has scrolled.
+    func moved(_ top: CGFloat) {
+        offset = -top
+        if pastTitle != (offset > titleHeight + 8) { pastTitle.toggle() }
     }
+    func heading(_ title: String, above: Bool, in order: [(title: String, count: Int)]) {
+        if above { passed.insert(title) } else { passed.remove(title) }
+        let now = order.last { passed.contains($0.title) }
+        if now?.title != section?.title || now?.count != section?.count { section = now }
+    }
+    func forgetHeadings() { passed = []; section = nil }
 }
 
-/// The deck page's chapters again, at the top of the page once their own place has scrolled away.
+/// The deck page's chapters again, at the top of the page once their own place has scrolled away, with the part of the deck
+/// you are in under them: it changes as you scroll from the creatures into the artifacts (Caleb, 2026-12-30).
 struct DeckPinnedChapters<Strip: View>: View {
     @ObservedObject var scroll: DeckHeroScroll
+    var showsSection = true
     @ViewBuilder let strip: () -> Strip
     var body: some View {
         if scroll.pastTitle {
-            strip().padding(.horizontal, 6)
-                .background { DeckHeroArt.ground.opacity(0.96).padding(.top, -120).ignoresSafeArea() }
+            VStack(spacing: 0) {
+                strip()
+                if showsSection, let section = scroll.section {
+                    SectionTitle(title: section.title, count: section.count).padding(.horizontal, 10).padding(.top, 6).padding(.bottom, 8)
+                        .id(section.title).transition(.opacity)
+                }
+            }
+            .padding(.horizontal, 6)
+            .background { ArenaGlass.ground.opacity(0.97).padding(.top, -160).ignoresSafeArea() }
+            .animation(.easeOut(duration: 0.16), value: section(scroll))
         }
     }
+    private func section(_ scroll: DeckHeroScroll) -> String { scroll.section?.title ?? "" }
 }
 
 /// The commander's art behind the top of the deck page. It moves up with the page and dims as the cards come up to it.
@@ -88,7 +112,7 @@ struct DeckHeroArt: View {
     let colors: [String]
     var art: CardArtSelection = .active
     @ObservedObject var scroll: DeckHeroScroll
-    static let ground = Color(red: 0.043, green: 0.051, blue: 0.067)
+    static let ground = ArenaGlass.ground
     static let height: CGFloat = 400
 
     var body: some View {
@@ -97,7 +121,7 @@ struct DeckHeroArt: View {
             .frame(height: Self.height)
             .overlay {
                 LinearGradient(stops: [.init(color: .black.opacity(0.45), location: 0), .init(color: .black.opacity(0.1), location: 0.3),
-                                       .init(color: Self.ground.opacity(0.35), location: 0.55), .init(color: Self.ground, location: 0.97)],
+                                       .init(color: Self.ground.opacity(0.4), location: 0.5), .init(color: Self.ground, location: 0.8)],
                                startPoint: .top, endPoint: .bottom)
             }
             .offset(y: -max(0, scroll.offset) * 0.4)

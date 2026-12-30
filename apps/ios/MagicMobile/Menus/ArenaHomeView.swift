@@ -110,7 +110,7 @@ struct ArenaHomeView: View {
 
     private func portrait(_ size: CGSize) -> some View {
         let featureHeight = min(320, size.height * 0.38)
-        let tileHeight = min(96, max(70, (size.height - featureHeight - 230) / 3))
+        let tileHeight = min(96, max(50, (size.height - featureHeight - 230) / 3))
         return VStack(spacing: 0) {
             ArenaFeaturePanel(features: content.features)
                 .frame(height: featureHeight)

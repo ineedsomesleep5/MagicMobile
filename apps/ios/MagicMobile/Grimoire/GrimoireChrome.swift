@@ -36,8 +36,7 @@ extension View {
 
     /// A place to write on the page (a search or text field): a darker pane in the gold hairline.
     func grimoireField(cornerRadius: CGFloat) -> some View {
-        background(Color.black.opacity(0.5), in: RoundedRectangle(cornerRadius: cornerRadius))
-            .overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(ArenaGlass.hairline, lineWidth: 0.9).opacity(0.7))
+        background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
     }
 
     /// Turns the page on a sideways drag anywhere on it: leftward for `next`, rightward for `previous`. The
@@ -213,7 +212,7 @@ extension Grimoire {
     }
 }
 
-/// A page's surface: Arena's dark glass, a little lighter at the top; a plate set into it is a lighter pane.
+/// A page's surface: the flat dark ground; a plate set into it is a shade lighter.
 struct GrimoirePaper: View {
     enum Tone { case page, plate }
     var tone: Tone = .page
@@ -221,7 +220,7 @@ struct GrimoirePaper: View {
     var body: some View {
         Group {
             if tone == .page {
-                LinearGradient(colors: [ArenaGlass.top.opacity(0.94), ArenaGlass.bottom.opacity(0.96)], startPoint: .top, endPoint: .bottom)
+                ArenaGlass.ground
             } else {
                 Color.white.opacity(0.055)
             }
@@ -232,7 +231,7 @@ struct GrimoirePaper: View {
 
 extension GrimoirePaper {
     /// The page's surface as a fill for navigation bars, so a bar is the head of the same page.
-    @MainActor static var barStyle: AnyShapeStyle { AnyShapeStyle(ArenaGlass.top) }
+    @MainActor static var barStyle: AnyShapeStyle { AnyShapeStyle(ArenaGlass.ground) }
 }
 
 private struct GrimoirePageModifier: ViewModifier {
@@ -275,16 +274,14 @@ struct GrimoireForm<Content: View>: View {
     }
 }
 
-/// A text field written on the page: paler paper inside a hairline of ink (the system's rounded border
-/// is a white box).
+/// A text field: a soft fill, no line.
 struct GrimoireFieldStyle: TextFieldStyle {
     func _body(configuration: TextField<Self._Label>) -> some View {
-        configuration.padding(.horizontal, 10).frame(minHeight: 36).grimoireField(cornerRadius: 8)
+        configuration.font(.system(size: 16)).padding(.horizontal, 14).frame(minHeight: 46).grimoireField(cornerRadius: 14)
     }
 }
 
-/// A choice written on the page as inked chips, the chosen one filled (the library's filters wear the
-/// same): where the system would draw a grey segmented control.
+/// A choice of two or three: words in one soft capsule, the chosen one on a lighter pill in gold.
 struct GrimoireChoice<Option: Hashable>: View {
     /// What the choice is, for VoiceOver.
     let title: String
@@ -292,25 +289,21 @@ struct GrimoireChoice<Option: Hashable>: View {
     @Binding var selection: Option
 
     var body: some View {
-        // Arena's segmented choice: the chosen option filled gold with dark type.
         HStack(spacing: 0) {
             ForEach(options, id: \.0) { option, label in
                 let chosen = selection == option
-                Button { selection = option } label: {
-                    Text(label).font(ArenaMenuStyle.font(14, .bold)).lineLimit(1).minimumScaleFactor(0.75)
-                        .foregroundStyle(chosen ? Color(red: 0.11, green: 0.06, blue: 0.03) : ArenaMenuStyle.dim)
-                        .padding(.horizontal, 10).frame(minHeight: 36).frame(maxWidth: .infinity)
-                        .background {
-                            if chosen { RoundedRectangle(cornerRadius: 7, style: .continuous).fill(ArenaMenuStyle.goldFill) }
-                        }
-                        .contentShape(Rectangle())
+                Button { GameAudio.shared.play(.uiTap); selection = option } label: {
+                    Text(label).font(ArenaMenuStyle.font(15)).lineLimit(1).minimumScaleFactor(0.75)
+                        .foregroundStyle(chosen ? ArenaMenuStyle.gold : ArenaMenuStyle.dim)
+                        .padding(.horizontal, 10).frame(minHeight: 38).frame(maxWidth: .infinity)
+                        .background { if chosen { Capsule().fill(Color.white.opacity(0.12)) } }
+                        .contentShape(Capsule())
                 }.buttonStyle(.plain).accessibilityAddTraits(chosen ? [.isSelected] : [])
             }
         }
         .padding(3)
-        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.black.opacity(0.5)))
-        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(ArenaGlass.hairline, lineWidth: 0.9).opacity(0.7))
-        .frame(minHeight: 44)
+        .background(Capsule().fill(Color.white.opacity(0.055)))
+        .animation(.easeOut(duration: 0.16), value: selection)
         .accessibilityElement(children: .contain).accessibilityLabel(title)
     }
 }

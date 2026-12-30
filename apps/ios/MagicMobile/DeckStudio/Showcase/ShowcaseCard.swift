@@ -11,7 +11,7 @@ struct ShowcaseFacts: Equatable {
     var artist: String? = nil
 
     var label: String {
-        [name, typeLine, stats, rules.map { ShowcaseText.lines($0).joined(separator: " ") }].compactMap(\.self).joined(separator: ", ")
+        [name, typeLine, stats, rules.map { ShowcaseText.lines($0).joined(separator: " ").replacingOccurrences(of: "{this}", with: ShowcaseText.short(name)) }].compactMap(\.self).joined(separator: ", ")
     }
 }
 
@@ -45,6 +45,11 @@ struct ShowcaseFace<Art: View>: View {
     private var ink: ShowcaseInk { ShowcaseInk(facts.colors) }
     /// Below this size live text can't be read, so a small card shows fewer words instead of smaller ones.
     private func type(_ size: CGFloat, least: CGFloat) -> CGFloat { max(size * unit, least) }
+    private func fitted(_ name: String, _ size: CGFloat, _ room: CGFloat) -> CGFloat { CGFloat(ShowcaseText.size(name, Double(size), width: Double(room))) }
+    private var rules: [String] {
+        let legendary = facts.typeLine?.contains("Legendary") == true
+        return ShowcaseText.lines(facts.rules ?? "").map { ShowcaseText.named($0, facts.name, legendary: legendary) }
+    }
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: style == .art || style == .named ? width * 0.1 : (style == .full ? 11 : 8) * unit, style: .continuous) }
 
     var body: some View {
@@ -53,7 +58,7 @@ struct ShowcaseFace<Art: View>: View {
             art().frame(width: width, height: tall * (style == .full ? 0.56 : style == .compact ? 0.82 : 1))
             if style == .named {
                 LinearGradient(stops: [.init(color: .clear, location: 0.3), .init(color: ink.ground.opacity(0.95), location: 0.72)], startPoint: .top, endPoint: .bottom)
-                Text(ShowcaseText.short(facts.name)).font(ArenaMenuStyle.title(max(6.5, width * 0.19))).lineSpacing(-1).lineLimit(3).minimumScaleFactor(0.7)
+                Text(ShowcaseText.short(facts.name)).font(ArenaMenuStyle.title(fitted(ShowcaseText.short(facts.name), max(6.5, width * 0.19), width - 3))).lineSpacing(-1).lineLimit(3).minimumScaleFactor(0.7)
                     .multilineTextAlignment(.center).foregroundStyle(ArenaMenuStyle.text).shadow(color: .black, radius: 1)
                     .padding(.horizontal, 1.5).padding(.bottom, 3)
                     .frame(width: width, height: tall, alignment: .bottom)
@@ -80,11 +85,11 @@ struct ShowcaseFace<Art: View>: View {
             if sideCost { costColumn(type(19, least: 13)) }
             else { HStack { Spacer(minLength: 0); ShowcaseCost(cost: facts.cost, size: min(type(17, least: 11), (width - 16 * unit) / CGFloat(max(1, ShowcaseText.symbols(facts.cost).count)) * 0.88)) }.padding(8 * unit) }
             VStack(alignment: .leading, spacing: 3 * unit) {
-                Text(facts.name).font(ArenaMenuStyle.title(type(15.5, least: 10.5))).lineSpacing(-2).lineLimit(2).minimumScaleFactor(0.85)
+                Text(facts.name).font(ArenaMenuStyle.title(fitted(facts.name, type(15.5, least: 10.5), width - 2 * max(5, 10 * unit)))).lineSpacing(-2).lineLimit(2).minimumScaleFactor(0.85)
                     .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(ArenaMenuStyle.text).shadow(color: ink.ground, radius: 3)
                 Text(ShowcaseInk.type(facts.typeLine)).font(Font.system(size: min(15, type(10.5, least: 8)), weight: .semibold)).foregroundStyle(ink.accent).lineLimit(1)
-                ShowcaseRules(lines: ShowcaseText.lines(facts.rules ?? ""), size: min(15, type(11, least: 8)))
+                ShowcaseRules(lines: rules, size: min(15, type(11, least: 8)))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 if facts.stats != nil || (facts.artist != nil && width >= 130) {
                     HStack(alignment: .lastTextBaseline, spacing: 6 * unit) {
@@ -122,7 +127,7 @@ struct ShowcaseFace<Art: View>: View {
         ZStack(alignment: .topLeading) {
             costColumn(18 * unit)
             HStack(alignment: .lastTextBaseline, spacing: 4) {
-                Text(ShowcaseText.short(facts.name)).font(ArenaMenuStyle.title(type(13.5, least: 9))).lineLimit(3).minimumScaleFactor(0.8).shadow(color: ink.ground, radius: 2)
+                Text(ShowcaseText.short(facts.name)).font(ArenaMenuStyle.title(fitted(ShowcaseText.short(facts.name), type(13.5, least: 9), width - 16 * unit - (facts.stats == nil ? 0 : 34 * unit)))).lineLimit(3).minimumScaleFactor(0.8).shadow(color: ink.ground, radius: 2)
                 Spacer(minLength: 0)
                 if let stats = facts.stats { Text(stats).font(ArenaMenuStyle.title(type(15, least: 10))).fixedSize() }
             }

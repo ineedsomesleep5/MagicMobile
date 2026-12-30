@@ -65,17 +65,11 @@ struct DeckStudioArtworkButtonStyle: ButtonStyle {
     }
 }
 
+/// A part of a page. It sits on the page itself, with no box (Caleb, 2026-12-30); its heading and the room round it set it apart.
 struct DeckStudioPanel<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
-        content.padding(DeckStudioMetrics.panelPadding).frame(maxWidth: .infinity, alignment: .leading)
-            // A lighter pane of glass in the gold hairline.
-            .background {
-                GrimoirePaper(tone: .plate)
-                    .clipShape(RoundedRectangle(cornerRadius: DeckStudioMetrics.panelRadius))
-                    .overlay(RoundedRectangle(cornerRadius: DeckStudioMetrics.panelRadius)
-                        .strokeBorder(ArenaGlass.hairline, lineWidth: 0.8).opacity(0.7))
-            }
+        content.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 4)
     }
 }
 

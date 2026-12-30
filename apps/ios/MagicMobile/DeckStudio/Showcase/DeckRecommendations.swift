@@ -16,6 +16,7 @@ struct DeckRecommendations: View {
     let swap: ((String, String) -> Void)?
     let inspect: (String) -> Void
     @State private var kind = Kind.all
+    @State private var peek: Peek?
     @State private var plan: [String] = []
     @State private var board = Board()
     @State private var loaded = false
@@ -94,6 +95,12 @@ struct DeckRecommendations: View {
         }
         .task(id: Input(draft: draft, plan: plan, bracket: bracket, filter: filter)) { await work() }
         .onAppear { plan = DeckPlanPreference.plan(commanders) }
+        .fullScreenCover(item: $peek) { item in
+            PlanPeek(title: item.title, names: item.names, metadata: metadata, chosen: plan.contains(item.id), choose: { build(item.id) },
+                     inspect: { name in peek = nil; Task { try? await Task.sleep(for: .milliseconds(420)); inspect(name) } }, close: { GameAudio.shared.play(.uiBack); peek = nil })
+                .presentationBackground { Rectangle().fill(.ultraThinMaterial).overlay(Color.black.opacity(0.55)).ignoresSafeArea() }
+                .preferredColorScheme(.dark)
+        }
     }
 
     // MARK: The plan
@@ -103,27 +110,41 @@ struct DeckRecommendations: View {
             HStack(spacing: 22) {
                 ForEach(board.themes, id: \.theme.id) { item in
                     let lit = plan.contains(item.theme.id)
-                    Button {
-                        GameAudio.shared.play(.uiTap)
-                        plan = lit ? plan.filter { $0 != item.theme.id } : (plan + [item.theme.id]).suffix(2)
-                        DeckPlanPreference.set(plan, for: commanders)
-                    } label: {
-                        VStack(spacing: 8) {
-                            ShowcaseFan(names: item.cover, metadata: metadata, width: 84)
-                            Text(item.theme.label).font(ArenaMenuStyle.title(17)).foregroundStyle(lit ? ArenaMenuStyle.gold : ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.8)
-                            Capsule().fill(ArenaMenuStyle.gold).frame(height: 3).padding(.horizontal, 40)
-                                .shadow(color: ArenaMenuStyle.gold.opacity(0.8), radius: 5).opacity(lit ? 1 : 0)
-                        }
-                        .opacity(lit || plan.isEmpty ? 1 : 0.55)
+                    VStack(spacing: 8) {
+                        ShowcaseFan(names: item.cover, metadata: metadata, width: 84)
+                            .overlay(alignment: .topTrailing) { if lit { corner("checkmark", held: true).offset(x: 6, y: -10).transition(.scale) } }
+                        Text(item.theme.label).font(ArenaMenuStyle.title(17)).foregroundStyle(lit ? ArenaMenuStyle.gold : ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.8)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(item.theme.label).accessibilityAddTraits(lit ? .isSelected : [])
+                    .opacity(lit || plan.isEmpty ? 1 : 0.55)
+                    .contentShape(Rectangle())
+                    // A tap builds around it; held, its cards come up to read.
+                    .onTapGesture { build(item.theme.id) }
+                    .onLongPressGesture(minimumDuration: 0.35) { GameHaptics.selection(); GameAudio.shared.play(.uiOpen); peek = Peek(id: item.theme.id, title: item.theme.label, names: item.cover) }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(item.theme.label).accessibilityAddTraits(lit ? [.isButton, .isSelected] : .isButton)
+                    .accessibilityHint("Ranks the picks around it")
+                    .accessibilityAction { build(item.theme.id) }
+                    .accessibilityAction(named: "Read its cards") { peek = Peek(id: item.theme.id, title: item.theme.label, names: item.cover) }
                     .accessibilityIdentifier("deckStudio.plan.\(item.theme.id)")
                 }
             }
             .padding(2)
         }
         .scrollIndicators(.hidden).scrollClipDisabled()
+    }
+
+    private struct Peek: Identifiable { let id: String, title: String, names: [String] }
+    private func build(_ theme: String) {
+        GameAudio.shared.play(.uiConfirm); GameHaptics.selection()
+        withAnimation(.easeOut(duration: 0.2)) {
+            plan = plan.contains(theme) ? plan.filter { $0 != theme } : (plan + [theme]).suffix(2)
+        }
+        DeckPlanPreference.set(plan, for: commanders)
+    }
+    /// The picks' heading says what they follow: "Best for Grows with counters".
+    private var picksTitle: String {
+        let labels = plan.compactMap { id in board.themes.first { $0.theme.id == id }?.theme.label }
+        return labels.isEmpty ? Kind.picks.title : String(localized: "Best for \(labels.joined(separator: " and "))")
     }
 
     private func shows(_ kind: Kind) -> Bool {
@@ -268,7 +289,8 @@ struct DeckRecommendations: View {
 
     private func heading(_ kind: Kind, all: Int) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(kind.title).font(ArenaMenuStyle.title(21)).foregroundStyle(ArenaMenuStyle.text).accessibilityAddTraits(.isHeader)
+            Text(kind == .picks ? picksTitle : kind.title).font(ArenaMenuStyle.title(21)).foregroundStyle(ArenaMenuStyle.text).lineLimit(2).minimumScaleFactor(0.8)
+                .contentTransition(.opacity).accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
             if self.kind != kind {
                 Button("See all \(all)") { GameAudio.shared.play(.uiTap); self.kind = kind }
@@ -334,33 +356,9 @@ struct DeckRecommendations: View {
     }
 
     private func combo(_ item: NearCombo) -> some View {
-        let pieces = item.combo.cards, width: CGFloat = pieces.count > 2 ? 82 : 116
-        return VStack(spacing: 10) {
-            HStack(spacing: 6) {
-                ForEach(Array(pieces.prefix(3).enumerated()), id: \.offset) { index, name in
-                    if index > 0 { Image(systemName: "plus").font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold) }
-                    Button { inspect(name) } label: {
-                        ShowcaseCard(name: name, card: metadata.card(named: name), width: width, style: .compact)
-                            .overlay(RoundedRectangle(cornerRadius: width / 13, style: .continuous)
-                                .strokeBorder(name == item.missing ? ArenaMenuStyle.gold : .clear, lineWidth: 2.5))
-                    }.buttonStyle(.plain)
-                }
-            }
-            HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(item.combo.results.first ?? "").font(ArenaMenuStyle.title(15.5)).lineLimit(2).foregroundStyle(ArenaMenuStyle.text)
-                    if pieces.count == 2, bracket < .highPower {
-                        Text("Moves your deck to \(CommanderBracket.highPower.name)").font(ArenaMenuStyle.font(12, .medium))
-                            .foregroundStyle(SwellStyle.bracket(4)).lineLimit(1).minimumScaleFactor(0.8)
-                    }
-                }
-                Spacer(minLength: 0)
-                if let add {
-                    Button("Add") { GameAudio.shared.play(.uiTap); add(item.missing) }
-                        .buttonStyle(ArenaButtonStyle(kind: .primary, compact: true)).accessibilityLabel("Add \(item.missing) to deck")
-                }
-            }
-        }
+        ComboTile(combo: item.combo, missing: item.missing, metadata: metadata,
+                  note: item.combo.cards.count == 2 && bracket < .highPower ? String(localized: "Moves your deck to \(CommanderBracket.highPower.name)") : nil,
+                  add: add.map { add in { add(item.missing) } }, inspect: inspect)
     }
 
     // MARK: Working it out

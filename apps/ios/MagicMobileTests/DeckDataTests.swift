@@ -145,6 +145,23 @@ final class DeckDataTests: XCTestCase {
         XCTAssertEqual(kinds.map(\.count), [53, 37, 10])
     }
 
+    /// A legend's text says its name, as printed; another card's says "This" to open a sentence and "this" inside one.
+    func testRulesTextNamesItsCard() {
+        XCTAssertEqual(ShowcaseText.named("Put a counter on {this}, then draw.", "Jadzia Dax, Living Legacy", legendary: true), "Put a counter on Jadzia Dax, then draw.")
+        XCTAssertEqual(ShowcaseText.named("{this} enters with X counters. {this} can't block.", "Walking Ballista", legendary: false), "This enters with X counters. This can't block.")
+        XCTAssertEqual(ShowcaseText.named("Converge — {this} enters with a counter on {this}.", "Crystalline Crawler", legendary: false), "Converge — This enters with a counter on this.")
+        XCTAssertEqual(ShowcaseText.named("Draw a card.", "Opt", legendary: false), "Draw a card.")
+    }
+
+    /// A name never breaks inside a word: its longest word fits the line (TestFlight 87 showed "Crystallin e Crawler").
+    func testNamesShrinkToTheirLongestWord() {
+        XCTAssertEqual(ShowcaseText.size("Opt", 14, width: 80), 14)
+        let size = ShowcaseText.size("Crystalline Crawler", 13.5, width: 50)
+        XCTAssertLessThan(size, 13.5)
+        XCTAssertLessThanOrEqual(size * 0.6 * 11, 50.001)
+        XCTAssertGreaterThanOrEqual(ShowcaseText.size("Asmoranomardicadaistinaculdacar", 14, width: 40), 6)
+    }
+
     /// The kept lines are the same as fresh ones, with and without reminder text.
     func testRulesLinesAreKeptPerCard() {
         let rules = "Flying (It can fly.)\nVigilance\nDraw a card."

@@ -1459,6 +1459,11 @@ contradicting one.
 - 2026-12-30 (Claude, Fill to 100): a greedy fill that re-ranks from its own picks feeds on itself (40 ramp cards, matches fell
   from 42% to 28%). Rank once from what the player chose. And look at the finished deck, not only its score: the match was
   fine while a Bracket 2 Krenko deck held 43 combos.
+- 2026-12-30 (Claude, TestFlight 87 feedback): (1) A `LazyVStack` lets a view go once it is off the screen, so its
+  `onGeometryChange` stops just before the value that matters: the deck page's chapters never pinned. **Rule:** measure the
+  stack itself for the scroll offset and keep the row's height from while it was there. (2) `minimumScaleFactor` does not stop
+  Text from breaking inside a word on a narrow card; size the type to the longest word first (`ShowcaseText.size`). (3) One
+  `WKWebView` can move between the page and a full-screen cover if a plain `UIView` holds it and only the active holder takes it.
 - 2026-12-30 (Claude, TestFlight 86 crash and look): (1) The Ideas page crashed on every open: `used.formUnion(cover)` with
   a `cover` still lazy over a filter that reads `used`. Swift's exclusivity check stops the app, and it compiles without a
   word. **Rule:** finish a lazy sequence with `Array(…)` before changing anything its closures read, and keep such work

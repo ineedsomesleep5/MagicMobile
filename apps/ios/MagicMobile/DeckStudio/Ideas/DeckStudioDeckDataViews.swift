@@ -68,62 +68,6 @@ struct DeckStudioDeckFactsLine: View {
     }
 }
 
-/// A combo as one panel: its cards as round art (the missing one dimmed in a dashed ring), what it does, its page with
-/// the steps, and Add for the missing card.
-struct DeckStudioComboRow: View {
-    let combo: DeckCombo
-    var missing: String? = nil
-    var add: (() -> Void)? = nil
-    let inspect: (String) -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 10) {
-                HStack(spacing: -8) { ForEach(combo.cards, id: \.self, content: chip) }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(combo.results.first ?? "").font(ArenaMenuStyle.font(13.5, .bold)).foregroundStyle(ArenaMenuStyle.text)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if combo.results.count > 1 {
-                        Text(combo.results.dropFirst().joined(separator: " · ")).font(ArenaMenuStyle.font(11, .regular))
-                            .foregroundStyle(ArenaMenuStyle.dim).fixedSize(horizontal: false, vertical: true)
-                    }
-                    Text(combo.cards.joined(separator: " + ")).font(ArenaMenuStyle.font(11, .medium)).italic()
-                        .foregroundStyle(ArenaMenuStyle.dim).lineLimit(2)
-                }
-                Spacer(minLength: 0)
-                if let link = combo.link {
-                    Link(destination: link) {
-                        Text("How").font(ArenaMenuStyle.font(12, .bold)).foregroundStyle(ArenaMenuStyle.gold)
-                            .frame(minWidth: 44, minHeight: 44)
-                    }
-                    .accessibilityLabel("How it works, on Commander Spellbook")
-                }
-            }
-            if let missing, let add {
-                Button("Add \(missing)", action: add)
-                    .buttonStyle(ArenaButtonStyle(kind: .primary, compact: true))
-                    .lineLimit(1).minimumScaleFactor(0.7)
-            }
-        }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .modifier(ArenaGlassPanel(cornerRadius: 12, opacity: 0.8))
-    }
-
-    private func chip(_ name: String) -> some View {
-        let absent = name == missing
-        return Button { inspect(name) } label: {
-            ArenaArt(name: name)
-                .frame(width: 42, height: 42).clipShape(Circle())
-                .opacity(absent ? 0.45 : 1)
-                .overlay(Circle().strokeBorder(absent ? ArenaMenuStyle.dim : ArenaMenuStyle.gold.opacity(0.8),
-                                               style: StrokeStyle(lineWidth: 1.5, dash: absent ? [3, 3] : [])))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Inspect \(name)")
-    }
-}
-
 /// A list of combos under a heading, with the source's credit.
 struct DeckStudioComboList: View {
     let title: String
@@ -132,10 +76,12 @@ struct DeckStudioComboList: View {
     let inspect: (String) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ArenaCaps(text: title)
-            ForEach(rows, id: \.combo.id) { row in
-                DeckStudioComboRow(combo: row.combo, missing: row.missing, add: adding(row.missing), inspect: inspect)
+        VStack(alignment: .leading, spacing: 24) {
+            SectionTitle(title: title, count: rows.count)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 24, alignment: .top)], alignment: .leading, spacing: 30) {
+                ForEach(rows, id: \.combo.id) { row in
+                    ComboTile(combo: row.combo, missing: row.missing, metadata: try? NativeDeckMetadataCatalogue.bundled(), add: adding(row.missing), inspect: inspect)
+                }
             }
             Link(destination: URL(string: "https://commanderspellbook.com")!) {
                 Text("From Commander Spellbook").font(ArenaMenuStyle.font(11, .medium)).foregroundStyle(ArenaMenuStyle.dim)
