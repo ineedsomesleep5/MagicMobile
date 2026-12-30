@@ -180,13 +180,15 @@ struct DeckStudioWorkspaceScreen: View {
             .sheet(item: $replacement) { row in
                 DeckStudioReplacementPicker(metadata: metadata, commander: false, colors: DeckStudioDraftPresentation.colors(model.draft, metadata: metadata)) { name, _ in model.replace(rowID: row.id, name: name) }
             }
-            .sheet(isPresented: $showBracket) {
+            .fullScreenCover(isPresented: $showBracket) {
                 DeckBracketSheet(deckName: model.draft.name.isEmpty ? "Untitled draft" : model.draft.name, report: report,
                                  declared: model.readOnly ? nil : Binding(get: { declaredBracket }, set: { declaredBracket = $0; keepBracket() }),
                                  fixedBracket: model.readOnly ? bracket : nil, commanders: Set(DeckStudioDraftPresentation.commanders(model.draft)),
                                  card: { metadata?.card(named: $0) }, takeOut: model.readOnly ? nil : { names in
                                      model.change { draft in draft.rows.removeAll { names.contains($0.cardName) && DeckStudioDraftPresentation.section($0) == "deck" } }
                                  })
+                    // Over the deck, blurred: no sheet and no box.
+                    .presentationBackground { Rectangle().fill(.ultraThinMaterial).overlay(Color.black.opacity(0.5)).ignoresSafeArea() }
             }
             .onAppear { declaredBracket = model.playDeckID.flatMap { DeckBracketPreference.declared($0, in: MagicMobilePreferences.current) } }
             .onChange(of: model.record?.id) { _, _ in keepBracket() }

@@ -152,7 +152,10 @@
 .mpanel { position: absolute; display: flex; flex-direction: column; overflow: hidden; color: var(--text);
   background: linear-gradient(rgba(26,28,36,.98), rgba(10,11,15,.98)); box-shadow: 0 6px 18px rgba(0,0,0,.6); }
 .mpanel.center { left: 50%; top: calc(var(--bar) + 4px + (100% - var(--bar) - 18px) / 2); transform: translate(-50%, -50%); width: calc(100% - 28px); height: calc(100% - var(--bar) - 18px);
-  border-radius: 20px; animation: mpopin .32s cubic-bezier(.2,.9,.3,1.05) both; }
+  background: none; border: 0; box-shadow: none; animation: mpopin .32s cubic-bezier(.2,.9,.3,1.05) both; }
+/* A centred page floats over the menu, blurred, with no box round it (Caleb, 2026-12-30); the edge drawers keep their glass. */
+.mpanelhost.center .mdim, .mquestionlayer { background: rgba(6,7,11,.68); -webkit-backdrop-filter: blur(22px) saturate(1.15); backdrop-filter: blur(22px) saturate(1.15); }
+.mpanel.center .mpanelhead::after { display: none; }
 .mpanel.center.fits { height: auto; max-height: calc(100% - var(--bar) - 18px); }
 .mpanel.leading { left: 0; top: var(--bar); bottom: 0; width: min(360px, 45%); border-radius: 0 20px 20px 0; border-left: 0; animation: mslidel .32s cubic-bezier(.2,.9,.3,1) both; }
 .mpanel.trailing { right: 0; top: var(--bar); bottom: 0; width: min(400px, 45%); border-radius: 20px 0 0 20px; border-right: 0; animation: mslider .32s cubic-bezier(.2,.9,.3,1) both; }
@@ -847,8 +850,8 @@ button.mrulechip:hover { color: #fff; }
 .mpoplist > button.danger { color: #ff9c8a; }
 .mpoplist .mhead { display: block; padding: 8px 10px 4px; }
 .mpoplist hr { border: 0; border-top: 1px solid var(--hair); margin: 5px 4px; }
-.mquestionlayer { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(0,0,0,.45); }
-.mquestionlayer .mquestion { width: min(380px, 100% - 32px); padding: 18px; }
+.mquestionlayer { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; animation: mfadein .2s ease-out both; }
+.mquestionlayer .mquestion { width: min(380px, 100% - 32px); padding: 18px; background: none; border: 0; box-shadow: none; text-align: center; }
 
 /* Decks page strip (DeckStudioRootView.detail) */
 .mdecksfacts { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
@@ -928,14 +931,14 @@ button.mtoolcoin:disabled { opacity: .35; }
 
 .mbuilderplay { flex: 1; height: 46px; }
 .mbuilderpage { flex: 1; min-height: 0; padding: 16px; }
-.minspect { display: flex; gap: 18px; padding: 18px; border-radius: 16px; max-width: min(760px, 100% - 32px); max-height: calc(100% - 40px); }
-.minspect img { width: 300px; border-radius: 14px; flex: none; align-self: flex-start; }
+.minspect { display: flex; gap: 30px; padding: 18px; align-items: center; max-width: min(860px, 100% - 32px); max-height: calc(100% - 40px); }
+.minspect img { width: min(340px, 40vw); max-height: calc(100vh - 60px); object-fit: contain; border-radius: 16px; flex: none; }
 .minspect > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .mownpicture { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .mownpicture small { flex-basis: 100%; color: var(--warning, #ffbd66); }
-.minspect b { font: 700 20px/1.2 var(--serif); }
+.minspect b { font: 700 28px/1.1 var(--serif); }
 .minspect small { font: 600 12px/1.3 var(--sans); color: var(--gold); }
-.minspect p { margin: 4px 0 8px; white-space: pre-line; font: 500 13px/1.45 var(--sans); overflow-y: auto; }
+.minspect p { margin: 6px 0 14px; white-space: pre-line; font: 400 16px/1.45 var(--sans); overflow-y: auto; }
 .mfield { height: 36px; padding: 0 12px; border-radius: 8px; background: rgba(0,0,0,.45); border: 1px solid var(--hair); color: var(--text); font: 500 14px/1 var(--sans); }
 .mimport { flex: 1; margin: 10px; display: flex; flex-direction: column; overflow: hidden; }
 .mimport { max-width: 720px; margin: 10px auto; width: 100%; }

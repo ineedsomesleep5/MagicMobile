@@ -16,7 +16,8 @@ no footage, design it in the same language (below) and say so in the PR.
 
 "Don't you think less boxes the more modern it looks?" Only cards, art and buttons have edges. Everything else sits straight
 on the page: headings, lists, counts and gauges are kept apart by space, never by a panel, a card or an outline inside
-another. Art runs to the page's edges and fades into it. What is chosen turns gold with a short gold bar under it. The deck
+another. Art runs to the page's edges and fades into it. A page that opens over another floats on it, the one behind blurred and dark, with no panel round it (`arenaPanel`, web
+`MenuPanel`; edge drawers keep their glass). What is chosen turns gold with a short gold bar under it. The deck
 builder's Recommended and bracket pages do this now; the other menus follow as they are rebuilt. The board's glass
 (browsers, the stack) stays, because it must stand apart from the table.
 

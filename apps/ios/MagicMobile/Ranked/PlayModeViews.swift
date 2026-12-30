@@ -233,7 +233,6 @@ struct DeckBracketSheet: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .background { RadialGradient(colors: [SwellStyle.bracket(Double(bracket.rawValue)).opacity(0.17), .clear], center: UnitPoint(x: 0.5, y: 0.28), startRadius: 10, endRadius: 280).ignoresSafeArea() }
-        .background(DeckStudioPalette.background.ignoresSafeArea())
         .foregroundStyle(ArenaMenuStyle.text)
         .environment(\.tavernBoard, true)
         .preferredColorScheme(.dark)

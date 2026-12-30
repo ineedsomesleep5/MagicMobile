@@ -71,7 +71,9 @@ private struct ArenaMenuPanelHost<Content: View>: View {
             let corner: Alignment = trailing ? .topTrailing : .topLeading
             ZStack(alignment: leading ? corner : .center) {
                 if isPresented {
-                    Color.black.opacity(0.62)
+                    // A centred page floats over the menu, blurred, with no box round it (Caleb, 2026-12-30: "like how we do
+                    // in game"); an edge drawer keeps its glass over the plain dim.
+                    Group { if leading { Color.black.opacity(0.62) } else { Rectangle().fill(.ultraThinMaterial).overlay(Color.black.opacity(0.5)) } }
                         .ignoresSafeArea()
                         .contentShape(Rectangle())
                         .onTapGesture { if dismissable { close() } }
@@ -118,12 +120,12 @@ private struct ArenaMenuPanelHost<Content: View>: View {
                 page(edgeInsets).frame(width: width, height: leading ? size.height - ArenaMenuStyle.barHeight + edgeInsets.bottom : cap)
             }
         }
-        .background(LinearGradient(colors: [ArenaGlass.top.opacity(0.98), ArenaGlass.bottom.opacity(0.98)], startPoint: .top, endPoint: .bottom))
+        .background { if leading { LinearGradient(colors: [ArenaGlass.top.opacity(0.98), ArenaGlass.bottom.opacity(0.98)], startPoint: .top, endPoint: .bottom) } }
         .clipShape(shape)
-        .overlay(shape.strokeBorder(ArenaGlass.hairline, lineWidth: 1))
+        .overlay { if leading { shape.strokeBorder(ArenaGlass.hairline, lineWidth: 1) } }
         // A blade on the right burns along its inner edge, as Arena's inbox and Play blade do.
         .overlay(alignment: .leading) { if trailing && landscape { ArenaSeam(vertical: true) } }
-        .shadow(color: .black.opacity(0.6), radius: 18, y: 6)
+        .shadow(color: .black.opacity(leading ? 0.6 : 0), radius: 18, y: 6)
         .ignoresSafeArea(edges: leading ? [.horizontal, .bottom] : [])
         .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape) { if dismissable { close() } }

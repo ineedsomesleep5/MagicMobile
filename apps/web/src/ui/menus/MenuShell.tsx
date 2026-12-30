@@ -986,7 +986,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
       <MenuPanel open={panel === "learn"} onClose={() => setPanel(undefined)} label="How to Play" maxWidth={680} fits>
         <LearnPanel onClose={() => setPanel(undefined)} lessons={lessons} playLesson={startLesson} />
       </MenuPanel>
-      <MenuPanel open={panel === "bracket"} onClose={() => setPanel(undefined)} label="Bracket" maxWidth={560} fits>
+      <MenuPanel open={panel === "bracket"} onClose={() => setPanel(undefined)} label="Bracket" maxWidth={820} fits>
         <PanelHeader title={deck?.name ?? "Bracket"} onClose={() => setPanel(undefined)} />
         {deckBracket !== undefined && (
           <BracketPage key={deck?.id} rules={bracketRules} report={bracketRules.evaluateDeck(deck!.deckList)} fixed={deckBracket} commanders={[deck!.commander]} close={() => setPanel(undefined)} />

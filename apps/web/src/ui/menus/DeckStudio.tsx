@@ -344,7 +344,7 @@ function Workspace(props: Props & { catalogue?: Catalogue; loadError?: string; r
         </footer>
       </section>
 
-      <MenuPanel open={bracketOpen} onClose={() => setBracketOpen(false)} label="Bracket" maxWidth={520} fits>
+      <MenuPanel open={bracketOpen} onClose={() => setBracketOpen(false)} label="Bracket" maxWidth={820} fits>
         <PanelHeader title={draft.name || "Untitled draft"} onClose={() => setBracketOpen(false)} />
         <BracketPage key={String(bracketOpen)} rules={rules} report={report} fixed={readOnly ? bracket : undefined} declared={declared} declare={readOnly ? undefined : setDeclared}
           commanders={commanders} card={(name) => catalogue?.card(name)} close={() => setBracketOpen(false)}
@@ -488,12 +488,12 @@ function Inspect({ name, card, close, makeCommander }: { name: string; card?: Ca
   }, [close]);
   return (
     <div className="mquestionlayer" onPointerDown={(e) => { if (e.target === e.currentTarget) close(); }}>
-      <div className="minspect glass" role="dialog" aria-label={name}>
+      <div className="minspect" role="dialog" aria-label={name}>
         <img src={cardImageURL(name, "large")} alt={name} crossOrigin="anonymous" />
         <div>
           <b>{name}</b>
           {card?.typeLine && <small>{card.typeLine}</small>}
-          {card?.oracleText && <p><RulesText text={card.oracleText.replace(/<br>/g, "\n")} /></p>}
+          {card?.oracleText && <p><RulesText text={card.oracleText.replace(/<br>/g, "\n").replace(/&bull;?/g, "•")} /></p>}
           <OwnPicture name={name} />
           {makeCommander && <Btn kind="primary" compact id="deckStudio.makeCommander" onClick={() => { makeCommander(); close(); }}>Make commander</Btn>}
           <Btn kind="secondary" compact onClick={close}>Close</Btn>
