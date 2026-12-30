@@ -7,10 +7,11 @@ All the reading of rules text happens here, so the three apps only add numbers u
 DeckRecommender.kt, web recommend.ts; parity/recommend-cases.json checks them against `recommend` below).
 
 What it reads: the catalogue's card text (ondevice-catalogue.json), the popularity order in Scryfall's Oracle Cards bulk
-file, and Commander Spellbook's combos (deck-combos.json). EDHREC, Moxfield and Archidekt forbid automated use of their
+file, Scryfall Tagger's community tags in its Oracle Tags bulk file (CC-BY), and Commander Spellbook's combos
+(deck-combos.json). EDHREC, Moxfield and Archidekt forbid automated use of their
 decks, so nothing here comes from them (docs/DECK_HELPER.md, "Recommendations").
 
-Usage: build_recommendations.py --scryfall oracle-cards.jsonl.gz [--measure]
+Usage: build_recommendations.py --scryfall oracle-cards.jsonl.gz --tags oracle-tags.jsonl.gz [--measure]
 `--measure` prints how much of the app's own AI decks (37 commanders) the list finds. The weights were fitted on half of
 them; the half they never saw scored 41% and 59% against popularity's 29% and 39% (2026-12-30).
 """
@@ -55,6 +56,7 @@ ASKS = re.compile(r"(?:whenever|for each|you control|spells? you cast|\bwith\b|n
 KEYWORD_LINE = re.compile(r"^[\w' ]{3,14}(?:, [\w' ]{3,14})*$")
 WEIGHTS = {'colours': 1.6, 'theme': .44, 'asks': 1, 'tribe': 2.1, 'tribeText': 1.75, 'anyTribe': .5, 'ownTribe': .5, 'combo': 4, 'deckCombo': 2.5,
            'deck': 1.2, 'fixing': .5, 'oneColour': -2.8, 'tapped': -.12}
+TAG_WEIGHT = .5  # a shared Tagger tag against a shared theme
 BASIC = {'Plains': 'W', 'Island': 'U', 'Swamp': 'B', 'Mountain': 'R', 'Forest': 'G'}
 
 
@@ -65,16 +67,25 @@ def subtypes(meta):
     return parts[1].split(' // ')[0].split() if len(parts) > 1 else []
 
 
+# Tagger tags that say nothing about how a card plays (its name, art, printing or rulings), or that most cards have.
+FLAVOUR = re.compile(r'alliter|namesake|unique|punny|fun ruling|vanilla|english|errat|black border|word|name|flavor|digital|untracked|unnoted|aesthetic|cycle|reference|'
+                     r'joke|typo|mechanic|ruling|cheaper than mv|more expensive|activated ability|triggered ability|intervening|bear with|drawback|noncreature typal|'
+                     r'symmetrical|type addition|delayed|offcolor|modal$|reprint|same as|strictly|variant|functional|mirror', re.I)
+TAG_CARDS = range(8, 2501)  # a tag on fewer cards says too little, on more too much
+
+
 class Builder:
-    def __init__(self, scryfall):
+    def __init__(self, scryfall, tags=None, tag_weight=TAG_WEIGHT):
         self.catalogue = json.loads((resources / 'ondevice-catalogue.json').read_bytes())
         self.meta = {n: m for n, m in self.catalogue['cardMetadata'].items() if m.get('types') and 'Basic' not in (m.get('typeLine') or '')}
-        places = {}
+        places, self.oracle = {}, {}
         with gzip.open(scryfall, 'rt', encoding='utf-8') as f:
             for line in f:
                 line = line.strip().rstrip(',')
                 if line.startswith('{'):
                     card = json.loads(line)
+                    if card.get('oracle_id') and card.get('layout') not in ('art_series', 'token', 'double_faced_token', 'emblem'):
+                        self.oracle[card['oracle_id']] = front(card['name'])
                     if card.get('edhrec_rank'):
                         name = front(card['name'])
                         places[name] = min(places.get(name, 10 ** 9), card['edhrec_rank'])
@@ -83,9 +94,28 @@ class Builder:
         self.word = {t: re.compile(r'\b(?:%s|%s)\b' % (t, {'Elf': 'Elves', 'Dwarf': 'Dwarves', 'Wolf': 'Wolves', 'Werewolf': 'Werewolves'}.get(t, t + 's'))) for t in self.creatures}
         self.features = [t[0] for t in THEMES] + ['is:' + k for k, _, _ in KINDS] + ['is:' + s for s in SUBTYPES] + ['kw:' + k for k in KEYWORDS] \
             + ['type:' + c for c in self.creatures] + ['names:' + c for c in self.creatures]
+        self.tag_weight, self.tags = tag_weight, self.read_tags(tags) if tags else {}
+        self.features += sorted({t for names in self.tags.values() for t in names})
         self.index = {f: i for i, f in enumerate(self.features)}
         self.themes = [(i, re.compile(p, re.I)) for i, (_, _, p) in enumerate(THEMES)]
         self.keywords = [(self.index['kw:' + k], k, re.compile(r'\b' + k, re.I)) for k in KEYWORDS]
+
+    def read_tags(self, path):
+        """Scryfall Tagger's oracle tags (community-made, CC-BY) by card, each with the tags above it."""
+        rows = [json.loads(line.strip().rstrip(',')) for line in gzip.open(path, 'rt', encoding='utf-8') if line.strip().startswith('{')]
+        by_id, cards, known = {t['id']: t for t in rows}, collections.defaultdict(set), {front(n) for n in self.meta}
+        def above(tag, seen):
+            for parent in tag['parent_ids']:
+                if parent in by_id and parent not in seen: seen.add(parent); above(by_id[parent], seen)
+            return seen
+        for tag in rows:
+            found = {self.oracle[t['oracle_id']] for t in tag['taggings'] if t['oracle_id'] in self.oracle} & known
+            for i in above(tag, {tag['id']}): cards[i] |= found
+        out = collections.defaultdict(list)
+        for i, names in cards.items():
+            if len(names) in TAG_CARDS and not FLAVOUR.search(by_id[i]['label']):
+                for name in names: out[name].append('tag:' + by_id[i]['slug'])
+        return out
 
     def card_features(self, name):
         meta, out = self.meta[name], []
@@ -98,7 +128,8 @@ class Builder:
         out += [self.index['type:' + s] for s in dict.fromkeys(subs) if 'type:' + s in self.index and ('CREATURE' in meta['types'] or 'KINDRED' in meta['types'])]
         words = set(re.findall(r'[A-Z][a-z]+', text))
         out += [self.index['names:' + c] for c in self.creatures if (c in words or any(w.startswith(c[:3]) for w in words)) and self.word[c].search(text)]
-        return out
+        # A land's tags ("utility land") pull lands in for the wrong reason: measured, they lose two points.
+        return out if 'LAND' in meta['types'] else out + sorted(self.index[t] for t in self.tags.get(front(name), []))
 
     def commander(self, name):
         """The themes a commander shares, and what it asks for by name: [feature, weight]."""
@@ -118,7 +149,7 @@ class Builder:
         else:
             for c in subtypes(meta):
                 if 'names:' + c in self.index and c != 'Human': wants[self.index['names:' + c]] = WEIGHTS['ownTribe']
-        return [i for i, p in self.themes if p.search(text)], sorted((i, round(w, 2)) for i, w in wants.items())
+        return [i for i, p in self.themes if p.search(text)] + sorted(self.index[t] for t in self.tags.get(front(name), [])), sorted((i, round(w, 2)) for i, w in wants.items())
 
     def land(self, name):
         """Colours a land makes or fetches, and whether it always enters tapped."""
@@ -150,9 +181,9 @@ class Builder:
         labels = {t[0]: t[1] for t in THEMES}
         features = []
         for i in sorted(used):
-            f = self.features[i]; rarity = round(math.log(len(rows) / max(1, count[i])), 2) if i < len(THEMES) else 0
+            f = self.features[i]; rarity = round(math.log(len(rows) / max(1, count[i])) * (1 if i < len(THEMES) else self.tag_weight), 2) if i < len(THEMES) or f.startswith('tag:') else 0
             features.append([f, labels.get(f, ''), rarity])
-        return {'schemaVersion': 1, 'source': 'Card text and Scryfall popularity order', 'catalogueHash': self.catalogue['catalogueHash'],
+        return {'schemaVersion': 1, 'source': 'Card text, Scryfall popularity order, Scryfall Tagger tags (CC-BY)', 'catalogueHash': self.catalogue['catalogueHash'],
                 'weights': WEIGHTS, 'features': features, 'cards': rows}
 
 
@@ -243,7 +274,7 @@ class Recommender:
         return sorted(scored, key=lambda n: (-round(sum(scored[n].values()) - (1 - popular) * scored[n]['popular'], 6), n))
 
 
-def measure(builder):
+def measure(builder, only=None):
     combos = json.loads((resources / 'deck-combos.json').read_bytes())
     want = collections.defaultdict(set)
     for deck in json.loads((resources / 'ai-decks.json').read_bytes())['decks']: want[deck['commander']] |= {e['name'] for e in deck['entries']}
@@ -260,6 +291,7 @@ def measure(builder):
             rows.append((sum(n in a for n in spells[:60]) / 60, sum(n in a for n in spells[:200]) / max(1, len(a)), sum(n in b for n in lands[:20]) / max(1, min(20, len(b)))))
         return [sum(c) / len(rows) for c in zip(*rows)]
     show = lambda t, v: print(f'{t:44} top 60 in the decks {v[0]:.0%}, deck found in top 200 {v[1]:.0%}, lands {v[2]:.0%}')
+    if only: return only, run(names), run(names, 30)
     keep = dict(engine.w); engine.w = {k: 0 for k in keep}
     show('popularity alone', run_without_asks(engine, run, names)); engine.w = keep
     show('this list, commander only', run(names)); show('this list, 30 cards already in the deck', run(names, 30))
@@ -290,9 +322,10 @@ def cases(engine):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--scryfall', type=Path, required=True)
+    parser.add_argument('--tags', type=Path, required=True, help="Scryfall's Oracle Tags bulk file")
     parser.add_argument('--measure', action='store_true')
     args = parser.parse_args()
-    builder = Builder(args.scryfall)
+    builder = Builder(args.scryfall, args.tags)
     if args.measure: return measure(builder)
     data = builder.build()
     text = json.dumps(data, ensure_ascii=False, separators=(',', ':'))

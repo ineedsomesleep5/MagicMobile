@@ -45,9 +45,10 @@ builder's Recommended and bracket pages do this now; the other menus follow as t
 - **Glass:** dark smoked glass in a gold hairline (`ArenaGlass.top/bottom/hairline/text`, `ArenaGlassPanel`,
   `ArenaGlassRow`, `ArenaGlassBackground`). Light text (`ArenaGlass.text`), gold labels
   (`Color(red: 0.98, green: 0.84, blue: 0.52)`).
-- **Buttons (Caleb chose option A, 2026-10-22):** one face for every Arena button, `ArenaButtonFace` in
-  `Menus/ArenaMenuKit.swift`. The call to action is an orange pill (`ArenaMenuStyle.orange`, `#ffb24a` → `#f47a1c` →
-  `#c9420d`) with a thin warm rim (`orangeRim`), a lit top edge and a soft glow. The other choice is a dark glass pill
+- **Buttons:** one face for every Arena button, `ArenaButtonFace` in `Menus/ArenaMenuKit.swift`. The call to action is
+  **Ember** (Caleb, 2026-12-30, in place of 2026-10-22's flat orange pill): dark glass (`#4a150a` → `#8f2a08`) with fire
+  glowing up through it (an ellipse from `#ffe09a` through `#ff9a35` and `#e2500f`, centred just under the foot), a hot
+  line along the foot, cream type and a soft glow (`emberFire`, web `--ember-face`). One per screen. The other choice is a dark glass pill
   edged in a pale line; danger is a deep red pill; `cool` is Arena's blue pill (Mulligan beside Keep). No brass,
   rivets, leather or stitching. Styles on top of it: `ArenaButtonStyle` (menus; same options as `TavernButtonStyle`),
   `ArenaPlayButtonStyle` (Play, with a slow shine), `ArenaPlaqueButtonStyle` and `ArenaPillStyle` (the board's corner),

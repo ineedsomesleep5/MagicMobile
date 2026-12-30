@@ -27,6 +27,14 @@ enum ArenaMenuStyle {
                                                .init(color: Color(red: 0.957, green: 0.478, blue: 0.11), location: 0.48),
                                                .init(color: Color(red: 0.79, green: 0.26, blue: 0.05), location: 1)],
                                        startPoint: .top, endPoint: .bottom)
+    /// The main button's face, Ember (Caleb, 2026-12-30): fire glowing up through dark glass, brightest along the foot.
+    static let emberGlass = LinearGradient(colors: [Color(red: 0.29, green: 0.08, blue: 0.04), Color(red: 0.56, green: 0.165, blue: 0.03)],
+                                           startPoint: .top, endPoint: .bottom)
+    static let emberFire = EllipticalGradient(stops: [.init(color: Color(red: 1, green: 0.88, blue: 0.60), location: 0),
+                                                      .init(color: Color(red: 1, green: 0.60, blue: 0.21), location: 0.22),
+                                                      .init(color: Color(red: 0.89, green: 0.31, blue: 0.06), location: 0.48),
+                                                      .init(color: Color(red: 0.89, green: 0.31, blue: 0.06).opacity(0), location: 0.78)],
+                                              center: UnitPoint(x: 0.5, y: 1.12), startRadiusFraction: 0, endRadiusFraction: 0.95)
     /// The thin warm rim around the orange.
     static let orangeRim = Color(red: 1, green: 0.84, blue: 0.59).opacity(0.9)
 
@@ -325,8 +333,8 @@ struct ArenaCornerButton: View {
 /// pill (the opponent's turn), or Arena's blue pill beside the orange one (Mulligan beside Keep).
 enum ArenaButtonKind { case primary, secondary, danger, quiet, cool }
 
-/// Arena's button (Caleb chose option A, 2026-10-22): the call to action is an orange pill with a thin warm rim, a lit top
-/// edge and a soft glow; the other choice is a dark glass pill edged in a pale line; danger is a deep red pill. No brass,
+/// Arena's button (Caleb, 2026-12-30: Ember, in place of the flat orange pill of 2026-10-22): the call to action is dark
+/// glass with fire glowing up through it, a hot line along its foot and a soft glow; the other choice is a dark glass pill edged in a pale line; danger is a deep red pill. No brass,
 /// rivets, leather or stitching anywhere (those stay with the Hearth board). One face for every Arena button, menus and
 /// board alike, so a table theme never changes them.
 struct ArenaButtonFace<Label: View>: View {
@@ -350,7 +358,7 @@ struct ArenaButtonFace<Label: View>: View {
         let lit = kind == .primary && isEnabled
         label
             .font(font)
-            .foregroundStyle(kind == .secondary || kind == .quiet ? Color(red: 0.95, green: 0.91, blue: 0.85) : Color.white)
+            .foregroundStyle(kind == .secondary || kind == .quiet ? Color(red: 0.95, green: 0.91, blue: 0.85) : kind == .primary ? Color(red: 1, green: 0.96, blue: 0.87) : Color.white)
             .shadow(color: kind == .primary ? Color(red: 0.35, green: 0.1, blue: 0).opacity(0.75) : .black.opacity(0.6), radius: 1.5, y: 1)
             .lineLimit(1)
             .minimumScaleFactor(0.6)
@@ -384,9 +392,7 @@ struct ArenaButtonFace<Label: View>: View {
     @ViewBuilder private var fill: some View {
         switch kind {
         case .primary:
-            Capsule().fill(ArenaMenuStyle.orange)
-                .overlay(Capsule().fill(LinearGradient(colors: [.clear, Color(red: 0.43, green: 0.08, blue: 0).opacity(0.35)],
-                                                       startPoint: .center, endPoint: .bottom)))
+            Capsule().fill(ArenaMenuStyle.emberGlass).overlay(Capsule().fill(ArenaMenuStyle.emberFire))
         case .danger:
             Capsule().fill(LinearGradient(colors: [Color(red: 0.78, green: 0.22, blue: 0.18), Color(red: 0.49, green: 0.09, blue: 0.07)],
                                           startPoint: .top, endPoint: .bottom))
@@ -404,15 +410,18 @@ struct ArenaButtonFace<Label: View>: View {
 
     private var rim: some View {
         let edge: Color = switch kind {
-        case .primary: ArenaMenuStyle.orangeRim
+        case .primary: Color(red: 1, green: 0.70, blue: 0.38).opacity(0.6)
         case .danger: Color(red: 1, green: 0.66, blue: 0.58).opacity(0.7)
         case .cool: Color(red: 0.76, green: 0.80, blue: 1).opacity(0.85)
         default: Color(red: 1, green: 0.9, blue: 0.75).opacity(0.5)
         }
         return ZStack {
-            Capsule().strokeBorder(edge, lineWidth: kind == .secondary ? 1 : 1.5)
+            Capsule().strokeBorder(edge, lineWidth: kind == .secondary || kind == .primary ? 1 : 1.5)
+            if kind == .primary {
+                Capsule().strokeBorder(LinearGradient(colors: [.clear, Color(red: 1, green: 0.94, blue: 0.75).opacity(0.9)], startPoint: UnitPoint(x: 0.5, y: 0.72), endPoint: .bottom), lineWidth: 1.5)
+            }
             // The top edge catches the light.
-            Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(kind == .secondary ? 0.14 : 0.55), .clear],
+            Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(kind == .secondary ? 0.14 : kind == .primary ? 0.32 : 0.55), .clear],
                                                   startPoint: .top, endPoint: .center), lineWidth: 1)
                 .padding(1.5)
         }
