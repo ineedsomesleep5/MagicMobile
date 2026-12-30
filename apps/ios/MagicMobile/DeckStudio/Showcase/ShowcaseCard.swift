@@ -24,10 +24,13 @@ struct ShowcaseFace<Art: View>: View {
         case full
         /// Name, cost and stats only: a strip of cards, a combo's pieces.
         case compact
-        /// The art alone, for a card too small to read.
+        /// The art and the name: a pile on the table, too small for more (Caleb, 2026-12-30: "you have no idea what card it is
+        /// unless you know the art").
+        case named
+        /// The art alone, beside its name in a list or too small to read.
         case art
 
-        static func fitting(_ width: CGFloat) -> Style { width >= 78 ? .full : width >= 58 ? .compact : .art }
+        static func fitting(_ width: CGFloat) -> Style { width >= 78 ? .full : width >= 58 ? .compact : width >= 25 ? .named : .art }
     }
     let facts: ShowcaseFacts
     let width: CGFloat
@@ -42,13 +45,19 @@ struct ShowcaseFace<Art: View>: View {
     private var ink: ShowcaseInk { ShowcaseInk(facts.colors) }
     /// Below this size live text can't be read, so a small card shows fewer words instead of smaller ones.
     private func type(_ size: CGFloat, least: CGFloat) -> CGFloat { max(size * unit, least) }
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: style == .art ? width * 0.1 : (style == .full ? 11 : 8) * unit, style: .continuous) }
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: style == .art || style == .named ? width * 0.1 : (style == .full ? 11 : 8) * unit, style: .continuous) }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             ink.ground
             art().frame(width: width, height: tall * (style == .full ? 0.56 : style == .compact ? 0.82 : 1))
-            if style != .art {
+            if style == .named {
+                LinearGradient(stops: [.init(color: .clear, location: 0.3), .init(color: ink.ground.opacity(0.95), location: 0.72)], startPoint: .top, endPoint: .bottom)
+                Text(ShowcaseText.short(facts.name)).font(ArenaMenuStyle.title(max(6.5, width * 0.19))).lineSpacing(-1).lineLimit(3).minimumScaleFactor(0.7)
+                    .multilineTextAlignment(.center).foregroundStyle(ArenaMenuStyle.text).shadow(color: .black, radius: 1)
+                    .padding(.horizontal, 1.5).padding(.bottom, 3)
+                    .frame(width: width, height: tall, alignment: .bottom)
+            } else if style != .art {
                 LinearGradient(stops: style == .full
                                ? [.init(color: .black.opacity(0.4), location: 0), .init(color: .clear, location: 0.16), .init(color: .clear, location: 0.28), .init(color: ink.ground, location: 0.55)]
                                : [.init(color: .clear, location: 0.4), .init(color: ink.ground, location: 0.8)], startPoint: .top, endPoint: .bottom)
@@ -56,7 +65,7 @@ struct ShowcaseFace<Art: View>: View {
             switch style {
             case .full: full
             case .compact: compact
-            case .art: EmptyView()
+            case .named, .art: EmptyView()
             }
         }
         .frame(width: width, height: tall)
@@ -69,7 +78,7 @@ struct ShowcaseFace<Art: View>: View {
     private var full: some View {
         ZStack(alignment: .topLeading) {
             if sideCost { costColumn(type(19, least: 13)) }
-            else { HStack { Spacer(minLength: 0); ShowcaseCost(cost: facts.cost, size: type(17, least: 11)) }.padding(8 * unit) }
+            else { HStack { Spacer(minLength: 0); ShowcaseCost(cost: facts.cost, size: min(type(17, least: 11), (width - 16 * unit) / CGFloat(max(1, ShowcaseText.symbols(facts.cost).count)) * 0.88)) }.padding(8 * unit) }
             VStack(alignment: .leading, spacing: 3 * unit) {
                 Text(facts.name).font(ArenaMenuStyle.title(type(15.5, least: 10.5))).lineSpacing(-2).lineLimit(2).minimumScaleFactor(0.85)
                     .fixedSize(horizontal: false, vertical: true)
@@ -92,12 +101,21 @@ struct ShowcaseFace<Art: View>: View {
         }
     }
 
+    /// The cost down the left side, always whole and always above the name: from five symbols it stands in two columns, and
+    /// a ten-symbol cost (Progenitus) shrinks to fit (Caleb, 2026-12-30: "cards that have a crap ton of mana pips").
     private func costColumn(_ size: CGFloat) -> some View {
-        VStack(spacing: 1.5) {
-            ForEach(Array(ShowcaseText.symbols(facts.cost).prefix(6).enumerated()), id: \.offset) { ManaSymbolView(symbol: $1, size: size) }
+        let symbols = ShowcaseText.symbols(facts.cost), columns = symbols.count > 4 ? 2 : 1, rows = (symbols.count + columns - 1) / columns
+        let edge = max(3, 6 * unit), room = tall * (style == .full ? 0.42 : 0.6) - edge
+        let fitted = min(size, room / CGFloat(max(1, rows)) - 1.5)
+        return HStack(alignment: .top, spacing: 1.5) {
+            ForEach(0..<columns, id: \.self) { column in
+                VStack(spacing: 1.5) {
+                    ForEach(Array(symbols.dropFirst(column * rows).prefix(rows).enumerated()), id: \.offset) { ManaSymbolView(symbol: $1, size: fitted) }
+                }
+            }
         }
         .shadow(color: .black.opacity(0.8), radius: 1.5, y: 1)
-        .padding(max(3, 6 * unit))
+        .padding(edge)
     }
 
     private var compact: some View {

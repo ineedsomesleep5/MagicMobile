@@ -188,7 +188,7 @@ extension NativeGameView {
         if let amountPrompt {
             // X and other numbers: the reference's pill takes the corner; the board, caption and stack stay in view.
             let setup = arenaAmountSetup(amountPrompt, snapshot: snapshot)
-            let primary = canvas.rect(canvas.layout.primary), secondary = canvas.rect(canvas.layout.secondary)
+            let primary = canvas.primary, secondary = canvas.secondary
             let back = arenaPromptAnswers(snapshot, excluding: ["choose_amount"]).first
             let cancel: (title: String, action: () -> Void)? = back.map { item in (item.title, item.action) }
             ArenaAmountPill(label: setup.label, range: setup.range, initial: setup.initial, pending: pendingActionId != nil,
@@ -574,8 +574,10 @@ extension NativeGameView {
                 }
             }
             .fixedSize()
+            // Upright it starts at the screen's edge: six colours run right, over the hand, never off the screen.
+            .frame(width: layout.landscape ? nil : 240, alignment: .leading)
             // The reference keeps the mana pool right above your avatar; it is tapped there to spend it.
-            .position(x: canvas.point(layout.viewerMedallion).x + (layout.landscape ? 0 : 6),
+            .position(x: layout.landscape ? canvas.point(layout.viewerMedallion).x : 128,
                       y: canvas.point(layout.viewerMedallion).y - canvas.length(layout.viewerMedallionDiameter) / 2 - (layout.landscape ? 13 : 15))
             .zIndex(67)
         }
@@ -603,13 +605,23 @@ extension NativeGameView {
                     .accessibilityIdentifier("board.lifeOrb")
             }
         }
-        .overlay(alignment: .bottomTrailing) {
+        // Upright on the medallion's own shoulder: at its right it lay on your library.
+        .overlay(alignment: canvas.layout.landscape ? .bottomTrailing : .topLeading) {
             // Poison and commander damage at a glance; the medallion's pop-over lists every status.
             TavernStatusGlance(summary: PlayerStatusSummary(player: human, snapshot: snapshot))
-                .offset(x: diameter * 0.3, y: diameter * 0.05)
+                .offset(x: canvas.layout.landscape ? diameter * 0.3 : 0, y: canvas.layout.landscape ? diameter * 0.05 : 4)
         }
         .overlay(alignment: .top) {
-            if let emoteCenter {
+            if let emoteCenter, !canvas.layout.landscape {
+                // Upright, in the strip left of the hand, between its spread arrow and your floating mana.
+                HStack(spacing: 4) {
+                    TableChatButton(center: emoteCenter)
+                    EmoteBubbleSlot(center: emoteCenter, playerID: human.playerId).fixedSize()
+                }
+                .fixedSize().frame(width: 44, height: 44, alignment: .leading)
+                .offset(x: canvas.x(24) - canvas.x(canvas.layout.viewerMedallion.x),
+                        y: canvas.y(792) - 22 - (canvas.y(canvas.layout.viewerMedallion.y) - diameter / 2))
+            } else if let emoteCenter {
                 // Above the floating mana when there is some (it sits right over the medallion).
                 let pool = human.manaPool
                 let floating = (pool?.W ?? 0) + (pool?.U ?? 0) + (pool?.B ?? 0) + (pool?.R ?? 0) + (pool?.G ?? 0) + (pool?.C ?? 0) > 0
@@ -856,16 +868,19 @@ extension NativeGameView {
     private func arenaControls(snapshot: GameSnapshot, canvas: ArenaCanvas) -> some View {
         let layout = canvas.layout
         let plan = arenaButtonPlan(snapshot: snapshot)
-        let primaryRect = canvas.rect(layout.primary), secondaryRect = canvas.rect(layout.secondary)
+        let primaryRect = canvas.primary, secondaryRect = canvas.secondary, raised = plan.secondary != nil
         let stripWidth = canvas.length(layout.phaseStripX.upperBound - layout.phaseStripX.lowerBound)
         let stripX = canvas.x((layout.phaseStripX.lowerBound + layout.phaseStripX.upperBound) / 2)
         ArenaPhaseStrip(step: snapshot.step ?? snapshot.phase, viewerTurn: snapshot.isViewer(snapshot.activePlayerId),
-                        width: stripWidth, iconSize: canvas.length(layout.landscape ? 19 : 18))
-            .position(x: stripX, y: canvas.y(plan.secondary == nil ? layout.phaseStripY : layout.phaseStripRaisedY))
+                        width: stripWidth, iconSize: canvas.length(layout.landscape ? 19 : 18),
+                        overCards: !layout.landscape && raised)
+            .position(x: stripX, y: canvas.phaseY(raised: raised))
             .onTapGesture { arenaShowPhaseStops = true }
-        TavernTableHints(dayNight: snapshot.dayNight, stormCount: snapshot.stormCount)
+        TavernTableHints(dayNight: snapshot.dayNight, stormCount: snapshot.stormCount, column: !layout.landscape)
             .fixedSize()
-            .position(x: stripX, y: canvas.y((plan.secondary == nil ? layout.phaseStripY : layout.phaseStripRaisedY) - 18))
+            // Upright the hand is over the strip, so they stand at the table's right edge beside it.
+            .position(layout.landscape ? CGPoint(x: stripX, y: canvas.y((raised ? layout.phaseStripRaisedY : layout.phaseStripY) - 18))
+                                       : canvas.point(CGPoint(x: 420, y: 760)))
             .allowsHitTesting(false)
         if let secondary = plan.secondary {
             arenaButton(secondary, rect: secondaryRect, fontSize: canvas.length(layout.landscape ? 17 : 16))
@@ -876,16 +891,17 @@ extension NativeGameView {
                 .accessibilityIdentifier("board.action.primary")
         }
         ArenaPassAheadPill(openMenu: { arenaCornerMenu = "pass" })
-            .frame(width: canvas.rect(layout.passAhead).width, height: canvas.rect(layout.passAhead).height)
-            .position(x: canvas.rect(layout.passAhead).midX, y: canvas.rect(layout.passAhead).midY)
+            .frame(width: canvas.passAhead.width, height: canvas.passAhead.height)
+            .position(x: canvas.passAhead.midX, y: canvas.passAhead.midY)
         if let undo = ManaPaymentTray.manaUndoActions(in: snapshot).first(where: { $0.type == "undo_mana" }) {
             Button { runAction(undo) } label: {
-                HStack(spacing: 3) { Text("Undo"); Image(systemName: "arrow.uturn.backward").font(.system(size: 10, weight: .black)) }
+                // The symbol alone: the word didn't fit the pill and showed as "…".
+                Image(systemName: "arrow.uturn.backward").font(.system(size: 14, weight: .black))
             }
             .buttonStyle(ArenaPillStyle())
             .disabled(pendingActionId != nil)
-            .frame(width: canvas.rect(layout.undo).width, height: canvas.rect(layout.undo).height)
-            .position(x: canvas.rect(layout.undo).midX, y: canvas.rect(layout.undo).midY)
+            .frame(width: canvas.undo.width, height: canvas.undo.height)
+            .position(x: canvas.undo.midX, y: canvas.undo.midY)
             .accessibilityLabel("Undo mana")
         }
     }
@@ -1234,7 +1250,7 @@ extension NativeGameView {
             }
         }
         switch lessonFocus.control {
-        case "primary": LessonFocusRing(rect: canvas.rect(canvas.layout.primary))
+        case "primary": LessonFocusRing(rect: canvas.primary)
         case "medallion": if let rect = bounds[TavernSeatAnchor.bottom] { LessonFocusRing(rect: rect, circle: true) }
         default: EmptyView()
         }

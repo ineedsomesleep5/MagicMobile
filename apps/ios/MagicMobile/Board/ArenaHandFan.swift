@@ -176,7 +176,8 @@ struct ArenaHandFan: View {
         // A spread card is already whole: it only rises a little.
         let rise = canvas.length(posture == .spread ? 14 : posture == .raised ? layout.hand.lift : layout.hand.liftDown)
         // Never below the point where the whole card clears the bottom edge.
-        let highest = canvas.screen.height - cardSize.height * liftedScale / 2 - canvas.length(8)
+        let floor = posture == .resting ? canvas.liftFloor : nil
+        let highest = (floor ?? canvas.screen.height - canvas.length(8)) - cardSize.height * liftedScale / 2
         return CGPoint(x: home.center.x, y: min(home.center.y - rise, highest))
     }
 

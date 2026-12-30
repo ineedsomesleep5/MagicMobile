@@ -347,6 +347,8 @@ struct ArenaButtonFace<Label: View>: View {
     /// Filling: how far the pill sits inside its frame, top and bottom, so a 44 pt target can hold a slimmer pill.
     /// Hugging: the room above and below the word.
     var inset: CGFloat = 0
+    /// Room beside the word; a small pill with a symbol needs less.
+    var pad: CGFloat = 16
     var glow: Double = 1
     /// Play's slow sweep of light.
     var shine = false
@@ -362,19 +364,19 @@ struct ArenaButtonFace<Label: View>: View {
             .shadow(color: kind == .primary ? Color(red: 0.35, green: 0.1, blue: 0).opacity(0.75) : .black.opacity(0.6), radius: 1.5, y: 1)
             .lineLimit(1)
             .minimumScaleFactor(0.6)
-            .padding(.horizontal, 16)
+            .padding(.horizontal, pad)
             .padding(.vertical, fills ? 0 : inset)
             .frame(maxWidth: fills ? .infinity : nil, maxHeight: fills ? .infinity : nil)
             .background {
                 if kind != .quiet { fill.padding(.vertical, edge) }
             }
             .overlay {
-                if shine && lit && !reduceMotion && ambient { ShineSweep().clipShape(Capsule()).padding(.vertical, edge) }
+                if shine && lit && !reduceMotion && ambient { ShineSweep().clipShape(Capsule(style: .circular)).padding(.vertical, edge) }
             }
             .overlay { if kind != .quiet { rim.padding(.vertical, edge) } }
             .background {
                 if lit && glow > 0 {
-                    Capsule().fill(Color(red: 1, green: 0.47, blue: 0.12)).blur(radius: 10).opacity(0.55 * glow)
+                    Capsule(style: .circular).fill(Color(red: 1, green: 0.47, blue: 0.12)).blur(radius: 10).opacity(0.55 * glow)
                         .padding(.vertical, edge + 2)
                         .allowsHitTesting(false)
                 }
@@ -392,18 +394,18 @@ struct ArenaButtonFace<Label: View>: View {
     @ViewBuilder private var fill: some View {
         switch kind {
         case .primary:
-            Capsule().fill(ArenaMenuStyle.emberGlass).overlay(Capsule().fill(ArenaMenuStyle.emberFire))
+            Capsule(style: .circular).fill(ArenaMenuStyle.emberGlass).overlay(Capsule(style: .circular).fill(ArenaMenuStyle.emberFire))
         case .danger:
-            Capsule().fill(LinearGradient(colors: [Color(red: 0.78, green: 0.22, blue: 0.18), Color(red: 0.49, green: 0.09, blue: 0.07)],
+            Capsule(style: .circular).fill(LinearGradient(colors: [Color(red: 0.78, green: 0.22, blue: 0.18), Color(red: 0.49, green: 0.09, blue: 0.07)],
                                           startPoint: .top, endPoint: .bottom))
         case .cool:
-            Capsule().fill(LinearGradient(stops: [.init(color: Color(red: 0.55, green: 0.60, blue: 1), location: 0),
+            Capsule(style: .circular).fill(LinearGradient(stops: [.init(color: Color(red: 0.55, green: 0.60, blue: 1), location: 0),
                                                   .init(color: Color(red: 0.31, green: 0.27, blue: 0.86), location: 0.5),
                                                   .init(color: Color(red: 0.19, green: 0.12, blue: 0.58), location: 1)],
                                           startPoint: .top, endPoint: .bottom))
         case .secondary, .quiet:
-            Capsule().fill(LinearGradient(colors: [Color(red: 0.16, green: 0.17, blue: 0.20).opacity(0.92),
-                                                   Color(red: 0.08, green: 0.085, blue: 0.10).opacity(0.94)],
+            Capsule(style: .circular).fill(LinearGradient(colors: [Color(red: 0.16, green: 0.17, blue: 0.20).opacity(0.98),
+                                                   Color(red: 0.08, green: 0.085, blue: 0.10).opacity(0.98)],
                                           startPoint: .top, endPoint: .bottom))
         }
     }
@@ -415,15 +417,17 @@ struct ArenaButtonFace<Label: View>: View {
         case .cool: Color(red: 0.76, green: 0.80, blue: 1).opacity(0.85)
         default: Color(red: 1, green: 0.9, blue: 0.75).opacity(0.5)
         }
+        // Drawn inside the pill as plain strokes on round ends: `strokeBorder` on a capsule can leave a short upright line at
+        // each end (Caleb, 2026-12-30: "make sure that the buttons do not have that at all").
+        let pill = Capsule(style: .circular), line: CGFloat = kind == .secondary || kind == .primary ? 1 : 1.5
         return ZStack {
-            Capsule().strokeBorder(edge, lineWidth: kind == .secondary || kind == .primary ? 1 : 1.5)
+            pill.inset(by: line / 2).stroke(edge, lineWidth: line)
             if kind == .primary {
-                Capsule().strokeBorder(LinearGradient(colors: [.clear, Color(red: 1, green: 0.94, blue: 0.75).opacity(0.9)], startPoint: UnitPoint(x: 0.5, y: 0.72), endPoint: .bottom), lineWidth: 1.5)
+                pill.inset(by: 0.75).stroke(LinearGradient(colors: [.clear, Color(red: 1, green: 0.94, blue: 0.75).opacity(0.9)], startPoint: UnitPoint(x: 0.5, y: 0.72), endPoint: .bottom), lineWidth: 1.5)
             }
             // The top edge catches the light.
-            Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(kind == .secondary ? 0.14 : kind == .primary ? 0.32 : 0.55), .clear],
-                                                  startPoint: .top, endPoint: .center), lineWidth: 1)
-                .padding(1.5)
+            pill.inset(by: 2).stroke(LinearGradient(colors: [.white.opacity(kind == .secondary ? 0.14 : kind == .primary ? 0.32 : 0.55), .clear],
+                                                    startPoint: .top, endPoint: .center), lineWidth: 1)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)

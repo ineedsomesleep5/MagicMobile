@@ -297,6 +297,45 @@ final class DeckRecommender: @unchecked Sendable {
         return out.sorted { $0.worth != $1.worth ? $0.worth > $1.worth : $0.upgrade.card.name.utf16.lexicographicallyPrecedes($1.upgrade.card.name.utf16) }.map(\.upgrade)
     }
 
+    /// Swaps that take the deck up to `bracket` (Caleb, 2026-12-30: "if you wanted to take the deck to a bracket 3"): the Game
+    /// Changers this commander wants most, as many as the bracket still has room for, each for the deck's weakest card
+    /// with the same job, else its weakest card of all. `input.excluded` already leaves out what the bracket forbids. Further
+    /// Game Changers with a slot's job are its other choices.
+    func stepUp(_ input: Input, rules: BracketRules, bracket: CommanderBracket) -> [Upgrade] {
+        guard let limits = rules.limits(bracket), limits.maxGameChangers != 0 else { return [] }
+        let held = rules.evaluate(cardNames: input.deck + input.commanders).gameChangers
+        let room = min(6, (limits.maxGameChangers ?? held.count + 6) - held.count)
+        guard room > 0 else { return [] }
+        var asked = input
+        (asked.popular, asked.held, asked.excluded) = (1, true, [])
+        let kept = Set((input.deck + input.commanders).map(frontFace)), game = rules.gameChangers
+        func job(_ card: Card) -> String { isLand(card) ? "land" : Self.roleReasons.first { card.roles.contains($0.0) }?.0 ?? "" }
+        let ranked = recommend(asked)
+        let wanted = ranked.prefix(400).map(\.card).filter {
+            let name = frontFace($0.name)
+            return game.contains(name) && !kept.contains(name) && !input.excluded.contains(name) && !input.excluded.contains($0.name)
+        }
+        // The deck's own cards, weakest first. A card everyone plays (a Craterhoof scores low where nothing asks for it) goes
+        // last, and a Game Changer it already runs stays.
+        let own = ranked.reversed().map(\.card).filter { kept.contains(frontFace($0.name)) && !game.contains(frontFace($0.name)) && !isLand($0) }
+        func known(_ card: Card) -> Int { place[frontFace(card.name)] ?? .max }
+        func staple(_ card: Card) -> Bool { known(card) < Self.gemsAfter }
+        var weak = own.filter { !staple($0) } + own.filter { staple($0) && known($0) >= 400 } + own.filter { known($0) < 400 }
+        var out: [Upgrade] = [], jobs: [String] = []
+        for card in wanted {
+            let work = job(card)
+            if out.count < room {
+                let basic = work == "land" ? input.deck.first(where: NativeDeckDraft.basicLandNames.contains).flatMap { place[$0] }.map { cards[$0] } : nil
+                guard let old = basic ?? weak.first(where: { job($0) == work && !staple($0) }) ?? weak.first else { continue }
+                weak.removeAll { $0.name == old.name }
+                out.append(Upgrade(card: old, better: [card])); jobs.append(work)
+            } else if let slot = jobs.indices.first(where: { jobs[$0] == work && out[$0].better.count < 3 }) {
+                out[slot] = Upgrade(card: out[slot].card, better: out[slot].better + [card])
+            }
+        }
+        return out
+    }
+
     /// The best cards for one theme of the plan: its cover.
     func showing(theme: String, _ input: Input) -> [Pick] {
         guard let feature = features.firstIndex(where: { $0.id == theme }) else { return [] }

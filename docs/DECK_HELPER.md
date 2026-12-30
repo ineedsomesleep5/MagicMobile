@@ -247,3 +247,10 @@ Power, EDHREC weights, land ranking), rebuild with `build.py --out <dir> --bulk 
 <cache>` (after `fetch-edhrec.py fetch --cache <cache>`, about an hour the first time, cached after), and republish
 `deck-helper.html` with the `cards/` and `edhrec/` files beside it. The bulk file, the cache and the shards stay out
 of the repo.
+
+## Stepping up a bracket (iOS, 2026-12-30)
+
+When the player's bracket has room for more Game Changers than the deck holds, Upgrades starts with swaps that fill it
+(`DeckRecommender.stepUp`): the Game Changers this commander wants most, each for the deck's weakest card with the same job. The
+400 most played cards go last, so a Craterhoof Behemoth isn't cut for scoring low. Upgrades alone never did this: at Bracket 3 a
+Bracket 2 deck got the same swaps as before. Web and Android don't have it yet.

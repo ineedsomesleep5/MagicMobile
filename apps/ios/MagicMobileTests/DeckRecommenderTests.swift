@@ -63,6 +63,33 @@ final class DeckRecommenderTests: XCTestCase {
         }
     }
 
+    /// Raising a Bracket 2 deck to 3 (Caleb, 2026-12-30): each step swaps in a Game Changer, the deck lands on 3 and never
+    /// past it, and the cards everyone plays stay in.
+    func testStepsADeckUpToItsNewBracket() throws {
+        let recommender = try XCTUnwrap(Self.recommender)
+        let rules = try JSONDecoder().decode(BracketRules.self, from: Data(contentsOf: Self.ios.appendingPathComponent("MagicMobile/Resources/commander-brackets.json")))
+        for commander in ["Jadzia Dax, Living Legacy", "Atraxa, Praetors' Voice"] {
+            var deck = recommender.fill(.init(commanders: [commander]), rules: rules, bracket: .battlecruiser).flatMap { Array(repeating: $0.name, count: $0.quantity) }
+            func input(_ bracket: CommanderBracket) -> DeckRecommender.Input {
+                .init(commanders: [commander], deck: deck, excluded: rules.blocked(at: bracket, given: rules.evaluate(cardNames: deck + [commander]), deck: deck + [commander]))
+            }
+            XCTAssertEqual(rules.evaluate(cardNames: deck + [commander]).minimum, .battlecruiser)
+            XCTAssertTrue(recommender.stepUp(input(.battlecruiser), rules: rules, bracket: .battlecruiser).isEmpty, "Bracket 2 has no room for one")
+            let first = recommender.stepUp(input(.clash), rules: rules, bracket: .clash)
+            XCTAssertEqual(first.count, 3, commander)
+            XCTAssertEqual(Set(first.map(\.card.name)).count, 3, "three different cards go")
+            for step in first {
+                let index = try XCTUnwrap(deck.firstIndex(of: step.card.name))
+                XCTAssertFalse(["Craterhoof Behemoth", "Sol Ring", "Hardened Scales", "Swords to Plowshares"].contains(step.card.name), step.card.name)
+                deck[index] = step.better[0].name
+            }
+            let report = rules.evaluate(cardNames: deck + [commander])
+            XCTAssertEqual(report.minimum, .clash, commander)
+            XCTAssertEqual(report.gameChangers.count, 3, commander)
+            XCTAssertTrue(recommender.stepUp(input(.clash), rules: rules, bracket: .clash).isEmpty, "full")
+        }
+    }
+
     func testKeepsToWhatThePlayerAsksFor() throws {
         let recommender = try XCTUnwrap(Self.recommender), krenko = ["Krenko, Mob Boss"], all = recommender.recommend(.init(commanders: krenko)).map(\.card)
         func ask(_ filter: DeckRecommender.Filter) -> ArraySlice<DeckRecommender.Card> { all.filter { recommender.allows($0, filter) }.prefix(30) }

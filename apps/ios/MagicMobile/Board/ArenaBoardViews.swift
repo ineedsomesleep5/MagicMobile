@@ -405,8 +405,9 @@ struct ArenaPileStack<Top: View>: View {
         }
         .frame(width: size.width, height: size.height)
         .modifier(ArenaTableLeanEffect())
-        .overlay(alignment: .bottomTrailing) {
-            if count > 0 { ArenaCountBadge(count: count).offset(x: 8, y: -2) }
+        // At the top corner: the foot has the card's name, and it hangs no further than the gap to the next pile.
+        .overlay(alignment: .topTrailing) {
+            if count > 0 { ArenaCountBadge(count: count).offset(x: 3, y: -4) }
         }
         .offset(y: lean.sink(under: thickness))
     }
@@ -486,7 +487,7 @@ struct ArenaGraveyardPile: View {
                             if exile {
                                 RoundedRectangle(cornerRadius: size.width * 0.07)
                                     .fill(LinearGradient(colors: [Color(red: 0.55, green: 0.7, blue: 1).opacity(0.42),
-                                                                  Color(red: 0.3, green: 0.25, blue: 0.6).opacity(0.5)],
+                                                                  Color(red: 0.3, green: 0.25, blue: 0.6).opacity(0.12)],
                                                          startPoint: .top, endPoint: .bottom))
                                     .overlay(alignment: .topLeading) {
                                         Image(systemName: "sparkles").font(.system(size: size.width * 0.24, weight: .bold))
@@ -544,6 +545,8 @@ struct ArenaPhaseStrip: View {
     let viewerTurn: Bool
     let width: CGFloat
     var iconSize: CGFloat = 16
+    /// Raised over a second button it lies on the hand's cards.
+    var overCards = false
     @Environment(\.magicReduceMotion) private var reduceMotion
     @State private var sparkX: CGFloat?
     @State private var ignite = false
@@ -576,7 +579,10 @@ struct ArenaPhaseStrip: View {
         let rim = viewerTurn ? ArenaPalette.viewerRim : ArenaPalette.opponentRim
         let spacing = (width - 12) / CGFloat(icons.count)
         let positions = icons.indices.map { 6 + spacing * (CGFloat($0) + 0.5) }
+        // No glass or glow behind it (Caleb, 2026-12-30): on a bright table, or over the hand's cards, a black outline keeps it readable.
+        let outlined = tableTheme.isBright || overCards
         ZStack(alignment: .leading) {
+            if outlined { Capsule().fill(.black).frame(width: positions[7] - positions[0], height: 3.4).position(x: width / 2, y: iconSize / 2 + 2) }
             Capsule()
                 .fill(LinearGradient(colors: [.clear, TavernPalette.brass.opacity(0.75), TavernPalette.brass.opacity(0.75), .clear],
                                      startPoint: .leading, endPoint: .trailing))
@@ -593,7 +599,7 @@ struct ArenaPhaseStrip: View {
             ForEach(Array(icons.enumerated()), id: \.offset) { index, icon in
                 // The current step stays dark only while the spark is still on its way to it.
                 let on = index == current && sparkX == nil
-                ArenaPhaseIcon(icon: icon, rim: rim, on: on, size: iconSize * (icon == .diamond ? 0.7 : 0.9) * (on ? 1.2 : 1))
+                ArenaPhaseIcon(icon: icon, rim: rim, on: on, size: iconSize * (icon == .diamond ? 0.7 : 0.9) * (on ? 1.2 : 1), outlined: outlined)
                     .scaleEffect(on && ignite ? 1.45 : 1)
                     .position(x: positions[index], y: iconSize / 2 + 2)
             }
@@ -605,11 +611,6 @@ struct ArenaPhaseStrip: View {
             }
         }
         .frame(width: width, height: iconSize + 4)
-        .background {
-            if tableTheme.isBright {
-                Capsule().fill(ArenaGlass.bottom.opacity(0.72)).padding(.horizontal, -4).padding(.vertical, -2)
-            }
-        }
         .onChange(of: current) { old, new in move(from: old, to: new, positions: positions) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(TavernPhaseTrack.describe(step).title)
@@ -642,12 +643,14 @@ struct ArenaPhaseIcon: View {
     let rim: Color
     let on: Bool
     let size: CGFloat
+    var outlined = false
 
     var body: some View {
         let silhouette = ArenaPhaseShape(icon: icon)
         let enamel = on ? [Color.white, Color(red: 1, green: 0.86, blue: 0.56), rim]
                         : [Color(red: 0.42, green: 0.33, blue: 0.24), Color(red: 0.2, green: 0.14, blue: 0.1), Color(red: 0.08, green: 0.05, blue: 0.04)]
         ZStack {
+            if outlined { silhouette.stroke(.black, style: StrokeStyle(lineWidth: max(1, size * 0.07) + 2.4, lineJoin: .round)) }
             silhouette.fill(LinearGradient(colors: enamel, startPoint: .top, endPoint: .bottom))
             // Facet shading: the lower right turns away from the lamp.
             silhouette.fill(LinearGradient(colors: [.clear, .black.opacity(on ? 0.16 : 0.32)], startPoint: .topLeading, endPoint: .bottomTrailing))
@@ -664,7 +667,7 @@ struct ArenaPhaseIcon: View {
         .frame(width: size, height: size)
         // The halo sits behind without taking part in the layout (inside the stack it doubled the lit icon's size).
         .background {
-            if on {
+            if on && !outlined {
                 Circle()
                     .fill(RadialGradient(colors: [rim.opacity(0.7), rim.opacity(0)], center: .center, startRadius: 0, endRadius: size))
                     .frame(width: size * 2, height: size * 2)
@@ -793,7 +796,7 @@ struct ArenaPillStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         ArenaButtonFace(label: configuration.label, kind: lit ? .primary : .secondary, font: ArenaMenuStyle.font(13, .heavy),
-                        pressed: configuration.isPressed, glow: 0.7)
+                        pressed: configuration.isPressed, pad: 6, glow: 0.7)
             .contentShape(Rectangle().inset(by: -8))
     }
 }

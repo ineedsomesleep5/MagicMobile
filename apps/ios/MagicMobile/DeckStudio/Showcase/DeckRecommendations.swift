@@ -384,7 +384,13 @@ struct DeckRecommendations: View {
             var board = Board()
             for kind in Kind.allCases where ![.all, .picks, .upgrades, .combos].contains(kind) { board.shelves[kind] = entries(all.lazy.filter { kind.holds($0.card) }, 60) }
             if swaps, deck.count >= Self.upgradesFrom {
-                board.upgrades = recommender.upgrades(input).compactMap { item in
+                let steps = recommender.stepUp(input, rules: rules, bracket: bracket), taken = Set(steps.map(\.card.name))
+                board.upgrades = steps.compactMap { item in
+                    let better = item.better.filter { filter.isEmpty || recommender.allows($0, filter) }
+                        .map { Entry(card: $0, reason: String(localized: "Game Changer for \(bracket.name)")) }
+                    return better.isEmpty ? nil : Better(old: item.card, picks: better)
+                }
+                board.upgrades += recommender.upgrades(input).filter { !taken.contains($0.card.name) }.compactMap { item in
                     let better = item.better.filter { filter.isEmpty || recommender.allows($0, filter) }.map { card in
                         let cheaper = Int(item.card.manaValue ?? 0) - Int(card.manaValue ?? 0)
                         return Entry(card: card, reason: cheaper > 0 ? String(localized: "\(cheaper) mana cheaper") : recommender.reason(card, input))

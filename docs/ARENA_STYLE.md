@@ -73,6 +73,14 @@ builder's Recommended and bracket pages do this now; the other menus follow as t
   face. The printed card shows only on a card's own page and where the player made their own picture. In the hand the cost
   runs down the left side, the edge a fan always shows, and the cards run down to the front wall's lower line under the
   floating mana.
+- **The upright foot of the table** (Caleb, 2026-12-30): under the hand's line, one row: you, library, graveyard, exile, skip and the
+  main button, with the phases just over it. Two buttons up: the second one, Undo and the phases lie on the cards' feet, and a
+  lifted card or the spread hand clears them. `ArenaCanvas` spaces the corner from the line down, so a short phone fits too, and
+  `testNothingUnderTheHandTouches` measures it all on seven screens: add anything new there to that test.
+- **Phases:** no glass and no glow behind them on a bright table or over cards; a black outline instead.
+- **Piles** name their top card (`ShowcaseFace.Style.named`); the count is at the top corner, off the name.
+- **Costs** in the hand always show whole and end above the name: two columns from five symbols, smaller for ten.
+- **Button edges** are strokes inset into a round-ended capsule, never `strokeBorder`: it can leave an upright line at each end.
 - **Cards on the table** (Card Frames off, the default; Caleb, 2026-12-30): the showcase look. Art to the edges, sinking into
   ink of the card's colour; the name in live white type on top, where a stack of lands or an Aura over it still shows it; a
   thin edge in the colour's accent; power and toughness on a tab of the ink off the corner (gold for a legend, red toughness
