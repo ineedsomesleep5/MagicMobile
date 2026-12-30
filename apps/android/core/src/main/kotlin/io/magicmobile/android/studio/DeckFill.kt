@@ -87,7 +87,7 @@ object DeckFill {
         return played
     }
 
-    /** Fill to 100's leave-outs, so a filled or suggested deck stays Core or below: Game Changers, mass land denial, extra turns. */
+    /** Fill to 100's leave-outs, so a filled or suggested deck stays Battlecruiser or below: Game Changers, mass land denial, extra turns. */
     fun excluded(rules: io.magicmobile.android.game.BracketRules): Set<String> = rules.gameChangers + rules.massLandDenial + rules.extraTurns
 
     /**

@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 
-/// An AI opponent's deck: the included precons (Core) plus ai-decks.json, built from EDHREC's
+/// An AI opponent's deck: the included precons (Battlecruiser) plus ai-decks.json, built from EDHREC's
 /// average decks per bracket (scripts/ranked/build_ai_decks.py). Players may play them too.
 struct AIDeck: Identifiable, Hashable, Sendable {
     let id: String
@@ -78,10 +78,10 @@ enum AIDeckPool {
     /// The bundled bracket decks (ai-decks.json), without the precons.
     static let bracketDecks: [AIDeck] = all.filter { !$0.isPrecon }
 
-    /// Every AI deck: the precons first (Core; their IDs are the precon IDs saved games already use), each with its Power.
+    /// Every AI deck: the precons first (Battlecruiser; their IDs are the precon IDs saved games already use), each with its Power.
     static let all: [AIDeck] = (PreconCatalog.all.map { precon in
         AIDeck(id: precon.id, name: precon.name, subtitle: precon.subtitle, colors: precon.colors,
-               commander: precon.commander, bracket: .core, deckList: precon.deckList)
+               commander: precon.commander, bracket: .battlecruiser, deckList: precon.deckList)
     } + (deckFile.flatMap { try? decode($0) } ?? [])).map { deck in
         var rated = deck
         rated.power = power?.decks[deck.id]
@@ -127,11 +127,11 @@ enum AIDeckPool {
 
     static func decks(in bracket: CommanderBracket) -> [AIDeck] { all.filter { $0.bracket == bracket } }
 
-    /// The pool for a bracket. cEDH borrows Optimized; an empty bracket borrows its nearest neighbour.
+    /// The pool for a bracket. An empty bracket borrows its nearest neighbour.
     static func pool(for bracket: Int, in decks: [AIDeck] = all) -> [AIDeck] {
-        let wanted = min(4, max(1, bracket))
-        for distance in 0...3 {
-            for candidate in [wanted - distance, wanted + distance] where (1...4).contains(candidate) {
+        let wanted = min(5, max(1, bracket))
+        for distance in 0...4 {
+            for candidate in [wanted - distance, wanted + distance] where (1...5).contains(candidate) {
                 let found = decks.filter { $0.bracket.rawValue == candidate }
                 if !found.isEmpty { return found }
             }

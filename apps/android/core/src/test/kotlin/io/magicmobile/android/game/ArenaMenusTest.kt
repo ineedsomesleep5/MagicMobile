@@ -36,19 +36,19 @@ class ArenaMenusTest {
         assertTrue(ArenaMenuType.isTitle(24f))
     }
 
-    @Test fun quickMatchResolvesMatchMyDeckToAtMostOptimized() {
+    @Test fun quickMatchResolvesMatchMyDeck() {
         assertEquals(2, ArenaPlayRules.quickResolvedBracket(0, null))
-        assertEquals(3, ArenaPlayRules.quickResolvedBracket(0, CommanderBracket.UPGRADED))
-        assertEquals(4, ArenaPlayRules.quickResolvedBracket(0, CommanderBracket.CEDH))
-        assertEquals(1, ArenaPlayRules.quickResolvedBracket(1, CommanderBracket.OPTIMIZED))
-        assertEquals("Match my deck · B4", ArenaPlayRules.matchedLabel(CommanderBracket.CEDH))
+        assertEquals(3, ArenaPlayRules.quickResolvedBracket(0, CommanderBracket.CLASH))
+        assertEquals(5, ArenaPlayRules.quickResolvedBracket(0, CommanderBracket.UNLIMITED))
+        assertEquals(1, ArenaPlayRules.quickResolvedBracket(1, CommanderBracket.HIGH_POWER))
+        assertEquals("Match my deck · B5", ArenaPlayRules.matchedLabel(CommanderBracket.UNLIMITED))
         assertEquals("Match my deck", ArenaPlayRules.matchedLabel(null))
     }
 
     @Test fun rankedAllowsDecksUpToTheTiersLimit() {
-        assertTrue(ArenaPlayRules.rankedEligible(CommanderBracket.CORE, RankTier.BRONZE))
-        assertFalse(ArenaPlayRules.rankedEligible(CommanderBracket.UPGRADED, RankTier.BRONZE))
-        assertTrue(ArenaPlayRules.rankedEligible(CommanderBracket.OPTIMIZED, RankTier.DIAMOND))
+        assertTrue(ArenaPlayRules.rankedEligible(CommanderBracket.BATTLECRUISER, RankTier.BRONZE))
+        assertFalse(ArenaPlayRules.rankedEligible(CommanderBracket.CLASH, RankTier.BRONZE))
+        assertTrue(ArenaPlayRules.rankedEligible(CommanderBracket.HIGH_POWER, RankTier.DIAMOND))
         assertFalse(ArenaPlayRules.rankedEligible(null, RankTier.MYTHIC))
     }
 

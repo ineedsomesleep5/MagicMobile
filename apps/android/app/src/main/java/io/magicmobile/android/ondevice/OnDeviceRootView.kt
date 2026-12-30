@@ -443,7 +443,7 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
         bracketRevision
         setup.bracketDecks.firstOrNull { it.playerDeckID == selectedDeckID }?.bracket
             ?: setup.officialDecks.firstOrNull { io.magicmobile.android.game.AIDeckPool.officialDeckID(it) == selectedDeckID }?.bracket
-            ?: if (selectedDeckID.startsWith("precon:")) io.magicmobile.android.game.CommanderBracket.CORE
+            ?: if (selectedDeckID.startsWith("precon:")) io.magicmobile.android.game.CommanderBracket.BATTLECRUISER
             else selectedBracketReport?.let { io.magicmobile.android.game.DeckBracketPreference.effective(it.minimum, declaredBracket(selectedDeckID)) }
     }
     val selectedDeckColors: List<String> = setup.bracketDecks.firstOrNull { it.playerDeckID == selectedDeckID }?.colors?.map { it.toString() }
@@ -566,7 +566,7 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
         howToPlaySeenVersion = HowToPlayLaunch.seenVersionAfterClosing(howToPlaySeenVersion)
         guidedGame = true; guidedTipID = null
         lobby = null; showSetup = false
-        val core = io.magicmobile.android.game.CommanderBracket.CORE
+        val core = io.magicmobile.android.game.CommanderBracket.BATTLECRUISER
         activeMatch = ActiveMatch(io.magicmobile.android.game.PlayMode.CASUAL, GuidedGameSetup.PLAYER_DECK_ID, deck.name, deck.commanderName, colors,
             core.level, listOf(io.magicmobile.android.game.MatchOpponent(opponent.name, opponent.commander, true)), opponent.bracket.level,
             GuidedGameSetup.AI_SKILL, opponent.id)
@@ -638,7 +638,7 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
         }
         val opponentBracket = if (quickBracket == 0) minOf(4, bracket.level) else quickBracket
         val opponent = quickDeckID.takeIf { it.isNotEmpty() }?.let { id -> aiPool.firstOrNull { it.id == id } }
-            // "Match my deck" at Core or below meets a precon: the Core AI decks are tuned tribal lists.
+            // "Match my deck" at Battlecruiser or below meets a precon: the Battlecruiser AI decks are tuned tribal lists.
             ?: io.magicmobile.android.game.AIDeckPool.pick(opponentBracket, deck.commanderName, record.file.recentAIDecks, aiPool,
                 preconsOnly = quickBracket == 0 && opponentBracket <= 2) ?: return
         startSolo(io.magicmobile.android.game.PlayMode.QUICK, deck, bracket, opponent, quickSkill.coerceIn(1, 10))
@@ -1271,7 +1271,7 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
             io.magicmobile.android.menus.ArenaDeckBoxModel(id, saved.deck.name, saved.deck.commanderName, deckColors(saved.deck), bracket.label)
         }
         val preconBoxes = setup.precons.map {
-            io.magicmobile.android.menus.ArenaDeckBoxModel("precon:${it.id}", it.name, it.commander, deckColors(it.deck), io.magicmobile.android.game.CommanderBracket.CORE.label)
+            io.magicmobile.android.menus.ArenaDeckBoxModel("precon:${it.id}", it.name, it.commander, deckColors(it.deck), io.magicmobile.android.game.CommanderBracket.BATTLECRUISER.label)
         }
         val included = io.magicmobile.android.game.CommanderBracket.entries.mapNotNull { bracket ->
             setup.bracketDecks.filter { it.bracket == bracket }.takeIf { it.isNotEmpty() }?.let { decks ->
@@ -1762,7 +1762,7 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
                 val deck = selectedDeck; val report = selectedBracketReport
                 if (deck != null && report != null) {
                     val fixed = setup.bracketDecks.firstOrNull { it.playerDeckID == selectedDeckID }?.bracket
-                        ?: if (selectedDeckID.startsWith("precon:")) io.magicmobile.android.game.CommanderBracket.CORE else null
+                        ?: if (selectedDeckID.startsWith("precon:")) io.magicmobile.android.game.CommanderBracket.BATTLECRUISER else null
                     io.magicmobile.android.ranked.DeckBracketSheet(deck.name, report, run { bracketRevision; declaredBracket(selectedDeckID) }, fixed,
                         if (fixed == null) { b -> setDeclaredBracket(selectedDeckID, b) } else null) { showBracketSheet = false }
                 }

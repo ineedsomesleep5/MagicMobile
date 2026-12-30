@@ -448,7 +448,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     }
     const opponentBracket = quickBracket === 0 ? Math.min(4, deckBracket) : quickBracket;
     const chosen = quickDeckID ? pool.deck(quickDeckID) : undefined;
-    // "Match my deck" at Core or below meets a precon: the Core AI decks are tuned tribal lists.
+    // "Match my deck" at Battlecruiser or below meets a precon: the Battlecruiser AI decks are tuned tribal lists.
     const opponent = chosen ?? pool.pick({ bracket: opponentBracket, avoidingCommander: deck.commander, recent: [...record.recentAIDecks],
       preconsOnly: quickBracket === 0 && opponentBracket <= 2 });
     if (opponent) begin("quick", [opponent], Math.min(10, Math.max(1, quickSkill)), undefined, quickLevel === "advanced" ? tablePick : ownedTable(tablePick));
@@ -786,7 +786,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     tables: () => { setTab("tables"); openPlay(); }, unread: player.state.incomingCount + player.state.unreadMessages > 0,
   };
 
-  const quickResolvedBracket = quickBracket === 0 ? Math.min(4, deckBracket ?? 2) : quickBracket;
+  const quickResolvedBracket = quickBracket === 0 ? deckBracket ?? 2 : quickBracket;
   const recent: RecentGame[] = useMemo(() => {
     const seen = new Set<string>();
     return [...record.matches].sort((a, b) => b.date - a.date).flatMap((match) => {

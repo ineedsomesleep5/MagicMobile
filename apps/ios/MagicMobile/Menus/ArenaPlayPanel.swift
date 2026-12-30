@@ -128,7 +128,7 @@ struct ArenaPlayPanelModel {
 
     /// The opponents' bracket Quick Match resolves to (0 is "match my deck").
     var quickResolvedBracket: Int {
-        quickBracket.wrappedValue == 0 ? min(4, deckBracket?.rawValue ?? 2) : quickBracket.wrappedValue
+        quickBracket.wrappedValue == 0 ? deckBracket?.rawValue ?? 2 : quickBracket.wrappedValue
     }
 
     /// Ranked allows the deck at this tier.
@@ -681,9 +681,9 @@ struct ArenaPlayBlade: View {
             ForEach(Self.quickLevels, id: \.value) { item in levelTile(item.name, value: item.value) }
         }
         if advanced {
-            let brackets = CommanderBracket.allCases.filter { $0 != .cedh }
+            let brackets = CommanderBracket.allCases
             let chosen = brackets.first { $0.rawValue == model.quickBracket.wrappedValue }
-            let matched = model.deckBracket.map { String(localized: "Match my deck · B\(min(4, $0.rawValue))") } ?? String(localized: "Match my deck")
+            let matched = model.deckBracket.map { String(localized: "Match my deck · B\($0.rawValue)") } ?? String(localized: "Match my deck")
             ArenaBladeHead(text: chosen.map { String(localized: "Bracket · \($0.name)") } ?? String(localized: "Bracket · Match my deck"))
             HStack(spacing: 4) {
                 bracketGem(String(localized: "Match"), value: 0, label: matched)

@@ -73,7 +73,7 @@ describe("AI deck pool", () => {
     expect(pool.playerDeck("included:token-triumph")).toBeUndefined(); // Swift looks among the bracket decks only
     expect(pool.deck("token-triumph")?.commander).toBe("Emmara, Soul of the Accord");
     expect(pool.decks(1).map((deck) => deck.id).every((id) => id.endsWith("-exhibition"))).toBe(true);
-    expect(pool.decks(5)).toEqual([]);
+    expect(pool.decks(5).map((deck) => deck.id)).toContain("ai-tergrid-god-of-fright-optimized");
   });
 
   it("picks avoid your commander and recent decks", () => {

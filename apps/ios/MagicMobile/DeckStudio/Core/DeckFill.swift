@@ -5,7 +5,7 @@ import Foundation
 /// curated decks the app ships (the precons and the bracket AI decks, `AIDeckPool.all`), ranked by how many of them play
 /// the card and by whether it shares the commander's plan; the catalogue's roles fill the template the Deck Helper uses
 /// (docs/DECK_HELPER.md, a one-opponent table): 37 lands, 10 ramp, 10 card flow, 10 removal, 2 sweepers, the rest on plan.
-/// Game Changers, mass land denial and extra turns are left out, so a filled deck stays Core or below.
+/// Game Changers, mass land denial and extra turns are left out, so a filled deck stays Battlecruiser or below.
 /// Checked by DeckFillTests.
 enum DeckFill {
     enum Reason: String, Equatable { case ramp, cardFlow, interaction, boardWipe, plan, land, basic }
@@ -60,7 +60,7 @@ enum DeckFill {
         100 - draft.rows.filter { isMain($0.section) || isCommanderRow($0) }.reduce(0) { $0 + $1.quantity }
     }
 
-    /// What a filled deck leaves out: the cards that would lift it past Core (CommanderBrackets).
+    /// What a filled deck leaves out: the cards that would lift it past Battlecruiser (CommanderBrackets).
     static func excluded(_ rules: BracketRules) -> Set<String> { rules.gameChangers.union(rules.massLandDenial).union(rules.extraTurns) }
 
     /// A new deck's first legendary creature leads it (web DeckStudio's catalogue shelf).

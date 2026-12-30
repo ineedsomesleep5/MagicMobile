@@ -1,8 +1,8 @@
 {
  "schemaVersion": 1,
- "revision": 1,
+ "revision": 2,
  "source": "EDHREC average decks by bracket, fetched 2026-10-04 (first six commanders), 2026-10-24 and 2026-10-25, 2026-10-29 (the last thirteen commanders), limited to this XMage catalogue",
- "catalogueHash": "2eae078bbbaf35ae8e4be525b0ab80867dfe1aa9e6698319f7500a0dc7859c88",
+ "catalogueHash": "93fda4b2127e92221aadc1a01c65852edf17a6c401174a340cdc74b349805d1d",
  "decks": [
   {
    "id": "ai-krenko-mob-boss-exhibition",
@@ -1098,8 +1098,8 @@
    "subtitle": "Mono-red goblin swarm",
    "colors": "R",
    "commander": "Krenko, Mob Boss",
-   "bracket": 4,
-   "computedBracket": 4,
+   "bracket": 5,
+   "computedBracket": 5,
    "entries": [
     {
      "name": "Krenko, Mob Boss",
@@ -5393,8 +5393,8 @@
    "subtitle": "Mardu vampires",
    "colors": "RWB",
    "commander": "Edgar Markov",
-   "bracket": 3,
-   "computedBracket": 3,
+   "bracket": 4,
+   "computedBracket": 4,
    "entries": [
     {
      "name": "Edgar Markov",
@@ -7282,8 +7282,8 @@
    "subtitle": "Five-color dragons",
    "colors": "WUBRG",
    "commander": "The Ur-Dragon",
-   "bracket": 4,
-   "computedBracket": 4,
+   "bracket": 5,
+   "computedBracket": 5,
    "entries": [
     {
      "name": "The Ur-Dragon",
@@ -8635,8 +8635,8 @@
    "subtitle": "Dimir zombies",
    "colors": "UB",
    "commander": "Wilhelt, the Rotcleaver",
-   "bracket": 4,
-   "computedBracket": 4,
+   "bracket": 5,
+   "computedBracket": 5,
    "entries": [
     {
      "name": "Wilhelt, the Rotcleaver",
@@ -9517,8 +9517,8 @@
    "subtitle": "Mardu angels, demons and dragons",
    "colors": "RWB",
    "commander": "Kaalia of the Vast",
-   "bracket": 4,
-   "computedBracket": 4,
+   "bracket": 5,
+   "computedBracket": 5,
    "entries": [
     {
      "name": "Kaalia of the Vast",
@@ -9978,8 +9978,8 @@
    "subtitle": "Boros humans",
    "colors": "RW",
    "commander": "Winota, Joiner of Forces",
-   "bracket": 4,
-   "computedBracket": 4,
+   "bracket": 5,
+   "computedBracket": 5,
    "entries": [
     {
      "name": "Winota, Joiner of Forces",
@@ -15566,8 +15566,8 @@
    "subtitle": "Golgari graveyard",
    "colors": "BG",
    "commander": "Meren of Clan Nel Toth",
-   "bracket": 1,
-   "computedBracket": 2,
+   "bracket": 3,
+   "computedBracket": 3,
    "entries": [
     {
      "name": "Meren of Clan Nel Toth",
@@ -20518,8 +20518,8 @@
    "subtitle": "Simic big mana",
    "colors": "GU",
    "commander": "Kinnan, Bonder Prodigy",
-   "bracket": 3,
-   "computedBracket": 3,
+   "bracket": 4,
+   "computedBracket": 4,
    "entries": [
     {
      "name": "Kinnan, Bonder Prodigy",
@@ -20954,8 +20954,8 @@
    "subtitle": "Simic big mana",
    "colors": "GU",
    "commander": "Kinnan, Bonder Prodigy",
-   "bracket": 4,
-   "computedBracket": 4,
+   "bracket": 5,
+   "computedBracket": 5,
    "entries": [
     {
      "name": "Kinnan, Bonder Prodigy",
@@ -23690,8 +23690,8 @@
    "subtitle": "Four-color landfall",
    "colors": "WURG",
    "commander": "Omnath, Locus of Creation",
-   "bracket": 4,
-   "computedBracket": 4,
+   "bracket": 5,
+   "computedBracket": 5,
    "entries": [
     {
      "name": "Omnath, Locus of Creation",
@@ -24161,8 +24161,8 @@
    "subtitle": "Mono-black theft",
    "colors": "B",
    "commander": "Tergrid, God of Fright",
-   "bracket": 4,
-   "computedBracket": 4,
+   "bracket": 5,
+   "computedBracket": 5,
    "entries": [
     {
      "name": "Tergrid, God of Fright",

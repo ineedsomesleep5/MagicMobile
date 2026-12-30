@@ -33,7 +33,7 @@ describe("fill to 100", () => {
       const identity = new Set(catalogue.card(commander)!.colorIdentity);
       const cards = filled.rows.map((r) => catalogue.card(r.cardName)!);
       for (const card of cards) expect(card.colorIdentity!.every((c) => identity.has(c)), card.name).toBe(true);
-      // Singleton but for basics, and nothing that would lift it past Core.
+      // Singleton but for basics, and nothing that would lift it past Battlecruiser.
       for (const row of filled.rows) if (!catalogue.card(row.cardName)!.typeLine!.startsWith("Basic")) expect(row.quantity, row.cardName).toBe(1);
       for (const card of cards) expect(excluded.has(card.name), card.name).toBe(false);
       const lands = filled.rows.filter((r) => catalogue.card(r.cardName)!.types!.includes("LAND")).reduce((n, r) => n + r.quantity, 0);

@@ -14,7 +14,7 @@ final class DeckFillTests: XCTestCase {
 
     override func setUpWithError() throws {
         if Self.shared == nil {
-            let rules = try BracketRules(data: Data(contentsOf: Self.resources.appendingPathComponent("commander-brackets.json")))
+            let rules = try JSONDecoder().decode(BracketRules.self, from: Data(contentsOf: Self.resources.appendingPathComponent("commander-brackets.json")))
             let aiDecks = try AIDeckPool.decode(Data(contentsOf: Self.resources.appendingPathComponent("ai-decks.json")))
             Self.shared = (try NativeDeckMetadataCatalogue.bundled(), PreconCatalog.all.map(\.deckList) + aiDecks.map(\.deckList),
                            DeckFill.excluded(rules))
@@ -49,11 +49,11 @@ final class DeckFillTests: XCTestCase {
             for row in filled.rows {
                 let found = card(row.cardName)
                 XCTAssertTrue(found.colorIdentity!.allSatisfy(identity.contains), "\(commander): \(row.cardName)")
-                // Singleton but for basics, and nothing that would lift it past Core.
+                // Singleton but for basics, and nothing that would lift it past Battlecruiser.
                 if !found.typeLine!.hasPrefix("Basic") { XCTAssertEqual(row.quantity, 1, "\(commander): \(row.cardName)") }
                 XCTAssertFalse(excluded.contains(found.name), "\(commander): \(row.cardName)")
             }
-            XCTAssertEqual(BracketRules(gameChangers: excluded, massLandDenial: [], extraTurns: [], combos: [])
+            XCTAssertEqual(BracketRules(brackets: [], gameChangers: excluded, fastMana: [], massLandDenial: [], extraTurns: [], combos: [])
                 .evaluate(cardNames: filled.rows.map(\.cardName)).gameChangers, [], commander)
             let lands = filled.rows.filter { card($0.cardName).types!.contains("LAND") }.reduce(0) { $0 + $1.quantity }
             XCTAssertEqual(lands, DeckFill.targets.lands, commander)

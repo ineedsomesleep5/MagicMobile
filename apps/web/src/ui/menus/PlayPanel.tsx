@@ -337,9 +337,9 @@ const QUICK_LEVELS: [string, string][] = [["easy", "Easy"], ["medium", "Medium"]
  */
 function QuickOptions({ model }: { model: PlayModel }) {
   const advanced = model.quickLevel === "advanced";
-  const brackets = CommanderBracket.all.filter((b) => b !== CommanderBracket.cedh);
+  const brackets = CommanderBracket.all;
   const chosen = brackets.find((b) => b === model.quickBracket);
-  const matched = model.deckBracket !== undefined ? `Match my deck · B${Math.min(4, model.deckBracket)}` : "Match my deck";
+  const matched = model.deckBracket !== undefined ? `Match my deck · B${model.deckBracket}` : "Match my deck";
   const gem = (text: string, value: number, label: string) => {
     const on = model.quickBracket === value;
     return (

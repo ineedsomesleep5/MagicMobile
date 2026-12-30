@@ -24,30 +24,42 @@ import java.util.UUID
 // Ports of Ranked/*.swift: Commander brackets, the ranked ladder and seasons, the AI deck pools,
 // the profile's stats and achievements, and the ranked queue. parity/ranked-cases.json checks both.
 
-/** Wizards' Commander Brackets (beta), checked from a decklist (CommanderBrackets.swift). */
-enum class CommanderBracket(val level: Int, val label: String, val blurb: String) {
-    EXHIBITION(1, "Exhibition", "Theme first. Games are slow and win in style."),
-    CORE(2, "Core", "Like a modern precon. No Game Changers, no fast combos."),
-    UPGRADED(3, "Upgraded", "Tuned decks with up to three Game Changers."),
-    OPTIMIZED(4, "Optimized", "Fast, lethal decks. Anything legal goes."),
-    CEDH(5, "cEDH", "Competitive Commander. Built to win as fast as possible.");
+/** Wizards' Commander Brackets, as updated on December 14, 2026, checked from a decklist (CommanderBrackets.swift). */
+enum class CommanderBracket(val level: Int, val label: String, /** Wizards' guide to how long a game lasts here. */ val blurb: String) {
+    EXHIBITION(1, "Exhibition", "About nine turns before anyone loses"),
+    BATTLECRUISER(2, "Battlecruiser", "About eight turns before anyone loses"),
+    CLASH(3, "Clash", "About seven turns before anyone loses"),
+    HIGH_POWER(4, "High-Power", "About five turns before anyone loses"),
+    UNLIMITED(5, "Unlimited", "Play to win, cEDH included");
 
-    /** "Bracket 3 · Upgraded" */
+    /** "Bracket 3 · Clash" */
     val title: String get() = "Bracket $level · $label"
 
     companion object {
         fun of(level: Int): CommanderBracket? = entries.firstOrNull { it.level == level }
-        fun clamping(level: Int): CommanderBracket = of(level.coerceIn(1, 5)) ?: CORE
+        fun clamping(level: Int): CommanderBracket = of(level.coerceIn(1, 5)) ?: BATTLECRUISER
     }
 }
 
-data class BracketCombo(val cards: List<String>, val manaValue: Int, val early: Boolean)
+/** What one bracket allows; null is no limit. */
+@Serializable
+data class BracketLimits(
+    val level: Int, val maxGameChangers: Int?, val maxFastMana: Int?, val maxExtraTurns: Int?, val combos: Boolean, val massLandDenial: Boolean,
+) {
+    fun allows(report: BracketReport): Boolean =
+        report.gameChangers.size <= (maxGameChangers ?: Int.MAX_VALUE) && report.fastMana.size <= (maxFastMana ?: Int.MAX_VALUE) &&
+            report.extraTurns.size <= (maxExtraTurns ?: Int.MAX_VALUE) && (combos || report.combos.isEmpty()) &&
+            (massLandDenial || report.massLandDenial.isEmpty())
+}
 
 /** The card lists the bracket check reads: commander-brackets.json (scripts/ranked/build_bracket_rules.py). */
+@Serializable
 class BracketRules(
-    val gameChangers: Set<String>, val massLandDenial: Set<String>, val extraTurns: Set<String>,
-    val combos: List<BracketCombo>, val chainedExtraTurns: Int = 3,
+    val brackets: List<BracketLimits>, val gameChangers: Set<String>, /** The Game Changers that are Permanent Fast Mana. */ val fastMana: Set<String>,
+    val massLandDenial: Set<String>, val extraTurns: Set<String>, val combos: List<List<String>>,
 ) {
+    fun limits(bracket: CommanderBracket): BracketLimits? = brackets.firstOrNull { it.level == bracket.level }
+
     private fun names(cards: List<String>): Set<String> = buildSet {
         for (card in cards) {
             add(card)
@@ -58,71 +70,74 @@ class BracketRules(
 
     fun evaluate(cardNames: List<String>): BracketReport {
         val cards = names(cardNames)
-        val changers = cards.filter { it in gameChangers }.sorted()
-        val landDenial = cards.filter { it in massLandDenial }.sorted()
-        val turns = cards.filter { it in extraTurns }.sorted()
-        val present = combos.filter { cards.containsAll(it.cards) }
-        var minimum = CommanderBracket.CORE
-        if (changers.isNotEmpty()) minimum = maxOf(minimum, if (changers.size <= 3) CommanderBracket.UPGRADED else CommanderBracket.OPTIMIZED)
-        if (landDenial.isNotEmpty()) minimum = CommanderBracket.OPTIMIZED
-        if (turns.size >= chainedExtraTurns) minimum = CommanderBracket.OPTIMIZED
-        for (combo in present) minimum = maxOf(minimum, if (combo.early) CommanderBracket.OPTIMIZED else CommanderBracket.UPGRADED)
-        return BracketReport(minimum, changers, landDenial, turns,
-            present.filter { !it.early }.map { it.cards }, present.filter { it.early }.map { it.cards })
+        fun among(list: Set<String>) = cards.filter { it in list }.sorted()
+        val report = BracketReport(CommanderBracket.BATTLECRUISER, among(gameChangers), among(fastMana), among(massLandDenial),
+            among(extraTurns), combos.filter { cards.containsAll(it) })
+        val fit = brackets.firstOrNull { it.level > 1 && it.allows(report) } ?: return report
+        return report.copy(minimum = CommanderBracket.clamping(fit.level))
     }
 
     /** The deck as played: commander and main deck (sideboard and maybeboard stay out). */
     fun evaluate(deck: Deck): BracketReport =
         evaluate(deck.entries.filter { it.section == "deck" || it.section == "commanders" }.map { it.name })
 
-    companion object {
-        val EMPTY = BracketRules(emptySet(), emptySet(), emptySet(), emptyList())
-
-        fun parse(text: String): BracketRules {
-            val root = Json.parseToJsonElement(text).jsonObject
-            fun list(key: String) = root[key]!!.jsonArray.map { it.jsonPrimitive.content }.toSet()
-            return BracketRules(list("gameChangers"), list("massLandDenial"), list("extraTurns"),
-                root["combos"]!!.jsonArray.map { item ->
-                    val row = item.jsonObject
-                    BracketCombo(row["cards"]!!.jsonArray.map { it.jsonPrimitive.content }, row["manaValue"]!!.jsonPrimitive.int,
-                        row["early"]!!.jsonPrimitive.boolean)
-                }, root["chainedExtraTurns"]!!.jsonPrimitive.int)
+    /** The fewest cards to take out so the deck fits `bracket`, never one of `keeping` (its commanders) unless a combo is made only of them. */
+    fun cardsOver(bracket: CommanderBracket, report: BracketReport, keeping: Set<String> = emptySet()): List<String> {
+        val limits = limits(bracket) ?: return emptyList()
+        val out = mutableListOf<String>()
+        fun trim(cards: List<String>, most: Int?) {
+            if (most == null) return
+            val left = cards - out.toSet()
+            out += left.filter { it !in keeping }.takeLast(maxOf(0, left.size - most))
         }
+        if (!limits.massLandDenial) trim(report.massLandDenial, 0)
+        trim(report.fastMana, limits.maxFastMana)
+        if (!limits.combos) for (combo in report.combos) if (combo.none { it in out }) combo.lastOrNull { it !in keeping }?.let { out += it }
+        trim(report.gameChangers, limits.maxGameChangers)
+        trim(report.extraTurns, limits.maxExtraTurns)
+        return out
+    }
+
+    companion object {
+        val EMPTY = BracketRules(emptyList(), emptySet(), emptySet(), emptySet(), emptySet(), emptyList())
+        private val json = Json { ignoreUnknownKeys = true }
+
+        fun parse(text: String): BracketRules = json.decodeFromString(serializer(), text)
     }
 }
 
 data class BracketReport(
-    val minimum: CommanderBracket, val gameChangers: List<String>, val massLandDenial: List<String>,
-    val extraTurns: List<String>, val combos: List<List<String>>, val earlyCombos: List<List<String>>,
+    val minimum: CommanderBracket, val gameChangers: List<String>, val fastMana: List<String>, val massLandDenial: List<String>,
+    val extraTurns: List<String>, val combos: List<List<String>>,
 ) {
-    /** One line per reason the deck sits above Core. */
+    /** One line per reason the deck sits above Battlecruiser. */
     val reasons: List<String> get() = buildList {
         if (gameChangers.isNotEmpty()) add("${gameChangers.size} Game Changers: ${gameChangers.joinToString(", ")}")
+        if (fastMana.isNotEmpty()) add("Fast mana: ${fastMana.joinToString(", ")}")
         if (massLandDenial.isNotEmpty()) add("Mass land denial: ${massLandDenial.joinToString(", ")}")
-        if (minimum == CommanderBracket.OPTIMIZED && extraTurns.size >= 3) add("Chains extra turns: ${extraTurns.joinToString(", ")}")
-        earlyCombos.forEach { add("Early two-card combo: ${it.joinToString(" + ")}") }
+        if (extraTurns.size > 1) add("Extra turns: ${extraTurns.joinToString(", ")}")
         combos.forEach { add("Two-card combo: ${it.joinToString(" + ")}") }
     }
 }
 
-/** The player's own label for a deck: it may raise the bracket, or lower a Core list to Exhibition. */
+/** The player's own label for a deck: it may raise the bracket, or lower a Battlecruiser list to Exhibition. */
 object DeckBracketPreference {
     const val KEY = "magicmobile.ranked.deckBrackets"
 
     fun effective(minimum: CommanderBracket, declared: CommanderBracket?): CommanderBracket = when {
         declared == null -> minimum
-        declared == CommanderBracket.EXHIBITION && minimum == CommanderBracket.CORE -> CommanderBracket.EXHIBITION
+        declared == CommanderBracket.EXHIBITION && minimum == CommanderBracket.BATTLECRUISER -> CommanderBracket.EXHIBITION
         else -> maxOf(declared, minimum)
     }
 
     fun choices(minimum: CommanderBracket): List<CommanderBracket> =
-        CommanderBracket.entries.filter { it >= minimum || (it == CommanderBracket.EXHIBITION && minimum == CommanderBracket.CORE) }
+        CommanderBracket.entries.filter { it >= minimum || (it == CommanderBracket.EXHIBITION && minimum == CommanderBracket.BATTLECRUISER) }
 }
 
 // MARK: - Ladder (RankLadder.swift)
 
 /**
- * Bracket 1 is never asked for: the Exhibition AI decks are tribal lists no weaker than Core, so Bronze plays
+ * Bracket 1 is never asked for: the Exhibition AI decks are tribal lists no weaker than Battlecruiser, so Bronze plays
  * precons instead. AI skill (AIDifficulty.java): Bronze to Gold look fewer moves ahead and make deliberate mistakes,
  * Platinum plays upstream's full strength, Diamond and Mythic play as experts (combat planner). It thinks skill × 3 s.
  * Mythic stops at 6: skill 7 means 21 s turns on a phone.
@@ -135,8 +150,8 @@ enum class RankTier(val label: String, val opponentBrackets: IntRange, val aiSki
     val preconOpponentsOnly: Boolean get() = this == BRONZE
 
     val key: String get() = name.lowercase()
-    /** The strongest deck you may queue with here. */
-    val maxDeckBracket: Int get() = opponentBrackets.last
+    /** The strongest deck you may queue with here; Diamond and Mythic take any. */
+    val maxDeckBracket: Int get() = if (this >= DIAMOND) CommanderBracket.UNLIMITED.level else opponentBrackets.last
     /** Pips a ranked win earns here (Arena's Bo1 steps; ladder option B, Caleb 2026-10-15): two up to Gold, one from Platinum. */
     val winPips: Int get() = if (this <= GOLD) 2 else 1
     /** Pips a ranked loss costs here: none in Bronze. */
@@ -439,11 +454,11 @@ object AIDeckPool {
             }))
     }
 
-    /** The pool for a bracket. cEDH borrows Optimized; an empty bracket borrows its nearest neighbour. */
+    /** The pool for a bracket. An empty bracket borrows its nearest neighbour. */
     fun pool(bracket: Int, decks: List<AIDeck>): List<AIDeck> {
-        val wanted = bracket.coerceIn(1, 4)
-        for (distance in 0..3) for (candidate in listOf(wanted - distance, wanted + distance)) {
-            if (candidate !in 1..4) continue
+        val wanted = bracket.coerceIn(1, 5)
+        for (distance in 0..4) for (candidate in listOf(wanted - distance, wanted + distance)) {
+            if (candidate !in 1..5) continue
             val found = decks.filter { it.bracket.level == candidate }
             if (found.isNotEmpty()) return found
         }

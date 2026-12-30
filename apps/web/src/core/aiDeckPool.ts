@@ -1,5 +1,5 @@
 /**
- * Port of AIDeckPool.swift (Android AIDeckPool.kt): an AI opponent's deck is one of the included precons (Core) or
+ * Port of AIDeckPool.swift (Android AIDeckPool.kt): an AI opponent's deck is one of the included precons (Battlecruiser) or
  * one of ai-decks.json, built from EDHREC's average decks per bracket (scripts/ranked/build_ai_decks.py). Players
  * may play them too. Built from the parsed `generated/ai-decks.json` and `generated/precons.json`
  * (scripts/prepare_data.py); every deck is a `DeckList` that DeckResolver.resolve accepts. Checked by
@@ -91,7 +91,7 @@ export class AIDeckPool {
 
   /** The bracket decks (ai-decks.json), without the precons. */
   readonly bracketDecks: AIDeck[];
-  /** Every AI deck: the precons first (Core; their IDs are the precon IDs saved games already use). */
+  /** Every AI deck: the precons first (Battlecruiser; their IDs are the precon IDs saved games already use). */
   readonly all: AIDeck[];
   /** Power picking's settings, when the file has them. */
   readonly power?: DeckPowerData;
@@ -104,7 +104,7 @@ export class AIDeckPool {
       const commander = list.find((entry) => /^commanders?$/i.test(entry.section.trim()))?.name ?? fail(`precon ${deck.id} has no commander`);
       return {
         id: text(deck.id, "precon id"), name: text(deck.name, `precon ${deck.id}`), subtitle: deck.subtitle ?? "", colors: deck.colors ?? "",
-        commander, bracket: CommanderBracket.core, deckList: { ...deck, entries: list },
+        commander, bracket: CommanderBracket.battlecruiser, deckList: { ...deck, entries: list },
       };
     });
     this.power = aiDecks.power;
@@ -180,12 +180,12 @@ export class AIDeckPool {
 
   decks(bracket: CommanderBracket): AIDeck[] { return this.all.filter((deck) => deck.bracket === bracket); }
 
-  /** The pool for a bracket. cEDH borrows Optimized; an empty bracket borrows its nearest neighbour. */
+  /** The pool for a bracket. An empty bracket borrows its nearest neighbour. */
   pool(bracket: number, decks: AIDeck[] = this.all): AIDeck[] {
-    const wanted = Math.min(4, Math.max(1, bracket));
-    for (let distance = 0; distance <= 3; distance++) {
+    const wanted = Math.min(5, Math.max(1, bracket));
+    for (let distance = 0; distance <= 4; distance++) {
       for (const candidate of [wanted - distance, wanted + distance]) {
-        if (candidate < 1 || candidate > 4) continue;
+        if (candidate < 1 || candidate > 5) continue;
         const found = decks.filter((deck) => deck.bracket === candidate);
         if (found.length > 0) return found;
       }

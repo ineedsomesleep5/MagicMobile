@@ -71,7 +71,7 @@ struct DeckStudioRootView: View {
     }
     private func bracket(of entry: Entry) -> CommanderBracket {
         if let official = entry.official { return official.bracket }
-        return entry.included ? .core : DeckBracketPreference.effective(minimum: BracketRules.bundled.evaluate(entry.record.deckList).minimum,
+        return entry.included ? .battlecruiser : DeckBracketPreference.effective(minimum: BracketRules.bundled.evaluate(entry.record.deckList).minimum,
                                                                         declared: DeckBracketPreference.declared(entry.id, in: MagicMobilePreferences.current))
     }
     private func colors(of entry: Entry) -> [String] {

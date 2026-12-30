@@ -9,7 +9,7 @@ SetList.json), downloaded once into a folder:
 The folder holds DeckList.json, SetList.json and decks/<fileName>.json.gz. A deck is kept when it has one commander,
 comes to 100 cards and every card is in the pinned catalogue (ondevice-catalogue.json names and aliases); the rest are
 listed as skipped with why. Collector's editions repeat their deck and are left out. Each deck's bracket is the lowest
-commander-brackets.json allows (at least Core). Writes apps/ios/MagicMobile/Resources/official-precons.json; the web
+commander-brackets.json allows (at least Battlecruiser). Writes apps/ios/MagicMobile/Resources/official-precons.json; the web
 copies it (apps/web/scripts/prepare_data.py) and the website builds a page for each (apps/site/scripts/build-decks.mjs).
 These are players' decks only: the AI opponents stay the precons and bracket decks it was tuned with.
 """
@@ -23,9 +23,9 @@ resources = repo / 'apps/ios/MagicMobile/Resources'
 catalogue = json.loads((resources / 'ondevice-catalogue.json').read_bytes())
 aliases = catalogue.get('nameAliases') or {}
 names = {row['name'] for row in catalogue['cards']}
-rules = json.loads((resources / 'commander-brackets.json').read_bytes())
-changers, denial, turns = set(rules['gameChangers']), set(rules['massLandDenial']), set(rules['extraTurns'])
-combos = [(set(c['cards']), c['early']) for c in rules['combos']]
+sys.path.insert(0, str(repo / 'scripts/ranked'))
+from build_ai_decks import Rules
+bracket = Rules(json.loads((resources / 'commander-brackets.json').read_bytes())).bracket
 sets = {s['code']: s['name'] for s in json.loads((folder / 'SetList.json').read_bytes())['data']}
 listed = [d for d in json.loads((folder / 'DeckList.json').read_bytes())['data']
           if d['type'] == 'Commander Deck' and 'Collector' not in d['name']]
@@ -39,15 +39,6 @@ def playable(name):
         if candidate in aliases:
             return aliases[candidate]
     return None
-
-def bracket(names):
-    gc = len(names & changers)
-    b = 4 if gc > 3 else 3 if gc else 2
-    if names & denial or len(names & turns) >= rules['chainedExtraTurns'] or any(c <= names and early for c, early in combos):
-        b = 4
-    elif any(c <= names for c, _ in combos):
-        b = max(b, 3)
-    return b
 
 def slug(text):
     return re.sub(r'[^a-z0-9]+', '-', text.lower()).strip('-')

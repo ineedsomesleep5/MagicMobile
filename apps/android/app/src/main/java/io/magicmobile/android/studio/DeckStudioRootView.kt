@@ -159,7 +159,7 @@ fun DeckStudioRootView(setup: OnDeviceSetupModel, selectedDeckID: String, select
         }.getOrNull()
         return io.magicmobile.android.game.DeckBracketPreference.effective(minimum, declared)
     }
-    fun bracket(entry: Entry): CommanderBracket = if (entry.included) CommanderBracket.CORE else deckBracket(entry.id, entry.record)
+    fun bracket(entry: Entry): CommanderBracket = if (entry.included) CommanderBracket.BATTLECRUISER else deckBracket(entry.id, entry.record)
     fun reloadTags() { scope.launch { tags = withContext(Dispatchers.IO) { DeckStudioServices.organization.tagIndex(records.map { it.record.id }) } } }
     // Each deck's estimate from the prices the app ships (card-prices.json), and the budget the shelf keeps to.
     val deckData = rememberDeckStudioData()

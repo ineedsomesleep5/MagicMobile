@@ -13,7 +13,7 @@ out = Path(sys.argv[2])
 e = lambda s: html.escape(str(s))
 img = lambda c, size='small': f"https://cards.scryfall.io/{size}/front/{c['id'][0]}/{c['id'][1]}/{c['id']}.jpg" if c and c.get('id') else ''
 ROLE = {'ramp': 'Ramp', 'draw': 'Draw', 'removal': 'Removal', 'counter': 'Counter', 'wipe': 'Wipe', 'tutor': 'Tutor', 'protection': 'Protection', 'recursion': 'Recursion', 'finisher': 'Finisher', 'engine': 'Engine'}
-BAND = {'Exhibition': '1–2', 'Core': '3–4', 'Upgraded': '5–6', 'Optimized': '7–8', 'cEDH': '9–10'}
+BAND = {'Exhibition': '1–2', 'Battlecruiser': '3–4', 'Clash': '5–6', 'High-Power': '7–8', 'Unlimited': '9–10'}
 
 
 def tile(c, caption='', pill='', badge='', cls=''):

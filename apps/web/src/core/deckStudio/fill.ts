@@ -4,7 +4,7 @@
  * the bracket AI decks), ranked by how many of them play the card and by whether it shares the commander's plan; the
  * catalogue's roles fill the template the Deck Helper uses (docs/DECK_HELPER.md, a one-opponent table): 37 lands,
  * 10 ramp, 10 card flow, 10 removal, 2 sweepers, the rest on plan. Game Changers, mass land denial and extra turns are
- * left out, so a filled deck stays Core or below. Checked by test/deckFill.test.ts.
+ * left out, so a filled deck stays Battlecruiser or below. Checked by test/deckFill.test.ts.
  */
 import type { Catalogue, CatalogueCard } from "./catalogue";
 import { basicLandNames, type DeckDraft } from "./draft";

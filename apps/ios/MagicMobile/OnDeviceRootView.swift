@@ -357,7 +357,7 @@ struct OnDeviceRootView: View {
         _ = bracketRevision
         if let included = AIDeckPool.playerDeck(id: selectedDeckID) { return included.bracket }
         if let official = OfficialPrecons.deck(selection: selectedDeckID) { return official.bracket }
-        if selectedDeckID.hasPrefix("precon:") { return .core }
+        if selectedDeckID.hasPrefix("precon:") { return .battlecruiser }
         guard let report = selectedBracketReport else { return nil }
         return DeckBracketPreference.effective(minimum: report.minimum,
                                                declared: DeckBracketPreference.declared(selectedDeckID, in: MagicMobilePreferences.current))
@@ -1625,7 +1625,7 @@ struct OnDeviceRootView: View {
         }
         let precons = PreconCatalog.all.map {
             ArenaDeckBoxModel(id: "precon:\($0.id)", name: $0.name, commander: $0.commander, colors: $0.colors.map(String.init),
-                              subtitle: CommanderBracket.core.name)
+                              subtitle: CommanderBracket.battlecruiser.name)
         }
         let included = CommanderBracket.allCases.compactMap { bracket -> ArenaDeckSection? in
             let decks = AIDeckPool.bracketDecks.filter { $0.bracket == bracket }
@@ -1779,7 +1779,7 @@ struct OnDeviceRootView: View {
         if let deck = selectedDeck, let report = selectedBracketReport {
             let fixed: CommanderBracket? = AIDeckPool.playerDeck(id: selectedDeckID)?.bracket
                 ?? OfficialPrecons.deck(selection: selectedDeckID)?.bracket
-                ?? (selectedDeckID.hasPrefix("precon:") ? .core : nil)
+                ?? (selectedDeckID.hasPrefix("precon:") ? .battlecruiser : nil)
             DeckBracketSheet(deckName: deck.name, report: report,
                              declared: fixed == nil ? Binding(
                                 get: { _ = bracketRevision; return DeckBracketPreference.declared(selectedDeckID, in: MagicMobilePreferences.current) },
@@ -1828,7 +1828,7 @@ struct OnDeviceRootView: View {
         }
         let opponentBracket = quickBracket == 0 ? min(4, bracket.rawValue) : quickBracket
         let chosen = quickDeckID.isEmpty ? nil : AIDeckPool.deck(id: quickDeckID)
-        // "Match my deck" at Core or below meets a precon: the Core AI decks are tuned tribal lists.
+        // "Match my deck" at Battlecruiser or below meets a precon: the Battlecruiser AI decks are tuned tribal lists.
         guard let opponent = chosen ?? AIDeckPool.pick(bracket: opponentBracket, avoidingCommander: deck.commander?.cardName,
                                                        recent: profileRecord.recentAIDecks,
                                                        preconsOnly: quickBracket == 0 && opponentBracket <= 2) else { return }
@@ -2114,7 +2114,7 @@ struct OnDeviceRootView: View {
         lobby = nil; showSetup = false
         activeMatch = ActiveMatch(mode: .casual, deckID: GuidedGameSetup.playerDeckID, deckName: precon.name,
                                   commander: precon.commander, colors: precon.colors.map(String.init),
-                                  deckBracket: CommanderBracket.core.rawValue,
+                                  deckBracket: CommanderBracket.battlecruiser.rawValue,
                                   opponents: [.init(name: opponent.name, commander: opponent.commander, isAI: true)],
                                   opponentBracket: opponent.bracket.rawValue, aiSkill: GuidedGameSetup.aiSkill, aiDeckID: opponent.id)
         rankChange = nil; rankNote = nil; passGain = nil
@@ -2122,7 +2122,7 @@ struct OnDeviceRootView: View {
             await setup.startAI(name: name, deck: precon.deckList, aiDecks: [opponent.deckList], aiSkill: GuidedGameSetup.aiSkill,
                                 deckID: GuidedGameSetup.playerDeckID, aiDeckIDs: [opponent.id],
                                 startingPlayerMode: aiStartingPlayerMode, mode: .casual,
-                                deckBracket: CommanderBracket.core.rawValue)
+                                deckBracket: CommanderBracket.battlecruiser.rawValue)
             if session.matchID == nil { activeMatch = nil; endGuidedGame() }
         }
     }

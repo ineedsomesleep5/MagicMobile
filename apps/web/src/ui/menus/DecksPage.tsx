@@ -20,7 +20,7 @@ export interface ShelfDeck {
   /** Milliseconds; included decks have none and sort last by "Recently edited". */
   updatedAt?: number;
   cardCount: number;
-  /** Short bracket name for the strip ("Core"). */
+  /** Short bracket name for the strip ("Clash"). */
   bracket: string;
   /** An official Wizards precon, and the year it came out. */
   official?: boolean;

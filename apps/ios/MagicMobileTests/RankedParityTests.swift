@@ -170,7 +170,7 @@ final class RankedParityTests: XCTestCase {
 
     func testBrackets() throws {
         let rules = BracketRules.bundled
-        XCTAssertEqual(rules.gameChangers.count, 53, "the February 2026 list")
+        XCTAssertEqual(rules.gameChangers.count, 59, "the December 2026 list")
         for item in try rows("brackets") {
             let name = item["name"] as? String ?? ""
             let report = rules.evaluate(cardNames: try XCTUnwrap(item["cards"] as? [String]))
@@ -179,7 +179,11 @@ final class RankedParityTests: XCTestCase {
             XCTAssertEqual(report.massLandDenial, item["massLandDenial"] as? [String], name)
             XCTAssertEqual(report.extraTurns, item["extraTurns"] as? [String], name)
             XCTAssertEqual(report.combos.count, item["combos"] as? Int, name)
-            XCTAssertEqual(report.earlyCombos.count, item["earlyCombos"] as? Int, name)
+            XCTAssertEqual(report.fastMana, item["fastMana"] as? [String], name)
+            for (bracket, over) in item["over"] as? [String: [String]] ?? [:] {
+                XCTAssertEqual(rules.cardsOver(try XCTUnwrap(Int(bracket).flatMap(CommanderBracket.init(rawValue:))), in: report,
+                                               keeping: Set(item["keeping"] as? [String] ?? [])), over, name)
+            }
         }
         for item in try rows("effective") {
             let minimum = try XCTUnwrap(CommanderBracket(rawValue: try XCTUnwrap(item["minimum"] as? Int)))

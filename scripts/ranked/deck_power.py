@@ -148,7 +148,7 @@ def analyse(deck: dict, cards: Cards, config: dict) -> dict:
         c['gameChangers'] += quantity if name in cards.game_changers else 0
         c['multiplayer'] += quantity if MULTIPLAYER.search(text) else 0
     names = {name for name, _ in deck['cards']}
-    c['combos'] = sum(1 for combo in cards.combos if set(combo['cards']) <= names)
+    c['combos'] = sum(1 for combo in cards.combos if set(combo) <= names)
 
     # The effective curve: big cards cost less when the deck cheats them out or reduces their cost.
     k = norms['cheats']

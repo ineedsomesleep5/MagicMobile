@@ -1,68 +1,106 @@
 {
- "schemaVersion": 1,
- "rulesDate": "2026-02-09",
- "catalogueHash": "f9b5676c5f84fb684d15176f740d13edccc4835b43a27ccbe4e8356a6fb407bf",
+ "schemaVersion": 2,
+ "rulesDate": "2026-12-14",
+ "catalogueHash": "93fda4b2127e92221aadc1a01c65852edf17a6c401174a340cdc74b349805d1d",
  "brackets": [
   {
    "level": 1,
    "name": "Exhibition",
-   "maxGameChangers": 0
+   "maxGameChangers": 0,
+   "maxFastMana": 0,
+   "maxExtraTurns": 1,
+   "combos": false,
+   "massLandDenial": false
   },
   {
    "level": 2,
-   "name": "Core",
-   "maxGameChangers": 0
+   "name": "Battlecruiser",
+   "maxGameChangers": 0,
+   "maxFastMana": 0,
+   "maxExtraTurns": 1,
+   "combos": false,
+   "massLandDenial": false
   },
   {
    "level": 3,
-   "name": "Upgraded",
-   "maxGameChangers": 3
+   "name": "Clash",
+   "maxGameChangers": 3,
+   "maxFastMana": 0,
+   "maxExtraTurns": 1,
+   "combos": false,
+   "massLandDenial": false
   },
   {
    "level": 4,
-   "name": "Optimized",
-   "maxGameChangers": null
+   "name": "High-Power",
+   "maxGameChangers": 6,
+   "maxFastMana": 3,
+   "maxExtraTurns": null,
+   "combos": true,
+   "massLandDenial": false
   },
   {
    "level": 5,
-   "name": "cEDH",
-   "maxGameChangers": null
+   "name": "Unlimited",
+   "maxGameChangers": null,
+   "maxFastMana": null,
+   "maxExtraTurns": null,
+   "combos": true,
+   "massLandDenial": true
   }
  ],
- "chainedExtraTurns": 3,
+ "fastMana": [
+  "Ancient Tomb",
+  "Chrome Mox",
+  "Gaea's Cradle",
+  "Gemstone Caverns",
+  "Grim Monolith",
+  "Lion's Eye Diamond",
+  "Mana Vault",
+  "Mishra's Workshop",
+  "Mox Amber",
+  "Mox Diamond",
+  "Mox Opal",
+  "Serra's Sanctum"
+ ],
  "gameChangers": [
   "Ad Nauseam",
   "Ancient Tomb",
   "Aura Shards",
-  "Biorhythm",
   "Bolas's Citadel",
   "Braids, Cabal Minion",
   "Chrome Mox",
-  "Coalition Victory",
-  "Consecrated Sphinx",
   "Crop Rotation",
   "Cyclonic Rift",
+  "Demonic Consultation",
   "Demonic Tutor",
+  "Displacer Kitten",
   "Drannith Magistrate",
   "Enlightened Tutor",
+  "Entomb",
   "Farewell",
   "Field of the Dead",
   "Fierce Guardianship",
   "Force of Will",
   "Gaea's Cradle",
   "Gamble",
+  "Gemstone Caverns",
   "Gifts Ungiven",
   "Glacial Chasm",
   "Grand Arbiter Augustin IV",
   "Grim Monolith",
+  "Griselbrand",
   "Humility",
   "Imperial Seal",
   "Intuition",
   "Jeska's Will",
   "Lion's Eye Diamond",
+  "Mana Drain",
   "Mana Vault",
   "Mishra's Workshop",
+  "Mox Amber",
   "Mox Diamond",
+  "Mox Opal",
   "Mystical Tutor",
   "Narset, Parter of Veils",
   "Natural Order",
@@ -70,12 +108,13 @@
   "Notion Thief",
   "Opposition Agent",
   "Orcish Bowmasters",
-  "Panoptic Mirror",
   "Rhystic Study",
   "Seedborn Muse",
   "Serra's Sanctum",
   "Smothering Tithe",
   "Survival of the Fittest",
+  "Sylvan Primordial",
+  "Tainted Pact",
   "Teferi's Protection",
   "Tergrid, God of Fright",
   "Thassa's Oracle",
@@ -136,6 +175,7 @@
   "Expropriate",
   "Final Fortune",
   "Gonti's Aether Heart",
+  "H.M.S. Bounty, Unlikely Timeship",
   "Ichormoon Gauntlet",
   "Kang the Conqueror",
   "Karn's Temporal Sundering",
@@ -181,397 +221,201 @@
   "Wormfang Manta"
  ],
  "combos": [
-  {
-   "cards": [
-    "Animate Dead",
-    "Worldgorger Dragon"
-   ],
-   "manaValue": 8,
-   "early": false
-  },
-  {
-   "cards": [
-    "Animation Module",
-    "Leonin Relic-Warder"
-   ],
-   "manaValue": 3,
-   "early": true
-  },
-  {
-   "cards": [
-    "Auriok Salvagers",
-    "Lion's Eye Diamond"
-   ],
-   "manaValue": 4,
-   "early": true
-  },
-  {
-   "cards": [
-    "Basalt Monolith",
-    "Kinnan, Bonder Prodigy"
-   ],
-   "manaValue": 5,
-   "early": true
-  },
-  {
-   "cards": [
-    "Basalt Monolith",
-    "Power Artifact"
-   ],
-   "manaValue": 5,
-   "early": true
-  },
-  {
-   "cards": [
-    "Basalt Monolith",
-    "Rings of Brighthearth"
-   ],
-   "manaValue": 6,
-   "early": true
-  },
-  {
-   "cards": [
-    "Bloodchief Ascension",
-    "Mindcrank"
-   ],
-   "manaValue": 3,
-   "early": true
-  },
-  {
-   "cards": [
-    "Brain Freeze",
-    "Underworld Breach"
-   ],
-   "manaValue": 4,
-   "early": true
-  },
-  {
-   "cards": [
-    "Cephalid Illusionist",
-    "Nomads en-Kor"
-   ],
-   "manaValue": 3,
-   "early": true
-  },
-  {
-   "cards": [
-    "Cephalid Illusionist",
-    "Shuko"
-   ],
-   "manaValue": 3,
-   "early": true
-  },
-  {
-   "cards": [
-    "Curiosity",
-    "Niv-Mizzet, Parun"
-   ],
-   "manaValue": 7,
-   "early": false
-  },
-  {
-   "cards": [
-    "Curiosity",
-    "Niv-Mizzet, the Firemind"
-   ],
-   "manaValue": 7,
-   "early": false
-  },
-  {
-   "cards": [
-    "Dance of the Dead",
-    "Worldgorger Dragon"
-   ],
-   "manaValue": 8,
-   "early": false
-  },
-  {
-   "cards": [
-    "Deadeye Navigator",
-    "Palinchron"
-   ],
-   "manaValue": 13,
-   "early": false
-  },
-  {
-   "cards": [
-    "Deadeye Navigator",
-    "Peregrine Drake"
-   ],
-   "manaValue": 11,
-   "early": false
-  },
-  {
-   "cards": [
-    "Deceiver Exarch",
-    "Kiki-Jiki, Mirror Breaker"
-   ],
-   "manaValue": 8,
-   "early": false
-  },
-  {
-   "cards": [
-    "Deceiver Exarch",
-    "Splinter Twin"
-   ],
-   "manaValue": 7,
-   "early": false
-  },
-  {
-   "cards": [
-    "Demonic Consultation",
-    "Jace, Wielder of Mysteries"
-   ],
-   "manaValue": 5,
-   "early": true
-  },
-  {
-   "cards": [
-    "Demonic Consultation",
-    "Laboratory Maniac"
-   ],
-   "manaValue": 4,
-   "early": true
-  },
-  {
-   "cards": [
-    "Demonic Consultation",
-    "Thassa's Oracle"
-   ],
-   "manaValue": 3,
-   "early": true
-  },
-  {
-   "cards": [
-    "Devoted Druid",
-    "Vizier of Remedies"
-   ],
-   "manaValue": 4,
-   "early": true
-  },
-  {
-   "cards": [
-    "Doomsday",
-    "Thassa's Oracle"
-   ],
-   "manaValue": 5,
-   "early": true
-  },
-  {
-   "cards": [
-    "Dramatic Reversal",
-    "Isochron Scepter"
-   ],
-   "manaValue": 4,
-   "early": true
-  },
-  {
-   "cards": [
-    "Dualcaster Mage",
-    "Heat Shimmer"
-   ],
-   "manaValue": 6,
-   "early": true
-  },
-  {
-   "cards": [
-    "Dualcaster Mage",
-    "Twinflame"
-   ],
-   "manaValue": 5,
-   "early": true
-  },
-  {
-   "cards": [
-    "Eternal Scourge",
-    "Food Chain"
-   ],
-   "manaValue": 6,
-   "early": true
-  },
-  {
-   "cards": [
-    "Exquisite Blood",
-    "Sanguine Bond"
-   ],
-   "manaValue": 10,
-   "early": false
-  },
-  {
-   "cards": [
-    "Exquisite Blood",
-    "Vito, Thorn of the Dusk Rose"
-   ],
-   "manaValue": 8,
-   "early": false
-  },
-  {
-   "cards": [
-    "Ezuri, Claw of Progress",
-    "Sage of Hours"
-   ],
-   "manaValue": 6,
-   "early": true
-  },
-  {
-   "cards": [
-    "Felidar Guardian",
-    "Kiki-Jiki, Mirror Breaker"
-   ],
-   "manaValue": 9,
-   "early": false
-  },
-  {
-   "cards": [
-    "Felidar Guardian",
-    "Saheeli Rai"
-   ],
-   "manaValue": 7,
-   "early": false
-  },
-  {
-   "cards": [
-    "Food Chain",
-    "Misthollow Griffin"
-   ],
-   "manaValue": 7,
-   "early": false
-  },
-  {
-   "cards": [
-    "Food Chain",
-    "Squee, the Immortal"
-   ],
-   "manaValue": 6,
-   "early": true
-  },
-  {
-   "cards": [
-    "Godo, Bandit Warlord",
-    "Helm of the Host"
-   ],
-   "manaValue": 10,
-   "early": false
-  },
-  {
-   "cards": [
-    "Grand Architect",
-    "Pili-Pala"
-   ],
-   "manaValue": 5,
-   "early": true
-  },
-  {
-   "cards": [
-    "Grim Monolith",
-    "Power Artifact"
-   ],
-   "manaValue": 4,
-   "early": true
-  },
-  {
-   "cards": [
-    "Grindstone",
-    "Painter's Servant"
-   ],
-   "manaValue": 3,
-   "early": true
-  },
-  {
-   "cards": [
-    "Heliod, Sun-Crowned",
-    "Walking Ballista"
-   ],
-   "manaValue": 3,
-   "early": true
-  },
-  {
-   "cards": [
-    "Hermit Druid",
-    "Thassa's Oracle"
-   ],
-   "manaValue": 4,
-   "early": true
-  },
-  {
-   "cards": [
-    "Kiki-Jiki, Mirror Breaker",
-    "Pestermite"
-   ],
-   "manaValue": 8,
-   "early": false
-  },
-  {
-   "cards": [
-    "Kiki-Jiki, Mirror Breaker",
-    "Restoration Angel"
-   ],
-   "manaValue": 9,
-   "early": false
-  },
-  {
-   "cards": [
-    "Kiki-Jiki, Mirror Breaker",
-    "Zealous Conscripts"
-   ],
-   "manaValue": 10,
-   "early": false
-  },
-  {
-   "cards": [
-    "Mikaeus, the Unhallowed",
-    "Triskelion"
-   ],
-   "manaValue": 12,
-   "early": false
-  },
-  {
-   "cards": [
-    "Mikaeus, the Unhallowed",
-    "Walking Ballista"
-   ],
-   "manaValue": 6,
-   "early": true
-  },
-  {
-   "cards": [
-    "Necromancy",
-    "Worldgorger Dragon"
-   ],
-   "manaValue": 9,
-   "early": false
-  },
-  {
-   "cards": [
-    "Palinchron",
-    "Temur Sabertooth"
-   ],
-   "manaValue": 11,
-   "early": false
-  },
-  {
-   "cards": [
-    "Pestermite",
-    "Splinter Twin"
-   ],
-   "manaValue": 7,
-   "early": false
-  },
-  {
-   "cards": [
-    "Sword of the Meek",
-    "Thopter Foundry"
-   ],
-   "manaValue": 4,
-   "early": true
-  },
-  {
-   "cards": [
-    "Tainted Pact",
-    "Thassa's Oracle"
-   ],
-   "manaValue": 4,
-   "early": true
-  }
+  [
+   "Animate Dead",
+   "Worldgorger Dragon"
+  ],
+  [
+   "Animation Module",
+   "Leonin Relic-Warder"
+  ],
+  [
+   "Auriok Salvagers",
+   "Lion's Eye Diamond"
+  ],
+  [
+   "Basalt Monolith",
+   "Kinnan, Bonder Prodigy"
+  ],
+  [
+   "Basalt Monolith",
+   "Power Artifact"
+  ],
+  [
+   "Basalt Monolith",
+   "Rings of Brighthearth"
+  ],
+  [
+   "Bloodchief Ascension",
+   "Mindcrank"
+  ],
+  [
+   "Brain Freeze",
+   "Underworld Breach"
+  ],
+  [
+   "Cephalid Illusionist",
+   "Nomads en-Kor"
+  ],
+  [
+   "Cephalid Illusionist",
+   "Shuko"
+  ],
+  [
+   "Curiosity",
+   "Niv-Mizzet, Parun"
+  ],
+  [
+   "Curiosity",
+   "Niv-Mizzet, the Firemind"
+  ],
+  [
+   "Dance of the Dead",
+   "Worldgorger Dragon"
+  ],
+  [
+   "Deadeye Navigator",
+   "Palinchron"
+  ],
+  [
+   "Deadeye Navigator",
+   "Peregrine Drake"
+  ],
+  [
+   "Deceiver Exarch",
+   "Kiki-Jiki, Mirror Breaker"
+  ],
+  [
+   "Deceiver Exarch",
+   "Splinter Twin"
+  ],
+  [
+   "Demonic Consultation",
+   "Jace, Wielder of Mysteries"
+  ],
+  [
+   "Demonic Consultation",
+   "Laboratory Maniac"
+  ],
+  [
+   "Demonic Consultation",
+   "Thassa's Oracle"
+  ],
+  [
+   "Devoted Druid",
+   "Vizier of Remedies"
+  ],
+  [
+   "Doomsday",
+   "Thassa's Oracle"
+  ],
+  [
+   "Dramatic Reversal",
+   "Isochron Scepter"
+  ],
+  [
+   "Dualcaster Mage",
+   "Heat Shimmer"
+  ],
+  [
+   "Dualcaster Mage",
+   "Twinflame"
+  ],
+  [
+   "Eternal Scourge",
+   "Food Chain"
+  ],
+  [
+   "Exquisite Blood",
+   "Sanguine Bond"
+  ],
+  [
+   "Exquisite Blood",
+   "Vito, Thorn of the Dusk Rose"
+  ],
+  [
+   "Ezuri, Claw of Progress",
+   "Sage of Hours"
+  ],
+  [
+   "Felidar Guardian",
+   "Kiki-Jiki, Mirror Breaker"
+  ],
+  [
+   "Felidar Guardian",
+   "Saheeli Rai"
+  ],
+  [
+   "Food Chain",
+   "Misthollow Griffin"
+  ],
+  [
+   "Food Chain",
+   "Squee, the Immortal"
+  ],
+  [
+   "Godo, Bandit Warlord",
+   "Helm of the Host"
+  ],
+  [
+   "Grand Architect",
+   "Pili-Pala"
+  ],
+  [
+   "Grim Monolith",
+   "Power Artifact"
+  ],
+  [
+   "Grindstone",
+   "Painter's Servant"
+  ],
+  [
+   "Heliod, Sun-Crowned",
+   "Walking Ballista"
+  ],
+  [
+   "Hermit Druid",
+   "Thassa's Oracle"
+  ],
+  [
+   "Kiki-Jiki, Mirror Breaker",
+   "Pestermite"
+  ],
+  [
+   "Kiki-Jiki, Mirror Breaker",
+   "Restoration Angel"
+  ],
+  [
+   "Kiki-Jiki, Mirror Breaker",
+   "Zealous Conscripts"
+  ],
+  [
+   "Mikaeus, the Unhallowed",
+   "Triskelion"
+  ],
+  [
+   "Mikaeus, the Unhallowed",
+   "Walking Ballista"
+  ],
+  [
+   "Necromancy",
+   "Worldgorger Dragon"
+  ],
+  [
+   "Palinchron",
+   "Temur Sabertooth"
+  ],
+  [
+   "Pestermite",
+   "Splinter Twin"
+  ],
+  [
+   "Sword of the Meek",
+   "Thopter Foundry"
+  ],
+  [
+   "Tainted Pact",
+   "Thassa's Oracle"
+  ]
  ]
 }
