@@ -661,7 +661,11 @@ struct VersusIntroOverlay: View {
                 }
                 .shadow(color: (seat.tier.map { $0 == .mythic ? $0.tint : $0.tint.opacity(0.55) } ?? ArenaMenuStyle.ember.opacity(0.4)),
                         radius: seat.tier == .mythic ? 26 : 18)
-            ArenaNamePlate(title: seat.name, selected: true, width: width * 0.9)
+            Text(seat.name).font(ArenaMenuStyle.title(max(14, width * 0.105))).foregroundStyle(ArenaMenuStyle.text)
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .padding(.horizontal, 14).frame(height: max(28, width * 0.19)).frame(maxWidth: width * 0.95)
+                .background(Capsule().fill(Color.black.opacity(0.9)))
+                .overlay(Capsule().strokeBorder(ArenaMenuStyle.gold.opacity(0.7), lineWidth: 1.2))
         }
         .rotationEffect(.degrees(tilt * 0.4))
     }

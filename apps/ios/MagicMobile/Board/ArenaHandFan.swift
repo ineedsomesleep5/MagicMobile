@@ -130,9 +130,9 @@ struct ArenaHandFan: View {
                  legal: playable.contains { $0.type == "play_land" }, castOffered: playable.contains { $0.type == "cast_spell" },
                  zoneName: "Hand", width: cardSize.width, height: cardSize.height)
             .overlay(alignment: .top) {
-                // A crowded fan shows the cost only on the card under the finger: fourteen badges piled into one row.
-                if !crowded || lifted || posture == .spread {
-                    HandManaCost(cost: card.card.manaCost ?? playable.first?.manaCost)
+                // The card shows its own cost; one that came without it (played from another zone) takes the action's.
+                if (card.card.manaCost ?? "").isEmpty, let cost = playable.first?.manaCost, !crowded || lifted || posture == .spread {
+                    HandManaCost(cost: cost)
                         .offset(y: -14).allowsHitTesting(false).accessibilityHidden(true)
                 }
             }

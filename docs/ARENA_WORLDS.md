@@ -13,8 +13,9 @@ How to make a new table theme for the Arena board. Follow this for every world. 
    that lies flat: worn paths, fallen leaves, faint mist or grass, and a faint motif at the centre, like the Walnut compass.
 5. **Every pile rests on one flat surface.** Libraries, graveyards, exile and the opponent's hand sit wholly on the floor or
    wholly on a roof, never across an edge or on clutter. Build flat roofs under them on purpose.
-6. **Portrait needs a front wall.** A full-width wall whose visible top is exactly where the hand ends (`railTop`, board y
-   815, plate row 1630 of 1912). The cards stop at the top of the wall and never overlap it. Keep it straight and free of plants.
+6. **Portrait needs a front wall.** A full-width wall from board y 815 (plate row 1630 of 1912) down to a clear line at y 857
+   (`railTop`). The resting hand runs over the wall and stops at that lower line, with the floating mana and the buttons on
+   top of the cards (Caleb, 2026-12-30). Keep both edges straight and free of plants.
 7. **Fronts need forced perspective.** The camera sits high, so tilt scenery (`rake`), never the camera.
 8. **Hero pieces go where they're seen.** The left and right strips and top band are narrow; put the best piece where it
    shows, usually a corner.

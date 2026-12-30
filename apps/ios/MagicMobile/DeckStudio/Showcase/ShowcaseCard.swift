@@ -1,95 +1,200 @@
 import SwiftUI
 
+/// What a showcase face says, from the card catalogue or from a card in a game.
+struct ShowcaseFacts: Equatable {
+    let name: String
+    var cost: String? = nil
+    var typeLine: String? = nil
+    var rules: String? = nil
+    var colors: [String] = []
+    var stats: String? = nil
+    var artist: String? = nil
+
+    var label: String {
+        [name, typeLine, stats, rules.map { ShowcaseText.lines($0).joined(separator: " ") }].compactMap(\.self).joined(separator: ", ")
+    }
+}
+
 /// The showcase card look (Caleb, 2026-12-29: "all cards by default should have this look"): the art runs to the edges and
-/// sinks into ink of the card's colour, with live text on top. Power, toughness and the artist come from card-faces.json;
-/// a card drawn from a printing the player chose shows as printed, because that artist isn't known here.
-struct ShowcaseCard: View {
+/// sinks into ink of the card's colour, with live text on top. Every card in the menus and in an Arena game is this face;
+/// the printed card shows only in the card's own page and where the player made their own picture for it.
+struct ShowcaseFace<Art: View>: View {
     enum Style {
         /// Name, type, rules and stats.
         case full
-        /// Name, cost and stats only: a hand, a strip of cards, a combo's pieces.
+        /// Name, cost and stats only: a strip of cards, a combo's pieces.
         case compact
-    }
-    let name: String
-    let card: NativeDeckMetadataCatalogue.Card?
-    var width: CGFloat = 150
-    var style = Style.full
-    @StateObject private var faces = CardFacesModel.shared
+        /// The art alone, for a card too small to read.
+        case art
 
-    static let aspect: CGFloat = 1.4
+        static func fitting(_ width: CGFloat) -> Style { width >= 78 ? .full : width >= 58 ? .compact : .art }
+    }
+    let facts: ShowcaseFacts
+    let width: CGFloat
+    var height: CGFloat? = nil
+    var style = Style.full
+    /// The cost down the left side, the edge a fanned hand always shows (Caleb, 2026-12-30), instead of across the top.
+    var sideCost = false
+    @ViewBuilder let art: () -> Art
+
+    private var tall: CGFloat { height ?? width * ShowcaseCard.aspect }
     private var unit: CGFloat { width / (style == .full ? 171 : 104) }
-    private var ink: ShowcaseInk { ShowcaseInk(card) }
+    private var ink: ShowcaseInk { ShowcaseInk(facts.colors) }
+    /// Below this size live text can't be read, so a small card shows fewer words instead of smaller ones.
+    private func type(_ size: CGFloat, least: CGFloat) -> CGFloat { max(size * unit, least) }
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: style == .art ? width * 0.1 : (style == .full ? 11 : 8) * unit, style: .continuous) }
 
     var body: some View {
-        Group {
-            if CardArtChoices.shared.selection(forName: name) != nil {
-                NativeCardArtworkView(name: name, variant: .board, contentMode: .fill) { _, _ in showcase }
-                    .frame(width: width, height: width * Self.aspect).clipShape(shape)
-            } else { showcase }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
-    }
-
-    private var showcase: some View {
         ZStack(alignment: .topLeading) {
             ink.ground
-            ArenaArt(name: name, colors: card?.colorIdentity ?? [], focus: 0.3)
-                .frame(width: width, height: width * Self.aspect * (style == .full ? 0.56 : 0.82))
-            LinearGradient(stops: style == .full
-                           ? [.init(color: .black.opacity(0.4), location: 0), .init(color: .clear, location: 0.16), .init(color: .clear, location: 0.28), .init(color: ink.ground, location: 0.55)]
-                           : [.init(color: .clear, location: 0.4), .init(color: ink.ground, location: 0.8)], startPoint: .top, endPoint: .bottom)
-            if style == .full { full } else { compact }
+            art().frame(width: width, height: tall * (style == .full ? 0.56 : style == .compact ? 0.82 : 1))
+            if style != .art {
+                LinearGradient(stops: style == .full
+                               ? [.init(color: .black.opacity(0.4), location: 0), .init(color: .clear, location: 0.16), .init(color: .clear, location: 0.28), .init(color: ink.ground, location: 0.55)]
+                               : [.init(color: .clear, location: 0.4), .init(color: ink.ground, location: 0.8)], startPoint: .top, endPoint: .bottom)
+            }
+            switch style {
+            case .full: full
+            case .compact: compact
+            case .art: EmptyView()
+            }
         }
-        .frame(width: width, height: width * Self.aspect)
+        .frame(width: width, height: tall)
         .clipShape(shape)
         .overlay(shape.strokeBorder(style == .full ? ink.accent.opacity(0.45) : .white.opacity(0.28), lineWidth: 1))
-        .task { await faces.load() }
-    }
-
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: (style == .full ? 11 : 8) * unit, style: .continuous) }
-    private var stats: String? { faces.faces?.stats(name) }
-    private var label: String {
-        [name, card?.typeLine, stats, style == .full ? card?.oracleText.map { ShowcaseText.lines($0).joined(separator: " ") } : nil].compactMap(\.self).joined(separator: ", ")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(facts.label)
     }
 
     private var full: some View {
         ZStack(alignment: .topLeading) {
-            HStack { Spacer(minLength: 0); ShowcaseCost(cost: card?.manaCost, size: 17 * unit) }.padding(8 * unit)
+            if sideCost { costColumn(type(19, least: 13)) }
+            else { HStack { Spacer(minLength: 0); ShowcaseCost(cost: facts.cost, size: type(17, least: 11)) }.padding(8 * unit) }
             VStack(alignment: .leading, spacing: 3 * unit) {
-                Text(name).font(ArenaMenuStyle.title(15.5 * unit)).lineSpacing(-2).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                Text(facts.name).font(ArenaMenuStyle.title(type(15.5, least: 10.5))).lineSpacing(-2).lineLimit(2).minimumScaleFactor(0.85)
+                    .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(ArenaMenuStyle.text).shadow(color: ink.ground, radius: 3)
-                Text(ShowcaseInk.type(card)).font(ArenaMenuStyle.font(10.5 * unit)).foregroundStyle(ink.accent).lineLimit(1)
-                ShowcaseRules(lines: ShowcaseText.lines(card?.oracleText ?? ""), size: 11 * unit)
+                Text(ShowcaseInk.type(facts.typeLine)).font(Font.system(size: min(15, type(10.5, least: 8)), weight: .semibold)).foregroundStyle(ink.accent).lineLimit(1)
+                ShowcaseRules(lines: ShowcaseText.lines(facts.rules ?? ""), size: min(15, type(11, least: 8)))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                HStack(alignment: .lastTextBaseline, spacing: 6 * unit) {
-                    if let artist = faces.faces?.artist(name) {
-                        Text("Art: \(artist)").font(ArenaMenuStyle.font(9 * unit, .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1)
+                if facts.stats != nil || (facts.artist != nil && width >= 130) {
+                    HStack(alignment: .lastTextBaseline, spacing: 6 * unit) {
+                        if let artist = facts.artist, width >= 130 {
+                            Text("Art: \(artist)").font(ArenaMenuStyle.font(9 * unit, .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1)
+                        }
+                        Spacer(minLength: 0)
+                        if let stats = facts.stats { Text(stats).font(ArenaMenuStyle.title(type(17, least: 12))).foregroundStyle(ArenaMenuStyle.text).fixedSize() }
                     }
-                    Spacer(minLength: 0)
-                    if let stats { Text(stats).font(ArenaMenuStyle.title(17 * unit)).foregroundStyle(ArenaMenuStyle.text).fixedSize() }
                 }
             }
-            .padding(.horizontal, 10 * unit).padding(.bottom, 8 * unit)
-            .padding(.top, width * Self.aspect * 0.43)
+            .padding(.horizontal, max(5, 10 * unit)).padding(.bottom, max(4, 8 * unit))
+            .padding(.top, tall * 0.43)
         }
+    }
+
+    private func costColumn(_ size: CGFloat) -> some View {
+        VStack(spacing: 1.5) {
+            ForEach(Array(ShowcaseText.symbols(facts.cost).prefix(6).enumerated()), id: \.offset) { ManaSymbolView(symbol: $1, size: size) }
+        }
+        .shadow(color: .black.opacity(0.8), radius: 1.5, y: 1)
+        .padding(max(3, 6 * unit))
     }
 
     private var compact: some View {
         ZStack(alignment: .topLeading) {
-            VStack(spacing: 2 * unit) {
-                ForEach(Array(ShowcaseText.symbols(card?.manaCost).prefix(5).enumerated()), id: \.offset) { ManaSymbolView(symbol: $1, size: 18 * unit) }
-            }
-            .padding(6 * unit)
+            costColumn(18 * unit)
             HStack(alignment: .lastTextBaseline, spacing: 4) {
-                Text(ShowcaseText.short(name)).font(ArenaMenuStyle.title(13.5 * unit)).lineLimit(3).minimumScaleFactor(0.8).shadow(color: ink.ground, radius: 2)
+                Text(ShowcaseText.short(facts.name)).font(ArenaMenuStyle.title(type(13.5, least: 9))).lineLimit(3).minimumScaleFactor(0.8).shadow(color: ink.ground, radius: 2)
                 Spacer(minLength: 0)
-                if let stats { Text(stats).font(ArenaMenuStyle.title(15 * unit)).fixedSize() }
+                if let stats = facts.stats { Text(stats).font(ArenaMenuStyle.title(type(15, least: 10))).fixedSize() }
             }
             .foregroundStyle(ArenaMenuStyle.text)
             .padding(.horizontal, 8 * unit).padding(.bottom, 8 * unit)
             .frame(maxHeight: .infinity, alignment: .bottom)
         }
+    }
+}
+
+/// A catalogue card as the showcase face. The player's chosen printing keeps its own art; its artist isn't known here, so
+/// the credit is on the card's page, with the printed card. The player's own picture shows as they made it.
+struct ShowcaseCard: View {
+    typealias Style = ShowcaseFace<ArenaArt>.Style
+    let name: String
+    let card: NativeDeckMetadataCatalogue.Card?
+    var width: CGFloat = 150
+    var style = Style.full
+    /// A deck's row passes the printing it chose; elsewhere the player's choice for the name shows.
+    var art: CardArtSelection = .active
+    @StateObject private var faces = CardFacesModel.shared
+
+    static let aspect: CGFloat = 1.4
+
+    var body: some View {
+        if CustomCardArt.shared.revision(forName: name) != nil {
+            NativeCardArtworkView(name: name, variant: width > 200 ? .inspection : .board, contentMode: .fill, art: art) { _, _ in showcase }
+                .frame(width: width, height: width * Self.aspect)
+                .clipShape(RoundedRectangle(cornerRadius: width * 0.06, style: .continuous))
+                .accessibilityElement(children: .ignore).accessibilityLabel(facts.label)
+        } else { showcase }
+    }
+
+    private var showcase: some View {
+        ShowcaseFace(facts: facts, width: width, style: style) {
+            ArenaArt(name: name, colors: card?.colorIdentity ?? [], variant: width > 200 ? .inspection : .board, focus: 0.3, art: art)
+        }
+        .task { await faces.load() }
+    }
+
+    private var facts: ShowcaseFacts {
+        ShowcaseFacts(name: name, cost: card?.manaCost, typeLine: card?.typeLine, rules: card?.oracleText,
+                      colors: card?.colors ?? card?.colorIdentity ?? [], stats: faces.faces?.stats(name),
+                      artist: chosen ? nil : faces.faces?.artist(name))
+    }
+    private var chosen: Bool {
+        switch art {
+        case .active: CardArtChoices.shared.selection(forName: name) != nil
+        case .exact(let printing): printing != nil
+        case .exactBack: true
+        }
+    }
+}
+
+/// A card in a game as the showcase face, with its live power and toughness.
+struct ArenaCardFace: View, Equatable {
+    let card: ZoneCard
+    let width: CGFloat
+    let height: CGFloat
+    var variant: CardImageCacheVariant = .board
+    var sideCost = false
+
+    var body: some View {
+        let face = card.card, colors = Self.colors(card)
+        if face.isToken != true, CustomCardArt.shared.revision(forName: face.name) != nil {
+            NativeCardArtworkView(card: card, variant: variant) { _, _ in ArenaColorGlass(colors: colors) }
+        } else {
+            ShowcaseFace(facts: ShowcaseFacts(name: face.name, cost: face.manaCost, typeLine: face.typeLine, rules: face.oracleText, colors: colors, stats: stats),
+                         width: width, height: height, style: .fitting(width), sideCost: sideCost) {
+                ArtWindow(focus: 0.3) {
+                    NativeCardArtworkView(card: card, variant: variant, contentMode: .fill, artOnly: true) { _, _ in ArenaColorGlass(colors: colors) }
+                }
+            }
+        }
+    }
+
+    private var stats: String? {
+        guard card.showsPowerToughness, let power = card.displayPower, let toughness = card.displayToughness else { return nil }
+        return "\(power)/\(toughness)"
+    }
+
+    /// A card's colours from its cost, a token's from the engine, a land's from the basic types it names.
+    static func colors(_ card: ZoneCard) -> [String] {
+        let order = ["W", "U", "B", "R", "G"], cost = card.card.manaCost?.uppercased() ?? ""
+        let paid = order.filter(cost.contains)
+        if !paid.isEmpty { return paid }
+        let words = ["white": "W", "blue": "U", "black": "B", "red": "R", "green": "G"]
+        let named = Set((card.card.tokenColors ?? []).map { words[$0.lowercased()] ?? $0.uppercased() })
+        if !named.isEmpty { return order.filter(named.contains) }
+        return zip(["Plains", "Island", "Swamp", "Mountain", "Forest"], order).filter { card.card.typeLine.contains($0.0) }.map(\.1)
     }
 }
 
@@ -105,8 +210,7 @@ final class CardFacesModel: ObservableObject {
 struct ShowcaseInk {
     let ground: Color, accent: Color
 
-    init(_ card: NativeDeckMetadataCatalogue.Card?) {
-        let colors = card?.colors ?? card?.colorIdentity ?? []
+    init(_ colors: [String]) {
         let (ground, accent): (UInt32, UInt32) = switch (colors.count, colors.first) {
         case (2..., _): (0x1A1610, 0xE8C274)
         case (_, "W"): (0x1B1912, 0xEFE0B0)
@@ -120,8 +224,8 @@ struct ShowcaseInk {
     }
 
     /// "Legendary Creature", or "Creature — Goblin": the short form that fits a small card.
-    static func type(_ card: NativeDeckMetadataCatalogue.Card?) -> String {
-        let line = frontFace(card?.typeLine ?? "")
+    static func type(_ typeLine: String?) -> String {
+        let line = frontFace(typeLine ?? "")
         return line.hasPrefix("Legendary") || line.hasPrefix("Artifact Creature") ? line.components(separatedBy: " — ")[0] : line
     }
 }
@@ -149,7 +253,7 @@ struct ShowcaseRules: View {
         lines.enumerated().reduce(Text(verbatim: "")) { text, line in
             text + Text(verbatim: line.offset == 0 ? "" : "\n") + Self.text(line.element, size: size)
         }
-        .font(ArenaMenuStyle.font(size, .regular)).lineSpacing(size * 0.12)
+        .font(.system(size: size)).lineSpacing(size * 0.12)
         .foregroundStyle(ArenaMenuStyle.text.opacity(0.94)).truncationMode(.tail).multilineTextAlignment(.leading)
     }
 

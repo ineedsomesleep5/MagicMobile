@@ -378,25 +378,20 @@ final class OnDeviceSetupUITests: XCTestCase {
         XCTAssertTrue(deckCount(1).waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label == %@", "Atraxa, Praetors' Voice")).firstMatch.exists)
         XCTAssertFalse(app.buttons["Missing commander"].exists)
-        // Quick Add takes a count, ignores a tag with a note, and keeps going.
-        let quickAdd = app.textFields["deckStudio.quickAdd"]
-        reveal(quickAdd)
-        tapDiagnosed(quickAdd)
-        quickAdd.typeText("2x Sol Ring [Ramp]\n")
-        // The Undo toast lives four seconds (as on Android). Find it first and read the
-        // rest of the result from the same screen, so the checks do not outlast it.
-        let undo = app.buttons["deckStudio.quickAdd.undo"]
-        XCTAssertTrue(undo.waitForExistence(timeout: 3))
-        // With the keyboard up the new row lies further down the page than there is room for; the toast
-        // says what was added, and the count and the quick check confirm it.
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "Added 2", "Sol Ring")).firstMatch.exists)
-        XCTAssertTrue(deckCount(3).exists)
-        XCTAssertTrue(app.staticTexts["Ignored [Ramp] · sets and tags aren't saved"].exists)
-        // Two Sol Rings break singleton; the live check says so without blocking anything.
-        XCTAssertTrue(app.buttons["Duplicates, 1 card"].exists)
-        XCTAssertTrue(undo.isHittable)
-        undo.tap() // Exactly one tap, without the diagnostic capture that would outlast the toast.
-        waitFor(deckCount(1), predicate: "exists == true")
+        tapDiagnosed(app.buttons["deckStudio.addCards"])
+        let cardSearch = app.textFields["Card name or rules text"]
+        XCTAssertTrue(cardSearch.waitForExistence(timeout: 10))
+        replaceText(cardSearch, with: "Sol Ring\n")
+        let add = app.buttons["Add Sol Ring to deck"]
+        XCTAssertTrue(add.waitForExistence(timeout: 10))
+        reveal(add); tapDiagnosed(add)
+        tapDiagnosed(app.buttons["deckStudio.search.close"])
+        // Two Sol Rings break singleton; the live check says so without blocking anything, and Undo takes it back.
+        let increase = app.buttons["Add one Sol Ring"]
+        reveal(increase); tapDiagnosed(increase)
+        XCTAssertTrue(app.buttons["Duplicates, 1 card"].waitForExistence(timeout: 5))
+        tapDiagnosed(app.buttons["Undo deck edit"])
+        waitFor(deckCount(2), predicate: "exists == true")
         XCTAssertFalse(app.buttons["Duplicates, 1 card"].exists)
         tapDiagnosed(app.buttons["deckStudio.close"])
         let discard = app.buttons["Discard unsaved changes and close"]
@@ -713,7 +708,7 @@ final class OnDeviceSetupUITests: XCTestCase {
     }
 
     private func deckCount(_ cards: Int) -> XCUIElement {
-        app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "^\(cards) cards? · Commander$")).firstMatch
+        app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "^\(cards) cards?$")).firstMatch
     }
 
     private func assertSavedDeck(cards: Int, file: StaticString = #filePath, line: UInt = #line) {

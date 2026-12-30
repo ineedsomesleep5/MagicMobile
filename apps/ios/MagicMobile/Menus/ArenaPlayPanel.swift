@@ -308,11 +308,10 @@ struct ArenaDeckPicker: View {
                                                                       set: { if $0 { collapsed.insert(section.id) } else { collapsed.remove(section.id) } }))
                                     .id("shelf-\(section.id)")
                                 if !collapsed.contains(section.id) {
-                                    // Rows leave room for an open box's lid to rise.
                                     LazyVGrid(columns: Array(repeating: GridItem(.fixed(boxWidth), spacing: gap, alignment: .top), count: columns),
-                                              alignment: .leading, spacing: ArenaBoxGeometry(width: boxWidth).rise + 8) {
+                                              alignment: .leading, spacing: gap) {
                                         if section.offersNewDeck {
-                                            Button(action: model.newDeck) { ArenaNewDeckBox(width: boxWidth) }
+                                            Button(action: model.newDeck) { ArenaNewDeckTile(width: boxWidth) }
                                                 .buttonStyle(BrandPressStyle())
                                                 .accessibilityIdentifier("play.newDeck")
                                         }
@@ -320,7 +319,7 @@ struct ArenaDeckPicker: View {
                                             deckButton(deck, width: boxWidth)
                                         }
                                     }
-                                    .padding(.top, ArenaBoxGeometry(width: boxWidth).rise + 12)
+                                    .padding(.top, 6)
                                     .padding(.bottom, 10)
                                 }
                             }
@@ -399,7 +398,7 @@ struct ArenaDeckPicker: View {
             model.selectedDeckID.wrappedValue = deck.id
             if choosing { picked() }
         } label: {
-            ArenaDeckBox(deck: deck, selected: selected, width: width)
+            ArenaDeckTile(deck: deck, selected: selected, width: width)
         }
         .buttonStyle(BrandPressStyle())
         .disabled(model.busy)
@@ -910,8 +909,8 @@ struct ArenaPlayBlade: View {
     private var recentOptions: some View {
         VStack(spacing: 8) {
             if let deck = model.selectedDeck {
-                ArenaDeckBox(deck: deck, selected: true, width: 120)
-                    .padding(.top, ArenaBoxGeometry(width: 120).rise * 1.5 + 12)
+                ArenaDeckTile(deck: deck, selected: true, width: 120)
+                    .padding(.top, 12)
             }
             // With no tables yet the box speaks for itself; after a game it names the way you played.
             if !model.recent.isEmpty {

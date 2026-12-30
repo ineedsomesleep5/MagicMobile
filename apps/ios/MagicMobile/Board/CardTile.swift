@@ -19,12 +19,18 @@ struct CardTile: View {
     var tokenCopyTagTrailingReserve: CGFloat = 0
     /// A token copy's "Token copy" tag; off where the caller marks the copy itself (an Arena tile crops the card).
     var tokenCopyTag = true
+    /// The printed card even in an Arena game: a battlefield tile that crops it to the art.
+    var printed = false
     @Environment(\.magicReduceMotion) private var accessibilityReduceMotion
     @Environment(\.nativeTurnControl) private var nativeTurnControl
     /// The Arena board: the hand's cards glow around their own outline (ArenaOutlineGlow) instead of a coloured line.
     @Environment(\.arenaBoard) private var arena
 
     private var arenaHand: Bool { arena && zoneName == "Hand" }
+    /// Every readable card in an Arena game is the showcase face; the inspector keeps the printed card.
+    private var showcase: Bool {
+        arena && !printed && zoneName != "Inspector" && card.tokenCopySourceName == nil && NativeCardArtworkPolicy.permitsLookup(card: card)
+    }
 
     /// The hand's glow border: a land you can play breathes green, a spell cyan; a card being cast or chosen glows gold.
     private var arenaHandGlow: (tone: ArenaOutlineGlow.Tone, breathes: Bool)? {
@@ -47,6 +53,8 @@ struct CardTile: View {
                     TokenCopyCardFace(card: card, source: source, width: width, height: height, imageVariant: imageVariant,
                                       showsTag: tokenCopyTag,
                                       tagTrailingReserve: tokenCopyTagTrailingReserve)
+                } else if showcase {
+                    ArenaCardFace(card: card, width: width, height: height, variant: imageVariant, sideCost: arenaHand).equatable()
                 } else if nativeTurnControl != nil {
                     NativeCardArtworkView(card: card, variant: imageVariant) { loading, _ in
                         CardArtPlaceholder(card: card, width: width, height: height, loading: loading)
@@ -77,8 +85,8 @@ struct CardTile: View {
                 .padding(.leading, 2)
                 .allowsHitTesting(false)
 
-            // A token copy's frame prints its live P/T itself.
-            if !ignoreTappedRotation && card.showsPowerToughness && card.tokenCopySourceName == nil,
+            // A token copy's frame and the showcase face print the live P/T themselves.
+            if !showcase && !ignoreTappedRotation && card.showsPowerToughness && card.tokenCopySourceName == nil,
                let power = card.displayPower, let toughness = card.displayToughness {
                 Text("\(power)/\(toughness)")
                     .font(.system(size: 10, weight: .black))

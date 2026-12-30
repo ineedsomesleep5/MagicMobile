@@ -53,8 +53,8 @@ enum UITestHarness {
         start.tap()
     }
 
-    /// Opens a deck from Deck Studio's boxes, Arena's way: the first tap opens its box and shows it beside the
-    /// others, Edit Deck opens it (a deck already chosen opens on the first tap).
+    /// Opens a deck from the Decks page: the first tap chooses it, and Edit under it opens it
+    /// (a deck already chosen opens on the first tap).
     static func openDeck(_ app: XCUIApplication, _ deck: XCUIElement) {
         deck.tap()
         let workspace = app.buttons["deckStudio.close"]

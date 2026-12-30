@@ -2410,8 +2410,8 @@ struct OnDeviceRootView: View {
         HStack(alignment: .top, spacing: 12) {
             if let box = selectedDeckBox {
                 let width: CGFloat = wide ? 124 : 118
-                ArenaDeckBox(deck: box, selected: true, width: width)
-                    .padding(.top, ArenaBoxGeometry(width: width).rise * 1.6 + 4)
+                ArenaDeckTile(deck: box, selected: true, width: width)
+                    .padding(.top, 8)
             }
             setupSeatDetails
         }
@@ -2631,7 +2631,7 @@ struct OnDeviceRootView: View {
                 if opponentCount < 3 {
                     Button { addAISeat() } label: {
                         // The box is the seat; its name plate and the "+" say enough (no captions under them).
-                        ArenaNewDeckBox(width: 70)
+                        ArenaNewDeckTile(width: 70)
                     }
                     .buttonStyle(BrandPressStyle())
                     .accessibilityLabel(String(localized: "Add an AI opponent"))
@@ -2658,7 +2658,7 @@ struct OnDeviceRootView: View {
                     }
                 }
             } label: {
-                ArenaDeckBox(deck: ArenaDeckBoxModel(id: deck?.id ?? "seat-\(index)", name: deck?.name ?? String(localized: "Choose a deck"),
+                ArenaDeckTile(deck: ArenaDeckBoxModel(id: deck?.id ?? "seat-\(index)", name: deck?.name ?? String(localized: "Choose a deck"),
                                                      commander: deck?.deckList.commander?.cardName,
                                                      colors: deck.map { $0.colors.map(String.init) } ?? [],
                                                      subtitle: deck?.bracket.name ?? ""),

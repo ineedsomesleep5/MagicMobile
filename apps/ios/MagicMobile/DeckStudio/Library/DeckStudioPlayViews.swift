@@ -57,10 +57,12 @@ struct DeckStudioPlayDeckButton: View {
     @ObservedObject var model: DeckStudioEditorModel
     /// Shorter, for a sideways page.
     var compact = false
+    /// One word beside other buttons; VoiceOver still reads the whole action.
+    var short = false
     var body: some View {
         let action = DeckStudioPlayAction(selection: selection, model: model)
         Button { DeckStudioPlayAction.perform(selection, model: model) } label: {
-            Label(action.title, systemImage: action.icon).frame(maxWidth: .infinity)
+            Label(short ? (action.kind == .playing ? String(localized: "Playing") : String(localized: "Play")) : action.title, systemImage: action.icon).frame(maxWidth: .infinity)
         }
         .buttonStyle(DeckStudioPlayButtonStyle(settled: action.kind == .playing, compact: compact, jewel: true))
         .disabled(!action.enabled)

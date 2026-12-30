@@ -555,6 +555,18 @@ final class ArenaBoardModelTests: XCTestCase {
         XCTAssertTrue(notice.hasPrefix("AI 1 took Chatterfang, Squirrel General."), notice)
     }
 
+    /// The resting hand reaches the front wall's lower line, with no gap of wall under its middle cards (Caleb, 2026-12-30).
+    func testRestingHandReachesTheFrontLine() {
+        let layout = ArenaLayout.portraitLayout
+        for count in [1, 4, 7, 12] {
+            for index in 0..<count {
+                let slot = ArenaHandFanLayout.slot(index: index, count: count, posture: .resting, hand: layout.hand)
+                XCTAssertGreaterThanOrEqual(slot.center.y + layout.hand.card.height * slot.scale / 2, layout.railTop!)
+                XCTAssertGreaterThan(slot.center.y - layout.hand.card.height * slot.scale / 2, layout.viewerLands.maxY, "clear of your lands")
+            }
+        }
+    }
+
     /// The spread hand: one flat row of whole cards over the rail, never overlapping; four fit, more swipe sideways and
     /// the last swipe shows the last card whole; landscape has no spread (Caleb, 2026-10-21).
     func testSpreadHandIsOneFlatRowThatSwipes() {

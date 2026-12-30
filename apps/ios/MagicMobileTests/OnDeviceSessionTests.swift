@@ -352,6 +352,8 @@ final class OnDeviceSessionTests: XCTestCase {
             let perStep = (ProcessInfo.processInfo.systemUptime - start) / Double(steps)
             print("PACE endTurn=\(endsTurn) perStep=\(Int(perStep * 1000)) ms polls=\(await transport.pollCount())")
             XCTAssertLessThan(perStep, 0.25)
+            // The last answer has reached the engine; the session may still be finishing it, and won't close until it has.
+            for _ in 0..<400 where session.isWorking { try await Task.sleep(for: .milliseconds(5)) }
             try await session.close()
         }
     }

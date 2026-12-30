@@ -86,14 +86,12 @@ struct DeckStudioCardSearch: View {
         else { feedback = nil; addError = "Could not remove this card; check the draft." }
     }
 
-    /// A search result in its sleeve, like the deck's own cards: the plus (or the card's right half) adds a
-    /// copy, and once the deck holds it the minus (or the left half) takes one away. A long press shows
-    /// the card.
+    /// A search result as the deck's own cards show: a tap opens it, the corner adds it or takes it out.
     private func resultTile(_ card: NativeDeckMetadataCatalogue.Card) -> some View {
         let here = model.cardCount(card.name, section: section)
         let warning = model.needsSingletonReview(card.name, metadata: card, destination: section)
         return BinderSleeve(name: card.name, quantity: here, card: card,
-                            notes: warning ? ["Already in playing deck, check the copy limit"] : [],
+                            notes: warning ? ["Already in playing deck, check the copy limit"] : [], picker: true,
                             addLabel: "Add \(card.name) to \(section)", removeLabel: "Remove one \(card.name) from \(section)",
                             tapLabel: "Inspect \(card.name)",
                             add: { addOne(card) }, remove: { removeOne(card) }, tap: { inspection = card })
@@ -152,7 +150,7 @@ struct DeckStudioCardSearch: View {
                 // The same full-art grid as the deck's own cards (Caleb, 2026-10-05). Each list row is one
                 // row of cards: a lazy grid inside a single self-sizing list row sends the list into a
                 // layout loop.
-                let columns = max(2, Int((listWidth - 32 + 10) / 110))
+                let columns = max(2, Int((listWidth - 32 + 10) / 160))
                 ForEach(Array(stride(from: 0, to: results.count, by: columns)), id: \.self) { start in
                     HStack(alignment: .top, spacing: 10) {
                         ForEach(results[start..<min(start + columns, results.count)]) { resultTile($0).frame(maxWidth: .infinity) }
@@ -241,6 +239,9 @@ struct DeckStudioCardInspector: View {
     var art: CardArtSelection = .active
     /// Set when the card could lead this deck and doesn't yet.
     var makeCommander: (() -> Void)? = nil
+    /// From the deck's own page: how many copies it holds, and a step up or down.
+    var copies: Int? = nil
+    var change: ((Int) -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     /// A double-faced card's other face, and whether it is the one showing.
     @State private var otherFace: DoubleFacedCards.Face?
@@ -275,6 +276,17 @@ struct DeckStudioCardInspector: View {
                     if turned, let otherFace {
                         Text(otherFace.isBack ? "Back face of \(name). Its rules are printed on the card above." : "Front face of \(name).")
                             .font(.callout).foregroundStyle(DeckStudioPalette.secondaryInk)
+                    }
+                    if let copies, let change {
+                        HStack(spacing: 10) {
+                            Button(copies > 1 ? "Take one out" : "Take out", systemImage: "minus") { change(-1); if copies <= 1 { dismiss() } }
+                                .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true)).disabled(copies < 1)
+                                .accessibilityLabel("Remove one \(name)")
+                            Text("\(copies) in deck").font(ArenaMenuStyle.font(14)).foregroundStyle(ArenaMenuStyle.dim).monospacedDigit()
+                            Button("Add one", systemImage: "plus") { change(1) }
+                                .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true))
+                                .accessibilityLabel("Add one \(name)")
+                        }
                     }
                     DeckStudioArtworkInvitation()
                     Text(metadata?.typeLine ?? "Type not in the loaded catalogue").font(.headline)

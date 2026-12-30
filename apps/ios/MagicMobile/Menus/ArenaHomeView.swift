@@ -431,21 +431,32 @@ struct ArenaArt: View {
     var colors: [String] = []
     var variant: CardImageCacheVariant = .board
     var focus: CGFloat = 0.5
+    var art: CardArtSelection = .active
 
-    /// A card's art window, height over width.
-    private static let artAspect: CGFloat = 0.73
+    var body: some View {
+        ArtWindow(focus: focus) {
+            NativeCardArtworkView(name: name, variant: variant, contentMode: .fill, artOnly: true, art: art) { _, _ in
+                ArenaColorGlass(colors: colors)
+            }
+        }
+    }
+}
+
+/// Fills its frame with a card's art window, keeping the band `focus` names in view.
+struct ArtWindow<Picture: View>: View {
+    var focus: CGFloat = 0.5
+    @ViewBuilder let picture: () -> Picture
 
     var body: some View {
         GeometryReader { proxy in
             let size = proxy.size
-            let artHeight = max(size.height, size.width * Self.artAspect)
-            NativeCardArtworkView(name: name, variant: variant, contentMode: .fill, artOnly: true) { _, _ in
-                ArenaColorGlass(colors: colors)
-            }
-            .frame(width: size.width, height: artHeight)
-            .offset(y: -(artHeight - size.height) * focus)
-            .frame(width: size.width, height: size.height, alignment: .top)
-            .clipped()
+            // A card's art window, height over width.
+            let artHeight = max(size.height, size.width * 0.73)
+            picture()
+                .frame(width: size.width, height: artHeight)
+                .offset(y: -(artHeight - size.height) * focus)
+                .frame(width: size.width, height: size.height, alignment: .top)
+                .clipped()
         }
         .accessibilityHidden(true)
     }

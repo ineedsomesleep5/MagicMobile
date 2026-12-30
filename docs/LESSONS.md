@@ -1459,6 +1459,14 @@ contradicting one.
 - 2026-12-30 (Claude, Fill to 100): a greedy fill that re-ranks from its own picks feeds on itself (40 ramp cards, matches fell
   from 42% to 28%). Rank once from what the player chose. And look at the finished deck, not only its score: the match was
   fine while a Bracket 2 Krenko deck held 43 combos.
+- 2026-12-30 (Claude, TestFlight 86 crash and look): (1) The Ideas page crashed on every open: `used.formUnion(cover)` with
+  a `cover` still lazy over a filter that reads `used`. Swift's exclusivity check stops the app, and it compiles without a
+  word. **Rule:** finish a lazy sequence with `Array(…)` before changing anything its closures read, and keep such work
+  in Core, where a package test runs it; inside a view nothing did. (2) A screen that has only been compiled is not
+  done. When the simulator is out of reach, the views that need only SwiftUI render on the Mac: compile them with
+  `swiftc` beside small stand-ins for the art and data, host them in an `NSHostingView`, and look at the picture. It showed
+  tabs across the commander's face and a cut-off bracket name in minutes. (3) `TavernArtCrop` drew a battlefield tile's art
+  by cropping a whole `CardTile`: whatever changes the card's face changes the table too.
 - 2026-12-30 (Claude, card recommendations): (1) An average over real decks hides a whole kind of failure: Ruxa's first
   card without abilities stood at place 1,283 while the score looked fine, because few commanders ask for such a thing.
   **Rule:** besides `--measure`, read the picks of a dozen odd commanders (no text, stats, colours, small types), and

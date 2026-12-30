@@ -207,11 +207,11 @@ struct ArenaLayout: Equatable {
     /// in the top half, you in the bottom half, and every control on the walnut rail under the mat.
     static let portraitLayout = ArenaLayout(
         canvas: CGSize(width: 440, height: 956), landscape: false,
-        // The tucked hand at full size: card tops just below your lands, the rest behind the front rail (Caleb,
-        // 2026-10-20), clear of the exile pile on the left.
+        // The resting hand at full size: card tops just below your lands, the cards running over the front wall down to its
+        // lower line, with the floating mana and the buttons lying on them (Caleb, 2026-12-30).
         hand: Hand(card: CGSize(width: 104, height: 146), centerX: 220, upY: 784, upPitch: 58, upSpan: 336, upDrop: 2.2,
-                   tilt: 3, maxTilt: 10, downY: 779, downPitch: 46, downSpan: 230, downDrop: 1, downScale: 1,
-                   lift: 52, liftDown: 60, touchBottom: 825, spreadBottom: 808),
+                   tilt: 3, maxTilt: 10, downY: 786, downPitch: 46, downSpan: 230, downDrop: 1, downScale: 1,
+                   lift: 52, liftDown: 60, touchBottom: 850, spreadBottom: 808),
         opponentHand: CGPoint(x: 340, y: 20), opponentHandCard: CGSize(width: 30, height: 42), opponentHandPitch: 14,
         // Your medallion and piles sit low on the rail, level with the main button (Caleb, 2026-10-20).
         viewerMedallion: CGPoint(x: 50, y: 890), viewerMedallionDiameter: 74,
@@ -234,7 +234,7 @@ struct ArenaLayout: Equatable {
         floatingMana: CGPoint(x: 112, y: 752),
         captionY: 446, bannerY: 446,
         dropArea: CGRect(x: 0, y: 0, width: 440, height: 700),
-        railTop: 815)
+        railTop: 857)
 
     /// Whether a card carried from `start` and let go at `point` (design points) plays: over the table, out of the
     /// controls corner, and carried up at least `dropLift` or `dropCarry` in any direction.

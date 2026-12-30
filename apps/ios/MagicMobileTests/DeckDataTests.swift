@@ -132,4 +132,23 @@ final class DeckDataTests: XCTestCase {
                      DeckList(name: "C", commander: nil, entries: [DeckEntry(cardName: "Goblin Raider", quantity: 1, section: "commander")])]
         XCTAssertEqual(DeckFill.leaders(lists, catalogue: try catalogue()), ["Goblin Boss", "Goblin Raider"])
     }
+
+    /// Each card counts once, under its main job, and the kinds add up to the deck.
+    func testDeckMakeupPutsEachCardUnderOneKind() {
+        XCTAssertEqual(DeckMakeup.of(types: ["LAND"], roles: ["ramp"]), .lands)
+        XCTAssertEqual(DeckMakeup.of(types: ["SORCERY"], roles: ["cardFlow", "boardWipe"]), .removal)
+        XCTAssertEqual(DeckMakeup.of(types: ["ARTIFACT"], roles: ["ramp", "cardFlow"]), .ramp)
+        XCTAssertEqual(DeckMakeup.of(types: ["CREATURE"], roles: ["tutor"]), .plan)
+        XCTAssertEqual(DeckMakeup.of(types: nil, roles: []), .plan)
+        let kinds = DeckMakeup.count([(.lands, 37), (.plan, 1), (.ramp, 10), (.plan, 52)])
+        XCTAssertEqual(kinds.map(\.kind), [.plan, .lands, .ramp])
+        XCTAssertEqual(kinds.map(\.count), [53, 37, 10])
+    }
+
+    /// The kept lines are the same as fresh ones, with and without reminder text.
+    func testRulesLinesAreKeptPerCard() {
+        let rules = "Flying (It can fly.)\nVigilance\nDraw a card."
+        XCTAssertEqual(ShowcaseText.lines(rules), ShowcaseText.lines(rules))
+        XCTAssertNotEqual(ShowcaseText.lines(rules), ShowcaseText.lines(rules, reminders: true))
+    }
 }

@@ -37,7 +37,19 @@ enum ShowcaseText {
         return parts.allSatisfy { keywords.contains($0) || $0.range(of: #"^(ward|toxic|annihilator|bushido|protection from) ?[\w—{}]+$"#, options: .regularExpression) != nil }
     }
 
+    private final class Lines { let value: [String]; init(_ value: [String]) { self.value = value } }
+    private static let known: NSCache<NSString, Lines> = { let cache = NSCache<NSString, Lines>(); cache.countLimit = 600; return cache }()
+
+    /// A card's rules as short lines, worked out once per card: a game redraws its hand many times a second.
     static func lines(_ oracle: String, reminders: Bool = false) -> [String] {
+        let key = (reminders ? "r" + oracle : oracle) as NSString
+        if let lines = known.object(forKey: key) { return lines.value }
+        let lines = split(oracle, reminders: reminders)
+        known.setObject(Lines(lines), forKey: key)
+        return lines
+    }
+
+    private static func split(_ oracle: String, reminders: Bool) -> [String] {
         var text = oracle.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
             .replacingOccurrences(of: "&mdash;?", with: "—", options: .regularExpression).replacingOccurrences(of: "&bull;?", with: "•", options: .regularExpression)
         if !reminders { text = text.replacingOccurrences(of: #" ?\([^)]*\)"#, with: "", options: .regularExpression) }
@@ -58,6 +70,28 @@ enum ShowcaseText {
     static func symbols(_ cost: String?) -> [String] {
         (cost ?? "").components(separatedBy: "{*}")[0].split(separator: "{").compactMap { token in
             token.firstIndex(of: "}").map { String(token[..<$0]) }
+        }
+    }
+}
+
+/// What a deck is made of, one kind to a card, for the bar and the chips at the top of the deck page.
+enum DeckMakeup: String, CaseIterable, Identifiable, Sendable {
+    case plan = "Plan", lands = "Lands", ramp = "Ramp", draw = "Draw", removal = "Removal", protection = "Protection"
+    var id: String { rawValue }
+
+    /// A card's main job: a land, else the first of its curated roles in this order, else part of the plan.
+    static func of(types: [String]?, roles: [String]) -> DeckMakeup {
+        if types?.contains("LAND") == true { return .lands }
+        for (role, kind) in [("boardWipe", DeckMakeup.removal), ("interaction", .removal), ("ramp", .ramp), ("cardFlow", .draw), ("protection", .protection)]
+        where roles.contains(role) { return kind }
+        return .plan
+    }
+
+    /// How many cards of each kind, copies counted, leaving out the kinds the deck has none of.
+    static func count(_ cards: [(kind: DeckMakeup, quantity: Int)]) -> [(kind: DeckMakeup, count: Int)] {
+        allCases.compactMap { kind in
+            let count = cards.reduce(0) { $0 + ($1.kind == kind ? $1.quantity : 0) }
+            return count > 0 ? (kind, count) : nil
         }
     }
 }

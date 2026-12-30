@@ -25,7 +25,7 @@ final class ArenaDecksUITests: XCTestCase {
         let app = launch()
         defer { app.terminate() }
         app.buttons["menu.decks"].press(forDuration: 0.15)
-        XCTAssertTrue(app.buttons["deckStudio.create"].waitForExistence(timeout: 15), "Decks opens on the deck boxes")
+        XCTAssertTrue(app.buttons["deckStudio.create"].waitForExistence(timeout: 15), "Decks opens on the decks")
         XCTAssertTrue(app.buttons["menu.decks"].isSelected, "The Decks tab is lit")
         attach("Decks tab")
 
@@ -35,7 +35,7 @@ final class ArenaDecksUITests: XCTestCase {
         let deck = app.buttons["deckStudio.deck.precon:first-flight"]
         XCTAssertTrue(deck.waitForExistence(timeout: 10))
         if !deck.isHittable { app.swipeUp() }
-        // The first tap opens its box and shows it beside the others; Edit Deck opens it.
+        // The first tap chooses it, with Edit and Play under it; Edit opens it.
         deck.press(forDuration: 0.15)
         XCTAssertTrue(waitUntil { deck.isSelected }, "The tapped deck is chosen")
         let edit = app.buttons["deckStudio.edit"]
@@ -83,24 +83,27 @@ final class ArenaDecksUITests: XCTestCase {
         app.buttons["deckStudio.search.close"].tap()
 
         let cards = app.scrollViews["deckStudio.cards.list"]
-        let more = cards.buttons["Add one Sol Ring"], fewer = cards.buttons["Remove one Sol Ring"]
-        XCTAssertTrue(more.waitForExistence(timeout: 10), "The card's plus adds a copy")
-        XCTAssertTrue(cards.staticTexts["Sol Ring, quantity 1"].exists)
-        XCTAssertLessThan(fewer.frame.midX, more.frame.midX, "Left takes away, right adds")
-        XCTAssertLessThan(abs(fewer.frame.midY - more.frame.midY), 2, "The two halves of one card")
-        // The sleeve can start under Quick Add and the Done/Play bar at the foot of the page; bring it well clear first.
-        for _ in 0..<4 where !more.isHittable || more.frame.maxY > app.frame.maxY - 190 { cards.swipeUp() }
+        // A tap shows the card, with its copies there; from two copies the count stands on the card itself.
+        let one = cards.buttons["Inspect Sol Ring, quantity 1"]
+        XCTAssertTrue(one.waitForExistence(timeout: 10))
+        for _ in 0..<4 where !one.isHittable || one.frame.midY > app.frame.maxY - 190 { cards.swipeUp() }
+        one.tap()
+        let more = app.buttons["Add one Sol Ring"].firstMatch
+        XCTAssertTrue(more.waitForExistence(timeout: 10), "The card's page adds a copy")
         more.tap()
-        XCTAssertTrue(cards.staticTexts["Sol Ring, quantity 2"].waitForExistence(timeout: 5), "A tap on the right adds a copy")
+        app.buttons["deckStudio.inspector.close"].tap()
+        let fewer = cards.buttons["Remove one Sol Ring"]
+        XCTAssertTrue(fewer.waitForExistence(timeout: 5), "Two copies: the count is on the card")
         attach("Deck card grid")
         fewer.tap()
-        XCTAssertTrue(cards.staticTexts["Sol Ring, quantity 1"].waitForExistence(timeout: 5), "A tap on the left takes one away")
-        fewer.tap()
-        XCTAssertTrue(more.waitForNonExistence(timeout: 5), "Taking the last copy away removes the card")
+        XCTAssertTrue(one.waitForExistence(timeout: 5))
+        one.tap()
+        app.buttons["Remove one Sol Ring"].firstMatch.tap()
+        XCTAssertTrue(one.waitForNonExistence(timeout: 5), "Taking the last copy out removes the card")
     }
 
-    /// Sideways, the boxes fill the left and the chosen deck's details stand on the right, as Arena's Decks page.
-    func testLandscapeDecksShowTheChosenDeckUnderTheBoxes() {
+    /// Sideways the decks stand two across, the chosen one with Edit and Play under it.
+    func testLandscapeDecksShowTheChosenDecksButtons() {
         let app = launch()
         defer { app.terminate(); XCUIDevice.shared.orientation = .portrait }
         XCUIDevice.shared.orientation = .landscapeLeft
@@ -110,9 +113,7 @@ final class ArenaDecksUITests: XCTestCase {
         XCTAssertTrue(create.waitForExistence(timeout: 15))
         let detail = app.descendants(matching: .any)["deckStudio.detail"]
         XCTAssertTrue(detail.waitForExistence(timeout: 10))
-        // The boxes scroll under the bar, so measure the bar against the screen: it runs along the foot, full width.
-        XCTAssertGreaterThan(detail.frame.minY, app.frame.height * 0.6, "The chosen deck's bar runs along the foot, under the boxes")
-        XCTAssertGreaterThan(detail.frame.width, app.frame.width * 0.7)
+        XCTAssertLessThan(detail.frame.width, app.frame.width * 0.55, "Two decks to a row")
         attach("Decks tab landscape")
         app.buttons["deckStudio.edit"].tap()
         let close = app.buttons["deckStudio.close"], cardsList = app.scrollViews["deckStudio.cards.list"]

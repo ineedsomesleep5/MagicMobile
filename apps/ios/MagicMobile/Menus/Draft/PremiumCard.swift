@@ -126,9 +126,7 @@ struct PremiumCard: View {
     }
 
     private func face(spot: CGPoint, lit: Bool) -> some View {
-        NativeCardArtworkView(name: name, variant: .board, contentMode: .fit) { _, _ in
-            DraftTextCard(name: name, info: info)
-        }
+        DeckStudioCardImageTile(name: name, card: (try? NativeDeckMetadataCatalogue.bundled())?.card(named: name))
         .overlay { foil(spot: spot, lit: lit) }
         .clipShape(shape)
         .overlay(shape.strokeBorder(Color.black.opacity(0.6), lineWidth: 0.8))

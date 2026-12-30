@@ -1,0 +1,218 @@
+import SwiftUI
+
+/// A deck as its commander's art (Caleb, 2026-12-30: "I do like these decks better"): a wide banner with the deck's name,
+/// its colours and its bracket on the art. The chosen one stands taller in a warm glow.
+struct DeckBanner: View {
+    let name: String
+    let commander: String?
+    let colors: [String]
+    let bracket: CommanderBracket
+    /// Its record ("12 wins, 5 losses"), or the commander when the deck has another name.
+    var detail: String? = nil
+    /// "Playing", "Needs fixes", "New".
+    var tag: String? = nil
+    var chosen = false
+    var art: CardArtSelection = .active
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        ZStack(alignment: .bottomLeading) {
+            ArenaArt(name: commander ?? "", colors: colors, variant: .inspection, focus: chosen ? 0.12 : 0.22, art: art)
+                .saturation(chosen ? 1 : 0.85)
+            LinearGradient(stops: [.init(color: .black.opacity(chosen ? 0.1 : 0.3), location: 0), .init(color: .black.opacity(0.12), location: 0.4),
+                                   .init(color: Color(red: 0.04, green: 0.045, blue: 0.06).opacity(0.92), location: 1)], startPoint: .top, endPoint: .bottom)
+            HStack(alignment: .bottom, spacing: 10) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(name).font(ArenaMenuStyle.title(chosen ? 25 : 21)).foregroundStyle(ArenaMenuStyle.text)
+                        .lineLimit(chosen ? 2 : 1).minimumScaleFactor(0.75).multilineTextAlignment(.leading)
+                    if let detail {
+                        Text(detail).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.text.opacity(0.85)).lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing, spacing: 5) {
+                    Text("\(bracket.rawValue) \(bracket.name)").font(ArenaMenuStyle.font(14)).foregroundStyle(SwellStyle.bracket(Double(bracket.rawValue)))
+                    BracketSwell(bracket: bracket, width: 86)
+                }
+                .fixedSize()
+            }
+            .shadow(color: .black.opacity(0.9), radius: 3, y: 1)
+            .padding(.horizontal, 14).padding(.bottom, 12)
+        }
+        .overlay(alignment: .top) {
+            HStack {
+                if let tag { Text(tag).font(ArenaMenuStyle.font(13, .bold)).foregroundStyle(ArenaMenuStyle.gold) }
+                Spacer(minLength: 0)
+                ArenaPips(colors: colors, size: 20)
+            }
+            .shadow(color: .black, radius: 3, y: 1)
+            .padding(12)
+        }
+        .frame(height: chosen ? 190 : 126)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(chosen ? ArenaMenuStyle.gold.opacity(0.45) : .white.opacity(0.07), lineWidth: 1))
+        .shadow(color: chosen ? ArenaMenuStyle.gold.opacity(0.28) : .black.opacity(0.4), radius: chosen ? 14 : 5, y: chosen ? 0 : 3)
+        .contentShape(shape)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(commander.map { "\(name), \($0)" } ?? name)
+        .accessibilityValue([tag, bracket.name, detail].compactMap(\.self).joined(separator: ", "))
+    }
+}
+
+/// How far the deck page has scrolled. Only the art behind it listens, so a scroll never redraws the page.
+final class DeckHeroScroll: ObservableObject {
+    @Published var offset: CGFloat = 0
+    /// The title has left the page, so the chapters stand at its top.
+    @Published private(set) var pastTitle = false
+    func moved(_ title: CGRect) {
+        offset = -title.minY
+        if pastTitle != (title.maxY < -24) { pastTitle.toggle() }
+    }
+}
+
+/// The deck page's chapters again, at the top of the page once their own place has scrolled away.
+struct DeckPinnedChapters<Strip: View>: View {
+    @ObservedObject var scroll: DeckHeroScroll
+    @ViewBuilder let strip: () -> Strip
+    var body: some View {
+        if scroll.pastTitle {
+            strip().padding(.horizontal, 6)
+                .background { DeckHeroArt.ground.opacity(0.96).padding(.top, -120).ignoresSafeArea() }
+        }
+    }
+}
+
+/// The commander's art behind the top of the deck page. It moves up with the page and dims as the cards come up to it.
+struct DeckHeroArt: View {
+    let commander: String
+    let colors: [String]
+    var art: CardArtSelection = .active
+    @ObservedObject var scroll: DeckHeroScroll
+    static let ground = Color(red: 0.043, green: 0.051, blue: 0.067)
+    static let height: CGFloat = 400
+
+    var body: some View {
+        let gone = min(1, max(0, scroll.offset / 220))
+        ArenaArt(name: commander, colors: colors, variant: .inspection, focus: 0.1, art: art)
+            .frame(height: Self.height)
+            .overlay {
+                LinearGradient(stops: [.init(color: .black.opacity(0.45), location: 0), .init(color: .black.opacity(0.1), location: 0.3),
+                                       .init(color: Self.ground.opacity(0.35), location: 0.55), .init(color: Self.ground, location: 0.97)],
+                               startPoint: .top, endPoint: .bottom)
+            }
+            .offset(y: -max(0, scroll.offset) * 0.4)
+            .opacity(1 - gone * 0.82)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .background(Self.ground)
+            .clipped()
+            .accessibilityHidden(true)
+    }
+}
+
+/// A round button over art: dark glass, a thin pale line.
+struct GlassRoundButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    func makeBody(configuration: Configuration) -> some View { GlassRound(pressed: configuration.isPressed) { configuration.label }.opacity(isEnabled ? 1 : 0.4) }
+}
+struct GlassRound<Label: View>: View {
+    var pressed = false
+    @ViewBuilder let label: () -> Label
+    var body: some View {
+        label().labelStyle(.iconOnly).font(.system(size: 17, weight: .semibold)).foregroundStyle(ArenaMenuStyle.text)
+            .frame(width: 44, height: 44)
+            .background(Circle().fill(Color(red: 0.05, green: 0.06, blue: 0.08).opacity(pressed ? 0.85 : 0.6)))
+            .overlay(Circle().strokeBorder(.white.opacity(0.2), lineWidth: 1))
+            .contentShape(Circle())
+    }
+}
+
+extension DeckMakeup {
+    var color: Color {
+        switch self {
+        case .plan: ArenaMenuStyle.gold
+        case .lands: Color(red: 0.66, green: 0.56, blue: 0.38)
+        case .ramp: Color(red: 0.49, green: 0.82, blue: 0.55)
+        case .draw: Color(red: 0.48, green: 0.68, blue: 0.96)
+        case .removal: Color(red: 0.95, green: 0.51, blue: 0.42)
+        case .protection: Color(red: 0.76, green: 0.62, blue: 0.95)
+        }
+    }
+}
+
+/// What the deck is made of: one bar in the kinds' colours, and a chip for each that shows only its cards.
+struct DeckMakeupBar: View {
+    let kinds: [(kind: DeckMakeup, count: Int)]
+    @Binding var shown: DeckMakeup?
+
+    var body: some View {
+        let total = CGFloat(max(1, kinds.reduce(0) { $0 + $1.count }))
+        VStack(alignment: .leading, spacing: 13) {
+            GeometryReader { proxy in
+                HStack(spacing: 2) {
+                    ForEach(kinds, id: \.kind) { item in
+                        Rectangle().fill(item.kind.color).opacity(shown == nil || shown == item.kind ? 1 : 0.3)
+                            .frame(width: max(3, (proxy.size.width - CGFloat(kinds.count - 1) * 2) * CGFloat(item.count) / total))
+                    }
+                }
+            }
+            .frame(height: 8).clipShape(Capsule()).accessibilityHidden(true)
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    ForEach(kinds, id: \.kind) { item in
+                        let on = shown == item.kind
+                        Button { GameAudio.shared.play(.uiTap); shown = on ? nil : item.kind } label: {
+                            HStack(spacing: 8) {
+                                Circle().fill(item.kind.color).frame(width: 9, height: 9)
+                                Text(LocalizedStringKey(item.kind.rawValue)).font(ArenaMenuStyle.font(15))
+                                Text("\(item.count)").font(ArenaMenuStyle.font(15, .bold)).monospacedDigit()
+                            }
+                            .foregroundStyle(ArenaMenuStyle.text)
+                            .padding(.horizontal, 14).frame(height: 40)
+                            .background(Capsule().fill(on ? AnyShapeStyle(item.kind.color.opacity(0.28)) : AnyShapeStyle(Color(red: 0.09, green: 0.106, blue: 0.141))))
+                            .frame(minHeight: 44).contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("\(item.kind.rawValue), \(item.count) cards").accessibilityAddTraits(on ? [.isSelected] : [])
+                        .accessibilityIdentifier("deckStudio.makeup.\(item.kind.rawValue.lowercased())")
+                    }
+                }
+            }
+            .scrollIndicators(.hidden).scrollClipDisabled()
+        }
+    }
+}
+
+/// A card as one line of a list: its art fading in from the right behind its name and cost.
+struct ShowcaseRow<Trailing: View>: View {
+    let name: String
+    let card: NativeDeckMetadataCatalogue.Card?
+    var quantity = 1
+    var note: String? = nil
+    var art: CardArtSelection = .active
+    @ViewBuilder let trailing: () -> Trailing
+
+    var body: some View {
+        let ink = ShowcaseInk(card?.colors ?? card?.colorIdentity ?? []), shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        HStack(spacing: 8) {
+            if quantity > 1 { Text("\(quantity)").font(ArenaMenuStyle.title(17)).monospacedDigit().foregroundStyle(ArenaMenuStyle.gold) }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name).font(ArenaMenuStyle.title(16)).lineLimit(1).minimumScaleFactor(0.75)
+                if let note { Text(note).font(ArenaMenuStyle.font(11.5, .semibold)).foregroundStyle(DeckStudioPalette.warning).lineLimit(1) }
+            }
+            Spacer(minLength: 6)
+            ShowcaseCost(cost: card?.manaCost, size: 17)
+            trailing()
+        }
+        .shadow(color: .black, radius: 2.5, y: 1)
+        .foregroundStyle(ArenaMenuStyle.text)
+        .padding(.leading, 14).padding(.trailing, 8).frame(minHeight: 58)
+        .background(alignment: .trailing) {
+            ArenaArt(name: name, colors: card?.colorIdentity ?? [], focus: 0.32, art: art).frame(width: 220)
+                .overlay(LinearGradient(colors: [ink.ground, ink.ground.opacity(0.45), ink.ground.opacity(0.4)], startPoint: .leading, endPoint: .trailing))
+        }
+        .background(ink.ground)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(ink.accent.opacity(0.25), lineWidth: 1))
+        .contentShape(shape)
+    }
+}

@@ -860,7 +860,7 @@ struct ArenaBattlefieldCard: View {
                 CardTile(card: card, selected: false, zoneName: zoneName,
                          width: width * 1.08, height: width * 1.51, ignoreTappedRotation: true,
                          tokenCopyTagTrailingReserve: BattlefieldCardFaceLayout.tagTrailingReserve(
-                            cardWidth: width, showsCounters: !card.counterBadges.isEmpty))
+                            cardWidth: width, showsCounters: !card.counterBadges.isEmpty), printed: true)
                     .offset(y: -width * 0.19)
                     .allowsHitTesting(false).accessibilityIdentifier("").accessibilityHidden(true)
             }
@@ -1277,15 +1277,32 @@ struct TavernArtCrop: View {
     /// The card image is missing: its stand-in prints the name large, so the crop would show
     /// stray letters. Show a quiet art stand-in instead (the nameplate still names it).
     @State private var artMissing = false
+    @Environment(\.arenaBoard) private var arena
+
+    /// The Arena tile takes the card's art itself. A token copy and a face-down card keep their own faces.
+    private var artAlone: Bool {
+        arena && card.tokenCopySourceName == nil && card.card.faceDown != true
+            && !NativeCardArtworkPolicy.showsBack(card: card) && NativeCardArtworkPolicy.permitsLookup(card: card)
+    }
 
     var body: some View {
+        if artAlone {
+            ArtWindow(focus: 0.3) {
+                NativeCardArtworkView(card: card, variant: .board, contentMode: .fill, artOnly: true) { _, _ in
+                    ArenaColorGlass(colors: ArenaCardFace.colors(card))
+                }
+            }
+        } else { crop }
+    }
+
+    private var crop: some View {
         GeometryReader { proxy in
             let window = proxy.size
             let ratio = BattlefieldLayoutMetrics.magicCardHeightToWidth
             let cardWidth = max(window.width / 0.85, window.height / (0.44 * ratio))
             let cardHeight = cardWidth * ratio
             CardTile(card: card, selected: false, zoneName: zoneName, width: cardWidth, height: cardHeight,
-                     ignoreTappedRotation: true, tokenCopyTagTrailingReserve: tagReserve, tokenCopyTag: copyTag)
+                     ignoreTappedRotation: true, tokenCopyTagTrailingReserve: tagReserve, tokenCopyTag: copyTag, printed: true)
                 .frame(width: cardWidth, height: cardHeight)
                 .position(x: window.width / 2, y: window.height / 2 + (0.5 - 0.335) * cardHeight)
                 .allowsHitTesting(false)

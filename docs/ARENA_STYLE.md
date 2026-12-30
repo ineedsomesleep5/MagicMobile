@@ -68,6 +68,11 @@ builder's Recommended and bracket pages do this now; the other menus follow as t
   usable non-mana ability yellow `#ffe03a` (XMage's canPlayObjects; Caleb, 2026-10-26), target
   `#c6f8ff`, selected `#ffe08f`, attacking `#ff5a2e`, blocking `#ffd38a`, and orange while a payment is open. No badges
   or arrows on playable cards.
+- **Every card is the showcase face** (`ShowcaseFace`; Caleb, 2026-12-30: "most cards are still showing original printing"):
+  deck builder, search, drafts, opening hand, hand, stack, piles and pickers. A chosen printing keeps its own art inside the
+  face. The printed card shows only on a card's own page and where the player made their own picture. In the hand the cost
+  runs down the left side, the edge a fan always shows, and the cards run down to the front wall's lower line under the
+  floating mana.
 - **Cards on the table** (Card Frames off, the default; Caleb, 2026-12-30): the showcase look. Art to the edges, sinking into
   ink of the card's colour; the name in live white type on top, where a stack of lands or an Aura over it still shows it; a
   thin edge in the colour's accent; power and toughness on a tab of the ink off the corner (gold for a legend, red toughness
@@ -275,11 +280,12 @@ Arena's deck boxes, shut and open: `~/Movies/motion-assets/yt/ZvNnTWRy3xU/f/` (`
   are chosen like options and Play is named for the choice. Recently Played shows tall tiles of the last tables, or one
   quiet line ("No tables yet") with the blade's plaque leading to Find Match. Tabs are words with a glowing gold bar
   (`ArenaTabBar`), never blue.
-- **Deck boxes** (`ArenaDeckBox`): a black box seen nearly straight on (front 1.34 times as wide as tall), a lid band
-  stamped MAGICMOBILE, the commander's art on the front, a dark side with a clasp, the pips at the foot of the front
-  and fully clear of the black one-line name plate (with Arena's pencil where the deck can be edited). Choosing a deck
-  opens its box: the lid stands raised and tilted back with the art on top, the front folds to half height with a lit
-  lip, and the commander card rises in front of two card backs. Rows leave room for an open lid. "+" is a dark tile.
+- **Decks are their commander's art** (Caleb, 2026-12-30, in place of the deck boxes): on the Decks page a full-width banner
+  (`DeckBanner`) with the name, record, colours and bracket on the art; the chosen one stands taller in a warm glow with Edit
+  and Play under it, on the page. Where decks stand in a grid (Play panel, seats) the same look is a tile (`ArenaDeckTile`).
+- **The deck page** (`DeckStudioWorkspaceScreen`): the commander's art behind the top (`DeckHeroArt`), name, bracket and combos on
+  it, then the chapters (they pin to the top once scrolled past), the make-up bar whose chips filter the cards, and the cards
+  two across. Add, Combos and Play along the foot. No price here: it is in Analysis.
 - **Every card back is the app's own** (Caleb, 2026-12-03): walnut, a gold frame line, an ember glow and the M mark.
   Opened boxes draw it (`ArenaBoxCardBack`); face-down cards, libraries, the opponent's hand, packs and draft flips use
   the image from `scripts/brand/card_back.mjs` (web `public/brand/card-back.jpg`, iOS `brand-card-back`). Never the
