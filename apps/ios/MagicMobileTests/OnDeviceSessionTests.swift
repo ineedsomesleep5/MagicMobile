@@ -319,6 +319,43 @@ final class OnDeviceSessionTests: XCTestCase {
         try await session.close()
     }
 
+    /// The engine is usually ready with the next decision well under a tenth of a second after an answer. The board must
+    /// show it promptly, and End Turn must not idle between the player's own steps (each used to cost 0.3 s or more).
+    @MainActor
+    func testTheNextDecisionShowsSoonAfterAnAnswerAndEndTurnDoesNotIdle() async throws {
+        let steps = 8
+        for endsTurn in [false, true] {
+            let poll = try fixture("2p-priority")
+            let transport = StepTransport(poll: poll.raw, thinking: 0.06, steps: steps)
+            let session = OnDeviceSession()
+            try await session.attach(client: EngineClient(transport: transport), matchID: poll.matchID, seatID: poll.seatID,
+                                     allowsSeatScopedAutoYield: true, close: {})
+            let start = ProcessInfo.processInfo.systemUptime
+            if endsTurn {
+                session.endTurn()
+                for _ in 0..<1000 where await transport.answered() <= steps { try await Task.sleep(for: .milliseconds(5)) }
+                let passed = await transport.answered()
+                XCTAssertGreaterThan(passed, steps, session.autoPassStatus)
+            }
+            for step in 1...steps where !endsTurn {
+                do {
+                    let shown = try XCTUnwrap(session.snapshot), prompt = try XCTUnwrap(shown.promptEnvelopeV2)
+                    try await session.send(GameCommand(type: "pass_priority", gameId: poll.matchID, playerId: try XCTUnwrap(shown.viewerPlayerId),
+                                                         promptId: prompt.id, messageId: prompt.messageId,
+                                                         expectedBridgeRevision: shown.bridgeRevision), label: "Pass", actionID: "pass-\(step)")
+                }
+                for _ in 0..<400 where session.snapshot?.promptEnvelopeV2?.id != "step-\(step)" || session.isWorking {
+                    try await Task.sleep(for: .milliseconds(5))
+                }
+                XCTAssertEqual(session.snapshot?.promptEnvelopeV2?.id, "step-\(step)")
+            }
+            let perStep = (ProcessInfo.processInfo.systemUptime - start) / Double(steps)
+            print("PACE endTurn=\(endsTurn) perStep=\(Int(perStep * 1000)) ms polls=\(await transport.pollCount())")
+            XCTAssertLessThan(perStep, 0.25)
+            try await session.close()
+        }
+    }
+
     /// Full control (long-press Pass): smart pass stops at every priority until it is turned off or the turn ends,
     /// and a pass it makes is noted in the game log.
     @MainActor
@@ -832,6 +869,14 @@ final class OnDeviceSessionTests: XCTestCase {
         XCTAssertEqual(Schedule.interval(idlePolls: 0, awaitingPlayer: false, stackChain: true), Schedule.chain)
         XCTAssertLessThan(Schedule.chain, Schedule.active)
         XCTAssertEqual(Schedule.interval(idlePolls: Schedule.idleAfter, awaitingPlayer: false, stackChain: true), Schedule.idle)
+        // Right after an answer the engine is usually done within a tenth of a second: look again almost at once, even while
+        // it has nothing new yet, then ease off to the short and idle timers.
+        XCTAssertEqual(Schedule.interval(idlePolls: 9, awaitingPlayer: false, sinceAnswer: 0.2), Schedule.quick)
+        XCTAssertEqual(Schedule.interval(idlePolls: 9, awaitingPlayer: false, sinceAnswer: Schedule.quickWindow), Schedule.active)
+        XCTAssertEqual(Schedule.interval(idlePolls: 9, awaitingPlayer: false, sinceAnswer: Schedule.settleWindow), Schedule.idle)
+        // Once the engine asks this player something there is nothing to hurry for.
+        XCTAssertEqual(Schedule.interval(idlePolls: 0, awaitingPlayer: true, sinceAnswer: 0.2), Schedule.active)
+        XCTAssertLessThan(Schedule.quick, Schedule.chain)
     }
 
     func testHostRetryPolicyRetriesOnlyLostHostAnswersAFewTimes() {
@@ -1111,6 +1156,38 @@ private actor SessionFixtureTransport: EngineTransport {
         fields["prompt"] = .null
         fields["revision"] = .integer(poll["revision"]!.integer! + 1)
         poll = .object(fields)
+    }
+}
+
+/// An engine that takes `thinking` seconds after each answer before it asks for the next step's priority.
+private actor StepTransport: EngineTransport {
+    private var poll: [String: MagicMobileOnDevice.JSONValue]
+    private let prompt: [String: MagicMobileOnDevice.JSONValue]
+    private let thinking: TimeInterval, steps: Int
+    private var step = 0, polls = 0, answers = 0
+    init(poll: MagicMobileOnDevice.JSONValue, thinking: TimeInterval, steps: Int) {
+        self.poll = poll.object!; prompt = poll["prompt"]!.object!; self.thinking = thinking; self.steps = steps
+    }
+    func request(_ data: Data) async throws -> Data {
+        let request = try MagicMobileOnDevice.JSONValue.decode(data)
+        var result = MagicMobileOnDevice.JSONValue.object(["status": .string("queued")])
+        if request["op"]?.string == "poll" { polls += 1; result = .object(poll) } else {
+            answers += 1
+            show(nil)
+            Task { try? await Task.sleep(for: .seconds(thinking)); ready() }
+        }
+        return try MagicMobileOnDevice.JSONValue.object(["protocol": .integer(1), "ok": .bool(true), "result": result]).encoded()
+    }
+    func pollCount() -> Int { polls }
+    func answered() -> Int { answers }
+    private func ready() { step += 1; if step <= steps { show("step-\(step)") } }
+    private func show(_ id: String?) {
+        let revision = MagicMobileOnDevice.JSONValue.integer(poll["revision"]!.integer! + 1)
+        poll["revision"] = revision
+        guard let id else { poll["prompt"] = .null; return }
+        var next = prompt
+        next["promptId"] = .string(id); next["revision"] = revision
+        poll["prompt"] = .object(next)
     }
 }
 

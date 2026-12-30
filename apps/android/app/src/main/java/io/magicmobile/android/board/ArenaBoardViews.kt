@@ -213,6 +213,8 @@ object ArenaPalette {
 /** The web board's colours (playable #7ff0ff, target #c6f8ff, selected #ffe08f, attacking #ff5a2e, blocking #ffd38a). */
 val ArenaGlowTone.color: Color get() = when (this) {
     ArenaGlowTone.PLAYABLE -> rgb(0.5, 0.94, 1.0)
+    // A land in hand you can play now (Caleb, 2026-12-29).
+    ArenaGlowTone.LAND -> rgb(0.3, 1.0, 0.42)
     // A permanent with an ability you can use now (Caleb, 2026-10-26: not the same white as a card to cast).
     ArenaGlowTone.ABILITY -> rgb(1.0, 0.88, 0.23)
     ArenaGlowTone.TARGET -> rgb(0.78, 0.97, 1.0)

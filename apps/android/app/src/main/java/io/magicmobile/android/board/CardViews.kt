@@ -118,10 +118,11 @@ fun CardTile(card: ZoneCard, selected: Boolean, modifier: Modifier = Modifier, p
     val arenaHandTone = if (!arenaHand) null else when {
         pending || selected -> io.magicmobile.android.game.ArenaGlowTone.SELECTED
         targetable -> io.magicmobile.android.game.ArenaGlowTone.TARGET
-        legal || castOffered -> io.magicmobile.android.game.ArenaGlowTone.PLAYABLE
+        legal -> io.magicmobile.android.game.ArenaGlowTone.LAND
+        castOffered -> io.magicmobile.android.game.ArenaGlowTone.PLAYABLE
         else -> null
     }
-    val breathes = pulse || arenaHandTone == io.magicmobile.android.game.ArenaGlowTone.PLAYABLE
+    val breathes = pulse
     val pulseAlpha = if (breathes && BoardFXSettings.level == BoardFXLevel.FULL && !reduceMotion)
         rememberBoardBreath(if (arenaHand) 1100 else 1200, if (arenaHand) 0.55f else 0.5f, 1f) else null
     if (arenaHand) {
@@ -129,7 +130,7 @@ fun CardTile(card: ZoneCard, selected: Boolean, modifier: Modifier = Modifier, p
             .requiredSize(width, height)
             .rotate(rotation)
             .then(if (arenaHandTone != null) Modifier.arenaOutlineGlow(ArenaGlowOutline.Card, arenaHandTone,
-                breath = if (arenaHandTone == io.magicmobile.android.game.ArenaGlowTone.PLAYABLE) pulseAlpha else null) else Modifier)
+                breath = pulseAlpha) else Modifier)
             .glow(Color.Black.copy(alpha = 0.5f), 4.dp, 6.dp)
             .semantics { contentDescription = card.accessibilityLabel(zoneName, selected, legal, pending) }) {
             Box(Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp))) {

@@ -133,6 +133,8 @@
 .acard[data-view=tile][data-o=opp].blk::after { top: auto; bottom: -2.4em; }
 /* faces (hand, stack, command zone) glow as a box: the printed card is its own outline */
 .acard[data-view=face].playable .spin { box-shadow: 0 0 0 .2em #7ff0ff, 0 0 1.1em .35em rgba(80,220,255,.7); animation: abreathe 2.2s ease-in-out infinite; }
+.acard[data-view=face].playable.landplay .spin { box-shadow: 0 0 0 .2em #4dff6b, 0 0 1.1em .35em rgba(60,235,95,.7); animation-name: abreatheland; }
+@keyframes abreatheland { 50% { box-shadow: 0 0 0 .24em #9bffad, 0 0 1.6em .5em rgba(70,245,105,.9); } }
 @keyframes abreathe { 50% { box-shadow: 0 0 0 .24em #b8f8ff, 0 0 1.6em .5em rgba(90,230,255,.9); } }
 .acard[data-view=face].targetable .spin { box-shadow: 0 0 0 .35em var(--arcane), 0 0 1.4em .4em rgba(120,230,255,.75); }
 .acard[data-view=face].picked .spin { box-shadow: 0 0 0 .35em #ffe08f, 0 0 1.5em .5em rgba(255,200,90,.9); }

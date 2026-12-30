@@ -30,6 +30,9 @@ describe("permanent glow", () => {
 
   it("keeps a card in hand cyan even with an ability, and lights nothing while an answer is on its way", () => {
     expect(glowClasses(card("h"), [action("activate_ability", { cardInstanceId: "h" })], { ...live, onBattlefield: false })).toEqual(["playable"]);
+    // A land you can play is green; one that is only a source on the battlefield never is.
+    expect(glowClasses(card("l", "Land"), [action("play_land", { cardInstanceId: "l" })], { ...live, onBattlefield: false })).toEqual(["playable", "landplay"]);
+    expect(glowClasses(card("s"), [action("cast_spell", { cardInstanceId: "s" })], { ...live, onBattlefield: false })).toEqual(["playable"]);
     expect(glowClasses(card("a"), [action("activate_ability", { sourceInstanceId: "a" })], { ...live, answering: false })).toEqual([]);
     expect(glowClasses(card("a", undefined, { phasedIn: false }), [action("activate_ability", { sourceInstanceId: "a" })], live)).toEqual([]);
   });

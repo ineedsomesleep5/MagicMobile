@@ -1448,3 +1448,9 @@ contradicting one.
   `@MainActor`. (8) When one agent commits a large port in pieces, the project-file change that adds the new files
   lands in one commit, so the commits before it may not build alone. Stage partial files with
   `git apply --cached --recount`.
+- 2026-12-29 (Claude, game speed): "the game is slow" was waiting, not work: frames were on time, the AI search was 1% of a
+  core and the native engine plays a whole turn in under half a second. The delay was the app asking the engine too rarely
+  (a poll right after an answer comes back empty, then a 0.3 s pause that the answer didn't wake). **Rule:** before
+  optimizing drawing or the engine, time answer → next decision from the FreezeLog breadcrumbs or
+  `testTheNextDecisionShowsSoonAfterAnAnswerAndEndTurnDoesNotIdle`. The rest of an opponent's turn is
+  `BoardPresentationHold`, which Caleb asked for: don't shorten it without asking.

@@ -38,6 +38,7 @@ import io.magicmobile.android.game.withoutPrompts
 import io.magicmobile.android.ondevice.FreezeLog
 import io.magicmobile.android.ondevice.OnDeviceHostUnavailable
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -164,8 +165,20 @@ object OnDeviceLocalPollSchedule {
     const val CHAIN_MILLIS = 120L
     const val CHAIN_WINDOW_MILLIS = 6_000L
 
-    fun intervalMillis(idlePolls: Int, awaitingPlayer: Boolean, stackChain: Boolean = false): Long =
+    /**
+     * Right after this player's answer (a tap, smart pass, End Turn) the engine usually has the next state in under a
+     * tenth of a second, so look again almost at once: every step of a turn used to cost up to 0.3 s of waiting.
+     */
+    const val QUICK_MILLIS = 60L
+    const val QUICK_WINDOW_MILLIS = 900L
+    /** Until this long after an answer an unchanged poll keeps the short spacing, then the AI is thinking hard. */
+    const val SETTLE_WINDOW_MILLIS = 3_000L
+
+    fun intervalMillis(idlePolls: Int, awaitingPlayer: Boolean, stackChain: Boolean = false, sinceAnswerMillis: Long? = null): Long =
         if (awaitingPlayer && idlePolls >= AWAITING_AFTER) AWAITING_PLAYER_MILLIS
+        else if (!awaitingPlayer && sinceAnswerMillis != null && sinceAnswerMillis < QUICK_WINDOW_MILLIS) QUICK_MILLIS
+        else if (!awaitingPlayer && sinceAnswerMillis != null && sinceAnswerMillis < SETTLE_WINDOW_MILLIS)
+            if (stackChain && idlePolls < IDLE_AFTER) CHAIN_MILLIS else ACTIVE_MILLIS
         else if (idlePolls >= IDLE_AFTER) IDLE_MILLIS else if (stackChain) CHAIN_MILLIS else ACTIVE_MILLIS
 }
 
@@ -225,6 +238,8 @@ class OnDeviceSession(private val scope: CoroutineScope) {
     private var table: OnDeviceTableLink? = null
     /** Uptime of this seat's latest answer or concede, for prompt polling until it lands. */
     private var lastActionAt: Long? = null
+    /** The poll loops' pauses in progress, which an answer cuts short. */
+    private val naps = mutableSetOf<CompletableDeferred<Unit>>()
     /** Backoff between a guest's poll retries after its host stops answering (shortened by tests). */
     var hostRetryDelaysMillis: List<Long> = OnDeviceHostRetryPolicy.DEFAULT_DELAYS_MILLIS
 
@@ -525,7 +540,11 @@ class OnDeviceSession(private val scope: CoroutineScope) {
             var lastPoll = nowMillis()
             try {
                 while (isActive) {
-                    waitForNextPoll(lastPoll, 300)
+                    // Ending your own turn runs through your steps as fast as the engine takes them; the skips that let an
+                    // opponent's plays go by keep the slower beat, so the board still shows them.
+                    waitForNextPoll(lastPoll, if (mode == OnDeviceYieldPolicy.Mode.SAFE_END_TURN)
+                        OnDeviceLocalPollSchedule.intervalMillis(0, awaitingPlayer = false, sinceAnswerMillis = sinceLocalAnswer)
+                        else OnDeviceLocalPollSchedule.ACTIVE_MILLIS)
                     lastPoll = nowMillis()
                     if (epoch != token || yieldGeneration != generation || !isAutoPassing) return@launch
                     if (isWorking || activeRefreshes != 0) continue
@@ -1045,7 +1064,7 @@ class OnDeviceSession(private val scope: CoroutineScope) {
             while (isActive) {
                 try {
                     val interval = if (reconnectsAutomatically) 1000L
-                        else OnDeviceLocalPollSchedule.intervalMillis(idlePolls, awaitsLocalAnswer, inStackChain)
+                        else OnDeviceLocalPollSchedule.intervalMillis(idlePolls, awaitsLocalAnswer, inStackChain, sinceLocalAnswer)
                     if (firstPoll) delay(if (reconnectsAutomatically) interval else minOf(interval, OnDeviceLocalPollSchedule.IDLE_MILLIS))
                     else if (!retryNow) waitForNextPoll(lastPoll, interval)
                     firstPoll = false; retryNow = false
@@ -1083,6 +1102,20 @@ class OnDeviceSession(private val scope: CoroutineScope) {
     }
 
     /**
+     * Milliseconds since this seat's latest answer, for the quick polls after it. Never at another phone's table (a guest
+     * follows its host's notices and must not flood it) nor for a game on a server.
+     */
+    private val sinceLocalAnswer: Long? get() =
+        if (table?.role == OnDeviceTableLink.Role.GUEST || reconnectsAutomatically) null else lastActionAt?.let { nowMillis() - it }
+
+    /** A pause that ends early when an answer goes out ([noteAction]). */
+    private suspend fun nap(millis: Long) {
+        val answered = CompletableDeferred<Unit>()
+        naps += answered
+        try { withTimeoutOrNull(millis) { answered.await() } } finally { naps -= answered }
+    }
+
+    /**
      * Local and online games poll on a short timer. A guest at a phone-hosted table waits for its
      * host's revision notice, polls promptly while its own answer is outstanding, and otherwise
      * polls only on the heartbeat.
@@ -1096,7 +1129,7 @@ class OnDeviceSession(private val scope: CoroutineScope) {
             var remaining = intervalMillis
             while (remaining > 0) {
                 val step = minOf(remaining, OnDeviceLocalPollSchedule.ACTIVE_MILLIS)
-                delay(step)
+                nap(step)
                 remaining -= step
                 if (lastActionAt != action || idlePolls < OnDeviceLocalPollSchedule.IDLE_AFTER) return
             }
@@ -1177,6 +1210,7 @@ class OnDeviceSession(private val scope: CoroutineScope) {
     /** An answer or concede is on its way: a waiting guest polls promptly until it lands. */
     private fun noteAction() {
         lastActionAt = nowMillis()
+        naps.toList().forEach { it.complete(Unit) }
         table?.wake()
     }
 }

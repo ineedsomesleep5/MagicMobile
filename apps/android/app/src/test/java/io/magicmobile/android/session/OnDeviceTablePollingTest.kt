@@ -200,6 +200,12 @@ class OnDeviceTablePollingTest {
         // Waiting on the player: still prompt at first, then only a safety-net poll.
         assertEquals(schedule.IDLE_MILLIS, schedule.intervalMillis(schedule.AWAITING_AFTER - 1, awaitingPlayer = true))
         assertEquals(schedule.AWAITING_PLAYER_MILLIS, schedule.intervalMillis(schedule.AWAITING_AFTER, awaitingPlayer = true))
+        // Right after an answer: look again almost at once, then ease off to the short and idle timers.
+        assertEquals(schedule.QUICK_MILLIS, schedule.intervalMillis(9, awaitingPlayer = false, sinceAnswerMillis = 200))
+        assertEquals(schedule.ACTIVE_MILLIS, schedule.intervalMillis(9, awaitingPlayer = false, sinceAnswerMillis = schedule.QUICK_WINDOW_MILLIS))
+        assertEquals(schedule.IDLE_MILLIS, schedule.intervalMillis(9, awaitingPlayer = false, sinceAnswerMillis = schedule.SETTLE_WINDOW_MILLIS))
+        // Once the engine asks this player something there is nothing to hurry for.
+        assertEquals(schedule.ACTIVE_MILLIS, schedule.intervalMillis(0, awaitingPlayer = true, sinceAnswerMillis = 200))
     }
 
     @Test fun localSessionDoesNotRetryHostErrors() = table { scope ->

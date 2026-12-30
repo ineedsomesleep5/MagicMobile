@@ -113,8 +113,20 @@ enum OnDeviceLocalPollSchedule {
     /// Unchanged polls before the idle spacing, and before the awaiting-player spacing.
     static let idleAfter = 3, awaitingAfter = 8
 
-    static func interval(idlePolls: Int, awaitingPlayer waiting: Bool, stackChain: Bool = false) -> TimeInterval {
+    /// Right after this player's answer (a tap, smart pass, End Turn) the engine usually has the next state in under a
+    /// tenth of a second, so look again almost at once: every step of a turn used to cost up to 0.3 s of waiting.
+    static let quick: TimeInterval = 0.06
+    static let quickWindow: TimeInterval = 0.9
+    /// Until this long after an answer an unchanged poll keeps the short spacing, then the AI is thinking hard.
+    static let settleWindow: TimeInterval = 3
+
+    static func interval(idlePolls: Int, awaitingPlayer waiting: Bool, stackChain: Bool = false,
+                         sinceAnswer: TimeInterval? = nil) -> TimeInterval {
         if waiting, idlePolls >= awaitingAfter { return awaitingPlayer }
+        if !waiting, let sinceAnswer {
+            if sinceAnswer < quickWindow { return quick }
+            if sinceAnswer < settleWindow { return stackChain && idlePolls < idleAfter ? chain : active }
+        }
         if idlePolls >= idleAfter { return idle }
         return stackChain ? chain : active
     }
@@ -244,6 +256,8 @@ final class OnDeviceSession: ObservableObject {
     private var table: OnDeviceTableLink?
     /// Uptime of this seat's latest answer or concede, for prompt polling until it lands.
     private var lastActionAt: TimeInterval?
+    /// The poll loops' pauses in progress, which an answer cuts short.
+    private var naps: [UUID: Task<Void, Never>] = [:]
     /// Backoff between a guest's poll retries after its host stops answering (shortened by tests).
     var hostRetryDelays = OnDeviceHostRetryPolicy.defaultDelays
     private struct Submission {
@@ -568,7 +582,12 @@ final class OnDeviceSession: ObservableObject {
             var lastPoll = ProcessInfo.processInfo.systemUptime
             do {
                 while !Task.isCancelled {
-                    try await self?.waitForNextPoll(since: lastPoll, interval: 0.3)
+                    // Ending your own turn runs through your steps as fast as the engine takes them; the skips that let an
+                    // opponent's plays go by keep the slower beat, so the board still shows them.
+                    let spacing = mode == .safeEndTurn
+                        ? OnDeviceLocalPollSchedule.interval(idlePolls: 0, awaitingPlayer: false, sinceAnswer: self?.sinceLocalAnswer)
+                        : OnDeviceLocalPollSchedule.active
+                    try await self?.waitForNextPoll(since: lastPoll, interval: spacing)
                     lastPoll = ProcessInfo.processInfo.systemUptime
                     guard let self, self.epoch == token, self.yieldGeneration == generation, self.isAutoPassing else { return }
                     guard !self.isWorking, self.activeRefreshes == 0 else { continue }
@@ -1179,7 +1198,8 @@ final class OnDeviceSession: ObservableObject {
                 do {
                     let interval = OnDeviceLocalPollSchedule.interval(idlePolls: self?.idlePolls ?? 0,
                                                                       awaitingPlayer: self?.awaitsLocalAnswer ?? false,
-                                                                      stackChain: self?.inStackChain ?? false)
+                                                                      stackChain: self?.inStackChain ?? false,
+                                                                      sinceAnswer: self?.sinceLocalAnswer)
                     if firstPoll { try await Task.sleep(for: .seconds(min(interval, OnDeviceLocalPollSchedule.idle))) }
                     else if !retryNow { try await self?.waitForNextPoll(since: lastPoll, interval: interval) }
                     firstPoll = false; retryNow = false
@@ -1217,6 +1237,23 @@ final class OnDeviceSession: ObservableObject {
         return ProcessInfo.processInfo.systemUptime - lastActionAt < OnDeviceLocalPollSchedule.chainWindow
     }
 
+    /// Seconds since this seat's latest answer, for the quick polls after it. Never at another phone's table: a guest
+    /// follows its host's notices and must not flood it.
+    private var sinceLocalAnswer: TimeInterval? {
+        guard table?.role != .guest, let lastActionAt else { return nil }
+        return ProcessInfo.processInfo.systemUptime - lastActionAt
+    }
+
+    /// A pause that ends early when an answer goes out (`noteAction`).
+    private func nap(_ seconds: TimeInterval) async throws {
+        let id = UUID()
+        let sleep = Task { _ = try? await Task.sleep(for: .seconds(seconds)) }
+        naps[id] = sleep
+        defer { naps[id] = nil }
+        await withTaskCancellationHandler { await sleep.value } onCancel: { sleep.cancel() }
+        try Task.checkCancellation()
+    }
+
     /// Local games poll on a short timer. A guest at a phone-hosted table waits for its
     /// host's revision notice, polls promptly while its own answer is outstanding, and otherwise
     /// polls only on the heartbeat.
@@ -1228,7 +1265,7 @@ final class OnDeviceSession: ObservableObject {
             var remaining = interval
             while remaining > 0 {
                 let step = min(remaining, OnDeviceLocalPollSchedule.active)
-                try await Task.sleep(for: .seconds(step))
+                try await nap(step)
                 remaining -= step
                 if lastActionAt != action || idlePolls < OnDeviceLocalPollSchedule.idleAfter { return }
             }
@@ -1263,6 +1300,7 @@ final class OnDeviceSession: ObservableObject {
     /// An answer or concede is on its way: a waiting guest polls promptly until it lands.
     private func noteAction() {
         lastActionAt = ProcessInfo.processInfo.systemUptime
+        for nap in naps.values { nap.cancel() }
         table?.wake()
     }
 }

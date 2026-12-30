@@ -53,7 +53,8 @@ no footage, design it in the same language (below) and say so in the PR.
 - **The glow border** (`ArenaOutlineGlow`, Caleb's pick from the web board, memory `frame-outline-glow`): light that
   follows the card's own outline, never a box or a coloured line. With Card Frames on it traces the tavern frame, crest
   and corners included; with them off it traces the reference's card or a token's arch; in the hand it traces the
-  printed card. Colours: playable cyan `#7ff0ff` (it breathes in the hand; lands you could tap glow softer), a permanent with a
+  printed card. Colours: playable cyan `#7ff0ff` (it breathes in the hand; lands you could tap glow softer), a land in hand you can play now
+  green `#4dff6b` (Caleb, 2026-12-29), a permanent with a
   usable non-mana ability yellow `#ffe03a` (XMage's canPlayObjects; Caleb, 2026-10-26), target
   `#c6f8ff`, selected `#ffe08f`, attacking `#ff5a2e`, blocking `#ffd38a`, and orange while a payment is open. No badges
   or arrows on playable cards.

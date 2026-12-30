@@ -26,12 +26,13 @@ struct CardTile: View {
 
     private var arenaHand: Bool { arena && zoneName == "Hand" }
 
-    /// The hand's glow border: playable cards breathe cyan; a card being cast or chosen glows gold.
+    /// The hand's glow border: a land you can play breathes green, a spell cyan; a card being cast or chosen glows gold.
     private var arenaHandGlow: (tone: ArenaOutlineGlow.Tone, breathes: Bool)? {
         guard arenaHand else { return nil }
         if pending || selected { return (.selected, false) }
         if targetable { return (.target, false) }
-        if legal || castOffered { return (.playable, true) }
+        if legal { return (.land, true) }
+        if castOffered { return (.playable, true) }
         return nil
     }
 
