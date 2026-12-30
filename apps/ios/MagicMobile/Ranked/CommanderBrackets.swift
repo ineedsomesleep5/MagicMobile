@@ -96,6 +96,24 @@ struct BracketRules: Equatable, Sendable, Decodable {
         return evaluate(cardNames: (deck.commander.map { [$0.cardName] } ?? []) + played.map(\.cardName))
     }
 
+    /// Cards that would push a deck holding `report` past `bracket`: what suggestions leave out.
+    func blocked(at bracket: CommanderBracket, given report: BracketReport, deck: some Sequence<String>) -> Set<String> {
+        guard let limits = limits(bracket) else { return [] }
+        var out = Set<String>()
+        if !limits.massLandDenial { out.formUnion(massLandDenial) }
+        if let most = limits.maxGameChangers, report.gameChangers.count >= most { out.formUnion(gameChangers) }
+        if let most = limits.maxFastMana, report.fastMana.count >= most { out.formUnion(fastMana) }
+        if let most = limits.maxExtraTurns, report.extraTurns.count >= most { out.formUnion(extraTurns) }
+        if !limits.combos {
+            let have = names(Array(deck))
+            for combo in combos {
+                let missing = combo.filter { !have.contains($0) }
+                if missing.count == 1 { out.insert(missing[0]) }
+            }
+        }
+        return out
+    }
+
     /// The fewest cards to take out so the deck fits `bracket`, never one of `keeping` (its commanders) unless a combo is
     /// made only of them.
     func cardsOver(_ bracket: CommanderBracket, in report: BracketReport, keeping: Set<String> = []) -> [String] {

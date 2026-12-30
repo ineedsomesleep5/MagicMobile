@@ -53,6 +53,9 @@ struct DeckStudioWorkspaceScreen: View {
     @State private var showValidation = false
     @State private var showCommander = false
     @State private var showBasics = false
+    @State private var showBracket = false
+    /// The player's own call for this deck, kept with the setup screen's (DeckBracketPreference) once the deck is saved.
+    @State private var declaredBracket: CommanderBracket?
     @State private var replacement: NativeDeckRow?
     /// The row whose artwork is being chosen.
     @State private var artworkRow: NativeDeckRow?
@@ -177,6 +180,16 @@ struct DeckStudioWorkspaceScreen: View {
             .sheet(item: $replacement) { row in
                 DeckStudioReplacementPicker(metadata: metadata, commander: false, colors: DeckStudioDraftPresentation.colors(model.draft, metadata: metadata)) { name, _ in model.replace(rowID: row.id, name: name) }
             }
+            .sheet(isPresented: $showBracket) {
+                DeckBracketSheet(deckName: model.draft.name.isEmpty ? "Untitled draft" : model.draft.name, report: report,
+                                 declared: model.readOnly ? nil : Binding(get: { declaredBracket }, set: { declaredBracket = $0; keepBracket() }),
+                                 fixedBracket: model.readOnly ? bracket : nil, commanders: Set(DeckStudioDraftPresentation.commanders(model.draft)),
+                                 card: { metadata?.card(named: $0) }, takeOut: model.readOnly ? nil : { names in
+                                     model.change { draft in draft.rows.removeAll { names.contains($0.cardName) && DeckStudioDraftPresentation.section($0) == "deck" } }
+                                 })
+            }
+            .onAppear { declaredBracket = model.playDeckID.flatMap { DeckBracketPreference.declared($0, in: MagicMobilePreferences.current) } }
+            .onChange(of: model.record?.id) { _, _ in keepBracket() }
             .sheet(isPresented: $showBasics) { DeckStudioBasicLandsSheet(draft: model.draft) { model.basics($0, expected: $1) } }
             .sheet(isPresented: $showValidation) {
                 NavigationStack {
@@ -1238,7 +1251,27 @@ struct DeckStudioWorkspaceScreen: View {
     }
     private struct FactsInput: Equatable { let draft: NativeDeckDraft; let combos: Bool; let prices: Bool }
     /// "About $X" and "✦ N combos" under the deck's name; the chip opens Analysis, where the combos are listed.
-    private var factsLine: some View { DeckStudioDeckFactsLine(facts: facts) { chooseTab("Analysis") } }
+    private var factsLine: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            DeckStudioDeckFactsLine(facts: facts) { chooseTab("Analysis") }
+            if !DeckStudioDraftPresentation.commanders(model.draft).isEmpty {
+                Button { GameAudio.shared.play(.uiOpen); showBracket = true } label: {
+                    HStack(spacing: 9) {
+                        Text("\(bracket.rawValue) \(bracket.name)").font(ArenaMenuStyle.font(14)).foregroundStyle(SwellStyle.bracket(Double(bracket.rawValue)))
+                        BracketSwell(bracket: bracket, width: 76)
+                    }
+                    .frame(minHeight: 30).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).accessibilityLabel(bracket.title).accessibilityHint("Opens the bracket")
+                .accessibilityIdentifier("deckStudio.bracket")
+            }
+        }
+    }
+    private var report: BracketReport {
+        BracketRules.bundled.evaluate(cardNames: model.draft.rows.filter { ["deck", "commanders"].contains(DeckStudioDraftPresentation.section($0)) }.map(\.cardName))
+    }
+    /// The deck's bracket: its list's, or the player's own call for it.
+    private var bracket: CommanderBracket { DeckBracketPreference.effective(minimum: report.minimum, declared: declaredBracket) }
     /// The offline ideas (web DeckStudio Ideas): without a commander, the commanders to start from; with one, the cards
     /// suggested for it by need, and the combos one card away.
     private var offlineIdeas: some View {
@@ -1250,11 +1283,11 @@ struct DeckStudioWorkspaceScreen: View {
                     }, inspect: inspect)
                 }
             } else if let metadata {
-                DeckStudioSuggestions(draft: model.draft, metadata: metadata, count: { model.cardCount($0, section: "deck") },
-                                      add: model.readOnly ? nil : { model.add($0) }, remove: { model.removeOne($0, section: "deck") },
-                                      inspect: inspect)
-            }
-            if !facts.near.isEmpty {
+                DeckRecommendations(draft: model.draft, metadata: metadata, near: facts.near, bracket: bracket,
+                                    count: { model.cardCount($0, section: "deck") },
+                                    add: model.readOnly ? nil : { model.add($0) }, remove: { model.removeOne($0, section: "deck") },
+                                    inspect: inspect)
+            } else if !facts.near.isEmpty {
                 DeckStudioComboList(title: "One card away", rows: facts.near.map { ($0.combo, $0.missing) },
                                     add: model.readOnly ? nil : { model.add($0) }, inspect: inspect)
                     .accessibilityElement(children: .contain).accessibilityIdentifier("deckStudio.nearCombos")
@@ -1267,6 +1300,10 @@ struct DeckStudioWorkspaceScreen: View {
             guard approved == DeckStudioSpellbookInput.make(model.draft, resolver: resolver), resolver?.canonicalCardName(name) == name else { return false }
             return model.add(name, section: section)
         }, inspect: inspect, embedded: embedded)
+    }
+    private func keepBracket() {
+        guard let id = model.playDeckID, !model.readOnly else { return }
+        DeckBracketPreference.setDeclared(declaredBracket, for: id, in: MagicMobilePreferences.current)
     }
     /// The validation panel's Play runs the same flow as the header button. Its sheet
     /// closes first, so the flow's own sheet can present.

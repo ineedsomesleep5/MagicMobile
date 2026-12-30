@@ -292,7 +292,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   const [tab, setTab] = useState<PlayTab>("find");
   /** A public draft room picked in the table browser: the draft opens straight into it. */
   const [draftJoin, setDraftJoin] = useState<string>();
-  const [quickBracket, setQuickBracket] = useStored("mm.web.quick.bracket", () => readNumber("mm.web.quick.bracket", 0, 0, 4));
+  const [quickBracket, setQuickBracket] = useStored("mm.web.quick.bracket", () => readNumber("mm.web.quick.bracket", 0, 0, 5));
   const [quickDeckID, setQuickDeckID] = useStored("mm.web.quick.deck", () => read("mm.web.quick.deck", ""));
   const [quickSkill, setQuickSkill] = useStored("mm.web.quick.skill", () => readNumber("mm.web.quick.skill", 3, 1, 10));
   // Easy, Medium or Hard pick the AI's deck by Power and set its skill; Advanced keeps the bracket, deck and skill controls.
