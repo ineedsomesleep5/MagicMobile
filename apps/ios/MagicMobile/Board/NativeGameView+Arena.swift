@@ -890,9 +890,12 @@ extension NativeGameView {
                 .modifier(FullControlHold(control: nativeTurnControl, swallowNextPass: $arenaSwallowNextPass, tavern: false))
                 .accessibilityIdentifier("board.action.primary")
         }
+        let paying = ManaPaymentTray.manaUndoActions(in: snapshot).contains { $0.type == "undo_mana" }
+        let lastPlay = paying ? nil : nativeTurnControl?.undoSteps.first
+        let corner = canvas.corner(undo: lastPlay != nil, raised: raised)
         ArenaPassAheadPill(openMenu: { arenaCornerMenu = "pass" })
-            .frame(width: canvas.passAhead.width, height: canvas.passAhead.height)
-            .position(x: canvas.passAhead.midX, y: canvas.passAhead.midY)
+            .frame(width: corner.skip.width, height: corner.skip.height)
+            .position(x: corner.skip.midX, y: corner.skip.midY)
         if let undo = ManaPaymentTray.manaUndoActions(in: snapshot).first(where: { $0.type == "undo_mana" }) {
             Button { runAction(undo) } label: {
                 // The symbol alone: the word didn't fit the pill and showed as "…".
@@ -903,6 +906,16 @@ extension NativeGameView {
             .frame(width: canvas.undo.width, height: canvas.undo.height)
             .position(x: canvas.undo.midX, y: canvas.undo.midY)
             .accessibilityLabel("Undo mana")
+        } else if let last = lastPlay, let place = corner.undo {
+            Button { arenaCornerMenu = "undo" } label: {
+                Image(systemName: "arrow.uturn.backward").font(.system(size: 14, weight: .black))
+            }
+            .buttonStyle(ArenaPillStyle())
+            .disabled(pendingActionId != nil)
+            .frame(width: place.width, height: place.height)
+            .position(x: place.midX, y: place.midY)
+            .accessibilityLabel(String(localized: "Undo, last play: \(last.label)"))
+            .accessibilityIdentifier("board.undo")
         }
     }
 
@@ -938,6 +951,14 @@ extension NativeGameView {
             items.append(ArenaMenuItem(id: "full-control", title: "Full control", subtitle: control.isFullControl ? "On for this turn" : "Stop at every priority this turn",
                                        symbol: "hand.raised.fill", lit: control.isFullControl, action: control.toggleFullControl))
         }
+        if let last = nativeTurnControl?.undoSteps.first {
+            items.append(ArenaMenuItem(id: "undo", title: "Undo", subtitle: last.label, symbol: "arrow.uturn.backward") {
+                Task { @MainActor in arenaCornerMenu = "undo" }
+            })
+        }
+        if let cardReport {
+            items.append(ArenaMenuItem(id: "report", title: "Report a card", symbol: "exclamationmark.bubble") { cardReport.open(nil) })
+        }
         if snapshot.source == "xmage-ondevice" {
             items.append(ArenaMenuItem(id: "more", title: "More actions", symbol: "ellipsis") { openPromptDetails() })
         }
@@ -946,6 +967,15 @@ extension NativeGameView {
         }
         items.append(ArenaMenuItem(id: "settings", title: "Game Settings", symbol: "gearshape.fill") { isGameMenuOpen = true })
         return items
+    }
+
+    /// The last plays, newest first: a tap goes back to just before that one, and everything after it goes too.
+    private func arenaUndoItems() -> [ArenaMenuItem] {
+        guard let control = nativeTurnControl else { return [] }
+        return control.undoSteps.map { step in
+            ArenaMenuItem(id: "undo-\(step.id)", title: step.label, subtitle: String(localized: "Back to before this"),
+                          symbol: "arrow.uturn.backward") { control.undo(step.id) }
+        }
     }
 
     @ViewBuilder
@@ -986,7 +1016,8 @@ extension NativeGameView {
                 .contentShape(Rectangle())
                 .onTapGesture { arenaCornerMenu = nil }
                 .accessibilityHidden(true)
-            let items = menu == "game" ? arenaGameMenuItems(snapshot: snapshot) : nativeTurnControl.map(ArenaPassAheadPill.items) ?? []
+            let items = menu == "game" ? arenaGameMenuItems(snapshot: snapshot)
+                : menu == "undo" ? arenaUndoItems() : nativeTurnControl.map(ArenaPassAheadPill.items) ?? []
             let gear = canvas.point(canvas.layout.menu)
             ArenaMenuCard(items: items, close: { arenaCornerMenu = nil })
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: menu == "game" ? .topTrailing : .bottomTrailing)

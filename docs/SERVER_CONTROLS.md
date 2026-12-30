@@ -310,6 +310,14 @@ code only, and house rules. Migration: `20261203130000_table_browser.sql`. Test:
   - up to 40 listings that were updated in the last 90 s, have a seat open and aren't the caller's own.
 
   A closed browser or a sleeping phone drops off the list by itself.
+- **Terms (2026-12-30, `20261230180000_table_tags.sql`).** The host also sends `tags` (a fixed list: casual, highPower,
+  cedh, precons, newPlayers, noRush, voice), the lowest and highest deck bracket the table takes, and their commander's
+  name, which the lobby only looks up for the table's art. The joiner's app checks the deck against the brackets and
+  "Precons only", when joining and again at Ready. It is a check in the app: someone typing the code into an older build
+  can still bring any deck. Those arguments have defaults, so older builds publish as before. `mm_table_publish` must stay
+  one function: PostgREST can't choose between two that both fit an older build's call.
+- **Waiting (iOS).** A host can play the AI while seats fill. The table stays open on the relay and stays listed; when the
+  last seat is taken the game shows "Your table is full" with the way back to it.
 - **Rules.**
   - Only players with a username can list a table.
   - One listing per player.

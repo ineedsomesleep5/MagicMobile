@@ -204,6 +204,7 @@ struct GameplayOptions: View {
                 TavernToggle(title: "Follow Turns", isOn: $followTurns, identifier: "settings.followTurns",
                              subtitle: "Show whose turn it is at the top. A tap on an opponent holds until the next turn.")
             }
+            GameSpeedRow()
             Button(String(localized: "Phase Stops")) { if let openPhaseStops { openPhaseStops() } else { showStops = true } }
                 .buttonStyle(ArenaPillButtonStyle())
                 .disabled(!smartPass)
@@ -212,6 +213,24 @@ struct GameplayOptions: View {
         }
         .foregroundStyle(ArenaMenuStyle.text)
         .sheet(isPresented: $showStops) { PhaseStopsSheet().environment(\.boardPanelClose, nil) }
+    }
+}
+
+/// Game speed: how long opponents' plays stay on screen (GameSpeed).
+struct GameSpeedRow: View {
+    @AppStorage(GameSpeed.key) private var stored = GameSpeed.standard.rawValue
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Text(String(localized: "Game Speed")).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaMenuStyle.text)
+                .lineLimit(1).fixedSize()
+            Spacer(minLength: 0)
+            ArenaPillSwitch(label: String(localized: "Game Speed"),
+                            options: GameSpeed.allCases.map { .init(value: $0, label: $0.title, identifier: "settings.speed.\($0.rawValue)") },
+                            selection: Binding(get: { GameSpeed.resolved(stored) }, set: { stored = $0.rawValue }))
+                .frame(maxWidth: 270)
+        }
+        .frame(minHeight: 48)
     }
 }
 

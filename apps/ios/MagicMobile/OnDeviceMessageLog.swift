@@ -9,6 +9,8 @@ struct OnDeviceMessageLog {
     private var processedThrough: Int64 = -1
     private(set) var entries: [GameLogEntry] = []
     private var messageBytes = 0
+    /// Plays taken back: the restored match's events reuse revisions, so their log lines need their own IDs.
+    private var rewinds = 0
     private static let retainedMessages = 64
     private static let retainedBytes = 1024 * 1024
     private static let autoPassPrefix = "local:auto-pass:"
@@ -49,7 +51,7 @@ struct OnDeviceMessageLog {
                 throw EngineError.invalidMessage("Private engine notice has no text")
             }
             guard !message.isEmpty else { continue }
-            next.append(GameLogEntry(id: "xmage:\(poll.matchID):\(poll.seatID):\(revision)",
+            next.append(GameLogEntry(id: "xmage:\(poll.matchID):\(poll.seatID):\(rewinds > 0 ? "\(rewinds):" : "")\(revision)",
                                      message: message, createdAt: nil))
             bytes += message.utf8.count
             // Keep the latest message intact, even when it alone exceeds the
@@ -60,6 +62,17 @@ struct OnDeviceMessageLog {
         }
         matchID = poll.matchID; seatID = poll.seatID
         processedThrough = poll.revision; entries = next; messageBytes = bytes
+    }
+
+    /// Undo put the game back to an earlier save, whose events count from the start: the log keeps what it showed and says so.
+    mutating func rewound() {
+        processedThrough = -1
+        rewinds += 1
+        autoPassRun = []
+        let line = GameLogEntry(id: "local:undo:\(rewinds)", message: String(localized: "You took back a play."), createdAt: nil)
+        entries.append(line)
+        messageBytes += line.message.utf8.count
+        while entries.count > Self.retainedMessages { messageBytes -= entries.removeFirst().message.utf8.count }
     }
 
     /// A quiet local line for a pass smart pass made for the player (Caleb, 2026-10-14), so the game never seems to move

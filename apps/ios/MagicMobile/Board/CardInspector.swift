@@ -31,6 +31,7 @@ struct CardInspector: View {
     let card: ZoneCard
     @Environment(\.inspectorBattlefield) private var battlefield
     @Environment(\.holdCardInspection) private var hold
+    @Environment(\.cardReport) private var cardReport
     @State private var artMissing = false
     /// A double-faced card's other face, and whether it is turned up. A held card turns over by itself
     /// after a moment (a finger holding it can't tap); an opened one turns with its Flip button.
@@ -140,6 +141,7 @@ struct CardInspector: View {
         let reminder = CardRulesReminder.text(for: card)
         let attached = attachments
         let hasNotes = tabs.count > 1 || !liveState.isEmpty || !glossary.isEmpty || (showsRules && !rules.isEmpty) || reminder != nil || !attached.isEmpty
+            || (cardReport != nil && hold?.isActive != true)
         return GeometryReader { proxy in
             let landscape = proxy.size.width > proxy.size.height
             let ratio = BattlefieldLayoutMetrics.magicCardHeightToWidth
@@ -216,6 +218,16 @@ struct CardInspector: View {
                             .font(.system(size: 13, design: .serif)).foregroundStyle(ArenaGlass.text).lineLimit(2)
                     }
                 }
+            }
+            // An opened card can be reported; one held under a finger can't be tapped.
+            if let cardReport, hold?.isActive != true, NativeCardArtworkPolicy.permitsLookup(card: card) {
+                Button { cardReport.open(card.card.name) } label: {
+                    Label(String(localized: "Report"), systemImage: "exclamationmark.bubble")
+                        .font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaGlass.text.opacity(0.85))
+                        .frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("inspector.report")
             }
         }
     }

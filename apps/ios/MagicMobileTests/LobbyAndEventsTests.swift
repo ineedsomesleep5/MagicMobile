@@ -11,17 +11,17 @@ final class LobbyAndEventsTests: XCTestCase {
             "online": 7,
             "tables": [
                 ["code": "ABC234", "kind": "game", "seats": 4, "openSeats": 2, "bracket": 3, "rules": ["stax", "proxies", "combos"], "host": "Jed",
-                 "players": ["Ana", "", "Extra"], "since": 125],
+                 "players": ["Ana", "", "Extra"], "since": 125, "tags": ["casual", "somethingNew", "voice"], "bracketMin": 2, "bracketMax": 3, "commander": "Oloro, Ageless Ascetic"],
                 ["code": "abc234", "kind": "game", "seats": 2, "openSeats": 1, "rules": [], "host": "Lower"],
                 ["code": "XYZ789", "kind": "draft", "seats": 3, "openSeats": 3, "rules": [], "host": "Every seat open"],
-                ["code": "QRS456", "kind": "draft", "seats": 2, "openSeats": 1, "bracket": 9, "rules": [], "host": "Maren"],
+                ["code": "QRS456", "kind": "draft", "seats": 2, "openSeats": 1, "bracket": 9, "rules": [], "host": "Maren", "bracketMin": 4, "bracketMax": 2],
                 ["code": "TRU234", "kind": "game", "seats": true, "openSeats": 1, "rules": [], "host": "A boolean"],
             ] as [Any],
         ] as [String: Any]))
         XCTAssertEqual(lobby.online, 7)
         XCTAssertEqual(lobby.tables, [
             PublicTable(listing: TableListing(code: "ABC234", kind: .game, seats: 4, openSeats: 2, bracket: 3, rules: [.stax, .combos],
-                                              players: ["Ana"]), host: "Jed", since: 125),
+                                              players: ["Ana"], tags: [.casual, .voice], brackets: TableBrackets(2, 3), commander: "Oloro, Ageless Ascetic"), host: "Jed", since: 125),
             PublicTable(listing: TableListing(code: "QRS456", kind: .draft, seats: 2, openSeats: 1, bracket: nil, rules: []), host: "Maren"),
         ])
         XCTAssertNil(TableLobby.parse(json: ["tables": [] as [Any]]))
@@ -39,7 +39,7 @@ final class LobbyAndEventsTests: XCTestCase {
         XCTAssertEqual(params["p_rules"] as? [String], ["extraTurns"])
         let body = try JSONSerialization.data(withJSONObject: params, options: [.sortedKeys])
         XCTAssertEqual(String(decoding: body, as: UTF8.self),
-                       #"{"p_bracket":null,"p_code":"ABC234","p_kind":"draft","p_open_seats":1,"p_players":[],"p_rules":["extraTurns"],"p_seats":3}"#)
+                       #"{"p_bracket":null,"p_bracket_max":null,"p_bracket_min":null,"p_code":"ABC234","p_commander":null,"p_kind":"draft","p_open_seats":1,"p_players":[],"p_rules":["extraTurns"],"p_seats":3,"p_tags":[]}"#)
         let seated = TableListing(code: "ABC234", kind: .game, seats: 3, openSeats: 1, bracket: nil, rules: [], players: ["Ana"])
         XCTAssertEqual(TableLobby.params(seated)["p_players"] as? [String], ["Ana"])
         XCTAssertNotEqual(seated, TableListing(code: "ABC234", kind: .game, seats: 3, openSeats: 1, bracket: nil, rules: []))
@@ -48,6 +48,47 @@ final class LobbyAndEventsTests: XCTestCase {
         XCTAssertEqual(PackDraft.HouseRule.landDestruction.chip, "No mass land destruction")
         XCTAssertEqual(TableListing(code: "ABC234", kind: .game, seats: 2, openSeats: 1, bracket: nil, rules: []),
                        TableListing(code: "ABC234", kind: .game, seats: 2, openSeats: 1, bracket: nil, rules: []))
+    }
+
+    func testAHostsBracketsStretchShrinkAndClear() {
+        func tap(_ taps: [Int]) -> TableBrackets? { taps.reduce(nil) { TableBrackets.tapped($1, in: $0) } }
+        XCTAssertEqual(tap([3]), TableBrackets(3, 3))
+        XCTAssertEqual(tap([3])?.title, "Bracket 3 only")
+        XCTAssertEqual(tap([3, 2]), TableBrackets(2, 3))
+        XCTAssertEqual(tap([2, 3])?.title, "Brackets 2–3")
+        XCTAssertNil(tap([3, 3]), "The last bracket tapped again takes any deck")
+        XCTAssertEqual(tap([2, 4, 2]), TableBrackets(3, 4))
+        XCTAssertEqual(tap([2, 4, 4]), TableBrackets(2, 3))
+        XCTAssertEqual(tap([1, 5, 3]), TableBrackets(3, 3))
+        XCTAssertNil(TableBrackets(0, 3)); XCTAssertNil(TableBrackets(4, 3)); XCTAssertNil(TableBrackets(5, 6))
+    }
+
+    func testATableTakesOnlyTheDecksItsHostAskedFor() {
+        let three = TableDeck(bracket: 3, isPrecon: false), four = TableDeck(bracket: 4, isPrecon: false)
+        let precon = TableDeck(bracket: 2, isPrecon: true)
+        func table(_ tags: [TableTag] = [], _ brackets: TableBrackets? = nil) -> TableListing {
+            TableListing(code: "ABC234", kind: .game, seats: 4, openSeats: 2, bracket: 3, rules: [], tags: tags, brackets: brackets)
+        }
+        XCTAssertNil(table().refusal(four), "A table with no terms takes any deck")
+        XCTAssertNil(table([.casual], TableBrackets(3, 3)).refusal(three))
+        XCTAssertEqual(table([.casual], TableBrackets(3, 3)).refusal(four), "Bracket 3 only")
+        XCTAssertEqual(table([], TableBrackets(1, 5)).refusal(TableDeck(bracket: nil, isPrecon: false)), "Brackets 1–5", "An unread deck doesn't fit")
+        XCTAssertEqual(table([.precons]).refusal(three), "Precons only")
+        XCTAssertNil(table([.precons]).refusal(precon))
+
+        let casual = PublicTable(listing: table([.casual], TableBrackets(3, 3)), host: "Jed")
+        XCTAssertTrue(TableFilter().shows(casual, deck: four))
+        XCTAssertFalse(TableFilter(fitsDeck: true).shows(casual, deck: four))
+        XCTAssertTrue(TableFilter(tag: .casual, fitsDeck: true).shows(casual, deck: three))
+        XCTAssertFalse(TableFilter(tag: .voice).shows(casual, deck: three))
+        XCTAssertFalse(TableFilter(kind: .draft).shows(casual, deck: three))
+    }
+
+    func testATableHasOneMood() {
+        XCTAssertEqual(TableTag.toggled(.casual, in: []), [.casual])
+        XCTAssertEqual(TableTag.toggled(.cedh, in: [.casual, .voice]), [.cedh, .voice])
+        XCTAssertEqual(TableTag.toggled(.voice, in: [.casual, .voice]), [.casual])
+        XCTAssertEqual(TableTag.toggled(.newPlayers, in: [.voice, .casual]), [.casual, .newPlayers, .voice], "Always in the same order")
     }
 
     // MARK: Home event card

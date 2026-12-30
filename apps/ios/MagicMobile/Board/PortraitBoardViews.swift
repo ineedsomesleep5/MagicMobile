@@ -709,6 +709,9 @@ struct NativeTurnControl {
     /// Full control: smart pass stops at every priority until the turn ends (long-press Pass, or the controls menu).
     var isFullControl = false
     var toggleFullControl: () -> Void = {}
+    /// The plays that can be taken back, newest first (GameUndo); empty outside a solo game, or while the table is busy.
+    var undoSteps: [UndoStep] = []
+    var undo: (Int) -> Void = { _ in }
 }
 
 struct BoardZoneInspectionActionKey: EnvironmentKey {

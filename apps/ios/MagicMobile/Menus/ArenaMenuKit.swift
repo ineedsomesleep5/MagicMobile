@@ -1027,15 +1027,23 @@ struct ArenaSeatAvatar: View {
 
 /// A house rule as a chip (web .mrulechip): solid gold while on, dashed while off; a button when it can change.
 struct ArenaRuleChip: View {
-    let rule: PackDraft.HouseRule
+    let text: String
     let on: Bool
     var toggle: (() -> Void)? = nil
-    var identifier: String? = nil
+    var identifier: String
     /// The table browser's cards use a smaller chip.
     var small = false
 
+    init(text: String, on: Bool, toggle: (() -> Void)? = nil, identifier: String, small: Bool = false) {
+        self.text = text; self.on = on; self.toggle = toggle; self.identifier = identifier; self.small = small
+    }
+
+    init(rule: PackDraft.HouseRule, on: Bool, toggle: (() -> Void)? = nil, identifier: String? = nil, small: Bool = false) {
+        self.init(text: rule.chip, on: on, toggle: toggle, identifier: identifier ?? "rule.\(rule.rawValue)", small: small)
+    }
+
     var body: some View {
-        let face = Text(rule.chip).font(ArenaMenuStyle.font(small ? 10.5 : 11, .semibold)).lineLimit(1).fixedSize()
+        let face = Text(text).font(ArenaMenuStyle.font(small ? 10.5 : 11, .semibold)).lineLimit(1).fixedSize()
             .foregroundStyle(on ? Color(hex: 0xFFE2AA) : ArenaMenuStyle.dim)
             .padding(.horizontal, small ? 8 : 9).padding(.vertical, small ? 5 : 6)
             .background(Capsule().fill(on ? Color(hex: 0xE8B955).opacity(0.12) : Color.black.opacity(0.25)))
@@ -1045,9 +1053,9 @@ struct ArenaRuleChip: View {
             Button { GameAudio.shared.play(.uiTap); toggle() } label: { face }
                 .buttonStyle(BrandPressStyle())
                 .accessibilityAddTraits(on ? [.isSelected] : [])
-                .accessibilityIdentifier(identifier ?? "rule.\(rule.rawValue)")
+                .accessibilityIdentifier(identifier)
         } else {
-            face.accessibilityIdentifier(identifier ?? "rule.\(rule.rawValue)")
+            face.accessibilityIdentifier(identifier)
         }
     }
 }

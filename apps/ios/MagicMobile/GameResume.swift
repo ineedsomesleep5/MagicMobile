@@ -238,7 +238,7 @@ final class GameResumeStore {
     /// Both game files, a consumed save, and any interrupted temporary writes.
     func deleteGame() {
         for url in [sidecarURL, checkpointURL, URL(fileURLWithPath: sidecarURL.path + ".tmp"), checkpointTemporaryURL,
-                    consumedCheckpointURL] {
+                    consumedCheckpointURL, directory.appendingPathComponent(GameUndo.folder, isDirectory: true)] {
             try? fileManager.removeItem(at: url)
         }
     }
@@ -495,6 +495,9 @@ final class GameResumeCoordinator: ObservableObject {
     private func markInProgress(at time: Int64) {
         try? store.writeMarker(startedAt: time)
     }
+
+    /// A play was taken back (GameUndo): the engine's save numbers go on from the restored save's.
+    func rewound() { lastSequence = -1 }
 
     // MARK: Leaving and coming back
 

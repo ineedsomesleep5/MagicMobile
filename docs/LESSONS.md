@@ -1456,6 +1456,14 @@ contradicting one.
   `@MainActor`. (8) When one agent commits a large port in pieces, the project-file change that adds the new files
   lands in one commit, so the commits before it may not build alone. Stage partial files with
   `git apply --cached --recount`.
+- 2026-12-30 (Claude, undo): (1) Undo against the AI needed no engine work: the save/resume checkpoint of each priority
+  decision, hard-linked before the next save renames over it, restores in the same engine right after `destroy`. On the
+  real engine (JVM), 57 undos of one to four plays put every hand, library order and board back exactly, about 20 ms each. (2) `NativeEngineTransport` is an actor whose calls run one after another, so a `checkpoint` op that
+  waits holds up the player's next tap. **Rule:** ask with `waitMillis: 0` and look again. (3) A restored match keeps its
+  ID but counts prompts and revisions from the start: anything keyed on "revision only goes up" (the effects director, the
+  playtest recorder, log IDs) has to be told. (4) The engine saves only the first question of a `priority()` call, so a
+  spell cast after tapping lands by hand shares the step before it. Multiplayer undo does need the engine: `create`
+  refuses a checkpoint path with more than one human seat, and guests would need a "rewound" packet.
 - 2026-12-30 (Claude, Fill to 100): a greedy fill that re-ranks from its own picks feeds on itself (40 ramp cards, matches fell
   from 42% to 28%). Rank once from what the player chose. And look at the finished deck, not only its score: the match was
   fine while a Bracket 2 Krenko deck held 43 combos.

@@ -10,6 +10,11 @@ struct ArenaDeckBoxModel: Identifiable, Equatable {
     let subtitle: String
     /// A word on the box's corner ("PLAYING", "FIX").
     var tag: String? = nil
+    /// What a table's terms ask about (TableBrowser.swift).
+    var bracket: Int? = nil
+    var isPrecon = false
+
+    var tableDeck: TableDeck { TableDeck(bracket: bracket, isPrecon: isPrecon) }
 }
 
 /// A deck where several stand in a grid (the Play panel, a table's seats): its commander's art to the edges with its name

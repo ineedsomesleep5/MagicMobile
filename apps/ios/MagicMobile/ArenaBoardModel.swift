@@ -319,6 +319,17 @@ struct ArenaCanvas: Equatable {
     }
     var undo: CGRect { layout.landscape ? rect(layout.undo) : rect(layout.undo).offsetBy(dx: 0, dy: secondary.midY - rect(layout.undo).midY) }
     var passAhead: CGRect { layout.landscape ? rect(layout.passAhead) : rect(layout.passAhead).offsetBy(dx: 0, dy: primary.midY - rect(layout.passAhead).midY) }
+    /// The round pills beside the buttons: skip, and Undo while a play can be taken back (GameUndo). Upright with one button
+    /// up they share the space beside it, from the hand's line to the button's foot, so Undo never lies on the cards; with
+    /// two up each has its own button. Sideways Undo stands over skip, right of the buttons.
+    func corner(undo shown: Bool, raised: Bool) -> (skip: CGRect, undo: CGRect?) {
+        guard shown else { return (passAhead, nil) }
+        guard let line = layout.railTop else { return (passAhead, passAhead.offsetBy(dx: 0, dy: -passAhead.height - length(6))) }
+        guard !raised else { return (passAhead, undo) }
+        let top = y(line) + 2, foot = pill(primary).maxY, gap: CGFloat = 3, height = (foot - top - gap) / 2
+        let upper = CGRect(x: passAhead.minX, y: top, width: passAhead.width, height: height)
+        return (upper.offsetBy(dx: 0, dy: height + gap), upper)
+    }
     /// The phase track's centre: just under the line, or over the second button.
     func phaseY(raised: Bool) -> CGFloat {
         guard let line = layout.railTop else { return y(raised ? layout.phaseStripRaisedY : layout.phaseStripY) }

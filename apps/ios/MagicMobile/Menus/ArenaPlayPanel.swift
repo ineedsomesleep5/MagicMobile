@@ -136,6 +136,9 @@ struct ArenaPlayPanelModel {
 
     var busy: Bool { search != nil || waitingFor != nil }
 
+    /// The deck you would bring to a table.
+    var tableDeck: TableDeck { TableDeck(bracket: deckBracket?.rawValue, isPrecon: selectedDeck?.isPrecon ?? false) }
+
     /// The chosen deck's box.
     var selectedDeck: ArenaDeckBoxModel? {
         sections.lazy.flatMap(\.decks).first { $0.id == selectedDeckID.wrappedValue }
@@ -231,6 +234,7 @@ struct ArenaPlayPanel: View {
     @ViewBuilder private var left: some View {
         if model.tab.wrappedValue == .tables && !choosingDeck {
             ArenaTableLobby(model: model, compact: compact)
+                .transition(.opacity)
         } else {
             ArenaDeckPicker(model: model, compact: compact, choosing: choosingDeck, picked: { choosingDeck = false })
         }
@@ -652,6 +656,18 @@ struct ArenaPlayBlade: View {
             .init(value: true, label: String(localized: "Public"), identifier: "tables.host.public"),
             .init(value: false, label: String(localized: "Code only"), identifier: "tables.host.code"),
         ], selection: $host.listed)
+        ArenaBladeHead(text: String(localized: "Decks"))
+        ArenaBracketRow(brackets: $host.brackets)
+        ArenaBladeHead(text: String(localized: "Mood"))
+        FlowChips(spacing: 6) {
+            ForEach(TableTag.allCases) { tag in
+                ArenaRuleChip(text: tag.title, on: host.tags.contains(tag), toggle: { host.tags = TableTag.toggled(tag, in: host.tags) },
+                              identifier: "tables.tag.\(tag.rawValue)")
+            }
+        }
+        .padding(.top, 2)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("tables.host.tags")
         ArenaBladeHead(text: String(localized: "House rules"))
         FlowChips(spacing: 6) {
             ForEach(PackDraft.HouseRule.allCases) { rule in
@@ -943,6 +959,13 @@ struct ArenaPlayBlade: View {
                 if model.tab.wrappedValue == .tables, let deck = model.selectedDeck {
                     deckBanner(deck).overlay(alignment: .topTrailing) { changePill.padding(8) }
                 }
+                // The host plays by the table's terms too.
+                if model.tab.wrappedValue == .tables, let refusal = host.refusal(model.tableDeck) {
+                    Text(String(localized: "Your deck doesn't fit: \(refusal)"))
+                        .font(ArenaMenuStyle.font(12, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                        .accessibilityIdentifier("tables.host.refusal")
+                }
                 if let status = model.status {
                     Text(status).font(ArenaMenuStyle.font(11, .medium)).foregroundStyle(ArenaMenuStyle.dim)
                         .lineLimit(2).multilineTextAlignment(.center)
@@ -1027,7 +1050,7 @@ struct ArenaPlayBlade: View {
     private var primary: (String, String, Bool, () -> Void) {
         switch model.tab.wrappedValue {
         case .tables:
-            return (String(localized: "Host Table"), "tables.host", model.mayStart, { [host] in model.hostTable(host) })
+            return (String(localized: "Host Table"), "tables.host", model.mayStart && host.refusal(model.tableDeck) == nil, { [host] in model.hostTable(host) })
         case .friends:
             switch friendWay {
             case .challenge: return (String(localized: "Challenge"), "play.friends", true, model.challengeFriend)
@@ -1177,189 +1200,5 @@ struct ArenaBladeHead: View {
         .padding(.top, 12).padding(.bottom, 6)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
-    }
-}
-
-/// The Tables tab's left side (web TableLobby, after Caleb's Manafold screenshots in our own look): who is online, then
-/// every public table and draft room with a seat open as a card with its host, who sits there, the open seats, the bracket
-/// and the house rules, and Join. Joining plays the deck chosen in the blade. Draft rooms show only when Draft is available.
-struct ArenaTableLobby: View {
-    let model: ArenaPlayPanelModel
-    let compact: Bool
-    @State private var filter: TableKind? = nil
-
-    private var tables: [PublicTable] {
-        (model.lobby?.tables ?? []).filter { (model.draftReady || $0.listing.kind != .draft) && (filter == nil || $0.listing.kind == filter) }
-    }
-
-    var body: some View {
-        GeometryReader { proxy in
-            // The filter sits in the header when there is room, under it on a narrower side, and not at all on a phone held
-            // upright (web: hidden under 480 px).
-            let inline = proxy.size.width >= 520
-            VStack(alignment: .leading, spacing: 0) {
-                header(filterInline: inline)
-                if model.draftReady && !inline && proxy.size.width >= 480 {
-                    filterSwitch.padding(.horizontal, compact ? 16 : 24)
-                }
-                if tables.isEmpty { empty } else { grid(width: proxy.size.width) }
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("tables.lobby")
-    }
-
-    private func header(filterInline: Bool) -> some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(String(localized: "Open Tables")).font(ArenaMenuStyle.font(compact ? 22 : 24, .bold)).foregroundStyle(ArenaMenuStyle.text)
-                    .shadow(color: .black, radius: 2)
-                    .accessibilityAddTraits(.isHeader)
-                HStack(spacing: 10) {
-                    if let lobby = model.lobby {
-                        HStack(spacing: 6) {
-                            Circle().fill(Color(hex: 0x6FD27A)).frame(width: 7, height: 7).shadow(color: Color(hex: 0x6FD27A).opacity(0.8), radius: 3)
-                            Text(String(localized: "\(lobby.online) online")).font(ArenaMenuStyle.font(12.5, .semibold))
-                                .foregroundStyle(Color.white.opacity(0.78)).lineLimit(1).fixedSize()
-                        }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityIdentifier("tables.online")
-                    }
-                    if let bracket = model.deckBracket {
-                        Button(action: model.explainBracket) {
-                            HStack(spacing: 4) {
-                                Text(bracket.title).font(ArenaMenuStyle.font(10.5, .bold)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1)
-                                Image(systemName: "info.circle").font(.system(size: 10, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
-                            }
-                            .padding(.horizontal, 8).frame(height: 20)
-                            .background(Capsule().fill(Color.white.opacity(0.06)))
-                            .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
-                            .frame(minHeight: 44).contentShape(Rectangle())
-                        }
-                        .buttonStyle(BrandPressStyle())
-                        .accessibilityLabel(String(localized: "Your deck: \(bracket.title). Bracket details"))
-                        .accessibilityIdentifier("tables.deck.bracket")
-                    }
-                }
-            }
-            .layoutPriority(1)
-            Spacer(minLength: 0)
-            if model.draftReady && filterInline { filterSwitch.frame(minWidth: 180, maxWidth: 240) }
-            ArenaCloseButton(identifier: "lobby.back", action: model.close)
-        }
-        .padding(.leading, compact ? 16 : 24)
-        .padding(.trailing, compact ? 8 : 12)
-        .padding(.top, compact ? 10 : 12)
-    }
-
-    private var filterSwitch: some View {
-        ArenaPillSwitch(label: String(localized: "Show"), options: [
-            .init(value: nil, label: String(localized: "All"), identifier: "tables.filter.all"),
-            .init(value: .game, label: String(localized: "Games"), identifier: "tables.filter.game"),
-            .init(value: .draft, label: String(localized: "Drafts"), identifier: "tables.filter.draft"),
-        ], selection: $filter)
-    }
-
-    /// Cards at least 240 wide, as many to a row as fit; a row's cards share its height, so their Join plaques line up.
-    private func grid(width: CGFloat) -> some View {
-        let gap: CGFloat = compact ? 10 : 14
-        let inset: CGFloat = compact ? 12 : 24
-        let columns = max(1, Int((width - inset * 2 + gap) / (240 + gap)))
-        let rows = stride(from: 0, to: tables.count, by: columns).map { Array(tables[$0..<min(tables.count, $0 + columns)]) }
-        return ScrollView {
-            Grid(alignment: .topLeading, horizontalSpacing: gap, verticalSpacing: gap) {
-                ForEach(rows, id: \.first?.id) { row in
-                    GridRow {
-                        ForEach(row) { table in ArenaLobbyTable(table: table, compact: compact) { model.joinPublic(table) } }
-                        ForEach(row.count..<columns, id: \.self) { _ in Color.clear.frame(height: 1) }
-                    }
-                }
-            }
-            .padding(.horizontal, inset)
-            .padding(.top, compact ? 10 : 12)
-            .padding(.bottom, compact ? 20 : 24)
-        }
-        .scrollIndicators(.hidden)
-        .mask(ArenaScrollFade(depth: 24))
-        .accessibilityIdentifier("tables.list")
-    }
-
-    private var empty: some View {
-        VStack(spacing: 10) {
-            ArenaEmblem(symbol: "globe", size: 30)
-            Text(String(localized: "No open tables"))
-                .font(ArenaMenuStyle.font(17, .bold)).foregroundStyle(ArenaMenuStyle.text)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.bottom, compact ? 0 : 40)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("tables.empty")
-    }
-}
-
-/// One public table (web LobbyTable): its kind and how long it has waited, the host, the seats (people, then dashed open
-/// seats), the house rules, and Join.
-struct ArenaLobbyTable: View {
-    let table: PublicTable
-    let compact: Bool
-    let join: () -> Void
-
-    var body: some View {
-        let listing = table.listing
-        let taken = listing.seats - listing.openSeats
-        let people = [table.host] + listing.players
-        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                ArenaCaps(text: listing.kind == .draft ? String(localized: "Commander Draft") : String(localized: "Commander"), size: 9)
-                Spacer(minLength: 0)
-                if let since = table.since {
-                    Text(TableLobby.waitedFor(since)).font(ArenaMenuStyle.font(11, .semibold)).foregroundStyle(ArenaMenuStyle.dim).monospacedDigit()
-                }
-            }
-            Text(table.host).font(.system(size: 18, weight: .bold, design: .serif)).foregroundStyle(.white)
-                .lineLimit(1).truncationMode(.tail)
-            if let bracket = listing.bracket.flatMap(CommanderBracket.init(rawValue:)) {
-                Text(bracket.title).font(ArenaMenuStyle.font(11.5, .semibold)).foregroundStyle(Color(hex: 0xFFE2AA))
-                    .lineLimit(1).padding(.top, -4)
-            }
-            HStack(spacing: compact ? 5 : 7) {
-                ForEach(0..<listing.seats, id: \.self) { seat in
-                    ArenaSeatAvatar(name: seat < taken ? (seat < people.count ? people[seat] : "") : nil, seat: seat, size: compact ? 26 : 30)
-                }
-                Spacer(minLength: 4)
-                Text("\(taken)/\(listing.seats)").font(ArenaMenuStyle.font(12, .bold)).foregroundStyle(ArenaMenuStyle.dim).monospacedDigit()
-            }
-            .padding(.vertical, 2)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(String(localized: "\(taken) of \(listing.seats) seats taken"))
-            if !listing.rules.isEmpty {
-                FlowChips(spacing: 5) {
-                    ForEach(listing.rules) { rule in
-                        ArenaRuleChip(rule: rule, on: true, identifier: "tables.\(listing.code).\(rule.rawValue)", small: true)
-                    }
-                }
-            }
-            Spacer(minLength: 0)
-            HStack {
-                Spacer(minLength: 0)
-                Button(String(localized: "Join"), action: join)
-                    .buttonStyle(ArenaPlayButtonStyle(fontSize: 16))
-                    .frame(width: 112, height: 38)
-                    .accessibilityIdentifier("tables.join.\(listing.code)")
-            }
-            .padding(.top, 2)
-        }
-        .padding(.horizontal, compact ? 10 : 14)
-        .padding(.top, compact ? 11 : 13)
-        .padding(.bottom, compact ? 10 : 12)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(shape.fill(LinearGradient(colors: [Color(red: 26 / 255, green: 28 / 255, blue: 36 / 255).opacity(0.9),
-                                                       Color(red: 10 / 255, green: 11 / 255, blue: 15 / 255).opacity(0.94)],
-                                              startPoint: .top, endPoint: .bottom)))
-        .overlay(shape.strokeBorder(Color(hex: 0xE8BE70).opacity(0.32), lineWidth: 0.9))
-        .shadow(color: .black.opacity(0.45), radius: 12, y: 10)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("tables.\(listing.code)")
     }
 }

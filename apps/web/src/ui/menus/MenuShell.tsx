@@ -11,7 +11,7 @@ import { setChosenArt } from "../cardArt";
 import { appConfig } from "../../core/appConfig";
 import { homeEvent } from "../../core/homeEvent";
 import type { HouseRule } from "../../core/draft/packDraft";
-import type { TableListing } from "../../core/tableBrowser";
+import type { TableListing, TableTerms } from "../../core/tableBrowser";
 import { mergeMatches } from "../../core/remoteGames";
 import { DeckLooks, nextReward, PASS_REWARDS, PASS_SLEEVE_KEY, type PassReward, PassRewards, passProgress } from "../../core/seasonPass";
 import { CollectionPage, PassCeremony } from "./SeasonPassViews";
@@ -136,6 +136,8 @@ interface OnlineGame {
   passBefore: number;
   /** House rules: from the table browser's listing (a table joined from it), or chosen when hosting from it. */
   rules?: HouseRule[];
+  /** The table's brackets and mood. */
+  terms?: TableTerms;
   /** A table hosted from the table browser starts listed. */
   listPublic?: boolean;
 }
@@ -532,7 +534,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   /** Joins a table by its code, or opens one this browser hosts (`seats` people), with the chosen deck. */
   /** `drafted`: a Commander Draft deck (engine format "draft") instead of the chosen deck; `aiSeats`: AI drafters at a hosted table. */
   const openOnline = async (options: { host?: { seats: 2 | 3 | 4; kind: HostKind }; code?: string; mode: PlayMode; rankedMatchID?: string; waitingFor?: string;
-    drafted?: AIDeck; aiSeats?: AISeat[]; rules?: HouseRule[]; listPublic?: boolean }) => {
+    drafted?: AIDeck; aiSeats?: AISeat[]; rules?: HouseRule[]; terms?: TableTerms; listPublic?: boolean }) => {
     const playing = options.drafted ?? deck;
     const bracket = options.drafted ? options.drafted.bracket : deckBracket;
     if (!playing || bracket === undefined) return undefined;
@@ -543,7 +545,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     const preview = import.meta.env.DEV && new URLSearchParams(location.search).has("preview");
     const table = options.host ? new HostTable(identity, engine) : preview ? new GuestTable(identity, () => new PreviewRelay(identity) as never) : new GuestTable(identity);
     const game: OnlineGame = { table, key: ++onlineKey.current, hosting: options.host !== undefined, mode: options.mode, deck: playing, deckBracket: bracket, drafted: options.drafted !== undefined,
-      rankedMatchID: options.rankedMatchID, waitingFor: options.waitingFor, passBefore: pass.points, rules: options.rules, listPublic: options.listPublic };
+      rankedMatchID: options.rankedMatchID, waitingFor: options.waitingFor, passBefore: pass.points, rules: options.rules, terms: options.terms, listPublic: options.listPublic };
     setPlayPanel(false); setCustom(false); setPanel(undefined); setSocial(undefined); setDrafting(false);
     setOnline(game);
     if (table instanceof HostTable) {
@@ -740,7 +742,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     if (next === "learn") { setPanel("learn"); return; }
     setMenuTab(next); setPlayPanel(false); setCustom(false); setLeaderboard(false); setCollection(false);
   };
-  const joinTable = (code: string, rules?: HouseRule[]) => { void openOnline({ code, mode: "casual", rules }); };
+  const joinTable = (code: string, rules?: HouseRule[], terms?: TableTerms) => { void openOnline({ code, mode: "casual", rules, terms }); };
 
   // Commander Draft needs the engine's "draft" deck format, which the dac400b engine doesn't have.
   // `?draft` shows it in development, to try the draft screens before such an engine is staged.
@@ -815,9 +817,10 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     lobby, refreshLobby: () => { void account.refreshLobby(); },
     joinPublic: (t) => {
       if (t.kind === "draft") { setDraftJoin(t.code); setPlayPanel(false); setDrafting(true); return; }
-      joinTable(t.code, t.rules);
+      joinTable(t.code, t.rules, { tags: t.tags, brackets: t.brackets });
     },
-    hostTable: ({ seats, listed, rules }) => { void openOnline({ host: { seats, kind: "custom" }, mode: "casual", rules, listPublic: listed }); },
+    hostTable: ({ seats, listed, rules, tags, brackets }) => { void openOnline({ host: { seats, kind: "custom" }, mode: "casual", rules, terms: { tags, brackets }, listPublic: listed }); },
+    tableDeck: { bracket: deckBracket, isPrecon: /^(precon|official):/.test(selectedDeckID) },
   };
 
   // The Decks page: your decks and the precons (DeckStudioRootView.records), with their ⋯ actions and price estimate.
@@ -1006,6 +1009,6 @@ function OnlineScreen({ game, name, tier, resolver, leave, cancelWait, pass, lis
   const stage = table.state.stage;
   if (stage === "playing" || stage === "starting" || (stage === "failed" && table.session)) return <GameScreen table={table} versus={{ you: { id: "you", name, tier }, opponents: [] }} voiceToken={voiceToken} pass={pass} />;
   return <GuestRoom table={table} name={name} deck={game.deck.deckList} resolver={resolver} leave={leave} hosting={game.hosting}
-    waitingFor={game.waitingFor} cancelWait={cancelWait} drafted={game.drafted} rules={game.rules} startPublic={game.listPublic}
-    list={game.hosting && !game.drafted && !game.rankedMatchID && game.mode === "casual" ? list : undefined} bracket={game.deckBracket} />;
+    waitingFor={game.waitingFor} cancelWait={cancelWait} drafted={game.drafted} rules={game.rules} terms={game.terms} startPublic={game.listPublic}
+    list={game.hosting && !game.drafted && !game.rankedMatchID && game.mode === "casual" ? list : undefined} bracket={game.deckBracket} commander={game.deck.commander || undefined} />;
 }

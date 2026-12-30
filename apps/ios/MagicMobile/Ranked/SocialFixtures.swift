@@ -96,11 +96,13 @@ extension SocialFixtures {
     /// The table browser's sample tables (web sampleLobby.ts), for MAGICMOBILE_UI_TEST_OPEN=play-tables.
     static let lobby = TableLobby(online: 23, tables: [
         PublicTable(listing: TableListing(code: "ABC234", kind: .game, seats: 4, openSeats: 2, bracket: 3, rules: [.extraTurns, .stax],
-                                          players: ["Ana"]), host: "Jed", since: 40),
+                                          players: ["Ana"], tags: [.casual, .voice], brackets: TableBrackets(3, 3), commander: "Oloro, Ageless Ascetic"),
+                    host: "Jed", since: 40),
         PublicTable(listing: TableListing(code: "DEF567", kind: .draft, seats: 4, openSeats: 3, bracket: nil, rules: []), host: "Maren", since: 260),
-        PublicTable(listing: TableListing(code: "GHJ892", kind: .game, seats: 2, openSeats: 1, bracket: 2, rules: []), host: "Wildfire Willa", since: 610),
+        PublicTable(listing: TableListing(code: "GHJ892", kind: .game, seats: 2, openSeats: 1, bracket: 2, rules: [], tags: [.precons, .newPlayers],
+                                          commander: "Emmara, Soul of the Accord"), host: "Wildfire Willa", since: 610),
         PublicTable(listing: TableListing(code: "KMN345", kind: .game, seats: 3, openSeats: 1, bracket: 4, rules: [.combos, .theft, .chaos],
-                                          players: ["Priya"]), host: "Theo", since: 1500),
+                                          players: ["Priya"], tags: [.highPower], brackets: TableBrackets(4, 5), commander: "Kambal, Consul of Allocation"), host: "Theo", since: 1500),
         PublicTable(listing: TableListing(code: "PQR678", kind: .draft, seats: 2, openSeats: 1, bracket: nil, rules: [.landDestruction]),
                     host: "Sol", since: 5),
     ])

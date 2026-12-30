@@ -265,7 +265,21 @@ final class OnDeviceSession: ObservableObject {
         let answer: MagicMobileOnDevice.JSONValue
         let requestID: UUID
         let label: String
+        /// A pass or repeat the app made for the player.
+        var automatic = false
     }
+    /// Undo (GameUndo) follows this seat's own priority decisions: one is waiting on the player, one is about to be
+    /// answered, and one was answered. Unset outside a solo game that may be undone.
+    struct UndoHooks {
+        let waiting: @MainActor (_ prompt: EnginePrompt, _ turn: Int64) -> Void
+        let answering: @MainActor (_ prompt: EnginePrompt) async -> Void
+        let answered: @MainActor (_ prompt: EnginePrompt, _ label: String, _ automatic: Bool) -> Void
+    }
+    var undoHooks: UndoHooks?
+    /// The skip the player just started: its first pass is their own play ("End turn"), the rest are automatic.
+    private var skipLabel: String?
+    /// Pass After Casting as last set, sent again after a play is taken back.
+    private var passesAfterCast: Bool?
     private var pending: Submission?
     /// The exact ability the player picked when activating a source with several.
     /// XMage then asks "which ability"; that follow-up is answered with this ID.
@@ -442,7 +456,23 @@ final class OnDeviceSession: ObservableObject {
             } else { stopAutoPass(reason: OnDeviceYieldPolicy.StopReason.interrupted.message) }
         }
         scheduleSmartPass()
+        noteDecision()
         beginPolling()
+    }
+
+    /// Tells undo that a decision is waiting on the player: an ordinary priority nothing is about to pass for them.
+    private func noteDecision() {
+        guard let undoHooks, let prompt = poll?.prompt, isWaiting(on: prompt.id), GameUndoRules.saves(prompt),
+              smartPassTask == nil, !isAutoPassing, abilityAutoAnswer == nil, !isOverForSeat else { return }
+        undoHooks.waiting(prompt, currentTurn ?? 0)
+    }
+
+    /// Something is asked of this seat right now.
+    var hasDecision: Bool { poll?.prompt?.submitted == false && pending == nil && !isClosing && !isAutoPassing }
+
+    /// This decision is on the table, unanswered.
+    func isWaiting(on promptID: String) -> Bool {
+        poll?.prompt?.id == promptID && poll?.prompt?.submitted == false && pending == nil && !isClosing
     }
 
     /// Smart auto-pass settings changed (Settings or the phase stops sheet); applies from the next prompt.
@@ -574,6 +604,7 @@ final class OnDeviceSession: ObservableObject {
         guard canStartYield(mode), let context = yieldContext,
               yieldPolicy.start(context, now: ProcessInfo.processInfo.systemUptime, mode: mode) else { return }
         isAutoPassing = true
+        skipLabel = mode == .safeEndTurn ? String(localized: "End turn") : String(localized: "Skip ahead")
         autoPassStatus = mode.status
         yieldGeneration = UUID()
         let generation = yieldGeneration
@@ -670,6 +701,7 @@ final class OnDeviceSession: ObservableObject {
 
     /// Passing priority after casting a spell (Settings), sent with this seat's next answer.
     func setAutoPassAfterCast(_ enabled: Bool) {
+        passesAfterCast = enabled
         guard supportedAnswerActions.contains("autoPassAfterCast") else { return }
         standingActions["autoPassAfterCast"] = .object(["type": .string("autoPassAfterCast"), "enabled": .bool(enabled)])
     }
@@ -919,6 +951,16 @@ final class OnDeviceSession: ObservableObject {
               command.expectedBridgeRevision == nil || command.expectedBridgeRevision == snapshot.bridgeRevision else {
             throw EngineError.invalidMessage("The game or decision changed. Refresh before choosing again.")
         }
+        var automatic = OnDeviceYieldPolicy.isAutomaticPass(actionID: actionID) || comboTask != nil
+        var play = label
+        if let skip = skipLabel, actionID.hasPrefix(OnDeviceYieldPolicy.yieldPassActionPrefix) { automatic = false; play = skip }
+        skipLabel = nil
+        if !automatic, let undoHooks, GameUndoRules.isPriority(prompt) {
+            await undoHooks.answering(prompt)
+            guard epoch == token, isForeground, !isClosing else {
+                throw EngineError.invalidMessage("The game or decision changed. Refresh before choosing again.")
+            }
+        }
         let requested = (command.answerActions ?? []).filter(supportedAnswerActions.contains)
         let standing = Array(standingActions.values)
         let answer = OnDevicePromptAdapter.answer(
@@ -930,7 +972,7 @@ final class OnDeviceSession: ObservableObject {
         } else if command.type != "choose_ability" {
             chosenAbility = nil
         }
-        pending = Submission(prompt: prompt, answer: answer, requestID: UUID(), label: label)
+        pending = Submission(prompt: prompt, answer: answer, requestID: UUID(), label: play, automatic: automatic)
         answerSentAt = ProcessInfo.processInfo.systemUptime; stallRecorded = false
         FreezeLog.shared.note("Answer: \(label) (\(command.type))")
         pendingActionID = actionID; pendingCardID = command.cardInstanceId ?? command.sourceInstanceId
@@ -1001,6 +1043,7 @@ final class OnDeviceSession: ObservableObject {
             responseAcknowledged = true
             responding = false
             guard epoch == token else { return }
+            if GameUndoRules.isPriority(pending.prompt) { undoHooks?.answered(pending.prompt, pending.label, pending.automatic) }
             errorMessage = nil; status = "\(pending.label) sent; waiting for XMage"
             try await refresh()
         } catch {
@@ -1078,6 +1121,41 @@ final class OnDeviceSession: ObservableObject {
         pending = nil; pendingActionID = nil; pendingCardID = nil
         errorMessage = nil; status = "Conceded"
         try? await refresh()
+        beginPolling()
+    }
+
+    /// The engine's match is replaced by an earlier save of itself (GameUndo): everything this session knows about the
+    /// play in progress goes, and the board shows the game as it was. `restore` returns the restored match's ID.
+    func rewind(_ restore: () async throws -> String) async throws {
+        guard client != nil, table == nil, !isWorking, !isClosing, snapshot?.isCompleted != true else {
+            throw EngineError.invalidMessage("Wait for the current operation before undoing")
+        }
+        comboStopRequested = true; comboTask?.cancel(); comboHistory = []; comboOffer = nil; comboWinForecast = nil
+        stopAutoPass()
+        smartPassTask?.cancel(); smartPassTask = nil; smartPassGeneration = UUID(); smartPassedPromptID = nil
+        abilityAutoAnswer?.cancel(); abilityAutoAnswer = nil
+        chosenAbility = nil; heldAbilitySnapshot = nil; fullControlTurn = nil; skipLabel = nil
+        isWorking = true; isClosing = true
+        pollingTask?.cancel(); pollingTask = nil
+        epoch = UUID()
+        defer { isWorking = false; isClosing = false }
+        matchID = try await restore()
+        // The restored match counts its revisions and prompts from the start.
+        epoch = UUID()
+        poll = nil; pollExchange = nil; pending = nil; pendingActionID = nil; pendingCardID = nil
+        refreshSequence = 0; appliedRefreshSequence = 0; idlePolls = 0; responding = false; waitingForPolls = false
+        checkpoint = nil; errorMessage = nil; lastActionAt = nil; comboStopRequested = false
+        messageLog.rewound()
+        lastGameChangeAt = ProcessInfo.processInfo.systemUptime; answerSentAt = nil; stallRecorded = false
+        // The restored seat starts without its standing instructions, as a resumed game does.
+        if let passesAfterCast { setAutoPassAfterCast(passesAfterCast) }
+        if devicePaceHot { queueDevicePace() }
+        FreezeLog.shared.note("A play was taken back")
+    }
+
+    /// After `rewind`: shows the board as it is now, and goes on polling.
+    func resumeAfterRewind() async throws {
+        try await refresh()
         beginPolling()
     }
 

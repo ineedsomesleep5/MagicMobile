@@ -194,6 +194,16 @@ struct UpdateNewsMessage: Identifiable {
 /// The releases' notes, newest first, dated by the day they were written (git history of this file).
 enum UpdateNews {
     static let messages: [UpdateNewsMessage] = [
+        UpdateNewsMessage(id: "undo-tables", title: String(localized: "Undo, and tables your way"), day: 30, month: 12,
+                          art: "Time Reversal", colors: ["U"],
+                          lede: String(localized: "Take back a play against the AI, and host a table that takes only the decks you want to meet."),
+                          notes: [
+                            String(localized: "Undo sits by the main button in games against the AI, except Ranked. Go back one play or several; the cards you draw stay the same."),
+                            String(localized: "Host a table for Bracket 3 only, casual, precons only and more. The game checks each deck before it sits down."),
+                            String(localized: "Play the AI while your table fills. It stays open, and you're told when it's ready."),
+                            String(localized: "Game Speed in Options, under Gameplay: Relaxed, Standard or Fast."),
+                            String(localized: "A card did something wrong? Report it from the game menu or from the card itself."),
+                          ]),
         UpdateNewsMessage(id: "trophies-placements", title: String(localized: "Placements and trophies"), day: 1, month: 11,
                           art: "Trophy Mage", colors: ["U"],
                           lede: String(localized: "Every season now starts with five placement matches, and there are twelve new trophies to earn."),

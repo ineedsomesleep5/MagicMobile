@@ -48,7 +48,12 @@ struct OnDeviceRootView: View {
     /// A draft room's code picked in the table browser, for the draft's online join.
     @State private var pendingDraftJoin: String?
     /// The house rules of a public table joined from the table browser, shown in its room.
-    @State private var joinedTableRules: [PackDraft.HouseRule] = []
+    /// The table joined from the table browser: its house rules show in the room, and its terms hold until the game starts.
+    @State private var joinedTable: TableListing?
+    /// How the table this phone hosts is listed, kept here so it stays listed while its host plays the AI.
+    @State private var hostChoice = TableHostChoice(listed: false)
+    /// Report a card, over the game (CardReportPanel).
+    @State private var cardReport: CardReportRequest?
     /// A table hosted from the Tables tab: its room starts listed or code only, with these house rules.
     @State private var lobbyHost: TableHostChoice?
     /// Home pages hidden by their X (a "New" card), by id, comma-separated.
@@ -362,6 +367,11 @@ struct OnDeviceRootView: View {
         return DeckBracketPreference.effective(minimum: report.minimum,
                                                declared: DeckBracketPreference.declared(selectedDeckID, in: MagicMobilePreferences.current))
     }
+    /// The chosen deck as a table's terms see it.
+    private var tableDeck: TableDeck {
+        TableDeck(bracket: selectedDeckBracket?.rawValue,
+                  isPrecon: selectedDeckID.hasPrefix("precon:") || OfficialPrecons.deck(selection: selectedDeckID) != nil)
+    }
     private var selectedDeckColors: [String] {
         if let included = AIDeckPool.playerDeck(id: selectedDeckID) { return included.colors.map(String.init) }
         if let official = OfficialPrecons.deck(selection: selectedDeckID) { return official.colors.map(String.init) }
@@ -399,7 +409,10 @@ struct OnDeviceRootView: View {
             status: session.autoPassStatus, endTurn: { session.endTurn() },
             skipResponses: { session.endTurnSkippingResponses() }, skipToMyTurn: { session.skipToMyTurn() },
             stop: { session.stopAutoPass() },
-            isFullControl: session.isFullControl, toggleFullControl: { session.toggleFullControl() }
+            isFullControl: session.isFullControl, toggleFullControl: { session.toggleFullControl() },
+            // Only while a decision is yours: the engine can't step back in the middle of its own work.
+            undoSteps: session.snapshot?.isCompleted != true && session.hasDecision && !setup.isBusy ? setup.undo.choices() : [],
+            undo: { id in Task { await setup.takeBack(id) } }
         )
     }
 
@@ -520,14 +533,27 @@ struct OnDeviceRootView: View {
         }
         // A player left the table and the others play on (TableLeaveRules); on the menu, the server's notice (AppConfig).
         .overlay(alignment: .top) {
-            if activeGame, let notice = setup.multiplayer?.tableNotice {
-                GameResumeNoticeBanner(message: notice, symbol: "figure.walk.departure") { setup.multiplayer?.tableNotice = nil }
+            if activeGame, setup.keepsTable, let room = setup.multiplayer?.room {
+                TableReadyBanner(names: room.players.filter { !$0.isLocal }.map(\.name), go: goToTable)
+                    .padding(.top, 6)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            } else if activeGame, let notice = setup.multiplayer?.tableNotice {
+                GameResumeNoticeBanner(message: notice, symbol: setup.keepsTable ? "person.2.fill" : "figure.walk.departure") { setup.multiplayer?.tableNotice = nil }
                     .transition(.move(edge: .top).combined(with: .opacity))
             } else if !activeGame && !showSetup && lobby == nil && resume.notice == nil {
                 AppNoticeBanner()
             }
         }
         .animation(.easeOut(duration: reduceMotion ? 0.12 : 0.24), value: setup.multiplayer?.tableNotice)
+        .animation(.easeOut(duration: reduceMotion ? 0.12 : 0.24), value: setup.keepsTable && setup.multiplayer?.room != nil)
+        .arenaPanel(isPresented: Binding(get: { cardReport != nil }, set: { if !$0 { cardReport = nil } }), maxWidth: 480, fitsContent: true) {
+            if let cardReport {
+                CardReportPanel(card: cardReport.card, names: cardReport.names, table: cardReport.table,
+                                send: { [account] message in await account.sendFeedback(kind: "bug", message: message, contact: "") },
+                                close: { self.cardReport = nil })
+                    .id(cardReport.id)
+            }
+        }
         .task(id: setup.multiplayer?.tableNotice) {
             guard setup.multiplayer?.tableNotice != nil else { return }
             do { try await Task.sleep(for: .seconds(GameResumeText.noticeSeconds)) } catch { return }
@@ -804,6 +830,21 @@ struct OnDeviceRootView: View {
             // A ranked or challenge table is for that one player only, never shown to friends.
             account.hosting = activeMatch?.isPersonTable != true ? setup.multiplayer?.openHostedTable : nil
         }
+        // A table this phone opens starts the way it was hosted, and stays listed while its host plays the AI.
+        .onChange(of: setup.multiplayer?.tableCode) { _, code in
+            guard code != nil, setup.multiplayer?.isHostingRelay == true else { return }
+            hostChoice = lobbyHost ?? TableHostChoice(listed: false)
+        }
+        .onChange(of: hostListing) { _, next in account.setListing(next) }
+        .onChange(of: setup.multiplayer?.seatsTaken) { was, now in
+            guard setup.keepsTable, let was, let now, now > was, let table = setup.multiplayer, table.room == nil,
+                  let name = table.waitingSeats.last?.name else { return }
+            GameAudio.shared.play(.uiConfirm)
+            table.tableNotice = String(localized: "\(name) sat down. \(now) of \(table.seatsWanted) seats taken.")
+        }
+        .onChange(of: setup.multiplayer?.isFailed) { _, failed in
+            if failed == true, setup.keepsTable { setup.multiplayer?.tableNotice = String(localized: "Your table closed.") }
+        }
         .onChange(of: setup.identity) { _, _ in
             evaluateResumeLaunch()
             if let code = pendingJoinCode { pendingJoinCode = nil; openJoinLink(code) }
@@ -884,6 +925,10 @@ struct OnDeviceRootView: View {
         .onChange(of: session.isOverForSeat) { _, _ in recordFinishedGameIfNeeded() }
         // A ranked or challenge table readies both players by itself once the room forms.
         .onChange(of: setup.multiplayer?.room != nil) { _, hasRoom in
+            if hasRoom, setup.keepsTable {
+                GameAudio.shared.play(.versus)
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+            }
             guard hasRoom, activeMatch?.isPersonTable == true, setup.multiplayer?.room?.localReady == false,
                   let deck = selectedDeck else { return }
             setup.readyForMatch(name: playerDisplayName, deck: deck)
@@ -1219,6 +1264,7 @@ struct OnDeviceRootView: View {
         .onChange(of: stopForThreats) { _, _ in session.setSmartPass(.load()) }
         .environment(\.gameConcede, GameConcedeHandler(concede: concede))
         .environment(\.gameFreezeReport, GameFreezeReportHandler(report: reportFreezeNow))
+        .environment(\.cardReport, lessonRun == nil && account.phase == .ready ? CardReportHandler(open: reportCard) : nil)
         .environment(\.emoteCenter, emotes)
         .environment(\.voiceRoom, voiceRoom)
         // Messages from friends inside a game too: the game menu's Messages button, and a banner for a new one.
@@ -1630,24 +1676,26 @@ struct OnDeviceRootView: View {
                                                           declared: DeckBracketPreference.declared(id, in: MagicMobilePreferences.current))
             let commanders = DeckStudioDraftPresentation.commanders(NativeDeckDraft(deck: record.deckList))
             return ArenaDeckBoxModel(id: id, name: record.name, commander: record.deckList.commander?.cardName,
-                                     colors: DeckStudioDeckColors.colors(for: commanders) ?? [], subtitle: bracket.name)
+                                     colors: DeckStudioDeckColors.colors(for: commanders) ?? [], subtitle: bracket.name, bracket: bracket.rawValue)
         }
         let precons = PreconCatalog.all.map {
             ArenaDeckBoxModel(id: "precon:\($0.id)", name: $0.name, commander: $0.commander, colors: $0.colors.map(String.init),
-                              subtitle: CommanderBracket.battlecruiser.name)
+                              subtitle: CommanderBracket.battlecruiser.name, bracket: CommanderBracket.battlecruiser.rawValue, isPrecon: true)
         }
         let included = CommanderBracket.allCases.compactMap { bracket -> ArenaDeckSection? in
             let decks = AIDeckPool.bracketDecks.filter { $0.bracket == bracket }
             guard !decks.isEmpty else { return nil }
             return ArenaDeckSection(id: "included-\(bracket.rawValue)", title: String(localized: "Included · \(bracket.name)"),
                                     decks: decks.map { ArenaDeckBoxModel(id: $0.playerDeckID, name: $0.name, commander: $0.commander,
-                                                                         colors: $0.colors.map(String.init), subtitle: bracket.name) })
+                                                                         colors: $0.colors.map(String.init), subtitle: bracket.name,
+                                                                         bracket: bracket.rawValue) })
         }
         // Wizards' precons by year, newest first (OfficialPrecons).
         let official = OfficialPrecons.years.map { year in
             ArenaDeckSection(id: "official-\(year)", title: String(localized: "Official precons · \(year)"),
                              decks: OfficialPrecons.decks(of: year).map { ArenaDeckBoxModel(id: OfficialPrecons.selectionID($0), name: $0.name,
-                                 commander: $0.commander, colors: $0.colors.map(String.init), subtitle: $0.bracket.name) })
+                                 commander: $0.commander, colors: $0.colors.map(String.init), subtitle: $0.bracket.name,
+                                 bracket: $0.bracket.rawValue, isPrecon: true) })
         }
         return [ArenaDeckSection(id: "mine", title: String(localized: "My Decks"), decks: mine, offersNewDeck: true),
                 ArenaDeckSection(id: "precons", title: String(localized: "Precons"), decks: precons)] + included + official
@@ -1755,7 +1803,7 @@ struct OnDeviceRootView: View {
     private func hostLobbyTable(_ choice: TableHostChoice) {
         guard let deck = selectedDeck else { return }
         lobbyHost = choice
-        joinedTableRules = []
+        joinedTable = nil
         playerCount = choice.seats
         playerMode.wrappedValue = "online"
         playPanel = false
@@ -1770,7 +1818,7 @@ struct OnDeviceRootView: View {
         case .game:
             guard let deck = selectedDeck else { return }
             lobbyHost = nil
-            joinedTableRules = table.listing.rules
+            joinedTable = table.listing
             relayJoinCode = table.listing.code
             playerMode.wrappedValue = "online"
             playPanel = false
@@ -1801,7 +1849,62 @@ struct OnDeviceRootView: View {
     /// A one-AI game can start: a valid name and deck, the engine ready, nothing else running.
     private var mayStartSolo: Bool {
         validName && selectedDeck != nil && selectedDeckBracket != nil && setup.identity != nil
-            && !setup.isBusy && !setup.needsLeave && !matchmaker.isSearching
+            && !setup.isBusy && (!setup.needsLeave || setup.tableWaits) && !matchmaker.isSearching
+    }
+
+    /// What this phone lists in the table browser: a public table it hosts, with seats open. Nil at once when the table
+    /// starts, fills, closes or goes back to code only.
+    private var hostListing: TableListing? {
+        guard activeMatch?.isPersonTable != true, hostChoice.listed, let table = setup.multiplayer, table.isHostingRelay,
+              let code = table.tableCode, table.room == nil, table.endpoint == nil, !table.isFailed, table.seatsTaken > 0 else { return nil }
+        let open = table.seatsWanted - table.seatsTaken
+        guard open > 0 else { return nil }
+        // The others seated (the host not counted), shown on the listing's card.
+        let seated = table.waitingSeats.filter { !$0.isHost }.map(\.name).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        return TableListing(code: code, kind: .game, seats: table.seatsWanted, openSeats: min(3, open),
+                            bracket: selectedDeckBracket.map { min(5, max(1, $0.rawValue)) },
+                            rules: PackDraft.HouseRule.allCases.filter(hostChoice.rules.contains), players: seated,
+                            tags: hostChoice.tags, brackets: hostChoice.brackets, commander: selectedDeck?.commander?.cardName)
+    }
+
+    /// Why the chosen deck can't play at the table in the room, or nil.
+    private var tableRefusal: String? {
+        if setup.multiplayer?.isHostingRelay == true { return hostChoice.listed ? hostChoice.refusal(tableDeck) : nil }
+        return joinedTable?.refusal(tableDeck)
+    }
+
+    private var playWhileWaiting: (() -> Void)? {
+        guard setup.tableWaits, mayStartSolo, activeMatch?.isPersonTable != true else { return nil }
+        return { startQuickMatch() }
+    }
+
+    /// Leaves the AI game played while the table waited; the room is under it.
+    private func goToTable() {
+        Task {
+            for _ in 0..<20 {
+                await setup.waitUntilSessionIdle()
+                if await setup.close() { break }
+                try? await Task.sleep(for: .milliseconds(150))
+            }
+            guard session.matchID == nil else { return }
+            selectedCard = nil; inspectedCard = nil; zone = nil
+            activeMatch = nil; rankChange = nil; rankNote = nil; passGain = nil
+            showSetup = true
+        }
+    }
+
+    private func reportCard(_ card: String?) {
+        guard let snapshot = session.snapshot else { return }
+        inspectedCard = nil
+        cardReport = CardReportRequest(card: card, names: CardReport.names(snapshot),
+                                       table: CardReport.table(snapshot, engine: setup.identity?.upstreamCommit))
+    }
+
+    private struct CardReportRequest: Identifiable {
+        let id = UUID()
+        let card: String?
+        let names: [String]
+        let table: String
     }
 
     /// What the heat report says about the board: the table only means something on Arena.
@@ -2589,17 +2692,15 @@ struct OnDeviceRootView: View {
                             join: { code in
                                 guard let deck = selectedDeck else { return }
                                 lobbyHost = nil
-                                joinedTableRules = []
+                                joinedTable = nil
                                 setup.joinRelay(code: code, name: playerDisplayName, deck: deck)
                             },
                             ready: {
                                 guard let deck = selectedDeck else { return }
                                 setup.readyForMatch(name: playerDisplayName, deck: deck)
                             },
-                            mayList: activeMatch?.isPersonTable != true, bracket: selectedDeckBracket.map { min(5, max(1, $0.rawValue)) },
-                            joinedRules: joinedTableRules,
-                            list: { account.setListing($0) },
-                            startPublic: lobbyHost?.listed ?? false, startRules: lobbyHost?.rules ?? [])
+                            mayList: activeMatch?.isPersonTable != true, hosted: $hostChoice, joined: joinedTable,
+                            refusal: tableRefusal, playWhileWaiting: playWhileWaiting)
         } else {
             TavernStepper(title: "AI opponents: \(gameCenterAICount)", value: gameCenterAICountBinding,
                           range: 0...max(0, 4 - playerCount), identifier: "ondevice.gameCenterAI.count")
@@ -3013,6 +3114,12 @@ private final class OnDeviceSetupModel: ObservableObject {
     private let session: OnDeviceSession
     private let resume: GameResumeCoordinator
     private let runtime = OnDeviceRuntimeManager()
+    /// Undo in this solo game.
+    let undo = GameUndo()
+    private var undoObservation: AnyCancellable?
+    private var undoDriver: GameUndoDriver?
+    /// The table this phone hosts waits, still open and listed, behind the AI game being played.
+    @Published private(set) var keepsTable = false
     /// The answer actions this phone's engine accepts (docs/PROTOCOL.md); empty on an older engine.
     private var engineAnswerActions: Set<String> {
         Set(runtime.capabilities?["answerActions"]?.array?.compactMap(\.string) ?? [])
@@ -3040,8 +3147,9 @@ private final class OnDeviceSetupModel: ObservableObject {
             // A finished game (win, loss or draw), or one this seat lost or left and now
             // spectates, is never offered again.
             session.$isOverForSeat.removeDuplicates().filter { $0 }
-                .sink { [weak resume] _ in resume?.gameFinished() }
+                .sink { [weak self, weak resume] _ in self?.endUndo(); resume?.gameFinished() }
         ]
+        undoObservation = undo.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
         // Saving when the player leaves goes to the live solo game's engine. The coordinator
         // asks only when that engine advertises checkpointOnDemand.
         resume.requestSave = { [weak self] wait in
@@ -3057,6 +3165,11 @@ private final class OnDeviceSetupModel: ObservableObject {
     }
 
     var needsLeave: Bool { usingMultiplayer || runtime.isOpen || session.matchID != nil || multiplayer?.needsCleanup == true }
+    /// This phone's own table still has seats open and no game runs: an AI game may start in front of it.
+    var tableWaits: Bool {
+        guard usingMultiplayer, session.matchID == nil, !runtime.isOpen, let multiplayer, multiplayer.isHostingRelay, multiplayer.tableCode != nil else { return false }
+        return multiplayer.room == nil && multiplayer.endpoint == nil && !multiplayer.isFailed && !multiplayer.needsCleanup
+    }
     var canUseSession: Bool {
         sceneActive && (!usingMultiplayer || (multiplayer?.isConnected == true && multiplayer?.isSuspended == false))
     }
@@ -3116,9 +3229,15 @@ private final class OnDeviceSetupModel: ObservableObject {
                  deckID: String, aiDeckIDs: [String], startingPlayerMode: String,
                  mode: PlayMode? = nil, deckBracket: Int? = nil, seed: Int64? = nil, aiMistakePercent: Int? = nil,
                  deckFormat: String? = nil) async {
-        guard !isBusy, !needsLeave, let resolver, let identity else { return }
+        let waits = tableWaits
+        guard !isBusy, !needsLeave || waits, let resolver, let identity else { return }
         isBusy = true; errorMessage = nil; feedback = nil; status = "Starting XMage"
-        defer { isBusy = false }
+        if waits { keepsTable = true; usingMultiplayer = false }
+        defer {
+            isBusy = false
+            // No game after all: back to the waiting table.
+            if waits, session.matchID == nil, !runtime.isOpen { returnToTable() }
+        }
         do {
             let name = try Self.playerName(name)
             // A Commander Draft game sends every deck in the engine's "draft" format (docs/COMMANDER_DRAFT.md).
@@ -3149,6 +3268,7 @@ private final class OnDeviceSetupModel: ObservableObject {
                 aiDeckIDs: aiDeckIDs, aiSkill: aiSkill, startingPlayerMode: startingPlayerMode,
                 mode: mode?.rawValue, deckBracket: deckBracket), playerDeckName: deck.name)
             updateSessionForeground()
+            beginUndo(plan.savesOnDemand && GameUndoRules.allows(mode: mode))
             try await session.attach(client: client, matchID: matchID, seatID: Self.soloSeatID, pollReader: runtime.clientTransport.map { OnDevicePollReader(transport: $0) },
                                      allowsSeatScopedAutoYield: true,
                                      answerActions: engineAnswerActions, autoPassAfterCast: autoPassAfterCastSetting, smartPass: .load(), close: { [self] in try await closeAI() })
@@ -3193,6 +3313,8 @@ private final class OnDeviceSetupModel: ObservableObject {
             }
             aiMatchID = restored.matchID
             updateSessionForeground()
+            beginUndo(EngineSaveResume.supportsOnDemand(runtime.capabilities)
+                      && GameUndoRules.allows(mode: record.setup.mode.flatMap(PlayMode.init(rawValue:))))
             try await session.attach(client: client, matchID: restored.matchID, seatID: record.setup.seatID,
                                      pollReader: runtime.clientTransport.map { OnDevicePollReader(transport: $0) },
                                      allowsSeatScopedAutoYield: true, answerActions: engineAnswerActions,
@@ -3338,6 +3460,7 @@ private final class OnDeviceSetupModel: ObservableObject {
             // an EngineClient. Leave succeeds in that case; the root still owns cleanup.
             if runtime.isOpen { try await runtime.close() }
             usingMultiplayer = false; closeFailed = false; feedback = nil
+            if keepsTable { returnToTable() }
             status = "Game closed"; updateSessionForeground()
             return true
         } catch {
@@ -3347,7 +3470,51 @@ private final class OnDeviceSetupModel: ObservableObject {
         }
     }
 
+    // MARK: Undo
+
+    private func beginUndo(_ allowed: Bool) {
+        endUndo()
+        guard allowed else { return }
+        undo.begin(checkpoint: resume.store.checkpointURL)
+        undoDriver = GameUndoDriver(history: undo, session: session) { [weak self] in
+            guard let client = self?.aiClient, let matchID = self?.aiMatchID else {
+                return .unavailable(code: EngineSaveResume.matchUnavailableCode)
+            }
+            return try await client.requestCheckpoint(matchID: matchID, waitMillis: 0)
+        }
+    }
+
+    private func endUndo() {
+        undoDriver?.stop(); undoDriver = nil
+        undo.end()
+    }
+
+    /// Takes back the play with this step's ID and everything after it.
+    func takeBack(_ id: Int) async {
+        guard !isBusy, !session.isWorking, let client = aiClient, aiMatchID != nil, let undoDriver else { return }
+        isBusy = true; errorMessage = nil; feedback = nil
+        defer { isBusy = false }
+        do {
+            let step = try await undoDriver.takeBack(id) { [self] checkpoint in
+                guard let matchID = aiMatchID else { throw EngineError.invalidMessage("The game is closing") }
+                let restored = try await runtime.rewind(client: client, matchID: matchID, checkpointPath: checkpoint.path)
+                aiMatchID = restored.matchID
+                return restored.matchID
+            }
+            feedback = String(localized: "Took back \(step.label)")
+        } catch { errorMessage = error.localizedDescription }
+        resume.rewound()
+    }
+
+    /// The AI game is over or left: the hosted table comes back to the front.
+    private func returnToTable() {
+        keepsTable = false
+        usingMultiplayer = multiplayer?.tableCode != nil
+        updateSessionForeground()
+    }
+
     private func closeAI() async throws {
+        endUndo()
         if let client = aiClient, let matchID = aiMatchID {
             try await runtime.closeMatch(client: client, matchID: matchID)
             aiMatchID = nil
@@ -3482,30 +3649,14 @@ private struct RelayTablePanel: View {
     let ready: () -> Void
     /// A casual table may be listed in the table browser (never a ranked or challenge table).
     var mayList = true
-    /// The host's deck bracket, shown on its listing.
-    var bracket: Int? = nil
-    /// The rules of a table joined from the table browser.
-    var joinedRules: [PackDraft.HouseRule] = []
-    /// Lists this table in the table browser (nil takes it off).
-    var list: (TableListing?) -> Void = { _ in }
-    /// A table hosted from the table browser starts listed, with the house rules chosen there.
-    var startPublic = false
-    var startRules: [PackDraft.HouseRule] = []
-    @State private var isPublic = false
-    @State private var hostRules: [PackDraft.HouseRule] = []
-
-    /// What the host lists while the table is Public with seats open; nil at once when it starts, fills, closes or goes
-    /// back to code only.
-    private var listing: TableListing? {
-        guard let multiplayer, mayList, isPublic, multiplayer.isHostingRelay, let code = multiplayer.tableCode, multiplayer.room == nil,
-              multiplayer.endpoint == nil, !multiplayer.isFailed, multiplayer.seatsTaken > 0 else { return nil }
-        let open = multiplayer.seatsWanted - multiplayer.seatsTaken
-        guard open > 0 else { return nil }
-        // The others seated (the host not counted), shown on the listing's card.
-        let seated = multiplayer.waitingSeats.filter { !$0.isHost }.map(\.name).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-        return TableListing(code: code, kind: .game, seats: multiplayer.seatsWanted, openSeats: min(3, open), bracket: bracket,
-                            rules: PackDraft.HouseRule.allCases.filter(hostRules.contains), players: seated)
-    }
+    /// How this phone's own table is listed: public or not, its brackets, mood and house rules.
+    @Binding var hosted: TableHostChoice
+    /// The terms of a table joined from the table browser.
+    var joined: TableListing? = nil
+    /// Why the chosen deck can't play at this table ("Bracket 3 only"), or nil.
+    var refusal: String? = nil
+    /// Starts an AI game while the seats fill; the table stays open and listed behind it.
+    var playWhileWaiting: (() -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -3586,37 +3737,58 @@ private struct RelayTablePanel: View {
             ArenaPillSwitch(label: String(localized: "Who can join"), options: [
                 .init(value: false, label: String(localized: "Code only"), identifier: "relay.host.private"),
                 .init(value: true, label: String(localized: "Public"), identifier: "relay.host.public"),
-            ], selection: $isPublic)
+            ], selection: $hosted.listed)
         }
-        let editing = waiting && multiplayer.isHostingRelay && isPublic
-        let shown = multiplayer.isHostingRelay ? hostRules : joinedRules
-        if editing || !shown.isEmpty {
-            FlowChips(spacing: 6) {
-                ForEach(editing ? PackDraft.HouseRule.allCases : PackDraft.HouseRule.allCases.filter(shown.contains)) { rule in
-                    let on = shown.contains(rule)
-                    ArenaRuleChip(rule: rule, on: on, toggle: editing ? {
-                        if on { hostRules.removeAll { $0 == rule } } else { hostRules.append(rule) }
-                    } : nil, identifier: "relay.rule.\(rule.rawValue)")
-                }
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("relay.room.rules")
+        if waiting, multiplayer.isHostingRelay, let playWhileWaiting {
+            Button(String(localized: "Play the AI while you wait"), action: playWhileWaiting)
+                .buttonStyle(ArenaPlayButtonStyle(fontSize: 17))
+                .frame(height: 46)
+                .accessibilityIdentifier("relay.playWhileWaiting")
         }
+        terms(multiplayer, editing: waiting && multiplayer.isHostingRelay && hosted.listed)
         if waiting, !multiplayer.waitingSeats.isEmpty {
             RelayWaitingRoomView(seats: multiplayer.waitingSeats, open: max(0, multiplayer.seatsWanted - multiplayer.seatsTaken)) { multiplayer.removeFromTable($0) }
         }
         if let room = multiplayer.room {
-            MatchRoomView(room: room, deckName: deckName, localCommander: localCommander, ready: ready)
+            MatchRoomView(room: room, deckName: deckName, localCommander: localCommander, refusal: refusal, ready: ready)
         }
-        Color.clear.frame(height: 0)
-            .onChange(of: multiplayer.tableCode, initial: true) { _, code in
-                // Each table this phone opens starts the way it was hosted.
-                guard code != nil, multiplayer.isHostingRelay else { return }
-                isPublic = startPublic
-                hostRules = startRules
+    }
+
+    /// What this table asks for: the host's to change while seats are open, words for everyone else.
+    @ViewBuilder
+    private func terms(_ multiplayer: OnDeviceMultiplayer, editing: Bool) -> some View {
+        if editing {
+            ArenaBracketRow(brackets: $hosted.brackets)
+            FlowChips(spacing: 6) {
+                ForEach(TableTag.allCases) { tag in
+                    ArenaRuleChip(text: tag.title, on: hosted.tags.contains(tag), toggle: { hosted.tags = TableTag.toggled(tag, in: hosted.tags) },
+                                  identifier: "relay.tag.\(tag.rawValue)")
+                }
+                ForEach(PackDraft.HouseRule.allCases) { rule in
+                    ArenaRuleChip(rule: rule, on: hosted.rules.contains(rule), toggle: {
+                        if hosted.rules.contains(rule) { hosted.rules.removeAll { $0 == rule } } else { hosted.rules.append(rule) }
+                    }, identifier: "relay.rule.\(rule.rawValue)")
+                }
             }
-            .onChange(of: listing, initial: true) { _, next in list(next) }
-            .onDisappear { list(nil) }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("relay.room.rules")
+        } else {
+            let own = multiplayer.isHostingRelay
+            let brackets = own ? hosted.brackets : joined?.brackets
+            let words = [brackets?.title].compactMap { $0 } + (own ? hosted.tags : joined?.tags ?? []).map(\.title)
+                + (own ? hosted.rules : joined?.rules ?? []).map(\.chip)
+            if !words.isEmpty, !own || hosted.listed {
+                Text(words.joined(separator: " · ")).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("relay.room.rules")
+            }
+        }
+        if let refusal {
+            Text(String(localized: "Your deck doesn't fit: \(refusal). Pick another above."))
+                .font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.ember)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("relay.refusal")
+        }
     }
 }
 
@@ -3717,6 +3889,8 @@ private struct MatchRoomView: View {
     let room: OnDeviceMultiplayer.MatchRoom
     let deckName: String?
     let localCommander: String?
+    /// The table's terms the chosen deck doesn't meet; Ready waits for one that does.
+    var refusal: String? = nil
     let ready: () -> Void
 
     var body: some View {
@@ -3758,7 +3932,7 @@ private struct MatchRoomView: View {
                 Button("Ready") { ready() }
                     .buttonStyle(ArenaPlayButtonStyle(fontSize: 18))
                     .frame(height: 46)
-                    .disabled(deckName == nil)
+                    .disabled(deckName == nil || refusal != nil)
                     .accessibilityIdentifier("ondevice.matchRoom.ready")
             }
         }

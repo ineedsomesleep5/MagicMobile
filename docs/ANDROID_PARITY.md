@@ -339,3 +339,11 @@ opens as a bottom sheet.
   shows it dim. `:core:test` (379), `:app:compileDebugKotlin` and `:app:testDebugUnitTest` (95) pass. Not checked on an
   emulator: every phase D screen both ways on a 360 dp phone, the transparent D20 over the board, the trigger order against
   the real engine, and the Friends panel height.
+
+## Undo, table terms, Game Speed and card reports (iOS 2026-12-30, not on Android)
+
+- Undo in games against the AI: `GameUndo.swift` (steps, driver), `OnDeviceSession.rewind`, `OnDeviceRuntimeManager.rewind`.
+  The engine side is already in Android's build (`checkpoint` and `restore`).
+- The table browser itself is still missing on Android; build it with the tags and bracket range of `TableBrowser.swift`
+  and `Menus/ArenaTables.swift` (docs/SERVER_CONTROLS.md, "Table browser").
+- `GameSpeed` (BoardEventTimeline.swift) and `CardReport.swift` with its panel.

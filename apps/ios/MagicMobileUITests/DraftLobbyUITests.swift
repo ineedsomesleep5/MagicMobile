@@ -62,7 +62,9 @@ final class DraftLobbyUITests: XCTestCase {
         closeCeremonies()
         XCTAssertTrue(element("tables.ABC234").waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["tables.join.ABC234"].exists)
-        XCTAssertTrue(element("tables.DEF567").exists, "Draft rooms show while Draft is available")
+        // Tables stand on their art, two or so to an upright phone; the draft room is the second.
+        if !element("tables.DEF567").exists { element("tables.list").swipeUp() }
+        XCTAssertTrue(element("tables.DEF567").waitForExistence(timeout: 5), "Draft rooms show while Draft is available")
         XCTAssertTrue(element("tables.online").exists)
         XCTAssertTrue(app.buttons["tables.host"].exists)
         Thread.sleep(forTimeInterval: 1)

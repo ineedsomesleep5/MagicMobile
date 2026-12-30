@@ -7,7 +7,7 @@
 import { useEffect, useState } from "react";
 import type { DeckList, DeckResolver } from "../../core/deckResolver";
 import { HOUSE_RULES, type HouseRule } from "../../core/draft/packDraft";
-import { houseRuleChip, type TableListing } from "../../core/tableBrowser";
+import { houseRuleChip, TableBrackets, type TableListing, tableTagTitle, type TableTerms } from "../../core/tableBrowser";
 import { TableJoinLink } from "../../core/tableChat";
 import type { J } from "../../core/json";
 import type { TableState } from "../../table/guestTable";
@@ -36,14 +36,18 @@ export function SeatAvatar({ name, seat, connected }: { name?: string; seat: num
   );
 }
 
-export function GuestRoom({ table, name, deck, resolver, leave, hosting, waitingFor, cancelWait, drafted, rules, list, bracket, startPublic }: {
+export function GuestRoom({ table, name, deck, resolver, leave, hosting, waitingFor, cancelWait, drafted, rules, terms, list, bracket, commander, startPublic }: {
   table: RoomTable; name: string; deck: DeckList; resolver: DeckResolver; leave: () => void;
   /** House rules: from the table browser's listing when joining, chosen here when hosting. */
   rules?: HouseRule[];
+  /** The table's brackets and mood, from its listing or chosen when hosting. */
+  terms?: TableTerms;
   /** Hosts only: lists the table in the table browser (undefined takes it off). */
   list?: (listing: TableListing | undefined) => void;
   /** The host's deck bracket, shown on its listing. */
   bracket?: number;
+  /** The host's commander, for the listing's art. */
+  commander?: string;
   /** Hosts only: the table starts listed (hosted from the table browser). */
   startPublic?: boolean;
   /** A Commander Draft table: the deck plays in the engine's "draft" format and readies by itself (everyone already pressed Ready at the draft). */
@@ -67,7 +71,8 @@ export function GuestRoom({ table, name, deck, resolver, leave, hosting, waiting
   const open = Math.max(0, state.seatsWanted - state.seatsTaken);
   const listing: TableListing | undefined = hosting && isPublic && state.tableCode && !room && !waitingFor && state.seatsTaken > 0 && open > 0
     ? { code: state.tableCode, kind: "game", seats: state.seatsWanted, openSeats: Math.min(3, open), rules: hostRules,
-        players: state.waiting.slice(1).map((peer) => peer.name).filter((n) => n.trim().length > 0), ...(bracket !== undefined ? { bracket } : {}) }
+        players: state.waiting.slice(1).map((peer) => peer.name).filter((n) => n.trim().length > 0), ...(bracket !== undefined ? { bracket } : {}), ...terms,
+        ...(commander ? { commander } : {}) }
     : undefined;
   const listingKey = listing ? `${listing.code}|${listing.openSeats}|${listing.rules.join(",")}|${(listing.players ?? []).join(",")}` : "";
   useEffect(() => { list?.(listing); }, [listingKey]);
@@ -102,6 +107,12 @@ export function GuestRoom({ table, name, deck, resolver, leave, hosting, waiting
             <div className="mguestpublic">
               <PillSwitch label="Who can join" value={isPublic ? "public" : "friends"} onChange={(v) => setPublic(v === "public")}
                 options={[{ value: "friends", label: "Code only", id: "relay.host.private" }, { value: "public", label: "Public", id: "relay.host.public" }]} />
+            </div>
+          )}
+          {(terms?.brackets || (terms?.tags?.length ?? 0) > 0) && (
+            <div className="mguestrules" data-id="relay.room.terms">
+              {terms!.brackets && <span className="mrulechip on">{TableBrackets.title(terms!.brackets)}</span>}
+              {(terms!.tags ?? []).map((tag) => <span key={tag} className="mrulechip on">{tableTagTitle(tag)}</span>)}
             </div>
           )}
           {(shownRules.length > 0 || (hosting && isPublic && !room)) && (

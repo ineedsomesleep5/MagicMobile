@@ -169,6 +169,8 @@ struct NativeGameView: View {
     @State var arenaPlayerCardID: String?
     /// The Arena board's open corner menu ("game" for the gear's, "pass" for the skip pill's), drawn on the table.
     @State var arenaCornerMenu: String?
+    @AppStorage(GameSpeed.key) var gameSpeed = GameSpeed.standard.rawValue
+    @Environment(\.cardReport) var cardReport
     /// Portrait: the hand spread out whole with its tab (ArenaHandPosture.spread), until it is tucked again.
     @State var arenaHandSpread = false
     /// The top of the stack at the last board update, to name a board wipe when it resolves (ArenaSweepRecap).
@@ -1194,7 +1196,8 @@ struct NativeGameView: View {
 
     func ingestBoardFX(_ snapshot: GameSnapshot) {
         let level = BoardFXLevel.resolved(stored: boardFXLevel, reduceMotion: GameBoardMotion.reduced(accessibilityReduceMotion))
-        let scheduled = boardFX.ingest(snapshot, level: level, now: Date(), holdUntil: turnBannerEndsAt, pace: isArenaBoard ? .arena : .hearth)
+        let scheduled = boardFX.ingest(snapshot, level: level, now: Date(), holdUntil: turnBannerEndsAt, pace: isArenaBoard ? .arena : .hearth,
+                                       speed: GameSpeed.resolved(gameSpeed))
         BoardPresentationHold.shared.record(BoardFXRevisionKey(snapshot: snapshot), until: boardFX.smartPassHoldUntil)
         if isArenaBoard {
             // A spell that just left the stack and took three or more permanents with it is named in the caption.

@@ -77,6 +77,8 @@ try {
   await db.exec(await readFile(new URL('./season_pass_trophy.sql', import.meta.url), 'utf8'));
   await db.exec(await migration('20261203130000_table_browser.sql'));
   await db.exec(await readFile(new URL('./table_browser.sql', import.meta.url), 'utf8'));
+  await db.exec(await migration('20261230180000_table_tags.sql'));
+  await db.exec(await readFile(new URL('./table_tags.sql', import.meta.url), 'utf8'));
   await db.exec(await migration('20261202130000_ranked_trust.sql'));
   await db.exec(await migration('20261230120000_bracket_update.sql'));
   await db.exec(await readFile(new URL('./bracket_update.sql', import.meta.url), 'utf8'));

@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { AppConfig } from "../src/core/appConfig";
 import { countdownText, doubleWeekend, homeEvent } from "../src/core/homeEvent";
-import { houseRuleChip, Lobby, waitedFor } from "../src/core/tableBrowser";
+import { houseRuleChip, Lobby, TableBrackets, tableRefusal, toggleTableTag, waitedFor } from "../src/core/tableBrowser";
 import { TurnClock, TurnClockRules, TurnClockWire } from "../src/core/turnClock";
 
 describe("table browser", () => {
@@ -10,15 +10,17 @@ describe("table browser", () => {
     const lobby = Lobby.parse({
       online: 7,
       tables: [
-        { code: "ABC234", kind: "game", seats: 4, openSeats: 2, bracket: 3, rules: ["stax", "proxies", "combos"], host: "Jed", players: ["Ana", "", "Extra"], since: 125 },
+        { code: "ABC234", kind: "game", seats: 4, openSeats: 2, bracket: 3, rules: ["stax", "proxies", "combos"], host: "Jed", players: ["Ana", "", "Extra"], since: 125,
+          tags: ["casual", "somethingNew", "voice"], bracketMin: 2, bracketMax: 3, commander: "Oloro, Ageless Ascetic" },
         { code: "abc234", kind: "game", seats: 2, openSeats: 1, rules: [], host: "Lower" },
         { code: "XYZ789", kind: "draft", seats: 3, openSeats: 3, rules: [], host: "Every seat open" },
-        { code: "QRS456", kind: "draft", seats: 2, openSeats: 1, bracket: 9, rules: [], host: "Maren" },
+        { code: "QRS456", kind: "draft", seats: 2, openSeats: 1, bracket: 9, rules: [], host: "Maren", bracketMin: 4, bracketMax: 2 },
       ],
     });
     expect(lobby?.online).toBe(7);
     expect(lobby?.tables).toEqual([
-      { code: "ABC234", kind: "game", seats: 4, openSeats: 2, bracket: 3, rules: ["stax", "combos"], host: "Jed", players: ["Ana"], since: 125 },
+      { code: "ABC234", kind: "game", seats: 4, openSeats: 2, bracket: 3, rules: ["stax", "combos"], host: "Jed", players: ["Ana"], since: 125,
+        tags: ["casual", "voice"], brackets: [2, 3], commander: "Oloro, Ageless Ascetic" },
       { code: "QRS456", kind: "draft", seats: 2, openSeats: 1, rules: [], host: "Maren", players: [] },
     ]);
     expect(Lobby.parse({ tables: [] })).toBeUndefined();
@@ -27,7 +29,8 @@ describe("table browser", () => {
 
   it("sends a listing as mm_table_publish's arguments and words rules as chips", () => {
     expect(Lobby.params({ code: "ABC234", kind: "draft", seats: 3, openSeats: 1, rules: ["extraTurns"] }))
-      .toEqual({ p_code: "ABC234", p_kind: "draft", p_seats: 3, p_open_seats: 1, p_bracket: null, p_rules: ["extraTurns"], p_players: [] });
+      .toEqual({ p_code: "ABC234", p_kind: "draft", p_seats: 3, p_open_seats: 1, p_bracket: null, p_rules: ["extraTurns"], p_players: [],
+        p_tags: [], p_bracket_min: null, p_bracket_max: null, p_commander: null });
     expect(Lobby.params({ code: "ABC234", kind: "game", seats: 3, openSeats: 1, rules: [], players: ["Ana"] }).p_players).toEqual(["Ana"]);
     expect(Lobby.same({ code: "ABC234", kind: "game", seats: 3, openSeats: 1, rules: [], players: ["Ana"] }, { code: "ABC234", kind: "game", seats: 3, openSeats: 1, rules: [] })).toBe(false);
     expect([waitedFor(20), waitedFor(250), waitedFor(7300)]).toEqual(["New", "4 min", "2 hr"]);
@@ -35,6 +38,35 @@ describe("table browser", () => {
     expect(houseRuleChip("landDestruction")).toBe("No mass land destruction");
     expect(Lobby.same({ code: "ABC234", kind: "game", seats: 2, openSeats: 1, rules: [] }, { code: "ABC234", kind: "game", seats: 2, openSeats: 1, rules: [] })).toBe(true);
     expect(Lobby.same({ code: "ABC234", kind: "game", seats: 2, openSeats: 1, rules: [] }, undefined)).toBe(false);
+  });
+});
+
+describe("table terms", () => {
+  it("stretches, shrinks and clears the brackets a host takes", () => {
+    const tap = (...taps: number[]) => taps.reduce<TableBrackets | undefined>((range, b) => TableBrackets.tapped(b, range), undefined);
+    expect(tap(3)).toEqual([3, 3]);
+    expect(tap(3, 2)).toEqual([2, 3]);
+    expect(tap(3, 3)).toBeUndefined();
+    expect(tap(2, 4, 2)).toEqual([3, 4]);
+    expect(tap(2, 4, 4)).toEqual([2, 3]);
+    expect(tap(1, 5, 3)).toEqual([3, 3]);
+    expect([TableBrackets.title([3, 3]), TableBrackets.title([2, 3])]).toEqual(["Bracket 3 only", "Brackets 2–3"]);
+  });
+
+  it("takes only the decks its host asked for", () => {
+    const three = { bracket: 3, isPrecon: false }, four = { bracket: 4, isPrecon: false }, precon = { bracket: 2, isPrecon: true };
+    expect(tableRefusal(undefined, four)).toBeUndefined();
+    expect(tableRefusal({ tags: ["casual"], brackets: [3, 3] }, three)).toBeUndefined();
+    expect(tableRefusal({ brackets: [3, 3] }, four)).toBe("Bracket 3 only");
+    expect(tableRefusal({ brackets: [1, 5] }, { isPrecon: false })).toBe("Brackets 1–5");
+    expect(tableRefusal({ tags: ["precons"] }, three)).toBe("Precons only");
+    expect(tableRefusal({ tags: ["precons"] }, precon)).toBeUndefined();
+  });
+
+  it("keeps one mood", () => {
+    expect(toggleTableTag("cedh", ["casual", "voice"])).toEqual(["cedh", "voice"]);
+    expect(toggleTableTag("voice", ["casual", "voice"])).toEqual(["casual"]);
+    expect(toggleTableTag("newPlayers", ["voice", "casual"])).toEqual(["casual", "newPlayers", "voice"]);
   });
 });
 
