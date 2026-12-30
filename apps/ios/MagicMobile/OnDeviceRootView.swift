@@ -1485,7 +1485,9 @@ struct OnDeviceRootView: View {
                             settings: { optionsStartPage = nil; showAppearance = true })
                 // The Play panel has the foot to itself.
                 if compact && !playPanel {
-                    ArenaBottomBar(selected: menuTab, select: selectMenuTab).frame(maxHeight: .infinity, alignment: .bottom).transition(.opacity)
+                    ArenaBottomBar(selected: menuTab, select: selectMenuTab).frame(maxHeight: .infinity, alignment: .bottom)
+                        // It stays under the keyboard instead of riding up on it.
+                        .ignoresSafeArea(.keyboard, edges: .bottom).transition(.opacity)
                 }
             }
         }

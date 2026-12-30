@@ -875,6 +875,9 @@ struct DeckStudioWorkspaceScreen: View {
                 case "Cards":
                     heroTools.padding(.bottom, 14)
                     LazyVStack(alignment: .leading, spacing: 8) { cardSections }.padding(.horizontal, 16).padding(.bottom, 16)
+                        .onChange(of: cardGroups(filteredRows(preflight)).map { "\($0.title)|\($0.count)" }, initial: true) { [heroScroll] _, parts in
+                            heroScroll.holds(parts.map { part in let cut = part.split(separator: "|"); return (String(cut[0]), Int(cut[1]) ?? 0) })
+                        }
                 case "Ideas":
                     // The combo results keep their own lazy stack inside this plain one.
                     ideasTab(embedded: true, viewport: content).padding(.top, 4)
@@ -898,7 +901,8 @@ struct DeckStudioWorkspaceScreen: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
                 if tab == "Cards" && selecting { cardsBottomBar(showAdd: false) }
-                heroFoot
+                // While you type, the cards have the room above the keyboard.
+                if !deckSearchFocused { heroFoot }
             }
         }
         }
@@ -1087,7 +1091,7 @@ struct DeckStudioWorkspaceScreen: View {
                             SectionTitle(title: group.title, count: group.count).padding(.top, 14).padding(.bottom, 4)
                                 // Past the pinned chapters this part of the deck is the one named there.
                                 .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY < 64 } action: { [heroScroll] above in
-                                    heroScroll.heading(group.title, above: above, in: groups.map { ($0.title, $0.count) })
+                                    heroScroll.heading(group.title, above: above)
                                 }
                         }
                     }

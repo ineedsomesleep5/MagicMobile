@@ -399,8 +399,9 @@ struct NativeCardArtworkView<Placeholder: View>: View {
                                    tokenPower ?? "", tokenToughness ?? "", (tokenColors ?? []).joined(separator: ","), tokenSourceName ?? "", artKey, customKey]
             return parts.joined(separator: "\u{1F}") as NSString
         }
-        /// Inspection images are large and seen one at a time: decoded when needed, never kept.
-        var remembers: Bool { variant != .inspection }
+        /// A whole card at inspection size is large and seen one at a time: decoded when needed, never kept. Its art alone is a
+        /// third of that and comes back with every scroll of the Decks page, so it is.
+        var remembers: Bool { variant != .inspection || artOnly }
         /// Which card and crop this is, whatever the download state: two requests with one subject
         /// show the same card.
         var subject: NSString {

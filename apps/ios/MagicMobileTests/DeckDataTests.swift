@@ -153,6 +153,11 @@ final class DeckDataTests: XCTestCase {
         XCTAssertEqual(ShowcaseText.named("Draw a card.", "Opt", legendary: false), "Draw a card.")
     }
 
+    /// A line break in the engine's text is a line here, never two sentences run together.
+    func testLineBreaksKeepSentencesApart() {
+        XCTAssertEqual(ShowcaseText.lines("Counter target spell.<br>Draw a card."), ["Counter target spell.", "Draw a card."])
+    }
+
     /// A name never breaks inside a word: its longest word fits the line (TestFlight 87 showed "Crystallin e Crawler").
     func testNamesShrinkToTheirLongestWord() {
         XCTAssertEqual(ShowcaseText.size("Opt", 14, width: 80), 14)

@@ -50,7 +50,7 @@ enum ShowcaseText {
     }
 
     private static func split(_ oracle: String, reminders: Bool) -> [String] {
-        var text = oracle.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
+        var text = oracle.replacingOccurrences(of: "<br>", with: "\n").replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
             .replacingOccurrences(of: "&mdash;?", with: "—", options: .regularExpression).replacingOccurrences(of: "&bull;?", with: "•", options: .regularExpression)
         if !reminders { text = text.replacingOccurrences(of: #" ?\([^)]*\)"#, with: "", options: .regularExpression) }
         var out: [String] = [], held: [String] = []

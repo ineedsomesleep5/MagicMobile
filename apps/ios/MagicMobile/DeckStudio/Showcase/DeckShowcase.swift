@@ -75,9 +75,19 @@ final class DeckHeroScroll: ObservableObject {
         offset = -top
         if pastTitle != (offset > titleHeight + 8) { pastTitle.toggle() }
     }
-    func heading(_ title: String, above: Bool, in order: [(title: String, count: Int)]) {
+    private var parts: [(title: String, count: Int)] = []
+    func heading(_ title: String, above: Bool) {
         if above { passed.insert(title) } else { passed.remove(title) }
-        let now = order.last { passed.contains($0.title) }
+        settle()
+    }
+    /// The deck's parts as they are now: a filter or an edit changes them without a scroll.
+    func holds(_ parts: [(title: String, count: Int)]) {
+        self.parts = parts
+        passed.formIntersection(parts.map(\.title))
+        settle()
+    }
+    private func settle() {
+        let now = parts.last { passed.contains($0.title) }
         if now?.title != section?.title || now?.count != section?.count { section = now }
     }
     func forgetHeadings() { passed = []; section = nil }
