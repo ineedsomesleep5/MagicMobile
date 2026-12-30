@@ -68,6 +68,12 @@ builder's Recommended and bracket pages do this now; the other menus follow as t
   usable non-mana ability yellow `#ffe03a` (XMage's canPlayObjects; Caleb, 2026-10-26), target
   `#c6f8ff`, selected `#ffe08f`, attacking `#ff5a2e`, blocking `#ffd38a`, and orange while a payment is open. No badges
   or arrows on playable cards.
+- **Cards on the table** (Card Frames off, the default; Caleb, 2026-12-30): the showcase look. Art to the edges, sinking into
+  ink of the card's colour; the name in live white type on top, where a stack of lands or an Aura over it still shows it; a
+  thin edge in the colour's accent; power and toughness on a tab of the ink off the corner (gold for a legend, red toughness
+  while damaged), a shield for loyalty and defense. Three or more ability icons move up so they clear the stats. No silver
+  boxes or name bars. Web `.acard .plain`, iOS `plainFace` and `tileInk`, Android `ArenaPlainCard` and `ArenaCardColor.ink`
+  share the same numbers.
 - **Tapped:** the tile tilts 12° and greys by a multiply (grayscale 0.75, brightness 0.62, the prototype's), under a
   translucent tap arrow, so dark art still reads.
 - **Never:** system blue tint, `.sheet` or `.popover` chrome, `confirmationDialog`, `Form`/`List` look, parchment or

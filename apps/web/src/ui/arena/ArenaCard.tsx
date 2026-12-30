@@ -62,8 +62,8 @@ export function Tile({ card }: { card: ZoneCard }) {
   );
 }
 
-/** The card's colours as the plain tile's edge: one colour, gold for several, grey for none; lands without a cost take their basic types. */
-function colorEdge(card: ZoneCard): string {
+/** The card's ink (the showcase card's): its one colour, M for several, A for none, L for a land; lands without a cost take their basic types. */
+function colorKey(card: ZoneCard): string {
   const colors = new Set<string>();
   const cost = (card.card.manaCost ?? "").toUpperCase();
   for (const symbol of ["W", "U", "B", "R", "G"]) if (cost.includes(symbol)) colors.add(symbol);
@@ -77,14 +77,14 @@ function colorEdge(card: ZoneCard): string {
       if (card.card.typeLine.includes(land)) colors.add(symbol);
     }
   }
-  if (colors.size > 1) return "#edbd52";
-  return ({ W: "#f5ebc7", U: "#4085f2", B: "#6b4d7a", R: "#db3824", G: "#38a84d" } as Record<string, string>)[[...colors][0] ?? ""] ?? "#9e9ea8";
+  return colors.size > 1 ? "M" : [...colors][0] ?? (/\bland\b/i.test(card.card.typeLine) ? "L" : "A");
 }
 
 /**
- * Card Frames off, the default (as on the iOS Arena board): the reference game's battlefield card. The card is cropped
- * below its art: a name bar tinted by its colour, the art, a silver power/toughness box hanging off the corner (a shield
- * for a planeswalker's loyalty or a battle's defense); a token sits in an arched frame. Its glow traces this outline.
+ * Card Frames off, the default (iOS ArenaBattlefieldCard.plainFace): the showcase look on the table (Caleb, 2026-12-30). The
+ * art runs to the edges and sinks into ink of the card's colour; the name stays on top, where a stack of lands or a card with
+ * an Aura over it still shows it; power and toughness (a shield for loyalty or defense) hang off the corner. A token sits in
+ * an arched frame. Its glow traces this outline.
  */
 export function PlainTile({ card, width = 66 }: { card: ZoneCard; width?: number }) {
   const token = card.card.isToken === true || /token/i.test(card.card.typeLine);
@@ -103,7 +103,7 @@ export function PlainTile({ card, width = 66 }: { card: ZoneCard; width?: number
   const badges = abilityBadgePlan(visibleXmageIcons(card), width);
   const [failed, setFailed] = useState(false);
   return (
-    <div className={`plain ${token ? "token" : ""}`} style={{ ["--edge" as string]: colorEdge(card) }}>
+    <div className={`plain ink${colorKey(card)} ${token ? "token" : ""}`}>
       <div className="pface">
         {!token && <div className="pname">{card.card.name}</div>}
         <div className="part">
@@ -116,7 +116,7 @@ export function PlainTile({ card, width = 66 }: { card: ZoneCard; width?: number
       {card.summoningSickness && isCreatureCard(card) && SICK}
       {/* The keyword and ability icons along the bottom left (BattlefieldAbilityBadges), "+N" for those that don't fit. */}
       {badges.visible.length + badges.hiddenCount > 0 && (
-        <div className="pbadges" style={{ ["--badge" as string]: `${(badges.size + 4) / (width / 15)}em` }}>
+        <div className={`pbadges ${creature && badges.visible.length + badges.hiddenCount > 2 ? "raised" : ""}`} style={{ ["--badge" as string]: `${(badges.size + 4) / (width / 15)}em` }}>
           {badges.visible.map((icon, index) => {
             const asset = XmageIcons.assetName(icon.iconType);
             return XmageIcons.textBadge(icon) === "Menace" ? <i key={index} className="menace">{MENACE}</i>

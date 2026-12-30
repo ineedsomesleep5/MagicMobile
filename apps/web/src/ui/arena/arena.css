@@ -83,29 +83,32 @@
 .acard[data-view=tile]:hover:not(.playable):not(.ability):not(.targetable):not(.can-act):not(.payable):not(.atk):not(.blk) {
   --hover: drop-shadow(0 0 .12em rgba(255,236,190,.75)) drop-shadow(0 0 .4em rgba(255,214,140,.35)); }
 .apile:not(:disabled):hover .ptop, .atoplib:hover { translate: 0 -2px; }
-.acard .plain .pface { position: absolute; inset: 0; border-radius: 1.05em; overflow: hidden; background: #121214;
-  box-shadow: inset 0 0 0 .47em var(--edge), inset 0 0 0 .55em rgba(0,0,0,.4), 0 0 0 1px rgba(0,0,0,.85), .15em .45em .5em rgba(0,0,0,.55);
-  padding: .74em; display: flex; flex-direction: column; }
+/* The showcase card's inks: the ground its art sinks into, and the accent round its edge. */
+.acard .plain { --ink: #14171d; --accent: #aab4c4; } .acard .plain.inkW { --ink: #1f1b11; --accent: #f0dfa8; } .acard .plain.inkU { --ink: #0d1726; --accent: #6fb2f5; }
+.acard .plain.inkB { --ink: #17121d; --accent: #b795dd; } .acard .plain.inkR { --ink: #240f0c; --accent: #ff8064; } .acard .plain.inkG { --ink: #0c1b12; --accent: #6ed88a; }
+.acard .plain.inkM { --ink: #1f1809; --accent: #fad685; } .acard .plain.inkL { --ink: #17140f; --accent: #cbb58c; }
+.acard .plain .pface { position: absolute; inset: 0; border-radius: 1.05em; overflow: hidden; background: var(--ink);
+  box-shadow: 0 0 0 .2em var(--accent), 0 0 0 .32em rgba(0,0,0,.8), .15em .5em .7em .1em rgba(0,0,0,.6); }
 .acard .plain.token .pface { border-radius: 50% 50% 1.05em 1.05em / 34% 34% 1.05em 1.05em; }
 /* sizes: the card is 15em wide; each rule below is in its own font size, so its em is noted against the card's */
-.acard .plain .pname { flex: none; font: 600 1.3em/1 var(--serif); height: 1.7em; padding: 0 .58em; display: flex; align-items: center; overflow: hidden;
-  white-space: nowrap; text-overflow: ellipsis; color: #141210; border-bottom: .06em solid rgba(0,0,0,.5);
-  background: linear-gradient(color-mix(in srgb, var(--edge) 32%, transparent), color-mix(in srgb, var(--edge) 32%, transparent)), #ededed; }
-.acard .plain .part { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #2a2018; }
-.acard .plain.token .part { border-radius: 50% 50% 0 0 / 34% 34% 0 0; }
-.acard .plain .part img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.acard .plain .part { position: absolute; inset: 0; background: #2a2018; }
+.acard .plain .part img { position: absolute; left: 0; top: 0; width: 100%; height: 92%; object-fit: cover; object-position: 50% 28%; }
+.acard .plain .part::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(0,0,0,.72), rgba(0,0,0,.28) 20%, transparent 36%, transparent 54%, var(--ink) 92%); }
+.acard .plain.token .part::after { background: linear-gradient(transparent 54%, var(--ink) 92%); }
+.acard .plain .pname { position: absolute; z-index: 1; left: .5em; right: .4em; top: .38em; font: 700 1.5em/1.1 var(--serif); color: #fbf6ea; text-shadow: 0 0 .22em #000, 0 .06em .12em #000;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .acard .plain .pfallback { position: absolute; inset: 0; display: grid; place-items: center; padding: .5em; text-align: center; font: 700 1.2em/1.1 var(--serif); color: #e8dcc4; }
 .acard .plain .tapmark { position: absolute; left: 50%; top: 50%; width: 42%; transform: translate(-50%, -50%); opacity: .6; filter: drop-shadow(0 0 .2em rgba(0,0,0,.7)); }
-/* the stats box hangs off the bottom-right corner: 42% of the card wide, 21% of it tall, text 16% of its width */
-.acard .plain .pstats { position: absolute; font: 800 2.3em/1 var(--serif); right: -.2em; bottom: -.54em; min-width: 2.75em; min-height: 1.15em; padding: 0 .45em;
-  display: flex; align-items: center; justify-content: center; border-radius: .33em; white-space: nowrap; color: #000; font-variant-numeric: tabular-nums lining-nums;
-  background: linear-gradient(#fafafa, #c2c2c2); box-shadow: inset 0 0 0 1px #333, 0 .07em .13em rgba(0,0,0,.6); }
-.acard .plain .pstats.legend { background: linear-gradient(#ffedad, #dbb35c); }
-.acard .plain .pstats i { font-style: normal; color: rgba(0,0,0,.75); }
-.acard .plain .pstats b.hurt { color: #bf1a14; }
-.acard .plain .pshield { position: absolute; font: 800 2.55em/1 var(--serif); right: -.18em; bottom: -.6em; width: 1.8em; height: 2em; padding-bottom: .27em;
+/* power and toughness: large live type in the ink, on a tab of it that hangs off the corner so nothing hides it */
+.acard .plain .pstats { position: absolute; font: 800 2.75em/1 var(--serif); right: -.13em; bottom: -.3em; min-width: 2.1em; padding: .06em .3em .1em;
+  display: flex; align-items: center; justify-content: center; border-radius: .36em; white-space: nowrap; color: #fff; font-variant-numeric: tabular-nums lining-nums;
+  background: linear-gradient(color-mix(in srgb, var(--accent) 24%, var(--ink)), var(--ink)); box-shadow: 0 0 0 .07em var(--accent), 0 0 0 .12em rgba(0,0,0,.8), 0 .1em .2em rgba(0,0,0,.6); }
+.acard .plain .pstats.legend { color: #ffe3a1; } .acard .plain:has(.sick) .pname { right: 2.7em; }
+.acard .plain .pstats i { font-style: normal; opacity: .6; margin: 0 .02em; }
+.acard .plain .pstats b.hurt { color: #ff7a66; }
+.acard .plain .pshield { position: absolute; font: 800 2.7em/1 var(--serif); right: -.16em; bottom: -.5em; width: 1.75em; height: 1.95em; padding-bottom: .27em;
   display: grid; place-items: center; color: #fff; clip-path: polygon(14% 0, 86% 0, 100% 14%, 100% 55%, 50% 100%, 0 55%, 0 14%);
-  background: linear-gradient(#424242, #0d0d0d); }
+  background: linear-gradient(color-mix(in srgb, var(--accent) 45%, var(--ink)), var(--ink)); }
 .acard .plain .pshield.battle { background: linear-gradient(#c7381f, #6b140d); }
 .acard .plain .pchips { position: absolute; right: .4em; top: 2.3em; display: flex; flex-direction: column; gap: .2em; }
 .acard .plain .pchips span { font: 900 1.45em/1 var(--serif); min-width: 1.5em; height: 1.5em; padding: 0 .2em; border-radius: .75em; display: grid; place-items: center;
@@ -183,7 +186,7 @@
 .arena-stage[data-table]:not([data-table=walnut]) .acard .tile .tshadow { left: 3%; right: 3%; top: 3%; bottom: 3%; border-radius: .7em;
   background: var(--wshadow); filter: blur(var(--wblur)); transform: translate(var(--wshadow-x), var(--wshadow-y)); }
 .arena-stage[data-table]:not([data-table=walnut]) .acard .plain .pface {
-  box-shadow: inset 0 0 0 .47em var(--edge), inset 0 0 0 .55em rgba(0,0,0,.4), 0 0 0 1px rgba(0,0,0,.85), var(--wshadow-x) var(--wshadow-y) var(--wblur) var(--wshadow); }
+  box-shadow: 0 0 0 .2em var(--accent), 0 0 0 .32em rgba(0,0,0,.8), var(--wshadow-x) var(--wshadow-y) var(--wblur) var(--wshadow); }
 .arena-stage[data-table]:not([data-table=walnut]) .apile .pshadow { background: var(--wpile); }
 /* a pale world puts dark glass behind the phase track (ArenaTableTheme.isBright) */
 .arena-stage[data-bright] .aphases::before { content: ""; position: absolute; inset: -2px -4px; border-radius: 12px; background: rgba(20,22,26,.72); }
@@ -727,6 +730,7 @@ img.bprinted.facedown { filter: brightness(.62); }
 
 /* BattlefieldAbilityBadges: iron coins along the tile's bottom left with the engine's icons; a gold "+N" for the rest. */
 .plain .pbadges { position: absolute; left: .2em; bottom: .2em; display: flex; gap: .07em; pointer-events: none; z-index: 2; }
+.plain .pbadges.raised { bottom: 3.3em; } /* three or more would run under the stats */
 .plain .pbadges > * { width: var(--badge); height: var(--badge); border-radius: 50%; background: rgba(34,31,30,.88); display: grid; place-items: center; }
 .plain .pbadges i::before { content: ""; width: 70%; height: 70%; background: #f3e6c8; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
 .plain .pbadges i.menace::before { display: none; }

@@ -177,9 +177,10 @@ Tagger has not reached the card yet).
 
 **Why not EDHREC's own numbers.** EDHREC's terms allow personal, noncommercial use, and forbid automated requests and
 using the site to build a similar one; Archidekt's say the same, and Moxfield forbids robots without written approval.
-Asking is the way: the maker of recommander.cards says EDHREC sent him its decklists when he asked, and that Moxfield and
-Archidekt let him use their API (youtu.be/omYfGzrsTRc). TopDeck.gg's API is free with a visible credit, but holds
-tournament (cEDH) lists and needs an account key.
+Caleb decided on 2026-12-30 not to ask EDHREC and to do without. What was checked for free data that day: MTGJSON (MIT) has
+Wizards' precons only, which the app already ships; the GitHub archives of MTGO and MTGTop8 results have no licence or the
+GPL; the MIT cEDH projects hold decks taken from Moxfield; Kaggle's MTGTop8 set (CC0 by its uploader) is a 2021 scrape of
+mostly other formats; TopDeck.gg's API is free with a visible credit but holds tournament lists and needs an account key.
 
 **How close it is** (`--measure`; the AI decks came from EDHREC averages, the precons are Wizards' own):
 
