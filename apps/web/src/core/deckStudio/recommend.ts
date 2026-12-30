@@ -11,7 +11,11 @@ type Lead = [themes: number[], asks: [feature: number, weight: number][]];
 type LandInfo = [colours: string, tapped: boolean];
 type Row = [name: string, features: number[], extra?: Lead | LandInfo];
 export interface RecommendationsFile {
-  schemaVersion: number; weights: Record<string, number>; features: [id: string, label: string, rarity: number][]; cards: Row[];
+  schemaVersion: number; weights: Record<string, number>;
+  /** How much a card's colours hold its popularity down: -ln of the share of decks that could play it, by "WUBRG" letters. */
+  reach: Record<string, number>;
+  /** Rows of cards first printed in the last six months. */
+  fresh: number[]; features: [id: string, label: string, rarity: number][]; cards: Row[];
 }
 export interface RecommendInput {
   commanders: string[]; deck?: string[];
@@ -19,9 +23,20 @@ export interface RecommendInput {
   plan?: string[];
   /** Below 1 makes room for what suits this commander over what everyone plays (Top picks: 0.3). */
   popular?: number;
+  /** Also scores the cards already in the deck. */
+  held?: boolean;
   excluded?: ReadonlySet<string>;
 }
 export interface Recommendation { card: CatalogueCard; score: number }
+/** A card in the deck and up to three that do its job and suit the deck better. */
+export interface Upgrade { card: CatalogueCard; better: CatalogueCard[] }
+/** What the player asks the list for: every part must hold. */
+export interface RecommendFilter { text: string; costs: number[]; colours: string[]; wants: string[]; fresh: boolean; gems: boolean }
+export const NO_FILTER: RecommendFilter = { text: "", costs: [], colours: [], wants: [], fresh: false, gems: false };
+export const filterCount = (filter: RecommendFilter) =>
+  (filter.text.trim() ? 1 : 0) + filter.costs.length + filter.colours.length + filter.wants.length + (filter.fresh ? 1 : 0) + (filter.gems ? 1 : 0);
+/** "Hidden gems" are past this many places in the popularity order. */
+const GEMS_AFTER = 1500;
 
 const front = (name: string) => name.split(" // ")[0];
 const isLand = (card: CatalogueCard) => card.types?.includes("LAND") === true;
@@ -35,11 +50,15 @@ export class DeckRecommender {
   private readonly rows = new Map<string, { place: number; row: Row }>();
   private readonly usual: number[];
   private readonly w: Record<string, number>;
+  private readonly reach: Record<string, number>;
+  private readonly fresh: ReadonlySet<number>;
   private readonly features: [string, string, number][];
 
   constructor(file: RecommendationsFile, private readonly card: (name: string) => CatalogueCard | undefined, private readonly combos: ComboIndex) {
-    if (file.schemaVersion !== 1 || !Array.isArray(file.cards)) throw new Error("Invalid deck-recommendations.json");
+    if (file.schemaVersion !== 2 || !Array.isArray(file.cards)) throw new Error("Invalid deck-recommendations.json");
     this.w = file.weights;
+    this.reach = file.reach;
+    this.fresh = new Set(file.fresh);
     this.features = file.features;
     this.usual = file.features.map(() => 0);
     file.cards.forEach((row, index) => {
@@ -48,29 +67,90 @@ export class DeckRecommender {
     });
   }
 
+  /** How much sharing a feature makes two cards alike. */
+  private heft(feature: number): number {
+    const [name, , rarity] = this.features[feature];
+    return rarity || (/^(type|is):/.test(name) ? 0.8 : name.startsWith("kw:") ? 0.6 : 0);
+  }
+
+  /** What a filter can ask for: every theme with a name, the commander's own first. */
+  wants(commanders: string[]): { id: string; label: string }[] {
+    const own = this.themes(commanders), known = new Set(own.map((theme) => theme.id));
+    return [...own, ...this.features.filter(([id, label]) => label && !id.startsWith("stat:") && !known.has(id)).map(([id, label]) => ({ id, label }))];
+  }
+
+  /** Whether a card is what the player asked for. Typed words must all be in its name, type or text. */
+  allows(card: CatalogueCard, filter: RecommendFilter): boolean {
+    const entry = this.rows.get(front(card.name));
+    if (filter.costs.length > 0 && (isLand(card) || !filter.costs.includes(Math.min(7, Math.floor(card.manaValue ?? 0))))) return false;
+    if (filter.colours.length > 0 && !filter.colours.some((c) => (c === "C" ? (card.colorIdentity ?? []).length === 0 : card.colorIdentity?.includes(c)))) return false;
+    if (filter.fresh && !(entry && this.fresh.has(entry.place - 1))) return false;
+    if (filter.gems && !(entry && entry.place > GEMS_AFTER)) return false;
+    if (filter.wants.length > 0 && !this.planFeatures(filter.wants).every((feature) => entry?.row[1].includes(feature))) return false;
+    const words = filter.text.toLowerCase().split(/\s+/).filter(Boolean);
+    if (words.length === 0) return true;
+    const all = `${card.name} ${card.typeLine ?? ""} ${card.oracleText ?? ""}`.toLowerCase();
+    return words.every((word) => all.includes(word));
+  }
+
+  /**
+   * For each card in the deck, up to three that do the same job and suit this deck better, the clearest gain first: same
+   * first job, both creatures or neither, at most one mana dearer, and alike in what they do.
+   */
+  upgrades(input: RecommendInput): Upgrade[] {
+    const deck = input.deck ?? [], kept = new Set([...deck, ...input.commanders].map(front));
+    const kind = (card: CatalogueCard) => `${ROLE_REASONS.find(([key]) => card.roles.includes(key))?.[0] ?? ""}|${card.types?.includes("CREATURE")}`;
+    const score = new Map(this.recommend({ ...input, popular: 1, held: true, excluded: undefined }).filter(({ card }) => !isLand(card)).map((r) => [front(r.card.name), r]));
+    const byKind = new Map<string, Recommendation[]>();
+    for (const [name, r] of score) {
+      if (kept.has(name) || input.excluded?.has(r.card.name) || input.excluded?.has(name)) continue;
+      const key = kind(r.card), list = byKind.get(key);
+      if (list) list.push(r); else byKind.set(key, [r]);
+    }
+    const size = (features: number[]) => Math.sqrt(features.reduce((sum, i) => sum + this.heft(i) ** 2, 0)) || 1;
+    const out: { worth: number; upgrade: Upgrade }[] = [];
+    for (const name of new Set(deck.map(front))) {
+      const old = score.get(name);
+      if (!old) continue;
+      const own = this.rows.get(name)!.row[1], mine = new Set(own), length = size(own), found: { worth: number; card: CatalogueCard }[] = [];
+      for (const r of byKind.get(kind(old.card)) ?? []) {
+        const gain = r.score - old.score;
+        if (gain < this.w.swapGain) break; // best first, so nothing after this gains enough
+        if ((r.card.manaValue ?? 0) > (old.card.manaValue ?? 0) + 1) continue;
+        const theirs = this.rows.get(front(r.card.name))!.row[1];
+        const alike = theirs.reduce((sum, i) => sum + (mine.has(i) ? this.heft(i) ** 2 : 0), 0) / length / size(theirs);
+        if (alike >= this.w.swapAlike) found.push({ worth: round(gain * alike), card: r.card });
+      }
+      found.sort((a, b) => b.worth - a.worth || (a.card.name < b.card.name ? -1 : 1));
+      if (found.length > 0) out.push({ worth: found[0].worth, upgrade: { card: old.card, better: found.slice(0, 3).map((f) => f.card) } });
+    }
+    return out.sort((a, b) => b.worth - a.worth || (a.upgrade.card.name < b.upgrade.card.name ? -1 : 1)).map((o) => o.upgrade);
+  }
+
   /** The commander's own themes, most telling first: what its plans are made from. */
   themes(commanders: string[]): { id: string; label: string }[] {
     const found = new Set(commanders.flatMap((name) => lead(this.rows.get(front(name))?.row)?.[0] ?? []));
-    return [...found].sort((a, b) => this.features[b][2] - this.features[a][2] || a - b).map((i) => ({ id: this.features[i][0], label: this.features[i][1] }));
+    // A community tag counts towards the score but has no name to show, so it is never a plan.
+    return [...found].filter((i) => this.features[i][1]).sort((a, b) => this.features[b][2] - this.features[a][2] || a - b).map((i) => ({ id: this.features[i][0], label: this.features[i][1] }));
   }
 
   private planFeatures(plan: string[] = []) { return plan.map((id) => this.features.findIndex((f) => f[0] === id)).filter((i) => i >= 0); }
 
   /** What the deck so far does more than most cards do, once it has ten nonland cards. */
-  private lean(deck: string[]): Map<number, number> {
+  private lean(deck: string[]): { lifts: Map<number, number>; played: number } {
     const rows = deck.map((name) => this.rows.get(front(name))?.row).filter((row): row is Row => row !== undefined && !isLand(this.card(row[0])!));
     const lifts = new Map<number, number>();
-    if (rows.length < 10) return lifts;
+    if (rows.length < 10) return { lifts, played: 0 };
     const count = new Map<number, number>();
     for (const row of rows) for (const feature of row[1]) count.set(feature, (count.get(feature) ?? 0) + 1);
     for (const [feature, n] of count) {
       const lift = Math.log((n + 1) / ((rows.length * this.usual[feature]) / this.rows.size + 1));
       if (lift > 0.4) lifts.set(feature, lift);
     }
-    return lifts;
+    return { lifts, played: rows.length };
   }
 
-  recommend({ commanders, deck = [], plan, popular = 1, excluded }: RecommendInput): Recommendation[] {
+  recommend({ commanders, deck = [], plan, popular = 1, excluded, held }: RecommendInput): Recommendation[] {
     const w = this.w;
     const identity = new Set(commanders.flatMap((name) => this.card(name)?.colorIdentity ?? []));
     const themes = new Set(this.planFeatures(plan));
@@ -82,16 +162,20 @@ export class DeckRecommender {
     }
     const leads = new Set(commanders.map(front));
     const have = new Set([...deck.map(front), ...leads]);
-    const lean = this.lean(deck);
+    const { lifts: lean, played } = this.lean(deck);
+    // The fuller the deck, the more it speaks for itself: a deck may ignore what its commander usually does.
+    const voice = 1 - w.handover * Math.min(1, played / 60);
     const combo = new Map<string, number>(), near = new Map<string, number>();
     for (const name of have) {
-      const into = leads.has(name) ? combo : near;
-      for (const [other, value] of this.combos.partners(name)) into.set(other, (into.get(other) ?? 0) + value);
+      const into = leads.has(name) ? combo : near, partners = [...this.combos.partners(name)];
+      // A card in hundreds of combos says little about any one partner, so each deck card has one vote to share out.
+      const share = leads.has(name) ? 1 : 1 / (1 + partners.reduce((sum, [, value]) => sum + value, 0));
+      for (const [other, value] of partners) into.set(other, (into.get(other) ?? 0) + value * share);
     }
     const out: Recommendation[] = [];
     for (const [name, { place, row }] of this.rows) {
       const card = this.card(row[0]);
-      if (!card?.colorIdentity || have.has(name) || excluded?.has(row[0]) || excluded?.has(name) || !card.colorIdentity.every((c) => identity.has(c))) continue;
+      if (!card?.colorIdentity || (have.has(name) && !(held && !leads.has(name))) || excluded?.has(row[0]) || excluded?.has(name) || !card.colorIdentity.every((c) => identity.has(c))) continue;
       let shared = 0, themed = 0, asked = 0, leaning = 0;
       for (const feature of row[1]) {
         const rarity = this.features[feature][2];
@@ -100,15 +184,16 @@ export class DeckRecommender {
         asked += asks.get(feature) ?? 0;
         leaning += lean.get(feature) ?? 0;
       }
-      let score = -Math.log(place) * popular + (w.theme * shared) / Math.sqrt(4 + themed) + Math.min(5, asked);
+      const seen = this.reach[[..."WUBRG"].filter((c) => card.colorIdentity!.includes(c)).join("")] ?? 0;
+      let score = (seen - Math.log(place)) * popular + voice * ((w.theme * shared) / Math.sqrt(4 + themed) + Math.min(asked, w.enough) + w.beyond * Math.max(0, asked - w.enough));
       if (isLand(card)) {
         const [colours, tapped] = landInfo(row) ?? ["", false];
         const made = [...colours].filter((c) => identity.has(c)).length;
         if (colours && made === 0) score += w.oneColour;
         else if (identity.size > 1) score += made > 1 ? (w.fixing * made) / identity.size : w.oneColour;
         if (tapped) score += w.tapped;
-      } else if (card.colorIdentity.length > 1) score += (w.colours * card.colorIdentity.length) / identity.size;
-      score += w.combo * Math.log1p(combo.get(name) ?? 0) + w.deckCombo * Math.log1p(near.get(name) ?? 0);
+      }
+      score += voice * w.combo * Math.log1p(combo.get(name) ?? 0) + w.deckCombo * Math.log1p(near.get(name) ?? 0);
       if (lean.size > 0) score += (w.deck * leaning) / Math.sqrt(4 + row[1].length);
       out.push({ card, score: round(score) });
     }

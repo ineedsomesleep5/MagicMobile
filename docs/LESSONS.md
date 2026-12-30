@@ -1456,6 +1456,13 @@ contradicting one.
   `@MainActor`. (8) When one agent commits a large port in pieces, the project-file change that adds the new files
   lands in one commit, so the commits before it may not build alone. Stage partial files with
   `git apply --cached --recount`.
+- 2026-12-30 (Claude, card recommendations): (1) An average over real decks hides a whole kind of failure: Ruxa's first
+  card without abilities stood at place 1,283 while the score looked fine, because few commanders ask for such a thing.
+  **Rule:** besides `--measure`, read the picks of a dozen odd commanders (no text, stats, colours, small types), and
+  read them again after adding a dozen cards: that is how one card in hundreds of combos was seen to pull every pick
+  towards itself. (2) Tagger's tags have no display name; anything that lists features to the player must drop features
+  without a label (they showed as nameless plans). (3) `xcodebuild … | grep` ends 0 when xcodebuild fails. Look for
+  `** BUILD SUCCEEDED **`; the project is `apps/ios/MagicMobileiOS.xcodeproj`.
 - 2026-12-29 (Claude, game speed): "the game is slow" was waiting, not work: frames were on time, the AI search was 1% of a
   core and the native engine plays a whole turn in under half a second. The delay was the app asking the engine too rarely
   (a poll right after an answer comes back empty, then a 0.3 s pause that the answer didn't wake). **Rule:** before

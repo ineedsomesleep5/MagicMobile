@@ -8,12 +8,12 @@ import type { Catalogue, CatalogueCard } from "../../core/deckStudio/catalogue";
 import { type CardFaces, type ComboIndex, loadFaces, loadRecommendations, type NearCombo } from "../../core/deckStudio/deckData";
 import { basicLandNames, type DeckDraft, DraftPresentation } from "../../core/deckStudio/draft";
 import { deckNeeds, FILL_TARGETS, type NeedKey } from "../../core/deckStudio/fill";
-import { DeckRecommender, type RecommendInput } from "../../core/deckStudio/recommend";
+import { DeckRecommender, filterCount, NO_FILTER, type RecommendFilter, type RecommendInput, type Upgrade } from "../../core/deckStudio/recommend";
 import { shortName, shortType, showcaseInk, showcaseLines } from "../../core/deckStudio/showcaseText";
 import { gameAudio } from "../audio";
 import { ManaSymbol, RulesText } from "../arena/Symbols";
 import { cardImageURL, hasChosenArt, manaSymbols, showcaseArtURL } from "../cardArt";
-import { Btn } from "./kit";
+import { Btn, SearchField } from "./kit";
 import "./showcase.css";
 
 let faces: CardFaces | undefined;
@@ -30,7 +30,7 @@ export function ShowcaseCard({ name, card, width = 150, compact }: { name: strin
   const stats = known?.stats(name), artist = known?.artist(name);
   return (
     <span className={`shcard ink${showcaseInk(card?.colors ?? card?.colorIdentity)} ${compact ? "compact" : ""}`} style={{ ["--u" as string]: `${width / (compact ? 104 : 171)}px`, width }}>
-      <img src={showcaseArtURL(name)} alt="" crossOrigin="anonymous" loading="lazy" draggable={false} />
+      <img src={showcaseArtURL(name)} alt="" crossOrigin="anonymous" loading="lazy" draggable={false} onError={(event) => { event.currentTarget.style.visibility = "hidden"; }} />
       <i className="shfade" aria-hidden="true" />
       <span className="shcost" aria-hidden="true">{manaSymbols(card?.manaCost?.split("{*}")[0]).slice(0, compact ? 5 : 9).map((symbol, i) => <ManaSymbol key={i} symbol={symbol} />)}</span>
       {compact ? <span className="shfoot"><b>{shortName(name)}</b>{stats && <em>{stats}</em>}</span> : (
@@ -169,16 +169,16 @@ export function BracketPage({ rules, report, fixed, declared, declare, commander
 
 // ---------- recommended
 
-type Kind = "all" | "picks" | "combos" | "creatures" | "instants" | "sorceries" | "enchantments" | "artifacts" | "planeswalkers" | "lands" | "ramp" | "cardFlow" | "interaction" | "boardWipe";
-const KINDS: [Kind, string][] = [["all", "All"], ["picks", "Top picks"], ["combos", "Combos"], ["creatures", "Creatures"], ["instants", "Instants"], ["sorceries", "Sorceries"],
+type Kind = "all" | "picks" | "upgrades" | "combos" | "creatures" | "instants" | "sorceries" | "enchantments" | "artifacts" | "planeswalkers" | "lands" | "ramp" | "cardFlow" | "interaction" | "boardWipe";
+const KINDS: [Kind, string][] = [["all", "All"], ["picks", "Top picks"], ["upgrades", "Upgrades"], ["combos", "Combos"], ["creatures", "Creatures"], ["instants", "Instants"], ["sorceries", "Sorceries"],
   ["enchantments", "Enchantments"], ["artifacts", "Artifacts"], ["planeswalkers", "Planeswalkers"], ["lands", "Lands"], ["ramp", "Ramp"], ["cardFlow", "Card draw"],
   ["interaction", "Removal"], ["boardWipe", "Wipes"]];
-const SHELVES: Kind[] = ["picks", "combos", "creatures", "instants", "sorceries", "enchantments", "artifacts", "planeswalkers", "lands"];
+const SHELVES: Kind[] = ["picks", "upgrades", "combos", "creatures", "instants", "sorceries", "enchantments", "artifacts", "planeswalkers", "lands"];
 function holds(kind: Kind, card: CatalogueCard): boolean {
   const is = (type: string) => card.types?.includes(type) === true, land = is("LAND");
   switch (kind) {
     case "all": case "picks": return !land;
-    case "combos": return false;
+    case "upgrades": case "combos": return false;
     case "lands": return land;
     case "creatures": return is("CREATURE") && !land;
     case "instants": return is("INSTANT");
@@ -193,18 +193,67 @@ function holds(kind: Kind, card: CatalogueCard): boolean {
 const PLAN_KEY = "mm.web.deckPlans";
 const plans = (): Record<string, string[]> => { try { return JSON.parse(localStorage.getItem(PLAN_KEY) ?? "{}") as Record<string, string[]>; } catch { return {}; } };
 
+/** Upgrades need a deck to read: before this many cards every card is still an open question. */
+const UPGRADES_FROM = 20;
+
+/**
+ * What the player wants to see (Caleb, 2026-12-30: "recommend certain things we choose or want"): words, mana, colours,
+ * what a card does, new cards and hidden gems. It lies on the page and folds away; what is asked for stays lit.
+ */
+function Filters({ filter, set, engine, commanders, colours }: {
+  filter: RecommendFilter; set: (filter: RecommendFilter) => void; engine: DeckRecommender; commanders: string[]; colours: string[];
+}) {
+  const [open, setOpen] = useState(false);
+  const [more, setMore] = useState(false);
+  const wants = useMemo(() => engine.wants(commanders), [engine, commanders]);
+  const asked = filterCount(filter) - (filter.text.trim() ? 1 : 0);
+  const toggle = <T,>(list: T[], item: T) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
+  const change = (next: Partial<RecommendFilter>) => { gameAudio.play("ui-tap"); set({ ...filter, ...next }); };
+  const chip = (label: string, on: boolean, press: () => void) => <button key={label} type="button" className={on ? "on" : ""} aria-pressed={on} onClick={press}>{label}</button>;
+  const shown = more ? wants : wants.filter((want, index) => index < 12 || filter.wants.includes(want.id));
+  return (
+    <div className="shfilter" data-id="deckStudio.recommended.filter">
+      <div className="shfilterhead">
+        <SearchField placeholder="What do you want?" value={filter.text} onChange={(text) => set({ ...filter, text })} />
+        <button type="button" className={`shfilterword ${open || asked > 0 ? "on" : ""}`} aria-expanded={open} data-id="deckStudio.recommended.filters" onClick={() => { gameAudio.play("ui-tap"); setOpen(!open); }}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" /></svg>{asked > 0 ? `Filters ${asked}` : "Filters"}</button>
+        {filterCount(filter) > 0 && <button type="button" className="shfilterword" onClick={() => change(NO_FILTER)}>Clear</button>}
+      </div>
+      {open && (
+        <div className="shfilters">
+          <div className="shmana" role="group" aria-label="Mana value">{[0, 1, 2, 3, 4, 5, 6, 7].map((cost) => (
+            <button key={cost} type="button" className={filter.costs.includes(cost) ? "on" : ""} aria-pressed={filter.costs.includes(cost)} aria-label={cost === 7 ? "7 or more mana" : `${cost} mana`}
+              onClick={() => change({ costs: toggle(filter.costs, cost) })}><ManaSymbol symbol={String(cost)} />{cost === 7 && <b>+</b>}</button>))}
+            {colours.length > 0 && <i aria-hidden="true" />}
+            {[...colours, "C"].filter(() => colours.length > 0).map((colour) => (
+              <button key={colour} type="button" className={filter.colours.includes(colour) ? "on" : ""} aria-pressed={filter.colours.includes(colour)} aria-label={`Color ${colour}`}
+                onClick={() => change({ colours: toggle(filter.colours, colour) })}><ManaSymbol symbol={colour} /></button>))}
+          </div>
+          <div className="shwants" role="group" aria-label="What it does">
+            {chip("New cards", filter.fresh, () => change({ fresh: !filter.fresh }))}
+            {chip("Hidden gems", filter.gems, () => change({ gems: !filter.gems }))}
+            {shown.map((want) => chip(want.label, filter.wants.includes(want.id), () => change({ wants: toggle(filter.wants, want.id) })))}
+            <button type="button" className="shmore" onClick={() => { gameAudio.play("ui-tap"); setMore(!more); }}>{more ? "Fewer" : "More"}</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /**
  * Recommended (Caleb, 2026-12-30): what to add to this deck, best first, by kind, each with why (core recommend.ts). Cards
  * that would push the deck past its bracket are left out.
  */
-export function Recommended({ draft, catalogue, combos, near, rules, bracket, count, add, remove, inspect }: {
+export function Recommended({ draft, catalogue, combos, near, rules, bracket, count, add, remove, swap, inspect }: {
   draft: DeckDraft; catalogue: Catalogue; combos: ComboIndex; near: NearCombo[]; rules: BracketRules; bracket: CommanderBracket;
-  count: (name: string) => number; add?: (name: string) => void; remove: (name: string) => void; inspect: (name: string) => void;
+  count: (name: string) => number; add?: (name: string) => void; remove: (name: string) => void; swap?: (old: string, next: string) => void; inspect: (name: string) => void;
 }) {
   const commanders = useMemo(() => DraftPresentation.commanders(draft), [draft]);
   const key = [...commanders].sort().join("|");
   const [engine, setEngine] = useState<DeckRecommender>();
   const [kind, setKind] = useState<Kind>("all");
+  const [filter, setFilter] = useState<RecommendFilter>(NO_FILTER);
   const [plan, setPlan] = useState<string[]>(() => plans()[key] ?? []);
   useEffect(() => {
     let live = true;
@@ -222,17 +271,22 @@ export function Recommended({ draft, catalogue, combos, near, rules, bracket, co
     const held = [...deck, ...commanders];
     return { commanders, deck, plan, excluded: new Set([...rules.blocked(bracket, rules.evaluate(held), held), ...basicLandNames]) };
   }, [commanders, deck, plan, rules, bracket]);
+  const ranked = useMemo(() => (engine ? { all: engine.recommend(input), picks: engine.recommend({ ...input, popular: 0.3 }) } : undefined), [engine, input]);
+  const upgrades = useMemo<Upgrade[]>(() => (engine && swap && deck.length >= UPGRADES_FROM ? engine.upgrades(input) : []), [engine, input, deck, swap === undefined]); // eslint-disable-line react-hooks/exhaustive-deps
+  const wanted = useMemo(() => (engine && filterCount(filter) > 0
+    ? upgrades.map((u) => ({ ...u, better: u.better.filter((card) => engine.allows(card, filter)) })).filter((u) => u.better.length > 0) : upgrades), [engine, upgrades, filter]);
   const shelves = useMemo(() => {
     const out = new Map<Kind, { card: CatalogueCard; reason: string }[]>();
-    if (!engine) return out;
-    const all = engine.recommend(input);
+    if (!engine || !ranked) return out;
+    const asked = filterCount(filter) > 0, keep = (list: typeof ranked.all) => (asked ? list.filter(({ card }) => engine.allows(card, filter)) : list);
+    const all = keep(ranked.all), picks = keep(ranked.picks);
     for (const [id] of KINDS) {
-      if (id === "all" || id === "combos") continue;
-      const from = id === "picks" ? engine.recommend({ ...input, popular: 0.3 }) : all;
+      if (id === "all" || id === "combos" || id === "upgrades") continue;
+      const from = id === "picks" ? picks : all;
       out.set(id, from.filter(({ card }) => holds(id, card)).slice(0, 60).map(({ card }) => ({ card, reason: engine.reason(card, input) })));
     }
     return out;
-  }, [engine, input]);
+  }, [engine, ranked, input, filter]);
   // The covers stay put while cards go in, so only the commander decides them.
   const covers = useMemo(() => {
     if (!engine) return [];
@@ -245,7 +299,7 @@ export function Recommended({ draft, catalogue, combos, near, rules, bracket, co
     });
   }, [engine, key, rules]); // eslint-disable-line react-hooks/exhaustive-deps
   const needs = new Map(deckNeeds(draft, catalogue).map((need) => [need.key, need]));
-  const size = (id: Kind) => (id === "combos" ? near.length : id === "all" ? 1 : shelves.get(id)?.length ?? 0);
+  const size = (id: Kind) => (id === "combos" ? (filterCount(filter) > 0 ? 0 : near.length) : id === "upgrades" ? wanted.length : id === "all" ? 1 : shelves.get(id)?.length ?? 0);
 
   const tile = ({ card, reason }: { card: CatalogueCard; reason: string }) => {
     const held = count(card.name) > 0;
@@ -259,6 +313,23 @@ export function Recommended({ draft, catalogue, combos, near, rules, bracket, co
       </div>
     );
   };
+  const upgrade = ({ card: old, better }: Upgrade, whole: boolean) => (
+    <div key={old.name} className="shupgrade">
+      <button type="button" className="shold" onClick={() => inspect(old.name)} aria-label={`Inspect ${old.name}, in your deck`}><ShowcaseCard name={old.name} card={old} width={104} compact /></button>
+      <svg className="sharrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" /></svg>
+      {better.slice(0, whole ? 3 : 1).map((card) => {
+        const cheaper = (old.manaValue ?? 0) - (card.manaValue ?? 0);
+        return (
+          <div key={card.name} className="shtile">
+            <button type="button" className="shopen" onClick={() => inspect(card.name)} aria-label={`Inspect ${card.name}`}><ShowcaseCard name={card.name} card={card} /></button>
+            <button type="button" className="shadd" aria-label={`Swap ${old.name} for ${card.name}`} onClick={() => { gameAudio.play("ui-tap"); swap!(old.name, card.name); }}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4L3.500 7.500 7 11M4 7.500h14M17 13l3.500 3.500L17 20M20 16.500H6" /></svg></button>
+            <small>{cheaper > 0 ? `${cheaper} mana cheaper` : engine!.reason(card, input)}</small>
+          </div>
+        );
+      })}
+    </div>
+  );
   const combo = ({ combo: item, missing }: NearCombo) => (
     <div key={item.id} className="shcombo">
       <div>{item.cards.slice(0, 3).map((name) => (
@@ -273,7 +344,7 @@ export function Recommended({ draft, catalogue, combos, near, rules, bracket, co
     <section key={id} data-id={`deckStudio.recommended.shelf.${id}`}>
       <header><h3>{KINDS.find(([k]) => k === id)![1]}</h3>
         {!whole && <button type="button" onClick={() => { gameAudio.play("ui-tap"); setKind(id); }}>See all {size(id)}</button>}</header>
-      <div className={whole ? "shgrid" : "shrail"}>{id === "combos" ? near.slice(0, whole ? undefined : 8).map(combo) : shelves.get(id)!.slice(0, whole ? undefined : 12).map(tile)}</div>
+      <div className={whole ? (id === "upgrades" ? "shupgrades" : "shgrid") : "shrail"}>{id === "upgrades" ? wanted.slice(0, whole ? undefined : 8).map((u) => upgrade(u, whole)) : id === "combos" ? near.slice(0, whole ? undefined : 8).map(combo) : shelves.get(id)!.slice(0, whole ? undefined : 12).map(tile)}</div>
     </section>
   );
   return (
@@ -284,12 +355,15 @@ export function Recommended({ draft, catalogue, combos, near, rules, bracket, co
             <ShowcaseFan names={cover} catalogue={catalogue} /><b>{theme.label}</b></button>
         ))}</div>
       )}
+      {engine && <Filters filter={filter} set={setFilter} engine={engine} commanders={commanders} colours={"WUBRG".split("").filter((c) => commanders.some((name) => catalogue.card(name)?.colorIdentity?.includes(c)))} />}
       <div className="shrail shkinds" role="radiogroup" aria-label="Kind">{KINDS.filter(([id]) => size(id) > 0).map(([id, title]) => {
         const need = id in FILL_TARGETS ? needs.get(id as NeedKey) : undefined;
         return <button key={id} type="button" role="radio" aria-checked={kind === id} className={kind === id ? "on" : ""} onClick={() => { gameAudio.play("ui-tap"); setKind(id); }}>
           {title}{need && ` ${need.have}/${need.target}`}</button>;
       })}</div>
-      {!engine ? <p className="mempty">Loading cards…</p> : kind === "all" ? SHELVES.map((id) => shelf(id, false)) : shelf(kind, true)}
+      {!engine ? <p className="mempty">Loading cards…</p> : kind === "all" || size(kind) === 0 ? SHELVES.map((id) => shelf(id, false)) : shelf(kind, true)}
+      {engine && SHELVES.every((id) => size(id) === 0) && <p className="mempty">No cards match</p>}
+      <small className="mcredit">Card tags from <a href="https://tagger.scryfall.com" target="_blank" rel="noopener">Scryfall Tagger</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), combos from <a href="https://commanderspellbook.com" target="_blank" rel="noopener">Commander Spellbook</a></small>
     </div>
   );
 }

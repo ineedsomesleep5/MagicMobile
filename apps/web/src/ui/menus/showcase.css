@@ -67,7 +67,7 @@
 .shadd.on svg { background: #7fe08d; stroke: #07210c; }
 .shfan { position: relative; display: flex; justify-content: center; align-items: flex-start; width: 222px; height: 132px; }
 .shfan > * { position: absolute !important; } .shfan > :nth-child(1) { left: 69px; top: 0; z-index: 1; } .shfan > :nth-child(2) { left: 136px; top: 9px; transform: rotate(6deg); } .shfan > :nth-child(3) { left: 2px; top: 9px; transform: rotate(-6deg); }
-.shfan > :nth-child(2) b { text-align: right; padding-left: 22px; } .shfan > :nth-child(3) b { padding-right: 22px; } .shfan > :nth-child(n+2) em { display: none; }
+.shfan > :nth-child(2) b { text-align: right; padding-left: 22px; } .shfan > :nth-child(3) b { padding-right: 22px; } .shfan em { display: none; }
 .shfan > :nth-child(2) .shcost { left: auto; right: calc(6 * var(--u)); }
 .shplans { gap: 26px; } .shplans > button { padding: 6px 0 4px; display: flex; flex-direction: column; align-items: center; gap: 12px; transition: opacity .2s; } .shplans:has(.on) > button:not(.on) { opacity: .55; }
 .shplans > button > b { position: relative; padding-bottom: 9px; font: 700 18px/1.1 var(--serif); color: var(--text); } .shplans > button.on > b { color: var(--gold); }
@@ -79,3 +79,15 @@
 .shcombo > footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .shcombo b { display: block; font: 700 16px/1.15 var(--serif); } .shcombo > div b { font: 700 calc(13.5 * var(--u))/1.08 var(--serif); }
 .shcombo small { display: block; margin-top: 4px; font: 500 12px/1.2 var(--sans); color: #ff9d52; }
 @media (prefers-reduced-motion: reduce) { .shdial line { transition: none; } }
+.shfilter { display: flex; flex-direction: column; gap: 12px; } .shfilterhead { display: flex; align-items: center; gap: 14px; } .shfilterhead .msearch { flex: 1; max-width: 340px; }
+.shfilterword { min-height: 44px; display: flex; align-items: center; gap: 7px; font: 600 15px/1 var(--sans); color: var(--dim); white-space: nowrap; } .shfilterword.on { color: var(--gold); } .shfilterword svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.shfilters { display: flex; flex-direction: column; gap: 10px; }
+.shmana { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; } .shmana > i { width: 18px; } .shmana > button { position: relative; width: 44px; height: 44px; display: grid; place-items: center; font-size: 27px; opacity: .5; transition: opacity .15s, transform .15s; }
+.shmana > button.on { opacity: 1; transform: scale(1.12); filter: drop-shadow(0 0 7px rgba(255,196,96,.85)); } .shmana > button > b { position: absolute; right: 1px; top: 4px; font: 700 14px/1 var(--sans); color: var(--text); }
+.shwants { display: flex; flex-wrap: wrap; gap: 0 18px; } .shwants > button { min-height: 40px; font: 600 15px/1 var(--sans); color: var(--dim); } .shwants > button:hover { color: var(--text); }
+.shwants > button.on { color: var(--gold); text-shadow: 0 0 14px rgba(255,196,96,.55); } .shwants > .shmore { color: var(--text); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(245,239,225,.35); }
+.shupgrade { display: flex; align-items: center; gap: 10px; } .shrail .shupgrade { margin-right: 20px; } .shold { border-radius: 8px; opacity: .72; } .shold:hover { opacity: 1; }
+.sharrow { flex: none; width: 24px; fill: none; stroke: var(--gold); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; } .shupgrades { display: flex; flex-direction: column; gap: 22px; } .shupgrades .shupgrade { flex-wrap: wrap; }
+/* A phone on its side: one line of mana and one that slides, so the cards stay in sight. */
+@media (max-height: 500px) { .shfilter, .shfilters { gap: 4px; } .shmana > button { width: 40px; height: 40px; font-size: 24px; } .shmana { flex-wrap: nowrap; } .shmana > i { width: 8px; }
+  .shwants { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; } .shwants::-webkit-scrollbar { display: none; } .shwants > button { flex: none; } }

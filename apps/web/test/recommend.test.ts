@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Catalogue } from "../src/core/deckStudio/catalogue";
 import { ComboIndex } from "../src/core/deckStudio/deckData";
-import { DeckRecommender } from "../src/core/deckStudio/recommend";
+import { DeckRecommender, NO_FILTER, type RecommendFilter } from "../src/core/deckStudio/recommend";
 
 const root = join(__dirname, "..", "..", "..");
 const read = (path: string) => JSON.parse(readFileSync(join(root, path), "utf8"));
@@ -21,9 +21,23 @@ describe("deck recommendations", () => {
       expect(all[0].score).toBeCloseTo(item.score, 3);
       expect(all.filter((r) => r.card.types?.includes("LAND")).slice(0, 12).map((r) => r.card.name)).toEqual(item.lands);
       expect(recommender.recommend({ ...input, popular: 0.3 }).slice(0, 24).map((r) => r.card.name)).toEqual(item.picks);
+      if (item.upgrades.length) expect(recommender.upgrades(input).slice(0, 12).map((u) => [u.card.name, u.better.map((c) => c.name)])).toEqual(item.upgrades);
       expect(all.slice(0, 40).map((r) => recommender.reason(r.card, input))).toEqual(item.reasons);
     });
   }
+
+  it("keeps to what the player asks for", () => {
+    const input = { commanders: ["Krenko, Mob Boss"] };
+    const ask = (filter: Partial<RecommendFilter>) => recommender.recommend(input).filter((r) => recommender.allows(r.card, { ...NO_FILTER, ...filter })).map((r) => r.card);
+    expect(ask({ costs: [7] }).slice(0, 30).every((c) => c.manaValue! >= 7)).toBe(true);
+    expect(ask({ text: "goblin haste" }).slice(0, 30).every((c) => /goblin/i.test(c.name + c.typeLine + c.oracleText) && /haste/i.test(c.oracleText!))).toBe(true);
+    expect(ask({ wants: ["treasure"] }).slice(0, 30).every((c) => /Treasure/.test(c.oracleText!))).toBe(true);
+    expect(ask({ colours: ["C"] }).slice(0, 30).every((c) => c.colorIdentity!.length === 0)).toBe(true);
+    expect(ask({ gems: true }).some((c) => c.name === "Sol Ring")).toBe(false);
+    expect(ask({ fresh: true }).length).toBeGreaterThan(20);
+    expect(recommender.wants(input.commanders)[0].id).toBe(recommender.themes(input.commanders)[0].id);
+    expect(recommender.themes(input.commanders).every((theme) => theme.label !== "")).toBe(true);
+  });
 
   it("leaves out what it is told to, and has nothing to say without a commander", () => {
     const krenko = { commanders: ["Krenko, Mob Boss"] };

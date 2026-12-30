@@ -144,27 +144,59 @@ signal needs the rank baked into the catalogue at build time (Scryfall's `edhrec
 
 ## Recommendations (2026-12-30, Caleb: "as close to EDHREC as possible")
 
-The deck builder's Recommended page (iOS `DeckRecommendations.swift`, web `showcase.tsx`) ranks every card the deck may play:
+The deck builder's Ideas page (iOS `DeckRecommendations.swift`, web `showcase.tsx`) ranks every card the deck may play:
 
-    score = -ln(popularity place) + colours + shared themes and tags + what the commander asks for + combos + the deck so far
+    score = popularity among the decks that could play it
+          + shared themes and tags + what the commander asks for + its combos      (these three fade as the deck fills)
+          + the deck's own combos + what the deck so far does more than most
 
-`scripts/decks/build_recommendations.py` reads the rules text once and writes `deck-recommendations.json` (0.8 MB); the
-apps only add numbers (`DeckRecommender.swift`, `DeckRecommender.kt`, `recommend.ts`), and `parity/recommend-cases.json`
-holds them to the script's own answers. Popularity is the order in Scryfall's bulk file; combos are Commander Spellbook's.
+`scripts/decks/build_recommendations.py` reads the cards once and writes `deck-recommendations.json` (2.8 MB, 0.7 MB
+gzipped); the apps only add numbers (`DeckRecommender.swift`, `DeckRecommender.kt`, `recommend.ts`), and
+`parity/recommend-cases.json` holds them to the script's own answers.
+
+- **What the commander asks for** (`stat_asks`, `commander`): kinds, creature types, keywords, and since 2026-12-30 the
+  card's numbers and colours: power, toughness, mana value, colour, legendary, historic, party, outlaw, X costs, odd and
+  even, and **no abilities at all**. A card without text is found by what it is (Ruxa gets Gigantosaurus). Each ask weighs
+  by how rare it is, and the cards that reward the same thing (`PAYOFFS`) come with it. A commander with no text but a
+  huge body (Yargle and Multani) asks for cards that use its size.
+- **Popularity** is Scryfall's order plus `reach`: a card is judged among the decks that could run it, which is the idea
+  behind EDHREC's lift ("potential decks").
+- **The deck leads more the fuller it gets** (`handover`), so Goblins under Magnus the Red get Goblins.
+- **Combos in the deck**: each card has one vote to share among its partners; a card in hundreds of combos used to pull
+  every pick towards itself.
+- **Upgrades** (`upgrades`): for a card in the deck, up to three that do the same first job, are as much a creature, cost
+  at most one more, and are alike (`swapAlike`) but suit the deck clearly better (`swapGain`).
+- **Filters** (`allows`): words, mana value, colour, what it does, new cards (first printed within six months) and hidden
+  gems (past place 1,500).
+
+**New cards need no hand work.** Run `scripts/decks/refresh.py` after every engine update with the newest Scryfall
+Oracle Cards and Oracle Tags files and Commander Spellbook's export; `scripts/decks/test_recommendations.py` (in CI) fails
+while any list is older than the catalogue. Until a card is six months old its popularity is partly guessed from the 40
+cards it most resembles (`settle`): on 1,200 cards held out, the guess ranks them with a correlation of .70 (.56 when
+Tagger has not reached the card yet).
 
 **Why not EDHREC's own numbers.** EDHREC's terms allow personal, noncommercial use, and forbid automated requests and
 using the site to build a similar one; Archidekt's say the same, and Moxfield forbids robots without written approval.
-The public dump of 189,000 Moxfield decks on Hugging Face has no licence. EDHREC's published formula (lift: how often two
-cards meet against chance) needs those decks, so asking them for permission is the way to go further.
+Asking is the way: the maker of recommander.cards says EDHREC sent him its decklists when he asked, and that Moxfield and
+Archidekt let him use their API (youtu.be/omYfGzrsTRc). TopDeck.gg's API is free with a visible credit, but holds
+tournament (cEDH) lists and needs an account key.
 
-**How close it is.** Against the app's 37 AI decks' commanders: 42% of the top 60 are in the real decks and the top 200 hold
-61% of a deck (popularity alone: 29% and 39%). With 30 cards already in the deck it finds 69% of the rest. Two average decks
-of one commander at neighbouring brackets share 78% of their cards, so that is about the ceiling.
+**How close it is** (`--measure`; the AI decks came from EDHREC averages, the precons are Wizards' own):
 
-- 2026-12-30, first version: 41%, 59% and 66%, weights fitted on half the commanders and scored on the other half.
-- 2026-12-30, with Scryfall Tagger's tags (CC-BY, `--tags`): 42%, 61%, 69%. The gain is in the odd commanders (in the
-  held-out trial Tergrid went from 49% to 62%, Muldrotha 43% to 56%, Lord Windgrace 32% to 49%). `TAG_WEIGHT` from .3 to .8 scores within a point, so it isn't tuned to these decks. Tags on lands cost two points and are left out.
-- Tried and dropped: lift learned from Wizards' precons, on themes or on tags (a point or less).
+| | Popularity alone | Tags, 2026-12-30 | Now |
+|---|---|---|---|
+| AI decks: the deck in the top 200 | 39% | 61% | 62% |
+| AI decks: Top picks that are in it | | 42% | 46% |
+| AI decks: the rest, 30 cards in | | 69% | 72% |
+| AI decks: the same under another commander of its colours | | 54% | 64% |
+| Precons: the deck in the top 200 | 20% | 31% | 32% |
+
+Averages hide the point of the stat asks: only 1 commander in 7 has one, and for those the change is from none to right.
+Published yardstick: a matrix factorisation trained on 220,000 Moxfield decks (DeNichilo, Ramapo College, 2025) had 58%
+of its top 10 right with 40% of the deck given; the measures are not the same, so compare with care.
+
+- Tried and dropped: "gives and wants" pairs (tokens want sacrifice outlets), a point or less and worse Top picks; lift
+  learned from Wizards' precons; tags on lands (cost two points).
 
 ## Screens (redesign of 2026-10-26, Caleb: "super user friendly and intuitive, with images of the cards")
 

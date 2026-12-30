@@ -19,14 +19,15 @@ import {
 } from "../../core/deckStudio/draft";
 import { type DeckLibrary, DeckLibraryRecord } from "../../core/deckStudio/library";
 import { type CuratedList, fillDeck, fillRoom } from "../../core/deckStudio/fill";
-import { isCommanderCandidate } from "../../core/deckStudio/search";
+import { commanderSearch, isCommanderCandidate } from "../../core/deckStudio/search";
 import { gameAudio } from "../audio";
 import { cardImageURL, manaSymbols } from "../cardArt";
 import { hasCustomArt, removeCustomArt, saveCustomArt } from "../customArt";
 import { ManaSymbol, RulesText } from "../arena/Symbols";
 import { ImportPanel } from "./DeckImport";
 import { Btn, Caps, MenuPanel, PanelHeader, PlayButton, PopMenu, type PopItem, SearchField, Segmented } from "./kit";
-import { BracketPage, BracketSwell, bracketTone, Recommended } from "./showcase";
+import { watchHold } from "../arena/inspectGesture";
+import { BracketPage, BracketSwell, bracketTone, Recommended, ShowcaseCard } from "./showcase";
 import { deckCurve, deckGroups, deckText, preflightOf, searchCards, type CardFilters } from "./studioAdapter";
 
 export type StudioRoute = { kind: "deck"; id: string } | { kind: "new" } | { kind: "import" };
@@ -268,6 +269,7 @@ function Workspace(props: Props & { catalogue?: Catalogue; loadError?: string; r
         ) : (
           <Ideas commanders={commanders} near={found?.near ?? []} inspect={setInspect} draft={draft} catalogue={catalogue} combos={combos}
             curated={props.curated} rules={rules} bracket={bracket} count={countHere} remove={(name) => edit((d) => EditorOperations.removeOne(d, name, "deck"))}
+            swap={readOnly ? undefined : (old, next) => edit((d) => EditorOperations.addOne(EditorOperations.removeOne(d, old, "deck"), next))}
             add={readOnly ? undefined : (name) => edit((d) => EditorOperations.addOne(d, name))}
             choose={readOnly ? undefined : (name) => edit((d) => EditorOperations.startWithCommander(d, name))}
             searchAll={() => { setShelf("all"); setChapter("Cards"); }} />
@@ -602,10 +604,10 @@ function Analysis({ draft, catalogue, bracketRules, inspect, combos, price, pric
  * its combos on Commander Spellbook, each in a new tab. The phone shows them inside the app; this page is cross-origin
  * isolated, so it can't.
  */
-function Ideas({ commanders, near, inspect, add, choose, searchAll, draft, catalogue, combos, curated, rules, bracket, count, remove }: {
+function Ideas({ commanders, near, inspect, add, choose, searchAll, draft, catalogue, combos, curated, rules, bracket, count, remove, swap }: {
   commanders: string[]; near: NearCombo[]; inspect: (name: string) => void; add?: (name: string) => void; choose?: (name: string) => void;
   searchAll: () => void; draft: DeckDraft; catalogue?: Catalogue; combos?: ComboIndex; curated: readonly CuratedList[]; rules: BracketRules; bracket: CommanderBracket;
-  count: (name: string) => number; remove: (name: string) => void;
+  count: (name: string) => number; remove: (name: string) => void; swap?: (old: string, next: string) => void;
 }) {
   const [busy, setBusy] = useState<string>();
   const [error, setError] = useState<string>();
@@ -643,7 +645,7 @@ function Ideas({ commanders, near, inspect, add, choose, searchAll, draft, catal
         </section>
       ))}
       {error && <p className="mnote warn" role="status">{error}</p>}
-      {catalogue && combos ? <Recommended draft={draft} catalogue={catalogue} combos={combos} near={near} rules={rules} bracket={bracket} count={count} add={add} remove={remove} inspect={inspect} />
+      {catalogue && combos ? <Recommended draft={draft} catalogue={catalogue} combos={combos} near={near} rules={rules} bracket={bracket} count={count} add={add} remove={remove} swap={swap} inspect={inspect} />
         : near.length > 0 && (
         <section className="mnearcombos" data-id="deckStudio.nearCombos">
           <Caps text="One card away" />
@@ -673,7 +675,12 @@ function CommanderPicker({ curated, catalogue, choose, inspect, searchAll }: {
     }
     return [...seen.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name]) => name);
   }, [curated, catalogue]);
-  const shown = leaders.filter((name) => name.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 48);
+  // The commanders the app's decks lead with come first; a search finds every other one the engine plays.
+  const shown = useMemo(() => {
+    const text = query.trim(), first = leaders.filter((name) => name.toLowerCase().includes(text.toLowerCase())), known = new Set(first);
+    const more = text && catalogue ? commanderSearch(catalogue, text, 48).map((card) => card.name).filter((name) => !known.has(name)) : [];
+    return [...first, ...more].slice(0, 48);
+  }, [leaders, query, catalogue]);
   return (
     <div className="mbuilderpage mscroll mideas" data-id="deckStudio.commanderPicker">
       <div className="mpickerhead">
@@ -685,13 +692,12 @@ function CommanderPicker({ curated, catalogue, choose, inspect, searchAll }: {
       {shown.length === 0 && <p className="mempty">No matching commanders</p>}
       <div className="mleaders">
         {shown.map((name) => (
-          <div key={name} className="mleader">
-            <button type="button" className="mleaderart" onClick={() => inspect(name)} aria-label={`Inspect ${name}`}>
-              <img src={cardImageURL(name, "art_crop")} alt="" crossOrigin="anonymous" loading="lazy" draggable={false} />
-            </button>
-            <b>{name}</b>
-            <Btn kind="primary" compact className="pill" onClick={() => choose(name)}>Choose</Btn>
-          </div>
+          // The card is the button (Caleb, 2026-12-30: no Choose under each); held or right-clicked, it opens for reading.
+          <button key={name} type="button" className="mleader" aria-label={`Choose ${name} as commander`} onClick={() => { gameAudio.play("ui-confirm"); choose(name); }}
+            onPointerDown={(event) => { if (event.button === 0) watchHold(event, () => inspect(name), () => undefined); }}
+            onContextMenu={(event) => { event.preventDefault(); inspect(name); }}>
+            <ShowcaseCard name={name} card={catalogue?.card(name)} width={171} />
+          </button>
         ))}
       </div>
     </div>

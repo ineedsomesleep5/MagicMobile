@@ -167,27 +167,23 @@ struct DeckStudioCommanderPicker: View {
             if shown.isEmpty && !query.isEmpty {
                 Text("No matching commanders").font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim)
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 10, alignment: .top)], alignment: .leading, spacing: 12) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12, alignment: .top)], spacing: 14) {
                 ForEach(shown, id: \.self, content: leader)
             }
         }
         .task(id: query) { await search() }
     }
 
+    /// The card is the button (Caleb, 2026-12-30: no Choose under each); held, it opens for reading.
     private func leader(_ name: String) -> some View {
-        VStack(spacing: 6) {
-            Button { inspect(name) } label: {
-                ArenaArt(name: name).frame(height: 76).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(ArenaGlass.hairline, lineWidth: 1))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Inspect \(name)")
-            Text(name).font(ArenaMenuStyle.font(11.5, .semibold)).foregroundStyle(ArenaMenuStyle.text)
-                .lineLimit(2).multilineTextAlignment(.center).frame(maxWidth: .infinity, minHeight: 30, alignment: .top)
-            Button("Choose") { choose(name) }
-                .buttonStyle(ArenaButtonStyle(kind: .primary, compact: true, fullWidth: true))
-                .accessibilityLabel("Choose \(name) as commander")
-        }
+        ShowcaseCard(name: name, card: metadata?.card(named: name), width: 150)
+            .contentShape(Rectangle())
+            .onTapGesture { GameAudio.shared.play(.uiConfirm); choose(name) }
+            .onLongPressGesture(minimumDuration: 0.45) { inspect(name) }
+            .accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
+            .accessibilityLabel("Choose \(name) as commander")
+            .accessibilityAction { choose(name) }
+            .accessibilityAction(named: "Read card") { inspect(name) }
     }
 
     private func search() async {

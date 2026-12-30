@@ -12,19 +12,26 @@ struct DeckRecommendations: View {
     /// nil while the deck can't be edited.
     let add: ((String) -> Void)?
     let remove: (String) -> Void
+    /// Trades a card in the deck for a better one; nil while the deck can't be edited.
+    let swap: ((String, String) -> Void)?
     let inspect: (String) -> Void
     @State private var kind = Kind.all
     @State private var plan: [String] = []
     @State private var board = Board()
     @State private var loaded = false
+    @State private var filter = DeckRecommender.Filter()
+    @State private var filtersOpen = false
+    @State private var allWants = false
+    @FocusState private var searching: Bool
 
     enum Kind: String, CaseIterable, Identifiable {
-        case all, picks, combos, creatures, instants, sorceries, enchantments, artifacts, planeswalkers, lands, ramp, cardFlow, interaction, boardWipe
+        case all, picks, upgrades, combos, creatures, instants, sorceries, enchantments, artifacts, planeswalkers, lands, ramp, cardFlow, interaction, boardWipe
         var id: String { rawValue }
         var title: String {
             switch self {
             case .all: String(localized: "All")
             case .picks: String(localized: "Top picks")
+            case .upgrades: String(localized: "Upgrades")
             case .combos: String(localized: "Combos")
             case .creatures: String(localized: "Creatures")
             case .instants: String(localized: "Instants")
@@ -45,7 +52,7 @@ struct DeckRecommendations: View {
             let types = card.types ?? [], land = types.contains("LAND")
             switch self {
             case .all, .picks: return !land
-            case .combos: return false
+            case .upgrades, .combos: return false
             case .lands: return land
             case .creatures: return types.contains("CREATURE") && !land
             case .instants: return types.contains("INSTANT")
@@ -58,23 +65,34 @@ struct DeckRecommendations: View {
         }
     }
     struct Entry: Identifiable { let card: NativeDeckMetadataCatalogue.Card; let reason: String; var id: String { card.name } }
-    struct Board { var shelves: [Kind: [Entry]] = [:]; var themes: [(theme: DeckRecommender.Theme, cover: [String])] = [] }
-    private struct Input: Equatable { let draft: NativeDeckDraft; let plan: [String]; let bracket: CommanderBracket }
+    /// Upgrades need a deck to read: before this many cards every card is still an open question.
+    private static let upgradesFrom = 20
+    struct Better: Identifiable { let old: NativeDeckMetadataCatalogue.Card; let picks: [Entry]; var id: String { old.name } }
+    struct Board { var shelves: [Kind: [Entry]] = [:]; var upgrades: [Better] = []; var wants: [DeckRecommender.Theme] = []; var themes: [(theme: DeckRecommender.Theme, cover: [String])] = [] }
+    private struct Input: Equatable { let draft: NativeDeckDraft; let plan: [String]; let bracket: CommanderBracket; let filter: DeckRecommender.Filter }
     private var commanders: [String] { DeckStudioDraftPresentation.commanders(draft) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             if !board.themes.isEmpty { plans }
+            filters
             chips
-            if kind == .combos { combos(all: true) }
-            else if kind != .all { grid(kind) }
+            if kind == .combos, shows(.combos) { combos(all: true) }
+            else if kind == .upgrades, shows(.upgrades) { upgrades(all: true) }
+            else if kind != .all, shows(kind) { grid(kind) }
             else {
                 shelf(.picks)
-                if !near.isEmpty { combos(all: false) }
+                if shows(.upgrades) { upgrades(all: false) }
+                if shows(.combos) { combos(all: false) }
                 ForEach([Kind.creatures, .instants, .sorceries, .enchantments, .artifacts, .planeswalkers, .lands]) { shelf($0) }
             }
+            if loaded, Kind.allCases.allSatisfy({ $0 == .all || !shows($0) }) {
+                Text("No cards match").font(ArenaMenuStyle.font(15, .medium)).foregroundStyle(ArenaMenuStyle.dim)
+            }
+            Text("Card tags from [Scryfall Tagger](https://tagger.scryfall.com) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), combos from [Commander Spellbook](https://commanderspellbook.com)")
+                .font(ArenaMenuStyle.font(11)).foregroundStyle(ArenaMenuStyle.text.opacity(0.7)).tint(ArenaMenuStyle.gold)
         }
-        .task(id: Input(draft: draft, plan: plan, bracket: bracket)) { await work() }
+        .task(id: Input(draft: draft, plan: plan, bracket: bracket, filter: filter)) { await work() }
         .onAppear { plan = DeckPlanPreference.plan(commanders) }
     }
 
@@ -108,13 +126,134 @@ struct DeckRecommendations: View {
         .scrollIndicators(.hidden).scrollClipDisabled()
     }
 
+    private func shows(_ kind: Kind) -> Bool {
+        switch kind {
+        case .all: true
+        case .combos: !near.isEmpty && filter.isEmpty
+        case .upgrades: !board.upgrades.isEmpty
+        default: board.shelves[kind]?.isEmpty == false
+        }
+    }
+
+    // MARK: What the player wants to see (Caleb, 2026-12-30: "recommend certain things we choose or want")
+
+    private var filters: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 14) {
+                BinderSearchField(placeholder: "What do you want?", text: $filter.text, identifier: "deckStudio.recommended.search", focus: $searching).frame(maxWidth: 340)
+                word(filter.count > 0 ? "Filters \(filter.count)" : "Filters", lit: filtersOpen || filter.count > 0, icon: "line.3.horizontal.decrease") {
+                    withAnimation(.easeOut(duration: 0.2)) { filtersOpen.toggle() }
+                }
+                .accessibilityIdentifier("deckStudio.recommended.filters")
+                if !filter.isEmpty { word("Clear", lit: false) { filter = .init() } }
+            }
+            if filtersOpen {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 2) {
+                        ForEach(0..<8) { cost in
+                            mana(String(cost), more: cost == 7, lit: filter.costs.contains(cost), label: cost == 7 ? "7 or more mana" : "\(cost) mana") { filter.costs.formSymmetricDifference([cost]) }
+                        }
+                        if !colours.isEmpty {
+                            Color.clear.frame(width: 10, height: 1)
+                            ForEach(colours + ["C"], id: \.self) { colour in
+                                mana(colour, lit: filter.colours.contains(colour), label: "Color \(colour)") { filter.colours.formSymmetricDifference([colour]) }
+                            }
+                        }
+                    }
+                }
+                .scrollIndicators(.hidden).scrollClipDisabled()
+                ScrollView(.horizontal) {
+                    HStack(spacing: 18) {
+                        word("New cards", lit: filter.fresh) { filter.fresh.toggle() }
+                        word("Hidden gems", lit: filter.gems) { filter.gems.toggle() }
+                        ForEach(allWants ? board.wants : board.wants.enumerated().filter { $0.offset < 12 || filter.wants.contains($0.element.id) }.map(\.element)) { want in
+                            let lit = filter.wants.contains(want.id)
+                            word(want.label, lit: lit) { filter.wants = lit ? filter.wants.filter { $0 != want.id } : filter.wants + [want.id] }
+                        }
+                        word(allWants ? "Fewer" : "More", lit: false) { allWants.toggle() }
+                    }
+                }
+                .scrollIndicators(.hidden).scrollClipDisabled()
+            }
+        }
+    }
+
+    private var colours: [String] { ["W", "U", "B", "R", "G"].filter { colour in commanders.contains { metadata.card(named: $0)?.colorIdentity?.contains(colour) == true } } }
+
+    private func word(_ title: String, lit: Bool, icon: String? = nil, press: @escaping () -> Void) -> some View {
+        Button { GameAudio.shared.play(.uiTap); press() } label: {
+            HStack(spacing: 7) {
+                if let icon { Image(systemName: icon).font(.system(size: 16, weight: .semibold)) }
+                Text(title).font(ArenaMenuStyle.font(15, .semibold)).lineLimit(1).fixedSize()
+            }
+            .foregroundStyle(lit ? ArenaMenuStyle.gold : ArenaMenuStyle.dim).shadow(color: lit ? ArenaMenuStyle.gold.opacity(0.5) : .clear, radius: 7)
+            .frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).accessibilityAddTraits(lit ? .isSelected : [])
+    }
+
+    private func mana(_ symbol: String, more: Bool = false, lit: Bool, label: String, press: @escaping () -> Void) -> some View {
+        Button { GameAudio.shared.play(.uiTap); press() } label: {
+            ManaSymbolView(symbol: symbol, size: 27)
+                .overlay(alignment: .topTrailing) { if more { Text("+").font(ArenaMenuStyle.font(14, .bold)).foregroundStyle(ArenaMenuStyle.text).offset(x: 10, y: -5) } }
+                .opacity(lit ? 1 : 0.5).scaleEffect(lit ? 1.12 : 1).shadow(color: lit ? ArenaMenuStyle.gold.opacity(0.85) : .clear, radius: 7)
+                .frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).accessibilityLabel(label).accessibilityAddTraits(lit ? .isSelected : [])
+    }
+
+    // MARK: Better cards for the same job
+
+    private func upgrades(all: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            heading(.upgrades, all: board.upgrades.count)
+            if all {
+                VStack(alignment: .leading, spacing: 22) {
+                    ForEach(board.upgrades) { item in ScrollView(.horizontal) { upgrade(item, 3) }.scrollIndicators(.hidden).scrollClipDisabled() }
+                }
+            } else {
+                ScrollView(.horizontal) { LazyHStack(spacing: 28) { ForEach(board.upgrades.prefix(8)) { upgrade($0, 1) } }.padding(.vertical, 2) }
+                    .scrollIndicators(.hidden).scrollClipDisabled().frame(height: 150 * ShowcaseCard.aspect + 44)
+            }
+        }
+    }
+
+    private func upgrade(_ item: Better, _ most: Int) -> some View {
+        HStack(spacing: 10) {
+            Button { inspect(item.old.name) } label: { ShowcaseCard(name: item.old.name, card: item.old, width: 100, style: .compact).opacity(0.75) }
+                .buttonStyle(.plain).accessibilityHint("In your deck")
+            Image(systemName: "arrow.right").font(.system(size: 18, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold).accessibilityHidden(true)
+            ForEach(item.picks.prefix(most)) { entry in
+                VStack(alignment: .leading, spacing: 7) {
+                    Button { inspect(entry.card.name) } label: { ShowcaseCard(name: entry.card.name, card: entry.card, width: 150) }
+                        .buttonStyle(.plain).accessibilityHint("Shows the card")
+                        .overlay(alignment: .topLeading) {
+                            Button { GameAudio.shared.play(.uiTap); swap?(item.old.name, entry.card.name) } label: { corner("arrow.left.arrow.right", held: false) }
+                                .buttonStyle(.plain).accessibilityLabel("Swap \(item.old.name) for \(entry.card.name)")
+                        }
+                    Text(entry.reason).font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.gold).lineLimit(2)
+                }
+                .frame(width: 150, alignment: .leading)
+            }
+        }
+    }
+
+    private func corner(_ symbol: String, held: Bool) -> some View {
+        Image(systemName: symbol).font(.system(size: 17, weight: .heavy))
+            .foregroundStyle(held ? Color(red: 0.03, green: 0.13, blue: 0.05) : Color(red: 0.17, green: 0.06, blue: 0.01))
+            .frame(width: 38, height: 38)
+            .background(held ? AnyShapeStyle(Color(red: 0.50, green: 0.88, blue: 0.55)) : AnyShapeStyle(ArenaMenuStyle.orange), in: Circle())
+            .shadow(color: .black.opacity(0.5), radius: 4, y: 2)
+            .frame(width: 50, height: 50).contentShape(Rectangle())
+    }
+
     // MARK: The kinds
 
     private var chips: some View {
         let needs = Dictionary(uniqueKeysWithValues: DeckFill.needs(draft, catalogue: metadata).map { ($0.need, $0) })
         return ScrollView(.horizontal) {
             HStack(spacing: 8) {
-                ForEach(Kind.allCases.filter { $0 == .all || ($0 == .combos ? !near.isEmpty : board.shelves[$0]?.isEmpty == false) }) { item in
+                ForEach(Kind.allCases.filter { $0 == .all || shows($0) }) { item in
                     let need = item.need.flatMap { needs[$0] }
                     Button(need.map { "\(item.title) \($0.have)/\($0.target)" } ?? item.title) { GameAudio.shared.play(.uiTap); kind = item }
                         .buttonStyle(ArenaPillButtonStyle(lit: kind == item)).monospacedDigit()
@@ -169,12 +308,7 @@ struct DeckRecommendations: View {
                 .overlay(alignment: .topLeading) {
                     if let add {
                         Button { GameAudio.shared.play(.uiTap); held > 0 ? remove(entry.card.name) : add(entry.card.name) } label: {
-                            Image(systemName: held > 0 ? "checkmark" : "plus").font(.system(size: 17, weight: .heavy))
-                                .foregroundStyle(held > 0 ? Color(red: 0.03, green: 0.13, blue: 0.05) : Color(red: 0.17, green: 0.06, blue: 0.01))
-                                .frame(width: 38, height: 38)
-                                .background(held > 0 ? AnyShapeStyle(Color(red: 0.50, green: 0.88, blue: 0.55)) : AnyShapeStyle(ArenaMenuStyle.orange), in: Circle())
-                                .shadow(color: .black.opacity(0.5), radius: 4, y: 2)
-                                .frame(width: 50, height: 50).contentShape(Rectangle())
+                            corner(held > 0 ? "checkmark" : "plus", held: held > 0)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(held > 0 ? "Remove \(entry.card.name) from deck" : "Add \(entry.card.name) to deck")
@@ -235,21 +369,32 @@ struct DeckRecommendations: View {
         guard !commanders.isEmpty, let recommender = await DeckDataStore.shared.recommender(metadata) else { return }
         // Several adds in a row ask once.
         if loaded { do { try await Task.sleep(for: .milliseconds(250)) } catch { return } }
-        let (commanders, plan, bracket, first) = (self.commanders, self.plan, self.bracket, board.themes.isEmpty)
+        let (commanders, plan, bracket, filter, first, swaps) = (self.commanders, self.plan, self.bracket, self.filter, board.themes.isEmpty, swap != nil)
         let deck = draft.rows.filter { DeckStudioDraftPresentation.section($0) == "deck" }.map(\.cardName)
         let result = await Task.detached(priority: .userInitiated) { () -> Board in
             let rules = BracketRules.bundled, held = deck + commanders
             // Cards just added stay on their shelf, checked, until the page is opened again.
             var input = DeckRecommender.Input(commanders: commanders, deck: deck, plan: plan,
                                               excluded: rules.blocked(at: bracket, given: rules.evaluate(cardNames: held), deck: held).union(NativeDeckDraft.basicLandNames))
-            let all = recommender.recommend(input)
+            func kept(_ picks: [DeckRecommender.Pick]) -> [DeckRecommender.Pick] { filter.isEmpty ? picks : picks.filter { recommender.allows($0.card, filter) } }
+            let all = kept(recommender.recommend(input))
             func entries(_ picks: some Sequence<DeckRecommender.Pick>, _ limit: Int) -> [Entry] {
                 picks.prefix(limit).map { Entry(card: $0.card, reason: recommender.reason($0.card, input)) }
             }
             var board = Board()
-            for kind in Kind.allCases where ![.all, .picks, .combos].contains(kind) { board.shelves[kind] = entries(all.lazy.filter { kind.holds($0.card) }, 60) }
+            for kind in Kind.allCases where ![.all, .picks, .upgrades, .combos].contains(kind) { board.shelves[kind] = entries(all.lazy.filter { kind.holds($0.card) }, 60) }
+            if swaps, deck.count >= Self.upgradesFrom {
+                board.upgrades = recommender.upgrades(input).compactMap { item in
+                    let better = item.better.filter { filter.isEmpty || recommender.allows($0, filter) }.map { card in
+                        let cheaper = Int(item.card.manaValue ?? 0) - Int(card.manaValue ?? 0)
+                        return Entry(card: card, reason: cheaper > 0 ? String(localized: "\(cheaper) mana cheaper") : recommender.reason(card, input))
+                    }
+                    return better.isEmpty ? nil : Better(old: item.card, picks: better)
+                }
+            }
+            board.wants = recommender.wants(commanders)
             input.popular = 0.3
-            board.shelves[.picks] = entries(recommender.recommend(input).lazy.filter { Kind.picks.holds($0.card) }, 60)
+            board.shelves[.picks] = entries(kept(recommender.recommend(input)).lazy.filter { Kind.picks.holds($0.card) }, 60)
             if first {
                 var used = Set<String>()
                 for theme in recommender.themes(commanders).prefix(6) {
@@ -261,7 +406,7 @@ struct DeckRecommendations: View {
             return board
         }.value
         guard !Task.isCancelled else { return }
-        board = Board(shelves: result.shelves, themes: first ? result.themes : board.themes)
+        board = Board(shelves: result.shelves, upgrades: result.upgrades, wants: result.wants, themes: first ? result.themes : board.themes)
         loaded = true
     }
 }

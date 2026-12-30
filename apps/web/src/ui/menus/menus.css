@@ -987,11 +987,8 @@ button.mtoolcoin:disabled { opacity: .35; }
 .mneeds button.on { background: rgba(232,190,112,.22); border-color: #e8be70; }
 .mpickerhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .mpickerhead .mfiltersearch { width: 180px; }
-.mleaders { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
-.mleader { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 12px; background: rgba(0,0,0,.3); border: 1px solid rgba(232,190,112,.22); }
-.mleaderart { padding: 0; border: 0; background: none; cursor: pointer; }
-.mleaderart img { width: 100%; aspect-ratio: 626 / 457; object-fit: cover; border-radius: 8px; display: block; }
-.mleader b { font: 700 13.5px/1.25 var(--serif); min-height: 2.5em; }
+.mleaders { display: grid; grid-template-columns: repeat(auto-fill, 171px); justify-content: space-between; gap: 18px 14px; }
+.mleader { padding: 0; border: 0; background: none; border-radius: 11px; cursor: pointer; transition: transform .16s ease-out; touch-action: manipulation; -webkit-touch-callout: none; user-select: none; } .mleader:hover { transform: translateY(-4px); } .mleader:hover .shcard { filter: brightness(1.08); } .mleader:active { transform: scale(.98); }
 .mnearcombos { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
 @media (max-width: 700px) { .mcomborow { flex-wrap: wrap; } .mcombocards { flex-basis: 100%; } }
 .mideabuttons { display: flex; gap: 8px; }

@@ -5,6 +5,14 @@ looked up while someone builds a deck.
 
 ## Build
 
+Everything at once, after every engine update (combos, prices, card looks, recommendations):
+
+```bash
+python3 scripts/decks/refresh.py --scryfall <oracle-cards-YYYYMMDDhhmmss.jsonl.gz> --tags <oracle-tags.jsonl.gz> --spellbook <variants.json.gz>
+```
+
+Only the combos and prices:
+
 ```bash
 python3 scripts/decks/build_deck_data.py --scryfall <oracle-cards-YYYYMMDDhhmmss.jsonl.gz> --spellbook <variants.json.gz>
 ```

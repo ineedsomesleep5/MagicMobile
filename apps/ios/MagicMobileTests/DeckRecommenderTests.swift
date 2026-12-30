@@ -3,7 +3,16 @@ import XCTest
 
 /// parity/recommend-cases.json: the same picks, order and reasons on every platform (web recommend.test.ts, Android DeckRecommenderTest).
 final class DeckRecommenderTests: XCTestCase {
-    private struct Case: Decodable { let commanders, deck, plan, top, picks, lands, reasons: [String]; let score: Double }
+    private struct Case: Decodable { let commanders, deck, plan, top, picks, lands, reasons: [String]; let score: Double; let upgrades: [Swap] }
+    /// ["old card", ["better", …]]
+    private struct Swap: Decodable, Equatable {
+        let old: String, better: [String]
+        init(old: String, better: [String]) { (self.old, self.better) = (old, better) }
+        init(from decoder: Decoder) throws {
+            var row = try decoder.unkeyedContainer()
+            old = try row.decode(String.self); better = try row.decode([String].self)
+        }
+    }
     private static let ios = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     private static let recommender: DeckRecommender? = {
         let resources = ios.appendingPathComponent("MagicMobile/Resources")
@@ -22,9 +31,25 @@ final class DeckRecommenderTests: XCTestCase {
             XCTAssertEqual(all[0].score, item.score, accuracy: 0.001, name)
             XCTAssertEqual(all.filter { $0.card.types?.contains("LAND") == true }.prefix(12).map(\.card.name), item.lands, name)
             XCTAssertEqual(all.prefix(40).map { recommender.reason($0.card, input) }, item.reasons, name)
+            if !item.upgrades.isEmpty {
+                XCTAssertEqual(recommender.upgrades(input).prefix(12).map { Swap(old: $0.card.name, better: $0.better.map(\.name)) }, item.upgrades, name)
+            }
             input.popular = 0.3
             XCTAssertEqual(recommender.recommend(input).prefix(24).map(\.card.name), item.picks, name)
         }
+    }
+
+    func testKeepsToWhatThePlayerAsksFor() throws {
+        let recommender = try XCTUnwrap(Self.recommender), krenko = ["Krenko, Mob Boss"], all = recommender.recommend(.init(commanders: krenko)).map(\.card)
+        func ask(_ filter: DeckRecommender.Filter) -> ArraySlice<DeckRecommender.Card> { all.filter { recommender.allows($0, filter) }.prefix(30) }
+        XCTAssertTrue(ask(.init(costs: [7])).allSatisfy { ($0.manaValue ?? 0) >= 7 })
+        XCTAssertTrue(ask(.init(text: "goblin haste")).allSatisfy { $0.oracleText?.localizedCaseInsensitiveContains("haste") == true })
+        XCTAssertTrue(ask(.init(wants: ["treasure"])).allSatisfy { $0.oracleText?.contains("Treasure") == true })
+        XCTAssertTrue(ask(.init(colours: ["C"])).allSatisfy { $0.colorIdentity?.isEmpty == true })
+        XCTAssertFalse(ask(.init(gems: true)).contains { $0.name == "Sol Ring" })
+        XCTAssertEqual(ask(.init(fresh: true)).count, 30)
+        XCTAssertEqual(recommender.wants(krenko).first, recommender.themes(krenko).first)
+        XCTAssertTrue(recommender.themes(krenko).allSatisfy { !$0.label.isEmpty })
     }
 
     func testLeavesOutWhatItIsTold() throws {

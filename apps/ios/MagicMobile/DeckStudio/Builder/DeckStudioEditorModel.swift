@@ -119,6 +119,14 @@ final class DeckStudioEditorModel: ObservableObject {
         guard let row = draft.rows.last(where: { $0.cardName == name && DeckStudioDraftPresentation.section($0) == DeckStudioDraftPresentation.normalizedSection(section) }) else { return }
         quantity(id: row.id, delta: -1)
     }
+    /// One copy of a card out and another in, as one edit that Undo takes back whole.
+    @discardableResult func swap(_ old: String, for new: String) -> Bool {
+        change { value in
+            guard let index = value.rows.lastIndex(where: { $0.cardName == old && DeckStudioDraftPresentation.section($0) == "deck" }) else { throw OnDeviceDeckEditing.Error.missingEntry }
+            if value.rows[index].quantity > 1 { value.rows[index].quantity -= 1 } else { value.rows.remove(at: index) }
+            try DeckStudioEditorOperations.add(in: &value, name: new, quantity: 1, section: "deck")
+        }
+    }
     /// Advisory only: XMage remains responsible for exceptions and exact legality.
     func needsSingletonReview(_ name: String, metadata: NativeDeckMetadataCatalogue.Card?, destination: String) -> Bool {
         guard ["deck", "commanders"].contains(DeckStudioDraftPresentation.normalizedSection(destination)),

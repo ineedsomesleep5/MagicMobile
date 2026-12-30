@@ -31,6 +31,15 @@ class DeckRecommender(text: String, private val card: (String) -> CardInfo?, pri
         /** Below 1 makes room for what suits this commander over what everyone plays (Top picks: 0.3). */
         val popular: Double = 1.0,
         val excluded: Set<String> = emptySet(),
+        /** Also scores the cards already in the deck. */
+        val held: Boolean = false,
+    )
+    /** A card in the deck and up to three that do its job and suit the deck better. */
+    data class Upgrade(val card: CardInfo, val better: List<CardInfo>)
+    /** What the player asks the list for: every part must hold. */
+    data class Filter(
+        val text: String = "", val costs: Set<Int> = emptySet(), val colours: Set<String> = emptySet(),
+        val wants: List<String> = emptyList(), val fresh: Boolean = false, val gems: Boolean = false,
     )
 
     private class Feature(val id: String, val label: String, val rarity: Double)
@@ -44,10 +53,14 @@ class DeckRecommender(text: String, private val card: (String) -> CardInfo?, pri
     private val usual: IntArray
     /** Each row's card, found once. */
     private val cards: List<CardInfo?>
+    /** How much a card's colours hold its popularity down: -ln of the share of decks that could play it. */
+    private val reach: DoubleArray
+    /** Rows of cards first printed in the last six months. */
+    private val fresh: Set<Int>
 
     init {
         val file = Json.parseToJsonElement(text).jsonObject
-        require(file["schemaVersion"]?.jsonPrimitive?.int == 1) { "Invalid deck-recommendations.json" }
+        require(file["schemaVersion"]?.jsonPrimitive?.int == 2) { "Invalid deck-recommendations.json" }
         weights = file.getValue("weights").jsonObject.mapValues { it.value.jsonPrimitive.double }
         features = file.getValue("features").jsonArray.map { it.jsonArray }.map { Feature(it[0].jsonPrimitive.content, it[1].jsonPrimitive.content, it[2].jsonPrimitive.double) }
         rows = file.getValue("cards").jsonArray.map { element ->
@@ -61,6 +74,9 @@ class DeckRecommender(text: String, private val card: (String) -> CardInfo?, pri
         usual = IntArray(features.size)
         rows.forEachIndexed { index, row -> place[frontOf(row.name)] = index; for (feature in row.features) usual[feature]++ }
         cards = rows.map { card(it.name) }
+        fresh = file.getValue("fresh").jsonArray.mapTo(HashSet()) { it.jsonPrimitive.int }
+        val byColours = file.getValue("reach").jsonObject.mapValues { it.value.jsonPrimitive.double }
+        reach = DoubleArray(rows.size) { index -> byColours["WUBRG".filter { it.toString() in cards[index]?.identity.orEmpty() }] ?: 0.0 }
     }
 
     private fun ints(array: JsonArray) = array.map { it.jsonPrimitive.int }
@@ -69,17 +85,17 @@ class DeckRecommender(text: String, private val card: (String) -> CardInfo?, pri
     private fun isLand(card: CardInfo?) = card?.types?.contains("LAND") == true
     private fun planFeatures(plan: List<String>) = plan.map { id -> features.indexOfFirst { it.id == id } }.filter { it >= 0 }
 
-    /** The commander's own themes, most telling first: what its plans are made from. */
-    fun themes(commanders: List<String>): List<Theme> = commanders.flatMapTo(HashSet()) { row(it)?.lead?.themes.orEmpty() }
+    /** The commander's own themes, most telling first: what its plans are made from. A community tag has no name to show, so it is never a plan. */
+    fun themes(commanders: List<String>): List<Theme> = commanders.flatMapTo(HashSet()) { row(it)?.lead?.themes.orEmpty() }.filter { features[it].label.isNotEmpty() }
         .sortedWith(compareByDescending<Int> { features[it].rarity }.thenBy { it }).map { Theme(features[it].id, features[it].label) }
 
     /** What the deck so far does more than most cards do, once it has ten nonland cards; empty before that. */
-    private fun lean(deck: List<String>): Map<Int, Double> {
+    private fun lean(deck: List<String>): Pair<Map<Int, Double>, Int> {
         val played = deck.mapNotNull { place[frontOf(it)] }.filterNot { isLand(cards[it]) }
-        if (played.size < 10) return emptyMap()
+        if (played.size < 10) return emptyMap<Int, Double>() to 0
         val count = HashMap<Int, Int>()
         for (index in played) for (feature in rows[index].features) count[feature] = (count[feature] ?: 0) + 1
-        return count.mapValues { (feature, n) -> ln((n + 1) / (played.size.toDouble() * usual[feature] / rows.size + 1)) }.filterValues { it > .4 }
+        return count.mapValues { (feature, n) -> ln((n + 1) / (played.size.toDouble() * usual[feature] / rows.size + 1)) }.filterValues { it > .4 } to played.size
     }
 
     fun recommend(input: Input): List<Pick> {
@@ -90,18 +106,25 @@ class DeckRecommender(text: String, private val card: (String) -> CardInfo?, pri
             for (feature in lead.themes) isTheme[feature] = true
             for ((feature, weight) in lead.asks) asked[feature] = maxOf(asked[feature], weight)
         }
-        val lean = lean(input.deck)
+        val (lean, played) = lean(input.deck)
         for ((feature, lift) in lean) leaning[feature] = lift
         val leads = input.commanders.mapTo(HashSet(), ::frontOf); val have = leads + input.deck.map(::frontOf)
         val combo = HashMap<String, Double>(); val near = HashMap<String, Double>()
-        for (name in have) { val into = if (name in leads) combo else near; for ((other, value) in combos.partners(name)) into[other] = (into[other] ?: 0.0) + value }
+        for (name in have) {
+            val into = if (name in leads) combo else near; val partners = combos.partners(name)
+            // A card in hundreds of combos says little about any one partner, so each deck card has one vote to share out.
+            val votes = if (name in leads) 1.0 else 1 + partners.values.sum()
+            for ((other, value) in partners) into[other] = (into[other] ?: 0.0) + value / votes
+        }
         val w = { key: String -> weights[key] ?: 0.0 }
-        val theme = w("theme"); val colours = w("colours"); val fixing = w("fixing"); val oneColour = w("oneColour"); val tapped = w("tapped")
+        // The fuller the deck, the more it speaks for itself: a deck may ignore what its commander usually does.
+        val voice = 1 - w("handover") * min(1.0, played / 60.0)
+        val theme = w("theme"); val enough = w("enough"); val beyond = w("beyond"); val fixing = w("fixing"); val oneColour = w("oneColour"); val tapped = w("tapped")
         val comboWeight = w("combo"); val deckCombo = w("deckCombo"); val deckWeight = w("deck")
         val out = ArrayList<Pick>()
         rows.forEachIndexed { index, row ->
             val card = cards[index]; val own = card?.identity; val name = frontOf(row.name)
-            if (card == null || own == null || !identity.containsAll(own) || name in have || row.name in input.excluded || name in input.excluded) return@forEachIndexed
+            if (card == null || own == null || !identity.containsAll(own) || (name in have && !(input.held && name !in leads)) || row.name in input.excluded || name in input.excluded) return@forEachIndexed
             var shared = 0.0; var themed = 0; var ask = 0.0; var lift = 0.0
             for (feature in row.features) {
                 val rarity = features[feature].rarity
@@ -109,18 +132,76 @@ class DeckRecommender(text: String, private val card: (String) -> CardInfo?, pri
                 if (isTheme[feature]) shared += rarity
                 ask += asked[feature]; lift += leaning[feature]
             }
-            var score = -ln(index + 1.0) * input.popular + theme * shared / sqrt(4.0 + themed) + min(5.0, ask)
+            var score = (reach[index] - ln(index + 1.0)) * input.popular +
+                voice * (theme * shared / sqrt(4.0 + themed) + min(ask, enough) + beyond * maxOf(0.0, ask - enough))
             if (isLand(card)) {
                 val made = row.colours.count { it.toString() in identity }
                 if (row.colours.isNotEmpty() && made == 0) score += oneColour
                 else if (identity.size > 1) score += if (made > 1) fixing * made / identity.size else oneColour
                 if (row.tapped) score += tapped
-            } else if (own.size > 1) score += colours * own.size / identity.size
-            score += comboWeight * ln1p(combo[name] ?: 0.0) + deckCombo * ln1p(near[name] ?: 0.0)
+            }
+            score += voice * comboWeight * ln1p(combo[name] ?: 0.0) + deckCombo * ln1p(near[name] ?: 0.0)
             if (lean.isNotEmpty()) score += deckWeight * lift / sqrt(4.0 + row.features.size)
             out += Pick(card, Math.round(score * 1e6) / 1e6)
         }
         return out.sortedWith(compareByDescending<Pick> { it.score }.thenBy { it.card.name })
+    }
+
+    /** How much sharing a feature makes two cards alike. */
+    private fun heft(feature: Int): Double {
+        val known = features[feature]
+        return if (known.rarity != 0.0) known.rarity else if (known.id.startsWith("type:") || known.id.startsWith("is:")) .8 else if (known.id.startsWith("kw:")) .6 else 0.0
+    }
+
+    /** What a filter can ask for: every theme with a name, the commander's own first. */
+    fun wants(commanders: List<String>): List<Theme> {
+        val own = themes(commanders); val known = own.mapTo(HashSet()) { it.id }
+        return own + features.filter { it.label.isNotEmpty() && !it.id.startsWith("stat:") && it.id !in known }.map { Theme(it.id, it.label) }
+    }
+
+    /** Whether a card is what the player asked for. Typed words must all be in its name, type or text. */
+    fun allows(card: CardInfo, filter: Filter): Boolean {
+        val index = place[frontOf(card.name)]; val own = card.identity.orEmpty()
+        if (filter.costs.isNotEmpty() && (isLand(card) || min(7, (card.manaValue ?: 0.0).toInt()) !in filter.costs)) return false
+        if (filter.colours.isNotEmpty() && filter.colours.none { if (it == "C") own.isEmpty() else it in own }) return false
+        if (filter.fresh && (index == null || index !in fresh)) return false
+        if (filter.gems && (index ?: 0) < GEMS_AFTER) return false
+        if (filter.wants.isNotEmpty() && (index == null || !planFeatures(filter.wants).all { it in rows[index].features })) return false
+        val all = "${card.name} ${card.type.orEmpty()} ${card.rules.orEmpty()}".lowercase()
+        return filter.text.lowercase().split(' ', '\n', '\t').filter { it.isNotEmpty() }.all { it in all }
+    }
+
+    /**
+     * For each card in the deck, up to three that do the same job and suit this deck better, the clearest gain first: same
+     * first job, both creatures or neither, at most one mana dearer, and alike in what they do.
+     */
+    fun upgrades(input: Input): List<Upgrade> {
+        val kept = (input.deck + input.commanders).mapTo(HashSet(), ::frontOf)
+        val least = weights["swapGain"] ?: 0.0; val close = weights["swapAlike"] ?: 1.0
+        fun kind(card: CardInfo) = ROLES.firstOrNull { card.roles.orEmpty().contains(it.first) }?.first to card.types.orEmpty().contains("CREATURE")
+        fun size(own: IntArray) = sqrt(own.sumOf { heft(it) * heft(it) }).let { if (it == 0.0) 1.0 else it }
+        val score = HashMap<String, Pick>(); val byKind = HashMap<Pair<String?, Boolean>, MutableList<Pick>>()
+        for (pick in recommend(input.copy(popular = 1.0, held = true, excluded = emptySet()))) {
+            if (isLand(pick.card)) continue
+            val name = frontOf(pick.card.name); score[name] = pick
+            if (name !in kept && pick.card.name !in input.excluded && name !in input.excluded) byKind.getOrPut(kind(pick.card)) { ArrayList() } += pick
+        }
+        val out = ArrayList<Pair<Double, Upgrade>>()
+        for (name in input.deck.mapTo(LinkedHashSet(), ::frontOf)) {
+            val old = score[name] ?: continue; val own = row(name)?.features ?: continue
+            val mine = own.toHashSet(); val length = size(own); val found = ArrayList<Pair<Double, CardInfo>>()
+            for (pick in byKind[kind(old.card)].orEmpty()) {
+                val gain = pick.score - old.score
+                if (gain < least) break // best first, so nothing after this gains enough
+                if ((pick.card.manaValue ?: 0.0) > (old.card.manaValue ?: 0.0) + 1) continue
+                val theirs = row(pick.card.name)?.features ?: continue
+                val alike = theirs.sumOf { if (it in mine) heft(it) * heft(it) else 0.0 } / length / size(theirs)
+                if (alike >= close) found += Math.round(gain * alike * 1e6) / 1e6 to pick.card
+            }
+            found.sortWith(compareByDescending<Pair<Double, CardInfo>> { it.first }.thenBy { it.second.name })
+            found.firstOrNull()?.let { best -> out += best.first to Upgrade(old.card, found.take(3).map { it.second }) }
+        }
+        return out.sortedWith(compareByDescending<Pair<Double, Upgrade>> { it.first }.thenBy { it.second.card.name }).map { it.second }
     }
 
     /** One short line on why a card is here: a combo first, then what the commander wants, then its job. */
@@ -151,6 +232,8 @@ class DeckRecommender(text: String, private val card: (String) -> CardInfo?, pri
     private fun IntArray?.orEmpty(): List<Int> = this?.toList() ?: emptyList()
 
     private companion object {
+        /** "Hidden gems" are past this many places in the popularity order. */
+        const val GEMS_AFTER = 1500
         val ROLES = listOf("boardWipe" to "Clears the table", "interaction" to "Answers a threat", "ramp" to "Gets you mana sooner",
             "cardFlow" to "Finds more cards", "protection" to "Keeps your team safe")
     }

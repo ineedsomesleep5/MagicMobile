@@ -1288,7 +1288,7 @@ struct DeckStudioWorkspaceScreen: View {
                 DeckRecommendations(draft: model.draft, metadata: metadata, near: facts.near, bracket: bracket,
                                     count: { model.cardCount($0, section: "deck") },
                                     add: model.readOnly ? nil : { model.add($0) }, remove: { model.removeOne($0, section: "deck") },
-                                    inspect: inspect)
+                                    swap: model.readOnly ? nil : { model.swap($0, for: $1) }, inspect: inspect)
             } else if !facts.near.isEmpty {
                 DeckStudioComboList(title: "One card away", rows: facts.near.map { ($0.combo, $0.missing) },
                                     add: model.readOnly ? nil : { model.add($0) }, inspect: inspect)
