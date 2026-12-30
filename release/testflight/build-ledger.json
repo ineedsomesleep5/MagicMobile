@@ -3,9 +3,9 @@
   "bundleId": "com.calebfeliciano.magicmobile",
   "marketingVersion": "0.1.1",
   "nextBuildFloor": "5000000000",
-  "lastPreparedBuild": "85",
+  "lastPreparedBuild": "87",
   "lastInstalledBuild": "2026091501",
-  "lastUploadedBuild": "85",
+  "lastUploadedBuild": "87",
   "uploads": [
     {
       "build": "2026062701",
@@ -770,9 +770,23 @@
       "uploadedAt": "2026-12-29T20:42:58.986Z",
       "deliveryUuid": "1de97e9d-acbf-4652-aa37-c80cefead000",
       "ipaPath": "build_output/testflight/native-release.aleTFg/export/MagicMobile.ipa"
+    },
+    {
+      "build": "86",
+      "marketingVersion": "0.1.1",
+      "uploadedAt": "2026-12-30T18:52:36.191Z",
+      "deliveryUuid": "b9db29e1-d3da-48e0-9f42-039522ea6937",
+      "ipaPath": "build_output/testflight/native-release.OZOwWe/export/MagicMobile.ipa"
+    },
+    {
+      "build": "87",
+      "marketingVersion": "0.1.1",
+      "uploadedAt": "2026-12-30T20:34:58.882Z",
+      "deliveryUuid": "407d9bf5-f507-40fc-a563-24068e1c646e",
+      "ipaPath": "build_output/testflight/native-release.0vLItY/export/MagicMobile.ipa"
     }
   ],
-  "lastPreparedAt": "2026-12-29T18:23:21.094Z",
+  "lastPreparedAt": "2026-12-30T20:23:58.000Z",
   "lastPreparedMarketingVersion": "0.1.1",
   "lastUploadedMarketingVersion": "0.1.1",
   "lastInstalledMarketingVersion": "0.1.0",
