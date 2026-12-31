@@ -70,7 +70,19 @@ object Artwork {
     }
     /** When each key last asked Scryfall for a High image: a card that has only a Standard one isn't asked again soon. */
     private val fetchedAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    private const val REFETCH_AFTER_MS = 30 * 60 * 1000L
+    internal const val REFETCH_AFTER_MS = 30 * 60 * 1000L
+    private const val RETRY_FAILED_MS = 30 * 1000L
+
+    /**
+     * What a fetch that failed leaves in `fetchedAt`: nothing when the card only scrolled away, a retry in half a minute when the
+     * network failed, and the full wait when Scryfall said there is no such card. All three used to wait half an hour, so a card
+     * opened while offline stayed blank long after the network was back (2026-12-31).
+     */
+    internal fun fetchedAtAfterFailure(now: Long, failure: Exception): Long? = when {
+        failure is CancellationException -> null
+        failure.message?.startsWith("Scryfall returned 4") == true -> now
+        else -> now - REFETCH_AFTER_MS + RETRY_FAILED_MS
+    }
     /** ON_STOP: drop decoded images; they reload from the disk cache when the board is shown again. */
     fun releaseMemory() = memory.evictAll()
 
@@ -229,7 +241,11 @@ object Artwork {
         cached?.let { memory.put(key,it);cachedReady(it) }
         if (!enabled(context) || triedLately || (cached?.let{minOf(it.width,it.height)>=ArtworkQuality.HIGH.shortEdge}==true)) return cached
         fetchedAt[key]=System.currentTimeMillis()
-        val bytes = try {fetcher()}catch(cancelled:CancellationException){throw cancelled}catch(_:Exception){null} ?: return cached
+        val bytes = try {fetcher()}catch(failure:Exception){
+            fetchedAtAfterFailure(System.currentTimeMillis(),failure)?.let{fetchedAt[key]=it} ?: fetchedAt.remove(key)
+            if(failure is CancellationException)throw failure
+            null
+        } ?: return cached
         coroutineContext.ensureActive()
         if(!enabled(context))return cached
         runCatching { file.writeBytes(bytes) }
