@@ -45,19 +45,32 @@ struct ArenaGear: View {
     }
 }
 
-/// The look's table, lit by the two commanders' colours. They come from the card list once a game, not from the cards in view: a
-/// commander in a hidden zone must not change the light.
+/// The look's table, lit by the two commanders' colours.
 struct LookTableHost: View {
-    let yours: [String]
-    let theirs: [String]
     let yourTurn: Bool
     let seam: CGFloat
-    @State private var tints: (yours: LookTint, theirs: LookTint) = (.none, .none)
+    @Environment(\.lookTint) private var yours
+    @Environment(\.lookTheirTint) private var theirs
 
     var body: some View {
-        LookTable(model: LookTableModel(yours: tints.yours, theirs: tints.theirs, yourTurn: yourTurn, seam: seam))
-            .accessibilityHidden(true)
-            .task(id: yours + ["|"] + theirs) {
+        LookTable(model: LookTableModel(yours: yours, theirs: theirs, yourTurn: yourTurn, seam: seam)).accessibilityHidden(true)
+    }
+}
+
+/// Gives the board the two commanders' colours, `\.lookTint` and `\.lookTheirTint`. They come from the card list once a game, not
+/// from the cards in view: a commander in a hidden zone must not change the light.
+struct LookTints: ViewModifier {
+    let look: AppLook
+    let yours: [String]
+    let theirs: [String]
+    @State private var tints: (yours: LookTint, theirs: LookTint) = (.none, .none)
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.lookTint, tints.yours)
+            .environment(\.lookTheirTint, tints.theirs)
+            .task(id: look == .today ? [] : yours + ["|"] + theirs) {
+                guard look != .today else { return }
                 let (yours, theirs) = (yours, theirs)
                 tints = await Task.detached(priority: .userInitiated) { (Self.tint(yours), Self.tint(theirs)) }.value
             }

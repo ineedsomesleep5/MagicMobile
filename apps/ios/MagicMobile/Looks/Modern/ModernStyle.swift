@@ -143,12 +143,7 @@ enum ModernStyle {
     static let release = Animation.spring(response: 0.22, dampingFraction: 0.7)
 }
 
-private struct ModernDeckKey: EnvironmentKey { static let defaultValue = LookTint.many }
-
 extension EnvironmentValues {
-    /// The viewer's deck, whose accent the counts, the phase line and the portrait's ring wear. The board sets it once.
-    var modernDeck: LookTint {
-        get { self[ModernDeckKey.self] }
-        set { self[ModernDeckKey.self] = newValue }
-    }
+    /// The viewer's deck, whose accent the counts, the phase line and the portrait's ring wear.
+    var modernDeck: LookTint { lookTint == .none ? .many : lookTint }
 }

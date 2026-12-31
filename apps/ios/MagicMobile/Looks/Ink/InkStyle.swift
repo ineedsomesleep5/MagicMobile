@@ -99,15 +99,11 @@ enum InkStyle {
     }
 }
 
-private struct InkTintKey: EnvironmentKey { static let defaultValue = LookTint.many }
 private struct InkRoleKey: EnvironmentKey { static let defaultValue = LookBoardButtonStyle.Role.main }
 
 extension EnvironmentValues {
-    /// Your deck's colour, for the parts whose model doesn't carry it. Set it once around the board, from LookTableModel.yours.
-    var inkTint: LookTint {
-        get { self[InkTintKey.self] }
-        set { self[InkTintKey.self] = newValue }
-    }
+    /// Your deck's colour, for the parts whose model doesn't carry it.
+    var inkTint: LookTint { lookTint == .none ? .many : lookTint }
     /// What kind of button a label stands in.
     var inkRole: LookBoardButtonStyle.Role {
         get { self[InkRoleKey.self] }

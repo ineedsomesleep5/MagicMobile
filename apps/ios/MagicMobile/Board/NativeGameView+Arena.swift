@@ -55,8 +55,7 @@ extension NativeGameView {
                 ArenaWorldLife(theme: worldTable, dread: arenaWorldDread(human), covered: arenaScreenUp(snapshot))
             } else {
                 ArenaLayer {
-                    LookTableHost(yours: human.commanders?.compactMap(\.name) ?? [], theirs: opponent.commanders?.compactMap(\.name) ?? [],
-                                  yourTurn: snapshot.isViewer(snapshot.activePlayerId), seam: canvas.primary.midY)
+                    LookTableHost(yourTurn: snapshot.isViewer(snapshot.activePlayerId), seam: canvas.primary.midY)
                 }
             }
             Color.clear
@@ -79,6 +78,7 @@ extension NativeGameView {
         .persistentSystemOverlays(.hidden)
         .environment(\.tavernBoard, true)
         .environment(\.arenaBoard, true)
+        .modifier(LookTints(look: look, yours: human.commanders?.compactMap(\.name) ?? [], theirs: opponent.commanders?.compactMap(\.name) ?? []))
         .environment(\.look, look)
         .environment(\.arenaTableTheme, look == .today ? worldTable : .walnut)
         .environment(\.arenaWorldMotion, motion)

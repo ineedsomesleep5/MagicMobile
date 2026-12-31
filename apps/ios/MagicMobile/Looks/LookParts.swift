@@ -9,9 +9,21 @@ import SwiftUI
 
 private struct LookKey: EnvironmentKey { static let defaultValue = AppLook.today }
 
+private struct LookTintKey: EnvironmentKey { static let defaultValue = LookTint.none }
+private struct LookTheirTintKey: EnvironmentKey { static let defaultValue = LookTint.none }
 private struct LookSeenKey: EnvironmentKey { static let defaultValue = LookPermanentModel.Seen.whole }
 
 extension EnvironmentValues {
+    /// Your commander's colours: what a look's counts, phase line and portrait ring wear.
+    var lookTint: LookTint {
+        get { self[LookTintKey.self] }
+        set { self[LookTintKey.self] = newValue }
+    }
+    var lookTheirTint: LookTint {
+        get { self[LookTheirTintKey.self] }
+        set { self[LookTheirTintKey.self] = newValue }
+    }
+
     /// How much of a row's cards looks out from behind the row in front (BoardField.Lane.behind).
     var lookSeen: LookPermanentModel.Seen {
         get { self[LookSeenKey.self] }
@@ -80,6 +92,7 @@ struct LookPermanent: View {
 
     var body: some View {
         switch look {
+        case .ink: InkPermanent(model: model)
         default: ModernPermanent(model: model)
         }
     }
@@ -110,6 +123,7 @@ struct LookPortrait: View {
 
     var body: some View {
         switch look {
+        case .ink: InkPortrait(model: model)
         default: ModernPortrait(model: model)
         }
     }
@@ -134,6 +148,7 @@ struct LookPile: View {
 
     var body: some View {
         switch look {
+        case .ink: InkPile(model: model)
         default: ModernPile(model: model)
         }
     }
@@ -174,6 +189,7 @@ struct LookPhase: View {
 
     var body: some View {
         switch look {
+        case .ink: InkPhase(model: model)
         default: ModernPhase(model: model)
         }
     }
@@ -202,6 +218,7 @@ struct LookBoardButton: View {
 
     var body: some View {
         switch look {
+        case .ink: InkBoardButton(role: role, lit: lit, pressed: pressed, enabled: enabled, label: label)
         default: ModernBoardButton(role: role, lit: lit, pressed: pressed, enabled: enabled, label: label)
         }
     }
@@ -215,6 +232,7 @@ struct LookBoardButtonLabel: View {
 
     var body: some View {
         switch look {
+        case .ink: InkBoardButtonLabel(title: title, subtitle: subtitle)
         default: ModernBoardButtonLabel(title: title, subtitle: subtitle)
         }
     }
@@ -237,6 +255,7 @@ struct LookTable: View {
 
     var body: some View {
         switch look {
+        case .ink: InkTable(model: model)
         default: ModernTable(model: model)
         }
     }
@@ -250,6 +269,7 @@ struct LookTableIcon: View {
 
     var body: some View {
         switch look {
+        case .ink: InkTableIcon(symbol: symbol)
         default: ModernTableIcon(symbol: symbol)
         }
     }

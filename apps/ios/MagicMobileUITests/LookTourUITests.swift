@@ -12,6 +12,7 @@ final class LookTourUITests: XCTestCase {
     }
 
     func testModernBoards() { tour("modern") }
+    func testInkBoards() { tour("ink") }
 
     private func tour(_ look: String) {
         for board in ["normal-battlefield", "crowded-battlefield", "attached-permanents", "combat-arrows", "stack-response-prompt",
