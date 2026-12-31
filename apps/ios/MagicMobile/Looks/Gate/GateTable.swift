@@ -90,6 +90,7 @@ struct GateTablePaint: Hashable, Sendable {
             UIColor(Color(hex: 0xCBBDB0)).setFill()
             context.fill(CGRect(origin: .zero, size: size))
             stone(in: canvas)
+            zenith(in: canvas)
             light(in: canvas)
         }
     }
@@ -111,6 +112,16 @@ struct GateTablePaint: Hashable, Sendable {
             image.draw(in: CGRect(x: 0, y: band.to.lowerBound - band.from.lowerBound * stretch, width: size.width, height: Self.own.height * stretch))
             canvas.restoreGState()
         }
+    }
+
+    /// The sky deepens upwards, as it does over the menus: the clock and the battery are white and stand on it.
+    private func zenith(in canvas: CGContext) {
+        let colors = [0x5C82C4, 0x6388C8, 0xFFFFFF].map { UIColor(Color(hex: $0)).cgColor }
+        guard let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: colors as CFArray, locations: [0, 0.55, 1]) else { return }
+        canvas.saveGState()
+        canvas.setBlendMode(.multiply)
+        canvas.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: 76), options: [])
+        canvas.restoreGState()
     }
 
     /// A wash of each commander's colour on their half, strongest at the line; then the line itself, white between two darker edges.

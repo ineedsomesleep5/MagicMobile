@@ -29,14 +29,17 @@ struct GatePhase: View {
                 }
             }
             .frame(height: 22 * scale, alignment: .bottom)
-            Text(verbatim: model.title)
-                .font(GateStyle.font(.label, size: 15 * scale))
-                .minimumScaleFactor(13 / 15)
-                .frame(height: 15 * scale)
-                .padding(.top, 2 * scale)
-            Text("Turn \(model.turn)")
-                .font(GateStyle.font(.label, size: 13 * scale))
-                .frame(height: 12 * scale)
+            // The turn stands beside the phase; a long phase has the line to itself.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 5 * scale) {
+                    words(model.title)
+                    words(String(localized: "Turn \(model.turn)")).opacity(0.8)
+                }
+                words(model.title)
+                words(model.title).minimumScaleFactor(0.7)
+            }
+            .frame(height: 16 * scale)
+            .padding(.top, 2 * scale)
         }
         .foregroundStyle(GateStyle.ink)
         .lineLimit(1)
@@ -47,6 +50,8 @@ struct GatePhase: View {
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: now)
         .accessibilityHidden(true)
     }
+
+    private func words(_ words: String) -> some View { Text(verbatim: words).font(GateStyle.font(.label, size: 13.5 * scale)) }
 }
 
 private struct GateButtonRoleKey: EnvironmentKey { static let defaultValue = LookBoardButtonStyle.Role.main }
