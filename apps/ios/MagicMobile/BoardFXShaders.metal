@@ -79,7 +79,7 @@ static half4 mmPaint(float3 light, float shade, float3 shadeColor, float solid, 
 /// A hit at the middle of a square: flash, shock ring, sparks thrown along `angle`, dust, and from `force` 2 on cracks of
 /// light in the table. `t` is seconds since the hit; everything is gone after 0.75 s.
 [[ stitchable ]] half4 mmImpact(float2 position, half4 color, float2 size, float t, float force, float angle, half4 tint,
-                               float seed, float solid) {
+                               float seed, float solid, float flash) {
     float R = size.x * 0.5;
     float2 p = (position - size * 0.5) / R;
     float r = length(p);
@@ -92,8 +92,8 @@ static half4 mmPaint(float3 light, float shade, float3 shadeColor, float solid, 
     float edge = 1.0 - smoothstep(0.82, 1.0, r);
 
     // Flash: a hard white heart for two or three frames, its colour a little longer.
-    light += hot * exp(-r * r * (46.0 - 8.0 * force)) * exp(-t * 20.0) * 1.7;
-    light += hue * exp(-r * r * (13.0 - 2.0 * force)) * exp(-t * 11.0) * 0.75;
+    light += hot * exp(-r * r * (46.0 - 8.0 * force)) * exp(-t * 20.0) * 1.7 * flash;
+    light += hue * exp(-r * r * (13.0 - 2.0 * force)) * exp(-t * 11.0) * 0.75 * mix(0.35, 1.0, flash);
 
     // Shock ring with a dark rim.
     float q = saturate(t / (0.24 + 0.04 * force));

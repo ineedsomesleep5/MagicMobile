@@ -157,7 +157,7 @@ struct BoardFXStage: View {
 
     /// The flights both boards share (BoardFXFlight), drawn with this look's cards.
     private func flight(_ item: Running, card: ZoneCard, kind: BoardFXFlight.Kind, progress p: Double) -> Flying? {
-        let flight = BoardFXFlight(effect: item.effect, card: card, kind: kind)
+        let flight = BoardFXFlight(effect: item.effect, card: card, kind: kind, tavern: true)
         guard let place = flight.placement(progress: p) else { return nil }
         return Flying(id: item.id, card: card, face: place.fullCard ? .card : .permanent, size: place.size, center: place.center,
                       pose: BoardFXPose(scale: place.scale, turn: place.rotation, opacity: place.opacity), lift: place.lift, shading: flight.shading(progress: p))
@@ -211,11 +211,11 @@ struct BoardFXStage: View {
                 // The hit is where the two edges meet, not in the middle of the card.
                 let contact = CGPoint(x: (path.hit.x + hit.x) / 2, y: (path.hit.y + hit.y) / 2)
                 out.append(contentsOf: impact("\(fx.id)-hit", at: target.isPlayer ? hit : contact, force: strike.force, height: from.height, light: light,
-                                              angle: angle, t: item.t - path.impact, seed: fx.id))
+                                              angle: angle, t: item.t - path.impact, seed: fx.id, flash: strike.flashes))
                 if let player = strike.carriesInto {
                     let far = anchors.playerPoint(player)
                     out.append(contentsOf: impact("\(fx.id)-through", at: far, force: strike.force, height: from.height, light: light,
-                                                  angle: atan2(far.y - hit.y, far.x - hit.x), t: item.t - BoardFXStrikeBeat.carry(fx.duration), seed: fx.id + 1))
+                                                  angle: atan2(far.y - hit.y, far.x - hit.x), t: item.t - BoardFXStrikeBeat.carry(fx.duration), seed: fx.id + 1, flash: false))
                 }
                 if let healed = strike.heals {
                     out.append(contentsOf: bolt("\(fx.id)-home", from: hit, to: anchors.playerPoint(healed), light: Self.grace, t: item.t - path.impact - 0.04,
@@ -258,13 +258,14 @@ struct BoardFXStage: View {
         return force
     }
 
-    private func impact(_ id: String, at point: CGPoint, force: BoardFXForce, height: CGFloat, light: Color, angle: Double, t: TimeInterval, seed: Int) -> [Burst] {
+    private func impact(_ id: String, at point: CGPoint, force: BoardFXForce, height: CGFloat, light: Color, angle: Double, t: TimeInterval, seed: Int,
+                        flash: Bool = true) -> [Burst] {
         guard t >= 0, t < 0.75 else { return [] }
         let side = reach(force, height: height) * 2
         let frame = CGRect(x: point.x - side / 2, y: point.y - side / 2, width: side, height: side)
         return [Burst(id: id, frame: frame, shader: ShaderLibrary.mmImpact(
             .float2(frame.size), .float(t), .float(Double(force.rawValue)), .float(angle), .color(light), .float(Double(seed % 97) + 0.5),
-            .float(surface.brightTable ? 1 : 0)))]
+            .float(surface.brightTable ? 1 : 0), .float(flash ? 1 : 0)))]
     }
 
     private func bolt(_ id: String, from: CGPoint, to: CGPoint, light: Color, t: TimeInterval, travel: TimeInterval, gentle: Bool, weight: Double, seed: Int) -> [Burst] {

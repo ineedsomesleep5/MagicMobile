@@ -53,6 +53,7 @@ final class BoardFXMotionTests: XCTestCase {
         XCTAssertEqual(strike?.carriesInto, "b", "it tramples on into the player")
         XCTAssertEqual(strike?.heals, "a")
         XCTAssertEqual(fx.first { if case .combatStrike("t", _, _, _) = $0.event { return true }; return false }?.strike, strike)
+        XCTAssertEqual(fx.filter { $0.strike != nil }.count, 1)
         XCTAssertEqual(lines(context), [], "combat shows who did it by itself")
     }
 
@@ -69,6 +70,8 @@ final class BoardFXMotionTests: XCTestCase {
         let strikes = fx.filter { $0.strike != nil }
         XCTAssertEqual(strikes.count, BoardFXContext.pileStrikes)
         XCTAssertEqual(strikes.reduce(0) { $0 + ($1.strike?.total ?? 0) }, 14, "every goblin is counted")
+        let flashes = strikes.filter { $0.strike?.flashes == true }.map(\.handoff)
+        XCTAssertTrue(zip(flashes, flashes.dropFirst()).allSatisfy { $1 - $0 > 1.0 / 3 }, "three flashes a second at most")
         XCTAssertLessThanOrEqual(strikes.map(\.end).max()!, BoardFXScheduler.volley + 0.001)
         XCTAssertEqual(context.folded.count, 14 - BoardFXContext.pileStrikes)
         XCTAssertTrue(fx.contains { $0.event == .lifeChanged(playerID: "b", delta: -14) })

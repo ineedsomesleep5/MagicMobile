@@ -809,6 +809,8 @@ enum BoardFXScheduler {
 
     /// However many attack, their strikes are over within this (first strike and regular damage each).
     static let volley: TimeInterval = 1.6
+    /// Three flashes a second at most.
+    static let flashGap: TimeInterval = 0.335
     static func strikeSpacing(_ count: Int) -> TimeInterval {
         guard count > 2 else { return arenaStrikeSpacing }
         return min(arenaStrikeSpacing, (volley - arenaDuration(of: .combatStrike(attackerID: "", target: .player(""), tint: .colorless), motion: true, viewerID: nil))
@@ -841,6 +843,7 @@ enum BoardFXScheduler {
             guard !context.isEmpty else { return arenaStrikeSpacing }
             return strikeSpacing(kept.filter { if case .combatStrike(_, _, _, firstStrike) = $0 { return true } else { return false } }.count)
         }
+        var lastFlash = -TimeInterval.infinity
         var departureIndex = 0
         var groupStart = min(max(hold, 0), maximumHold)
         var sequentialCursor = groupStart
@@ -882,7 +885,11 @@ enum BoardFXScheduler {
             }
             result.append(fx)
             switch event {
-            case let .combatStrike(id, _, _, _): result[result.count - 1].strike = context.strikes[id]
+            case let .combatStrike(id, _, _, _):
+                guard var strike = context.strikes[id] else { break }
+                strike.flashes = fx.handoff - lastFlash >= flashGap
+                if strike.flashes { lastFlash = fx.handoff }
+                result[result.count - 1].strike = strike
             case let .spellCast(id, _, _, _, .ability): result[result.count - 1].answers = context.abilitySources[id]
             default: break
             }

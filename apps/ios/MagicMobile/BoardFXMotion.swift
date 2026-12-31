@@ -38,6 +38,8 @@ struct BoardFXStrike: Equatable {
     var heals: String? = nil
     /// How many more attackers of the same pile this strike stands for.
     var others = 0
+    /// Whether its hit flashes. In a fast volley only some do: never more than three flashes a second.
+    var flashes = true
 
     var force: BoardFXForce { BoardFXForce(damage: damage) }
     var total: Int { damage * (others + 1) }
