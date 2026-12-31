@@ -139,7 +139,7 @@ struct ModernHome: View {
     private func flank<Picture: View>(_ word: String, @ViewBuilder picture: () -> Picture) -> some View {
         VStack(spacing: 5) {
             picture().frame(width: 64, height: 64)
-            Text(word).font(.system(size: 14, weight: .semibold)).foregroundStyle(ModernStyle.ink).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(13 / 14).shadow(color: .black, radius: 3).frame(minHeight: 18)
+            Text(word).font(.system(size: 14, weight: .semibold)).foregroundStyle(ModernStyle.ink).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(13 / 14).shadow(color: .black, radius: 3).fixedSize(horizontal: false, vertical: true).frame(minHeight: 18)
         }
         .frame(width: 92)
     }
@@ -220,7 +220,6 @@ struct ModernHomePlan: Equatable {
 /// The commander's art under the head of the page, its name over it and, where it covers only a little of the name, the figure in
 /// front of both.
 struct ModernHero: View {
-    typealias Drawn = (name: String, art: UIImage, figure: HeroFigure?)
     let plan: ModernHomePlan
     let commander: String?
     let colors: [String]
@@ -230,65 +229,54 @@ struct ModernHero: View {
     let stand: ArenaHomeArt?
     /// The status bar's height: the art runs under it.
     let above: CGFloat
-    @Environment(\.magicReduceMotion) private var reduceMotion
-    @State private var arrived: UIImage?
-    @State private var shown: Drawn?
-    /// The one drawn last, so Home stands complete the moment you come back to it.
-    @MainActor static var last: Drawn?
 
     private var height: CGFloat { above + plan.deckTop + 64 }
     /// The art begins under the clock, so no head stands behind it.
     private var drop: CGFloat { above * 0.75 }
-    private var current: Drawn? { [shown, Self.last].compactMap { $0 }.first { $0.name == commander } }
 
-    var body: some View {
-        let current = current, place = current.map(place) ?? (rect: .zero, front: [])
+    var body: some View { ModernArtLoader(name: commander) { drawn($0) }.allowsHitTesting(false).accessibilityHidden(true) }
+
+    private func drawn(_ current: ModernArt?) -> some View {
+        let place = current.map(place) ?? (rect: .zero, front: [])
         return ZStack(alignment: .topLeading) {
             Group { if commander == nil, let stand { ArenaFocusedArt(art: stand) } else { ArenaColorGlass(colors: colors) } }.frame(width: plan.size.width, height: height)
             if let current { picture(current.figure?.art ?? current.art, at: place.rect).transition(.opacity).id(ObjectIdentifier(current.art)) }
             light
-            shades
+            shades(current?.figure?.brightness ?? 0.6)
             name
             if !place.front.isEmpty, let figure = current?.figure?.figure { front(figure, at: place.rect, over: place.front) }
-            if let commander {
-                // Loads the art by the app's one route, the player's own choice of picture included; this page draws it itself.
-                NativeCardArtworkView(name: commander, variant: .inspection, contentMode: .fill, artOnly: true, settled: { arrived = $0 }) { _, _ in Color.clear }
-                    .frame(width: 1, height: 1).clipped().opacity(0).id(commander)
-            }
         }
         .frame(width: plan.size.width, height: height, alignment: .topLeading)
         .clipped()
         .offset(y: -above)
-        .allowsHitTesting(false).accessibilityHidden(true)
-        .task(id: arrived.map(ObjectIdentifier.init)) {
-            guard let art = arrived, let commander else { return }
-            let figure = await HeroFigure.of(art, name: commander)
-            guard !Task.isCancelled else { return }
-            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.42)) { shown = (commander, art, figure) }
-            Self.last = (commander, art, figure)
-        }
     }
 
-    /// The art fills the head of the page, its figure in the middle as far as the picture allows; and the letters it may stand in front of.
-    private func place(_ current: Drawn) -> (rect: CGRect, front: [CGRect]) {
+    /// The art fills the head of the page, its figure in the middle as far as the picture allows; or a little aside, where a leg falls
+    /// between two letters and the whole figure can stand in front of the name. Every letter must still read: else only a tail or a
+    /// blade passes in front of the one or two letters it crosses, and what would cross more stays behind.
+    private func place(_ current: ModernArt) -> (rect: CGRect, front: [CGRect]) {
         let screen = plan.size.width, art = current.art.size, ratio = art.height > 0 ? art.width / art.height : 1.4
         let tall = max(height - drop, screen / ratio), wide = tall * ratio
         let rect = CGRect(x: min(0, max(screen - wide, screen / 2 - wide * (current.figure?.focus ?? 0.5))), y: drop, width: wide, height: tall)
         guard let mask = current.figure?.mask, plan.titleSize > 0 else { return (rect, []) }
-        return (rect, HeroFigure.crossed(mask, letters: letters, art: rect))
+        let slack = min(0, screen - rect.maxX)...max(0, -rect.minX), letters = letters
+        var best: (move: CGFloat, most: Double)?
+        for step in 0...15 {
+            for move in (step == 0 ? [0] : [4, -4]).map({ $0 * CGFloat(step) }) where slack.contains(move) {
+                let hidden = HeroFigure.hides(mask, letters: letters, art: rect.offsetBy(dx: move, dy: 0)), most = hidden.max() ?? 1
+                guard most < 0.3, hidden.reduce(0, +) > 0.2, most < (best?.most ?? 1) - 0.02 else { continue }
+                best = (move, most)
+            }
+        }
+        if let best { return (rect.offsetBy(dx: best.move, dy: 0), letters) }
+        let crossed = zip(letters, HeroFigure.hides(mask, letters: letters, art: rect)).filter { $0.1 > 0.03 && $0.1 < 0.3 }.map(\.0)
+        return (rect, crossed.count < 3 ? crossed : [])
     }
 
     /// Where each letter of the title stands.
     private var letters: [CGRect] {
-        let size = plan.titleSize, face = ModernStyle.Face.serif(.heavy), track = -0.045 * size, foot = above + plan.baseline
-        let left = (plan.size.width - ModernInk.width(plan.title, face: face, size: size) - track * CGFloat(plan.title.count)) / 2
-        return plan.title.indices.compactMap { index in
-            let before = plan.title[..<index], letter = plan.title[index], count = CGFloat(before.count)
-            guard letter.isLetter else { return nil }
-            let from = before.isEmpty ? 0 : ModernInk.width(String(before), face: face, size: size)
-            let tall = letter.isUppercase || "bdfhklt".contains(letter) ? 0.69 : 0.48
-            return CGRect(x: left + from + track * count, y: foot - tall * size, width: ModernInk.width(String(letter), face: face, size: size) + track, height: tall * size)
-        }
+        let line = ModernLine(text: plan.title, size: plan.titleSize, baseline: above + plan.baseline)
+        return line.letters(from: (plan.size.width - line.width) / 2)
     }
 
     private func picture(_ image: UIImage, at rect: CGRect) -> some View {
@@ -301,8 +289,8 @@ struct ModernHero: View {
     }
 
     /// Words stand on the lower half and the header on the top: both must read over a white card.
-    private var shades: some View {
-        let ground = ModernStyle.ground, shade = min(0.66, max(0.3, 0.16 + 0.7 * (current?.figure?.brightness ?? 0.6)))
+    private func shades(_ brightness: Double) -> some View {
+        let ground = ModernStyle.ground, shade = min(0.66, max(0.3, 0.16 + 0.7 * brightness))
         func at(_ y: CGFloat) -> CGFloat { min(1, max(0, (above + y) / height)) }
         return ZStack {
             LinearGradient(stops: [.init(color: ground, location: drop / height), .init(color: ground.opacity(max(0.5, shade)), location: at(30)), .init(color: ground.opacity(0), location: at(92))],
@@ -323,7 +311,7 @@ struct ModernHero: View {
             .position(x: plan.size.width / 2, y: above + plan.baseline - (font.ascender + font.descender) / 2)
     }
 
-    private func front(_ figure: UIImage, at rect: CGRect, over letters: [CGRect]) -> some View {
+    private func front(_ figure: UIImage, at rect: CGRect, over crossed: [CGRect]) -> some View {
         func at(_ y: CGFloat) -> CGFloat { min(1, max(0, (above + y) / height)) }
         return picture(figure, at: rect)
             .shadow(color: .black.opacity(0.7), radius: 6, y: 5)
@@ -331,8 +319,10 @@ struct ModernHero: View {
                                          .init(color: .black, location: at(plan.baseline - plan.titleSize * 0.16)), .init(color: .clear, location: at(plan.baseline + 10))],
                                  startPoint: .top, endPoint: .bottom))
             .mask {
-                ZStack(alignment: .topLeading) { ForEach(letters, id: \.minX) { Rectangle().frame(width: $0.width + 2).offset(x: $0.minX - 1) } }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).blur(radius: 1.5)
+                if crossed.count == letters.count { Rectangle() } else {
+                    ZStack(alignment: .topLeading) { ForEach(crossed, id: \.minX) { Rectangle().frame(width: $0.width + 2).offset(x: $0.minX - 1) } }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).blur(radius: 1.5)
+                }
             }
             .transition(.opacity)
     }
