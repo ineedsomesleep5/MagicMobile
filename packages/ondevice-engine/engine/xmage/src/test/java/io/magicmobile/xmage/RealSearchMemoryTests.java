@@ -14,6 +14,7 @@ import mage.cards.g.GrizzlyBears;
 import mage.cards.h.HillGiant;
 import mage.cards.l.LightningBolt;
 import mage.cards.l.LoamingShaman;
+import mage.cards.p.PrimevalTitan;
 import mage.cards.w.WoodElves;
 import mage.constants.Rarity;
 import mage.constants.Zone;
@@ -176,8 +177,9 @@ public final class RealSearchMemoryTests {
      * there are identical objects ("twins": two Bolts, three Bears; "fetch": a library of basic lands).
      */
     private static void fastSearch() throws Exception {
-        for (String board : List.of("bolt", "fetch", "trigger", "twins")) {
-            try (Board b = new Board(new AIDifficulty(4, 0, 7))) {
+        Map<String,Integer> scores = new HashMap<>();
+        for (String board : List.of("bolt", "fetch", "titan-one-land", "titan", "trigger", "twins")) {
+            try (Board b = new Board(new AIDifficulty(board.startsWith("titan") ? 8 : 4, 0, 7))) {
                 b.setUp(board);
                 Search upstream, fast, skipping;
                 GameImpl.mobileSkipRepeats = false;
@@ -196,12 +198,14 @@ public final class RealSearchMemoryTests {
                 eq(fast.decision(), upstream.decision());
                 check(fast.copies() <= upstream.copies(), "no more copies than upstream");
                 eq(skipping.score(), upstream.score());
+                scores.put(board, skipping.score());
                 // Its target may be another of the same score: upstream tosses a coin between equal first actions.
                 eq(skipping.stack().split(" -> ")[0], upstream.stack().split(" -> ")[0]);
-                check(board.equals("twins") || board.equals("fetch") ? skipping.nodes() * 2 < upstream.nodes() : skipping.nodes() <= upstream.nodes(),
+                check(List.of("twins", "fetch", "titan").contains(board) ? skipping.nodes() * 2 < upstream.nodes() : skipping.nodes() <= upstream.nodes(),
                     "fewer nodes: " + skipping.nodes() + " of " + upstream.nodes());
             }
         }
+        check(scores.get("titan") > scores.get("titan-one-land"), "a second, equal land is still found: " + scores);
     }
 
     /** A thread is "in a search" only while it is: the browser engine searches on the game's own thread. */
@@ -527,6 +531,13 @@ public final class RealSearchMemoryTests {
                     hand(ai, WoodElves::new, "Wood Elves");
                     hand(ai, FlametongueKavu::new, "Flametongue Kavu");
                     for (int i = 0; i < 10; i++) library(ai, Forest::new, "Forest");
+                }
+                case "titan", "titan-one-land" -> {
+                    // Fetches up to two lands: the second equals the first, or there is only one.
+                    for (int i = 0; i < 6; i++) permanent(ai, Forest::new, "Forest");
+                    hand(ai, PrimevalTitan::new, "Primeval Titan");
+                    for (int i = 0; i < (board.equals("titan") ? 4 : 1); i++) library(ai, Forest::new, "Forest");
+                    for (int i = 0; i < 8; i++) library(ai, GrizzlyBears::new, "Grizzly Bears");
                 }
                 case "twins" -> {
                     for (int i = 0; i < 2; i++) permanent(ai, Mountain::new, "Mountain");
