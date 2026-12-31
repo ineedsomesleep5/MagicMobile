@@ -43,7 +43,7 @@ struct FriendConversationView: View {
         // Its menu and questions wear the same look when a Hearth game opens it.
         .environment(\.arenaBoard, true)
         .environment(\.tavernBoard, true)
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(ArenaMenuStyle.scheme)
         .foregroundStyle(ArenaMenuStyle.text)
         .tint(ArenaMenuStyle.gold)
         .onChange(of: scenePhase) { _, phase in active = phase == .active }
@@ -426,7 +426,7 @@ struct FriendMessagesHub: View {
                 .background(ArenaGlass.ground.ignoresSafeArea())
                 .environment(\.arenaBoard, true)
                 .environment(\.tavernBoard, true)
-                .preferredColorScheme(.dark)
+                .preferredColorScheme(ArenaMenuStyle.scheme)
                 .foregroundStyle(ArenaMenuStyle.text)
             }
         }

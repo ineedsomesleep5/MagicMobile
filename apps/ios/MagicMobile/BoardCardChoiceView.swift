@@ -404,7 +404,7 @@ struct BoardCardChoiceView: View {
                     .background(ArenaMenuStyle.veil(0.08), in: RoundedRectangle(cornerRadius: 6))
                     // Gold arrows in the Arena's hairline rows, not the system's blue.
                     .overlay { if arena { RoundedRectangle(cornerRadius: 6).strokeBorder(ArenaGlass.hairline, lineWidth: 0.8) } }
-                    .tint(arena ? Color(red: 0.98, green: 0.84, blue: 0.52) : nil)
+                    .tint(arena ? ArenaMenuStyle.gold : nil)
                 }
             }
         }
@@ -421,7 +421,7 @@ struct BoardCardChoiceView: View {
         let isSelected = selectedID == target.id
         let isMarked = isSelected || chosenIDs.contains(target.id)
         let traits: AccessibilityTraits = isSelected ? .isSelected : []
-        let accent = arena ? Color(red: 0.98, green: 0.84, blue: 0.52) : Color.purple
+        let accent = arena ? ArenaMenuStyle.gold : Color.purple
         let background: Color = isSelected ? accent.opacity(0.25) : Color.white.opacity(0.06)
         return Button { toggleSelection(target.id) } label: {
             HStack(spacing: 10) {
@@ -816,7 +816,7 @@ extension BoardCardChoiceView {
         VStack(spacing: 6) {
             Text(title.uppercased())
                 .font(ArenaMenuStyle.font(13, .heavy)).tracking(1.2)
-                .foregroundStyle(Color(red: 0.98, green: 0.84, blue: 0.52))
+                .foregroundStyle(ArenaMenuStyle.gold)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 10) {
                     ForEach(ids, id: \.self) { id in
@@ -855,7 +855,7 @@ extension BoardCardChoiceView {
         }
         .labelStyle(.iconOnly)
         .font(ArenaMenuStyle.label(13, .black))
-        .tint(Color(red: 0.98, green: 0.84, blue: 0.52))
+        .tint(ArenaMenuStyle.gold)
         .frame(height: 30)
         .buttonStyle(.borderless)
         .controlSize(.small)

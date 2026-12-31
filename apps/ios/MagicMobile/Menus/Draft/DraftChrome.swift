@@ -327,7 +327,7 @@ struct DraftTitle: View {
          + Text(detail.map { " · \($0)" } ?? "").foregroundStyle(ArenaMenuStyle.dim))
             .font(ArenaMenuStyle.title(20, .bold))
             .lineLimit(1).minimumScaleFactor(0.7)
-            .shadow(color: .black.opacity(0.8), radius: 3, y: 2)
+            .shadow(color: ArenaMenuStyle.shade.opacity(0.8), radius: 3, y: 2)
             .accessibilityAddTraits(.isHeader)
     }
 }

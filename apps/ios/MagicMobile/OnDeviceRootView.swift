@@ -444,7 +444,7 @@ struct OnDeviceRootView: View {
         }
         // The roll's own answer to "Select a starting player" stays quiet while it is on its way.
         .startingRollCovered(startingRollVisible || startingChoicePending)
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(ArenaMenuStyle.scheme)
         .animation(reduceMotion ? .easeOut(duration: 0.12) : .easeOut(duration: 0.26), value: showSetup)
         .animation(reduceMotion ? .easeOut(duration: 0.12) : .easeOut(duration: 0.26), value: lobby)
         .animation(reduceMotion ? .easeOut(duration: 0.12) : .spring(response: 0.34, dampingFraction: 0.88), value: playPanel)

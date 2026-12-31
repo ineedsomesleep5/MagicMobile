@@ -110,9 +110,9 @@ struct DraftDeckPage: View {
                     VStack(alignment: .leading, spacing: 6) {
                         ArenaPips(colors: identity, size: 18)
                         Text(ShowcaseText.short(deck.commander)).font(ArenaMenuStyle.title(31)).lineLimit(2).minimumScaleFactor(0.7)
-                            .shadow(color: .black.opacity(0.9), radius: 5, y: 1)
+                            .shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 5, y: 1)
                             .accessibilityAddTraits(.isHeader).accessibilityIdentifier("draft.build.commander")
-                        if let record { Text(record).font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(ArenaMenuStyle.gold).shadow(color: .black, radius: 4).accessibilityIdentifier("draft.record") }
+                        if let record { Text(record).font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(ArenaMenuStyle.gold).shadow(color: ArenaMenuStyle.shade, radius: 4).accessibilityIdentifier("draft.record") }
                     }
                     Spacer(minLength: 0)
                     if commanders.count > 1, !ready {

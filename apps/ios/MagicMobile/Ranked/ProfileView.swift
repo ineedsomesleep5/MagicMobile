@@ -208,12 +208,12 @@ struct PlayerProfileView: View {
             Text(playerName.isEmpty ? String(localized: "Player") : playerName)
                 .font(ArenaMenuStyle.title(size))
                 .foregroundStyle(ArenaMenuStyle.text)
-                .shadow(color: .black.opacity(0.8), radius: 4)
+                .shadow(color: ArenaMenuStyle.shade.opacity(0.8), radius: 4)
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("profile.name")
             if let title = record.title {
-                Text(title.title).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaMenuStyle.gold).shadow(color: .black.opacity(0.8), radius: 4)
+                Text(title.title).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaMenuStyle.gold).shadow(color: ArenaMenuStyle.shade.opacity(0.8), radius: 4)
             }
         }
     }
@@ -432,7 +432,7 @@ struct PlayerProfileView: View {
                     .overlay(shape.strokeBorder(on ? ArenaMenuStyle.ember : .clear, lineWidth: 2))
                     .shadow(color: on ? ArenaMenuStyle.ember.opacity(0.5) : .clear, radius: 9)
                 Text(value ?? String(localized: "Most played"))
-                    .font(ArenaMenuStyle.title(14, .semibold)).foregroundStyle(on ? Color.white : ArenaMenuStyle.text)
+                    .font(ArenaMenuStyle.title(14, .semibold)).foregroundStyle(on ? ArenaMenuStyle.bright : ArenaMenuStyle.text)
                     .lineLimit(2, reservesSpace: true).multilineTextAlignment(.center).minimumScaleFactor(0.9)
                     .frame(maxWidth: .infinity)
             }

@@ -232,7 +232,7 @@ struct HomeFeatureView: View {
                     Text(feature.kicker).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaMenuStyle.gold).lineLimit(1)
                     Text(feature.title).font(ArenaMenuStyle.title(26)).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.leading)
                 }
-                .shadow(color: .black.opacity(0.9), radius: 4).padding(.leading, 18).padding(.trailing, 90).padding(.bottom, 14)
+                .shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 4).padding(.leading, 18).padding(.trailing, 90).padding(.bottom, 14)
             }
             .overlay(alignment: .topTrailing) {
                 if let countdown = feature.countdown {
@@ -241,7 +241,7 @@ struct HomeFeatureView: View {
                             Text(countdown.label).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.text.opacity(0.9))
                             Text(HomeEvent.countdownText(countdown.at.timeIntervalSince(context.date))).font(ArenaMenuStyle.title(20)).monospacedDigit()
                         }
-                        .fixedSize().shadow(color: .black, radius: 4).padding(.horizontal, 16).padding(.vertical, 12)
+                        .fixedSize().shadow(color: ArenaMenuStyle.shade, radius: 4).padding(.horizontal, 16).padding(.vertical, 12)
                     }
                     .accessibilityIdentifier("home.feature.\(feature.id).countdown")
                 }
@@ -271,7 +271,7 @@ struct HomeTileView: View {
             ZStack(alignment: .bottomLeading) {
                 ArenaFocusedArt(art: tile.art)
                 LinearGradient(stops: [.init(color: .clear, location: 0.35), .init(color: ArenaGlass.ground.opacity(0.82), location: 1)], startPoint: .top, endPoint: .bottom)
-                Text(tile.title).font(ArenaMenuStyle.title(19)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.8).shadow(color: .black, radius: 3)
+                Text(tile.title).font(ArenaMenuStyle.title(19)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.8).shadow(color: ArenaMenuStyle.shade, radius: 3)
                     .padding(.horizontal, 14).padding(.bottom, 10)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity).clipShape(shape).contentShape(shape)

@@ -145,7 +145,7 @@ struct DeckStudioOnlineSearch: View {
                 ScrollView { DeckStudioScryfallReference(name: card.name, initialCard: card).padding(20) }
                     .binderLeaf("Card reference", trailing: BinderLeafAction(title: "Done") { selected = nil })
                     .background(GrimoirePaper())
-            }.preferredColorScheme(.dark).grimoirePage(.loose)
+            }.preferredColorScheme(ArenaMenuStyle.scheme).grimoirePage(.loose)
         }
     }
     private func submitSearch() {

@@ -140,7 +140,7 @@ struct NativeDownloadsView: View {
         .onChange(of: selectedDeckID) { _, deck in
             MagicMobilePreferences.current.set(deck, forKey: "magicmobile.artworkDownloadDeck")
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(ArenaMenuStyle.scheme)
     }
 
     // MARK: What is on this phone

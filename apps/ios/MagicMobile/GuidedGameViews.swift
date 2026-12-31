@@ -64,7 +64,7 @@ struct GuidedGameWelcomeView: View {
         }
         .background(ArenaGlass.ground.ignoresSafeArea())
         .environment(\.tavernBoard, true)
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(ArenaMenuStyle.scheme)
         .presentationDetents([.medium, .large])
         .interactiveDismissDisabled()
     }

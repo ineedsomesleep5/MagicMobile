@@ -169,7 +169,7 @@ struct CardInspector: View {
 
     private func arenaNotes(card: ZoneCard, rules: String, glossary: [(keyword: String, meaning: String)], reminder: String?,
                             attached: [ZoneCard], compact: Bool) -> some View {
-        let gold = Color(red: 0.98, green: 0.84, blue: 0.52)
+        let gold = ArenaMenuStyle.gold
         func note<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
             content()
                 .frame(maxWidth: .infinity, alignment: .leading)

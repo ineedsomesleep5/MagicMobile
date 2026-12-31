@@ -71,7 +71,7 @@ struct FriendsView: View {
             }
         }
         .background(ArenaGlass.ground.ignoresSafeArea())
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(ArenaMenuStyle.scheme)
         .foregroundStyle(ArenaMenuStyle.text)
         .tint(ArenaMenuStyle.gold)
         .task {

@@ -605,7 +605,7 @@ private struct LookStage: View {
         VStack(spacing: 10) {
             art()
             Text(text).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaMenuStyle.text)
-                .lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.8).shadow(color: .black, radius: 3).frame(width: card * 1.2)
+                .lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.8).shadow(color: ArenaMenuStyle.shade, radius: 3).frame(width: card * 1.2)
         }
     }
 }
@@ -639,7 +639,7 @@ private struct CollectionItem<Art: View>: View {
                     .shadow(color: worn ? ArenaMenuStyle.ember.opacity(0.55) : .clear, radius: 12)
                     .overlay(alignment: .topTrailing) { if locked { PrizeSeal(earned: false).offset(x: 6, y: -6) } }
                     .padding(.bottom, 6)
-                Text(title).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(worn ? Color.white : locked ? ArenaMenuStyle.dim : ArenaMenuStyle.text)
+                Text(title).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(worn ? ArenaMenuStyle.bright : locked ? ArenaMenuStyle.dim : ArenaMenuStyle.text)
                     .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: 108)
                 if let note { Text(note).font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim) } else { ChosenBar(on: worn) }
@@ -689,7 +689,7 @@ private struct TableChoices: View {
                     .overlay(alignment: .topTrailing) { if lock != nil { PrizeSeal(earned: false).offset(x: 6, y: -6) } }
                     .padding(.bottom, 6)
                 Text(option == nil ? String(localized: "Default") : table?.title ?? String(localized: "Random"))
-                    .font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(on ? Color.white : lock != nil ? ArenaMenuStyle.dim : ArenaMenuStyle.text)
+                    .font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(on ? ArenaMenuStyle.bright : lock != nil ? ArenaMenuStyle.dim : ArenaMenuStyle.text)
                 if let lock { Text(String(localized: "At \(lock) XP")).font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim) }
                 else { ChosenBar(on: on) }
             }
@@ -704,7 +704,7 @@ private struct TableChoices: View {
 
     @ViewBuilder private func plate(_ table: ArenaTableTheme?, mark: String) -> some View {
         if let table { TablePlate(table: table) } else {
-            Color.white.opacity(0.07).overlay { Text(mark).font(ArenaMenuStyle.title(32)).foregroundStyle(ArenaMenuStyle.gold) }
+            ArenaMenuStyle.veil(0.07).overlay { Text(mark).font(ArenaMenuStyle.title(32)).foregroundStyle(ArenaMenuStyle.gold) }
         }
     }
 }
@@ -825,7 +825,7 @@ struct DeckLookSheet: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // The decks stand behind it, blurred and dark, with no box round it (`arenaPanel`); a tap beside it closes it.
         .background {
-            Rectangle().fill(.ultraThinMaterial).overlay(Color.black.opacity(0.5)).ignoresSafeArea()
+            Rectangle().fill(.ultraThinMaterial).overlay(ArenaMenuStyle.haze(0.5)).ignoresSafeArea()
                 .onTapGesture(perform: close).accessibilityHidden(true)
         }
         .onAppear { look = looks.get(deckID) }

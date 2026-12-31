@@ -121,7 +121,7 @@ struct DeckStudioImportScreen: View {
             .task { metadata = await Task.detached(priority: .userInitiated) { try? NativeDeckMetadataCatalogue.bundled() }.value }
             .task(id: commanderQuery) { await suggestCommanders() }
             .onDisappear { task?.cancel(); listTask?.cancel(); validation.cancelPending() }
-        }.foregroundStyle(DeckStudioPalette.ink).tint(DeckStudioPalette.accent).preferredColorScheme(.dark)
+        }.foregroundStyle(DeckStudioPalette.ink).tint(DeckStudioPalette.accent).preferredColorScheme(ArenaMenuStyle.scheme)
         .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { wide = $0 }
     }
     /// The page's head: back, and its name.

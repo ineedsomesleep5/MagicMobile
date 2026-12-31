@@ -3,8 +3,12 @@ import SwiftUI
 /// Bars that swell where you are, bent into a dial: the bracket's own page and nowhere else (Caleb, 2026-12-30: "I just don't
 /// think it needs to be everywhere in our app"). Progress elsewhere is a plain bar (PlainBar).
 enum SwellStyle {
-    static let brackets: [Color] = [Color(red: 0.56, green: 0.84, blue: 0.76), Color(red: 0.56, green: 0.78, blue: 0.91), Color(red: 0.98, green: 0.84, blue: 0.52),
+    private static let pale: [Color] = [Color(red: 0.56, green: 0.84, blue: 0.76), Color(red: 0.56, green: 0.78, blue: 0.91), Color(red: 0.98, green: 0.84, blue: 0.52),
                                     Color(red: 1, green: 0.62, blue: 0.32), Color(red: 1, green: 0.48, blue: 0.40)]
+    /// The same five, deep enough to read on a light page.
+    private static let deep: [Color] = [Color(red: 0.05, green: 0.42, blue: 0.35), Color(red: 0.06, green: 0.36, blue: 0.56), Color(red: 0.52, green: 0.36, blue: 0.02),
+                                        Color(red: 0.66, green: 0.28, blue: 0.03), Color(red: 0.70, green: 0.13, blue: 0.10)]
+    static var brackets: [Color] { LookSkin.current.light ? deep : pale }
     /// Between two brackets, a mix of both: 2.5 is half blue, half gold.
     static func bracket(_ level: Double) -> Color {
         let at = min(4, max(0, level - 1)), low = min(3, Int(at))

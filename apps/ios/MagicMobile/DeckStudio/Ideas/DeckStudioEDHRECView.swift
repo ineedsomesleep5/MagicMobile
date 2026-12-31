@@ -183,7 +183,7 @@ struct ShowcaseHeadline: View {
     var body: some View {
         ArenaArt(name: name, variant: .inspection, focus: 0.2).frame(height: 170)
             .overlay(alignment: .bottomLeading) {
-                Text(title ?? name).font(ArenaMenuStyle.title(23)).foregroundStyle(ArenaMenuStyle.text).shadow(color: .black, radius: 4, y: 1).padding(16)
+                Text(title ?? name).font(ArenaMenuStyle.title(23)).foregroundStyle(ArenaMenuStyle.text).shadow(color: ArenaMenuStyle.shade, radius: 4, y: 1).padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(LinearGradient(colors: [.clear, ArenaGlass.ground.opacity(0.9)], startPoint: .top, endPoint: .bottom))
             }

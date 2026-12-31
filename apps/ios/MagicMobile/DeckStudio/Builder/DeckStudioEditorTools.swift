@@ -48,7 +48,7 @@ struct DeckStudioReplacementPicker: View {
                     guard !Task.isCancelled, captured == request else { return }
                     results = found
                 }
-        }.tint(DeckStudioPalette.accent).preferredColorScheme(.dark).grimoirePage(.loose)
+        }.tint(DeckStudioPalette.accent).preferredColorScheme(ArenaMenuStyle.scheme).grimoirePage(.loose)
     }
 }
 
@@ -74,7 +74,7 @@ struct DeckStudioBasicLandsSheet: View {
                          trailing: BinderLeafAction(title: "Apply", identifier: "deckStudio.basics.apply") {
                              if apply(values, draft) { dismiss() } else { error = "The draft changed or these counts exceed its limits. Nothing was partially applied." }
                          })
-        }.tint(DeckStudioPalette.accent).preferredColorScheme(.dark).grimoirePage(.loose)
+        }.tint(DeckStudioPalette.accent).preferredColorScheme(ArenaMenuStyle.scheme).grimoirePage(.loose)
     }
 }
 
@@ -127,7 +127,7 @@ struct DeckStudioCommanderFirstPicker: View {
             .scrollIndicators(.hidden).scrollDismissesKeyboard(.interactively).mask(ArenaScrollFade(depth: 28))
         }
         .padding(.horizontal, 18)
-        .background(ArenaGlass.ground.ignoresSafeArea()).presentationBackground(ArenaGlass.ground).presentationDragIndicator(.visible).preferredColorScheme(.dark)
+        .background(ArenaGlass.ground.ignoresSafeArea()).presentationBackground(ArenaGlass.ground).presentationDragIndicator(.visible).preferredColorScheme(ArenaMenuStyle.scheme)
         .task(id: Ask(query: query, colors: colors, ready: metadata != nil)) { await search() }
     }
 
@@ -237,7 +237,7 @@ struct DeckStudioTextEditorSheet: View {
                                 else { error = "The deck changed while you were editing, or this list exceeds its limits. Nothing was applied." }
                             }
                         } ?? (unsupported ? nil : BinderLeafAction(title: DeckStudioPlayText.reviewChanges, identifier: "deckStudio.textEditor.review") { prepareReview() }))
-        }.tint(DeckStudioPalette.accent).foregroundStyle(DeckStudioPalette.ink).preferredColorScheme(.dark).grimoirePage(.loose)
+        }.tint(DeckStudioPalette.accent).foregroundStyle(DeckStudioPalette.ink).preferredColorScheme(ArenaMenuStyle.scheme).grimoirePage(.loose)
     }
     private func prepareReview() {
         do {

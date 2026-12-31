@@ -923,7 +923,7 @@ struct ArenaMenuCard: View {
                     HStack(spacing: 12) {
                         if let symbol = item.symbol {
                             Image(systemName: symbol).font(.system(size: 15, weight: .bold))
-                                .foregroundStyle(item.lit ? TavernPalette.ember : Color(red: 0.98, green: 0.84, blue: 0.52))
+                                .foregroundStyle(item.lit ? TavernPalette.ember : ArenaMenuStyle.gold)
                                 .frame(width: 22)
                         }
                         VStack(alignment: .leading, spacing: 1) {
@@ -1162,7 +1162,7 @@ struct ArenaStackCard: View {
                     if count > 1 {
                         Text("\(count)")
                             .font(ArenaMenuStyle.font(15, .heavy)).monospacedDigit()
-                            .foregroundStyle(Color(red: 0.98, green: 0.84, blue: 0.52))
+                            .foregroundStyle(ArenaMenuStyle.gold)
                     }
                     Image(systemName: "chevron.left").font(.system(size: 10, weight: .black))
                         .foregroundStyle(ArenaGlass.text)
@@ -2257,7 +2257,7 @@ struct ArenaPlayerCard: View {
                         .lineLimit(1).minimumScaleFactor(0.7)
                     Text(player.isOut ? "Out of the game" : "\(player.life) life")
                         .font(ArenaMenuStyle.font(13, .heavy))
-                        .foregroundStyle(Color(red: 0.98, green: 0.84, blue: 0.52))
+                        .foregroundStyle(ArenaMenuStyle.gold)
                 }
                 Spacer(minLength: 0)
                 Button(action: close) {
@@ -2829,7 +2829,7 @@ struct ArenaPileBrowser: View {
                     VStack(spacing: 8) {
                         Text("\(pile.label.uppercased()) · \(pile.cards.count == 1 ? "1 CARD" : "\(pile.cards.count) CARDS")")
                             .font(ArenaMenuStyle.font(13, .heavy)).tracking(1.2)
-                            .foregroundStyle(Color(red: 0.98, green: 0.84, blue: 0.52))
+                            .foregroundStyle(ArenaMenuStyle.gold)
                         HStack(spacing: -width * 0.45) {
                             ForEach(Array(pile.cards.enumerated()), id: \.element.id) { index, card in
                                 CardTile(card: card, selected: false, zoneName: pile.label, width: width, height: width * 1.4,

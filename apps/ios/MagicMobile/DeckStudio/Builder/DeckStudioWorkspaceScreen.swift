@@ -192,7 +192,7 @@ struct DeckStudioWorkspaceScreen: View {
                                      model.change { draft in draft.rows.removeAll { names.contains($0.cardName) && DeckStudioDraftPresentation.section($0) == "deck" } }
                                  })
                     // Over the deck, blurred: no sheet and no box.
-                    .presentationBackground { Rectangle().fill(.ultraThinMaterial).overlay(Color.black.opacity(0.5)).ignoresSafeArea() }
+                    .presentationBackground { Rectangle().fill(.ultraThinMaterial).overlay(ArenaMenuStyle.haze(0.5)).ignoresSafeArea() }
             }
             .onAppear { declaredBracket = model.playDeckID.flatMap { DeckBracketPreference.declared($0, in: MagicMobilePreferences.current) } }
             .onChange(of: model.record?.id) { _, _ in keepBracket() }
@@ -202,19 +202,19 @@ struct DeckStudioWorkspaceScreen: View {
                     ScrollView { DeckStudioValidationPanel(state: validation, deck: deck, resolver: resolver, play: preparePlay).padding(20) }
                         .background(GrimoirePaper())
                         .binderLeaf("Validate deck", trailing: BinderLeafAction(title: "Done") { showValidation = false })
-                }.preferredColorScheme(.dark).grimoirePage(.loose)
+                }.preferredColorScheme(ArenaMenuStyle.scheme).grimoirePage(.loose)
             }
             .sheet(isPresented: $showRename) {
                 NavigationStack {
                     GrimoireForm { TextField("Deck name", text: Binding(get: { model.draft.name }, set: { name in model.change { $0.name = name } })) }
                         .binderLeaf("Rename deck", trailing: BinderLeafAction(title: "Done", identifier: "deckStudio.rename.done") { showRename = false })
-                }.presentationDetents([.medium]).preferredColorScheme(.dark).grimoirePage(.loose)
+                }.presentationDetents([.medium]).preferredColorScheme(ArenaMenuStyle.scheme).grimoirePage(.loose)
             }
             .sheet(isPresented: $showArtworkPreferences) {
                 NavigationStack {
                     GrimoireForm { NativeArtworkPreferenceView() }
                         .binderLeaf("Artwork & privacy", trailing: BinderLeafAction(title: "Done") { showArtworkPreferences = false })
-                }.preferredColorScheme(.dark).grimoirePage(.loose)
+                }.preferredColorScheme(ArenaMenuStyle.scheme).grimoirePage(.loose)
             }
             .binderConfirm("Save your changes?", isPresented: $confirmClose,
                            message: model.recoveryBlocked ? "Recovery is paused to preserve unreadable data. Save this deck before closing to keep your edits, or cancel to continue editing." : "Your existing saved deck is unchanged until you save. An incomplete deck can remain a local draft.") {
@@ -229,7 +229,7 @@ struct DeckStudioWorkspaceScreen: View {
             .onDisappear { model.persistRecovery(); browser.pause(); combos.cancel(); validation.cancelPending() }
             // The workspace's confirmations sit outside binderScreen(), so they get a host of their own.
             .binderOverlayHost()
-        }.foregroundStyle(DeckStudioPalette.ink).tint(DeckStudioPalette.accent).preferredColorScheme(.dark)
+        }.foregroundStyle(DeckStudioPalette.ink).tint(DeckStudioPalette.accent).preferredColorScheme(ArenaMenuStyle.scheme)
         .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { wide = $0 }
         .grimoireSwipe(next: { turnChapter(by: 1) }, previous: { turnChapter(by: -1) })
     }
@@ -347,9 +347,9 @@ struct DeckStudioWorkspaceScreen: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(model.draft.name.isEmpty ? "Untitled draft" : model.draft.name)
                     .font(ArenaMenuStyle.title(31)).lineLimit(2).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
-                    .shadow(color: .black.opacity(0.9), radius: 5, y: 1)
+                    .shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 5, y: 1)
                 ViewThatFits(in: .horizontal) { heroFacts(gauge: true); heroFacts(gauge: false) }
-                .shadow(color: .black.opacity(0.9), radius: 3, y: 1)
+                .shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 3, y: 1)
             }
             if let room = fillRoom {
                 Button(room == 1 ? "Fill the last card" : "Fill the other \(room) cards") { fill() }
@@ -621,7 +621,7 @@ struct DeckStudioWorkspaceScreen: View {
                 deckListStep("plus", label: "Add one \(row.cardName)") { model.quantity(id: row.id, delta: 1) }
             }
         }
-        .background(LinearGradient(colors: [Color.white.opacity(0.09), Color.white.opacity(0.02)], startPoint: .leading, endPoint: .trailing),
+        .background(LinearGradient(colors: [ArenaMenuStyle.veil(0.09), ArenaMenuStyle.veil(0.02)], startPoint: .leading, endPoint: .trailing),
                     in: RoundedRectangle(cornerRadius: 5))
     }
     private func deckListStep(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
@@ -925,7 +925,7 @@ struct DeckStudioWorkspaceScreen: View {
             DeckStudioPlayDeckButton(selection: play, model: model, short: true)
         }
         .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 6)
-        .background { shape.fill(Color(red: 0.078, green: 0.09, blue: 0.122)).shadow(color: .black.opacity(0.6), radius: 16, y: -6).ignoresSafeArea(edges: .bottom) }
+        .background { shape.fill(LookSkin.current.glassTop).shadow(color: .black.opacity(0.6), radius: 16, y: -6).ignoresSafeArea(edges: .bottom) }
     }
     private static let listIdentifiers = ["Cards": "deckStudio.cards.list", "Ideas": "deckStudio.ideas.list",
                                           "Analysis": "deckStudio.analysis.list"]
@@ -1132,7 +1132,7 @@ struct DeckStudioWorkspaceScreen: View {
     }
     private func rowStep(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.text).shadow(color: .black, radius: 2)
+            Image(systemName: symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.text).shadow(color: ArenaMenuStyle.shade, radius: 2)
                 .frame(width: 38, height: 50).contentShape(Rectangle())
         }
         .buttonStyle(.plain).accessibilityLabel(label)

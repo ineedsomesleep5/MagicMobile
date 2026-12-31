@@ -140,7 +140,7 @@ struct DeckHeroArt: View {
         ArenaArt(name: commander, colors: colors, variant: .inspection, focus: 0.1, art: art)
             .frame(height: Self.height)
             .overlay {
-                LinearGradient(stops: [.init(color: .black.opacity(0.45), location: 0), .init(color: .black.opacity(0.1), location: 0.3),
+                LinearGradient(stops: [.init(color: ArenaMenuStyle.shade.opacity(0.45), location: 0), .init(color: ArenaMenuStyle.shade.opacity(0.1), location: 0.3),
                                        .init(color: Self.ground.opacity(0.4), location: 0.5), .init(color: Self.ground, location: 0.8)],
                                startPoint: .top, endPoint: .bottom)
             }
@@ -164,7 +164,7 @@ struct GlassRound<Label: View>: View {
     var body: some View {
         label().labelStyle(.iconOnly).font(ArenaMenuStyle.label(17, .semibold)).foregroundStyle(ArenaMenuStyle.text)
             .frame(width: 44, height: 44)
-            .background(Circle().fill(Color(red: 0.05, green: 0.06, blue: 0.08).opacity(pressed ? 0.85 : 0.6)))
+            .background(Circle().fill((LookSkin.current.light ? ArenaGlass.ground : Color(red: 0.05, green: 0.06, blue: 0.08)).opacity(pressed ? 0.95 : LookSkin.current.light ? 0.85 : 0.6)))
             .overlay(Circle().strokeBorder(ArenaMenuStyle.veil(0.2), lineWidth: 1))
             .contentShape(Circle())
     }
@@ -247,7 +247,7 @@ struct ShowcaseRow<Trailing: View>: View {
             ShowcaseCost(cost: card?.manaCost, size: 17)
             trailing()
         }
-        .shadow(color: .black, radius: 2.5, y: 1)
+        .shadow(color: ArenaMenuStyle.shade, radius: 2.5, y: 1)
         .foregroundStyle(ArenaMenuStyle.text)
         .padding(.leading, 14).padding(.trailing, 8).frame(minHeight: 58)
         .background(alignment: .trailing) {

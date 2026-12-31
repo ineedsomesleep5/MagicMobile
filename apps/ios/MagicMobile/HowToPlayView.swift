@@ -40,7 +40,7 @@ struct HowToPlayView: View {
                     .transition(reduceMotion ? .opacity : .move(edge: .leading).combined(with: .opacity))
             }
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(ArenaMenuStyle.scheme)
     }
 
     private func open(_ next: HowToPlayTutorial?) {

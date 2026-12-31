@@ -25,7 +25,7 @@ struct GameLogDrawer: View {
                 if arena {
                     Text("Game Log")
                         .font(ArenaMenuStyle.title(22))
-                        .foregroundStyle(Color(red: 0.98, green: 0.84, blue: 0.52))
+                        .foregroundStyle(ArenaMenuStyle.gold)
                         .shadow(color: .black, radius: 2)
                 } else {
                     Text("LOG")
@@ -305,7 +305,7 @@ struct ArenaLogTurnDivider: View {
             Rectangle().fill(ArenaGlass.hairline).frame(height: 1)
             Text(text.replacingOccurrences(of: "TURN ", with: "Turn ").uppercased())
                 .font(ArenaMenuStyle.title(11, .heavy)).tracking(1.2)
-                .foregroundStyle(Color(red: 0.98, green: 0.84, blue: 0.52))
+                .foregroundStyle(ArenaMenuStyle.gold)
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .fixedSize(horizontal: false, vertical: true)
             Rectangle().fill(ArenaGlass.hairline).frame(height: 1)

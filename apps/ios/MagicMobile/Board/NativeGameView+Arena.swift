@@ -829,7 +829,7 @@ extension NativeGameView {
         } label: {
             Image(systemName: spread ? "chevron.down" : "chevron.up")
                 .font(.system(size: 14, weight: .black))
-                .foregroundStyle(Color(red: 0.98, green: 0.84, blue: 0.52))
+                .foregroundStyle(ArenaMenuStyle.gold)
                 .frame(width: 34, height: 34)
                 .background(Circle().fill(LinearGradient(colors: [ArenaGlass.top, ArenaGlass.bottom], startPoint: .top, endPoint: .bottom)))
                 .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 1))

@@ -135,7 +135,7 @@ struct PlayDeckTitle: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 10) {
                 Text(name ?? String(localized: "Choose a deck")).font(ArenaMenuStyle.title(29)).foregroundStyle(ArenaMenuStyle.text)
-                    .lineLimit(2).minimumScaleFactor(0.7).shadow(color: .black.opacity(0.9), radius: 5, y: 1)
+                    .lineLimit(2).minimumScaleFactor(0.7).shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 5, y: 1)
                     .accessibilityIdentifier("play.deck.name")
                 ArenaPips(colors: colors, size: 17)
                 Spacer(minLength: 0)
@@ -147,7 +147,7 @@ struct PlayDeckTitle: View {
                             Text(bracket.title).font(ArenaMenuStyle.font(14, .semibold)).lineLimit(1).minimumScaleFactor(0.8)
                             Image(systemName: "info.circle").font(.system(size: 12, weight: .semibold))
                         }
-                        .foregroundStyle(SwellStyle.bracket(bracket.rawValue)).shadow(color: .black, radius: 3)
+                        .foregroundStyle(SwellStyle.bracket(bracket.rawValue)).shadow(color: ArenaMenuStyle.shade, radius: 3)
                         .frame(minHeight: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(BrandPressStyle())
@@ -191,8 +191,8 @@ struct PlayModeCards: View {
             ZStack(alignment: .bottom) {
                 ArenaFocusedArt(art: mode.art).saturation(on ? 1 : 0.55).brightness(on ? 0 : -0.1)
                 LinearGradient(stops: [.init(color: .clear, location: 0.4), .init(color: ArenaGlass.ground.opacity(0.95), location: 0.95)], startPoint: .top, endPoint: .bottom)
-                Text(mode.title).font(ArenaMenuStyle.title(on ? 19 : 13.5)).foregroundStyle(on ? Color.white : ArenaMenuStyle.text.opacity(0.88))
-                    .lineLimit(1).minimumScaleFactor(0.7).shadow(color: .black, radius: 3).padding(.horizontal, 3).padding(.bottom, on ? 10 : 11)
+                Text(mode.title).font(ArenaMenuStyle.title(on ? 19 : 13.5)).foregroundStyle(on ? ArenaMenuStyle.bright : ArenaMenuStyle.text.opacity(0.88))
+                    .lineLimit(1).minimumScaleFactor(0.7).shadow(color: ArenaMenuStyle.shade, radius: 3).padding(.horizontal, 3).padding(.bottom, on ? 10 : 11)
             }
             .frame(width: width, height: height)
             .clipShape(shape)
@@ -237,7 +237,7 @@ struct PlayWords<Value: Hashable>: View {
                         } label: {
                             Group {
                                 if LookSkin.look == .today {
-                                    Text(option.title).font(ArenaMenuStyle.title(size, .semibold)).foregroundStyle(on ? Color.white : ArenaMenuStyle.dim)
+                                    Text(option.title).font(ArenaMenuStyle.title(size, .semibold)).foregroundStyle(on ? ArenaMenuStyle.bright : ArenaMenuStyle.dim)
                                         .lineLimit(1).fixedSize().padding(.bottom, 7)
                                         .overlay(alignment: .bottom) { Capsule().fill(on ? ArenaMenuStyle.ember : .clear).frame(height: 3).shadow(color: on ? ArenaMenuStyle.ember : .clear, radius: 5) }
                                 } else {
@@ -357,7 +357,7 @@ struct ArenaPlayPanel: View {
     private var setup: some View {
         PlayScaffold(compact: compact, art: heroArt, back: model.busy ? nil : model.close, tall: mode == .draft) {
             if mode == .draft {
-                Text(String(localized: "Commander Draft")).font(ArenaMenuStyle.title(29)).shadow(color: .black.opacity(0.9), radius: 5, y: 1)
+                Text(String(localized: "Commander Draft")).font(ArenaMenuStyle.title(29)).shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 5, y: 1)
             } else { deckTitle }
         } words: {
             PlayModeCards(modes: ArenaPlayMode.allCases.filter { $0 != .draft || model.draftReady }, selection: model.mode, height: compact ? 118 : 84)
@@ -423,7 +423,7 @@ struct ArenaPlayPanel: View {
                 ArenaFocusedArt(art: art)
                 LinearGradient(stops: [.init(color: .clear, location: 0.3), .init(color: ArenaGlass.ground.opacity(0.95), location: 0.95)], startPoint: .top, endPoint: .bottom)
                 Text(title).font(ArenaMenuStyle.title(19)).foregroundStyle(ArenaMenuStyle.text).multilineTextAlignment(.leading).lineLimit(2).minimumScaleFactor(0.8)
-                    .shadow(color: .black, radius: 3).padding(12)
+                    .shadow(color: ArenaMenuStyle.shade, radius: 3).padding(12)
             }
             .frame(height: compact ? 144 : 104).clipShape(shape).contentShape(shape)
         }
@@ -634,7 +634,7 @@ struct PlayQuickOptions: View {
                     }
                 }
                 .opacity(on ? 1 : 0.6)
-                Text(name).font(ArenaMenuStyle.title(on ? 22 : 18)).foregroundStyle(on ? Color.white : ArenaMenuStyle.dim).frame(height: 26)
+                Text(name).font(ArenaMenuStyle.title(on ? 22 : 18)).foregroundStyle(on ? ArenaMenuStyle.bright : ArenaMenuStyle.dim).frame(height: 26)
                 Capsule().fill(on ? ArenaMenuStyle.ember : .clear).frame(width: 46, height: 3).shadow(color: on ? ArenaMenuStyle.ember : .clear, radius: 5)
             }
             .frame(maxWidth: .infinity, minHeight: 68).contentShape(Rectangle())

@@ -16,7 +16,7 @@ struct NameGateView: View {
     var body: some View {
         PlayScaffold(compact: verticalSize != .compact, art: PlayHeroArt(shipped: ArenaHomeArt(asset: "home-art-ur-dragon", focus: UnitPoint(x: 0.64, y: 0.3)))) {
             Text(String(localized: "Choose your name")).font(ArenaMenuStyle.title(34)).foregroundStyle(ArenaMenuStyle.text)
-                .shadow(color: .black.opacity(0.9), radius: 5, y: 1).accessibilityAddTraits(.isHeader)
+                .shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 5, y: 1).accessibilityAddTraits(.isHeader)
         } words: {
             EmptyView()
         } options: {
@@ -40,7 +40,7 @@ struct NameGateView: View {
                 .textFieldStyle(.plain).textInputAutocapitalization(.never).autocorrectionDisabled()
                 .font(ArenaMenuStyle.title(29)).foregroundStyle(ArenaMenuStyle.gold).tint(ArenaMenuStyle.gold)
                 .frame(minHeight: 52)
-                .overlay(alignment: .bottom) { Capsule().fill(focused ? ArenaMenuStyle.ember : Color.white.opacity(0.2)).frame(height: 2) }
+                .overlay(alignment: .bottom) { Capsule().fill(focused ? ArenaMenuStyle.ember : ArenaMenuStyle.veil(0.2)).frame(height: 2) }
                 .focused($focused)
                 .submitLabel(.go)
                 .onSubmit(save)

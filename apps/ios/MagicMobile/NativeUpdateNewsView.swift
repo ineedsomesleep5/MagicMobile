@@ -27,7 +27,7 @@ struct NativeUpdateNewsView: View {
             }
         }
         .tint(ArenaMenuStyle.gold)
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(ArenaMenuStyle.scheme)
     }
 
     private func page<Rows: View>(@ViewBuilder _ rows: @escaping () -> Rows) -> some View {

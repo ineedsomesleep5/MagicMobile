@@ -69,7 +69,7 @@ private struct BinderScreenModifier: ViewModifier {
             .background { BinderCover().ignoresSafeArea() }
             .foregroundStyle(ArenaMenuStyle.text)
             .environment(\.arenaBoard, true)
-            .preferredColorScheme(.dark)
+            .preferredColorScheme(ArenaMenuStyle.scheme)
     }
 }
 

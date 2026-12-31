@@ -21,7 +21,7 @@ struct DeckStudioCardPreview: View {
     var body: some View {
         ShowcaseCard(name: name, card: card, width: 300, art: art)
            .padding(8).background(GrimoirePaper())
-            .preferredColorScheme(.dark).grimoirePage(.loose)
+            .preferredColorScheme(ArenaMenuStyle.scheme).grimoirePage(.loose)
     }
 }
 

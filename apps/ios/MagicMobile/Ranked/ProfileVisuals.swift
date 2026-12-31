@@ -6,7 +6,7 @@ enum ProfilePalette {
     static var win: Color { ArenaMenuStyle.win }
     static let winDeep = Color(red: 0.93, green: 0.50, blue: 0.22)
     static var loss: Color { ArenaMenuStyle.loss }
-    static let draw = Color.white.opacity(0.3)
+    static var draw: Color { ArenaMenuStyle.veil(0.3) }
 
     static func mana(_ symbol: String) -> Color {
         switch symbol {
@@ -53,7 +53,7 @@ struct ProfileChip: View {
                 Text(title).font(ArenaMenuStyle.font(15, .semibold))
                 if let detail { Text(detail).font(ArenaMenuStyle.font(13, .medium)).monospacedDigit().opacity(0.8) }
             }
-            .foregroundStyle(selected ? Color.white : ArenaMenuStyle.dim)
+            .foregroundStyle(selected ? ArenaMenuStyle.bright : ArenaMenuStyle.dim)
             .lineLimit(1).fixedSize()
             .padding(.bottom, 5)
             .overlay(alignment: .bottom) { Capsule().fill(selected ? ArenaMenuStyle.ember : .clear).frame(height: 2.5) }
@@ -265,7 +265,7 @@ struct RankHistoryChart: View {
         for entry in tiers where entry.low < high && entry.low + (entry.tier == .mythic ? high : 16) > low {
             let foot = y(max(low, entry.low))
             var rule = Path(); rule.move(to: CGPoint(x: 0, y: foot)); rule.addLine(to: CGPoint(x: size.width, y: foot))
-            context.stroke(rule, with: .color(.white.opacity(0.1)), lineWidth: 1)
+            context.stroke(rule, with: .color(ArenaMenuStyle.veil(0.1)), lineWidth: 1)
             context.draw(Text(entry.tier.name).font(ArenaMenuStyle.font(12, .semibold)).foregroundStyle(entry.tier.tint.opacity(0.9)),
                          at: CGPoint(x: 0, y: foot - 9), anchor: .leading)
         }
@@ -290,7 +290,7 @@ struct RankHistoryChart: View {
             var glow = context
             glow.addFilter(.shadow(color: tier.tint, radius: 7))
             glow.fill(Path(ellipseIn: CGRect(x: center.x - 6, y: center.y - 6, width: 12, height: 12)), with: .color(tier.tint))
-            context.stroke(Path(ellipseIn: CGRect(x: center.x - 6, y: center.y - 6, width: 12, height: 12)), with: .color(.white.opacity(0.85)), lineWidth: 1.5)
+            context.stroke(Path(ellipseIn: CGRect(x: center.x - 6, y: center.y - 6, width: 12, height: 12)), with: .color(ArenaMenuStyle.bright.opacity(0.85)), lineWidth: 1.5)
         }
     }
 }
@@ -341,7 +341,7 @@ struct CommanderTiles: View {
                 Text(String(localized: "\(share.games) games · \(Int((share.winRate * 100).rounded()))% won"))
                     .font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.gold).lineLimit(1).minimumScaleFactor(0.8)
             }
-            .shadow(color: .black, radius: 3).padding(10)
+            .shadow(color: ArenaMenuStyle.shade, radius: 3).padding(10)
         }
         .frame(height: 124)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -452,7 +452,7 @@ struct TrophyShelf: View {
             Circle().fill(earned ? AnyShapeStyle(ArenaMenuStyle.metal) : AnyShapeStyle(ArenaMenuStyle.veil(0.07)))
                 .shadow(color: earned ? ProfilePalette.win.opacity(0.4) : .clear, radius: 6)
             Image(systemName: achievement.systemImage).font(.system(size: Self.coin * 0.4, weight: .bold))
-                .foregroundStyle(earned ? Color(red: 0.30, green: 0.15, blue: 0.04) : Color.white.opacity(0.28))
+                .foregroundStyle(earned ? Color(red: 0.30, green: 0.15, blue: 0.04) : ArenaMenuStyle.veil(0.28))
         }
     }
 }

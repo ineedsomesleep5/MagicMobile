@@ -103,8 +103,8 @@ struct DeckRecommendations: View {
         .fullScreenCover(item: $peek) { item in
             PlanPeek(title: item.title, names: item.names, metadata: metadata, chosen: plan.contains(item.id), choose: { build(item.id) },
                      inspect: { name in peek = nil; Task { try? await Task.sleep(for: .milliseconds(420)); inspect(name) } }, close: { GameAudio.shared.play(.uiBack); peek = nil })
-                .presentationBackground { Rectangle().fill(.ultraThinMaterial).overlay(Color.black.opacity(0.55)).ignoresSafeArea() }
-                .preferredColorScheme(.dark)
+                .presentationBackground { Rectangle().fill(.ultraThinMaterial).overlay(ArenaMenuStyle.haze(0.55)).ignoresSafeArea() }
+                .preferredColorScheme(ArenaMenuStyle.scheme)
         }
     }
 

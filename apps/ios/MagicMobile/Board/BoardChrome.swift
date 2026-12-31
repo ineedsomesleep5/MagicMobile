@@ -1559,7 +1559,7 @@ struct TavernTag: View {
             Text(text)
                 .font(.system(size: 10, weight: .heavy, design: .serif))
                 .tracking(1)
-                .foregroundStyle(Color(red: 0.98, green: 0.84, blue: 0.52))
+                .foregroundStyle(ArenaMenuStyle.gold)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
@@ -1806,7 +1806,7 @@ struct TavernListChrome: ViewModifier {
                 .toolbarBackground(.hidden, for: .navigationBar)
                 .toolbarColorScheme(.dark, for: .navigationBar)
                 .environment(\.tavernBoard, true)
-                .preferredColorScheme(.dark)
+                .preferredColorScheme(ArenaMenuStyle.scheme)
         } else {
             content
         }
@@ -1867,7 +1867,7 @@ struct TavernFieldChrome: ViewModifier {
                 .textFieldStyle(.plain)
                 .font(.system(size: 15, weight: .medium, design: .serif))
                 .foregroundStyle(ArenaGlass.text)
-                .tint(Color(red: 0.98, green: 0.84, blue: 0.52))
+                .tint(ArenaMenuStyle.gold)
                 .padding(.horizontal, 12)
                 .frame(minHeight: 40)
                 .background(Color.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 9))

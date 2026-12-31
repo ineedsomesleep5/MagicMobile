@@ -291,7 +291,7 @@ private struct RankCracks: View {
                 var path = Path()
                 path.addLines(line.map { CGPoint(x: $0.x * w, y: $0.y * h) })
                 canvas.stroke(path.trimmedPath(from: 0, to: progress), with: .color(.black.opacity(0.85)), lineWidth: 3)
-                canvas.stroke(path.trimmedPath(from: 0, to: progress), with: .color(.white.opacity(0.35)), lineWidth: 1)
+                canvas.stroke(path.trimmedPath(from: 0, to: progress), with: .color(ArenaMenuStyle.veil(0.35)), lineWidth: 1)
             }
         }
         .animation(.easeOut(duration: 0.6), value: progress)

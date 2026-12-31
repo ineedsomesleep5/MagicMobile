@@ -28,6 +28,12 @@ enum ArenaMenuStyle {
     static func well(_ amount: Double) -> Color { LookSkin.current.light ? LookSkin.current.text.opacity(0.07) : .black.opacity(amount) }
     /// What stands behind words to lift them off art: dark on a dark page, light on a light one.
     static var shade: Color { LookSkin.current.light ? .white : .black }
+    /// A chosen word: white on a dark page, the page's own ink on a light one.
+    static var bright: Color { LookSkin.current.light ? LookSkin.current.text : .white }
+    /// The system's own parts on a page: the keyboard, the text cursor, a blur, the clock.
+    static var scheme: ColorScheme { LookSkin.current.light ? .light : .dark }
+    /// Laid over a blur of what you were doing, so words can be read on it.
+    static func haze(_ amount: Double) -> Color { LookSkin.current.light ? LookSkin.current.ground.opacity(0.8) : .black.opacity(amount) }
     static let barHeight: CGFloat = 46
     /// The main button's face, Ember (Caleb, 2026-12-30): fire glowing up through dark glass, brightest along the foot.
     static let emberGlass = LinearGradient(colors: [Color(red: 0.29, green: 0.08, blue: 0.04), Color(red: 0.56, green: 0.165, blue: 0.03)],
@@ -150,7 +156,7 @@ struct ArenaEmblem: View {
         Image(systemName: symbol)
             .font(.system(size: size, weight: .bold))
             .foregroundStyle(lit ? AnyShapeStyle(ArenaMenuStyle.metal) : AnyShapeStyle(ArenaMenuStyle.pewter))
-            .shadow(color: .black.opacity(0.9), radius: 0, y: 1)
+            .shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 0, y: 1)
             .shadow(color: lit ? ArenaMenuStyle.ember.opacity(0.6) : .clear, radius: 7)
             .opacity(lit ? 1 : 0.82)
             .accessibilityHidden(true)
@@ -250,7 +256,7 @@ struct MenuHeader: View {
                         Text(name).font(ArenaMenuStyle.title(17)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).accessibilityIdentifier("menu.brand")
                         if let rank { Text(rankTitle ?? rank.title).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.gold).lineLimit(1) }
                     }
-                    .shadow(color: .black.opacity(0.8), radius: 3)
+                    .shadow(color: ArenaMenuStyle.shade.opacity(0.8), radius: 3)
                 }
                 .frame(minHeight: ArenaMenuStyle.barHeight).contentShape(Rectangle())
             }
@@ -980,7 +986,7 @@ struct ArenaSectionHeader: View {
                     .foregroundStyle(ArenaMenuStyle.gold)
             }
             Text(title).font(ArenaMenuStyle.font(18, .bold)).foregroundStyle(ArenaMenuStyle.text)
-                .shadow(color: .black, radius: 2)
+                .shadow(color: ArenaMenuStyle.shade, radius: 2)
             if let count {
                 Text("\(count)").font(ArenaMenuStyle.font(13, .bold)).foregroundStyle(ArenaMenuStyle.dim).monospacedDigit()
             }

@@ -53,7 +53,7 @@ struct PublicProfileView: View {
         }
         .environment(\.arenaBoard, true)
         .environment(\.tavernBoard, true)
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(ArenaMenuStyle.scheme)
         .foregroundStyle(ArenaMenuStyle.text)
         .tint(ArenaMenuStyle.gold)
         .task(id: shown) { await reload() }
@@ -184,7 +184,7 @@ struct PublicProfileView: View {
                     .accessibilityIdentifier("publicProfile.name")
                 standing(profile)
             }
-            .shadow(color: .black.opacity(0.85), radius: 5, y: 1)
+            .shadow(color: ArenaMenuStyle.shade.opacity(0.85), radius: 5, y: 1)
             .padding(.horizontal, 20).padding(.bottom, wide ? 22 : 8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
@@ -288,7 +288,7 @@ struct PublicProfileView: View {
             TavernMenuItem(title: String(localized: "Block player"), systemImage: "hand.raised", destructive: true) { confirmBlock = true }
         } label: {
             Image(systemName: "ellipsis").font(.system(size: 17, weight: .bold)).foregroundStyle(ArenaMenuStyle.text)
-                .frame(width: 40, height: 40).background(Circle().fill(.black.opacity(0.45)))
+                .frame(width: 40, height: 40).background(Circle().fill(ArenaMenuStyle.well(0.45)))
                 .frame(width: 48, height: 48).contentShape(Rectangle())
         }
         .accessibilityLabel(String(localized: "More about \(profile.username)"))

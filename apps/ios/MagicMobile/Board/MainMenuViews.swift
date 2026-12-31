@@ -393,7 +393,7 @@ struct GamePerformanceSheet: View {
                 .accessibilityIdentifier("performance.share")
         }
         .background(ArenaGlass.ground.ignoresSafeArea())
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(ArenaMenuStyle.scheme)
     }
 }
 
@@ -530,7 +530,7 @@ struct PhaseStopsSheet: View {
         }
         .background { TavernSheetBackground() }
         .presentationDetents([.medium, .large])
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(ArenaMenuStyle.scheme)
     }
 
     private var tavernHeader: some View {

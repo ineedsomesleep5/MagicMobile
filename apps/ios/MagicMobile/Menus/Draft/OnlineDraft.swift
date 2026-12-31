@@ -226,7 +226,7 @@ private struct DraftRoomLobby: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(String(localized: "Code")).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaMenuStyle.text)
                     Text(verbatim: room.code ?? "······").font(ArenaMenuStyle.title(38, .black)).tracking(4).foregroundStyle(ArenaMenuStyle.gold)
-                        .lineLimit(1).minimumScaleFactor(0.7).shadow(color: .black, radius: 5).accessibilityIdentifier("draft.room.code")
+                        .lineLimit(1).minimumScaleFactor(0.7).shadow(color: ArenaMenuStyle.shade, radius: 5).accessibilityIdentifier("draft.room.code")
                 }
                 Spacer(minLength: 8)
                 if let code = room.code {

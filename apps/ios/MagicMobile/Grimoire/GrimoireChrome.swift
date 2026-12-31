@@ -245,7 +245,7 @@ private struct GrimoirePageModifier: ViewModifier {
             .fontDesign(.serif)
             .foregroundStyle(ArenaMenuStyle.text)
             .environment(\.arenaBoard, true)
-            .preferredColorScheme(.dark)
+            .preferredColorScheme(ArenaMenuStyle.scheme)
     }
 }
 

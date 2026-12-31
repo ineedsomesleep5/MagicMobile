@@ -42,7 +42,7 @@ struct GameResumePrompt: View {
             .accessibilityAddTraits(.isModal)
             .accessibilityIdentifier("ondevice.resume.prompt")
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(ArenaMenuStyle.scheme)
     }
 }
 

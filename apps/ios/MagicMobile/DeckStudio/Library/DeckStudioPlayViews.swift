@@ -234,7 +234,7 @@ private struct DeckStudioPlaySheet: View {
             }
         }
         .background(GrimoirePaper().ignoresSafeArea())
-        .foregroundStyle(DeckStudioPalette.ink).tint(DeckStudioPalette.accent).preferredColorScheme(.dark).grimoirePage(.loose)
+        .foregroundStyle(DeckStudioPalette.ink).tint(DeckStudioPalette.accent).preferredColorScheme(ArenaMenuStyle.scheme).grimoirePage(.loose)
     }
 }
 
@@ -392,7 +392,7 @@ struct OnDeviceSetupDeckDetails: View {
                                  hidden: presented.check.issueCount - presented.check.issues.count,
                                  fix: { cards in fixAfterDismiss = cards; issues = nil }, notNow: { issues = nil })
                 .background(GrimoirePaper().ignoresSafeArea())
-                .foregroundStyle(DeckStudioPalette.ink).tint(DeckStudioPalette.accent).preferredColorScheme(.dark).grimoirePage(.loose)
+                .foregroundStyle(DeckStudioPalette.ink).tint(DeckStudioPalette.accent).preferredColorScheme(ArenaMenuStyle.scheme).grimoirePage(.loose)
         }
     }
 

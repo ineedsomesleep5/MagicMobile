@@ -68,7 +68,7 @@ struct ArenaHandFan: View {
                         let thumb = track * ArenaHandFanLayout.spreadWidth / grid.contentWidth
                         ZStack(alignment: .leading) {
                             Capsule().fill(ArenaMenuStyle.veil(0.18)).frame(width: track, height: 3)
-                            Capsule().fill(Color(red: 0.98, green: 0.84, blue: 0.52)).frame(width: thumb, height: 3)
+                            Capsule().fill(ArenaMenuStyle.gold).frame(width: thumb, height: 3)
                                 .offset(x: (track - thumb) * min(1, max(0, spreadScroll / grid.maxScroll)))
                         }
                         .position(x: canvas.screen.width / 2, y: canvas.y(grid.top) - canvas.length(2))

@@ -125,7 +125,7 @@ struct DeckStudioRootView: View {
             .sheet(isPresented: $showPreferences) {
                 NavigationStack { GrimoireForm { NativeArtworkPreferenceView() }
                     .binderLeaf("Artwork & privacy", trailing: BinderLeafAction(title: "Done") { showPreferences = false }) }
-                    .preferredColorScheme(.dark).grimoirePage(.loose)
+                    .preferredColorScheme(ArenaMenuStyle.scheme).grimoirePage(.loose)
             }
             .fullScreenCover(item: $route, onDismiss: {
                 Task { await reloadTags() }
@@ -169,7 +169,7 @@ struct DeckStudioRootView: View {
                 }
             }
         }
-        .tint(DeckStudioPalette.accent).foregroundStyle(DeckStudioPalette.ink).preferredColorScheme(.dark)
+        .tint(DeckStudioPalette.accent).foregroundStyle(DeckStudioPalette.ink).preferredColorScheme(ArenaMenuStyle.scheme)
         .task { connectPlay(); loadFavorites(); await loadCatalogue(); refreshCheckKeys(); openFocus(); await reloadTags() }
         .onChange(of: library.decks.map(\.id)) { _, _ in Task { await reloadTags() } }
         .onChange(of: library.decks) { _, _ in refreshCheckKeys() }

@@ -325,7 +325,7 @@ struct DraftLobby: View {
                      backIdentifier: "draft.back") {
             VStack(alignment: .leading, spacing: 8) {
                 Text(waiting.commander.map(ShowcaseText.short) ?? String(localized: "Your draft")).font(ArenaMenuStyle.title(32)).lineLimit(2).minimumScaleFactor(0.7)
-                    .shadow(color: .black.opacity(0.9), radius: 5, y: 1).accessibilityAddTraits(.isHeader)
+                    .shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 5, y: 1).accessibilityAddTraits(.isHeader)
                 Text(waiting.standing).font(ArenaMenuStyle.font(17, .semibold)).foregroundStyle(ArenaMenuStyle.gold).accessibilityIdentifier("draft.standing")
                 if !waiting.built { DraftPackDots(total: waiting.packs, current: waiting.pack) }
             }
@@ -354,7 +354,7 @@ struct DraftLobby: View {
                         VStack(spacing: 6) {
                             ArenaArt(name: other.commander ?? "", colors: other.commander.flatMap { catalogue.card(named: $0)?.colorIdentity } ?? [], focus: 0.2)
                                 .frame(width: 64, height: 64).clipShape(Circle())
-                                .overlay(Circle().strokeBorder(other.boosters > 0 ? ArenaMenuStyle.gold : Color.white.opacity(0.18), lineWidth: other.boosters > 0 ? 2.5 : 1))
+                                .overlay(Circle().strokeBorder(other.boosters > 0 ? ArenaMenuStyle.gold : ArenaMenuStyle.veil(0.18), lineWidth: other.boosters > 0 ? 2.5 : 1))
                                 .shadow(color: other.boosters > 0 ? ArenaMenuStyle.gold.opacity(0.7) : .clear, radius: 7)
                             Text(other.commander.map(ShowcaseText.short) ?? String(localized: "New draft")).font(ArenaMenuStyle.font(14, .semibold)).lineLimit(1)
                             Text(other.standing).font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(other.boosters > 0 ? ArenaMenuStyle.gold : ArenaMenuStyle.dim).lineLimit(1)
@@ -375,7 +375,7 @@ struct DraftLobby: View {
         PlayScaffold(compact: compact, art: PlayHeroArt(shipped: ArenaPlayMode.draft.art), back: { if waiting != nil { choosingNew = false } else { back() } },
                      backIdentifier: "draft.back") {
             let title = Text(String(localized: "Commander Draft")).font(ArenaMenuStyle.title(34)).lineLimit(2).minimumScaleFactor(0.7)
-                .shadow(color: .black.opacity(0.9), radius: 5, y: 1).accessibilityAddTraits(.isHeader)
+                .shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 5, y: 1).accessibilityAddTraits(.isHeader)
             if compact {
                 HStack(alignment: .bottom, spacing: 8) { title.frame(maxWidth: .infinity, alignment: .leading); fan }
             } else {

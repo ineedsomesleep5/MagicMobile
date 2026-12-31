@@ -1022,7 +1022,7 @@ struct NativeGameView: View {
                 }
             }
                 .background(Color(red: 0.055, green: 0.085, blue: 0.10).ignoresSafeArea())
-                .preferredColorScheme(.dark)
+                .preferredColorScheme(ArenaMenuStyle.scheme)
                 .overlay(alignment: .top) {
                     #if DEBUG
                     if snapshot.source == "design-preview" {
@@ -1963,7 +1963,7 @@ struct NativeGameView: View {
             #if DEBUG
             .dynamicTypeSize(snapshot.id == "design-preview-large-text" ? .accessibility2 : dynamicTypeSize)
             #endif
-            .preferredColorScheme(.dark)
+            .preferredColorScheme(ArenaMenuStyle.scheme)
             .coordinateSpace(name: "portrait-board")
             // Drawn layers only (arrows and effects): one hidden layer, so it never covers the cards for
             // VoiceOver or touch tests. The offscreen-combat markers are real buttons in their own overlay.

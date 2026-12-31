@@ -49,15 +49,15 @@ struct TablesPage: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(String(localized: "Tables")).font(ArenaMenuStyle.title(34)).foregroundStyle(ArenaMenuStyle.text).shadow(color: .black, radius: 4)
+                Text(String(localized: "Tables")).font(ArenaMenuStyle.title(34)).foregroundStyle(ArenaMenuStyle.text).shadow(color: ArenaMenuStyle.shade, radius: 4)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
                 if let lobby = model.lobby {
                     HStack(spacing: 7) {
                         Circle().fill(Color(hex: 0x6FD27A)).frame(width: 8, height: 8).shadow(color: Color(hex: 0x6FD27A).opacity(0.8), radius: 4)
-                        Text(String(localized: "\(lobby.online) online")).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(Color.white.opacity(0.85)).lineLimit(1).fixedSize()
+                        Text(String(localized: "\(lobby.online) online")).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaMenuStyle.bright.opacity(0.85)).lineLimit(1).fixedSize()
                     }
-                    .shadow(color: .black, radius: 3)
+                    .shadow(color: ArenaMenuStyle.shade, radius: 3)
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("tables.online")
                 }
@@ -73,7 +73,7 @@ struct TablesPage: View {
                         Spacer(minLength: 6)
                         Text(String(localized: "Change")).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
                     }
-                    .shadow(color: .black.opacity(0.9), radius: 3)
+                    .shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 3)
                     .frame(minHeight: 50).contentShape(Rectangle())
                 }
                 .buttonStyle(BrandPressStyle())
@@ -128,7 +128,7 @@ struct TablesPage: View {
             GameAudio.shared.play(.uiTap)
             action()
         } label: {
-            Text(title).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(on ? Color.white : ArenaMenuStyle.dim)
+            Text(title).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(on ? ArenaMenuStyle.bright : ArenaMenuStyle.dim)
                 .lineLimit(1).fixedSize()
                 .padding(.bottom, 5)
                 .overlay(alignment: .bottom) { Capsule().fill(on ? ArenaMenuStyle.ember : .clear).frame(height: 2.5) }
@@ -182,7 +182,7 @@ struct TablesPage: View {
                         .font(ArenaMenuStyle.font(15, .medium)).foregroundStyle(ArenaMenuStyle.text.opacity(0.8)).multilineTextAlignment(.center)
                 }
             }
-            .shadow(color: .black, radius: 6)
+            .shadow(color: ArenaMenuStyle.shade, radius: 6)
             .padding(.horizontal, 30).padding(.bottom, 22)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("tables.empty")
@@ -225,7 +225,7 @@ struct ArenaLobbyTable: View {
                     .font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(Color.white.opacity(0.88)).lineLimit(1).minimumScaleFactor(0.8)
                 if !listing.rules.isEmpty {
                     Text(listing.rules.map(\.chip).joined(separator: ", "))
-                        .font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1).truncationMode(.tail)
+                        .font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.onArt.opacity(LookSkin.current.light ? 0.75 : LookSkin.current.dimming)).lineLimit(1).truncationMode(.tail)
                 }
                 HStack(spacing: 6) {
                     ForEach(0..<listing.seats, id: \.self) { seat in
