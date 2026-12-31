@@ -87,6 +87,11 @@ enum ShowcaseText {
     /// The name before its title: "Krenko" for "Krenko, Mob Boss".
     static func short(_ name: String) -> String { String(frontFace(name).split(separator: ",").first ?? Substring(name)) }
 
+    /// What a cost adds up to: X is nothing, a coloured or hybrid symbol one.
+    static func manaValue(_ cost: String?) -> Int {
+        symbols(cost).reduce(0) { $0 + (Int($1) ?? (["X", "Y", "Z"].contains($1.uppercased()) ? 0 : $1.hasPrefix("2/") ? 2 : 1)) }
+    }
+
     /// "{2}{G}" as its symbols; a split card's other half is left out.
     static func symbols(_ cost: String?) -> [String] {
         (cost ?? "").components(separatedBy: "{*}")[0].split(separator: "{").compactMap { token in

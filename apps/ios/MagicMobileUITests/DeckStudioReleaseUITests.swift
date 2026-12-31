@@ -19,7 +19,7 @@ final class DeckStudioReleaseUITests: XCTestCase {
         capture("Commander table setup portrait")
         XCUIDevice.shared.orientation = .landscapeLeft
         capture("Commander table setup landscape")
-        app.buttons["Main menu"].tap()
+        app.buttons["lobby.back"].tap()
         XCTAssertTrue(app.buttons["menu.decks"].waitForExistence(timeout: 10))
         capture("Commander menu landscape")
         XCUIDevice.shared.orientation = .portrait

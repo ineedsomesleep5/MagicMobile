@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 /// What a showcase face says, from the card catalogue or from a card in a game.
@@ -182,26 +183,112 @@ struct ShowcaseCard: View {
     }
 }
 
-/// A card in a game as the showcase face, with its live power and toughness.
+/// Game cards already drawn, as pictures. A showcase face is a stack of art, gradients, text and mana symbols: drawn live, a
+/// hand of them is worked out again every time the hand moves or its glow breathes (Caleb's phone, 2026-12-30: slow frames went
+/// from 1 to 8 in a hundred when the battlefield and hand took this look). Drawn once, it moves like the printed card did.
+@MainActor
+final class ArenaFaceCache {
+    static let shared = ArenaFaceCache()
+    /// A card's name when its picture changed, or nil for every card.
+    let changed = PassthroughSubject<String?, Never>()
+    private let images = NSCache<NSString, UIImage>()
+    private var revisions: [String: Int] = [:], everything = 0
+    private var watching: [AnyCancellable] = []
+    private var last: Task<Void, Never>?
+
+    private init() {
+        images.totalCostLimit = 40 * 1024 * 1024
+        let center = NotificationCenter.default
+        for name in [CardArtChoices.didChange, CustomCardArt.didChange, NativeAssetDownloads.didFinish] {
+            center.publisher(for: name).receive(on: RunLoop.main).sink { [weak self] _ in self?.forget(nil) }.store(in: &watching)
+        }
+        center.publisher(for: UIApplication.didReceiveMemoryWarningNotification).sink { [weak self] _ in self?.images.removeAllObjects() }.store(in: &watching)
+    }
+
+    func revision(_ name: String) -> Int { everything + (revisions[name] ?? 0) }
+    func image(_ key: String) -> UIImage? { images.object(forKey: key as NSString) }
+
+    private func forget(_ name: String?) {
+        if let name { revisions[name, default: 0] += 1 } else { everything += 1; images.removeAllObjects() }
+        changed.send(name)
+    }
+
+    /// Draws one card a frame, so a new hand never costs a slow one.
+    func draw(_ key: String, scale: CGFloat, _ face: @escaping () -> some View) async -> UIImage? {
+        if let known = image(key) { return known }
+        let before = last
+        let turn = Task { @MainActor in
+            await before?.value
+            guard image(key) == nil else { return }
+            let renderer = ImageRenderer(content: face())
+            renderer.scale = scale
+            if let drawn = renderer.uiImage { images.setObject(drawn, forKey: key as NSString, cost: drawn.cgImage.map { $0.bytesPerRow * $0.height } ?? 0) }
+            try? await Task.sleep(for: .milliseconds(12))
+        }
+        last = turn
+        await turn.value
+        return image(key)
+    }
+}
+
+/// A card in a game as the showcase face, with its live power and toughness. It draws live until its art is here, then once
+/// more into a picture that stands in for it (ArenaFaceCache).
 struct ArenaCardFace: View, Equatable {
     let card: ZoneCard
     let width: CGFloat
     let height: CGFloat
     var variant: CardImageCacheVariant = .board
     var sideCost = false
+    @Environment(\.displayScale) private var scale
+    @State private var drawn: (key: String, image: UIImage)?
+    /// The settled picture and the card it is of: a pile's top card changes under the same view.
+    @State private var art: (name: String, image: UIImage)?
+
+    nonisolated static func == (a: Self, b: Self) -> Bool {
+        a.card == b.card && a.width == b.width && a.height == b.height && a.variant == b.variant && a.sideCost == b.sideCost
+    }
+
+    /// Large faces are read one at a time and hold still; a token's look isn't told by its name.
+    private var keeps: Bool { width <= 200 && card.card.isToken != true }
 
     var body: some View {
         let face = card.card, colors = Self.colors(card)
         if face.isToken != true, CustomCardArt.shared.revision(forName: face.name) != nil {
             NativeCardArtworkView(card: card, variant: variant) { _, _ in ArenaColorGlass(colors: colors) }
         } else {
-            ShowcaseFace(facts: ShowcaseFacts(name: face.name, cost: face.manaCost, typeLine: face.typeLine, rules: face.oracleText, colors: colors, stats: stats),
-                         width: width, height: height, style: .fitting(width), sideCost: sideCost) {
-                ArtWindow(focus: 0.3) {
-                    NativeCardArtworkView(card: card, variant: variant, contentMode: .fill, artOnly: true) { _, _ in ArenaColorGlass(colors: colors) }
+            let facts = ShowcaseFacts(name: face.name, cost: face.manaCost, typeLine: face.typeLine, rules: face.oracleText, colors: colors, stats: stats)
+            let key = keeps ? key(facts) : ""
+            Group {
+                if keeps, let image = drawn?.key == key ? drawn?.image : ArenaFaceCache.shared.image(key) {
+                    Image(uiImage: image).resizable().frame(width: width, height: height)
+                        .accessibilityElement(children: .ignore).accessibilityLabel(facts.label)
+                } else {
+                    ShowcaseFace(facts: facts, width: width, height: height, style: .fitting(width), sideCost: sideCost) {
+                        ArtWindow(focus: 0.3) {
+                            NativeCardArtworkView(card: card, variant: variant, contentMode: .fill, artOnly: true, settled: keeps ? { art = (face.name, $0) } : nil) { _, _ in ArenaColorGlass(colors: colors) }
+                        }
+                    }
+                    .task(id: "\(key)|\(art?.name ?? "")") {
+                        guard keeps, art?.name == face.name, let art = art?.image else { return }
+                        let (width, height, sideCost) = (width, height, sideCost)
+                        if let image = await ArenaFaceCache.shared.draw(key, scale: scale, {
+                            ShowcaseFace(facts: facts, width: width, height: height, style: .fitting(width), sideCost: sideCost) {
+                                ArtWindow(focus: 0.3) { Image(uiImage: art).resizable().aspectRatio(contentMode: .fill) }
+                            }
+                        }), !Task.isCancelled { drawn = (key, image) }
+                    }
                 }
             }
+            .onReceive(ArenaFaceCache.shared.changed) { name in
+                if name == nil || name == face.name { drawn = nil; art = nil }
+            }
         }
+    }
+
+    /// Everything that decides the picture.
+    private func key(_ facts: ShowcaseFacts) -> String {
+        [facts.name, facts.cost ?? "", facts.typeLine ?? "", facts.rules ?? "", facts.colors.joined(), facts.stats ?? "",
+         "\(Int(width * 10))x\(Int(height * 10))", sideCost ? "s" : "", variant == .inspection ? "i" : "b", "\(ArenaFaceCache.shared.revision(facts.name))"].joined(separator: "\u{1F}")
     }
 
     private var stats: String? {

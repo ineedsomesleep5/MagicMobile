@@ -16,6 +16,7 @@ enum DeckStudioPlayText {
     static let notChecked = "Not checked"
     static let fixDeck = "Fix deck"
     static let notNow = "Not now"
+    /// Android's banner still says this.
     static let setUpGame = "Set up game"
     static let cannotPlayTitle = "Can't play this deck yet"
     static let checkingTitle = "Checking your deck"

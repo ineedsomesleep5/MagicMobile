@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// The Tables tab's left side (web TableLobby): who is online, then every public table and draft room with a seat open, on
-/// its host's commander art, with what it asks for (its brackets, its mood, its house rules), who sits there, and Join.
-/// Joining plays the deck chosen in the blade; when that deck doesn't fit the table, Join offers the decks that do.
+/// Tables, a page of its own (Caleb, 2026-12-30: "I see a full screen and I see the available tables, and if there is no table,
+/// I can just make a table"): who is online, the deck you'd sit down with, every public table and draft room with a seat
+/// open on its host's commander art, and Host at the foot. When your deck doesn't fit a table, Join offers the ones that do.
 /// Draft rooms show only when Draft is available.
-struct ArenaTableLobby: View {
+struct TablesPage: View {
     let model: ArenaPlayPanelModel
     let compact: Bool
+    let changeDeck: () -> Void
+    let enterCode: () -> Void
     @State private var filter = TableFilter()
     /// The table a deck is being picked for.
     @State private var picking: PublicTable?
@@ -17,19 +19,27 @@ struct ArenaTableLobby: View {
     private var tables: [PublicTable] { open.filter { filter.shows($0, deck: model.tableDeck) } }
 
     var body: some View {
-        if let picking {
-            ArenaTableDeckPicker(model: model, table: picking, compact: compact) { self.picking = nil }
-        } else {
-            lobby
+        ZStack {
+            ArenaGlass.ground.ignoresSafeArea()
+            if let picking {
+                ArenaTableDeckPicker(model: model, table: picking, compact: compact) { self.picking = nil }
+            } else {
+                lobby
+            }
         }
+        .foregroundStyle(ArenaMenuStyle.text)
     }
 
     private var lobby: some View {
         GeometryReader { proxy in
-            VStack(alignment: .leading, spacing: 0) {
-                header
-                if !open.isEmpty || filter != TableFilter() { filters }
-                if tables.isEmpty { empty } else { grid(width: proxy.size.width) }
+            ZStack(alignment: .top) {
+                if tables.isEmpty { empty(height: proxy.size.height) }
+                VStack(alignment: .leading, spacing: 0) {
+                    header
+                    if !open.isEmpty || filter != TableFilter() { filters }
+                    if tables.isEmpty { Spacer(minLength: 0) } else { grid(width: proxy.size.width) }
+                    foot
+                }
             }
         }
         .accessibilityElement(children: .contain)
@@ -37,42 +47,55 @@ struct ArenaTableLobby: View {
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(String(localized: "Open Tables")).font(ArenaMenuStyle.font(compact ? 22 : 24, .bold)).foregroundStyle(ArenaMenuStyle.text)
-                    .shadow(color: .black, radius: 2)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(String(localized: "Tables")).font(ArenaMenuStyle.title(34)).foregroundStyle(ArenaMenuStyle.text).shadow(color: .black, radius: 4)
                     .accessibilityAddTraits(.isHeader)
-                HStack(spacing: 14) {
-                    if let lobby = model.lobby {
-                        HStack(spacing: 6) {
-                            Circle().fill(Color(hex: 0x6FD27A)).frame(width: 7, height: 7).shadow(color: Color(hex: 0x6FD27A).opacity(0.8), radius: 3)
-                            Text(String(localized: "\(lobby.online) online")).font(ArenaMenuStyle.font(12.5, .semibold))
-                                .foregroundStyle(Color.white.opacity(0.78)).lineLimit(1).fixedSize()
-                        }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityIdentifier("tables.online")
+                Spacer(minLength: 0)
+                if let lobby = model.lobby {
+                    HStack(spacing: 7) {
+                        Circle().fill(Color(hex: 0x6FD27A)).frame(width: 8, height: 8).shadow(color: Color(hex: 0x6FD27A).opacity(0.8), radius: 4)
+                        Text(String(localized: "\(lobby.online) online")).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(Color.white.opacity(0.85)).lineLimit(1).fixedSize()
                     }
-                    if let bracket = model.deckBracket {
-                        Button(action: model.explainBracket) {
-                            HStack(spacing: 4) {
-                                Text(bracket.title).font(ArenaMenuStyle.font(12.5, .semibold)).foregroundStyle(ArenaMenuStyle.gold).lineLimit(1)
-                                Image(systemName: "info.circle").font(.system(size: 11, weight: .semibold)).foregroundStyle(ArenaMenuStyle.gold)
-                            }
-                            .frame(minHeight: 44).contentShape(Rectangle())
-                        }
-                        .buttonStyle(BrandPressStyle())
-                        .accessibilityLabel(String(localized: "Your deck: \(bracket.title). Bracket details"))
-                        .accessibilityIdentifier("tables.deck.bracket")
-                    }
+                    .shadow(color: .black, radius: 3)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("tables.online")
                 }
             }
-            .layoutPriority(1)
-            Spacer(minLength: 0)
-            ArenaCloseButton(identifier: "lobby.back", action: model.close)
+            if let deck = model.selectedDeck {
+                Button { GameAudio.shared.play(.uiOpen); changeDeck() } label: {
+                    HStack(spacing: 11) {
+                        ArenaArt(name: deck.commander ?? "", colors: deck.colors, focus: 0.15).frame(width: 42, height: 42).clipShape(Circle())
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(deck.name).font(ArenaMenuStyle.title(17)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1)
+                            if let bracket = model.deckBracket { Text(bracket.title).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(SwellStyle.bracket(bracket.rawValue)).lineLimit(1) }
+                        }
+                        Spacer(minLength: 6)
+                        Text(String(localized: "Change")).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
+                    }
+                    .shadow(color: .black.opacity(0.9), radius: 3)
+                    .frame(minHeight: 50).contentShape(Rectangle())
+                }
+                .buttonStyle(BrandPressStyle())
+                .accessibilityElement(children: .combine).accessibilityHint(String(localized: "Changes the deck you sit down with"))
+                .accessibilityIdentifier("tables.deck.change")
+            }
         }
-        .padding(.leading, compact ? 16 : 24)
-        .padding(.trailing, compact ? 8 : 12)
-        .padding(.top, compact ? 10 : 12)
+        .padding(.horizontal, 20)
+        .padding(.top, compact ? 10 : 14)
+    }
+
+    private var foot: some View {
+        HStack(spacing: 12) {
+            Button(String(localized: "Enter a code"), action: enterCode)
+                .buttonStyle(ArenaPlayButtonStyle(cancel: true, fontSize: 17)).frame(width: 148, height: 56)
+                .accessibilityIdentifier("tables.code")
+            Button(String(localized: "Host a table")) { model.tab.wrappedValue = .host }
+                .buttonStyle(ArenaPlayButtonStyle(fontSize: 21)).frame(height: 56)
+                .accessibilityIdentifier("tables.host.open")
+        }
+        .frame(maxWidth: 560).frame(maxWidth: .infinity)
+        .padding(.horizontal, 20).padding(.top, 6).padding(.bottom, compact ? 10 : 16)
     }
 
     // MARK: Filters
@@ -93,7 +116,7 @@ struct ArenaTableLobby: View {
                     word(tag.title, on: filter.tag == tag, identifier: tag.rawValue) { filter.tag = filter.tag == tag ? nil : tag }
                 }
             }
-            .padding(.horizontal, compact ? 16 : 24)
+            .padding(.horizontal, 20)
         }
         .scrollIndicators(.hidden)
         .accessibilityElement(children: .contain)
@@ -120,7 +143,7 @@ struct ArenaTableLobby: View {
 
     private func grid(width: CGFloat) -> some View {
         let gap: CGFloat = compact ? 10 : 14
-        let inset: CGFloat = compact ? 12 : 24
+        let inset: CGFloat = 20
         let columns = max(1, Int((width - inset * 2 + gap) / (270 + gap)))
         return ScrollView {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: gap, alignment: .top), count: columns), spacing: gap) {
@@ -140,23 +163,33 @@ struct ArenaTableLobby: View {
         .accessibilityIdentifier("tables.list")
     }
 
-    private var empty: some View {
+    /// Nobody waiting: the table's door, and the page's own Host button under it.
+    private func empty(height: CGFloat) -> some View {
         let filtered = !open.isEmpty
-        return VStack(spacing: 10) {
-            ArenaEmblem(symbol: "globe", size: 30)
-            Text(filtered ? String(localized: "No tables like that") : String(localized: "No open tables"))
-                .font(ArenaMenuStyle.font(17, .bold)).foregroundStyle(ArenaMenuStyle.text)
-            // Nobody waits alone: a host plays the AI until someone sits down (RelayTablePanel).
-            if !filtered {
-                Text(String(localized: "Host one and play the AI until someone sits down."))
-                    .font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim).multilineTextAlignment(.center)
+        return ZStack(alignment: .bottom) {
+            ArenaFocusedArt(art: ArenaHomeArt(asset: "home-art-krenko", focus: UnitPoint(x: 0.5, y: 0.34)))
+                .overlay {
+                    LinearGradient(stops: [.init(color: ArenaGlass.ground.opacity(0.94), location: 0), .init(color: ArenaGlass.ground.opacity(0.25), location: 0.36),
+                                           .init(color: ArenaGlass.ground.opacity(0.2), location: 0.55), .init(color: ArenaGlass.ground, location: 1)], startPoint: .top, endPoint: .bottom)
+                }
+                .accessibilityHidden(true)
+            VStack(spacing: 6) {
+                Text(filtered ? String(localized: "No tables like that") : String(localized: "No tables open yet"))
+                    .font(ArenaMenuStyle.title(27)).foregroundStyle(ArenaMenuStyle.text)
+                if !filtered {
+                    // Nobody waits alone: a host plays the AI until someone sits down (RelayTablePanel).
+                    Text(String(localized: "Host one and play the AI until someone sits down."))
+                        .font(ArenaMenuStyle.font(15, .medium)).foregroundStyle(ArenaMenuStyle.text.opacity(0.8)).multilineTextAlignment(.center)
+                }
             }
+            .shadow(color: .black, radius: 6)
+            .padding(.horizontal, 30).padding(.bottom, 22)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("tables.empty")
         }
-        .padding(.horizontal, 24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.bottom, compact ? 0 : 40)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("tables.empty")
+        .frame(height: max(120, height - (compact ? 84 : 78)))
+        .ignoresSafeArea(edges: [.top, .horizontal])
+        .allowsHitTesting(false)
     }
 }
 
@@ -186,13 +219,13 @@ struct ArenaLobbyTable: View {
                            startPoint: .top, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 4) {
                 Spacer(minLength: 0)
-                Text(title).font(ArenaMenuStyle.title(20, .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
+                Text(title).font(ArenaMenuStyle.title(23, .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
                 // A tag that is already the title isn't said twice.
                 Text(([table.host] + listing.tags.map(\.title).filter { $0 != title }).joined(separator: " · "))
                     .font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(Color.white.opacity(0.88)).lineLimit(1).minimumScaleFactor(0.8)
                 if !listing.rules.isEmpty {
                     Text(listing.rules.map(\.chip).joined(separator: ", "))
-                        .font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1).truncationMode(.tail)
+                        .font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1).truncationMode(.tail)
                 }
                 HStack(spacing: 6) {
                     ForEach(0..<listing.seats, id: \.self) { seat in
@@ -212,11 +245,11 @@ struct ArenaLobbyTable: View {
         }
         .overlay(alignment: .topTrailing) {
             if let since = table.since {
-                Text(TableLobby.waitedFor(since)).font(ArenaMenuStyle.font(12, .semibold)).foregroundStyle(.white).monospacedDigit()
+                Text(TableLobby.waitedFor(since)).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(.white).monospacedDigit()
                     .shadow(color: .black, radius: 2).padding(12)
             }
         }
-        .frame(height: 170)
+        .frame(height: 186)
         .clipShape(shape)
         .shadow(color: .black.opacity(0.45), radius: 8, y: 5)
         .accessibilityElement(children: .contain)
@@ -237,24 +270,24 @@ private struct ArenaTableDeckPicker: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(String(localized: "Pick a deck")).font(ArenaMenuStyle.font(compact ? 22 : 24, .bold)).foregroundStyle(ArenaMenuStyle.text)
-                        .shadow(color: .black, radius: 2).accessibilityAddTraits(.isHeader)
+                    Text(String(localized: "Pick a deck")).font(ArenaMenuStyle.title(27)).foregroundStyle(ArenaMenuStyle.text)
+                        .accessibilityAddTraits(.isHeader)
                     Text("\(table.host) · \(table.listing.refusal(model.tableDeck) ?? "")")
                         .font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.gold).lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                ArenaCloseButton(identifier: "tables.pick.close", action: close)
+                PlayBackButton(symbol: "xmark", identifier: "tables.pick.close", action: close)
             }
-            .padding(.leading, compact ? 16 : 24).padding(.trailing, compact ? 8 : 12).padding(.top, compact ? 10 : 12)
+            .padding(.leading, 20).padding(.trailing, 10).padding(.top, compact ? 10 : 12)
             GeometryReader { proxy in
-                let gap: CGFloat = compact ? 10 : 12
-                let usable = proxy.size.width - (compact ? 32 : 48)
-                let columns = max(2, Int((usable + gap) / (118 + gap)))
+                let gap: CGFloat = 12
+                let usable = proxy.size.width - 40
+                let columns = max(2, Int((usable + gap) / (156 + gap)))
                 let width = floor((usable - gap * CGFloat(columns - 1)) / CGFloat(columns))
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 10) {
                         ForEach(sections, id: \.0.id) { section, decks in
-                            Text(section.title).font(ArenaMenuStyle.font(15, .bold)).foregroundStyle(ArenaMenuStyle.text).padding(.top, 6)
+                            Text(section.title).font(ArenaMenuStyle.title(20)).foregroundStyle(ArenaMenuStyle.text).padding(.top, 6)
                             LazyVGrid(columns: Array(repeating: GridItem(.fixed(width), spacing: gap, alignment: .top), count: columns),
                                       alignment: .leading, spacing: gap) {
                                 ForEach(decks) { deck in
@@ -271,7 +304,7 @@ private struct ArenaTableDeckPicker: View {
                             }
                         }
                     }
-                    .padding(.horizontal, compact ? 16 : 24).padding(.bottom, 24)
+                    .padding(.horizontal, 20).padding(.bottom, 24)
                 }
                 .scrollIndicators(.hidden)
                 .mask(ArenaScrollFade(depth: 24))
@@ -279,39 +312,6 @@ private struct ArenaTableDeckPicker: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("tables.pick")
-    }
-}
-
-/// The five brackets a host takes: tap one for only that, another to stretch the range, none for any deck.
-struct ArenaBracketRow: View {
-    @Binding var brackets: TableBrackets?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                ForEach(CommanderBracket.allCases) { bracket in
-                    let on = brackets?.allows(bracket.rawValue) ?? false
-                    Button {
-                        GameAudio.shared.play(.uiTap)
-                        brackets = TableBrackets.tapped(bracket.rawValue, in: brackets)
-                    } label: {
-                        Text("\(bracket.rawValue)").font(ArenaMenuStyle.font(16, .bold)).monospacedDigit()
-                            .foregroundStyle(on ? Color(red: 0.11, green: 0.06, blue: 0.03) : ArenaMenuStyle.text)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Capsule().fill(on ? AnyShapeStyle(ArenaMenuStyle.goldFill) : AnyShapeStyle(Color.white.opacity(0.07))))
-                            .contentShape(Capsule())
-                    }
-                    .buttonStyle(BrandPressStyle())
-                    .accessibilityLabel(bracket.title)
-                    .accessibilityAddTraits(on ? [.isSelected] : [])
-                    .accessibilityIdentifier("tables.bracket.\(bracket.rawValue)")
-                }
-            }
-            Text(brackets?.title ?? String(localized: "Any bracket")).font(ArenaMenuStyle.font(12.5, .semibold))
-                .foregroundStyle(brackets == nil ? ArenaMenuStyle.dim : ArenaMenuStyle.gold)
-                .accessibilityIdentifier("tables.brackets.title")
-        }
-        .padding(.top, 2)
     }
 }
 
@@ -324,7 +324,7 @@ struct TableReadyBanner: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(String(localized: "Your table is full")).font(ArenaMenuStyle.font(15, .bold)).foregroundStyle(ArenaMenuStyle.text)
-                Text(names.joined(separator: ", ")).font(ArenaMenuStyle.font(12.5, .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1)
+                Text(names.joined(separator: ", ")).font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1)
             }
             Spacer(minLength: 8)
             Button(String(localized: "Go to table"), action: go)

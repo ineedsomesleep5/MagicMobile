@@ -302,6 +302,7 @@
 		96505AA484EE6AD8DA300070 /* GameBoardLayoutMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13165C6AF66DDC9929C3F9EA /* GameBoardLayoutMetrics.swift */; };
 		9674482487457DC30DD23968 /* menu-play.m4a in Resources */ = {isa = PBXBuildFile; fileRef = AF04C728E3FDD4D863CF1E8F /* menu-play.m4a */; };
 		96BFFC36ABF3E8ECB6513F69 /* PlayerAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = B39D76B2505058383862848E /* PlayerAccount.swift */; };
+		96E9BA449A204BA3EACBE2AE /* PlayPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCBF8AF9B0D80FC26AD7B336 /* PlayPage.swift */; };
 		96E9D64ADFD64D7605C14E3A /* lesson-table.json in Resources */ = {isa = PBXBuildFile; fileRef = A56E9357C23E53EA32A06B07 /* lesson-table.json */; };
 		96FABAB5683083C11FFE4B72 /* creature-angel.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 66D902C08CEEBD3E9235EBA3 /* creature-angel.m4a */; };
 		98436947AF246BB592B0932B /* GameStats.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89A5C6005E7DCF8005B7743D /* GameStats.swift */; };
@@ -909,6 +910,7 @@
 		CB4830B9AA903B4D8729CD7B /* music-game-3.m4a */ = {isa = PBXFileReference; path = "music-game-3.m4a"; sourceTree = "<group>"; };
 		CB9AC7B0CEE9879DCB39B489 /* grimoire-close-landscape.mp4 */ = {isa = PBXFileReference; path = "grimoire-close-landscape.mp4"; sourceTree = "<group>"; };
 		CC1B682469EF7A9B45FC1468 /* life-loss.m4a */ = {isa = PBXFileReference; path = "life-loss.m4a"; sourceTree = "<group>"; };
+		CCBF8AF9B0D80FC26AD7B336 /* PlayPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayPage.swift; sourceTree = "<group>"; };
 		CCCB62A192C1DF5E084F4AF0 /* CardPrintingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardPrintingTests.swift; sourceTree = "<group>"; };
 		CD3743B873A194C909945D05 /* creature-human.m4a */ = {isa = PBXFileReference; path = "creature-human.m4a"; sourceTree = "<group>"; };
 		CDB9846C2175210129AC92F1 /* GuidedGameTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuidedGameTests.swift; sourceTree = "<group>"; };
@@ -1333,6 +1335,7 @@
 				836327620AF9C6508178E61B /* CommanderDraftScreen.swift */,
 				034BD765EC5311B508C17975 /* FeedbackView.swift */,
 				3806C1A2FEFA646918545D52 /* NameGateView.swift */,
+				CCBF8AF9B0D80FC26AD7B336 /* PlayPage.swift */,
 				FDB8B0E2FB223B48531556E1 /* Draft */,
 			);
 			path = Menus;
@@ -2233,6 +2236,7 @@
 				C62A26897E849E2A2A6B93B1 /* PageKit.swift in Sources */,
 				296E0E09585BCF42B8182A96 /* PerformanceAwareness.swift in Sources */,
 				B1FC1993442DE0508DA1472B /* PlayModeViews.swift in Sources */,
+				96E9BA449A204BA3EACBE2AE /* PlayPage.swift in Sources */,
 				96BFFC36ABF3E8ECB6513F69 /* PlayerAccount.swift in Sources */,
 				3F96EC34853B9833765AD8A7 /* PlayerPortrait.swift in Sources */,
 				3D2971A4F6932992B7EEF6CC /* PlayerRecord.swift in Sources */,

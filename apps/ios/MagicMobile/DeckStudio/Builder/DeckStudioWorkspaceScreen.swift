@@ -313,7 +313,7 @@ struct DeckStudioWorkspaceScreen: View {
     private func moreMenu(glass: Bool = false) -> some View {
         BinderMenu(accessibilityLabel: "More", identifier: "deckStudio.more") {
             let action = DeckStudioPlayAction(selection: play, model: model)
-            BinderMenuButton(action.title, systemImage: action.kind == .playing ? "checkmark.circle" : "play.circle") {
+            BinderMenuButton(action.title, systemImage: "play.circle") {
                 DeckStudioPlayAction.perform(play, model: model)
             }.disabled(!action.enabled)
             BinderMenuButton("Validate deck", systemImage: "checkmark.shield") { showValidation = true }
@@ -380,7 +380,6 @@ struct DeckStudioWorkspaceScreen: View {
         Button { GameAudio.shared.play(.uiOpen); showBracket = true } label: {
             HStack(spacing: 9) {
                 Text("\(bracket.rawValue) \(bracket.name)").font(ArenaMenuStyle.font(15)).foregroundStyle(SwellStyle.bracket(Double(bracket.rawValue)))
-                if gauge { BracketSwell(bracket: bracket, width: 62) }
             }
             .fixedSize().frame(minHeight: 30).contentShape(Rectangle())
         }
@@ -1325,7 +1324,8 @@ struct DeckStudioWorkspaceScreen: View {
                 DeckRecommendations(draft: model.draft, metadata: metadata, near: facts.near, bracket: bracket,
                                     count: { model.cardCount($0, section: "deck") },
                                     add: model.readOnly ? nil : { model.add($0) }, remove: { model.removeOne($0, section: "deck") },
-                                    swap: model.readOnly ? nil : { model.swap($0, for: $1) }, inspect: inspect)
+                                    swap: model.readOnly ? nil : { model.swap($0, for: $1) },
+                                    swapMany: model.readOnly ? nil : { model.swap($0.map { (old: $0.0, new: $0.1) }) }, inspect: inspect)
             } else if !facts.near.isEmpty {
                 DeckStudioComboList(title: "One card away", rows: facts.near.map { ($0.combo, $0.missing) },
                                     add: model.readOnly ? nil : { model.add($0) }, inspect: inspect)

@@ -21,7 +21,9 @@ struct BoardBreath<Content: View>: View {
 
     var body: some View {
         let resting = activity.isIdle
-        TimelineView(AmbientTimelineSchedule(interval: heat.ambientInterval, paused: resting)) { timeline in
+        // Fifteen steps a second: a light this slow looks the same as at thirty, and each step redraws the board (Caleb's phone,
+        // 2026-12-30: the breaths were a third of the main thread's work in a game).
+        TimelineView(AmbientTimelineSchedule(interval: max(heat.ambientInterval, 1.0 / 15), paused: resting)) { timeline in
             content(resting ? high : Self.value(at: timeline.date, period: period, low: low, high: high))
         }
         .animation(.easeInOut(duration: 0.6), value: resting)

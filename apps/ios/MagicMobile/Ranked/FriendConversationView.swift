@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// A conversation with a friend: parchment bubbles for theirs, brass for yours, a send box with quick replies, and new
-/// messages every few seconds while it's open. Their words show with strong language masked, like table chat. Report
-/// and Block sit in the header menu. Android's FriendConversationScreen matches it.
+/// A conversation with a friend: their picture and name over the messages, yours warm and theirs quiet glass, and the field
+/// with quick replies at the foot (Caleb, 2026-12-30: the menus are one look). New messages arrive every few seconds while
+/// it's open. Their words show with strong language masked, like table chat. Report and Block sit in the header menu.
+/// Android's FriendConversationScreen has the same parts.
 struct FriendConversationView: View {
     @ObservedObject var account: PlayerAccount
     let username: String
@@ -30,16 +31,7 @@ struct FriendConversationView: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             VStack(spacing: 0) {
-                TavernScreenHeader(title: username, backTitle: String(localized: "Messages"), back: close) { menu }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 8)
-                if let online {
-                    Text(online ? String(localized: "Online now") : String(localized: "Offline"))
-                        .font(ArenaMenuStyle.font(12, .semibold))
-                        .foregroundStyle(online ? LeaderboardOnlineDot.color : TavernPalette.parchment.opacity(0.6))
-                        .padding(.top, 4)
-                        .accessibilityIdentifier("conversation.presence")
-                }
+                header
                 transcript
                 composer
             }
@@ -47,10 +39,13 @@ struct FriendConversationView: View {
                 SocialNotice(text: notice) { account.notice = nil }.padding(.bottom, 120)
             }
         }
-        .background(BrandBackdrop(cards: false).ignoresSafeArea())
+        .background(ArenaGlass.ground.ignoresSafeArea())
+        // Its menu and questions wear the same look when a Hearth game opens it.
+        .environment(\.arenaBoard, true)
         .environment(\.tavernBoard, true)
         .preferredColorScheme(.dark)
-        .foregroundStyle(TavernPalette.parchment)
+        .foregroundStyle(ArenaMenuStyle.text)
+        .tint(ArenaMenuStyle.gold)
         .onChange(of: scenePhase) { _, phase in active = phase == .active }
         .task {
             while !Task.isCancelled {
@@ -69,55 +64,51 @@ struct FriendConversationView: View {
                             }])
     }
 
+    private var header: some View {
+        HStack(spacing: 6) {
+            PlayBackButton(action: close).accessibilityLabel(String(localized: "Messages"))
+            FriendPicture(name: username, online: online, size: 42)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(username).font(ArenaMenuStyle.title(21)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.7)
+                    .accessibilityAddTraits(.isHeader)
+                if let online {
+                    Text(online ? String(localized: "Online now") : String(localized: "Offline"))
+                        .font(ArenaMenuStyle.font(14, .medium))
+                        .foregroundStyle(online ? FriendOnlineDot.color : ArenaMenuStyle.dim)
+                        .accessibilityIdentifier("conversation.presence")
+                }
+            }
+            .padding(.leading, 5)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            menu
+        }
+        .padding(.horizontal, 10).padding(.top, 2).padding(.bottom, 6)
+    }
+
     // MARK: Transcript
 
     private var transcript: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(spacing: 6) {
-                    if hasMore {
-                        Button {
-                            Task { await loadEarlier() }
-                        } label: {
-                            Label(String(localized: "Earlier messages"), systemImage: "arrow.up.circle")
-                        }
-                        .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true))
-                        .disabled(loadingEarlier)
-                        .padding(.bottom, 6)
-                        .accessibilityIdentifier("conversation.earlier")
-                    }
-                    if !loaded {
-                        SocialWaiting(text: String(localized: "Opening your messages…")).padding(.top, 40)
-                    } else if let failure, messages.isEmpty {
-                        Label(failure, systemImage: "wifi.exclamationmark")
-                            .font(ArenaMenuStyle.font(14, .semibold))
-                            .modifier(TavernLeatherCard())
-                            .accessibilityIdentifier("conversation.error")
-                    } else if messages.isEmpty {
-                        VStack(spacing: 8) {
-                            Image(systemName: "bubble.left.and.bubble.right.fill").font(.system(size: 30)).foregroundStyle(BrandTheme.brassGradient)
-                            Text(String(localized: "Say hello to \(username). Messages stay between you two."))
-                                .font(ArenaMenuStyle.font(14, .regular)).multilineTextAlignment(.center).opacity(0.8)
-                        }
-                        .padding(.top, 40)
-                        .accessibilityIdentifier("conversation.empty")
-                    }
+                LazyVStack(spacing: 4) {
+                    if hasMore { earlier }
+                    if messages.isEmpty { standIn }
                     ForEach(Array(messages.enumerated()), id: \.element.id) { index, message in
-                        if index == 0 || startsNewDay(message, after: messages[index - 1]) {
-                            Text(message.sentAt.formatted(.dateTime.weekday(.wide).month().day()))
-                                .font(ArenaMenuStyle.font(11, .heavy)).tracking(0.8).opacity(0.55)
-                                .padding(.top, 10)
-                        }
-                        bubble(message, isLastMine: message.fromMe && message.id == messages.last(where: \.fromMe)?.id)
+                        if index == 0 || startsNewDay(message, after: messages[index - 1]) { day(message.sentAt) }
+                        bubble(message, isLastMine: message.fromMe && message.id == messages.last(where: \.fromMe)?.id, endsRun: endsRun(index))
                             .id(message.id)
                             .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity))
                     }
                 }
-                .padding(16)
-                .frame(maxWidth: 640)
+                .padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 16)
+                .frame(maxWidth: 680)
                 .frame(maxWidth: .infinity)
             }
+            // Opens on the newest message, however short the screen.
+            .defaultScrollAnchor(.bottom)
             .scrollDismissesKeyboard(.interactively)
+            .scrollIndicators(.hidden)
+            .mask(ArenaScrollFade(depth: 14))
             .accessibilityIdentifier("conversation.transcript")
             .onChange(of: messages.last?.id) { _, id in
                 guard let id else { return }
@@ -126,34 +117,77 @@ struct FriendConversationView: View {
         }
     }
 
-    private func bubble(_ message: FriendMessage, isLastMine: Bool) -> some View {
-        VStack(alignment: message.fromMe ? .trailing : .leading, spacing: 2) {
+    private var earlier: some View {
+        Button {
+            Task { await loadEarlier() }
+        } label: {
+            Label(String(localized: "Earlier messages"), systemImage: "arrow.up.circle")
+        }
+        .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true))
+        .disabled(loadingEarlier)
+        .padding(.bottom, 6)
+        .accessibilityIdentifier("conversation.earlier")
+    }
+
+    /// What stands where the messages will: opening, a failure, or a friend you haven't written to.
+    @ViewBuilder private var standIn: some View {
+        if !loaded {
+            SocialWaiting(text: String(localized: "Opening your messages…")).padding(.top, 20)
+        } else if let failure {
+            Label(failure, systemImage: "wifi.exclamationmark")
+                .font(ArenaMenuStyle.font(16, .medium)).fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 20)
+                .accessibilityIdentifier("conversation.error")
+        } else {
+            Text(String(localized: "Say hello to \(username).")).font(ArenaMenuStyle.title(21)).multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 48)
+                .accessibilityIdentifier("conversation.empty")
+        }
+    }
+
+    private func day(_ date: Date) -> some View {
+        Text(date.formatted(.dateTime.weekday(.wide).month().day()))
+            .font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.dim)
+            .padding(.top, 14).padding(.bottom, 6)
+    }
+
+    private func bubble(_ message: FriendMessage, isLastMine: Bool, endsRun: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 19, style: .continuous)
+        return VStack(alignment: message.fromMe ? .trailing : .leading, spacing: 4) {
             Text(FriendMessageRules.shown(message))
-                .font(ArenaMenuStyle.font(15, .regular))
-                .foregroundStyle(message.fromMe ? Color(red: 0.16, green: 0.08, blue: 0.03) : ArenaMenuStyle.text)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background {
-                    if message.fromMe {
-                        RoundedRectangle(cornerRadius: 14).fill(BrandTheme.brassGradient)
-                    } else {
-                        RoundedRectangle(cornerRadius: 14).fill(Color.white.opacity(0.1))
-                    }
-                }
-                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(ArenaGlass.hairline, lineWidth: 0.8).opacity(message.fromMe ? 0 : 0.6))
-                .shadow(color: .black.opacity(0.4), radius: 3, y: 2)
+                .font(.system(size: 16))
+                .foregroundStyle(message.fromMe ? Color(red: 1, green: 0.96, blue: 0.87) : ArenaMenuStyle.text)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .background(message.fromMe ? AnyShapeStyle(Self.warm) : AnyShapeStyle(Color.white.opacity(0.09)), in: shape)
                 .textSelection(.enabled)
-            HStack(spacing: 4) {
-                Text(message.sentAt.formatted(date: .omitted, time: .shortened))
-                if isLastMine, message.read { Text("· " + String(localized: "Read")) }
-            }
-            .font(ArenaMenuStyle.font(10, .regular)).opacity(0.55)
+            if endsRun || isLastMine { sentLine(message, read: isLastMine && message.read) }
         }
         .frame(maxWidth: .infinity, alignment: message.fromMe ? .trailing : .leading)
         .padding(message.fromMe ? .leading : .trailing, 48)
+        .padding(.bottom, endsRun ? 8 : 0)
         .accessibilityElement(children: .combine)
         .accessibilityLabel((message.fromMe ? String(localized: "You") : username) + ": " + FriendMessageRules.shown(message))
         .accessibilityIdentifier("conversation.message.\(message.id)")
+    }
+
+    /// Your bubble: the Ember button's glass, without its fire.
+    private static let warm = LinearGradient(colors: [Color(red: 0.56, green: 0.20, blue: 0.07), Color(red: 0.46, green: 0.14, blue: 0.05)],
+                                             startPoint: .top, endPoint: .bottom)
+
+    private func sentLine(_ message: FriendMessage, read: Bool) -> some View {
+        let time = message.sentAt.formatted(date: .omitted, time: .shortened)
+        return Text(read ? time + " · " + String(localized: "Read") : time)
+            .font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim).padding(.horizontal, 6)
+    }
+
+    /// The time shows once under messages sent together: at a change of writer, a new day or five quiet minutes.
+    private func endsRun(_ index: Int) -> Bool {
+        guard index + 1 < messages.count else { return true }
+        let message = messages[index], next = messages[index + 1]
+        return next.fromMe != message.fromMe || startsNewDay(next, after: message) || next.sentAt.timeIntervalSince(message.sentAt) > 300
     }
 
     private func startsNewDay(_ message: FriendMessage, after previous: FriendMessage) -> Bool {
@@ -163,49 +197,51 @@ struct FriendConversationView: View {
     // MARK: Composer
 
     private var composer: some View {
-        VStack(spacing: 8) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ForEach(Self.quickReplies, id: \.self) { reply in
-                        Button { send(reply) } label: {
-                            Text(reply).font(ArenaMenuStyle.font(12, .heavy))
-                                .padding(.horizontal, 12).frame(minHeight: 36)
-                                .background(Capsule().fill(Color.black.opacity(0.5)))
-                                .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 0.9).opacity(0.7))
-                                .contentShape(Capsule())
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(sending)
-                        .accessibilityIdentifier("conversation.quick.\(reply)")
-                    }
-                }
-                .padding(.horizontal, 16)
-            }
-            HStack(spacing: 8) {
+        VStack(spacing: 4) {
+            quickReplies
+            HStack(alignment: .bottom, spacing: 10) {
                 TextField("", text: $draft, prompt: Text(String(localized: "Message \(username)")).foregroundStyle(ArenaMenuStyle.dim), axis: .vertical)
                     .lineLimit(1...4)
                     .focused($focused)
                     .submitLabel(.send)
                     .onSubmit { send(draft) }
-                    .modifier(TavernFieldChrome(tavern: true))
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 16)).foregroundStyle(ArenaMenuStyle.text)
+                    .padding(.horizontal, 16).padding(.vertical, 12)
+                    .frame(minHeight: 48)
+                    .grimoireField(cornerRadius: 24)
                     .accessibilityIdentifier("conversation.field")
-                Button { send(draft) } label: {
-                    Image(systemName: "paperplane.fill").font(.system(size: 17, weight: .bold))
-                        .foregroundStyle(Color.white)
-                        .frame(width: 46, height: 46)
-                        .background { Circle().fill(ArenaMenuStyle.orange).padding(2) }
-                        .overlay { Circle().strokeBorder(ArenaMenuStyle.orangeRim, lineWidth: 1.5).padding(2) }
-                }
-                .buttonStyle(.plain)
-                .disabled(sending || FriendMessageRules.sanitize(draft) == nil)
-                .accessibilityLabel(String(localized: "Send"))
-                .accessibilityIdentifier("conversation.send")
+                Button { send(draft) } label: { Image(systemName: "paperplane.fill") }
+                    .buttonStyle(FriendSendStyle())
+                    .disabled(sending || FriendMessageRules.sanitize(draft) == nil)
+                    .accessibilityLabel(String(localized: "Send"))
+                    .accessibilityIdentifier("conversation.send")
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 20)
         }
-        .padding(.vertical, 10)
-        .background(LinearGradient(colors: [ArenaGlass.top, ArenaGlass.bottom], startPoint: .top, endPoint: .bottom).ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) { Rectangle().fill(ArenaGlass.hairline).frame(height: 1).opacity(0.6) }
+        .frame(maxWidth: 680)
+        .padding(.top, 2).padding(.bottom, 10)
+    }
+
+    private var quickReplies: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                ForEach(Self.quickReplies, id: \.self) { reply in
+                    Button { send(reply) } label: {
+                        Text(reply).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaMenuStyle.text)
+                            .padding(.horizontal, 14).frame(minHeight: 36)
+                            .background(Capsule().fill(Color.white.opacity(0.08)))
+                            .frame(minHeight: 46).contentShape(Rectangle())
+                    }
+                    .buttonStyle(BrandPressStyle())
+                    .disabled(sending)
+                    .accessibilityIdentifier("conversation.quick.\(reply)")
+                }
+            }
+            .padding(.horizontal, 20)
+        }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
     }
 
     private var menu: some View {
@@ -216,10 +252,7 @@ struct FriendConversationView: View {
                 Task { await account.report(username, message: lastTheirs, context: "message") }
             }
             TavernMenuItem(title: String(localized: "Block"), systemImage: "hand.raised", destructive: true) { confirmBlock = true }
-        } label: {
-            Image(systemName: "ellipsis").font(.system(size: 17, weight: .black)).foregroundStyle(BrandTheme.brassGradient)
-                .frame(width: 44, height: 44).contentShape(Rectangle())
-        }
+        } label: { FriendRowIcon(symbol: "ellipsis") }
         .accessibilityLabel(String(localized: "More about \(username)"))
         .accessibilityIdentifier("conversation.more")
     }
@@ -270,10 +303,19 @@ struct FriendConversationView: View {
     }
 }
 
+/// Send: the Ember button as a round mark beside the field, the quiet glass while there is nothing to send.
+private struct FriendSendStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        ArenaButtonFace(label: configuration.label, font: .system(size: 18, weight: .bold), pressed: configuration.isPressed, pad: 0, glow: 0.6)
+            .frame(width: 48, height: 48)
+    }
+}
+
 // MARK: - Messages list and hub
 
 /// The Messages list: friends you've written to by their last message (newest first, unread counts in ember), then
-/// friends you haven't written to yet. Shown in Friends and, through FriendMessagesHub, from the game menu.
+/// friends you haven't written to yet. Shown in Friends and, through FriendMessagesHub, from the game menu; both already
+/// say Messages over it.
 struct FriendMessagesList: View {
     @ObservedObject var account: PlayerAccount
     let open: (String) -> Void
@@ -283,51 +325,16 @@ struct FriendMessagesList: View {
     var body: some View {
         let friends = account.friends.filter(\.isFriend)
         let rows = FriendMessageRules.ordered(friends: friends.map(\.username), conversations: conversations)
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
-                ArenaCaps(text: String(localized: "Messages"))
-                Spacer(minLength: 6)
-                if account.unreadMessages > 0 {
-                    Text(String(localized: "\(account.unreadMessages) unread")).font(ArenaMenuStyle.font(11, .semibold)).foregroundStyle(ArenaMenuStyle.dim)
-                }
-            }
-            .padding(.top, 4)
+        VStack(alignment: .leading, spacing: 0) {
             if !account.messagesAvailable {
-                ProfileEmptyNote(text: String(localized: "Messages arrive with the next server update."), systemImage: "hourglass")
+                note(String(localized: "Messages arrive with the next server update."))
             } else if friends.isEmpty {
-                ProfileEmptyNote(text: String(localized: "Add a friend to start a conversation. Messages stay between the two of you."),
-                                 systemImage: "bubble.left.and.bubble.right.fill")
+                note(String(localized: "Add a friend to start a conversation."))
             } else if !loaded {
                 SocialWaiting(text: String(localized: "Opening your messages…"))
             } else {
-                ForEach(rows, id: \.name) { row in
-                    let friend = friends.first { $0.username == row.name }
-                    Button {
-                        GameAudio.shared.play(.uiOpen)
-                        open(row.name)
-                    } label: {
-                        SocialRowCard {
-                            SocialPlayerHeading(username: row.name, commander: nil, line: line(row.conversation),
-                                                online: friend?.online, rank: account.friendRanks[row.name], compact: true)
-                        }
-                        .overlay(alignment: .topTrailing) {
-                            if let unread = row.conversation?.unread, unread > 0 {
-                                Text("\(unread)")
-                                    .font(.system(size: 11, weight: .black)).monospacedDigit()
-                                    .foregroundStyle(.white)
-                                    .padding(.horizontal, 7).frame(minWidth: 22, minHeight: 22)
-                                    .background(ArenaMenuStyle.ember, in: Capsule())
-                                    .overlay(Capsule().strokeBorder(Color.black.opacity(0.4), lineWidth: 1))
-                                    .offset(x: 4, y: -6)
-                            }
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(BrandPressStyle())
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityLabel(accessibility(row.name, row.conversation))
-                    .accessibilityIdentifier("messages.row.\(row.name)")
+                FriendColumns(items: rows, id: \.name) { row in
+                    messageRow(row.name, row.conversation, online: friends.first { $0.username == row.name }?.online)
                 }
             }
         }
@@ -340,6 +347,36 @@ struct FriendMessagesList: View {
                 try? await Task.sleep(nanoseconds: 10_000_000_000)
             }
         }
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text).font(ArenaMenuStyle.font(16, .medium)).foregroundStyle(ArenaMenuStyle.dim).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
+    }
+
+    /// Unread messages read bright and bold, with their count at the row's end.
+    private func messageRow(_ name: String, _ conversation: MessageConversation?, online: Bool?) -> some View {
+        let unread = conversation?.unread ?? 0
+        return Button {
+            GameAudio.shared.play(.uiOpen)
+            open(name)
+        } label: {
+            HStack(spacing: 8) {
+                FriendRowLabel(name: name, line: line(conversation), online: online, rank: account.friendRanks[name],
+                               lineTone: unread > 0 ? ArenaMenuStyle.text : ArenaMenuStyle.dim, lineWeight: unread > 0 ? .semibold : .medium)
+                if unread > 0 {
+                    Text("\(unread)").font(.system(size: 13, weight: .bold)).monospacedDigit().foregroundStyle(.black)
+                        .padding(.horizontal, 7).frame(minWidth: 24, minHeight: 24)
+                        .background(ArenaMenuStyle.ember, in: Capsule())
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(BrandPressStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel(accessibility(name, conversation))
+        .accessibilityIdentifier("messages.row.\(name)")
+        .friendRowLine()
     }
 
     private func line(_ conversation: MessageConversation?) -> String {
@@ -355,8 +392,8 @@ struct FriendMessagesList: View {
     }
 }
 
-/// Messages on a sheet: the list, then a conversation in its place. Opened from the game menu and from the new-message
-/// banner during a game.
+/// Messages over a game: the list, then a conversation in its place. Opened from the game menu and from the new-message
+/// banner.
 struct FriendMessagesHub: View {
     @ObservedObject var account: PlayerAccount
     var initial: String? = nil
@@ -371,26 +408,26 @@ struct FriendMessagesHub: View {
             } else {
                 VStack(spacing: 0) {
                     HStack(spacing: 10) {
-                        TavernPanelTitle(text: String(localized: "Messages")).accessibilityAddTraits(.isHeader)
+                        Text(String(localized: "Messages")).font(ArenaMenuStyle.title(32)).accessibilityAddTraits(.isHeader)
                         Spacer(minLength: 8)
-                        Button { dismiss() } label: { TavernSealLabel() }
-                            .buttonStyle(.plain)
+                        PlayBackButton(symbol: "xmark", identifier: "messages.done") { dismiss() }
                             .accessibilityLabel(String(localized: "Done"))
-                            .accessibilityIdentifier("messages.done")
                     }
-                    .modifier(TavernTitleBar())
-                    .padding(.horizontal, 16).padding(.top, 12)
+                    .padding(.leading, 20).padding(.trailing, 10).padding(.top, 14)
                     ScrollView {
                         FriendMessagesList(account: account) { open = $0 }
-                            .padding(16)
-                            .frame(maxWidth: 640)
+                            .padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 36)
+                            .frame(maxWidth: 760)
                             .frame(maxWidth: .infinity)
                     }
+                    .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
+                    .mask(ArenaScrollFade(depth: 24))
                 }
-                .background(TavernSheetBackground())
+                .background(ArenaGlass.ground.ignoresSafeArea())
+                .environment(\.arenaBoard, true)
                 .environment(\.tavernBoard, true)
                 .preferredColorScheme(.dark)
-                .foregroundStyle(TavernPalette.parchment)
+                .foregroundStyle(ArenaMenuStyle.text)
             }
         }
         .onAppear {
@@ -416,7 +453,7 @@ extension EnvironmentValues {
     }
 }
 
-/// A friend's new message during a game: a small banner at the top; a tap opens the conversation.
+/// A friend's new message during a game: a small banner at the top, their picture beside it; a tap opens the conversation.
 struct FriendMessageBanner: View {
     let name: String
     let text: String
@@ -425,23 +462,22 @@ struct FriendMessageBanner: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: "bubble.left.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(BrandTheme.brassGradient)
+            FriendPicture(name: name, size: 40)
             VStack(alignment: .leading, spacing: 1) {
-                Text(name).font(ArenaMenuStyle.font(13, .black))
-                Text(text).font(ArenaMenuStyle.font(12, .regular)).lineLimit(1).opacity(0.85)
+                Text(name).font(ArenaMenuStyle.title(16)).lineLimit(1)
+                Text(text).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.text.opacity(0.85)).lineLimit(1)
             }
-            Spacer(minLength: 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
             Button(action: dismiss) {
-                Image(systemName: "xmark").font(.system(size: 11, weight: .black)).frame(width: 32, height: 32).contentShape(Rectangle())
+                Image(systemName: "xmark").font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.dim)
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Dismiss"))
         }
-        .foregroundStyle(TavernPalette.parchment)
-        .padding(.leading, 14).padding(.trailing, 6).padding(.vertical, 6)
-        .background(Capsule().fill(Color.black.opacity(0.5)))
-        .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
-        .shadow(color: .black.opacity(0.6), radius: 8, y: 4)
+        .foregroundStyle(ArenaMenuStyle.text)
+        .padding(.leading, 8).padding(.trailing, 4).padding(.vertical, 6)
+        .background(Capsule().fill(ArenaGlass.ground.opacity(0.95)).shadow(color: .black.opacity(0.6), radius: 10, y: 4))
         .frame(maxWidth: 420)
         .contentShape(Capsule())
         .onTapGesture(perform: open)

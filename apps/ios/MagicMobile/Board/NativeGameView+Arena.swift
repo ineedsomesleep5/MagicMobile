@@ -150,8 +150,10 @@ extension NativeGameView {
         // about itself.
         let browserOpen = arenaScreenUp(snapshot)
         let amountPrompt = browserOpen ? nil : arenaAmountPrompt(snapshot)
+        // Looking at the table from a choice: the card on the stack is what the choice is about, so it stays, and opens.
         ArenaLayer { arenaStack(snapshot: snapshot, canvas: canvas) }
-            .opacity(browserOpen ? 0 : 1)
+            .opacity(browserOpen && !arenaPeeking ? 0 : 1)
+            .allowsHitTesting(!browserOpen || arenaPeeking)
             .zIndex(30)
         ArenaLayer { arenaCaption(snapshot: snapshot, canvas: canvas) }
             .opacity(browserOpen ? 0 : 1)
@@ -238,8 +240,11 @@ extension NativeGameView {
     /// undo exactly as on the Hearth board.
     @ViewBuilder
     private func arenaLanes(snapshot: GameSnapshot, human: PlayerGameState, opponent: PlayerGameState, canvas: ArenaCanvas) -> some View {
+        // Looking at the table from a choice about cards that aren't on it: nothing on it is dimmed.
+        let targetable = GameBoardInteractionState.boardTargetableIds(for: snapshot)
+        let onTable = !arenaPeeking || snapshot.visibleBattlefield.contains { targetable.contains($0.instanceId) || targetable.contains($0.id) }
         let choice = ArenaLaneChoice(
-            targetableIds: GameBoardInteractionState.boardTargetableIds(for: snapshot),
+            targetableIds: onTable ? targetable : [],
             chosenIds: GameBoardInteractionState.boardChosenTargetIds(for: snapshot),
             highlights: CombatHighlightSet(selection: combatSelection, actions: snapshot.legalActions ?? [],
                                            combatGroups: snapshot.xmage?.combat ?? []).cardIds,
@@ -647,7 +652,7 @@ extension NativeGameView {
             // It tucks itself while you pick on the table, never when the choices are on the stack.
             let targetable = GameBoardInteractionState.boardTargetableIds(for: snapshot)
             let tucked = !revealing && ArenaStackTuck.isTucked(top: top.id, tuckedTop: arenaStackTuckedTop, peekTop: arenaStackPeekTop,
-                                                                picking: AppConfigStore.shared.current.isOn("stackAutoTuck") && !targetable.isEmpty
+                                                                picking: !arenaPeeking && AppConfigStore.shared.current.isOn("stackAutoTuck") && !targetable.isEmpty
                                                                     && ArenaTargetReach.of(snapshot, targetable: targetable).stack.isEmpty)
             if tucked {
                 // The slim tab at the table's edge brings the card back.

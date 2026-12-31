@@ -14,8 +14,12 @@ struct DeckRecommendations: View {
     let remove: (String) -> Void
     /// Trades a card in the deck for a better one; nil while the deck can't be edited.
     let swap: ((String, String) -> Void)?
+    /// Several swaps as one edit, which one Undo takes back.
+    var swapMany: (([(String, String)]) -> Void)? = nil
     let inspect: (String) -> Void
     @State private var kind = Kind.all
+    /// The bracket the swaps aim for; the deck's own until another is tapped.
+    @State private var aim: CommanderBracket?
     @State private var peek: Peek?
     @State private var plan: [String] = []
     @State private var board = Board()
@@ -69,21 +73,22 @@ struct DeckRecommendations: View {
     /// Upgrades need a deck to read: before this many cards every card is still an open question.
     private static let upgradesFrom = 20
     struct Better: Identifiable { let old: NativeDeckMetadataCatalogue.Card; let picks: [Entry]; var id: String { old.name } }
-    struct Board { var shelves: [Kind: [Entry]] = [:]; var upgrades: [Better] = []; var wants: [DeckRecommender.Theme] = []; var themes: [(theme: DeckRecommender.Theme, cover: [String])] = [] }
-    private struct Input: Equatable { let draft: NativeDeckDraft; let plan: [String]; let bracket: CommanderBracket; let filter: DeckRecommender.Filter }
+    private var goal: CommanderBracket { aim ?? bracket }
+    struct Board { var shelves: [Kind: [Entry]] = [:]; var upgrades: [Better] = []; /** How many of the first upgrades are what the bracket aimed for needs. */ var steps = 0; var wants: [DeckRecommender.Theme] = []; var themes: [(theme: DeckRecommender.Theme, cover: [String])] = [] }
+    private struct Input: Equatable { let draft: NativeDeckDraft; let plan: [String]; let bracket: CommanderBracket; let goal: CommanderBracket; let filter: DeckRecommender.Filter }
     private var commanders: [String] { DeckStudioDraftPresentation.commanders(draft) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
+            if swap != nil, deckSize >= Self.upgradesFrom { goals }
             if !board.themes.isEmpty { plans }
             filters
             chips
             if kind == .combos, shows(.combos) { combos(all: true) }
-            else if kind == .upgrades, shows(.upgrades) { upgrades(all: true) }
+            else if kind == .upgrades { upgrades(all: true) }
             else if kind != .all, shows(kind) { grid(kind) }
             else {
                 shelf(.picks)
-                if shows(.upgrades) { upgrades(all: false) }
                 if shows(.combos) { combos(all: false) }
                 ForEach([Kind.creatures, .instants, .sorceries, .enchantments, .artifacts, .planeswalkers, .lands]) { shelf($0) }
             }
@@ -91,9 +96,9 @@ struct DeckRecommendations: View {
                 Text("No cards match").font(ArenaMenuStyle.font(15, .medium)).foregroundStyle(ArenaMenuStyle.dim)
             }
             Text("Card tags from [Scryfall Tagger](https://tagger.scryfall.com) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), combos from [Commander Spellbook](https://commanderspellbook.com)")
-                .font(ArenaMenuStyle.font(11)).foregroundStyle(ArenaMenuStyle.text.opacity(0.7)).tint(ArenaMenuStyle.gold)
+                .font(ArenaMenuStyle.font(13)).foregroundStyle(ArenaMenuStyle.text.opacity(0.7)).tint(ArenaMenuStyle.gold)
         }
-        .task(id: Input(draft: draft, plan: plan, bracket: bracket, filter: filter)) { await work() }
+        .task(id: Input(draft: draft, plan: plan, bracket: bracket, goal: goal, filter: filter)) { await work() }
         .onAppear { plan = DeckPlanPreference.plan(commanders) }
         .fullScreenCover(item: $peek) { item in
             PlanPeek(title: item.title, names: item.names, metadata: metadata, chosen: plan.contains(item.id), choose: { build(item.id) },
@@ -223,19 +228,79 @@ struct DeckRecommendations: View {
         .buttonStyle(.plain).accessibilityLabel(label).accessibilityAddTraits(lit ? .isSelected : [])
     }
 
-    // MARK: Better cards for the same job
+    // MARK: The bracket to aim for and the swaps that get there (Caleb, 2026-12-30: "I couldn't find how to do that")
 
-    private func upgrades(all: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            heading(.upgrades, all: board.upgrades.count)
-            if all {
-                VStack(alignment: .leading, spacing: 22) {
-                    ForEach(board.upgrades) { item in ScrollView(.horizontal) { upgrade(item, 3) }.scrollIndicators(.hidden).scrollClipDisabled() }
+    private var deckSize: Int { draft.rows.filter { DeckStudioDraftPresentation.section($0) == "deck" }.reduce(0) { $0 + $1.quantity } }
+
+    private var goals: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(goal == bracket ? String(localized: "Upgrade this deck") : String(localized: "Take it to Bracket \(goal.rawValue)"))
+                .font(ArenaMenuStyle.title(24)).foregroundStyle(ArenaMenuStyle.text).accessibilityAddTraits(.isHeader)
+            HStack(spacing: 0) {
+                ForEach(CommanderBracket.allCases) { item in
+                    let lit = item == goal
+                    if item != .exhibition { Spacer(minLength: 3) }
+                    Button { GameAudio.shared.play(.uiTap); GameHaptics.selection(); withAnimation(.easeOut(duration: 0.2)) { aim = item == bracket ? nil : item } } label: {
+                        VStack(spacing: 5) {
+                            Text("\(item.rawValue)").font(ArenaMenuStyle.title(lit ? 32 : 24)).monospacedDigit()
+                                .foregroundStyle(lit ? SwellStyle.bracket(item.rawValue) : ArenaMenuStyle.dim)
+                                .shadow(color: lit ? SwellStyle.bracket(item.rawValue).opacity(0.6) : .clear, radius: 9).frame(height: 36)
+                            Text(item == bracket ? String(localized: "Now") : item.name).font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(lit ? ArenaMenuStyle.text : ArenaMenuStyle.dim).lineLimit(1).minimumScaleFactor(0.65)
+                        }
+                        .frame(minWidth: 40, minHeight: 60).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).accessibilityLabel(item.title).accessibilityValue(item == bracket ? String(localized: "Your deck now") : "")
+                    .accessibilityAddTraits(lit ? .isSelected : []).accessibilityIdentifier("deckStudio.goal.\(item.rawValue)")
                 }
-            } else {
-                ScrollView(.horizontal) { LazyHStack(spacing: 28) { ForEach(board.upgrades.prefix(8)) { upgrade($0, 1) } }.padding(.vertical, 2) }
-                    .scrollIndicators(.hidden).scrollClipDisabled().frame(height: 150 * ShowcaseCard.aspect + 44)
             }
+            if board.upgrades.isEmpty || (goal != bracket && board.steps == 0) {
+                if loaded { Text(goal == bracket ? String(localized: "Every card is pulling its weight") : String(localized: "It already plays at Bracket \(goal.rawValue)")).font(ArenaMenuStyle.font(15, .medium)).foregroundStyle(ArenaMenuStyle.dim) }
+            } else {
+                let shown = kind == .upgrades ? board.upgrades : Array(board.upgrades.prefix(goal == bracket ? 4 : board.steps))
+                VStack(spacing: 14) { ForEach(shown) { swapRow($0) } }
+                HStack(spacing: 18) {
+                    Button(goal == bracket ? String(localized: "Swap these \(shown.count)") : String(localized: "Swap all \(board.steps)")) { swapAll(goal == bracket ? shown : Array(board.upgrades.prefix(board.steps))) }
+                        .buttonStyle(ArenaButtonStyle(kind: .primary, fontSize: 16)).accessibilityIdentifier("deckStudio.swapAll")
+                    if board.upgrades.count > shown.count || kind == .upgrades {
+                        Button(kind == .upgrades ? String(localized: "Show fewer") : String(localized: "See all \(board.upgrades.count)")) { GameAudio.shared.play(.uiTap); kind = kind == .upgrades ? .all : .upgrades }
+                            .font(ArenaMenuStyle.font(14)).foregroundStyle(ArenaMenuStyle.gold).frame(minHeight: 44).contentShape(Rectangle()).buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+        .accessibilityElement(children: .contain).accessibilityIdentifier("deckStudio.goals")
+    }
+
+    /// The card that leaves, the one that takes its place, why, and the press that does it. Either card opens.
+    private func swapRow(_ item: Better) -> some View {
+        let entry = item.picks[0], width: CGFloat = 68
+        return HStack(spacing: 8) {
+            Button { inspect(item.old.name) } label: { ShowcaseCard(name: item.old.name, card: item.old, width: width, style: .named).saturation(0.35).opacity(0.75) }
+                .buttonStyle(.plain).accessibilityLabel("\(item.old.name), in your deck")
+            Image(systemName: "arrow.right").font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold).accessibilityHidden(true)
+            Button { inspect(entry.card.name) } label: { ShowcaseCard(name: entry.card.name, card: entry.card, width: width, style: .named) }
+                .buttonStyle(.plain).accessibilityLabel(entry.card.name)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(entry.card.name).font(ArenaMenuStyle.title(16)).foregroundStyle(ArenaMenuStyle.text).lineLimit(2).minimumScaleFactor(0.85)
+                Text(entry.reason).font(.system(size: 13, weight: .medium)).foregroundStyle(ArenaMenuStyle.gold).lineLimit(2)
+            }
+            .padding(.leading, 6).frame(maxWidth: .infinity, alignment: .leading)
+            Button("Swap") { GameAudio.shared.play(.uiConfirm); GameHaptics.selection(); swap?(item.old.name, entry.card.name) }
+                .buttonStyle(ArenaButtonStyle(kind: .primary, compact: true))
+                .accessibilityLabel("Swap \(item.old.name) for \(entry.card.name)")
+        }
+    }
+
+    private func swapAll(_ items: [Better]) {
+        GameAudio.shared.play(.uiConfirm); GameHaptics.selection()
+        swapMany?(items.map { ($0.old.name, $0.picks[0].card.name) })
+    }
+
+    /// Every swap, with up to three choices for each card, when the page shows upgrades alone.
+    private func upgrades(all: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 22) {
+            ForEach(board.upgrades.filter { $0.picks.count > 1 }) { item in ScrollView(.horizontal) { upgrade(item, 3) }.scrollIndicators(.hidden).scrollClipDisabled() }
         }
     }
 
@@ -248,11 +313,8 @@ struct DeckRecommendations: View {
                 VStack(alignment: .leading, spacing: 7) {
                     Button { inspect(entry.card.name) } label: { ShowcaseCard(name: entry.card.name, card: entry.card, width: 150) }
                         .buttonStyle(.plain).accessibilityHint("Shows the card")
-                        .overlay(alignment: .topLeading) {
-                            Button { GameAudio.shared.play(.uiTap); swap?(item.old.name, entry.card.name) } label: { corner("arrow.left.arrow.right", held: false) }
-                                .buttonStyle(.plain).accessibilityLabel("Swap \(item.old.name) for \(entry.card.name)")
-                        }
-                    Text(entry.reason).font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.gold).lineLimit(2)
+                    Button("Swap in") { GameAudio.shared.play(.uiConfirm); swap?(item.old.name, entry.card.name) }
+                        .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true)).accessibilityLabel("Swap \(item.old.name) for \(entry.card.name)")
                 }
                 .frame(width: 150, alignment: .leading)
             }
@@ -347,9 +409,9 @@ struct DeckRecommendations: View {
         VStack(alignment: .leading, spacing: 6) {
             heading(.combos, all: near.count)
             if all {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 12)], spacing: 12) { ForEach(near) { combo($0) } }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: ComboTile.width(3)), spacing: 20, alignment: .leading)], alignment: .leading, spacing: 26) { ForEach(near) { combo($0) } }
             } else {
-                ScrollView(.horizontal) { HStack(spacing: 26) { ForEach(near.prefix(8)) { combo($0).frame(width: 276) } } }
+                ScrollView(.horizontal) { HStack(alignment: .top, spacing: 30) { ForEach(near.prefix(8)) { combo($0) } } }
                     .scrollIndicators(.hidden).scrollClipDisabled()
             }
         }
@@ -367,7 +429,7 @@ struct DeckRecommendations: View {
         guard !commanders.isEmpty, let recommender = await DeckDataStore.shared.recommender(metadata) else { return }
         // Several adds in a row ask once.
         if loaded { do { try await Task.sleep(for: .milliseconds(250)) } catch { return } }
-        let (commanders, plan, bracket, filter, first, swaps) = (self.commanders, self.plan, self.bracket, self.filter, board.themes.isEmpty, swap != nil)
+        let (commanders, plan, bracket, goal, filter, first, swaps) = (self.commanders, self.plan, self.bracket, self.goal, self.filter, board.themes.isEmpty, swap != nil)
         let deck = draft.rows.filter { DeckStudioDraftPresentation.section($0) == "deck" }.map(\.cardName)
         let result = await Task.detached(priority: .userInitiated) { () -> Board in
             let rules = BracketRules.bundled, held = deck + commanders
@@ -382,18 +444,30 @@ struct DeckRecommendations: View {
             var board = Board()
             for kind in Kind.allCases where ![.all, .picks, .upgrades, .combos].contains(kind) { board.shelves[kind] = entries(all.lazy.filter { kind.holds($0.card) }, 60) }
             if swaps, deck.count >= Self.upgradesFrom {
-                let steps = recommender.stepUp(input, rules: rules, bracket: bracket), taken = Set(steps.map(\.card.name))
+                // The swaps aim for the bracket tapped, so what it forbids is worked out for that one.
+                var aimed = input
+                aimed.excluded = rules.blocked(at: goal, given: rules.evaluate(cardNames: held), deck: held).union(NativeDeckDraft.basicLandNames)
+                let down = recommender.stepDown(aimed, rules: rules, bracket: goal)
+                let steps = down.isEmpty ? recommender.stepUp(aimed, rules: rules, bracket: goal) : down, taken = Set(steps.map(\.card.name))
+                var stepped = Set<String>()
                 board.upgrades = steps.compactMap { item in
-                    let better = item.better.filter { filter.isEmpty || recommender.allows($0, filter) }
-                        .map { Entry(card: $0, reason: String(localized: "Game Changer for \(bracket.name)")) }
-                    return better.isEmpty ? nil : Better(old: item.card, picks: better)
+                    let better = item.better.filter { !stepped.contains($0.name) && (filter.isEmpty || recommender.allows($0, filter)) }
+                        .map { Entry(card: $0, reason: down.isEmpty ? String(localized: "Game Changer") : recommender.reason($0, aimed)) }
+                    guard let first = better.first else { return nil }
+                    stepped.insert(first.card.name)
+                    return Better(old: item.card, picks: better)
                 }
-                board.upgrades += recommender.upgrades(input).filter { !taken.contains($0.card.name) }.compactMap { item in
-                    let better = item.better.filter { filter.isEmpty || recommender.allows($0, filter) }.map { card in
+                board.steps = board.upgrades.count
+                // A card can come in once, however many cards it would beat.
+                var swappedIn = Set(board.upgrades.map { $0.picks[0].card.name })
+                board.upgrades += recommender.upgrades(aimed).filter { !taken.contains($0.card.name) }.compactMap { item in
+                    let better = item.better.filter { !swappedIn.contains($0.name) && (filter.isEmpty || recommender.allows($0, filter)) }.map { card in
                         let cheaper = Int(item.card.manaValue ?? 0) - Int(card.manaValue ?? 0)
                         return Entry(card: card, reason: cheaper > 0 ? String(localized: "\(cheaper) mana cheaper") : recommender.reason(card, input))
                     }
-                    return better.isEmpty ? nil : Better(old: item.card, picks: better)
+                    guard let first = better.first else { return nil }
+                    swappedIn.insert(first.card.name)
+                    return Better(old: item.card, picks: better)
                 }
             }
             board.wants = recommender.wants(commanders)
@@ -403,7 +477,7 @@ struct DeckRecommendations: View {
             return board
         }.value
         guard !Task.isCancelled else { return }
-        board = Board(shelves: result.shelves, upgrades: result.upgrades, wants: result.wants, themes: first ? result.themes : board.themes)
+        board = Board(shelves: result.shelves, upgrades: result.upgrades, steps: result.steps, wants: result.wants, themes: first ? result.themes : board.themes)
         loaded = true
     }
 }

@@ -73,20 +73,72 @@ extension EnvironmentValues {
     }
 }
 
-/// Gold small capitals over a section or a value ("RANKED · GOLD II").
+/// A choice screen stepped aside so the player can look at the table: the stack card, the piles and every card stay readable
+/// until they go back (Caleb, 2026-12-30: "I should be able to look back on the board and see which card is still on the
+/// stack"). The board owns the flag; the choice screens set it.
+private struct ArenaPeekingKey: EnvironmentKey { static let defaultValue: Binding<Bool> = .constant(false) }
+
+extension EnvironmentValues {
+    var arenaPeeking: Binding<Bool> {
+        get { self[ArenaPeekingKey.self] }
+        set { self[ArenaPeekingKey.self] = newValue }
+    }
+}
+
+/// Every choice screen's way to the table and back: a quiet word at the top while it asks, and a lit button in the corner
+/// the main button leaves free while you look.
+struct ArenaPeekButton: View {
+    @Binding var peeking: Bool
+    let landscape: Bool
+    var back = String(localized: "Back to the choice")
+    let identifier: String
+    @Environment(\.arenaPeeking) private var shared
+
+    var body: some View {
+        Group {
+            if peeking {
+                Button(back) { toggle() }
+                    .buttonStyle(ArenaPlaqueButtonStyle(kind: .primary, fontSize: 16))
+                    .frame(width: 190, height: 48)
+                    .accessibilityIdentifier(identifier)
+                    .padding(.trailing, landscape ? 24 : 14).padding(.bottom, landscape ? 14 : 34)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+            } else {
+                Button(String(localized: "View Battlefield")) { toggle() }
+                    .font(ArenaMenuStyle.font(13, .bold))
+                    .foregroundStyle(ArenaGlass.text)
+                    .padding(.horizontal, 14).frame(height: 32)
+                    .background(Capsule().fill(Color.black.opacity(0.55)))
+                    .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
+                    .frame(minHeight: 44).contentShape(Rectangle())
+                    .accessibilityIdentifier(identifier)
+                    // Clear of the gear (top right in landscape): padded before it is placed, so it never widens the layer.
+                    .padding(.top, landscape ? 4 : 50)
+                    .padding(.trailing, landscape ? 120 : 16)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            }
+        }
+        .onDisappear { if peeking { shared.wrappedValue = false } }
+    }
+
+    private func toggle() {
+        GameAudio.shared.play(peeking ? .uiOpen : .uiClose)
+        peeking.toggle()
+        shared.wrappedValue = peeking
+    }
+}
+
+/// A quiet gold line over a section or a value ("Ranked · Gold II"), in ordinary letters: small capitals read as fine print.
 struct ArenaCaps: View {
     let text: String
     var size: CGFloat = 10.5
 
     var body: some View {
-        Text(text.uppercased())
-            .font(ArenaMenuStyle.font(size, .heavy))
-            .tracking(size * 0.16)
+        Text(text)
+            .font(.system(size: max(13, size + 2.5), weight: .semibold))
             .foregroundStyle(ArenaMenuStyle.gold)
             .lineLimit(1)
-            .minimumScaleFactor(0.75)
-            // Read in normal case: VoiceOver spells capitals out.
-            .accessibilityLabel(text)
+            .minimumScaleFactor(0.7)
     }
 }
 
@@ -123,7 +175,7 @@ struct ArenaUnreadPip: View {
 
 /// The tabs along the top of every menu page.
 enum ArenaMenuTab: String, CaseIterable, Identifiable {
-    case home, profile, decks, ranked, learn
+    case home, profile, decks, tables, ranked, learn
 
     var id: String { rawValue }
 
@@ -132,6 +184,7 @@ enum ArenaMenuTab: String, CaseIterable, Identifiable {
         case .home: return String(localized: "Home")
         case .profile: return String(localized: "Profile")
         case .decks: return String(localized: "Decks")
+        case .tables: return String(localized: "Tables")
         case .ranked: return String(localized: "Ranked")
         case .learn: return String(localized: "Learn")
         }
@@ -142,6 +195,7 @@ enum ArenaMenuTab: String, CaseIterable, Identifiable {
         case .home: return "house.fill"
         case .profile: return "person.fill"
         case .decks: return "rectangle.stack.fill"
+        case .tables: return "person.3.fill"
         case .ranked: return "trophy.fill"
         case .learn: return "book.fill"
         }
@@ -155,23 +209,87 @@ enum ArenaMenuTab: String, CaseIterable, Identifiable {
         case .home: return "menu.tab.home"
         case .profile: return "menu.profile"
         case .decks: return "menu.decks"
+        case .tables: return "menu.tables"
         case .ranked: return "menu.tab.ranked"
         case .learn: return "menu.howToPlay"
         }
     }
 }
 
-/// Arena's top bar: the mark, the tabs (labels under the emblems when there is room), and on the right your rank,
-/// messages, news, downloads and the gear. Portrait keeps the tabs, messages and the gear; news and downloads move
-/// down onto the home page.
+/// The head of every page on an upright phone (Caleb, 2026-12-30: "a combination of old and new everywhere, I need it to be
+/// unified"): you and your rank, then friends and settings. The same line, in the same place, whichever page is up.
+struct MenuHeader: View {
+    let name: String
+    let rank: RankPosition?
+    /// Set while placing, in place of the rank's own title.
+    var rankTitle: String? = nil
+    var friendsOnline = 0
+    var unread = false
+    /// The panel that is open lights its icon.
+    var lit: String? = nil
+    let profile: () -> Void
+    let friends: () -> Void
+    let settings: () -> Void
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Button { GameAudio.shared.play(.uiOpen); profile() } label: {
+                HStack(spacing: 9) {
+                    if let rank { RankEmblem(tier: rank.tier, size: 36).saturation(rankTitle == nil ? 1 : 0) }
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(name).font(ArenaMenuStyle.title(17)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).accessibilityIdentifier("menu.brand")
+                        if let rank { Text(rankTitle ?? rank.title).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.gold).lineLimit(1) }
+                    }
+                    .shadow(color: .black.opacity(0.8), radius: 3)
+                }
+                .frame(minHeight: ArenaMenuStyle.barHeight).contentShape(Rectangle())
+            }
+            .buttonStyle(BrandPressStyle()).accessibilityElement(children: .combine).accessibilityHint(String(localized: "Opens your profile")).accessibilityIdentifier("home.profile")
+            Spacer(minLength: 8)
+            MenuIcon(symbol: "person.2.fill", label: String(localized: "Friends and messages"), identifier: "menu.friends", badge: friendsOnline, new: unread, lit: lit == "menu.friends", action: friends)
+            MenuIcon(symbol: "gearshape.fill", label: String(localized: "Settings"), identifier: "menu.settings", lit: lit == "menu.settings", action: settings)
+        }
+        .padding(.leading, 16).padding(.trailing, 12).frame(height: ArenaMenuStyle.barHeight)
+    }
+}
+
+/// A menu icon on a dark round, the only way an icon is drawn at the head of a page.
+struct MenuIcon: View {
+    let symbol: String
+    let label: String
+    let identifier: String
+    var badge = 0
+    var new = false
+    var lit = false
+    let action: () -> Void
+
+    var body: some View {
+        Button { GameAudio.shared.play(.uiOpen); action() } label: {
+            Image(systemName: symbol).font(.system(size: 15.5, weight: .semibold)).foregroundStyle(lit ? ArenaMenuStyle.gold : ArenaMenuStyle.text)
+                .frame(width: 40, height: 40).background(Circle().fill(Color.white.opacity(0.09)))
+                .overlay(alignment: .topTrailing) {
+                    if badge > 0 {
+                        Text("\(badge)").font(.system(size: 12, weight: .bold)).foregroundStyle(Color(red: 0.03, green: 0.13, blue: 0.05)).monospacedDigit()
+                            .padding(.horizontal, 5).frame(minWidth: 19, minHeight: 19).background(Capsule().fill(Color(red: 0.50, green: 0.88, blue: 0.55))).offset(x: 4, y: -4)
+                    } else if new { ArenaUnreadPip().offset(x: -2, y: 3) }
+                }
+                .frame(width: 46, height: ArenaMenuStyle.barHeight).contentShape(Rectangle())
+        }
+        .buttonStyle(BrandPressStyle()).accessibilityLabel(label).accessibilityValue(new ? String(localized: "New") : "").accessibilityIdentifier(identifier)
+    }
+}
+
+/// The bar over a page: upright the shared head (MenuHeader); sideways the pages, your rank and every utility.
 struct ArenaTopBar: View {
     let selected: ArenaMenuTab?
     let compact: Bool
     let select: (ArenaMenuTab) -> Void
+    var name = ""
     var rank: RankPosition? = nil
     /// Set while placing, in place of the rank's own title.
     var rankTitle: String? = nil
     var openRank: (() -> Void)? = nil
+    var friendsOnline = 0
     var unread = false
     var messages: (() -> Void)? = nil
     var updates: (() -> Void)? = nil
@@ -181,65 +299,39 @@ struct ArenaTopBar: View {
     let settings: () -> Void
 
     var body: some View {
-        HStack(spacing: 0) {
-            BrandMark(size: compact ? 26 : 28, glint: false)
-                .frame(width: compact ? 44 : 52, height: ArenaMenuStyle.barHeight)
-                .accessibilityElement()
-                .accessibilityLabel("MagicMobile")
-                .accessibilityAddTraits(.isImage)
-                .accessibilityIdentifier("menu.brand")
-            if !compact { ForEach(ArenaMenuTab.allCases) { tab in ArenaTabButton(tab: tab, lit: selected == tab, compact: false, select: select) } }
-            Spacer(minLength: 4)
-            if !compact, let rank {
-                Button {
-                    GameAudio.shared.play(.uiOpen)
-                    openRank?()
-                } label: {
-                    HStack(spacing: 6) {
-                        RankEmblem(tier: rank.tier, size: 22).saturation(rankTitle == nil ? 1 : 0)
-                        Text(rankTitle ?? rank.title).font(ArenaMenuStyle.font(12, .bold)).foregroundStyle(ArenaMenuStyle.text)
-                            .lineLimit(1)
-                    }
-                    .padding(.horizontal, 10)
-                    .frame(height: 28)
-                    .background(Capsule().fill(Color.white.opacity(0.05)))
-                    .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 0.8).opacity(0.6))
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(BrandPressStyle())
-                .padding(.trailing, 4)
-                .accessibilityLabel(String(localized: "Your rank, \(rankTitle ?? rank.title)"))
-                .accessibilityIdentifier("menu.rank")
-            }
-            if let messages {
-                icon("envelope.fill", String(localized: "Friends and messages"), unread: unread, identifier: "menu.friends", action: messages)
-            }
-            if !compact, let updates { icon("newspaper.fill", String(localized: "Updates"), identifier: "menu.updates", action: updates) }
-            if !compact, let downloads { icon("arrow.down.circle.fill", String(localized: "Downloads"), identifier: "menu.downloads", action: downloads) }
-            icon("gearshape.fill", String(localized: "Settings"), identifier: "menu.settings", action: settings)
-        }
-        .frame(height: ArenaMenuStyle.barHeight)
-        .background { if !compact { ArenaTopBarBackground() } }
-        .accessibilityElement(children: .contain)
+        Group { if compact { upright } else { wide } }.accessibilityElement(children: .contain)
     }
 
-    private func icon(_ symbol: String, _ label: String, unread: Bool = false, identifier: String,
-                      action: @escaping () -> Void) -> some View {
-        Button {
-            GameAudio.shared.play(.uiOpen)
-            action()
-        } label: {
-            ArenaEmblem(symbol: symbol, size: 17, lit: lit == identifier)
-                .frame(width: compact ? 40 : 38, height: ArenaMenuStyle.barHeight)
-                .overlay(alignment: .bottom) { ArenaTabBar(on: lit == identifier).padding(.horizontal, 8) }
-                .overlay(alignment: .bottom) { if unread { ArenaUnreadPip().padding(.bottom, 5) } }
-                .contentShape(Rectangle())
+    private var upright: some View {
+        MenuHeader(name: name, rank: rank, rankTitle: rankTitle, friendsOnline: friendsOnline, unread: unread, lit: lit,
+                   profile: { select(.profile) }, friends: { messages?() }, settings: settings)
+    }
+
+    private var wide: some View {
+        HStack(spacing: 0) {
+            BrandMark(size: 28, glint: false)
+                .frame(width: 52, height: ArenaMenuStyle.barHeight)
+                .accessibilityElement().accessibilityLabel("MagicMobile").accessibilityAddTraits(.isImage).accessibilityIdentifier("menu.brand")
+            ForEach(ArenaMenuTab.allCases) { tab in ArenaTabButton(tab: tab, lit: selected == tab, compact: false, select: select) }
+            Spacer(minLength: 4)
+            if let rank {
+                Button { GameAudio.shared.play(.uiOpen); openRank?() } label: {
+                    HStack(spacing: 6) {
+                        RankEmblem(tier: rank.tier, size: 26).saturation(rankTitle == nil ? 1 : 0)
+                        Text(rankTitle ?? rank.title).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.gold).lineLimit(1)
+                    }
+                    .padding(.horizontal, 8).frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(BrandPressStyle())
+                .accessibilityLabel(String(localized: "Your rank, \(rankTitle ?? rank.title)")).accessibilityIdentifier("menu.rank")
+            }
+            if let messages { MenuIcon(symbol: "person.2.fill", label: String(localized: "Friends and messages"), identifier: "menu.friends", badge: friendsOnline, new: unread, lit: lit == "menu.friends", action: messages) }
+            if let updates { MenuIcon(symbol: "newspaper.fill", label: String(localized: "Updates"), identifier: "menu.updates", lit: lit == "menu.updates", action: updates) }
+            if let downloads { MenuIcon(symbol: "arrow.down.to.line", label: String(localized: "Downloads"), identifier: "menu.downloads", lit: lit == "menu.downloads", action: downloads) }
+            MenuIcon(symbol: "gearshape.fill", label: String(localized: "Settings"), identifier: "menu.settings", lit: lit == "menu.settings", action: settings)
         }
-        .buttonStyle(BrandPressStyle())
-        .accessibilityLabel(label)
-        .accessibilityValue(unread ? String(localized: "New") : "")
-        .accessibilityIdentifier(identifier)
+        .frame(height: ArenaMenuStyle.barHeight)
+        .background { ArenaTopBarBackground() }
     }
 }
 
@@ -260,8 +352,9 @@ struct ArenaTabButton: View {
                 Image(systemName: lit ? tab.symbol : tab.line).font(.system(size: compact ? 20 : 16, weight: .medium)).frame(height: compact ? 24 : 20)
                 Text(tab.title).font(.system(size: compact ? 11.5 : 10, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
             }
-            .foregroundStyle(lit ? ArenaMenuStyle.gold : ArenaMenuStyle.dim)
-            .frame(width: compact ? nil : 64).frame(maxWidth: compact ? .infinity : nil, maxHeight: .infinity)
+            .foregroundStyle(lit ? ArenaMenuStyle.gold : ArenaMenuStyle.text.opacity(0.6))
+            .shadow(color: lit ? ArenaMenuStyle.ember.opacity(0.75) : .clear, radius: 9)
+            .frame(width: compact ? nil : 60).frame(maxWidth: compact ? .infinity : nil, maxHeight: .infinity)
             .contentShape(Rectangle())
         }
         .buttonStyle(BrandPressStyle())
@@ -279,13 +372,16 @@ struct ArenaBottomBar: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            ForEach([ArenaMenuTab.home, .decks, .ranked, .profile, .learn]) { ArenaTabButton(tab: $0, lit: selected == $0, compact: true, select: select) }
+            ForEach([ArenaMenuTab.home, .decks, .tables, .ranked, .profile]) { ArenaTabButton(tab: $0, lit: selected == $0, compact: true, select: select) }
         }
         .padding(.horizontal, 8)
         .frame(height: Self.height)
-        .background {
-            ArenaGlass.top.overlay(alignment: .top) { Rectangle().fill(ArenaGlass.hairline).frame(height: 1) }
-                .ignoresSafeArea(edges: [.bottom, .horizontal])
+        // The page's own dark, rising into the page with no edge: the bar is part of it (Caleb, 2026-12-30: "the home screen
+        // looks weird with the navigation bar on the bottom").
+        .background(alignment: .bottom) {
+            LinearGradient(stops: [.init(color: ArenaGlass.ground.opacity(0), location: 0), .init(color: ArenaGlass.ground.opacity(0.96), location: 0.3),
+                                   .init(color: ArenaGlass.ground, location: 1)], startPoint: .top, endPoint: .bottom)
+                .padding(.top, -26).ignoresSafeArea(edges: [.bottom, .horizontal]).allowsHitTesting(false)
         }
         .accessibilityElement(children: .contain)
     }
@@ -299,47 +395,6 @@ struct ArenaTopBarBackground: View {
     }
 }
 
-/// A round glass emblem button with a caption, for the home page's corner (friends, and in portrait news and
-/// downloads).
-struct ArenaCornerButton: View {
-    let symbol: String
-    let title: String
-    var badge: String? = nil
-    var unread = false
-    var identifier: String
-    let action: () -> Void
-
-    var body: some View {
-        Button {
-            GameAudio.shared.play(.uiOpen)
-            action()
-        } label: {
-            HStack(spacing: 6) {
-                ArenaEmblem(symbol: symbol, size: 18, lit: unread)
-                    .frame(width: 38, height: 38)
-                    .background(Circle().fill(Color.black.opacity(0.55)))
-                    .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
-                    .overlay(alignment: .bottom) { if unread { ArenaUnreadPip().offset(y: 3) } }
-                if let badge {
-                    Text(badge).font(ArenaMenuStyle.font(14, .bold)).monospacedDigit()
-                        .foregroundStyle(ArenaMenuStyle.text)
-                        .shadow(color: .black, radius: 2)
-                }
-            }
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(BrandPressStyle())
-        .accessibilityLabel(title)
-        .accessibilityValue(badge ?? "")
-        .accessibilityIdentifier(identifier)
-    }
-}
-
-// MARK: - Plaques
-
-/// What an Arena button asks for: the call to action, the other choice, a destructive one, a word on the table with no
-/// pill (the opponent's turn), or Arena's blue pill beside the orange one (Mulligan beside Keep).
 enum ArenaButtonKind { case primary, secondary, danger, quiet, cool }
 
 /// Arena's button (Caleb, 2026-12-30: Ember, in place of the flat orange pill of 2026-10-22): the call to action is dark
@@ -378,19 +433,9 @@ struct ArenaButtonFace<Label: View>: View {
             .padding(.horizontal, pad)
             .padding(.vertical, fills ? 0 : inset)
             .frame(maxWidth: fills ? .infinity : nil, maxHeight: fills ? .infinity : nil)
-            .background {
-                if kind != .quiet { fill(kind).padding(.vertical, edge) }
-            }
+            .background { if kind != .quiet { ArenaButtonArt(kind: kind, glow: lit ? glow : 0).padding(.vertical, edge) } }
             .overlay {
                 if shine && lit && !reduceMotion && ambient { ShineSweep().clipShape(Capsule(style: .circular)).padding(.vertical, edge) }
-            }
-            .overlay { if kind != .quiet { rim(kind).padding(.vertical, edge) } }
-            .background {
-                if lit && glow > 0 {
-                    Capsule(style: .circular).fill(Color(red: 1, green: 0.47, blue: 0.12)).blur(radius: 10).opacity(0.55 * glow)
-                        .padding(.vertical, edge + 2)
-                        .allowsHitTesting(false)
-                }
             }
             .contentShape(Rectangle())
             .opacity(isEnabled ? 1 : 0.45)
@@ -401,11 +446,72 @@ struct ArenaButtonFace<Label: View>: View {
 
     /// The pill's distance from the frame's top and bottom: the inset when filling a frame, none when hugging the word.
     private var edge: CGFloat { fills ? inset : 0 }
+}
 
-    @ViewBuilder private func fill(_ kind: ArenaButtonKind) -> some View {
+/// A button's pill, painted once for its kind and height and stretched to its width. Drawn live, the call to action's fire was
+/// painted again by the processor every time the board's button went dim and lit, most seconds of a game (Caleb's phone,
+/// 2026-12-30: 7% of the main thread).
+private struct ArenaButtonArt: View {
+    let kind: ArenaButtonKind
+    var glow: Double = 1
+    @Environment(\.displayScale) private var scale
+    /// How far the glow reaches past the pill.
+    private static let reach: CGFloat = 26
+
+    var body: some View {
+        GeometryReader { proxy in
+            let height = (proxy.size.height * scale).rounded() / scale
+            if height >= 8 {
+                ZStack {
+                    if kind == .primary, glow > 0, let light = ArenaButtonPaint.image(.glow, kind, height: height, scale: 1) {
+                        Image(uiImage: light).resizable(capInsets: EdgeInsets(top: 0, leading: height / 2 + Self.reach, bottom: 0, trailing: height / 2 + Self.reach))
+                            .frame(width: proxy.size.width + 2 * Self.reach, height: height + 2 * Self.reach).opacity(glow)
+                    }
+                    if kind == .primary, let fire = ArenaButtonPaint.image(.fire, kind, height: 48, scale: 2) {
+                        // The fire's light widens with the button, so it is stretched whole.
+                        Image(uiImage: fire).resizable().frame(width: proxy.size.width, height: height).clipShape(Capsule(style: .circular))
+                    }
+                    if let pill = ArenaButtonPaint.image(.pill, kind, height: height, scale: scale) {
+                        Image(uiImage: pill).resizable(capInsets: EdgeInsets(top: 0, leading: height / 2, bottom: 0, trailing: height / 2))
+                            .frame(width: max(proxy.size.width, height), height: height)
+                    }
+                }
+                .frame(width: proxy.size.width, height: proxy.size.height)
+            }
+        }
+        .allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
+@MainActor
+private enum ArenaButtonPaint {
+    enum Part: Hashable { case pill, fire, glow }
+    private struct Key: Hashable { let part: Part, kind: ArenaButtonKind, height: CGFloat, scale: CGFloat }
+    private static var painted: [Key: UIImage] = [:]
+
+    static func image(_ part: Part, _ kind: ArenaButtonKind, height: CGFloat, scale: CGFloat) -> UIImage? {
+        let key = Key(part: part, kind: kind, height: height, scale: scale)
+        if let known = painted[key] { return known }
+        let renderer: ImageRenderer<AnyView>
+        switch part {
+        case .pill: renderer = ImageRenderer(content: AnyView(pill(kind).frame(width: height + 2, height: height)))
+        case .fire: renderer = ImageRenderer(content: AnyView(Rectangle().fill(ArenaMenuStyle.emberGlass).overlay(Rectangle().fill(ArenaMenuStyle.emberFire)).frame(width: 220, height: height)))
+        case .glow: renderer = ImageRenderer(content: AnyView(Capsule(style: .circular).fill(Color(red: 1, green: 0.47, blue: 0.12)).padding(.vertical, 2).frame(width: height + 2, height: height)
+            .blur(radius: 10).opacity(0.55).padding(26)))
+        }
+        renderer.scale = scale
+        guard let image = renderer.uiImage else { return nil }
+        painted[key] = image
+        return image
+    }
+
+    /// The pill and its rim; the call to action's fill is the fire behind it.
+    private static func pill(_ kind: ArenaButtonKind) -> some View { ZStack { fill(kind); rim(kind) } }
+
+    @ViewBuilder private static func fill(_ kind: ArenaButtonKind) -> some View {
         switch kind {
         case .primary:
-            Capsule(style: .circular).fill(ArenaMenuStyle.emberGlass).overlay(Capsule(style: .circular).fill(ArenaMenuStyle.emberFire))
+            Color.clear
         case .danger:
             Capsule(style: .circular).fill(LinearGradient(colors: [Color(red: 0.78, green: 0.22, blue: 0.18), Color(red: 0.49, green: 0.09, blue: 0.07)],
                                           startPoint: .top, endPoint: .bottom))
@@ -421,7 +527,7 @@ struct ArenaButtonFace<Label: View>: View {
         }
     }
 
-    private func rim(_ kind: ArenaButtonKind) -> some View {
+    private static func rim(_ kind: ArenaButtonKind) -> some View {
         let edge: Color = switch kind {
         case .primary: Color(red: 1, green: 0.70, blue: 0.38).opacity(0.6)
         case .danger: Color(red: 1, green: 0.66, blue: 0.58).opacity(0.7)
@@ -440,8 +546,6 @@ struct ArenaButtonFace<Label: View>: View {
             pill.inset(by: 2).stroke(LinearGradient(colors: [.white.opacity(kind == .secondary ? 0.14 : kind == .primary ? 0.32 : 0.55), .clear],
                                                     startPoint: .top, endPoint: .center), lineWidth: 1)
         }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 
@@ -487,7 +591,7 @@ struct ArenaPillButtonStyle: ButtonStyle {
     }
 }
 
-/// The round close button of a glass panel.
+/// The round close button, the same everywhere.
 struct ArenaCloseButton: View {
     var identifier = "arena.close"
     let action: () -> Void
@@ -497,13 +601,9 @@ struct ArenaCloseButton: View {
             GameAudio.shared.play(.uiBack)
             action()
         } label: {
-            Image(systemName: "xmark")
-                .font(.system(size: 12, weight: .heavy))
-                .foregroundStyle(ArenaMenuStyle.text)
-                .frame(width: 30, height: 30)
-                .overlay(Circle().strokeBorder(ArenaMenuStyle.text.opacity(0.7), lineWidth: 1.5))
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+            Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).foregroundStyle(ArenaMenuStyle.text)
+                .frame(width: 40, height: 40).background(Circle().fill(Color.white.opacity(0.09)))
+                .frame(width: 48, height: 48).contentShape(Rectangle())
         }
         .buttonStyle(BrandPressStyle())
         .accessibilityLabel(String(localized: "Close"))
@@ -596,7 +696,7 @@ struct ArenaOptionRow: View {
                         .foregroundStyle(selected == false ? ArenaMenuStyle.dim : ArenaMenuStyle.text)
                         .lineLimit(1).minimumScaleFactor(0.8)
                     if let detail {
-                        Text(detail).font(ArenaMenuStyle.font(11, .medium)).foregroundStyle(ArenaMenuStyle.dim)
+                        Text(detail).font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim)
                             .lineLimit(1).minimumScaleFactor(0.85)
                     }
                 }
@@ -620,8 +720,8 @@ struct ArenaOptionRow: View {
     }
 }
 
-/// A checkbox, Arena's Options control: a gold-edged square, lit ember with a check when on. The real Toggle sits on
-/// top nearly invisible, so taps, VoiceOver and UI tests keep the system contract.
+/// A switch with its name, the same everywhere (`SettingSwitchFace`). VoiceOver and UI tests meet a real Toggle; nothing of it
+/// is drawn.
 struct ArenaCheckbox: View {
     let title: String
     @Binding var isOn: Bool
@@ -630,36 +730,16 @@ struct ArenaCheckbox: View {
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            // Arena's Options mark (the judge, 2026-10-22, options-gameplay-1.jpg): off, a dim diamond; on, an orange tick
-            // edged in white with an ember glow.
-            ZStack {
-                if isOn {
-                    Image(systemName: "checkmark").font(.system(size: 19, weight: .black)).foregroundStyle(Color.white.opacity(0.9))
-                    Image(systemName: "checkmark").font(.system(size: 15, weight: .black))
-                        .foregroundStyle(LinearGradient(colors: [Color(red: 1, green: 0.66, blue: 0.32), Color(red: 0.86, green: 0.34, blue: 0.10)],
-                                                        startPoint: .top, endPoint: .bottom))
-                } else {
-                    Rectangle().fill(Color.white.opacity(0.08))
-                        .overlay(Rectangle().strokeBorder(Color.white.opacity(0.35), lineWidth: 1))
-                        .frame(width: 12, height: 12)
-                        .rotationEffect(.degrees(45))
-                }
-            }
-            .frame(width: 22, height: 22)
-            .shadow(color: isOn ? ArenaMenuStyle.ember.opacity(0.7) : .clear, radius: 5)
-            .accessibilityHidden(true)
-            // A checkbox is its title, as in Arena's Options (greyer while off); the explanation is VoiceOver's hint (AGENTS.md: no
-            // secondary labels).
-            Text(title).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaMenuStyle.text.opacity(isOn ? 1 : 0.62))
+        HStack(spacing: 12) {
+            // The name alone; the explanation is VoiceOver's hint (AGENTS.md: no secondary labels).
+            Text(title).font(.system(size: 16, weight: .medium)).foregroundStyle(ArenaMenuStyle.text)
                 .lineLimit(2).minimumScaleFactor(0.85)
-            Spacer(minLength: 0)
+            Spacer(minLength: 8)
+            SettingSwitchFace(isOn: isOn)
         }
         .frame(minHeight: 44)
         .contentShape(Rectangle())
         .onTapGesture { if isEnabled { isOn.toggle() } }
-        // VoiceOver and UI tests meet a real switch; nothing of it is drawn (the judge, 2026-10-22: a faint iOS track
-        // showed behind the mark).
         .accessibilityRepresentation {
             Toggle(title, isOn: $isOn)
                 .accessibilityHint(subtitle ?? "")
@@ -852,7 +932,7 @@ struct ArenaSectionHeader: View {
             Text(title).font(ArenaMenuStyle.font(18, .bold)).foregroundStyle(ArenaMenuStyle.text)
                 .shadow(color: .black, radius: 2)
             if let count {
-                Text("\(count)").font(ArenaMenuStyle.font(12, .bold)).foregroundStyle(ArenaMenuStyle.dim).monospacedDigit()
+                Text("\(count)").font(ArenaMenuStyle.font(13, .bold)).foregroundStyle(ArenaMenuStyle.dim).monospacedDigit()
             }
             Spacer(minLength: 0)
         }
@@ -879,18 +959,19 @@ struct ArenaRoomBackdrop: View {
     }
 }
 
-/// A part of a page that holds together (a rank, a record): padding on a soft fill.
+/// A part of a page that holds together (a rank, a record). On a menu page it stands on the page itself, told apart by the
+/// room around it (Caleb, 2026-12-30: only cards, art and buttons have edges); on a panel's glass it keeps a soft fill.
 struct ArenaCard: ViewModifier {
     var padding: CGFloat = 14
     var cornerRadius: CGFloat = 14
+    @Environment(\.arenaMenuBackdrop) private var onPage
 
     func body(content: Content) -> some View {
         content
-            .padding(padding)
+            .padding(.horizontal, onPage ? 0 : padding).padding(.vertical, onPage ? min(8, padding) : padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .foregroundStyle(ArenaMenuStyle.text)
-            // A shade lighter than the page, with no line round it.
-            .background(Color.white.opacity(0.045), in: RoundedRectangle(cornerRadius: max(cornerRadius, 20), style: .continuous))
+            .background { if !onPage { RoundedRectangle(cornerRadius: max(cornerRadius, 20), style: .continuous).fill(Color.white.opacity(0.045)) } }
     }
 }
 
@@ -1004,7 +1085,7 @@ struct ArenaSeatAvatar: View {
             if let name {
                 let colour = Color(hex: Self.colours[seat % 4])
                 Text(name.trimmingCharacters(in: .whitespaces).first.map { String($0).uppercased() } ?? "?")
-                    .font(.system(size: min(15, size * 0.47), weight: .bold, design: .serif)).foregroundStyle(Color(hex: 0x1C120A))
+                    .font(.system(size: size > 34 ? size * 0.44 : min(15, size * 0.47), weight: .bold, design: .serif)).foregroundStyle(Color(hex: 0x1C120A))
                     .frame(width: size, height: size)
                     .background(Circle().fill(RadialGradient(colors: [Color.white.opacity(0.53), .clear], center: UnitPoint(x: 0.35, y: 0.3),
                                                              startRadius: 0, endRadius: size * 14 / 34)).background(Circle().fill(colour)))
@@ -1025,7 +1106,7 @@ struct ArenaSeatAvatar: View {
     }
 }
 
-/// A house rule as a chip (web .mrulechip): solid gold while on, dashed while off; a button when it can change.
+/// A house rule or a mood as a chip: gold while on, quiet glass while off; a button when it can change.
 struct ArenaRuleChip: View {
     let text: String
     let on: Bool
@@ -1043,12 +1124,10 @@ struct ArenaRuleChip: View {
     }
 
     var body: some View {
-        let face = Text(text).font(ArenaMenuStyle.font(small ? 10.5 : 11, .semibold)).lineLimit(1).fixedSize()
-            .foregroundStyle(on ? Color(hex: 0xFFE2AA) : ArenaMenuStyle.dim)
-            .padding(.horizontal, small ? 8 : 9).padding(.vertical, small ? 5 : 6)
-            .background(Capsule().fill(on ? Color(hex: 0xE8B955).opacity(0.12) : Color.black.opacity(0.25)))
-            .overlay(Capsule().strokeBorder(on ? Color(hex: 0xE8B955).opacity(0.55) : Color.white.opacity(0.22),
-                                            style: StrokeStyle(lineWidth: 1, dash: on ? [] : [3, 2])))
+        let face = Text(text).font(.system(size: small ? 11.5 : 14.5, weight: .semibold)).lineLimit(1).fixedSize()
+            .foregroundStyle(on ? Color(red: 0.11, green: 0.06, blue: 0.03) : ArenaMenuStyle.text.opacity(0.86))
+            .padding(.horizontal, small ? 9 : 14).padding(.vertical, small ? 5 : 9)
+            .background(Capsule().fill(on ? AnyShapeStyle(ArenaMenuStyle.goldFill) : AnyShapeStyle(Color.white.opacity(0.08))))
         if let toggle {
             Button { GameAudio.shared.play(.uiTap); toggle() } label: { face }
                 .buttonStyle(BrandPressStyle())

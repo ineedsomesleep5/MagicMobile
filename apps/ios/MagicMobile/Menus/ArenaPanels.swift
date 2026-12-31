@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Closes a menu page shown as an Arena panel (in place of dismissing a sheet: the panel is not presented).
+/// Closes a menu page opened with `arenaPanel` (in place of dismissing a sheet: the page is not presented).
 private struct ArenaPanelCloseKey: EnvironmentKey { static let defaultValue: (() -> Void)? = nil }
 
 /// Opens the Sound Lab as a page of Options (Audio's Sound Lab button) instead of a sheet.
@@ -17,16 +17,18 @@ extension EnvironmentValues {
     }
 }
 
-/// Where a menu panel stands: centred like Arena's Options, along the leading edge like its social panel, or along the
-/// trailing edge like its inbox (a blade with the burning seam on its inner side).
+/// The edge a menu page slides in from: the foot of the screen, or the side its button is on (friends, what's new).
 enum ArenaPanelPlacement { case center, leading, trailing }
 
 extension View {
-    /// A menu page as Arena's glass panel over the dimmed menu (Caleb, 2026-10-22: no iPhone sheets in the menus). A tap
-    /// on the dimmed menu closes it; the page closes itself through `arenaPanelClose`.
-    /// `dismissable` false: the page must be answered (the first launch's welcome); a tap beside it does nothing.
-    /// `fitsContent`: a centred panel only as tall as its page (up to the screen), so a short page leaves no empty glass.
-    /// Its page must report a height when asked for its ideal size (a ScrollView does; a GeometryReader does not).
+    /// A page of the menus opened over the one you're on (Caleb, 2026-10-22: no iPhone sheets in the menus). It has the whole
+    /// screen on the flat ground, as Play has (Caleb, 2026-12-30: "there's a combination of old and new everywhere"), and
+    /// closes itself through `arenaPanelClose`.
+    /// Narrower than `ArenaPanelMetrics.page` it is a question (a prompt, a card report over the game): it floats at `maxWidth`
+    /// over what you were doing, blurred and dark, with no box round it, and a tap beside it closes it.
+    /// `dismissable` false: it must be answered; a tap beside it does nothing.
+    /// `fitsContent`: a question only as tall as what it asks (up to the screen). What it shows must report a height when asked
+    /// for its ideal size (a ScrollView does; a GeometryReader does not).
     func arenaPanel<Content: View>(isPresented: Binding<Bool>, placement: ArenaPanelPlacement = .center, maxWidth: CGFloat = 680,
                                    dismissable: Bool = true, fitsContent: Bool = false, onDismiss: (() -> Void)? = nil,
                                    @ViewBuilder content: @escaping () -> Content) -> some View {
@@ -35,6 +37,13 @@ extension View {
                                fitsContent: fitsContent, onDismiss: onDismiss, content: content)
         }
     }
+}
+
+enum ArenaPanelMetrics {
+    /// From this width a panel is a page with the whole screen; under it, a question that floats.
+    static let page: CGFloat = 500
+    /// A page's widest column (an iPad); every phone is narrower.
+    static let column: CGFloat = 860
 }
 
 /// A panel as tall as its page's ideal height, never taller than `cap`; the page scrolls past that.
@@ -64,79 +73,62 @@ private struct ArenaMenuPanelHost<Content: View>: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let landscape = proxy.size.width > proxy.size.height
-            // `leading` here means "an edge drawer"; `trailing` says which edge.
-            let leading = placement != .center
-            let trailing = placement == .trailing
-            let corner: Alignment = trailing ? .topTrailing : .topLeading
-            ZStack(alignment: leading ? corner : .center) {
+            ZStack {
                 if isPresented {
-                    // A centred page floats over the menu, blurred, with no box round it (Caleb, 2026-12-30: "like how we do
-                    // in game"); an edge drawer keeps its glass over the plain dim.
-                    Group { if leading { Color.black.opacity(0.62) } else { Rectangle().fill(.ultraThinMaterial).overlay(Color.black.opacity(0.5)) } }
-                        .ignoresSafeArea()
-                        .contentShape(Rectangle())
-                        .onTapGesture { if dismissable { close() } }
-                        .accessibilityHidden(true)
-                        .transition(.opacity)
-                    panel(size: proxy.size, insets: proxy.safeAreaInsets, landscape: landscape, leading: leading, trailing: trailing)
-                        // Every panel stands below the top bar, which shows dimmed above it (the judge, 2026-10-22).
-                        .padding(.top, ArenaMenuStyle.barHeight + (landscape && !leading ? 4 : 0))
-                        .transition(reduceMotion ? .opacity
-                                    : leading ? .move(edge: trailing ? .trailing : .leading).combined(with: .opacity)
-                                    : .scale(scale: 0.95).combined(with: .opacity))
+                    if maxWidth >= ArenaPanelMetrics.page {
+                        page.transition(reduceMotion ? .opacity : .move(edge: edge).combined(with: .opacity))
+                    } else {
+                        blur.transition(.opacity)
+                        question(proxy.size).transition(reduceMotion ? .opacity : .scale(scale: 0.95).combined(with: .opacity))
+                    }
                 }
             }
-            // A drawer taller than the safe area (it runs into the home bar) keeps its top under the top bar.
-            .frame(width: proxy.size.width, height: proxy.size.height, alignment: leading ? corner : .center)
-            .animation(reduceMotion ? .easeOut(duration: 0.12) : .spring(response: 0.32, dampingFraction: 0.88), value: isPresented)
+            .frame(width: proxy.size.width, height: proxy.size.height)
+            .animation(reduceMotion ? .easeOut(duration: 0.12) : .spring(response: 0.34, dampingFraction: 0.9), value: isPresented)
         }
         .onChange(of: isPresented) { _, shown in if !shown { onDismiss?() } }
     }
 
-    @ViewBuilder private func panel(size: CGSize, insets: EdgeInsets, landscape: Bool, leading: Bool, trailing: Bool) -> some View {
-        let inner: CGFloat = 20
-        let shape = !leading
-            ? UnevenRoundedRectangle(topLeadingRadius: inner, bottomLeadingRadius: inner, bottomTrailingRadius: inner, topTrailingRadius: inner, style: .continuous)
-            : trailing ? UnevenRoundedRectangle(topLeadingRadius: inner, bottomLeadingRadius: inner, bottomTrailingRadius: 0, topTrailingRadius: 0, style: .continuous)
-            : UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 0, bottomTrailingRadius: inner, topTrailingRadius: inner, style: .continuous)
-        // A panel along the edge runs from under the top bar to the screen's foot, as Arena's social panel does (the
-        // whole width upright); its content keeps clear of the island and the home bar.
-        let edgeInsets = EdgeInsets(top: 0, leading: leading && !trailing ? insets.leading : 0, bottom: leading ? insets.bottom : 0,
-                                    // Half the margin on the right blade: its rows reach near the edge (the judge, 2026-10-22:
-                                    // the full inset left a dead strip), still clear of the rounded corner.
-                                    trailing: trailing ? insets.trailing * 0.5 : 0)
-        let cap = size.height - ArenaMenuStyle.barHeight - (landscape ? 14 : 40)
-        let width = leading ? (landscape ? min(trailing ? 400 : 360, size.width * 0.45) + edgeInsets.leading + edgeInsets.trailing
-                                         : size.width + insets.leading + insets.trailing)
-                            : min(size.width - 28, maxWidth)
-        Group {
-            if fitsContent && !leading {
-                ArenaPanelFit(cap: cap) { page(edgeInsets) }.frame(width: width)
-            } else if leading && !landscape {
-                // Upright the drawer runs only as far down as its page (the judge, 2026-10-22: no dead glass under it).
-                ArenaPanelFit(cap: size.height - ArenaMenuStyle.barHeight + edgeInsets.bottom) { page(edgeInsets) }.frame(width: width)
-            } else {
-                page(edgeInsets).frame(width: width, height: leading ? size.height - ArenaMenuStyle.barHeight + edgeInsets.bottom : cap)
-            }
+    private var edge: Edge {
+        switch placement {
+        case .center: .bottom
+        case .leading: .leading
+        case .trailing: .trailing
         }
-        .background { if leading { LinearGradient(colors: [ArenaGlass.top.opacity(0.98), ArenaGlass.bottom.opacity(0.98)], startPoint: .top, endPoint: .bottom) } }
-        .clipShape(shape)
-        .overlay { if leading { shape.strokeBorder(ArenaGlass.hairline, lineWidth: 1) } }
-        // A blade on the right burns along its inner edge, as Arena's inbox and Play blade do.
-        .overlay(alignment: .leading) { if trailing && landscape { ArenaSeam(vertical: true) } }
-        .shadow(color: .black.opacity(leading ? 0.6 : 0), radius: 18, y: 6)
-        .ignoresSafeArea(edges: leading ? [.horizontal, .bottom] : [])
-        .accessibilityAddTraits(.isModal)
-        .accessibilityAction(.escape) { if dismissable { close() } }
     }
 
-    private func page(_ edgeInsets: EdgeInsets) -> some View {
+    /// The whole screen, whichever way the phone is held; what it shows keeps clear of the island and the home bar.
+    private var page: some View {
+        shown
+            .frame(maxWidth: ArenaPanelMetrics.column, maxHeight: .infinity, alignment: .top)
+            .frame(maxWidth: .infinity)
+            .background(ArenaGlass.ground.ignoresSafeArea())
+    }
+
+    /// What you were doing, blurred and dark behind a question.
+    private var blur: some View {
+        Rectangle().fill(.ultraThinMaterial).overlay(Color.black.opacity(0.6))
+            .ignoresSafeArea()
+            .contentShape(Rectangle())
+            .onTapGesture { if dismissable { close() } }
+            .accessibilityHidden(true)
+    }
+
+    private func question(_ size: CGSize) -> some View {
+        let cap = size.height - 28
+        return Group {
+            if fitsContent { ArenaPanelFit(cap: cap) { shown } } else { shown.frame(height: cap) }
+        }
+        .frame(width: min(size.width - 28, maxWidth))
+    }
+
+    private var shown: some View {
         content()
             .environment(\.arenaPanelClose, close)
             .environment(\.arenaBoard, true)
             .foregroundStyle(ArenaMenuStyle.text)
-            .padding(edgeInsets)
+            .accessibilityAddTraits(.isModal)
+            .accessibilityAction(.escape) { if dismissable { close() } }
     }
 
     private func close() {
@@ -145,69 +137,72 @@ private struct ArenaMenuPanelHost<Content: View>: View {
     }
 }
 
-/// A panel's head: an optional back chevron, the title in large type, and the close button, over a gold hairline.
+/// The head of a page opened over another: its title in large type, back on the left when there is a page behind it, close on
+/// the right. The same buttons as Play's (`PlayBackButton`).
 struct ArenaPanelHeader: View {
     let title: String
     var back: (() -> Void)? = nil
     var closeIdentifier = "panel.close"
     @Environment(\.arenaPanelClose) private var panelClose
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     var body: some View {
-        HStack(spacing: 4) {
-            if let back {
-                Button {
-                    GameAudio.shared.play(.uiBack)
-                    back()
-                } label: {
-                    Image(systemName: "chevron.left").font(.system(size: 16, weight: .heavy)).foregroundStyle(ArenaMenuStyle.text)
-                        .frame(width: 40, height: 44).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "Back"))
-                .accessibilityIdentifier("panel.back")
-            }
-            Text(title).font(ArenaMenuStyle.font(22, .bold)).foregroundStyle(ArenaMenuStyle.text)
+        HStack(spacing: 8) {
+            if let back { PlayBackButton(identifier: "panel.back", action: back) }
+            Text(title).font(ArenaMenuStyle.title(verticalSizeClass == .compact ? 25 : 30)).foregroundStyle(ArenaMenuStyle.text)
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
-            ArenaCloseButton(identifier: closeIdentifier) { if let panelClose { panelClose() } else { dismiss() } }
+            ArenaPanelCloseButton(identifier: closeIdentifier) { if let panelClose { panelClose() } else { dismiss() } }
         }
-        .padding(.leading, back == nil ? 18 : 6)
-        .padding(.trailing, 8)
+        .padding(.leading, back == nil ? 20 : 10).padding(.trailing, 10)
         .padding(.top, 6)
-        .overlay(alignment: .bottom) { Rectangle().fill(ArenaGlass.hairline).frame(height: 1).opacity(0.45) }
+    }
+}
+
+/// Play's round button with an x, called Close (`PlayBackButton` calls itself Back).
+private struct ArenaPanelCloseButton: View {
+    let identifier: String
+    let action: () -> Void
+
+    var body: some View {
+        PlayBackButton(symbol: "xmark", identifier: identifier, action: action)
+            .accessibilityRepresentation {
+                Button(String(localized: "Close"), action: action).accessibilityIdentifier(identifier)
+            }
     }
 }
 
 // MARK: - Options
 
-/// Arena's Options (the judge, 2026-10-22, options-1.jpg): over the dimmed menu, a centred serif title, one centred column
-/// of compact pills (Gameplay, Board, Audio, Display & Artwork, Performance) and small underlined links along the foot
-/// (Support, About). Each pill opens its page in the same panel with a back chevron; the pages lay their settings flat on
-/// the glass in columns, as Arena's Gameplay page does (options-gameplay-1.jpg).
+/// Options: every page of it as one large row on the ground, the menu's other pages under them, then support, about and
+/// feedback (Caleb, 2026-12-30, in place of the centred pills and underlined links: "the settings and inbox have the old UI
+/// look"). A row opens its page in the same place with a back chevron; the pages are rows too (Board/MainMenuViews.swift).
 struct ArenaOptionsView: View {
     @Binding var portraitModeEnabled: Bool
     var upstreamCommit: String? = nil
     /// Bug or feature idea. Returns a FeedbackDraft notice code ("sent", "offline", …).
     var sendFeedback: (String, String, String) async -> String = { _, _, _ in "offline" }
+    /// The menu's other pages, a tap from here on an upright phone: what's new, downloads, how to play.
+    var more: [(title: String, identifier: String, open: () -> Void)] = []
     @State private var page: Page?
     @Environment(\.verticalSizeClass) private var verticalSizeClass
-    @Environment(\.arenaPanelClose) private var panelClose
 
     init(portraitModeEnabled: Binding<Bool>, upstreamCommit: String? = nil, startPage: Page? = nil,
+         more: [(title: String, identifier: String, open: () -> Void)] = [],
          sendFeedback: @escaping (String, String, String) async -> String = { _, _, _ in "offline" }) {
         _portraitModeEnabled = portraitModeEnabled
         self.upstreamCommit = upstreamCommit
         self.sendFeedback = sendFeedback
+        self.more = more
         _page = State(initialValue: startPage)
     }
 
     enum Page: String, CaseIterable, Identifiable {
         case gameplay, board, audio, display, performance, support, about, feedback, soundLab, phaseStops
         var id: String { rawValue }
-        /// The column of pills; Support and About are the links along the foot; the Sound Lab opens from Audio and Phase
-        /// Stops from Gameplay.
+        /// The settings, then what stands under them. The Sound Lab opens from Audio and Phase Stops from Gameplay.
         static let listed: [Page] = [.gameplay, .board, .audio, .display, .performance]
         static let links: [Page] = [.support, .about, .feedback]
 
@@ -241,6 +236,8 @@ struct ArenaOptionsView: View {
     var body: some View {
         if page == .soundLab {
             SoundLabView(back: { page = .audio })
+                // Its parts stand on the page, not in cards (ArenaCard).
+                .environment(\.arenaMenuBackdrop, true)
         } else {
             options
         }
@@ -248,174 +245,129 @@ struct ArenaOptionsView: View {
 
     private var options: some View {
         VStack(spacing: 0) {
-            header
-            if let page {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 10) { content(page) }
-                        .environment(\.arenaOptionsFlat, true)
-                        .padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 24)
-                        .frame(maxWidth: wide ? 820 : 560)
-                        .frame(maxWidth: .infinity)
+            ArenaPanelHeader(title: page?.title ?? String(localized: "Options"), back: back, closeIdentifier: "settings.close")
+            ScrollView {
+                Group {
+                    if let page { content(page) } else { root }
                 }
-                .scrollBounceBehavior(.basedOnSize)
-                .mask(ArenaScrollFade())
-                .accessibilityIdentifier("settings.page.\(page.rawValue)")
-            } else {
-                root
+                .frame(maxWidth: wide ? 820 : 560, alignment: .leading)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 26)
             }
+            .id(page)
+            .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize).scrollDismissesKeyboard(.interactively)
+            .mask(ArenaScrollFade(depth: 22))
+            .accessibilityIdentifier(page.map { "settings.page.\($0.rawValue)" } ?? "settings.pages")
+            .transition(.opacity)
         }
         .animation(.easeOut(duration: 0.18), value: page)
     }
 
-    /// Arena's head: a back chevron on the left (pages only), the title centred in serif, the close button on the right,
-    /// over a hairline.
-    private var header: some View {
-        ZStack {
-            Text(page?.title ?? String(localized: "Options"))
-                .font(ArenaMenuStyle.font(26, .bold)).foregroundStyle(ArenaMenuStyle.text)
-                .lineLimit(1).minimumScaleFactor(0.7)
-                .padding(.horizontal, 56)
-                .accessibilityAddTraits(.isHeader)
-            HStack(spacing: 0) {
-                if let page {
-                    Button {
-                        GameAudio.shared.play(.uiBack)
-                        self.page = page.parent
-                    } label: {
-                        Image(systemName: "chevron.left").font(.system(size: 17, weight: .heavy)).foregroundStyle(ArenaMenuStyle.text)
-                            .frame(width: 44, height: 44).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(String(localized: "Back"))
-                    .accessibilityIdentifier("panel.back")
-                }
-                Spacer(minLength: 0)
-                ArenaCloseButton(identifier: "settings.close") { panelClose?() }
-            }
-        }
-        .padding(.horizontal, 8)
-        .padding(.top, 6)
-        .padding(.bottom, 2)
-        .overlay(alignment: .bottom) { Rectangle().fill(ArenaGlass.hairline).frame(height: 1).opacity(0.45) }
+    private var back: (() -> Void)? {
+        guard let page else { return nil }
+        return { self.page = page.parent }
     }
 
-    /// The column of pills, then the links along the foot. Fits a phone held sideways without scrolling.
-    private var root: some View {
-        VStack(spacing: 0) {
-            VStack(spacing: wide ? 6 : 10) {
-                ForEach(Page.listed) { item in
-                    Button {
-                        GameAudio.shared.play(.uiOpen)
-                        page = item
-                    } label: {
-                        Text(item.title)
-                    }
-                    .buttonStyle(ArenaOptionsPillStyle())
-                    .accessibilityIdentifier("settings.open.\(item.rawValue)")
-                }
+    /// Upright one list; sideways the settings on the left and the rest on the right, all in view.
+    @ViewBuilder private var root: some View {
+        if wide {
+            HStack(alignment: .top, spacing: 40) {
+                VStack(spacing: 0) { rows(Page.listed) }
+                VStack(spacing: 0) { rows(Page.links) }
             }
-            .padding(.top, wide ? 14 : 28)
-            .padding(.bottom, wide ? 14 : 36)
-            HStack(spacing: 18) {
-                ForEach(Page.links) { item in
-                    Button {
-                        GameAudio.shared.play(.uiOpen)
-                        page = item
-                    } label: {
-                        Text(item.title)
-                            .font(ArenaMenuStyle.font(13, .medium))
-                            .underline()
-                            .foregroundStyle(ArenaMenuStyle.text.opacity(0.75))
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("settings.open.\(item.rawValue)")
+        } else {
+            VStack(spacing: 0) {
+                rows(Page.listed)
+                Color.clear.frame(height: 20)
+                if !more.isEmpty {
+                    ForEach(more, id: \.identifier) { OptionsRow(title: $0.title, identifier: $0.identifier, action: $0.open) }
+                    Color.clear.frame(height: 20)
                 }
+                rows(Page.links)
             }
-            .padding(.bottom, 6)
         }
-        .frame(maxWidth: .infinity)
+    }
+
+    private func rows(_ pages: [Page]) -> some View {
+        ForEach(pages) { item in
+            OptionsRow(title: item.title, identifier: "settings.open.\(item.rawValue)") { page = item }
+        }
     }
 
     @ViewBuilder private func content(_ page: Page) -> some View {
         switch page {
         case .gameplay:
-            // Two columns sideways, so every label stays on one line (the judge, 2026-10-22).
-            GameplayOptions(columns: wide ? 2 : 1)
-                .environment(\.arenaOpenPhaseStops, { self.page = .phaseStops })
+            GameplayOptions().environment(\.arenaOpenPhaseStops, { self.page = .phaseStops })
         case .phaseStops:
             PhaseStopsGrid()
-                .frame(maxWidth: 520)
-                .frame(maxWidth: .infinity)
         case .board:
-            // Flat on the glass in columns, as Arena's pages are.
-            let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 28)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
-            layout {
-                BoardModePicker()
-                BoardEffectsPicker(includesAudio: false)
-            }
-            ReduceMotionPicker()
-            CardFramesToggle()
-            SeasonPassToggles()
+            BoardOptions()
         case .audio:
-            GameAudioSettings().modifier(TavernSettingsPanel())
-                .environment(\.arenaOpenSoundLab, { self.page = .soundLab })
+            AudioOptions().environment(\.arenaOpenSoundLab, { self.page = .soundLab })
         case .soundLab:
             EmptyView()
         case .display:
-            PortraitModeToggle(isOn: $portraitModeEnabled)
-            NativeArtworkPreferenceView().modifier(TavernSettingsPanel())
+            SettingColumns {
+                PortraitModeToggle(isOn: $portraitModeEnabled)
+            } second: {
+                OnlineArtRow(title: "Scryfall live images",
+                             terms: String(localized: "Scryfall receives card names—including your hand—and your IP address."))
+            }
         case .performance:
             GamePerformancePanel()
         case .support:
             SupportSettingsPanel()
         case .about:
-            VStack(alignment: .leading, spacing: 8) {
-                aboutRow(String(localized: "MagicMobile"),
-                         "\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—") (\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—"))")
-                if let upstreamCommit { aboutRow(String(localized: "XMage revision"), String(upstreamCommit.prefix(12))) }
-                Text(SupportProject.note).font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button(String(localized: "Send feedback")) { self.page = .feedback }
-                    .buttonStyle(ArenaPillButtonStyle(lit: true))
-                    .accessibilityIdentifier("settings.about.feedback")
-            }
-            .modifier(TavernSettingsPanel())
+            about
         case .feedback:
             FeedbackForm(send: sendFeedback)
         }
     }
 
-    private func aboutRow(_ title: String, _ value: String) -> some View {
-        HStack {
-            Text(title).font(ArenaMenuStyle.font(14, .semibold))
-            Spacer()
-            Text(value).font(ArenaMenuStyle.font(13, .bold)).monospacedDigit().foregroundStyle(ArenaMenuStyle.gold)
+    private var about: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SettingValue(title: String(localized: "MagicMobile"), value: InstalledBuild.text)
+            if let upstreamCommit { SettingValue(title: String(localized: "XMage revision"), value: String(upstreamCommit.prefix(12))) }
+            PlayRow(title: String(localized: "Send feedback"), value: "", identifier: "settings.about.feedback") { page = .feedback }
+            Text(SupportProject.note).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.dim)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 18)
         }
-        .frame(minHeight: 32)
     }
 }
 
-/// Arena's Options pill: a compact dark capsule edged in a pale line, its word centred; brighter while pressed.
-private struct ArenaOptionsPillStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(ArenaMenuStyle.font(15, .semibold))
-            .foregroundStyle(ArenaMenuStyle.text)
-            .lineLimit(1).minimumScaleFactor(0.8)
-            .frame(width: 230, height: 36)
-            .background(Capsule().fill(Color.black.opacity(configuration.isPressed ? 0.35 : 0.6)))
-            .overlay(Capsule().strokeBorder(Color.white.opacity(configuration.isPressed ? 0.75 : 0.45), lineWidth: 1.2))
-            .frame(minHeight: 44)
+/// The version and build on this phone, "0.1.1 (88)".
+enum InstalledBuild {
+    static var text: String { "\(info("CFBundleShortVersionString")) (\(info("CFBundleVersion")))" }
+    private static func info(_ key: String) -> String { Bundle.main.object(forInfoDictionaryKey: key) as? String ?? "—" }
+}
+
+/// One of Options' pages: its name in large type; the whole row opens it.
+private struct OptionsRow: View {
+    let title: String
+    let identifier: String
+    let action: () -> Void
+
+    var body: some View {
+        Button { GameAudio.shared.play(.uiOpen); action() } label: {
+            HStack(spacing: 10) {
+                Text(title).font(ArenaMenuStyle.title(20, .semibold)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.8)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold.opacity(0.8))
+            }
+            .frame(minHeight: 54)
+            .settingRule()
             .contentShape(Rectangle())
+        }
+        .buttonStyle(BrandPressStyle())
+        .accessibilityLabel(title)
+        .accessibilityIdentifier(identifier)
     }
 }
 
 // MARK: - Prompt
 
-/// A question as Arena asks one in its menus: the title, a few words, a leather plaque to decline and the ember one to
-/// go ahead, in a small glass panel.
+/// A question in the menus: its title, a few words, and the two answers side by side, one size, over the page blurred.
 struct ArenaPromptPanel: View {
     let title: String
     let message: String
@@ -427,21 +379,27 @@ struct ArenaPromptPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ArenaPanelHeader(title: title, closeIdentifier: "\(identifier).close")
-            Text(message).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.dim)
+            HStack(alignment: .top, spacing: 8) {
+                Text(title).font(ArenaMenuStyle.title(27)).foregroundStyle(ArenaMenuStyle.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.top, 6)
+                Spacer(minLength: 0)
+                ArenaPanelCloseButton(identifier: "\(identifier).close") { panelClose?() }
+            }
+            Text(message).font(ArenaMenuStyle.font(15, .medium)).foregroundStyle(ArenaMenuStyle.text.opacity(0.8))
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 18).padding(.top, 14)
+                .padding(.top, 10)
             HStack(spacing: 12) {
                 Button(secondary) { panelClose?() }
-                    .buttonStyle(ArenaPillButtonStyle())
+                    .buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 16, fullWidth: true))
                     .accessibilityIdentifier("\(identifier).secondary")
-                Spacer(minLength: 0)
                 Button(primary, action: action)
-                    .buttonStyle(ArenaPlayButtonStyle(fontSize: 17))
-                    .frame(width: 210, height: 44)
+                    .buttonStyle(ArenaButtonStyle(kind: .primary, fontSize: 16, fullWidth: true))
                     .accessibilityIdentifier("\(identifier).primary")
             }
-            .padding(.horizontal, 18).padding(.vertical, 16)
+            .padding(.top, 22)
         }
+        .padding(.horizontal, 10).padding(.vertical, 12)
     }
 }

@@ -32,7 +32,6 @@ struct DeckBanner: View {
                 Spacer(minLength: 0)
                 VStack(alignment: .trailing, spacing: 5) {
                     Text("\(bracket.rawValue) \(bracket.name)").font(ArenaMenuStyle.font(14)).foregroundStyle(SwellStyle.bracket(Double(bracket.rawValue)))
-                    BracketSwell(bracket: bracket, width: 86)
                 }
                 .fixedSize()
             }
@@ -231,7 +230,7 @@ struct ShowcaseRow<Trailing: View>: View {
             if quantity > 1 { Text("\(quantity)").font(ArenaMenuStyle.title(17)).monospacedDigit().foregroundStyle(ArenaMenuStyle.gold) }
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).font(ArenaMenuStyle.title(16)).lineLimit(1).minimumScaleFactor(0.75)
-                if let note { Text(note).font(ArenaMenuStyle.font(11.5, .semibold)).foregroundStyle(DeckStudioPalette.warning).lineLimit(1) }
+                if let note { Text(note).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(DeckStudioPalette.warning).lineLimit(1) }
             }
             Spacer(minLength: 6)
             ShowcaseCost(cost: card?.manaCost, size: 17)

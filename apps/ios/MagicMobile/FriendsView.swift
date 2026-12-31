@@ -1,9 +1,10 @@
 import SwiftUI
 
 /// Find players as you type, add friends, see who's online and join their tables in one tap, and open anyone's profile.
-/// Arena's social panel (Caleb, 2026-10-22): it slides in from the left with your name at the top, Friends and Messages
-/// as a tab strip, the search in one slim field and requests folded into a row, so your friends show first.
-/// Android's FriendsSheet (FriendsSheet.kt) matches it.
+/// A page like Home and Play (Caleb, 2026-12-30: "when you click into friends, it's still the old UI... I need it to be
+/// unified"): people as rows on the flat ground, Friends and Messages as words, no boxes. Your name is at the top and
+/// requests are folded into a row, so your friends show first. Android's FriendsSheet (FriendsSheet.kt) still has the glass
+/// panel.
 struct FriendsView: View {
     @ObservedObject var account: PlayerAccount
     /// Joins a friend's open table by its code (the same path as an invite link).
@@ -34,6 +35,7 @@ struct FriendsView: View {
     @State private var showRequests = false
     @FocusState private var searchFocused: Bool
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.arenaPanelClose) private var panelClose
     /// Closes the Arena menu panel this page is shown in, or the sheet elsewhere.
     private func closePanel() { if let panelClose { panelClose() } else { dismiss() } }
@@ -44,33 +46,34 @@ struct FriendsView: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             VStack(spacing: 0) {
-                ArenaPanelHeader(title: String(localized: "Friends"), closeIdentifier: "friends.done")
-                // The delete link follows the list; upright the drawer is only as tall as its page (the judge, 2026-10-22).
+                header
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        VStack(alignment: .leading, spacing: 12) { content }
-                        if showsDeleteLink {
-                            deleteLink.padding(.top, 18)
+                        content
+                        if named {
+                            if low { profileRow.padding(.top, 18) }
+                            deleteLink.padding(.top, low ? 0 : 26)
                         }
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.top, 10)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 6)
                     .padding(.bottom, 36)
-                    .frame(maxWidth: 640)
+                    .frame(maxWidth: low ? .infinity : 640, alignment: .leading)
                     .frame(maxWidth: .infinity, alignment: .top)
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize)
-                // Rows fade into the panel's foot rather than being cut by it.
-                .mask(ArenaScrollFade())
+                .mask(ArenaScrollFade(depth: 24))
             }
             if let notice = account.notice, account.phase == .ready {
                 SocialNotice(text: notice) { account.notice = nil }
             }
         }
+        .background(ArenaGlass.ground.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .foregroundStyle(ArenaMenuStyle.text)
+        .tint(ArenaMenuStyle.gold)
         .task {
             if account.phase == .ready { await account.refresh() } else { await account.start() }
             #if DEBUG
@@ -111,146 +114,150 @@ struct FriendsView: View {
 
     // MARK: Content
 
+    /// Signed in with a name: the lists show, not the name entry or a wait.
+    private var named: Bool { account.phase == .ready && account.username != nil && !editingName }
+    /// Held sideways the page is a few rows tall: the words stand in for the title, people stand two across, and you move to
+    /// the foot.
+    private var low: Bool { verticalSizeClass == .compact }
+
+    private var header: some View {
+        HStack(spacing: 12) {
+            if low && named {
+                words
+            } else {
+                Text(String(localized: "Friends")).font(ArenaMenuStyle.title(32)).foregroundStyle(ArenaMenuStyle.text)
+                    .lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader).padding(.leading, 20)
+                Spacer(minLength: 0)
+            }
+            if named, account.onlineFriendCount > 0 { onlineCount }
+            PlayBackButton(symbol: "xmark", identifier: "friends.done", action: closePanel)
+                .accessibilityLabel(String(localized: "Close"))
+        }
+        .padding(.trailing, 10).padding(.top, 6)
+    }
+
+    private var onlineCount: some View {
+        HStack(spacing: 7) {
+            FriendOnlineDot()
+            Text(String(localized: "\(account.onlineFriendCount) online")).font(ArenaMenuStyle.font(15, .semibold))
+                .foregroundStyle(ArenaMenuStyle.text.opacity(0.85)).lineLimit(1).fixedSize()
+        }
+        .accessibilityElement(children: .combine)
+    }
+
     @ViewBuilder
     private var content: some View {
         if account.phase == .unavailable {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(account.notice ?? PlayerAccountRules.message(for: "offline")).font(ArenaMenuStyle.font(14, .medium))
+            VStack(alignment: .leading, spacing: 14) {
+                Text(account.notice ?? PlayerAccountRules.message(for: "offline")).font(ArenaMenuStyle.font(16, .medium))
+                    .fixedSize(horizontal: false, vertical: true)
                 Button(String(localized: "Try again")) { Task { await account.start() } }
-                    .buttonStyle(ArenaPillButtonStyle())
+                    .buttonStyle(ArenaButtonStyle(kind: .secondary))
                     .accessibilityIdentifier("friends.retry")
             }
-            .arenaCard()
+            .padding(.top, 14)
         } else if account.phase != .ready {
-            SocialWaiting(text: String(localized: "Loading your profile…")).arenaCard()
+            SocialWaiting(text: String(localized: "Loading your profile…")).padding(.top, 14)
         } else if account.username == nil || editingName {
-            nameCard
+            nameEntry
         } else {
-            profileCard
-            tabPicker
+            if !low {
+                profileRow
+                // Its words line up with the page's edge, and run to it.
+                words.padding(.horizontal, -20).padding(.bottom, 6)
+            }
             if tab == .messages {
                 FriendMessagesList(account: account) { openConversation($0) }
             } else {
-                searchRow
-                let incoming = account.friends.filter(\.isIncoming)
-                if !incoming.isEmpty { requestsRow(incoming) }
-                friendsList
-                let outgoing = account.friends.filter(\.isOutgoing)
-                if !outgoing.isEmpty { sentList(outgoing) }
-                if !account.blocked.isEmpty { blockedList }
+                people
             }
         }
     }
 
-    private var showsDeleteLink: Bool { account.phase == .ready && account.username != nil && !editingName }
+    @ViewBuilder
+    private var people: some View {
+        searchRow
+        let incoming = account.friends.filter(\.isIncoming)
+        if !incoming.isEmpty { requestsRow(incoming) }
+        friendsList
+        let outgoing = account.friends.filter(\.isOutgoing)
+        if !outgoing.isEmpty { sentList(outgoing) }
+        if !account.blocked.isEmpty { blockedList }
+    }
 
     /// Out of the way at the very foot, as small type (the judge, 2026-10-22: not a plaque in the social panel).
     private var deleteLink: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Button(String(localized: "Delete my profile")) { confirmDelete = true }
-                .font(ArenaMenuStyle.font(12, .semibold))
-                .foregroundStyle(ArenaMenuStyle.loss)
-                .buttonStyle(.plain)
-                .frame(minHeight: 44)
-                .accessibilityIdentifier("friends.deleteAccount")
-        }
+        Button(String(localized: "Delete my profile")) { confirmDelete = true }
+            .font(ArenaMenuStyle.font(14, .semibold))
+            .foregroundStyle(ArenaMenuStyle.loss)
+            .buttonStyle(.plain)
+            .frame(minHeight: 44)
+            .accessibilityIdentifier("friends.deleteAccount")
     }
 
-    private var nameCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            ArenaCaps(text: String(localized: "Your player name"))
+    private var nameEntry: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(String(localized: "Your player name")).font(ArenaMenuStyle.title(21)).accessibilityAddTraits(.isHeader)
             TextField("", text: $nameDraft, prompt: Text(String(localized: "Player name")).foregroundStyle(ArenaMenuStyle.dim))
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
-                .font(ArenaMenuStyle.font(15, .semibold))
-                .tint(ArenaMenuStyle.gold)
-                .padding(.horizontal, 14).frame(height: 40)
-                .background(Capsule().fill(Color.black.opacity(0.55)))
-                .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 1).opacity(0.7))
+                .textFieldStyle(.plain)
+                .font(ArenaMenuStyle.title(19, .semibold))
+                .padding(.horizontal, 16).frame(minHeight: 50)
+                .grimoireField(cornerRadius: 14)
                 .onChange(of: nameDraft) { _, value in
                     let clean = String(value.filter { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_") }.prefix(20))
                     if clean != value { nameDraft = clean }
                 }
                 .accessibilityIdentifier("friends.nameField")
-            HStack(spacing: 10) {
+            Text(PlayerAccountRules.message(for: "invalid_username"))
+                .font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.dim).fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 12) {
                 Button(editingName ? String(localized: "Save name") : String(localized: "Choose name")) {
                     Task { if await account.claim(nameDraft) { editingName = false } }
                 }
-                .buttonStyle(ArenaPillButtonStyle(lit: true))
+                .buttonStyle(ArenaButtonStyle(kind: .primary))
                 .disabled(!PlayerAccountRules.isValidUsername(nameDraft))
                 .accessibilityIdentifier("friends.saveName")
                 if editingName {
                     Button(String(localized: "Cancel")) { editingName = false }
-                        .buttonStyle(ArenaPillButtonStyle())
+                        .buttonStyle(ArenaButtonStyle(kind: .secondary))
                 }
             }
-            Text(String(localized: "Used at every table, and friends add you by it. 3–20 letters, numbers or underscores."))
-                .font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim).fixedSize(horizontal: false, vertical: true)
         }
-        .arenaCard()
+        .padding(.top, 14)
     }
 
-    /// You, at the top of the panel as in Arena's: your picture, name and who can see your profile.
-    private var profileCard: some View {
+    /// You, at the top of the page: your picture, name and who can see your profile.
+    private var profileRow: some View {
         HStack(spacing: 10) {
             Button {
                 if let name = account.username { profileFor = ProfileTarget(name: name) }
             } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "person.crop.circle.fill").font(.system(size: 30)).foregroundStyle(ArenaMenuStyle.gold)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(account.username ?? "").font(ArenaMenuStyle.font(17, .bold)).lineLimit(1).minimumScaleFactor(0.75)
-                        Text(account.visibilityKnown ? String(localized: "Profile: \(account.visibility.title)") : String(localized: "Your name at every table"))
-                            .font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .frame(minHeight: 44).contentShape(Rectangle())
+                FriendRowLabel(name: account.username ?? "",
+                               line: account.visibilityKnown ? String(localized: "Profile: \(account.visibility.title)") : String(localized: "Your name at every table"))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(BrandPressStyle())
             .accessibilityLabel(String(localized: "Your profile, \(account.username ?? "")"))
             .accessibilityHint(String(localized: "Opens your profile as others see it"))
             .accessibilityIdentifier("friends.myProfile")
-            Button(String(localized: "Change")) { nameDraft = account.username ?? ""; editingName = true }
-                .buttonStyle(ArenaPillButtonStyle())
-                .accessibilityIdentifier("friends.changeName")
+            Button { nameDraft = account.username ?? ""; editingName = true } label: {
+                Text(String(localized: "Change")).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
+                    .frame(minWidth: 44, minHeight: 48, alignment: .trailing).contentShape(Rectangle())
+            }
+            .buttonStyle(BrandPressStyle())
+            .accessibilityIdentifier("friends.changeName")
         }
     }
 
     // MARK: Tabs
 
-    /// Friends or Messages as Arena's tab strip, with the unread count beside Messages.
-    private var tabPicker: some View {
-        HStack(spacing: 0) {
-            ForEach(Tab.allCases, id: \.self) { option in
-                let selected = tab == option
-                Button {
-                    guard !selected else { return }
-                    GameAudio.shared.play(.uiTap)
-                    withAnimation(.easeOut(duration: 0.16)) { tab = option }
-                } label: {
-                    HStack(spacing: 6) {
-                        Text(option == .friends ? String(localized: "Friends") : String(localized: "Messages"))
-                            .font(ArenaMenuStyle.font(14, selected ? .bold : .semibold))
-                            .foregroundStyle(selected ? ArenaMenuStyle.text : ArenaMenuStyle.dim)
-                        if option == .messages, account.unreadMessages > 0 {
-                            Text("\(account.unreadMessages)")
-                                .font(.system(size: 10, weight: .black)).monospacedDigit().foregroundStyle(.white)
-                                .padding(.horizontal, 5).frame(minWidth: 18, minHeight: 18)
-                                .background(ArenaMenuStyle.ember, in: Capsule())
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 40)
-                    .overlay(alignment: .bottom) { ArenaTabBar(on: selected) }
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(BrandPressStyle())
-                .accessibilityAddTraits(selected ? .isSelected : [])
-                .accessibilityIdentifier("friends.tab.\(option.rawValue)")
-            }
-        }
-        .overlay(alignment: .bottom) { Rectangle().fill(ArenaGlass.hairline).frame(height: 1).opacity(0.35).offset(y: -2) }
+    private var words: some View { PlayWords(options: tabs, selection: $tab, size: 19) }
+
+    /// Friends or Messages, with the unread count beside Messages.
+    private var tabs: [(value: Tab, title: String, identifier: String)] {
+        let messages = String(localized: "Messages")
+        return [(.friends, String(localized: "Friends"), "friends.tab.friends"),
+                (.messages, account.unreadMessages > 0 ? "\(messages) · \(account.unreadMessages)" : messages, "friends.tab.messages")]
     }
 
     private func openConversation(_ name: String) {
@@ -260,19 +267,14 @@ struct FriendsView: View {
 
     // MARK: Search
 
-    /// One slim field: live search, or add by exact name until the server has search. What it finds shows under it.
+    /// One field: live search, or add by exact name until the server has search. What it finds shows under it.
     private var searchRow: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                ArenaSearchField(placeholder: account.searchAvailable ? String(localized: "Find players") : String(localized: "Their exact player name"),
-                                 text: $query, identifier: account.searchAvailable ? "friends.search" : "friends.addField",
-                                 focus: $searchFocused)
-                    .textInputAutocapitalization(.never)
-                    .submitLabel(account.searchAvailable ? .search : .send)
-                    .onSubmit { if !account.searchAvailable { addByName() } }
+            HStack(spacing: 10) {
+                searchField
                 if !account.searchAvailable {
                     Button(String(localized: "Add"), action: addByName)
-                        .buttonStyle(ArenaPillButtonStyle(lit: true))
+                        .buttonStyle(ArenaButtonStyle(kind: .primary, compact: true))
                         .disabled(query.trimmingCharacters(in: .whitespaces).isEmpty)
                         .accessibilityLabel(String(localized: "Add friend"))
                         .accessibilityIdentifier("friends.add")
@@ -282,36 +284,67 @@ struct FriendsView: View {
                 searchResults
             } else if !query.isEmpty {
                 Text(String(localized: "Live search arrives with the next server update. Until then, add a friend by their exact player name."))
-                    .font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim).fixedSize(horizontal: false, vertical: true)
+                    .font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.dim).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("friends.searchUnavailable")
             }
         }
+        .padding(.top, 4)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("friends.searchCard")
+    }
+
+    private var searchField: some View {
+        let title = account.searchAvailable ? String(localized: "Find players") : String(localized: "Their exact player name")
+        return HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .semibold)).foregroundStyle(ArenaMenuStyle.dim).accessibilityHidden(true)
+            TextField(title, text: $query, prompt: Text(title).foregroundStyle(ArenaMenuStyle.dim))
+                .focused($searchFocused)
+                .textFieldStyle(.plain)
+                .font(.system(size: 16, weight: .medium)).foregroundStyle(ArenaMenuStyle.text)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .submitLabel(account.searchAvailable ? .search : .send)
+                .onSubmit { if !account.searchAvailable { addByName() } }
+                .accessibilityIdentifier(account.searchAvailable ? "friends.search" : "friends.addField")
+            if !query.isEmpty {
+                Button { query = "" } label: {
+                    Image(systemName: "xmark.circle.fill").font(.system(size: 17)).foregroundStyle(ArenaMenuStyle.dim)
+                        .frame(width: 44, height: 46).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(String(localized: "Clear search"))
+            }
+        }
+        .padding(.leading, 14).padding(.trailing, query.isEmpty ? 14 : 0)
+        .frame(minHeight: 46)
+        .grimoireField(cornerRadius: 14)
+        // A tap anywhere on the field starts typing, not only on the words.
+        .contentShape(Rectangle())
+        .onTapGesture { searchFocused = true }
     }
 
     @ViewBuilder
     private var searchResults: some View {
         let trimmed = query.trimmingCharacters(in: .whitespaces)
-        // Nothing under an empty field, so the friends list stays at the top of the panel.
+        // Nothing under an empty field, so the friends list stays at the top of the page.
         if !trimmed.isEmpty && PlayerSearchRules.normalized(trimmed) == nil {
             Text(trimmed.count < PlayerSearchRules.minimumLength ? String(localized: "Keep typing: two letters at least.")
                  : String(localized: "Player names have letters, numbers and underscores only."))
-                .font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim).fixedSize(horizontal: false, vertical: true)
+                .font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.dim).fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("friends.search.hint")
         } else if case .failed(let message) = search {
-            Text(message).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.loss)
+            Text(message).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaMenuStyle.loss)
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("friends.search.error")
         } else if search == .searching && results.isEmpty {
             SocialWaiting(text: String(localized: "Looking for players…"))
         } else if search == .done && results.isEmpty {
-            ProfileEmptyNote(text: String(localized: "No players found starting with “\(trimmed)”."), systemImage: "magnifyingglass")
+            Text(String(localized: "No players found starting with “\(trimmed)”."))
+                .font(ArenaMenuStyle.font(15, .medium)).foregroundStyle(ArenaMenuStyle.dim).fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("friends.search.empty")
         }
         if !results.isEmpty, PlayerSearchRules.normalized(trimmed) != nil {
-            VStack(spacing: 6) {
-                ForEach(results) { result in resultRow(result) }
-            }
+            FriendColumns(items: results, id: \.username) { resultRow($0) }
             .opacity(search == .searching ? 0.6 : 1)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("friends.search.results")
@@ -319,54 +352,57 @@ struct FriendsView: View {
     }
 
     private func resultRow(_ result: PlayerSearchResult) -> some View {
-        SocialRowCard {
-            VStack(spacing: 8) {
-                Button { openProfile(result.username) } label: {
-                    SocialPlayerHeading(username: result.username, commander: result.favoriteCommander, line: resultLine(result),
-                                        online: result.relation == "friend" ? result.online : nil, rank: result.position, compact: true)
-                }
-                .buttonStyle(.plain)
-                .accessibilityElement(children: .ignore)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityLabel(resultLabel(result))
-                .accessibilityHint(String(localized: "Opens their profile"))
-                .accessibilityIdentifier("friends.result.\(result.username)")
-                HStack(spacing: 8) {
-                    if result.visibility != .public { TavernTag(text: result.visibility == .friends ? String(localized: "FRIENDS ONLY") : String(localized: "PRIVATE"), leather: true) }
-                    Spacer(minLength: 0)
-                    Button(String(localized: "Profile")) { openProfile(result.username) }
-                        .buttonStyle(ArenaPillButtonStyle())
-                        .accessibilityLabel(String(localized: "View \(result.username)'s profile"))
-                        .accessibilityIdentifier("friends.result.profile.\(result.username)")
-                    relationAction(result)
-                }
+        HStack(spacing: 4) {
+            Button { openProfile(result.username) } label: {
+                FriendRowLabel(name: result.username, line: resultLine(result), commander: result.favoriteCommander,
+                               online: result.relation == "friend" ? result.online : nil, rank: result.position)
             }
+            .buttonStyle(BrandPressStyle())
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel(resultLabel(result))
+            .accessibilityValue(result.visibility == .public ? "" : result.visibility.title)
+            .accessibilityHint(String(localized: "Opens their profile"))
+            .accessibilityIdentifier("friends.result.\(result.username)")
+            Button { openProfile(result.username) } label: { FriendRowIcon(symbol: "person.crop.circle") }
+                .buttonStyle(BrandPressStyle())
+                .accessibilityLabel(String(localized: "View \(result.username)'s profile"))
+                .accessibilityIdentifier("friends.result.profile.\(result.username)")
+            // One width, so the marks before it stand in a column.
+            relationAction(result).frame(minWidth: 82, alignment: .trailing)
         }
+        .friendRowLine()
     }
 
     @ViewBuilder
     private func relationAction(_ result: PlayerSearchResult) -> some View {
         switch result.relation {
         case "friend":
-            TavernTag(text: String(localized: "FRIENDS"), leather: true, accent: result.online == true ? Color(red: 0.4, green: 0.85, blue: 0.4) : nil)
+            relationWord(String(localized: "Friends"))
         case "outgoing":
-            TavernTag(text: String(localized: "REQUESTED"), leather: true)
+            relationWord(String(localized: "Requested"))
         case "incoming":
             Button(String(localized: "Accept")) { acceptFromSearch(result) }
-                .buttonStyle(ArenaPillButtonStyle(lit: true))
+                .buttonStyle(ArenaButtonStyle(kind: .primary, compact: true))
                 .accessibilityLabel(String(localized: "Accept \(result.username)'s request"))
                 .accessibilityIdentifier("friends.result.accept.\(result.username)")
         default:
-            Button(String(localized: "Add friend")) { addFromSearch(result) }
-                .buttonStyle(ArenaPillButtonStyle(lit: true))
+            Button(String(localized: "Add")) { addFromSearch(result) }
+                .buttonStyle(ArenaButtonStyle(kind: .primary, compact: true))
                 .accessibilityLabel(String(localized: "Add \(result.username) as a friend"))
                 .accessibilityIdentifier("friends.result.add.\(result.username)")
         }
     }
 
+    private func relationWord(_ text: String) -> some View {
+        Text(text).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1).fixedSize()
+    }
+
+    /// Who may open the profile shows only when that isn't everyone.
     private func resultLine(_ result: PlayerSearchResult) -> String {
-        if let commander = result.favoriteCommander { return commander }
-        return result.visibility == .public ? String(localized: "No games to show yet") : String(localized: "Profile hidden")
+        let access = result.visibility == .public ? nil : result.visibility.title
+        if let commander = result.favoriteCommander { return [access, commander].compactMap { $0 }.joined(separator: " · ") }
+        return access ?? String(localized: "No games to show yet")
     }
 
     private func resultLabel(_ result: PlayerSearchResult) -> String {
@@ -441,111 +477,126 @@ struct FriendsView: View {
 
     /// Requests fold into one row with their count; it opens them in place.
     private func requestsRow(_ incoming: [PlayerFriend]) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            ArenaOptionRow(title: String(localized: "Requests"), value: "\(incoming.count)", chevron: true, identifier: "friends.requests") {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                GameAudio.shared.play(.uiTap)
                 withAnimation(.easeOut(duration: 0.18)) { showRequests.toggle() }
+            } label: {
+                PlayRowLabel(title: String(localized: "Requests"), value: "\(incoming.count)", symbol: showRequests ? "chevron.up" : "chevron.down")
             }
+            .buttonStyle(BrandPressStyle())
+            .accessibilityLabel(String(localized: "Requests") + ", \(incoming.count)")
             .accessibilityValue(showRequests ? String(localized: "Expanded") : String(localized: "Collapsed"))
+            .accessibilityIdentifier("friends.requests")
             if showRequests {
-                ForEach(incoming) { friend in
-                    SocialRowCard {
-                        HStack(spacing: 6) {
-                            Button { openProfile(friend.username) } label: {
-                                SocialPlayerHeading(username: friend.username, commander: nil, line: String(localized: "Wants to be your friend"),
-                                                    online: nil, rank: account.friendRanks[friend.username], compact: true)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityLabel(String(localized: "\(friend.username) wants to be your friend"))
-                            .accessibilityHint(String(localized: "Opens their profile"))
-                            .accessibilityIdentifier("friends.request.\(friend.username)")
-                            Button { Task { await account.respond(to: friend, accept: false) } } label: {
-                                Image(systemName: "xmark").font(.system(size: 12, weight: .heavy)).foregroundStyle(ArenaMenuStyle.dim)
-                                    .frame(width: 36, height: 44).contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(String(localized: "Decline"))
-                            .accessibilityIdentifier("friends.decline.\(friend.username)")
-                            Button(String(localized: "Accept")) { Task { await account.respond(to: friend, accept: true) } }
-                                .buttonStyle(ArenaPillButtonStyle(lit: true))
-                                .accessibilityIdentifier("friends.accept.\(friend.username)")
-                        }
-                    }
-                    .transition(.opacity)
-                }
+                FriendColumns(items: incoming, id: \.id) { requestRow($0) }.transition(.opacity)
             }
         }
+        .padding(.top, 8)
     }
 
-    /// Your friends as Arena lists them: one line each (picture, name, status, rank), online first as the server sends
-    /// them, with Join or Challenge, Message and ⋯ as small buttons at the end of the line (the judge, 2026-10-22).
+    private func requestRow(_ friend: PlayerFriend) -> some View {
+        HStack(spacing: 4) {
+            Button { openProfile(friend.username) } label: {
+                FriendRowLabel(name: friend.username, line: String(localized: "Wants to be your friend"), rank: account.friendRanks[friend.username])
+            }
+            .buttonStyle(BrandPressStyle())
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel(String(localized: "\(friend.username) wants to be your friend"))
+            .accessibilityHint(String(localized: "Opens their profile"))
+            .accessibilityIdentifier("friends.request.\(friend.username)")
+            Button { Task { await account.respond(to: friend, accept: false) } } label: { FriendRowIcon(symbol: "xmark", tone: ArenaMenuStyle.dim) }
+                .buttonStyle(BrandPressStyle())
+                .accessibilityLabel(String(localized: "Decline"))
+                .accessibilityIdentifier("friends.decline.\(friend.username)")
+            Button(String(localized: "Accept")) { Task { await account.respond(to: friend, accept: true) } }
+                .buttonStyle(ArenaButtonStyle(kind: .primary, compact: true))
+                .accessibilityIdentifier("friends.accept.\(friend.username)")
+        }
+        .friendRowLine()
+    }
+
+    /// Your friends, one row each (picture, name, rank, state), online first as the server sends them, with Join or
+    /// Challenge, Message and ⋯ at the end of the row (the judge, 2026-10-22). The page's title and tab already say
+    /// Friends; the word comes back only under what a search found.
     private var friendsList: some View {
         let friends = account.friends.filter(\.isFriend)
-        return VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline) {
-                ArenaCaps(text: String(localized: "Friends"))
-                Spacer(minLength: 6)
-                if !friends.isEmpty {
-                    Text(String(localized: "\(account.onlineFriendCount) online")).font(ArenaMenuStyle.font(11, .semibold)).foregroundStyle(ArenaMenuStyle.dim)
-                }
-            }
-            .padding(.top, 4)
-            if friends.isEmpty {
-                ProfileEmptyNote(text: String(localized: "Search for a player above to add your first friend. You'll see when they're online and can join their tables."), systemImage: "person.2.fill")
-            }
-            ForEach(friends) { friend in friendRow(friend) }
+        let searching = !query.trimmingCharacters(in: .whitespaces).isEmpty
+        return VStack(alignment: .leading, spacing: 0) {
+            if searching && !friends.isEmpty { PlayHead(text: String(localized: "Friends")) }
+            if friends.isEmpty && !searching { nobody }
+            FriendColumns(items: friends, id: \.id) { friendRow($0) }
         }
+        .padding(.top, 6)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("friends.list")
+    }
+
+    /// No friends yet: one picture and one line, as the empty Tables page.
+    private var nobody: some View {
+        ZStack(alignment: .bottom) {
+            ArenaFocusedArt(art: ArenaPlayMode.friends.art)
+                .overlay {
+                    LinearGradient(stops: [.init(color: ArenaGlass.ground, location: 0), .init(color: ArenaGlass.ground.opacity(0.1), location: 0.3),
+                                           .init(color: ArenaGlass.ground.opacity(0.2), location: 0.55), .init(color: ArenaGlass.ground, location: 1)],
+                                   startPoint: .top, endPoint: .bottom)
+                }
+            Text(String(localized: "Search for a player above to add your first friend."))
+                .font(ArenaMenuStyle.title(19)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                .shadow(color: .black, radius: 6).padding(.horizontal, 30).padding(.bottom, 10)
+        }
+        .frame(height: 300)
+        .padding(.horizontal, -20)
     }
 
     private func friendRow(_ friend: PlayerFriend) -> some View {
         HStack(spacing: 0) {
             Button { openProfile(friend.username) } label: {
-                SocialPlayerHeading(username: friend.username, commander: nil, line: status(friend), online: friend.online,
-                                    rank: account.friendRanks[friend.username], compact: true)
+                FriendRowLabel(name: friend.username, line: status(friend), online: friend.online, rank: account.friendRanks[friend.username],
+                               lineTone: friend.joinableCode == nil ? ArenaMenuStyle.dim : ArenaMenuStyle.gold)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(BrandPressStyle())
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
             .accessibilityLabel(friendLabel(friend))
             .accessibilityHint(String(localized: "Opens their profile"))
             .accessibilityIdentifier("friends.card.\(friend.username)")
             if let code = friend.joinableCode {
-                Button { join(code); closePanel() } label: { FriendRowAction(symbol: "arrow.right.circle.fill") }
-                    .buttonStyle(BrandPressStyle())
+                Button(String(localized: "Join")) { join(code); closePanel() }
+                    .buttonStyle(ArenaButtonStyle(kind: .primary, compact: true))
                     .accessibilityLabel(String(localized: "Join \(friend.username)'s table"))
                     .accessibilityIdentifier("friends.join.\(friend.username)")
             } else if let challenge, friend.online {
                 challengeMenu(friend, challenge)
             }
-            if account.messagesAvailable {
-                Button {
-                    GameAudio.shared.play(.uiOpen)
-                    openConversation(friend.username)
-                } label: {
-                    Image(systemName: "bubble.left.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
-                        .frame(width: 34, height: 44).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "Message \(friend.username)"))
-                .accessibilityIdentifier("friends.message.\(friend.username)")
-            }
-            TavernMenu(arrowEdge: .top) {
-                TavernMenuItem(title: String(localized: "View profile"), systemImage: "person.crop.circle") { openProfile(friend.username) }
-                TavernMenuItem(title: String(localized: "Message"), systemImage: "bubble.left") { openConversation(friend.username) }
-                TavernMenuItem(title: String(localized: "Remove friend"), systemImage: "person.fill.xmark", destructive: true) { Task { await account.remove(friend) } }
-                TavernMenuItem(title: String(localized: "Block"), systemImage: "hand.raised", destructive: true) { confirmBlock = friend }
-            } label: {
-                Image(systemName: "ellipsis").font(.system(size: 16, weight: .black)).foregroundStyle(ArenaMenuStyle.gold)
-                    .frame(width: 30, height: 44).contentShape(Rectangle())
-            }
-            .accessibilityLabel(String(localized: "More about \(friend.username)"))
-            .accessibilityIdentifier("friends.more.\(friend.username)")
+            if account.messagesAvailable { messageButton(friend) }
+            moreMenu(friend)
         }
-        .padding(.vertical, 1)
-        .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1) }
+        // The last icon's own room reaches past the page's edge, so its mark lines up with it.
+        .padding(.trailing, -10)
+        .friendRowLine()
+    }
+
+    private func messageButton(_ friend: PlayerFriend) -> some View {
+        Button {
+            GameAudio.shared.play(.uiOpen)
+            openConversation(friend.username)
+        } label: { FriendRowIcon(symbol: "bubble.left.fill") }
+            .buttonStyle(BrandPressStyle())
+            .accessibilityLabel(String(localized: "Message \(friend.username)"))
+            .accessibilityIdentifier("friends.message.\(friend.username)")
+    }
+
+    private func moreMenu(_ friend: PlayerFriend) -> some View {
+        TavernMenu(arrowEdge: .top) {
+            TavernMenuItem(title: String(localized: "View profile"), systemImage: "person.crop.circle") { openProfile(friend.username) }
+            TavernMenuItem(title: String(localized: "Message"), systemImage: "bubble.left") { openConversation(friend.username) }
+            TavernMenuItem(title: String(localized: "Remove friend"), systemImage: "person.fill.xmark", destructive: true) { Task { await account.remove(friend) } }
+            TavernMenuItem(title: String(localized: "Block"), systemImage: "hand.raised", destructive: true) { confirmBlock = friend }
+        } label: { FriendRowIcon(symbol: "ellipsis") }
+        .accessibilityLabel(String(localized: "More about \(friend.username)"))
+        .accessibilityIdentifier("friends.more.\(friend.username)")
     }
 
     /// Quick Match for any online friend; Ranked only in the same tier (Gold with Gold).
@@ -556,60 +607,42 @@ struct FriendsView: View {
             TavernMenuItem(title: mayRank ? String(localized: "Ranked") : String(localized: "Ranked · same tier only"), systemImage: "shield.lefthalf.filled") {
                 if mayRank { challenge(friend, .ranked); closePanel() }
             }
-        } label: {
-            FriendRowAction(symbol: "flag.2.crossed.fill")
-        }
+        } label: { FriendRowIcon(symbol: "flag.2.crossed.fill", tone: ArenaMenuStyle.ember) }
         .accessibilityLabel(String(localized: "Challenge \(friend.username)"))
         .accessibilityIdentifier("friends.challenge.\(friend.username)")
     }
 
     private func sentList(_ outgoing: [PlayerFriend]) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .firstTextBaseline) {
-                ArenaCaps(text: String(localized: "Sent"))
-                Spacer(minLength: 6)
-                Text("\(outgoing.count)").font(ArenaMenuStyle.font(11, .semibold)).foregroundStyle(ArenaMenuStyle.dim)
-            }
-            .padding(.top, 8)
-            ForEach(outgoing) { friend in
+        VStack(alignment: .leading, spacing: 0) {
+            SectionTitle(title: String(localized: "Sent"), count: outgoing.count).padding(.top, 26).padding(.bottom, 2)
+            FriendColumns(items: outgoing, id: \.id) { friend in
                 HStack(spacing: 8) {
-                    Button { openProfile(friend.username) } label: {
-                        Text(friend.username).font(ArenaMenuStyle.font(15, .semibold))
-                            .frame(minHeight: 44, alignment: .leading).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(String(localized: "\(friend.username), request sent"))
-                    .accessibilityIdentifier("friends.sent.\(friend.username)")
-                    Spacer(minLength: 0)
+                    Button { openProfile(friend.username) } label: { FriendRowLabel(name: friend.username) }
+                        .buttonStyle(BrandPressStyle())
+                        .accessibilityLabel(String(localized: "\(friend.username), request sent"))
+                        .accessibilityIdentifier("friends.sent.\(friend.username)")
                     Button(String(localized: "Cancel")) { Task { await account.remove(friend) } }
-                        .buttonStyle(ArenaPillButtonStyle())
+                        .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true))
                         .accessibilityLabel(String(localized: "Cancel the request to \(friend.username)"))
                         .accessibilityIdentifier("friends.cancel.\(friend.username)")
                 }
-                .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1) }
+                .friendRowLine()
             }
         }
     }
 
     private var blockedList: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .firstTextBaseline) {
-                ArenaCaps(text: String(localized: "Blocked"))
-                Spacer(minLength: 6)
-                Text("\(account.blocked.count)").font(ArenaMenuStyle.font(11, .semibold)).foregroundStyle(ArenaMenuStyle.dim)
-            }
-            .padding(.top, 8)
-            ForEach(account.blocked, id: \.self) { name in
+        VStack(alignment: .leading, spacing: 0) {
+            SectionTitle(title: String(localized: "Blocked"), count: account.blocked.count).padding(.top, 26).padding(.bottom, 2)
+            FriendColumns(items: account.blocked, id: \.self) { name in
                 HStack(spacing: 8) {
-                    Text(name).font(ArenaMenuStyle.font(15, .semibold))
-                    Spacer(minLength: 0)
+                    FriendRowLabel(name: name)
                     Button(String(localized: "Unblock")) { Task { await account.unblock(name) } }
-                        .buttonStyle(ArenaPillButtonStyle())
+                        .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true))
                         .accessibilityLabel(String(localized: "Unblock \(name)"))
                         .accessibilityIdentifier("friends.unblock.\(name)")
                 }
-                .frame(minHeight: 44)
-                .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1) }
+                .friendRowLine()
             }
         }
     }
@@ -631,19 +664,110 @@ struct FriendsView: View {
     }
 }
 
-/// A friend row's own action (Join a table, Challenge) as a small lit ember disc with a gold rim, at the end of the line.
-private struct FriendRowAction: View {
-    let symbol: String
+// MARK: - People on a page (friends, messages, profiles)
+
+/// The green light of someone who is online now.
+struct FriendOnlineDot: View {
+    static let color = Color(hex: 0x6FD27A)
+    var size: CGFloat = 9
 
     var body: some View {
-        Image(systemName: symbol)
-            .font(.system(size: 13, weight: .heavy))
-            .foregroundStyle(Color.white)
-            .frame(width: 28, height: 28)
-            .background { Circle().fill(ArenaMenuStyle.orange) }
-            .overlay(Circle().strokeBorder(ArenaMenuStyle.orangeRim, lineWidth: 1.2))
-            .shadow(color: ArenaMenuStyle.ember.opacity(0.5), radius: 4)
-            .frame(width: 36, height: 44)
-            .contentShape(Rectangle())
+        Circle().fill(Self.color).frame(width: size, height: size).shadow(color: Self.color.opacity(0.8), radius: 4).accessibilityHidden(true)
+    }
+}
+
+/// Someone's picture, round: the commander they play most where it is known, otherwise their initial, with a green dot while
+/// they are online.
+struct FriendPicture: View {
+    let name: String
+    var commander: String? = nil
+    var online: Bool? = nil
+    var size: CGFloat = 48
+
+    /// Always the same colour for the same name.
+    private var seat: Int { name.unicodeScalars.reduce(0) { ($0 + Int($1.value)) % 4 } }
+
+    var body: some View {
+        Group {
+            if let commander, !commander.isEmpty {
+                ArenaArt(name: commander, focus: 0.15).frame(width: size, height: size).clipShape(Circle())
+            } else {
+                ArenaSeatAvatar(name: name, seat: seat, size: size)
+            }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if online == true { FriendOnlineDot(size: 12).background(Circle().fill(ArenaGlass.ground).padding(-2.5)) }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// A person on one row: their picture, their name in serif beside their rank's emblem, and their state under it.
+struct FriendRowLabel: View {
+    let name: String
+    var line: String? = nil
+    var commander: String? = nil
+    var online: Bool? = nil
+    var rank: RankPosition? = nil
+    var lineTone = ArenaMenuStyle.dim
+    var lineWeight: Font.Weight = .medium
+
+    var body: some View {
+        HStack(spacing: 12) {
+            FriendPicture(name: name, commander: commander, online: online)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(name).font(ArenaMenuStyle.title(18)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.75)
+                    if let rank { RankEmblem(tier: rank.tier, size: 20).accessibilityHidden(true) }
+                }
+                if let line {
+                    Text(line).font(ArenaMenuStyle.font(14, lineWeight)).foregroundStyle(lineTone).lineLimit(1).minimumScaleFactor(0.93)
+                }
+            }
+            // Not a Spacer: it would take half the row and cut a long name short.
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(minHeight: 66)
+        .contentShape(Rectangle())
+    }
+}
+
+/// People down the page, or two across when it is held sideways. Every row is there from the start (a lazy grid leaves the
+/// ones out of view out of VoiceOver's reach too).
+struct FriendColumns<Person, ID: Hashable, Row: View>: View {
+    let items: [Person]
+    let id: KeyPath<Person, ID>
+    @ViewBuilder let row: (Person) -> Row
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    var body: some View {
+        if verticalSizeClass == .compact {
+            HStack(alignment: .top, spacing: 36) { ForEach(0..<2, id: \.self) { side in column(side) } }
+        } else {
+            VStack(spacing: 0) { ForEach(items, id: id) { row($0) } }
+        }
+    }
+
+    private func column(_ side: Int) -> some View {
+        let half = items.enumerated().filter { $0.offset % 2 == side }.map(\.element)
+        return VStack(spacing: 0) { ForEach(half, id: id) { row($0) } }.frame(maxWidth: .infinity, alignment: .top)
+    }
+}
+
+/// What a row can do, as one mark at its end.
+struct FriendRowIcon: View {
+    let symbol: String
+    var tone = ArenaMenuStyle.gold
+
+    var body: some View {
+        Image(systemName: symbol).font(.system(size: 18, weight: .semibold)).foregroundStyle(tone)
+            .frame(width: 44, height: 48).contentShape(Rectangle())
+    }
+}
+
+extension View {
+    /// The faint line between one person and the next.
+    func friendRowLine() -> some View {
+        overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1) }
     }
 }

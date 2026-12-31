@@ -21,24 +21,11 @@ struct TavernScreenHeader<Trailing: View>: View {
     private var arenaHeader: some View {
         HStack(spacing: 4) {
             if showsBack {
-                Button {
-                    GameAudio.shared.play(.uiBack)
-                    back()
-                } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 17, weight: .heavy))
-                        .foregroundStyle(ArenaMenuStyle.text)
-                        .frame(width: 40, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(backTitle)
-                .accessibilityIdentifier("lobby.back")
+                PlayBackButton(action: back).accessibilityLabel(backTitle).padding(.leading, -10)
             }
             Text(title)
-                .font(ArenaMenuStyle.font(24, .bold))
+                .font(ArenaMenuStyle.title(29))
                 .foregroundStyle(ArenaMenuStyle.text)
-                .shadow(color: .black, radius: 2)
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)

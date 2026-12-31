@@ -118,6 +118,8 @@ struct OnDeviceRootView: View {
     @State private var collectionBack: LobbyScreen = .rankedHall
     /// The Play panel over the menu (Arena's blade), its way to play and its tab.
     @State private var playPanel = false
+    /// Your decks are open over a table's room.
+    @State private var roomChoosesDeck = false
     @AppStorage(ArenaPlayMode.storageKey) private var playModeRaw = ArenaPlayMode.quick.rawValue
     @State private var playTab: ArenaPlayTab = .find
     /// Commander Draft over the menus (CommanderDraftScreen), from the Play panel's Draft.
@@ -440,7 +442,11 @@ struct OnDeviceRootView: View {
         let social = learningSheets(menu)
         .arenaPanel(isPresented: $showAppearance, maxWidth: 560, fitsContent: true) {
             ArenaOptionsView(portraitModeEnabled: $portraitModeEnabled, upstreamCommit: setup.identity?.upstreamCommit,
-                             startPage: optionsStartPage, sendFeedback: { kind, message, contact in
+                             startPage: optionsStartPage, more: [
+                                (String(localized: "What's new"), "menu.updates", { fromOptions { showUpdates = true } }),
+                                (String(localized: "Downloads"), "menu.downloads", { fromOptions { showDownloads = true } }),
+                                (HowToPlayText.title, "menu.howToPlay", { fromOptions { showHowToPlay = true } }),
+                             ], sendFeedback: { kind, message, contact in
                                  await account.sendFeedback(kind: kind, message: message, contact: contact)
                              })
             .id(optionsStartPage?.rawValue ?? "root")
@@ -477,7 +483,7 @@ struct OnDeviceRootView: View {
         .onChange(of: matchmaker.isSearching) { _, searching in if searching { playPanel = true } }
         .onChange(of: activeGame) { _, live in if live { playPanel = false } }
         .onChange(of: challenges.isWaiting) { _, waiting in
-            if waiting { playTab = .friends; playPanel = true }
+            if waiting { playTab = .find; playModeRaw = ArenaPlayMode.friends.rawValue; playPanel = true }
         }
         .overlay(alignment: .top) {
             if menuIsFree, lobby == nil, !challenges.isWaiting, activeMatch == nil,
@@ -614,11 +620,18 @@ struct OnDeviceRootView: View {
             return
         }
         playerMode.wrappedValue = "online"
+        playPanel = false; showImport = false; showDraft = false; lobby = nil
         showSetup = true
         guard setup.identity != nil else { pendingJoinCode = code; return }
         if mayStart, !setup.isBusy, let deck = selectedDeck {
             setup.joinRelay(code: code, name: playerDisplayName, deck: deck)
         }
+    }
+
+    /// Closes Options, then opens another of the menu's panels once it has gone.
+    private func fromOptions(_ open: @escaping () -> Void) {
+        showAppearance = false
+        Task { try? await Task.sleep(for: .milliseconds(350)); open() }
     }
 
     /// A sheet or cover is open over the menu (its ambience pauses).
@@ -806,11 +819,12 @@ struct OnDeviceRootView: View {
                 }
             case "play-ranked", "queue": openPlayPanel(.ranked)
             case "play-custom": openPlayPanel(.custom)
-            case "play-friends": playTab = .friends; playPanel = true
-            case "play-recent": playTab = .recent; playPanel = true
+            case "play-friends": openPlayPanel(.friends)
+            case "play-host": playTab = .host; playPanel = true
             case "play-tables": playTab = .tables; playPanel = true
             case "decks", "deck": openDecks()
-            case "custom": showSetup = true
+            case "custom": openPlayPanel(.custom)
+            case "room": playWithFriends = true; playOnline = true; showSetup = true
             case "settings":
                 optionsStartPage = SocialFixtures.openScreen?.split(separator: ":").dropFirst().first.flatMap { ArenaOptionsView.Page(rawValue: String($0)) }
                 showAppearance = true
@@ -1287,7 +1301,8 @@ struct OnDeviceRootView: View {
         .animation(.easeOut(duration: reduceMotion ? 0.12 : 0.25), value: messageBanner?.id)
         // The combo loop shortcut (solo games): the offer, the repeats and their result.
         .overlay(alignment: .top) { ComboLoopOverlay(session: session) }
-        .sheet(item: $messagesHub) { target in FriendMessagesHub(account: account, initial: target.name) }
+        // The whole screen, as every page of the menus, not a system sheet; a cover keeps the message field clear of the keyboard.
+        .fullScreenCover(item: $messagesHub) { target in FriendMessagesHub(account: account, initial: target.name) }
         // Checked more often during a game than the menu's heartbeat, so a friend's message shows within seconds.
         .task(id: activeGame && account.messagesAvailable) {
             guard activeGame, account.messagesAvailable else { return }
@@ -1484,9 +1499,8 @@ struct OnDeviceRootView: View {
         GeometryReader { proxy in
             let compact = proxy.size.width < proxy.size.height
             ZStack(alignment: .top) {
-                ArenaRoomBackdrop()
-                // Every page but home stands on the flat dark ground (Caleb, 2026-12-30).
-                if lobby != nil || showSetup || showImport || showDraft { ArenaGlass.ground.opacity(0.97).ignoresSafeArea() }
+                // Every page stands on the flat dark ground, home and Play included (Caleb, 2026-12-30: art, not the room).
+                ArenaGlass.ground.ignoresSafeArea()
                 Group {
                     if showDraft {
                         DraftHub(compact: compact, youName: account.username ?? playerDisplayName,
@@ -1498,7 +1512,7 @@ struct OnDeviceRootView: View {
                         // The Decks tab: Deck Studio under the top bar, as Arena's Decks page.
                         DeckStudioRootView(library: library, selectedDeckID: $selectedDeckID,
                                            isGameLive: { [setup = self.setup] in setup.needsLeave || setup.isBusy }, focus: studioFocus,
-                                           preparePlay: { showImport = false; openPlayPanel() }, close: closeDecks, seasonPass: seasonPass)
+                                           preparePlay: { showImport = false; openPlay(playModeRaw == ArenaPlayMode.draft.rawValue ? .quick : nil) }, close: closeDecks, seasonPass: seasonPass)
                             .onDisappear { studioFocus = nil }
                             .transition(.opacity)
                     } else if showSetup || (setup.needsLeave && activeMatch?.isPersonTable != true) {
@@ -1510,27 +1524,30 @@ struct OnDeviceRootView: View {
                         ArenaHomeView(content: homeContent, compact: compact)
                     }
                 }
-                .padding(.top, ArenaMenuStyle.barHeight)
-                .padding(.bottom, compact ? ArenaBottomBar.height : 0)
+                // Home, the profile and a table's room draw their own top edge upright.
+                .padding(.top, compact && (isHome || isRoom || isProfile) ? 0 : ArenaMenuStyle.barHeight)
+                .padding(.bottom, compact && !isRoom ? ArenaBottomBar.height : 0)
                 .environment(\.arenaMenuBackdrop, true)
                 // Only the room shows behind the Play panel, darkened.
                 .opacity(playPanel ? 0 : 1)
                 if playPanel {
+                    // Tables is a page like the others: the foot bar stays. Setting up a game has the whole screen.
                     ArenaPlayPanel(model: playModel, compact: compact)
-                        .padding(.top, ArenaMenuStyle.barHeight)
-                        .transition(reduceMotion ? .opacity : .move(edge: compact ? .bottom : .trailing).combined(with: .opacity))
+                        .padding(.top, compact || playTab != .tables ? 0 : ArenaMenuStyle.barHeight)
+                        .padding(.bottom, compact && playTab == .tables ? ArenaBottomBar.height : 0)
+                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 24)))
                 }
-                ArenaTopBar(selected: menuTab, compact: compact, select: selectMenuTab, rank: profileRecord.rank.shownPosition,
+                if !(compact && (isHome || isRoom)) && !(playPanel && (compact || playTab != .tables)) { ArenaTopBar(selected: menuTab, compact: compact, select: selectMenuTab, name: account.username ?? playerDisplayName, rank: profileRecord.rank.shownPosition,
                             rankTitle: profileRecord.rank.isPlacing ? profileRecord.rank.shownTitle : nil,
                             openRank: { selectMenuTab(.ranked) },
-                            unread: account.incomingCount + account.unreadMessages > 0,
+                            friendsOnline: account.onlineFriendCount, unread: account.incomingCount + account.unreadMessages > 0,
                             messages: { showFriends = true }, updates: { showUpdates = true },
                             downloads: { showDownloads = true },
                             lit: showAppearance ? "menu.settings" : showUpdates ? "menu.updates" : showDownloads ? "menu.downloads"
                                 : showFriends ? "menu.friends" : nil,
-                            settings: { optionsStartPage = nil; showAppearance = true })
-                // The Play panel has the foot to itself.
-                if compact && !playPanel {
+                            settings: { optionsStartPage = nil; showAppearance = true }) }
+                // Setting up a game and a table's room have the foot to themselves.
+                if compact && !isRoom && (!playPanel || playTab == .tables) {
                     ArenaBottomBar(selected: menuTab, select: selectMenuTab).frame(maxHeight: .infinity, alignment: .bottom)
                         // It stays under the keyboard instead of riding up on it.
                         .ignoresSafeArea(.keyboard, edges: .bottom).transition(.opacity)
@@ -1539,10 +1556,17 @@ struct OnDeviceRootView: View {
         }
     }
 
+    /// A table's room (or a game being left): its art runs to the top edge.
+    private var isRoom: Bool { !showDraft && !showImport && (showSetup || (setup.needsLeave && activeMatch?.isPersonTable != true)) }
+    /// The profile's art runs up behind the bar.
+    private var isProfile: Bool { !isRoom && !showDraft && !showImport && lobby == .profile }
+    private var isHome: Bool { !isRoom && !showDraft && !showImport && lobby == nil }
+
     /// The top bar's lit tab for what the menu shows.
     private var menuTab: ArenaMenuTab? {
         // A utility panel lights its own icon instead of a tab (the judge, 2026-10-22).
         if showAppearance || showUpdates || showDownloads || showFriends { return nil }
+        if playPanel && playTab == .tables { return .tables }
         if showImport { return .decks }
         if showHowToPlay { return .learn }
         switch lobby {
@@ -1553,14 +1577,21 @@ struct OnDeviceRootView: View {
     }
 
     private func selectMenuTab(_ tab: ArenaMenuTab) {
-        // A table being set up or left keeps its page until it's done.
-        if (setup.isBusy || setup.needsLeave), tab != .learn { return }
+        // A table being set up or left keeps its page until it's done; decks opened over it close first.
+        if (setup.isBusy || setup.needsLeave), tab != .learn {
+            showImport = false; playPanel = false
+            return
+        }
         switch tab {
         case .learn:
             showHowToPlay = true
             return
         case .decks:
             openDecks()
+            return
+        case .tables:
+            showSetup = false; showImport = false; showDraft = false; lobby = nil
+            playTab = .tables; openPlayPanel()
             return
         case .home: lobby = nil
         case .profile: lobby = .profile
@@ -1572,8 +1603,11 @@ struct OnDeviceRootView: View {
         if !matchmaker.isSearching && !challenges.isWaiting { playPanel = false }
     }
 
+    /// Setting up a game, in the way last played unless one is named.
+    private func openPlay(_ mode: ArenaPlayMode? = nil) { playTab = .find; openPlayPanel(mode) }
     private func openPlayPanel(_ mode: ArenaPlayMode? = nil) {
-        if let mode { playModeRaw = mode.rawValue; playTab = .find }
+        if mode != nil { playTab = .find }
+        if let mode { playModeRaw = mode.rawValue }
         GameAudio.shared.play(.uiOpen)
         playPanel = true
     }
@@ -1601,7 +1635,7 @@ struct OnDeviceRootView: View {
             }
             features.append(ArenaFeature(id: event.id, kicker: event.kicker, title: event.title,
                                          art: ArenaHomeArt(asset: "home-art-yshtola", focus: UnitPoint(x: 0.62, y: 0.25)),
-                                         action: { openPlayPanel(mode) },
+                                         action: { openPlay(mode) },
                                          countdown: (event.countdownLabel.text, event.countdownAt)))
         }
         let pass = seasonPass
@@ -1620,16 +1654,19 @@ struct OnDeviceRootView: View {
     }
 
     private var homeContent: ArenaHomeContent {
-        let rank = profileRecord.rank
-        let season = RankLadder.seasonName(rank.season)
+        let rank = profileRecord.rank, pass = seasonPass, next = SeasonPass.nextReward(pass.points)
         return ArenaHomeContent(
+            name: account.username ?? playerDisplayName,
             features: liveFeatures + [
-                ArenaFeature(id: "ranked", kicker: String(localized: "Ranked season"), title: String(localized: "Ranked · \(season)"),
-                             art: ArenaHomeArt(asset: "home-art-ur-dragon", focus: UnitPoint(x: 0.62, y: 0.3)),
-                             action: { selectMenuTab(.ranked) }),
-                ArenaFeature(id: "board", kicker: String(localized: "New"), title: String(localized: "The Arena board"),
-                             art: ArenaHomeArt(asset: "home-art-edgar-markov", focus: UnitPoint(x: 0.55, y: 0.22)),
+                ArenaFeature(id: "learn", kicker: String(localized: "New here?"), title: HowToPlayText.title,
+                             art: ArenaHomeArt(asset: "home-art-giada", focus: UnitPoint(x: 0.6, y: 0.4)),
+                             action: { showHowToPlay = true }),
+                ArenaFeature(id: "updates", kicker: String(localized: "News"), title: String(localized: "What's new"),
+                             art: ArenaHomeArt(asset: "home-art-edgar-markov", focus: UnitPoint(x: 0.55, y: 0.26)),
                              action: { showUpdates = true }),
+                ArenaFeature(id: "downloads", kicker: String(localized: "Offline"), title: String(localized: "Download card art"),
+                             art: ArenaHomeArt(asset: "home-art-ur-dragon", focus: UnitPoint(x: 0.62, y: 0.3)),
+                             action: { showDownloads = true }),
                 ArenaFeature(id: "friends", kicker: String(localized: "Friends"), title: String(localized: "Bring a friend to the table"),
                              art: ArenaHomeArt(asset: "home-art-yshtola", focus: UnitPoint(x: 0.62, y: 0.25)),
                              action: { showFriends = true }),
@@ -1639,23 +1676,18 @@ struct OnDeviceRootView: View {
                              action: { openURL(SupportProject.url) }),
             ],
             tiles: [
-                ArenaHomeTile(id: "quick", title: String(localized: "Quick Match"), subtitle: "",
-                              art: ArenaHomeArt(asset: "home-art-krenko", focus: UnitPoint(x: 0.5, y: 0.38)),
-                              action: { openPlayPanel(.quick) }),
-                // The rank shows on the rail and the top bar; the tile names the mode only (the judge, 2026-10-22).
-                ArenaHomeTile(id: "ranked", title: String(localized: "Ranked"), subtitle: "",
-                              art: ArenaHomeArt(asset: "home-art-miirym", focus: UnitPoint(x: 0.55, y: 0.4)),
-                              action: { openPlayPanel(.ranked) }),
-                ArenaHomeTile(id: "learn", title: HowToPlayText.title, subtitle: "",
-                              art: ArenaHomeArt(asset: "home-art-giada", focus: UnitPoint(x: 0.6, y: 0.3)),
-                              action: { showHowToPlay = true }),
+                ArenaHomeTile(id: "quick", title: String(localized: "Quick Match"), art: ArenaPlayMode.quick.art, action: { openPlay(.quick) }),
+                ArenaHomeTile(id: "ranked", title: String(localized: "Ranked"), art: ArenaPlayMode.ranked.art, action: { openPlay(.ranked) }),
+                ArenaHomeTile(id: "tables", title: String(localized: "Tables"), art: ArenaPlayMode.custom.art, action: { selectMenuTab(.tables) }),
+                draftReady ? ArenaHomeTile(id: "draft", title: String(localized: "Draft"), art: ArenaPlayMode.draft.art, action: { openPlay(.draft) })
+                    : ArenaHomeTile(id: "friends", title: String(localized: "Friends"), art: ArenaPlayMode.friends.art, action: { openPlay(.friends) }),
             ],
-            deck: selectedDeckBox,
-            rank: rank.shownPosition, rankTitle: rank.isPlacing ? rank.shownTitle : nil, wins: rank.wins, losses: rank.losses,
-            friendsOnline: account.onlineFriendCount, online: account.lobby?.online,
-            unread: account.incomingCount + account.unreadMessages > 0,
-            play: { openPlayPanel() }, tables: { playTab = .tables; openPlayPanel() }, friends: { showFriends = true }, updates: { showUpdates = true },
-            downloads: { showDownloads = true }, openDeck: { openPlayPanel() }, openRank: { selectMenuTab(.ranked) })
+            deck: selectedDeckBox, bracket: selectedDeckBracket, sections: deckBoxSections, selectDeck: { selectedDeckID = $0 }, newDeck: { openDecks() },
+            pass: next.map { (left: $0.left, title: $0.title) }, passShare: SeasonPass.share(pass.points),
+            rank: rank.shownPosition, rankTitle: rank.isPlacing ? rank.shownTitle : nil,
+            friendsOnline: account.onlineFriendCount, unread: account.incomingCount + account.unreadMessages > 0,
+            play: { openPlay(playModeRaw == ArenaPlayMode.draft.rawValue ? .quick : nil) }, friends: { showFriends = true },
+            settings: { optionsStartPage = nil; showAppearance = true }, openProfile: { selectMenuTab(.profile) }, openPass: { selectMenuTab(.ranked) })
     }
 
     /// The chosen deck as a deck box.
@@ -1666,10 +1698,10 @@ struct OnDeviceRootView: View {
     }
 
     /// Every deck as a box, by shelf: your own, the precons, then the included decks by bracket.
-    private var deckBoxSections: [ArenaDeckSection] {
+    private var myDeckBoxes: [ArenaDeckBoxModel] {
         _ = bracketRevision
         _ = deckColorsRevision
-        let mine = library.decks.map { record -> ArenaDeckBoxModel in
+        return library.decks.map { record -> ArenaDeckBoxModel in
             let id = "local:\(record.id)"
             let report = BracketRules.bundled.evaluate(record.deckList)
             let bracket = DeckBracketPreference.effective(minimum: report.minimum,
@@ -1678,6 +1710,10 @@ struct OnDeviceRootView: View {
             return ArenaDeckBoxModel(id: id, name: record.name, commander: record.deckList.commander?.cardName,
                                      colors: DeckStudioDeckColors.colors(for: commanders) ?? [], subtitle: bracket.name, bracket: bracket.rawValue)
         }
+    }
+
+    private var deckBoxSections: [ArenaDeckSection] {
+        let mine = myDeckBoxes
         let precons = PreconCatalog.all.map {
             ArenaDeckBoxModel(id: "precon:\($0.id)", name: $0.name, commander: $0.commander, colors: $0.colors.map(String.init),
                               subtitle: CommanderBracket.battlecruiser.name, bracket: CommanderBracket.battlecruiser.rawValue, isPrecon: true)
@@ -1697,8 +1733,13 @@ struct OnDeviceRootView: View {
                                  commander: $0.commander, colors: $0.colors.map(String.init), subtitle: $0.bracket.name,
                                  bracket: $0.bracket.rawValue, isPrecon: true) })
         }
-        return [ArenaDeckSection(id: "mine", title: String(localized: "My Decks"), decks: mine, offersNewDeck: true),
-                ArenaDeckSection(id: "precons", title: String(localized: "Precons"), decks: precons)] + included + official
+        let sections = [ArenaDeckSection(id: "mine", title: String(localized: "My Decks"), decks: mine, offersNewDeck: true),
+                        ArenaDeckSection(id: "precons", title: String(localized: "Precons"), decks: precons)] + included + official
+        // What you played last comes first when it isn't one of your own, which are first already.
+        let all = Dictionary(sections.flatMap(\.decks).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var seen = Set(mine.map(\.id))
+        let recent = profileRecord.matches.sorted { $0.date > $1.date }.compactMap { seen.insert($0.deckID).inserted ? all[$0.deckID] : nil }.prefix(4)
+        return recent.isEmpty ? sections : [sections[0], ArenaDeckSection(id: "recent", title: String(localized: "Played lately"), decks: Array(recent))] + sections.dropFirst()
     }
 
     /// Development fixture (MAGICMOBILE_UI_TEST_OPEN=queue): the Play panel as a ranked search runs.
@@ -1738,21 +1779,6 @@ struct OnDeviceRootView: View {
         deckColorsRevision += 1
     }
 
-    /// The last few games, to set up again.
-    private var recentGames: [ArenaRecentGame] {
-        let decks = allDeckIDs
-        var seen = Set<String>()
-        return profileRecord.matches.sorted { $0.date > $1.date }.compactMap { match -> ArenaRecentGame? in
-            let key = "\(match.mode.rawValue)|\(match.deckID)"
-            guard decks.contains(match.deckID), seen.insert(key).inserted else { return nil }
-            let foe = match.opponents.first?.name ?? String(localized: "the table")
-            return ArenaRecentGame(id: match.id.uuidString, mode: match.mode, deckID: match.deckID, deckName: match.deckName,
-                                   commander: match.commander, colors: match.colors, detail: String(localized: "vs \(foe)"),
-                                   won: match.outcome == .draw ? nil : match.outcome == .win)
-        }
-        .prefix(6).map { $0 }
-    }
-
     private var playModel: ArenaPlayPanelModel {
         ArenaPlayPanelModel(
             sections: deckBoxSections, selectedDeckID: $selectedDeckID, deckName: selectedDeck?.name, deckBracket: selectedDeckBracket,
@@ -1766,32 +1792,27 @@ struct OnDeviceRootView: View {
             rank: profileRecord.rank, canSearchPeople: account.rankedQueue != nil,
             search: matchmaker.isSearching ? matchmaker.phase : fixtureSearch,
             waitingFor: challenges.isWaiting ? challengeTarget?.name : nil,
-            playerMode: playerMode, mayStart: mayStartSolo,
+            customTable: AnyView(customTable), mayStartCustom: mayStartCustom, deckCheck: AnyView(deckCheck), mayStart: mayStartSolo,
             status: setup.identity == nil || setup.isBusy ? setup.status : nil,
-            recent: recentGames,
             close: { playPanel = false },
             newDeck: { openDecks() },
             explainBracket: { showBracketSheet = true },
             startQuick: startQuickMatch, findRanked: findRankedMatch,
             cancelSearch: { matchmaker.cancel() }, playAINow: { matchmaker.skipToAI() },
             cancelChallenge: { challenges.cancelOutgoing() },
-            openCustom: { playPanel = false; showSetup = true },
+            startCustom: { playWithFriends = false; startAI() },
             draftReady: draftReady, draftSaved: PackDraft.anyDraftSaved(MagicMobilePreferences.current),
             openDraft: { playPanel = false; showDraft = true },
             rankedHall: { playPanel = false; lobby = .rankedHall },
             leaderboard: { playPanel = false; lobby = .leaderboard },
             challengeFriend: { showFriends = true },
-            hostOnline: { playerMode.wrappedValue = "online"; playPanel = false; showSetup = true },
-            joinOnline: { playerMode.wrappedValue = "online"; playPanel = false; showSetup = true },
-            gameCenter: { playerMode.wrappedValue = "gamecenter"; playPanel = false; showSetup = true },
-            chooseRecent: { game in
-                selectedDeckID = game.deckID
-                switch game.mode {
-                case .quick: playModeRaw = ArenaPlayMode.quick.rawValue
-                case .ranked: playModeRaw = ArenaPlayMode.ranked.rawValue
-                case .casual: playModeRaw = ArenaPlayMode.custom.rawValue
-                }
+            joinCode: { code in
+                guard let deck = selectedDeck else { return }
+                lobbyHost = nil; joinedTable = nil; relayJoinCode = code
+                playerMode.wrappedValue = "online"; playPanel = false; showSetup = true
+                setup.joinRelay(code: code, name: playerDisplayName, deck: deck)
             },
+            gameCenter: { playerMode.wrappedValue = "gamecenter"; playPanel = false; showSetup = true },
             lobby: account.lobby,
             refreshLobby: { [account] in await account.refreshLobby() },
             joinPublic: { table in joinPublicTable(table) },
@@ -2378,9 +2399,11 @@ struct OnDeviceRootView: View {
     }
 
     /// Records a finished game once: every game goes into the profile, ranked games move the ladder.
-    /// A hot phone shortens AI thinking in games its engine runs: never ranked (the same AI for everyone) or online.
+    /// The AI thinks for half as long in games this phone's engine runs (Caleb, 2026-12-30: "the AI opponent takes a while
+    /// sometimes"; one search ran four seconds and its memory reached 2.6 GB). Never ranked, where the AI is the same for
+    /// everyone, or online. It was only for a hot phone before.
     private func updateDevicePace() {
-        session.devicePaceHot = activeGame && !setup.usingMultiplayer && activeMatch?.mode != .ranked && DeviceHeat.shared.isHot
+        session.devicePaceHot = activeGame && !setup.usingMultiplayer && activeMatch?.mode != .ranked && lessonRun == nil
     }
 
     private func recordFinishedGameIfNeeded() {
@@ -2456,183 +2479,78 @@ struct OnDeviceRootView: View {
         + library.decks.map { NativeDownloadDeck(id: "local:\($0.id)", deck: $0.deckList) }
     }
 
-    /// The custom table as Arena's event page (Caleb, 2026-10-22): your deck on the left, the seats on the right, and Start
-    /// pinned in the corner.
+    /// Your own table against the AI, on the Play page: who sits at it, how well they play, who goes first.
+    private var customTable: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(String(localized: "Opponents")).font(ArenaMenuStyle.title(19)).foregroundStyle(ArenaMenuStyle.text).padding(.bottom, 8).accessibilityAddTraits(.isHeader)
+            setupSeats.padding(.bottom, 14)
+            if account.username == nil { setupNamePlate.padding(.bottom, 14) }
+            setupSkill.padding(.bottom, 4)
+            PlayFirstRow(choice: $aiStartingPlayerMode).disabled(setup.isBusy)
+            ArenaTableRow()
+            setupRecovery.padding(.top, 12)
+        }
+    }
+
+    /// Only a deck XMage won't accept says so, with the way to its cards.
+    private var deckCheck: some View {
+        OnDeviceSetupDeckDetails(deckID: selectedDeckID, deck: selectedDeck, resolver: setup.deckResolver, startIssues: setup.startIssues) { cards in
+            studioFocus = DeckStudioPlaySelection.FixRequest(deckID: selectedDeckID, cards: cards); openDecks()
+        }
+        .disabled(setup.isBusy || setup.needsLeave)
+    }
+
+    private var mayStartCustom: Bool {
+        validName && selectedDeck != nil && aiPrecons.count == opponentCount && setup.identity != nil && !setup.isBusy && !setup.needsLeave
+    }
+
+    /// A table with people: its code, who is here, what it asks for, and Ready. Your deck's art stands over it.
     private var setupContent: some View {
         GeometryReader { proxy in
-            let wide = proxy.size.width > proxy.size.height && !dynamicType.isAccessibilitySize
-            VStack(spacing: 0) {
-                TavernScreenHeader(title: String(localized: "Custom Table"), backTitle: String(localized: "Main menu"), back: {
-                    showSetup = false
-                    openPlayPanel(.custom)
-                })
-                .disabled(setup.isBusy || setup.needsLeave)
-                .padding(.horizontal, 16)
-                .padding(.top, 6)
-                // Arena's event page: your seat on one plate, the table on the other, Start on the strip below them
-                // (the judge, 2026-10-22: nothing scrolls under the strip, and nothing sits bare on the room).
-                Group {
-                    if wide {
-                        HStack(alignment: .top, spacing: 14) {
-                            // Each plate keeps its frame; what doesn't fit scrolls inside it and fades at its foot.
-                            ScrollView { setupSeat(wide: true).padding(12).padding(.bottom, 20) }
-                                .scrollIndicators(.hidden)
-                                .scrollBounceBehavior(.basedOnSize)
-                                .mask(ArenaScrollFade(depth: 28))
-                                .arenaCard(padding: 0)
-                                .frame(width: 300)
-                            ScrollView { setupTable(wide: true).frame(maxWidth: .infinity, alignment: .leading).padding(14).padding(.bottom, 20) }
-                                .scrollDismissesKeyboard(.interactively)
-                                .scrollBounceBehavior(.basedOnSize)
-                                .mask(ArenaScrollFade(depth: 28))
-                                .arenaCard(padding: 0)
-                                .accessibilityIdentifier("lobby.scroll")
-                        }
-                    } else {
-                        ScrollView {
-                            VStack(alignment: .leading, spacing: 12) {
-                                setupSeat(wide: false)
-                                setupRule
-                                setupTable(wide: false).frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            .padding(14)
-                            .padding(.bottom, 20)
-                        }
-                        .scrollDismissesKeyboard(.interactively)
-                        .mask(ArenaScrollFade(depth: 28))
-                        .arenaCard(padding: 0)
-                        .accessibilityIdentifier("lobby.scroll")
-                    }
+            let compact = proxy.size.width < proxy.size.height, box = selectedDeckBox
+            let mayChange = !setup.isBusy && (!setup.needsLeave || editableInRoom)
+            ZStack {
+                PlayScaffold(compact: compact, art: PlayHeroArt(commander: box?.commander, colors: box?.colors ?? []),
+                             back: setup.isBusy || setup.needsLeave ? nil : { showSetup = false; playTab = playOnline ? .tables : .find; openPlayPanel() }) {
+                    PlayDeckTitle(name: box?.name, colors: box?.colors ?? [], bracket: selectedDeckBracket, explain: { showBracketSheet = true },
+                                  change: mayChange ? { roomChoosesDeck = true } : nil)
+                } words: { EmptyView() } options: {
+                    deckCheck
+                    if playWithFriends { setupFriendsTable } else { customTable }
+                    if account.username == nil && playWithFriends { setupNamePlate }
+                    if playWithFriends { ArenaTableRow().padding(.top, 14); setupRecovery.padding(.top, 14) }
+                } foot: { setupStartBar }
+                if roomChoosesDeck {
+                    PlayDeckChooser(sections: deckBoxSections, selected: $selectedDeckID, compact: compact, newDeck: setup.needsLeave ? nil : { roomChoosesDeck = false; openDecks() },
+                                    close: { roomChoosesDeck = false })
+                        .transition(.move(edge: .bottom).combined(with: .opacity)).zIndex(2)
                 }
-                .scrollIndicators(.hidden)
-                .padding(.horizontal, 16)
-                .padding(.top, 4)
-                .padding(.bottom, 10)
-                .frame(maxWidth: 940)
-                .frame(maxWidth: .infinity)
-                setupStartBar
             }
+            .animation(.spring(response: 0.36, dampingFraction: 0.9), value: roomChoosesDeck)
         }
-        .foregroundStyle(ArenaMenuStyle.text)
-        .tint(ArenaMenuStyle.gold)
     }
 
-    /// Your seat: what the table is, your deck as an open box, your name on a plate, the deck's check.
-    private func setupSeat(wide: Bool) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            if let box = selectedDeckBox {
-                let width: CGFloat = wide ? 124 : 118
-                ArenaDeckTile(deck: box, selected: true, width: width)
-                    .padding(.top, 8)
-            }
-            setupSeatDetails
-        }
-        .frame(maxWidth: .infinity)
-        .disabled(setup.isBusy || (setup.needsLeave && !editableInRoom))
-    }
-
-    private var setupSeatDetails: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let bracket = selectedDeckBracket {
-                Button { showBracketSheet = true } label: {
-                    HStack(spacing: 4) {
-                        Text(bracket.title).font(ArenaMenuStyle.font(11, .bold)).foregroundStyle(ArenaMenuStyle.gold)
-                        Image(systemName: "info.circle").font(.system(size: 10, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
-                    }
-                    .frame(minHeight: 30).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("play.deck.bracket")
-            }
-            OnDeviceSetupDeckDetails(deckID: selectedDeckID, deck: selectedDeck, resolver: setup.deckResolver,
-                                     startIssues: setup.startIssues) { cards in
-                studioFocus = DeckStudioPlaySelection.FixRequest(deckID: selectedDeckID, cards: cards); openDecks()
-            }.disabled(setup.isBusy)
-            setupNamePlate
-            Button(String(localized: "Change deck")) {
-                showSetup = false
-                openPlayPanel(.custom)
-            }
-            .buttonStyle(ArenaPillButtonStyle())
-            .disabled(setup.isBusy || setup.needsLeave)
-            .accessibilityIdentifier("setup.changeDeck")
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// Your name written on the plate, as Arena shows it on an event page; until you sign in it can be written on, with
-    /// a pencil and a gold line under it.
+    /// Until you sign in your name can be written here.
     private var setupNamePlate: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                TextField("Player name", text: $playerDisplayName)
-                    .textContentType(.nickname).autocorrectionDisabled()
-                    .textFieldStyle(.plain)
-                    .font(ArenaMenuStyle.font(17, .bold))
-                    .foregroundStyle(ArenaMenuStyle.text)
-                    .disabled(account.username != nil)
-                    .accessibilityIdentifier("ondevice.playerName")
-                if account.username == nil {
-                    Image(systemName: "pencil").font(.system(size: 12, weight: .semibold)).foregroundStyle(ArenaMenuStyle.gold)
-                }
-            }
-            .frame(minHeight: 30)
-            .overlay(alignment: .bottom) {
-                if account.username == nil { Rectangle().fill(ArenaMenuStyle.gold.opacity(0.45)).frame(height: 1) }
-            }
-            // Only a name that can't be used says why (AGENTS.md: no helper lines the layout can carry).
-            if account.username == nil && !validName {
-                setupNote("Choose a name with 1–24 characters.")
-            }
+            TextField("Player name", text: $playerDisplayName)
+                .textContentType(.nickname).autocorrectionDisabled().textFieldStyle(.plain)
+                .font(ArenaMenuStyle.title(20)).foregroundStyle(ArenaMenuStyle.text)
+                .accessibilityIdentifier("ondevice.playerName")
+                .frame(minHeight: 44)
+                .overlay(alignment: .bottom) { Rectangle().fill(ArenaMenuStyle.gold.opacity(0.45)).frame(height: 1) }
+            // Only a name that can't be used says why.
+            if !validName { setupNote("Choose a name with 1–24 characters.") }
         }
-    }
-
-    /// The table: who sits at it, then for the AI the seats, its skill and who goes first.
-    private func setupTable(wide: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if wide && !playWithFriends {
-                HStack(alignment: .top, spacing: 18) {
-                    VStack(alignment: .leading, spacing: 10) { setupPlayers; setupRule; ArenaCaps(text: String(localized: "Seats")); setupSeats }
-                        .padding(.bottom, 20)
-                    VStack(alignment: .leading, spacing: 10) { setupSkill; setupRule; setupFirst; setupRule; ArenaTableRow() }
-                        .frame(maxWidth: 240)
-                }
-            } else {
-                setupPlayers
-                if playWithFriends {
-                    setupFriendsTable
-                    setupRule
-                    ArenaTableRow()
-                } else {
-                    setupRule
-                    ArenaCaps(text: String(localized: "Seats"))
-                    setupSeats
-                    setupRule
-                    setupSkill
-                    setupRule
-                    setupFirst
-                    setupRule
-                    ArenaTableRow()
-                }
-            }
-            setupRecovery
-        }
-    }
-
-    private var setupPlayers: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ArenaCaps(text: String(localized: "Players"))
-            ArenaPlayerModeSwitch(mode: playerMode)
-                .disabled(setup.isBusy || setup.needsLeave)
-        }
+        .padding(.top, 14)
     }
 
     private var setupSkill: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack {
-                ArenaCaps(text: String(localized: "AI skill"))
+                Text(String(localized: "AI skill")).font(.system(size: 16, weight: .medium)).foregroundStyle(ArenaMenuStyle.text)
                 Spacer()
-                Text("\(aiSkill)").font(ArenaMenuStyle.font(15, .bold)).monospacedDigit().foregroundStyle(ArenaMenuStyle.gold)
+                Text("\(aiSkill)").font(ArenaMenuStyle.title(20)).monospacedDigit().foregroundStyle(ArenaMenuStyle.gold)
             }
             ArenaSlider(value: Binding(get: { Double(aiSkill) }, set: { aiSkill = min(10, max(1, Int($0.rounded()))) }),
                         range: 1...10, label: "AI skill", identifier: "onDevice.aiSkill", valueText: "AI skill: \(aiSkill)")
@@ -2640,23 +2558,10 @@ struct OnDeviceRootView: View {
         }
     }
 
-    private var setupFirst: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ArenaCaps(text: String(localized: "Who goes first"))
-            HStack(spacing: 10) {
-                setupTile("Choose", symbol: "hand.point.up.left.fill", on: aiStartingPlayerMode == "choose",
-                          identifier: "setup.first.choose") { aiStartingPlayerMode = "choose" }
-                setupTile("Roll D20", symbol: "dice.fill", on: aiStartingPlayerMode == "roll",
-                          identifier: "setup.first.roll") { aiStartingPlayerMode = "roll" }
-            }
-            .disabled(setup.isBusy || setup.needsLeave)
-        }
-    }
-
     @ViewBuilder private var setupRecovery: some View {
         if setup.needsLeave {
-            Button("Leave / retry closing", role: .destructive) { confirmLeave = true }
-                .buttonStyle(ArenaPillButtonStyle())
+            Button(setup.closeFailed ? String(localized: "Try closing again") : String(localized: "Leave the table"), role: .destructive) { confirmLeave = true }
+                .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true)).accessibilityIdentifier("setup.leave")
                 .disabled(setup.isBusy || session.isWorking)
         }
         if setup.identity == nil {
@@ -2741,7 +2646,7 @@ struct OnDeviceRootView: View {
                 if opponentCount < 3 {
                     Button { addAISeat() } label: {
                         // The box is the seat; its name plate and the "+" say enough (no captions under them).
-                        ArenaNewDeckTile(width: 70)
+                        ArenaNewDeckTile(width: 104)
                     }
                     .buttonStyle(BrandPressStyle())
                     .accessibilityLabel(String(localized: "Add an AI opponent"))
@@ -2772,7 +2677,7 @@ struct OnDeviceRootView: View {
                                                      commander: deck?.deckList.commander?.cardName,
                                                      colors: deck.map { $0.colors.map(String.init) } ?? [],
                                                      subtitle: deck?.bracket.name ?? ""),
-                             width: 70)
+                             width: 104)
             }
             .accessibilityLabel("AI \(index + 1) deck, \(deck?.name ?? "Choose")")
             .accessibilityIdentifier("ondevice.aiDeck.\(index + 1)")
@@ -2815,74 +2720,22 @@ struct OnDeviceRootView: View {
         opponentCount -= 1
     }
 
-    /// A choice as a tile: an emblem in a glass circle over its name, lit when chosen.
-    private func setupTile(_ title: String, symbol: String, on: Bool, identifier: String, action: @escaping () -> Void) -> some View {
-        Button {
-            GameAudio.shared.play(.uiTap)
-            action()
-        } label: {
-            VStack(spacing: 5) {
-                ArenaEmblem(symbol: symbol, size: 17, lit: on)
-                    .frame(width: 38, height: 38)
-                    .background(Circle().fill(Color.black.opacity(0.5)))
-                    .overlay(Circle().strokeBorder(on ? AnyShapeStyle(ArenaMenuStyle.metal) : AnyShapeStyle(ArenaGlass.hairline), lineWidth: on ? 1.6 : 0.9))
-                Text(title).font(ArenaMenuStyle.font(12, .semibold)).foregroundStyle(on ? Color.white : ArenaMenuStyle.dim)
-                    .lineLimit(1).minimumScaleFactor(0.8)
-            }
-            .frame(maxWidth: 110)
-            .padding(.vertical, 8)
-            .background {
-                if on {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.white.opacity(0.07))
-                        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(ArenaGlass.hairline, lineWidth: 0.8).opacity(0.6))
-                }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(BrandPressStyle())
-        .accessibilityLabel(title)
-        .accessibilityAddTraits(on ? [.isSelected] : [])
-        .accessibilityIdentifier(identifier)
-    }
-
-    private var setupRule: some View {
-        Rectangle().fill(ArenaGlass.hairline).frame(height: 1).opacity(0.3).padding(.vertical, 2)
-    }
-
-    /// The pinned bar: what the table is doing, and Start (or Find players) in the corner, as Arena pins Play.
-    private var setupStartBar: some View {
-        HStack(spacing: 12) {
-            // The idle line said only what the page shows; the strip speaks when the table is doing something.
-            Text(setup.status == "Choose your deck and players." ? "" : setup.status).font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim)
-                .lineLimit(2)
-            Spacer(minLength: 8)
-            if !playWithFriends {
-                Button { startAI() } label: { Text(String(localized: "Start")) }
-                    .buttonStyle(ArenaPlayButtonStyle(fontSize: 21))
-                    .frame(width: 200, height: 46)
-                    .disabled(!mayStart)
-                    .accessibilityLabel("Start game")
-            } else if !playOnline {
-                Button { startMatchmaking() } label: { Text(String(localized: "Find players")) }
-                    .buttonStyle(ArenaPlayButtonStyle(fontSize: 19))
-                    .frame(width: 200, height: 46)
-                    .disabled(!mayStart || setup.multiplayer?.isAuthenticated != true)
-                    .accessibilityLabel("Find players")
-            }
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 9)
-        // A solid dark strip along the foot of the page, edged in the hairline, below the plates.
-        .background {
-            LinearGradient(colors: [Color(red: 0.06, green: 0.06, blue: 0.075), Color.black],
-                           startPoint: .top, endPoint: .bottom)
-                .overlay(alignment: .top) { Rectangle().fill(ArenaGlass.hairline).frame(height: 1).opacity(0.6) }
-                .ignoresSafeArea(edges: [.bottom, .horizontal])
+    /// What the table is doing, and Start (or Find players); a table with people is started by everyone's Ready.
+    @ViewBuilder private var setupStartBar: some View {
+        let status = setup.status == "Choose your deck and players." ? "" : setup.status
+        if !status.isEmpty { Text(status).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(2).multilineTextAlignment(.center) }
+        if !playWithFriends {
+            Button(String(localized: "Play")) { startAI() }
+                .buttonStyle(ArenaPlayButtonStyle(fontSize: 24)).frame(height: 58).disabled(!mayStart).accessibilityLabel("Start game")
+        } else if !playOnline {
+            Button(String(localized: "Find players")) { startMatchmaking() }
+                .buttonStyle(ArenaPlayButtonStyle(fontSize: 22)).frame(height: 58)
+                .disabled(!mayStart || setup.multiplayer?.isAuthenticated != true).accessibilityLabel("Find players")
         }
     }
 
     private func setupNote(_ text: String) -> some View {
-        Text(text).font(ArenaMenuStyle.font(11.5, .medium)).foregroundStyle(ArenaMenuStyle.dim)
+        Text(text).font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim)
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -3706,32 +3559,29 @@ private struct RelayTablePanel: View {
     private func activeTable(_ multiplayer: OnDeviceMultiplayer) -> some View {
         if let tableCode = multiplayer.tableCode {
             VStack(spacing: 6) {
-                Text("TABLE CODE").font(ArenaMenuStyle.font(10.5, .heavy)).tracking(1.6).foregroundStyle(ArenaMenuStyle.gold)
+                Text(String(localized: "Table code")).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaMenuStyle.dim)
                 Text(stride(from: 0, to: tableCode.count, by: 3).map { start -> String in
                     let from = tableCode.index(tableCode.startIndex, offsetBy: start)
                     return String(tableCode[from..<tableCode.index(from, offsetBy: min(3, tableCode.count - start))])
                 }.joined(separator: " "))
-                    .font(.system(size: 34, weight: .black, design: .serif)).tracking(3).foregroundStyle(ArenaMenuStyle.text)
+                    .font(.system(size: 46, weight: .black, design: .serif)).tracking(4).foregroundStyle(ArenaMenuStyle.gold)
+                    .shadow(color: ArenaMenuStyle.ember.opacity(0.5), radius: 12)
                     .accessibilityLabel("Table code \(tableCode)")
                     .accessibilityIdentifier("ondevice.relay.tableCode")
                 if multiplayer.room == nil, multiplayer.endpoint == nil, !multiplayer.isFailed {
-                    Text("Players \(multiplayer.seatsTaken)/\(max(2, multiplayer.seatsWanted))")
-                        .font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim)
                     if let link = TableJoinLink.url(code: tableCode) {
                         ShareLink(item: link, subject: Text("Join my MagicMobile table"),
                                   message: Text("Tap to join my MagicMobile table (code \(tableCode)).")) {
-                            Label("Share invite link", systemImage: "square.and.arrow.up")
+                            Label("Invite friends", systemImage: "square.and.arrow.up")
                         }
+                        .buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 16))
                         .accessibilityIdentifier("ondevice.relay.share")
                     }
                 }
             }
             .frame(maxWidth: .infinity)
-            .padding(12)
-            .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(ArenaGlass.hairline, lineWidth: 0.8).opacity(0.6))
         }
-        Text(multiplayer.status).font(ArenaMenuStyle.font(13, .medium))
+        if multiplayer.isFailed || multiplayer.room != nil { Text(multiplayer.status).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.dim) }
         let waiting = multiplayer.room == nil && multiplayer.endpoint == nil && !multiplayer.isFailed
         if waiting, multiplayer.isHostingRelay, mayList {
             ArenaPillSwitch(label: String(localized: "Who can join"), options: [
@@ -3758,7 +3608,8 @@ private struct RelayTablePanel: View {
     @ViewBuilder
     private func terms(_ multiplayer: OnDeviceMultiplayer, editing: Bool) -> some View {
         if editing {
-            ArenaBracketRow(brackets: $hosted.brackets)
+            Text(hosted.brackets?.title ?? String(localized: "Any bracket")).font(ArenaMenuStyle.title(19)).foregroundStyle(ArenaMenuStyle.text).padding(.top, 8)
+            PlayBracketPicker(brackets: $hosted.brackets)
             FlowChips(spacing: 6) {
                 ForEach(TableTag.allCases) { tag in
                     ArenaRuleChip(text: tag.title, on: hosted.tags.contains(tag), toggle: { hosted.tags = TableTag.toggled(tag, in: hosted.tags) },
@@ -3832,8 +3683,7 @@ private struct RelayWaitingRoomView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("AT THE TABLE").font(ArenaMenuStyle.font(10.5, .heavy)).tracking(1.6)
-                .foregroundStyle(ArenaMenuStyle.gold)
+            Text(String(localized: "At the table")).font(ArenaMenuStyle.title(19)).foregroundStyle(ArenaMenuStyle.text).accessibilityAddTraits(.isHeader)
             ForEach(Array(seats.enumerated()), id: \.element.id) { index, seat in
                 HStack(spacing: 10) {
                     ArenaSeatAvatar(name: seat.name, seat: index, connected: seat.connected)
@@ -3870,9 +3720,7 @@ private struct RelayWaitingRoomView: View {
                     .font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim)
             }
         }
-        .padding(12)
-        .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(ArenaGlass.hairline, lineWidth: 0.8).opacity(0.6))
+        .padding(.top, 10)
         .confirmationDialog("Remove \(removal?.name ?? "this player") from the table?",
                             isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }),
                             titleVisibility: .visible, presenting: removal) { seat in
@@ -3895,8 +3743,7 @@ private struct MatchRoomView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("MATCH ROOM").font(ArenaMenuStyle.font(10.5, .heavy)).tracking(1.6)
-                .foregroundStyle(ArenaMenuStyle.gold)
+            Text(String(localized: "Match room")).font(ArenaMenuStyle.title(19)).foregroundStyle(ArenaMenuStyle.text).accessibilityAddTraits(.isHeader)
             ForEach(room.players) { player in
                 let commanders = player.isLocal && !room.localReady ? (localCommander.map { [$0] } ?? []) : player.commanders
                 HStack(spacing: 10) {
@@ -3936,9 +3783,7 @@ private struct MatchRoomView: View {
                     .accessibilityIdentifier("ondevice.matchRoom.ready")
             }
         }
-        .padding(12)
-        .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(ArenaGlass.hairline, lineWidth: 0.8).opacity(0.6))
+        .padding(.top, 10)
     }
 }
 

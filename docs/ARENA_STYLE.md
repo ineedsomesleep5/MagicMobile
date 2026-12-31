@@ -17,9 +17,13 @@ no footage, design it in the same language (below) and say so in the PR.
 "Don't you think less boxes the more modern it looks?" Only cards, art and buttons have edges. Everything else sits straight
 on the page: headings, lists, counts and gauges are kept apart by space, never by a panel, a card or an outline inside
 another. Art runs to the page's edges and fades into it. A page that opens over another floats on it, the one behind blurred and dark, with no panel round it (`arenaPanel`, web
-`MenuPanel`; edge drawers keep their glass). What is chosen turns gold with a short gold bar under it. The deck
-builder's Recommended and bracket pages do this now; the other menus follow as they are rebuilt. The board's glass
-(browsers, the stack) stays, because it must stand apart from the table.
+`MenuPanel`; edge drawers keep their glass). What is chosen turns gold or white over a short lit bar. The iPhone's menus
+all follow this (`arenaCard` draws no fill on a page); web and Android keep their earlier pages until they are ported.
+The board's glass (browsers, the stack) stays, because it must stand apart from the table.
+
+- **No small capitals in the menus.** Headings are large serif type (`PlayHead`, `PageSection`), quiet gold lines ordinary
+  letters (`ArenaCaps` no longer sets capitals).
+- **Text on a phone is at least 13 pt**, tab labels excepted.
 
 ## Principles
 
@@ -28,7 +32,7 @@ builder's Recommended and bracket pages do this now; the other menus follow as t
 2. **Cards are the content.** Show the card: the spell being cast, the ability (as an ability card), the permanents
    being chosen, the cards in a pile. Text lists are a last resort.
 3. **One decision on screen.** A browser takes the whole table and hides the corner buttons, the board caption and
-   the stack card, so nothing competes with it. "View Battlefield" steps it aside.
+   the stack card, so nothing competes with it. "View Battlefield" steps it aside, and then the stack card comes back.
 4. **Say what to do in one line.** A serif title names the effect ("Scry", "Assign damage", "Choose a pile"), and one
    line of instructions sits under it. XMage's message is the fallback, cleaned of ids and counters.
 5. **The source stands beside the choice.** The spell or ability asking (the stack top, or the card the prompt names)
@@ -68,11 +72,13 @@ builder's Recommended and bracket pages do this now; the other menus follow as t
   usable non-mana ability yellow `#ffe03a` (XMage's canPlayObjects; Caleb, 2026-10-26), target
   `#c6f8ff`, selected `#ffe08f`, attacking `#ff5a2e`, blocking `#ffd38a`, and orange while a payment is open. No badges
   or arrows on playable cards.
-- **The modern look, everywhere** (Caleb, 2026-12-30: "no light gradient, too many boxes"): every page but home stands on the flat
-  `ArenaGlass.ground`; panels over a page are one flat tone with a faint pale edge (`ArenaGlass.hairline` is no longer gold); parts
-  of a page have a large heading and room round them, not a box (`PageSection`, `DeckStudioPanel`); fields and choices are
-  soft fills with no line. Gold marks what is chosen. A button that is off is the quiet pill, dimmed.
-- **Menu pages** are along the foot upright (`ArenaBottomBar`), across the top sideways; the Play panel has the foot to itself.
+- **The modern look, everywhere** (Caleb, 2026-12-30: "no light gradient, too many boxes"): every page, home included,
+  stands on the flat `ArenaGlass.ground`; panels over a page are one flat tone with a faint pale edge (`ArenaGlass.hairline`
+  is no longer gold); parts of a page have a large heading and room round them, not a box (`PageSection`,
+  `DeckStudioPanel`); fields and choices are soft fills with no line. Gold marks what is chosen. A button that is off is the
+  quiet pill, dimmed.
+- **Menu pages** are along the foot upright (`ArenaBottomBar`), across the top sideways; setting up a game and a table's room
+  have the whole screen.
 - **Long lists name their parts:** a deck by card type, the Decks page by whose decks they are, and the heading you are under
   stays at the top until the next takes its place.
 - **Buttons side by side are one size.**
@@ -110,7 +116,7 @@ sans for labels, rows, captions and body.
   `.system(..., design: .serif)`, in anything Arena draws. Deck Studio no longer sets `.fontDesign(.serif)`.
 - Titles: serif bold, 22–34 pt, light text with a black shadow.
 - Instructions: rare (cut helper text, see Copy below); sans medium 13–14 pt, 0.75 opacity, one line.
-- Labels on glass: sans heavy 10–13 pt capitals with tracking (zone names, "RESOLVES NEXT").
+- Labels on the board's glass: sans heavy 10–13 pt capitals with tracking (zone names, "RESOLVES NEXT"). Never in the menus.
 - Card text stays the card's own (CardTile / ArenaAbilityCard).
 
 ## Components
@@ -127,6 +133,7 @@ sans for labels, rows, captions and body.
 | X and other numbers | `ArenaAmountPill` (corner) | same |
 | Damage, counters or mana split | `ArenaSplitBrowser` | same |
 | Choose a pile | `ArenaPileBrowser` | same |
+| Step a choice aside to look at the table, and come back | `ArenaPeekButton` (sets `\.arenaPeeking`) | `Menus/ArenaMenuKit.swift` |
 | Read a card | `CardInspector` (its Arena look, `arenaBody`) | `Board/CardInspector.swift` |
 | Panels (log, settings, phase stops) | `boardSheet` / `ArenaPanelOverlay` | same |
 | A zone (graveyard, exile, command, revealed) | `ArenaZoneBrowser`: cards, an ember plaque under each one you can use, Done | `Board/ArenaBoardViews.swift` |
@@ -150,13 +157,20 @@ the text below, and a loyalty badge for planeswalker abilities.
   of covering it, and there is one large serif line ("Your roll", "You go first") with Skip at its end, glass seat
   plates and the orange Roll pill. Arena itself has no roll; it names the first player on the mulligan screen, which
   ours does too.
-- **Opening hand** (`OpeningHandOverlay`, references `mulligan-*.jpg`): "You Go First" / "<name> Goes First"
-  (`GameSnapshot.startingPlayerHeading`) over a thin rule, XMage's question under it, the hand fanned across the board
-  inside the screen, the blue Mulligan pill beside the orange Keep, words only.
-- **Result** (`ArenaGameResultView`, references `victory-*.jpg`, `draw-result-japanese.jpg`): the board dims and one
-  word lands on a flare behind the MagicMobile mark (orange Victory, cold steel Defeat, violet Draw); after a moment or
-  a tap the word rises over your medallion, your rank, three numbers and Main Menu / New Game. View Battlefield lifts
-  it. Never Arena's Planeswalker sigil (Wizards' mark).
+- **Versus** (`VersusIntroOverlay`): everyone's commander fills a leaning slab of the screen (`SlantSlab`), yours at the foot
+  (at the left sideways) and larger in a pod, gold light on the cuts, a VS medal on the cut above yours. The commander's
+  name is the large line, the player's name and rank emblem under it. About 2.4 s, 2.9 s in a pod; a tap skips it.
+- **Your commander arrives** (`ArenaCommanderArrival`): the first time in a game, with full board effects, its art crosses
+  the table in the same leaning band and is gone in 1.4 s. Touches pass through.
+- **Opening hand** (`OpeningHandOverlay.arenaHand`): "Keep this hand?" over who goes first
+  (`GameSnapshot.startingPlayerHeading`). Upright, the cards are large enough to read, one swipe apart, over a strip of the
+  whole hand (lands edged green; a tap brings that card to the middle) and three counts: lands, early plays (mana value 3
+  or less), later plays. Sideways, all seven stand in a row, with no strip or counts. A tap or a hold opens a card whole.
+  Mulligan beside the ember Keep.
+- **Result** (`ArenaGameResultView`): Victory, Defeat or Draw over the card that won it: your card with the most damage, its
+  name and its damage. A loss shows the commander who beat you, greyed; otherwise your own. The art runs to the edges and
+  sinks into the dark; after a moment or a tap come the rank, the season pass gain, three numbers (turns, biggest hit,
+  destroyed), Main menu and New Game. View Battlefield lifts it. Never Arena's Planeswalker sigil (Wizards' mark).
 - **Zone browsers:** as many columns as cards (up to three), centred both ways; scroll only when they don't fit. A
   plaque under a card is exactly the card's width.
 
@@ -169,7 +183,7 @@ the text below, and a loyalty badge for planeswalker abilities.
    - View Battlefield and Skip sit left of the gear in landscape (trailing 120), padded before they are placed.
    - Use the helper, not fixed numbers.
 1. Dim the table to about 0.8 (0.86 under the result); hide the corner buttons, caption and stack card (`browserOpen` in
-   `NativeGameView+Arena.swift`).
+   `NativeGameView+Arena.swift`). While the player looks at the table (`arenaPeeking`) the stack card shows and opens.
 2. Title at the top (portrait: below "View Battlefield"); a line under it only for what the table can't show ("No
    cards", "Choose a card").
 3. The cards in the middle: one row in landscape (scrolls sideways), a grid of two or three columns in portrait.
@@ -177,7 +191,8 @@ the text below, and a loyalty badge for planeswalker abilities.
    gold capital labels; a tap moves a card across.
 5. The source card on the right (landscape).
 6. Answers at the bottom: plaques, the primary one ember; counts on the primary ("2 OF 3").
-7. "View Battlefield" top right.
+7. "View Battlefield" top right; while you look, a lit "Back to the choice" in the lower right corner. Always
+   `ArenaPeekButton`, never a button of the screen's own: a local flag leaves the stack card hidden.
 8. Hold any card to read it (`CardInspector`'s Arena look: the card large, glass notes beside it for its live state,
    keyword meanings from `ArenaKeywordGlossary`, rules when the picture can't show them, and attachments).
 9. Accessibility: the browser is modal, each card one element with its name, state and a tap action.
@@ -255,7 +270,7 @@ hand or starting roll, and not another browser's prompt. Add it to `browserOpen`
 ## Checklist for an Arena screen
 
 - No `.sheet`, `.popover`, `.alert`, `confirmationDialog`, `Form` or `List`; no system blue.
-- Title, one instruction line, cards, plaques, View Battlefield, the source on the right.
+- Title, one instruction line, cards, plaques, View Battlefield (`ArenaPeekButton`), the source on the right.
 - Same command as the Hearth panel; Hearth unchanged.
 - Gate as above; corner, caption and stack hidden while open.
 - A design fixture (`GameBoardPreviewFixtures`) and a line in an Arena UI test.
@@ -264,58 +279,74 @@ hand or starting roll, and not another browser's prompt. Add it to `browserOpen`
 ## Menus (every page outside a game)
 
 Caleb's rule (2026-10-22): **every menu page follows Arena's design and UI, nothing carried over** from the Walnut
-Tavern pages, while the 3D tavern room stays behind the home page. The menus are Arena's whatever board the player
+Tavern pages. Since 2026-12-30 the pages are art first: a commander's art runs to the screen's top edge and sinks into the
+flat `ArenaGlass.ground`, and what the page asks stands on that ground with no box ("No boxes in the menus", above). The
+3D tavern room stands behind no page of the shell. The menus are Arena's whatever board the player
 chose: `OnDeviceRootView` sets `\.arenaBoard` true over everything, and a game resets it to its own board (the Hearth
-board keeps its leather in a game; the starting roll follows the board). Reference frames:
-`build_output/arena-menus-reference/` and `~/Movies/motion-assets/yt/MB2ZTtCtJJA/` (home, Play, deck select, events);
-Arena's deck boxes, shut and open: `~/Movies/motion-assets/yt/ZvNnTWRy3xU/f/` (`open-big.png`, `closed-big.png`).
+board keeps its leather in a game; the starting roll follows the board). This section describes the iPhone; web and
+Android still have the 2026-10-22 home and Play blade (docs/ANDROID_PARITY.md). Reference frames:
+`build_output/arena-menus-reference/` and `~/Movies/motion-assets/yt/MB2ZTtCtJJA/` (home, Play, deck select, events).
 
-- **Shell:** `ArenaTopBar` on every page (the mark; Home, Profile, Decks, Ranked, Learn as engraved emblems with a
-  label; rank chip, messages with a diamond pip, news, downloads and the gear on the right; portrait keeps messages
-  and the gear, news and downloads move to the home page's corner). Pages sit under it over `ArenaRoomBackdrop`
-  (dimmed 0.55 behind a page, 0.72 behind Decks, undimmed on home). A page inside the shell leaves its own backdrop
-  out (`\.arenaMenuBackdrop`).
-- **Home** (`ArenaHomeView`): the featured panel (pages turn on their own and follow a swipe; a kicker and a title, no
-  detail line; a dark band only behind the words) and three tiles in the middle, medallions on a gold rail with ticks
-  (deck, rank, season), friends in the lower left, the orange Play pill (`ArenaPlayButtonStyle`) in the lower right.
-  Nothing scrolls. The art ships in the app (`home-art-*` in the asset catalog, `ArenaHomeArt` with a focus point,
-  drawn by `ArenaFocusedArt`). Each is Scryfall's 626 px art crop, upscaled 2× (Real-ESRGAN x4plus at 4×, then
-  Lanczos to 1252 px), because a card image's art window is about 408 px and goes soft at 3×.
-  - The big panel: The Ur-Dragon (Jaime Jones, CMM 361), Edgar Markov (Volkan Baǵa, INR 234), Y'shtola, Night's
-    Blessed (Magali Villeneuve, FIC 7) and Atraxa, Praetors' Voice (Victor Adame Minguez, 2XM 190). Caleb chose the
-    first three.
-  - The tiles: Krenko, Mob Boss (Lie Setiawan, FDN 204), Miirym, Sentinel Wyrm (Kekai Kotaki, CLB 284) and Giada, Font
-    of Hope (Kai Carpenter, FDN 141).
-- **Play** (`ArenaPlayPanel`): the room 0.78 dark, the decks as boxes on the left (shelves, scrolled to the chosen
-  deck's shelf), the blade on the right with its burning seam (`ArenaSeam`): Find Match, Friends, Recently Played tabs;
-  Quick, Ranked, Custom gems; diamond option rows (`ArenaOptionRow`) fading out above the footer; Play in the footer.
-  In portrait the blade is a sheet along the bottom. **The options fit without scrolling or fading**: Quick's bracket
-  is a row of five gems with the chosen one named in the heading, the opponent's deck one picker row, then skill and
-  who goes first; Ranked is the standing, one line and two pills. **A search waits in the blade**: Play turns into
-  Cancel under "Searching… 0:12" with Play the AI now, and the options fold away; never a centred pop-up. Friends rows
-  are chosen like options and Play is named for the choice. Recently Played shows tall tiles of the last tables, or one
-  quiet line ("No tables yet") with the blade's plaque leading to Find Match. Tabs are words with a glowing gold bar
-  (`ArenaTabBar`), never blue.
+- **Shell:** upright, `ArenaBottomBar` along the foot: Home, Decks, Tables, Ranked, Profile. It has no edge or panel of its
+  own; the page's dark rises behind it, and the lit tab is gold in an ember glow. `ArenaTopBar` upright is
+  `MenuHeader`: you, your rank, friends and the gear. Play and a table's room leave it out. Sideways it holds every tab (Learn too),
+  the rank chip, messages, news, downloads and the gear. Upright, What's new, Downloads and How to Play are in Options and
+  in home's news. A page inside the shell draws no backdrop (`\.arenaMenuBackdrop`).
+- **Home** (`ArenaHomeView`): you and your rank top left (to the profile), friends and the gear top right (`MenuHeader`, the
+  same on Tables). Under them what's on, one large picture at a time to swipe through (`HomeFeatureView`; an event counts
+  down, a New one has an X), then the ways in as four picture tiles (`HomeTileView`: Quick Match, Ranked, Tables, Draft), the
+  deck you play with Change, Play, and the season pass as a plain bar (`PlainBar`). Nothing scrolls down. Sideways the news is
+  at the left, the tiles at the right, and the deck and Play along the foot. Caleb turned down a home that was all one
+  commander's art (2026-12-30): too zoomed in, hard to take in at first. **Artwork keeps close to its own shape**, never
+  cropped to a strip or blown up to fill a page.
+- **Progress is a plain bar.** The swelling gauge (`BracketDial`, `SwellStyle`) belongs to the bracket page alone (Caleb,
+  2026-12-30: "that wavelength thing" was on nearly every page).
+- **Buttons are painted once** (`ArenaButtonArt`) and stretched. Give a new kind its paint there, not live gradients.
+- **Shipped art** (`home-art-*`, `ArenaHomeArt` with a focus point, drawn by `ArenaFocusedArt`) is on the news, the
+  ways to play and the Friends tiles. Each is Scryfall's 626 px art crop, upscaled 2× (Real-ESRGAN x4plus at 4×, then
+  Lanczos to 1252 px), because a card image's art window is about 408 px and goes soft at 3×: The Ur-Dragon (Jaime Jones,
+  CMM 361), Edgar Markov (Volkan Baǵa, INR 234), Y'shtola, Night's Blessed (Magali Villeneuve, FIC 7), Atraxa, Praetors'
+  Voice (Victor Adame Minguez, 2XM 190), Krenko, Mob Boss (Lie Setiawan, FDN 204), Miirym, Sentinel Wyrm (Kekai Kotaki,
+  CLB 284) and Giada, Font of Hope (Kai Carpenter, FDN 141).
+- **Play** (`Menus/PlayPage.swift`): one page on `PlayScaffold`: art, the ways to play, the chosen way's options on the
+  page itself, one button at the foot. Upright the art is a band across the top; sideways it is the left of the screen.
+  Any new page that sets up a game uses the scaffold too.
+  - `PlayDeckTitle` stands on the art: the deck's name, colours, bracket and Change deck. Your decks open over the page
+    (`PlayDeckChooser`: yours, played lately, then the rest); a tap brings one and closes.
+  - `PlayModeCards`: Quick, Ranked, Custom, Draft (when the engine has it) and Friends as picture cards, all in view. The
+    chosen one opens to twice the width in an ember edge; the others stand slim and greyed. Play opens on the way last
+    played.
+  - Quick: Easy, Medium or Hard, who goes first, and Fine-tune (their bracket, deck, table and skill). Ranked: your emblem
+    and record, Season, Leaderboard, and a line only when the deck is over the tier's limit. Custom: the seats as deck
+    tiles (× empties one, + adds an AI), AI skill, who goes first and the table, started from this page. Friends: four
+    picture tiles (challenge, host, join with a code, Game Center) and no button.
+  - Controls are type, not boxes: `PlayRow` (a name, its gold value, one tap), `PlayWords`, `PlayNumbers`,
+    `PlayBracketPicker`.
+  - A search waits at the foot: "Searching… 0:12", Play the AI now, and Cancel in Play's place; the cards dim. Never a
+    centred pop-up.
+- **Tables** (`TablesPage`) is a page and a tab of its own: who is online, the deck you'd sit down with, the filters, each
+  open table on its host's commander art with Join (or Pick a deck, when yours doesn't fit), then Enter a code and Host a
+  table at the foot. With nobody waiting, one picture and one line.
+- **Hosting** has its own page on the scaffold: players, who can join, brackets, mood, house rules, Open the table. **A
+  table's room** (`setupContent`) is the scaffold again: your deck's art, then the code, the seats, the terms and Ready.
+- **Chips** (`ArenaRuleChip`): solid gold with dark type while on, a quiet fill while off, no outline.
 - **Decks are their commander's art** (Caleb, 2026-12-30, in place of the deck boxes): on the Decks page a full-width banner
   (`DeckBanner`) with the name, record, colours and bracket on the art; the chosen one stands taller in a warm glow with Edit
-  and Play under it, on the page. Where decks stand in a grid (Play panel, seats) the same look is a tile (`ArenaDeckTile`).
+  and Play under it, on the page. Where decks stand in a grid (the deck chooser, seats) the same look is a tile (`ArenaDeckTile`).
 - **The deck page** (`DeckStudioWorkspaceScreen`): the commander's art behind the top (`DeckHeroArt`), name, bracket and combos on
   it, then the chapters (they pin to the top once scrolled past), the make-up bar whose chips filter the cards, and the cards
   two across. Add, Combos and Play along the foot. No price here: it is in Analysis.
 - **Every card back is the app's own** (Caleb, 2026-12-03): walnut, a gold frame line, an ember glow and the M mark.
-  Opened boxes draw it (`ArenaBoxCardBack`); face-down cards, libraries, the opponent's hand, packs and draft flips use
-  the image from `scripts/brand/card_back.mjs` (web `public/brand/card-back.jpg`, iOS `brand-card-back`). Never the
-  Magic back.
-- **Custom Table:** Arena's event page on two glass plates: your open deck box, its bracket and check, your name
-  written on the plate (a gold line and pencil while it can be edited; no field capsule) and Change deck on the left;
-  player tiles, seat slots (deck boxes; × empties one, a "+" seat adds an AI), an AI skill slider and Who goes first
-  tiles on the right. Below the plates, never over them, a solid strip with the status and the ember Start (Find
-  players for Game Center).
-- **Decks** (Arena's decks-1): Deck Studio under the top bar, over the dimmed room (no NavigationStack: it paints an
-  opaque page): search and pill filters, every deck as a box across the page (the first tap opens its box and scrolls it
-  into view, a second opens it for editing; the pencil shows on the chosen box only), and the chosen deck on a one-row
-  strip along the foot (sideways about 50 pt): art, name, pips, bracket, then Edit Deck and Play at the right. Deck Studio's binder parts (`Grimoire*`, `Binder*`) draw glass, pills and plaques now; the page
-  curl and the book film are off (`GrimoireStage.curlEnabled`).
+  Face-down cards, libraries, the opponent's hand, packs and draft flips use the image from `scripts/brand/card_back.mjs`
+  (web `public/brand/card-back.jpg`, iOS `brand-card-back`). Never the Magic back.
+- **Decks:** Deck Studio on the shell's ground (no NavigationStack: it paints an opaque page): search with one menu for
+  sort and filters, whose decks as words, then the banners. The first tap chooses a deck, a second opens it. **Play means
+  play:** a deck that passes its check opens the Play page at once, with no "Now playing" banner to press first. Deck
+  Studio's binder parts (`Grimoire*`, `Binder*`) draw glass, pills and plaques; the page curl and the book film are off
+  (`GrimoireStage.curlEnabled`).
+- **Upgrades** (`DeckRecommendations.goals`): the five brackets as figures, yours marked Now. Tap another for the swaps that
+  get there: the card that leaves, the one that comes, why, and Swap; Swap all is one edit, which one Undo takes back.
+  Combos (`ComboTile`) are one card size, with their words and buttons in the same places.
 - **Deck builder** (Arena's deckbuilder-1/2): sideways (`arenaBuilder`), two panes: the cards to add fill the left
   under ONE filter line (shelf, a short "Search", the mana values 0–7+ first, then the tools, running on to the right);
   a read-only deck shows its own cards there. The deck stands on the right as a 330 pt column: Save (or Edit a copy),
@@ -324,38 +355,43 @@ Arena's deck boxes, shut and open: `~/Movies/motion-assets/yt/ZvNnTWRy3xU/f/` (`
   closing the list, and **Done beside Play at its foot**. Upright: one scrolling page, the tab strip under the head,
   one filter strip under the search, a read-only deck as name bars, and Done with Play in a bar along the foot. The
   quick check is one honest line ("Quick check · No issues found", XMage named for VoiceOver). The editor is a
-  full-screen cover, outside the shell, so it draws its own dimmed room.
-- **Panels, not sheets:** Options, Updates, Downloads, How to Play, the welcome, the bracket, the error report and
-  questions (`ArenaPromptPanel`) open as glass panels over the dimmed menu (`arenaPanel`), below the top bar and, with
-  `fitsContent`, only as tall as their page. Friends slides in along the leading edge, full height, held either way. A
-  page closes itself with `\.arenaPanelClose` (fall back to `dismiss` only outside a panel). No system alerts or
-  action sheets in the menus.
-- **Updates** is Arena's inbox (inbox-1): a blade from the right (`placement: .trailing`, the burning seam on its inner
-  edge) with ◆ rows, the newest lit with an orange "New" and a narrow flare at the row's far edge; a row opens in place
-  (art banner, text). The build and links live in its last row. **Downloads** opens on a readout ("0 of 31,959 stored"
-  with Check on that line, a gold bar, the state once).
-- **Options** (`ArenaOptionsView`, Arena's options-1): a centred serif title, one centred column of compact pills
-  (Gameplay, Board, Audio, Display & Artwork, Performance), Support and About as underlined links along the foot. Each
-  page opens in the same panel with a back chevron and lays its settings flat on the glass in columns (Arena's
-  options-gameplay-1); Sound Lab and Phase Stops are pages too. Controls: `ArenaCheckbox` (off a dim diamond, on an
-  orange tick), `ArenaSlider` (a gold diamond on a drawn track), `ArenaStepper`, `ArenaSegmented` (a tab strip). They
-  draw nothing of the system control: a real Toggle/Slider/Stepper reaches VoiceOver and UI tests only through
-  `.accessibilityRepresentation` (a 2% opacity overlay still showed its track).
-- **Profile** (Arena's profile-1..3): the player's name as the headline, the season rank, a progression row, the
-  commander as full-height hero art, and an Overview / Customization tab strip; title and portrait are chosen from a
-  grid. **Ranked** (ranked-1): the title with "Season ends in N days" in ember, a stair of tier plaques (what each
-  allows, which you reached) and a Current Rank column; Play Ranked, Leaderboard and Profile beside the title. Pages use
-  glass cards (`arenaCard`), a back chevron only below a tab root, and fade at their foot.
-- **The top bar** lights the icon of the utility whose panel is open (gear, news, downloads, friends) instead of a tab.
-- **Dimming** (a search running): a scrim over the whole deck side, never opacity on the boxes (they turn see-through).
-  Behind any panel the home page steps away entirely; only the room shows under the scrim.
+  full-screen cover, outside the shell, so it draws its own ground.
+- **One look behind every button** (Caleb, 2026-12-30: "There's a combination of old and new everywhere. I need it to be
+  unified"). Before restyling a page, list every panel it opens and restyle those too.
+- **Pages, not sheets:** Friends, Options, What's new, Downloads, How to Play, the welcome, the bracket and the error report
+  take the whole screen on the flat ground (`arenaPanel` from `ArenaPanelMetrics.page`, 500 pt), covering the top bar, and
+  slide in from their own edge. Narrower ones are questions (`ArenaPromptPanel`, a card report): they float over the blurred,
+  darkened screen with no box round them. The head is `ArenaPanelHeader`: a large left-aligned title, `PlayBackButton`, and
+  the same round button with an x. A page closes itself with `\.arenaPanelClose` (fall back to `dismiss` only outside a
+  panel). No system alerts or action sheets in the menus; messages opened in a game are a full-screen cover.
+- **Options** (`ArenaOptionsView`): large serif rows in three groups, two columns sideways. Settings are rows with a hairline
+  under each: `SettingToggle`, `SettingChoice` (words with the ember underline), `SettingValue`; `ArenaCheckbox` is the same
+  switch without the hairline (`SettingSwitchFace`). `ArenaSlider` is a gold diamond on a drawn track. They draw nothing of
+  the system control: a real Toggle or Slider reaches VoiceOver and UI tests only through `.accessibilityRepresentation` (a
+  2% opacity overlay still showed its track).
+- **What's new** opens on the newest release as a large picture with its notes; older ones are a picture beside the title.
+  The build and links are the last row. **Downloads** opens on the count with Check beside it and one bar, and keeps Download
+  fixed at the foot.
+- **Friends** (`FriendsView`): your row, Friends and Messages as words, a soft search field, people as rows; two across
+  sideways. A conversation has your bubbles in warm ember and theirs in quiet glass. A public profile matches your own.
+- **The welcome** (first launch): the art, fading into the title, one line, Start the lessons, and the two other ways.
+- **Profile:** the commander's art to the page's edges and up behind the bar (beside the player sideways), the name on it,
+  three large numbers (games, won, trophies), the season rank, and Overview / Customization as words
+  (`PlayWords`) under the art. Titles are chosen from rows, portraits and looks from pictures with their names.
+- **Ranked** (`RankedHallView`): one hero, with when the season ends, your emblem inside a plain arc that fills as you climb
+  the tier (`RankDial`), what is left to the next rank, and Play Ranked. Under it the ladder as one row of emblems with the
+  bracket each allows, the leaderboard's top three with your own place, the season pass and past seasons.
+- Pages have a back chevron only below a tab root, and fade at their foot.
+- **The top bar** lights the icon of the utility whose panel is open (gear, news, downloads, friends) instead of
+  a tab.
+- Behind any panel the home page steps away entirely; only the dark ground shows under the scrim.
 - **Wins and losses:** gold and a muted rose (`ArenaMenuStyle.win/loss`), never web green and red.
 - **Copy** (AGENTS.md): no taglines, helper lines or secondary labels; a state line shows only when it says something
   (an invalid name, offline profiles, a search running). Real Arena reference shots for these pages are in
   `build_output/arena-menus-reference/more/` (see its INDEX.md).
 
 Fixtures for screenshots (DEBUG, `--ondevice-setup-ui-test` with `MAGICMOBILE_UI_TEST_SOCIAL=1`):
-`MAGICMOBILE_UI_TEST_OPEN=` `play`, `play-ranked`, `play-custom`, `play-friends`, `play-recent`, `queue`, `play-cycle`
-(boxes opening in turn, for a recording), `custom`, `decks`, `deck`, `profile`, `rankedHall`, `leaderboard`,
+`MAGICMOBILE_UI_TEST_OPEN=` `play`, `play-ranked`, `play-custom` (or `custom`), `play-friends`, `play-tables`, `play-host`,
+`room`, `queue`, `play-cycle` (the chosen deck changing, for a recording), `decks`, `deck`, `profile`, `rankedHall`, `leaderboard`,
 `friends`, `settings[:page]`, `updates`, `downloads`, `learn`, `learn-table`. GameAudio is silent under the UI-test flag
 and with `MAGICMOBILE_MUTE_AUDIO=1` (a stalled simulator audio device otherwise holds the app on its launch screen).

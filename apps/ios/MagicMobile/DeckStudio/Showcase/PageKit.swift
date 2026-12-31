@@ -113,7 +113,9 @@ struct CardStrip: View {
     }
 }
 
-/// A combo as its cards, what it does, and one press for the card that's missing.
+/// A combo as its cards, what it does, and one press for the card that's missing. Every combo's cards are one size and its
+/// words and buttons sit under them in the same places, so a row of two- and three-card combos lines up and none runs into
+/// the next (Caleb, 2026-12-30).
 struct ComboTile: View {
     let combo: DeckCombo
     var missing: String? = nil
@@ -123,38 +125,53 @@ struct ComboTile: View {
     var add: (() -> Void)? = nil
     let inspect: (String) -> Void
 
+    static let card: CGFloat = 104
+    private static let plus: CGFloat = 26
+    /// As wide as its cards, and never too narrow for its words.
+    static func width(_ cards: Int) -> CGFloat { let shown = CGFloat(min(3, max(1, cards))); return max(234, shown * card + (shown - 1) * plus) }
+
     var body: some View {
-        let pieces = Array(combo.cards.prefix(3)), width: CGFloat = pieces.count > 2 ? 92 : 128
-        VStack(alignment: .leading, spacing: 11) {
-            HStack(spacing: 6) {
+        let pieces = Array(combo.cards.prefix(3)), width = Self.card
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 0) {
                 ForEach(Array(pieces.enumerated()), id: \.offset) { index, name in
-                    if index > 0 { Image(systemName: "plus").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold).accessibilityHidden(true) }
+                    if index > 0 {
+                        Image(systemName: "plus").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
+                            .frame(width: Self.plus).accessibilityHidden(true)
+                    }
                     Button { inspect(name) } label: {
                         ShowcaseCard(name: name, card: metadata?.card(named: name), width: width, style: .compact)
                             .overlay(RoundedRectangle(cornerRadius: width / 13, style: .continuous).strokeBorder(name == missing ? ArenaMenuStyle.gold : .clear, lineWidth: 2.5))
+                            .overlay(alignment: .topTrailing) {
+                                if index == 2, combo.cards.count > 3 {
+                                    Text("+\(combo.cards.count - 3)").font(ArenaMenuStyle.title(15)).foregroundStyle(ArenaMenuStyle.text)
+                                        .padding(.horizontal, 8).frame(height: 26).background(Capsule().fill(.black.opacity(0.8))).padding(5)
+                                        .accessibilityLabel("and \(combo.cards.count - 3) more")
+                                }
+                            }
                     }
                     .buttonStyle(.plain).accessibilityLabel("Inspect \(name)")
                 }
             }
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(combo.results.prefix(2).joined(separator: ", ")).font(ArenaMenuStyle.title(16)).foregroundStyle(ArenaMenuStyle.text).lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if combo.cards.count > 3 { Text("and \(combo.cards.count - 3) more").font(.system(size: 13)).foregroundStyle(ArenaMenuStyle.dim) }
-                    if let note { Text(note).font(.system(size: 13, weight: .medium)).foregroundStyle(SwellStyle.bracket(4)).lineLimit(1).minimumScaleFactor(0.8) }
-                }
-                Spacer(minLength: 0)
-                if let link = combo.link {
-                    Link(destination: link) { Text("How").font(ArenaMenuStyle.font(14)).foregroundStyle(ArenaMenuStyle.gold).frame(minWidth: 40, minHeight: 44).contentShape(Rectangle()) }
-                        .accessibilityLabel("How it works, on Commander Spellbook")
-                }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(combo.results.prefix(2).joined(separator: ", ")).font(ArenaMenuStyle.title(16)).foregroundStyle(ArenaMenuStyle.text)
+                    .lineLimit(2, reservesSpace: true)
+                Text(note ?? " ").font(.system(size: 13, weight: .medium)).foregroundStyle(SwellStyle.bracket(4)).lineLimit(1).minimumScaleFactor(0.8)
+                    .accessibilityHidden(note == nil)
+            }
+            HStack(spacing: 14) {
                 if let missing, let add {
                     Button("Add") { GameAudio.shared.play(.uiTap); add() }
                         .buttonStyle(ArenaButtonStyle(kind: .primary, compact: true)).accessibilityLabel("Add \(missing) to deck")
                 }
+                if let link = combo.link {
+                    Link(destination: link) { Text("How it works").font(ArenaMenuStyle.font(14)).foregroundStyle(ArenaMenuStyle.gold).frame(minHeight: 44).contentShape(Rectangle()) }
+                        .accessibilityLabel("How it works, on Commander Spellbook")
+                }
+                Spacer(minLength: 0)
             }
         }
-        .frame(maxWidth: 400, alignment: .leading)
+        .frame(width: Self.width(combo.cards.count), alignment: .leading)
     }
 }
 

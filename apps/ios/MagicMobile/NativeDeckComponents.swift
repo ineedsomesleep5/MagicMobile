@@ -360,6 +360,8 @@ struct NativeCardArtworkView<Placeholder: View>: View {
     /// Which printing's art to draw. By default the player's choice for this card name; a deck row
     /// passes its own (or `.exact(nil)` for the default art) so another deck's choice never shows there.
     var art: CardArtSelection = .active
+    /// Told the picture this view settled on, once nothing better is coming (ArenaCardFace draws its card from it).
+    var settled: ((UIImage) -> Void)? = nil
     @ViewBuilder let placeholder: (_ loading: Bool, _ failed: Bool) -> Placeholder
     @AppStorage(NativeArtworkPreference.key) private var remoteArtwork = false
     @State private var artwork: UIImage?
@@ -463,6 +465,7 @@ struct NativeCardArtworkView<Placeholder: View>: View {
             }
             .task(id: request) {
                 guard permitted else { artwork = nil; completedRequest = nil; failedRequest = nil; return }
+                defer { if !Task.isCancelled, completedRequest == request, let artwork { settled?(artwork) } }
                 if request.remembers, let remembered = NativeArtworkMemory.shared.image(request.memoryKey) {
                     artwork = remembered; completedRequest = request; failedRequest = nil
                     return
@@ -588,7 +591,7 @@ extension NativeCardArtworkView {
     /// A game card's artwork. A token looks up its public template (the battlefield card's
     /// `tokenArtwork`, else its live face), and a token copy its explicitly identified source.
     init(card: ZoneCard, variant: CardImageCacheVariant, contentMode: ContentMode = .fit, artOnly: Bool = false,
-         @ViewBuilder placeholder: @escaping (_ loading: Bool, _ failed: Bool) -> Placeholder) {
+         settled: ((UIImage) -> Void)? = nil, @ViewBuilder placeholder: @escaping (_ loading: Bool, _ failed: Bool) -> Placeholder) {
         let token = card.card.isToken == true
         self.init(name: card.card.name, variant: variant, contentMode: contentMode, artOnly: artOnly,
                   tokenTypeLine: token ? (card.card.tokenArtwork?.typeLine ?? card.card.typeLine) : nil,
@@ -597,7 +600,7 @@ extension NativeCardArtworkView {
                   tokenToughness: token ? (card.card.tokenArtwork?.toughness ?? card.displayToughness) : nil,
                   tokenColors: token ? (card.card.tokenArtwork?.colors ?? card.card.tokenColors) : nil,
                   tokenSourceName: token ? card.card.copySourceArtworkName : nil,
-                  placeholder: placeholder)
+                  settled: settled, placeholder: placeholder)
     }
 }
 

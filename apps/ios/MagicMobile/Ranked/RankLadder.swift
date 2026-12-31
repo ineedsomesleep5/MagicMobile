@@ -78,6 +78,9 @@ struct RankPosition: Codable, Equatable, Comparable, Hashable, Sendable {
     /// 0 (Bronze IV) to 20 (Mythic).
     var step: Int { tier == .mythic ? Self.mythicStep : tier.rawValue * Self.divisions + (Self.divisions - division) }
 
+    /// How far through its tier this is, 0 to 1 (Mythic has no top).
+    var tierShare: Double { tier == .mythic ? 1 : Double((Self.divisions - division) * Self.pipsPerDivision + pips) / Double(Self.divisions * Self.pipsPerDivision) }
+
     /// Every pip ever earned, as one number: losing below 0 pips steps down a division.
     var points: Int { step * Self.pipsPerDivision + pips }
 

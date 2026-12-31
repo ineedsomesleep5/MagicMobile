@@ -296,7 +296,7 @@ Edge Functions → Secrets). Then `voiceChat: true` in the switches turns the mi
 
 The Play panel's Tables tab (after Caleb's Manafold screenshots, in our own look) shows how many players are online and
 a card for each public game table or draft room with a seat open: its host, who sits there, the open seats, the
-bracket, the house rules, how long it has waited, and Join. The blade beside it hosts a table: 2–4 players, Public or
+bracket, the house rules, how long it has waited, and Join. Host a table opens its own page (on Android and the web still the blade beside the list): 2–4 players, Public or
 code only, and house rules. Migration: `20261203130000_table_browser.sql`. Test: `supabase/tests/table_browser.sql`, run by
 `verify-ranked.mjs`.
 

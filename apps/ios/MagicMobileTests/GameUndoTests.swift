@@ -26,31 +26,31 @@ final class GameUndoTests: XCTestCase {
 
     func testEachPlayIsAStepAndAutomaticPassesAreNot() async throws {
         let undo = GameUndo()
-        XCTAssertFalse(undo.shouldSave(promptID: "a", turn: 1), "Off until a game that may be undone starts")
+        XCTAssertFalse(undo.shouldSave(promptID: "a"), "Off until a game that may be undone starts")
         undo.begin(checkpoint: checkpoint)
-        XCTAssertTrue(undo.shouldSave(promptID: "a", turn: 1))
-        XCTAssertFalse(undo.shouldSave(promptID: "a", turn: 1), "Once for each decision")
+        XCTAssertTrue(undo.shouldSave(promptID: "a"))
+        XCTAssertFalse(undo.shouldSave(promptID: "a"), "Once for each decision")
         try write("before forest"); undo.saved(promptID: "a", checkpoint: saved(1))
         undo.answered(promptID: "a", label: "Play Forest", automatic: false)
-        XCTAssertTrue(undo.shouldSave(promptID: "b", turn: 1))
+        XCTAssertTrue(undo.shouldSave(promptID: "b"))
         try write("before ring"); undo.saved(promptID: "b", checkpoint: saved(2))
         undo.answered(promptID: "b", label: "Tap Forest", automatic: false)
         // The engine saves once per priority: the spell cast from that mana goes back with it.
         undo.answered(promptID: "c", label: "Cast Sol Ring", automatic: false)
-        XCTAssertTrue(undo.shouldSave(promptID: "d", turn: 2))
+        XCTAssertTrue(undo.shouldSave(promptID: "d"))
         try write("their upkeep"); undo.saved(promptID: "d", checkpoint: saved(3, turn: 2))
         undo.answered(promptID: "d", label: "Pass priority", automatic: true)
         XCTAssertEqual(undo.choices().map(\.label), ["Tap Forest +1", "Play Forest"])
         XCTAssertEqual(files().count, 2, "The automatic pass's save is gone")
 
-        XCTAssertTrue(undo.shouldSave(promptID: "e", turn: 2))
+        XCTAssertTrue(undo.shouldSave(promptID: "e"))
         try write("now"); undo.saved(promptID: "e", checkpoint: saved(4, turn: 2))
         var restored = ""
         let step = try await undo.undo { url in restored = try String(contentsOf: url, encoding: .utf8); XCTAssertEqual(url, self.checkpoint) }
         XCTAssertEqual(step.label, "Tap Forest +1")
         XCTAssertEqual(restored, "before ring", "A later save never changes an earlier step's file")
         XCTAssertEqual(undo.choices().map(\.label), ["Play Forest"])
-        XCTAssertTrue(undo.shouldSave(promptID: "b2", turn: 1), "The decision is asked again, and saved again")
+        XCTAssertTrue(undo.shouldSave(promptID: "b2"), "The decision is asked again, and saved again")
 
         undo.end()
         XCTAssertTrue(undo.choices().isEmpty)
@@ -61,7 +61,7 @@ final class GameUndoTests: XCTestCase {
     func testGoingBackSeveralPlaysDropsEverythingAfter() async throws {
         let undo = GameUndo(); undo.begin(checkpoint: checkpoint)
         for (index, name) in ["one", "two", "three"].enumerated() {
-            _ = undo.shouldSave(promptID: name, turn: 1)
+            _ = undo.shouldSave(promptID: name)
             try write(name); undo.saved(promptID: name, checkpoint: saved(Int64(index + 1)))
             undo.answered(promptID: name, label: name, automatic: false)
         }
@@ -76,9 +76,9 @@ final class GameUndoTests: XCTestCase {
 
     func testAFailedRestoreLeavesTheGameWhereItWas() async throws {
         let undo = GameUndo(); undo.begin(checkpoint: checkpoint)
-        _ = undo.shouldSave(promptID: "a", turn: 1)
+        _ = undo.shouldSave(promptID: "a")
         try write("earlier"); undo.saved(promptID: "a", checkpoint: saved(1)); undo.answered(promptID: "a", label: "Play Forest", automatic: false)
-        _ = undo.shouldSave(promptID: "b", turn: 1)
+        _ = undo.shouldSave(promptID: "b")
         try write("now"); undo.saved(promptID: "b", checkpoint: saved(2))
         var tried: [String] = []
         await XCTAssertThrowsAsync(GameUndoError.couldNotUndo) {
@@ -95,15 +95,22 @@ final class GameUndoTests: XCTestCase {
         }
     }
 
-    func testASlowPhoneSavesOnceATurnAndStepsAreBounded() throws {
+    /// A phone that writes slowly saves less often, so the engine never spends more than its share on it.
+    func testASlowPhoneSavesLessOftenAndStepsAreBounded() throws {
         let undo = GameUndo(); undo.begin(checkpoint: checkpoint)
-        _ = undo.shouldSave(promptID: "a", turn: 3)
-        try write("a"); undo.saved(promptID: "a", checkpoint: saved(1, turn: 3, millis: GameUndo.slowWrite))
+        XCTAssertTrue(undo.shouldSave(promptID: "a", now: 100))
+        try write("a"); undo.saved(promptID: "a", checkpoint: saved(1, turn: 3, millis: 300), now: 100)
         undo.answered(promptID: "a", label: "a", automatic: false)
-        XCTAssertFalse(undo.shouldSave(promptID: "b", turn: 3))
-        XCTAssertTrue(undo.shouldSave(promptID: "c", turn: 4))
+        let paid = 0.2 / GameUndo.writeShare
+        XCTAssertFalse(undo.shouldSave(promptID: "b", now: 100 + paid - 0.1))
+        undo.answered(promptID: "b", label: "b", automatic: false)
+        XCTAssertEqual(undo.steps.map(\.label), ["a +1"], "A play from a decision with no save goes back with the one before it")
+        XCTAssertTrue(undo.shouldSave(promptID: "c", now: 100 + paid))
+        try write("c"); undo.saved(promptID: "c", checkpoint: saved(2, turn: 3, millis: GameUndo.quickWrite), now: 100 + paid)
+        XCTAssertTrue(undo.shouldSave(promptID: "d", now: 100 + paid), "A quick write costs nothing")
+        undo.answered(promptID: "c", label: "c", automatic: false)
         for index in 0..<40 {
-            _ = undo.shouldSave(promptID: "p\(index)", turn: Int64(5 + index))
+            _ = undo.shouldSave(promptID: "p\(index)")
             try write("p"); undo.saved(promptID: "p\(index)", checkpoint: saved(Int64(index + 2), turn: Int64(5 + index)))
             undo.answered(promptID: "p\(index)", label: "p\(index)", automatic: false)
         }

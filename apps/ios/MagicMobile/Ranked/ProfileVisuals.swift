@@ -1,14 +1,12 @@
 import SwiftUI
 
-/// The pictures of a profile, drawn in the tavern's brass and leather. The own profile and other
-/// players' public profiles share them; Android draws the same set (ProfileVisuals.kt).
+/// The pictures of a profile, drawn straight on the page in the menus' gold (docs/ARENA_STYLE.md, "No boxes in the menus").
+/// Your own profile and other players' share the charts; Android draws the same set (ProfileVisuals.kt).
 enum ProfilePalette {
-    /// Wins: the tavern's gold.
-    static let win = Color(red: 0.98, green: 0.78, blue: 0.36)
+    static let win = ArenaMenuStyle.win
     static let winDeep = Color(red: 0.93, green: 0.50, blue: 0.22)
-    static let loss = Color(red: 0.62, green: 0.16, blue: 0.12)
-    static let draw = Color(red: 0.62, green: 0.58, blue: 0.50)
-    static let track = Color.black.opacity(0.42)
+    static let loss = ArenaMenuStyle.loss
+    static let draw = Color.white.opacity(0.3)
 
     static func mana(_ symbol: String) -> Color {
         switch symbol {
@@ -20,30 +18,28 @@ enum ProfilePalette {
         default: return Color(white: 0.6)
         }
     }
-
-    static let winGradient = LinearGradient(colors: [win, winDeep], startPoint: .top, endPoint: .bottom)
 }
 
-/// A section's title: brass capitals.
+/// A section's title, and a count beside it when there is one.
 struct ProfileSectionTitle: View {
     let text: String
     var trailing: String?
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(text.uppercased())
-                .font(ArenaMenuStyle.font(11, .heavy)).tracking(1.4)
-                .foregroundStyle(BrandTheme.brassGradient)
+            Text(text)
+                .font(ArenaMenuStyle.title(21))
+                .foregroundStyle(ArenaMenuStyle.text)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 6)
             if let trailing {
-                Text(trailing).font(ArenaMenuStyle.font(11, .semibold)).opacity(0.7)
+                Text(trailing).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
             }
         }
     }
 }
 
-/// Our own chip: leather with a thin brass rim, ember glass when chosen. Filters use it.
+/// A filter as a word, the chosen one white over a short ember line, as on every menu page.
 struct ProfileChip: View {
     let title: String
     var detail: String?
@@ -52,155 +48,99 @@ struct ProfileChip: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 5) {
-                Text(title).font(ArenaMenuStyle.font(12, .heavy)).lineLimit(1)
-                if let detail { Text(detail).font(ArenaMenuStyle.font(11, .semibold)).opacity(0.7).monospacedDigit() }
+        Button { GameAudio.shared.play(.uiTap); action() } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                Text(title).font(ArenaMenuStyle.font(15, .semibold))
+                if let detail { Text(detail).font(ArenaMenuStyle.font(13, .medium)).monospacedDigit().opacity(0.8) }
             }
-            .modifier(ArenaChipFace(selected: selected))
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
+            .foregroundStyle(selected ? Color.white : ArenaMenuStyle.dim)
+            .lineLimit(1).fixedSize()
+            .padding(.bottom, 5)
+            .overlay(alignment: .bottom) { Capsule().fill(selected ? ArenaMenuStyle.ember : .clear).frame(height: 2.5) }
+            .frame(minHeight: 44).contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(BrandPressStyle())
         .accessibilityLabel(detail.map { "\(title), \($0)" } ?? title)
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier(identifier ?? title)
     }
 }
 
-/// Our own segmented control: a leather trough in brass with one ember-glass segment lit.
-struct ProfileSegmented<Value: Hashable>: View {
-    struct Option { let value: Value; let title: String; let icon: String; let identifier: String }
-
-    let options: [Option]
-    @Binding var selection: Value
-    var identifier: String
+/// A row of filters running to the page's edges.
+struct ProfileFilterRow<Words: View>: View {
+    @ViewBuilder let words: Words
 
     var body: some View {
-        HStack(spacing: 4) {
-            ForEach(options, id: \.identifier) { option in
-                let on = option.value == selection
-                Button { if !on { selection = option.value } } label: {
-                    VStack(spacing: 3) {
-                        Image(systemName: option.icon).font(.system(size: 14, weight: .bold))
-                        Text(option.title).font(ArenaMenuStyle.font(12, .heavy)).lineLimit(1).minimumScaleFactor(0.7)
-                    }
-                    .foregroundStyle(on ? Color(red: 1, green: 0.91, blue: 0.66) : TavernPalette.parchment.opacity(0.8))
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .background {
-                        if on {
-                            RoundedRectangle(cornerRadius: 9).fill(ArenaMenuStyle.orange)
-                                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(ArenaMenuStyle.orangeRim, lineWidth: 1))
-                        }
-                    }
-                    .contentShape(Rectangle())
+        ScrollView(.horizontal) { HStack(spacing: 20) { words }.padding(.horizontal, 16) }
+            .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            .padding(.horizontal, -16)
+    }
+}
+
+// MARK: The record
+
+/// How much is won, large, over a bar of wins, draws and losses, then three numbers. The public profile draws the same.
+struct ProfileRecordFigure: View {
+    let summary: ProfileSummary
+
+    private var percent: Int { Int((summary.winRate * 100).rounded()) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 9) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("\(percent)%").font(ArenaMenuStyle.title(42)).monospacedDigit().foregroundStyle(ArenaMenuStyle.text)
+                    Text(String(localized: "Won")).font(ArenaMenuStyle.font(15, .medium)).foregroundStyle(ArenaMenuStyle.dim)
+                    Spacer(minLength: 0)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(option.title)
-                .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-                .accessibilityIdentifier(option.identifier)
+                bar
+                Text(split).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.dim)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(String(localized: "Win rate \(percent) percent: \(summary.wins) wins, \(summary.losses) losses, \(summary.draws) draws"))
+            .accessibilityIdentifier("profile.winRate")
+            HStack(alignment: .top, spacing: 12) {
+                BigNumber(value: summary.averageTurns.map { String(format: "%.1f", $0) } ?? "–", label: String(localized: "Avg. turns"))
+                streak(summary.currentStreak, String(localized: "Streak"))
+                streak(summary.bestStreak, String(localized: "Best"))
             }
         }
-        .padding(4)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color.black.opacity(0.4)))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(TavernPalette.brass.opacity(0.55), lineWidth: 1.2))
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(identifier)
+    }
+
+    private var split: String {
+        var words = [String(localized: "\(summary.wins) wins"), String(localized: "\(summary.losses) losses")]
+        if summary.draws > 0 { words.append(String(localized: "\(summary.draws) draws")) }
+        return words.joined(separator: " · ")
+    }
+
+    private var bar: some View {
+        GeometryReader { proxy in
+            let room = proxy.size.width / CGFloat(max(1, summary.games))
+            HStack(spacing: 0) {
+                Rectangle().fill(ProfilePalette.win).frame(width: room * CGFloat(summary.wins))
+                Rectangle().fill(ProfilePalette.draw).frame(width: room * CGFloat(summary.draws))
+                Rectangle().fill(ProfilePalette.loss)
+            }
+        }
+        .frame(height: 7).clipShape(Capsule())
+    }
+
+    private func streak(_ value: Int, _ title: String) -> some View {
+        BigNumber(value: "\(value)", label: title)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(String(localized: "\(title): \(value) wins in a row"))
     }
 }
 
-// MARK: Win rate
-
-/// The record as a ring: wins in gold, draws in stone, losses in oxblood, the win rate in the middle.
-struct WinRateRing: View {
-    let wins: Int
-    let losses: Int
-    let draws: Int
-    var size: CGFloat = 132
-    @State private var progress: CGFloat = 0
-    @Environment(\.magicReduceMotion) private var reduceMotion
-
-    private var total: Int { wins + losses + draws }
-    private var line: CGFloat { size * 0.13 }
-
-    var body: some View {
-        ZStack {
-            Circle().stroke(ProfilePalette.track, lineWidth: line)
-            if total > 0 {
-                segment(from: 0, length: fraction(wins), style: AnyShapeStyle(ProfilePalette.winGradient))
-                segment(from: fraction(wins), length: fraction(draws), style: AnyShapeStyle(ProfilePalette.draw))
-                segment(from: fraction(wins) + fraction(draws), length: fraction(losses), style: AnyShapeStyle(ProfilePalette.loss))
-            }
-            Circle().strokeBorder(TavernPalette.brass.opacity(0.5), lineWidth: 1)
-                .padding(-line / 2 - 1.5)
-            VStack(spacing: 0) {
-                Text(total == 0 ? "–" : "\(Int((Double(wins) / Double(total) * 100).rounded()))%")
-                    .font(.system(size: size * 0.27, weight: .black, design: .serif)).monospacedDigit()
-                    .foregroundStyle(BrandTheme.brassGradient)
-                Text(String(localized: "WIN RATE")).font(.system(size: size * 0.075, weight: .heavy, design: .serif)).tracking(1.2).opacity(0.7)
-            }
-        }
-        .frame(width: size, height: size)
-        .padding(line / 2 + 2)
-        .onAppear {
-            if reduceMotion { progress = 1 } else { withAnimation(.easeOut(duration: 0.9)) { progress = 1 } }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(total == 0 ? String(localized: "Win rate: no games yet")
-                            : String(localized: "Win rate \(Int((Double(wins) / Double(total) * 100).rounded())) percent: \(wins) wins, \(losses) losses, \(draws) draws"))
-        .accessibilityIdentifier("profile.winRate")
-    }
-
-    private func fraction(_ count: Int) -> CGFloat { total == 0 ? 0 : CGFloat(count) / CGFloat(total) }
-
-    @ViewBuilder
-    private func segment(from start: CGFloat, length: CGFloat, style: AnyShapeStyle) -> some View {
-        if length > 0 {
-            let gap: CGFloat = length < 1 ? 0.006 : 0
-            Circle()
-                .trim(from: start + gap / 2, to: start + max(0.002, length * progress - gap / 2))
-                .stroke(style, style: StrokeStyle(lineWidth: line, lineCap: .butt))
-                .rotationEffect(.degrees(-90))
-        }
-    }
-}
-
-/// A big number over a small caption, in a dark inset tile.
-struct ProfileStatTile: View {
-    let title: String
-    let value: String
-    var icon: String?
-    var tint: Color = TavernPalette.parchment
-
-    var body: some View {
-        VStack(spacing: 2) {
-            HStack(spacing: 4) {
-                if let icon { Image(systemName: icon).font(.system(size: 14, weight: .bold)).foregroundStyle(tint) }
-                Text(value).font(.system(size: 21, weight: .black, design: .serif)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-            }
-            Text(title.uppercased()).font(ArenaMenuStyle.font(9, .heavy)).tracking(1).opacity(0.7).lineLimit(1).minimumScaleFactor(0.7)
-        }
-        .frame(maxWidth: .infinity, minHeight: 58)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.35)))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(TavernPalette.brass.opacity(0.4), lineWidth: 1))
-        .accessibilityElement(children: .combine)
-    }
-}
-
-// MARK: Insights (ProfileInsights)
-
-/// The last ten results, newest first, as small gold, red and grey coins.
+/// The last ten results, newest first, as letters: a win in gold, a loss in rose, a draw quiet.
 struct FormStrip: View {
     let results: [RankOutcome]
 
     var body: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 11) {
             ForEach(Array(results.enumerated()), id: \.offset) { _, result in
-                Text(result == .win ? "W" : result == .loss ? "L" : "D")
-                    .font(.system(size: 10, weight: .black, design: .serif))
-                    .foregroundStyle(result == .win ? Color.black.opacity(0.75) : TavernPalette.parchment)
-                    .frame(width: 20, height: 20)
-                    .background(Circle().fill(result == .win ? ProfilePalette.win : result == .loss ? ProfilePalette.loss : ProfilePalette.draw))
+                Text(result == .win ? "W" : result == .loss ? "L" : "D").font(ArenaMenuStyle.title(17))
+                    .foregroundStyle(result == .win ? ProfilePalette.win : result == .loss ? ProfilePalette.loss : ArenaMenuStyle.dim)
             }
         }
         .accessibilityElement(children: .ignore)
@@ -208,38 +148,41 @@ struct FormStrip: View {
     }
 }
 
-/// One line of a record: what (a mode, a tier, a commander), the record and the win rate's bar.
+/// One line of a record: what (a mode, a tier, a commander) beside its picture, the record, and the share won as a plain bar.
 struct ProfileRecordLine<Leading: View>: View {
     let title: String
     let line: ProfileInsights.Line
     @ViewBuilder var leading: Leading
 
     var body: some View {
-        HStack(spacing: 10) {
-            leading
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text(title).font(ArenaMenuStyle.font(13.5, .bold)).lineLimit(1)
-                    Spacer(minLength: 6)
-                    Text("\(line.wins)–\(line.losses)").font(ArenaMenuStyle.font(13, .heavy)).monospacedDigit().foregroundStyle(ArenaMenuStyle.gold)
+        HStack(spacing: 14) {
+            leading.frame(width: 44, height: 44)
+            VStack(alignment: .leading, spacing: 7) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(title).font(ArenaMenuStyle.font(16, .medium)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.85)
+                    Spacer(minLength: 8)
+                    Text("\(line.wins)–\(line.losses)").font(ArenaMenuStyle.title(17)).monospacedDigit().foregroundStyle(ArenaMenuStyle.text)
                 }
-                GeometryReader { proxy in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(ProfilePalette.track)
-                        Capsule().fill(ProfilePalette.win).frame(width: max(4, proxy.size.width * line.winRate))
-                    }
-                }
-                .frame(height: 5)
+                PlainBar(share: line.winRate)
             }
         }
+        .frame(minHeight: 48)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "\(title): \(line.wins) wins, \(line.losses) losses"))
     }
 }
 
+/// A commander's or a way to play's picture, round, beside a line about it.
+struct ProfileRoundArt<Picture: View>: View {
+    var size: CGFloat = 44
+    @ViewBuilder let picture: Picture
+
+    var body: some View { picture.frame(width: size, height: size).clipShape(Circle()).accessibilityHidden(true) }
+}
+
 // MARK: Games over time
 
-/// The last eight weeks as bars: wins in gold at the foot, other games in oxblood above.
+/// The last eight weeks as bars standing on the page: the games won in gold at the foot, the rest pale above.
 struct WeeklyBars: View {
     let weeks: [ProfileSummary.Week]
     var barHeight: CGFloat = 104
@@ -248,40 +191,33 @@ struct WeeklyBars: View {
 
     var body: some View {
         let peak = CGFloat(max(3, weeks.map(\.games).max() ?? 0))
-        HStack(alignment: .bottom, spacing: 7) {
-            ForEach(weeks) { week in
-                VStack(spacing: 4) {
-                    Text(week.games == 0 ? " " : "\(week.games)")
-                        .font(ArenaMenuStyle.font(11, .heavy)).monospacedDigit().opacity(0.85)
-                    ZStack(alignment: .bottom) {
-                        Capsule().fill(ProfilePalette.track)
-                        VStack(spacing: 0) {
-                            Spacer(minLength: 0)
-                            let others = CGFloat(week.games - week.wins) / peak * barHeight
-                            let won = CGFloat(week.wins) / peak * barHeight
-                            if week.games > week.wins { Rectangle().fill(ProfilePalette.loss).frame(height: others) }
-                            if week.wins > 0 { Rectangle().fill(ProfilePalette.winGradient).frame(height: won) }
-                        }
-                        .clipShape(Capsule())
-                    }
-                    .frame(height: barHeight)
-                    Text(week.start.formatted(Date.FormatStyle(timeZone: Self.utc).month(.abbreviated).day()))
-                        .font(ArenaMenuStyle.font(9, .semibold)).opacity(0.65)
-                        .lineLimit(1).minimumScaleFactor(0.6)
-                }
-                .frame(maxWidth: .infinity)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(String(localized: "Week of \(week.start.formatted(Date.FormatStyle(timeZone: Self.utc).month(.wide).day())): \(week.games) games, \(week.wins) wins"))
+        HStack(alignment: .bottom, spacing: 8) { ForEach(weeks) { week in column(week, unit: barHeight / peak) } }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("profile.weeks")
+    }
+
+    private func column(_ week: ProfileSummary.Week, unit: CGFloat) -> some View {
+        VStack(spacing: 0) {
+            Text(week.games == 0 ? " " : "\(week.games)").font(ArenaMenuStyle.title(15)).monospacedDigit().foregroundStyle(ArenaMenuStyle.text)
+                .padding(.bottom, 5)
+            VStack(spacing: 0) {
+                Rectangle().fill(Color.white.opacity(0.22)).frame(height: CGFloat(week.games - week.wins) * unit)
+                Rectangle().fill(ProfilePalette.win).frame(height: CGFloat(week.wins) * unit)
             }
+            .clipShape(UnevenRoundedRectangle(topLeadingRadius: 5, topTrailingRadius: 5, style: .continuous))
+            Rectangle().fill(Color.white.opacity(0.14)).frame(height: 1).padding(.horizontal, -4).padding(.bottom, 7)
+            Text(week.start.formatted(Date.FormatStyle(timeZone: Self.utc).month(.abbreviated).day()))
+                .font(ArenaMenuStyle.font(11, .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1).minimumScaleFactor(0.7)
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("profile.weeks")
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "Week of \(week.start.formatted(Date.FormatStyle(timeZone: Self.utc).month(.wide).day())): \(week.games) games, \(week.wins) wins"))
     }
 }
 
 // MARK: Rank history
 
-/// Rank over time: the standing after each ranked game, on the ladder's tiers.
+/// Rank over time: the standing after each ranked game, a gold line across the ladder's tiers.
 struct RankHistoryChart: View {
     let points: [ProfileSummary.RankPoint]
     var height: CGFloat = 150
@@ -300,7 +236,7 @@ struct RankHistoryChart: View {
                     Spacer()
                     Text(last.date.formatted(date: .abbreviated, time: .omitted))
                 }
-                .font(ArenaMenuStyle.font(10, .semibold)).opacity(0.65)
+                .font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim)
             }
         }
         .accessibilityElement(children: .ignore)
@@ -319,27 +255,19 @@ struct RankHistoryChart: View {
         let values = points.map(\.points)
         let low = max(0, (values.min() ?? 0) - 3)
         let high = max(low + 10, (values.max() ?? 0) + 3)
-        let left: CGFloat = 26, right: CGFloat = 10, top: CGFloat = 10, bottom: CGFloat = 10
+        // The tiers' names stand in a column of their own, so the line and its dots never cross them.
+        let left: CGFloat = 70, right: CGFloat = 10, top: CGFloat = 16, bottom: CGFloat = 6
         let width = size.width - left - right, plot = size.height - top - bottom
         func y(_ value: Int) -> CGFloat { top + (1 - CGFloat(value - low) / CGFloat(high - low)) * plot }
         func x(_ index: Int) -> CGFloat { points.count == 1 ? left + width / 2 : left + CGFloat(index) / CGFloat(points.count - 1) * width }
 
-        // Tier bands: a hairline where a tier starts, its initial in the tier's metal.
-        for entry in tiers {
-            let band = entry.low..<(entry.tier == .mythic ? Int.max : entry.low + 16)
-            let visibleLow = max(low, band.lowerBound), visibleHigh = min(high, band.upperBound == Int.max ? high : band.upperBound)
-            if entry.low > low && entry.low < high {
-                var line = Path(); line.move(to: CGPoint(x: left, y: y(entry.low))); line.addLine(to: CGPoint(x: size.width - right, y: y(entry.low)))
-                context.stroke(line, with: .color(entry.tier.tint.opacity(0.35)), style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
-                // The line is where the tier starts: it carries the tier's name at its end (the judge, 2026-10-22).
-                context.draw(Text(entry.tier.name).font(ArenaMenuStyle.font(9, .bold)).foregroundStyle(entry.tier.tint.opacity(0.85)),
-                             at: CGPoint(x: size.width - right, y: y(entry.low) - 7), anchor: .trailing)
-            }
-            if visibleHigh - visibleLow >= 4 {
-                let mid = y((visibleLow + visibleHigh) / 2)
-                context.draw(Text(String(entry.tier.name.prefix(1))).font(ArenaMenuStyle.font(13, .black)).foregroundStyle(entry.tier.tint.opacity(0.9)),
-                             at: CGPoint(x: 10, y: mid))
-            }
+        // A line where each tier in view starts, with its name standing on it; the lowest tier stands on the chart's foot.
+        for entry in tiers where entry.low < high && entry.low + (entry.tier == .mythic ? high : 16) > low {
+            let foot = y(max(low, entry.low))
+            var rule = Path(); rule.move(to: CGPoint(x: 0, y: foot)); rule.addLine(to: CGPoint(x: size.width, y: foot))
+            context.stroke(rule, with: .color(.white.opacity(0.1)), lineWidth: 1)
+            context.draw(Text(entry.tier.name).font(ArenaMenuStyle.font(12, .semibold)).foregroundStyle(entry.tier.tint.opacity(0.9)),
+                         at: CGPoint(x: 0, y: foot - 9), anchor: .leading)
         }
         var area = Path(), line = Path()
         for (index, value) in values.enumerated() {
@@ -369,49 +297,19 @@ struct RankHistoryChart: View {
 
 // MARK: Colors
 
-/// Color identity as a ring of the five colors, by games played with each.
-struct ColorPie: View {
+/// The games played with each colour, a line and a bar each, as the deck page counts its mana.
+struct ProfileColorShares: View {
     let shares: [ProfileSummary.Share]
-    var size: CGFloat = 112
-
-    private var total: Int { shares.reduce(0) { $0 + $1.games } }
 
     var body: some View {
-        HStack(spacing: 16) {
-            ZStack {
-                Canvas { context, canvas in
-                    let line = size * 0.26
-                    let radius = (min(canvas.width, canvas.height) - line) / 2
-                    let center = CGPoint(x: canvas.width / 2, y: canvas.height / 2)
-                    var start = Angle.degrees(-90)
-                    for share in shares where share.games > 0 {
-                        let sweep = Angle.degrees(360 * Double(share.games) / Double(max(1, total)))
-                        var arc = Path()
-                        arc.addArc(center: center, radius: radius, startAngle: start + .degrees(shares.count > 1 ? 1.2 : 0),
-                                   endAngle: start + sweep - .degrees(shares.count > 1 ? 1.2 : 0), clockwise: false)
-                        context.stroke(arc, with: .color(ProfilePalette.mana(share.id)), style: StrokeStyle(lineWidth: line, lineCap: .butt))
-                        start += sweep
-                    }
+        let most = shares.map(\.games).max() ?? 1
+        VStack(spacing: 10) {
+            ForEach(shares) { share in
+                ShareRow(label: PlayerStats.colorName(share.id), count: share.games, most: most, color: ProfilePalette.mana(share.id)) {
+                    ManaSymbolView(symbol: share.id, size: 20)
                 }
-                Circle().strokeBorder(TavernPalette.brass.opacity(0.5), lineWidth: 1).padding(size * 0.02)
-                Circle().strokeBorder(TavernPalette.brass.opacity(0.35), lineWidth: 1).padding(size * 0.28)
-                Image(systemName: "sparkle").font(.system(size: size * 0.2, weight: .bold)).foregroundStyle(BrandTheme.brassGradient)
-            }
-            .frame(width: size, height: size)
-            .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 7) {
-                ForEach(shares) { share in
-                    HStack(spacing: 8) {
-                        TavernAwareManaSymbol(symbol: share.id, size: 17)
-                        Text(PlayerStats.colorName(share.id)).font(ArenaMenuStyle.font(13, .semibold)).lineLimit(1)
-                        Spacer(minLength: 4)
-                        Text("\(Int((Double(share.games) / Double(max(1, total)) * 100).rounded()))%")
-                            .font(ArenaMenuStyle.font(12, .heavy)).monospacedDigit().opacity(0.85)
-                    }
-                    .environment(\.tavernBoard, true)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(String(localized: "\(PlayerStats.colorName(share.id)): \(share.games) games, \(share.wins) wins"))
-                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(String(localized: "\(PlayerStats.colorName(share.id)): \(share.games) games, \(share.wins) wins"))
             }
         }
         .accessibilityElement(children: .contain)
@@ -421,107 +319,49 @@ struct ColorPie: View {
 
 // MARK: Commanders
 
-/// A commander's illustration as a tile in a brass edge, with how often it was played and won.
-struct CommanderTile: View {
-    let share: ProfileSummary.Share
-    var crown = false
+/// The most played commanders as pictures, each with its name and how often it was played and won on the art.
+struct CommanderTiles: View {
+    let shares: [ProfileSummary.Share]
 
     var body: some View {
-        // The tile's shape is set by an empty base; the picture and the captions are laid over it, so a picture
-        // that fills never widens the tile past its cell.
-        Color.clear
-            .aspectRatio(0.78, contentMode: .fit)
-            .overlay {
-                ZStack(alignment: .bottomLeading) {
-                    LinearGradient(colors: [MagicPalette.iron, MagicPalette.leather], startPoint: .top, endPoint: .bottom)
-                    // Laid over an empty view, so a picture that fills cannot widen the tile.
-                    Color.clear.overlay {
-                        NativeCardArtworkView(name: share.id, variant: .board, contentMode: .fill, artOnly: true) { _, _ in
-                            Text(String(share.id.prefix(1))).font(.system(size: 40, weight: .black, design: .serif)).foregroundStyle(TavernPalette.parchment.opacity(0.25))
-                        }
-                    }
-                    .clipped()
-                    LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .center, endPoint: .bottom)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(share.id).font(ArenaMenuStyle.font(11, .heavy)).lineLimit(2).minimumScaleFactor(0.8)
-                            .foregroundStyle(TavernPalette.parchment)
-                        Text(String(localized: "\(share.games) games · \(Int((share.winRate * 100).rounded()))% won"))
-                            .font(ArenaMenuStyle.font(9, .semibold)).foregroundStyle(ProfilePalette.win)
-                            .lineLimit(1).minimumScaleFactor(0.7)
-                    }
-                    .padding(7)
-                    if crown {
-                        Image(systemName: "crown.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(BrandTheme.brassGradient)
-                            .shadow(color: .black.opacity(0.8), radius: 2, y: 1)
-                            .padding(7).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                    }
-                }
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
+            ForEach(shares) { share in tile(share) }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("profile.commanders")
+    }
+
+    private func tile(_ share: ProfileSummary.Share) -> some View {
+        ZStack(alignment: .bottomLeading) {
+            ArenaArt(name: share.id, focus: 0.2)
+            LinearGradient(stops: [.init(color: .clear, location: 0.25), .init(color: ArenaGlass.ground.opacity(0.95), location: 0.95)], startPoint: .top, endPoint: .bottom)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(share.id).font(ArenaMenuStyle.title(16)).foregroundStyle(ArenaMenuStyle.text).lineLimit(2).minimumScaleFactor(0.8)
+                    .multilineTextAlignment(.leading)
+                Text(String(localized: "\(share.games) games · \(Int((share.winRate * 100).rounded()))% won"))
+                    .font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.gold).lineLimit(1).minimumScaleFactor(0.8)
             }
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(TavernPalette.brassLine, lineWidth: 1.5))
-        .background(RoundedRectangle(cornerRadius: 10).fill(Color.black).shadow(color: .black.opacity(0.5), radius: 4, y: 2))
+            .shadow(color: .black, radius: 3).padding(10)
+        }
+        .frame(height: 124)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "\(share.id): \(share.games) games, \(share.wins) won"))
     }
 }
 
-/// The most played commanders as art tiles, the first with a crown.
-struct CommanderTiles: View {
-    let shares: [ProfileSummary.Share]
+// MARK: Trophies
 
-    var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
-            ForEach(Array(shares.enumerated()), id: \.element.id) { index, share in
-                CommanderTile(share: share, crown: index == 0)
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("profile.commanders")
-    }
-}
-
-// MARK: Streaks and trophies
-
-/// Current and best streaks as flames.
-struct StreakRow: View {
-    let current: Int
-    let best: Int
-
-    var body: some View {
-        HStack(spacing: 10) {
-            streak(title: String(localized: "Streak"), value: current, hot: current >= 3)
-            streak(title: String(localized: "Best"), value: best, hot: false)
-        }
-    }
-
-    private func streak(title: String, value: Int, hot: Bool) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: "flame.fill").font(.system(size: 20, weight: .bold))
-                .foregroundStyle(value > 0 ? AnyShapeStyle(LinearGradient(colors: [Color(red: 1, green: 0.85, blue: 0.4), ProfilePalette.winDeep],
-                                                                          startPoint: .top, endPoint: .bottom)) : AnyShapeStyle(Color.gray.opacity(0.5)))
-                .shadow(color: hot ? ProfilePalette.winDeep : .clear, radius: 6)
-            VStack(alignment: .leading, spacing: 0) {
-                Text("\(value)").font(.system(size: 22, weight: .black, design: .serif)).monospacedDigit()
-                Text(title.uppercased()).font(ArenaMenuStyle.font(9, .heavy)).tracking(1).opacity(0.7)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 12)
-        .frame(maxWidth: .infinity, minHeight: 52)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.35)))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(TavernPalette.brass.opacity(0.4), lineWidth: 1))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "\(title): \(value) wins in a row"))
-    }
-}
-
-/// The achievements as brass coins on a wooden shelf; earned ones shine, the rest wait in the dark.
-/// Tapping one reads what it is for.
+/// The trophies as coins on the page: earned ones shine, the rest wait in the dark. A tap on one says what it is for, under
+/// its own row.
 struct TrophyShelf: View {
     let unlocked: Set<Achievement>
     /// Trophies from the server, after the built-in ones (mm_trophies).
     var server: [Award] = []
     @State private var chosen: String?
+    @Environment(\.verticalSizeClass) private var verticalSize
+    /// The coins' small copies are sharp up to this size (BadgeImages).
+    private static let coin: CGFloat = 64
 
     private enum Item: Identifiable {
         case local(Achievement)
@@ -532,10 +372,16 @@ struct TrophyShelf: View {
             case .server(let award): award.id
             }
         }
-        var note: String {
+        var name: String {
             switch self {
-            case .local(let achievement): "\(achievement.title): \(achievement.detail)"
-            case .server(let award): "\(award.name): \(award.detail)"
+            case .local(let achievement): achievement.title
+            case .server(let award): award.name
+            }
+        }
+        var detail: String {
+            switch self {
+            case .local(let achievement): achievement.detail
+            case .server(let award): award.detail
             }
         }
     }
@@ -543,90 +389,70 @@ struct TrophyShelf: View {
     private var items: [Item] { Achievement.allCases.map(Item.local) + server.map(Item.server) }
 
     var body: some View {
-        VStack(spacing: 10) {
-            ForEach(Array(items.chunked(into: 5).enumerated()), id: \.offset) { _, row in
-                VStack(spacing: 0) {
-                    HStack(alignment: .bottom, spacing: 6) {
-                        ForEach(row) { item in
-                            switch item {
-                            case .local(let achievement): coin(achievement)
-                            case .server(let award): coin(award)
-                            }
-                        }
-                        ForEach(0..<(5 - row.count), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity) }
+        let columns = verticalSize == .compact ? 6 : 4
+        VStack(alignment: .leading, spacing: 20) {
+            ForEach(Array(items.chunked(into: columns).enumerated()), id: \.offset) { _, row in
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .top, spacing: 8) {
+                        ForEach(row) { item in coin(item) }
+                        ForEach(0..<(columns - row.count), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
                     }
-                    Rectangle()
-                        .fill(LinearGradient(colors: [Color(red: 0.55, green: 0.34, blue: 0.16), Color(red: 0.28, green: 0.15, blue: 0.07)],
-                                             startPoint: .top, endPoint: .bottom))
-                        .frame(height: 7)
-                        .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.22)).frame(height: 1) }
-                        .shadow(color: .black.opacity(0.6), radius: 3, y: 2)
+                    if let item = row.first(where: { $0.id == chosen }) { note(item) }
                 }
             }
-            Text(items.first { $0.id == chosen }?.note ?? String(localized: "Tap a coin to read what it is for."))
-                .font(ArenaMenuStyle.font(12, .semibold)).opacity(chosen == nil ? 0.55 : 0.9)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .frame(minHeight: 32, alignment: .topLeading)
-                .accessibilityIdentifier("profile.trophyNote")
         }
     }
 
-    /// A trophy from the server: its art, in the dark until earned.
-    private func coin(_ award: Award) -> some View {
-        let earned = award.awardedAt != nil
-        return Button { chosen = award.id } label: {
-            VStack(spacing: 3) {
-                AwardMedal(award: award, size: 46)
-                    .saturation(earned ? 1 : 0)
-                    .opacity(earned ? 1 : 0.32)
-                    .frame(width: 46, height: 46)
-                Text(award.name).font(ArenaMenuStyle.font(9, .heavy)).lineLimit(2).multilineTextAlignment(.center)
-                    .minimumScaleFactor(0.7).opacity(earned ? 0.95 : 0.45).frame(height: 24, alignment: .top)
+    private func note(_ item: Item) -> some View {
+        Text("\(item.name): \(item.detail)").font(ArenaMenuStyle.font(15, .medium)).foregroundStyle(ArenaMenuStyle.gold)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("profile.trophyNote")
+            .transition(.opacity)
+    }
+
+    private func isEarned(_ item: Item) -> Bool {
+        switch item {
+        case .local(let achievement): unlocked.contains(achievement)
+        case .server(let award): award.awardedAt != nil
+        }
+    }
+
+    private func coin(_ item: Item) -> some View {
+        let earned = isEarned(item)
+        return Button {
+            GameAudio.shared.play(.uiTap)
+            withAnimation(.easeOut(duration: 0.18)) { chosen = chosen == item.id ? nil : item.id }
+        } label: {
+            VStack(spacing: 7) {
+                face(item, earned: earned).frame(width: Self.coin, height: Self.coin)
+                Text(item.name).font(ArenaMenuStyle.font(13, .medium)).lineLimit(2, reservesSpace: true).multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.8).foregroundStyle(chosen == item.id ? ArenaMenuStyle.gold : earned ? ArenaMenuStyle.text : ArenaMenuStyle.dim)
             }
             .frame(maxWidth: .infinity)
-            .padding(.bottom, 2)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(BrandPressStyle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(award.name). \(award.detail)")
+        .accessibilityLabel("\(item.name). \(item.detail)")
         .accessibilityValue(earned ? String(localized: "Earned") : String(localized: "Locked"))
         .accessibilityAddTraits(.isButton)
-        .accessibilityIdentifier("profile.trophy.\(award.id)")
+        .accessibilityIdentifier("profile.trophy.\(item.id)")
     }
 
-    private func coin(_ achievement: Achievement) -> some View {
-        let earned = unlocked.contains(achievement)
-        return Button { chosen = achievement.rawValue } label: {
-            VStack(spacing: 3) {
-                BadgeImage(url: achievement.artURL, earned: earned) { brassCoin(achievement, earned: earned) }
-                    .frame(width: 46, height: 46)
-                Text(achievement.title).font(ArenaMenuStyle.font(9, .heavy)).lineLimit(2).multilineTextAlignment(.center)
-                    .minimumScaleFactor(0.7).opacity(earned ? 0.95 : 0.45).frame(height: 24, alignment: .top)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.bottom, 2)
-            .contentShape(Rectangle())
+    @ViewBuilder private func face(_ item: Item, earned: Bool) -> some View {
+        switch item {
+        case .local(let achievement): BadgeImage(url: achievement.artURL, earned: earned) { drawnCoin(achievement, earned: earned) }
+        case .server(let award): AwardMedal(award: award, size: Self.coin).saturation(earned ? 1 : 0).opacity(earned ? 1 : 0.32)
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(achievement.title). \(achievement.detail)")
-        .accessibilityValue(earned ? String(localized: "Earned") : String(localized: "Locked"))
-        .accessibilityAddTraits(.isButton)
-        .accessibilityIdentifier("profile.trophy.\(achievement.rawValue)")
     }
 
-    private func brassCoin(_ achievement: Achievement, earned: Bool) -> some View {
+    /// Stands in until the coin's art is on the phone.
+    private func drawnCoin(_ achievement: Achievement, earned: Bool) -> some View {
         ZStack {
-            Circle().fill(earned ? AnyShapeStyle(RadialGradient(colors: [Color(red: 1, green: 0.9, blue: 0.62), Color(red: 0.72, green: 0.48, blue: 0.16), Color(red: 0.36, green: 0.22, blue: 0.08)],
-                                                                   center: .init(x: 0.35, y: 0.3), startRadius: 0, endRadius: 30))
-                                 : AnyShapeStyle(Color.black.opacity(0.5)))
-                .shadow(color: earned ? ProfilePalette.win.opacity(0.4) : .black.opacity(0.4), radius: earned ? 5 : 2, y: 2)
-            Circle().strokeBorder(earned ? TavernPalette.brassLine : LinearGradient(colors: [.gray.opacity(0.5)], startPoint: .top, endPoint: .bottom), lineWidth: 2)
-            Image(systemName: achievement.systemImage)
-                .font(.system(size: 18, weight: .black))
-                .foregroundStyle(earned ? Color(red: 0.30, green: 0.15, blue: 0.04) : Color.gray.opacity(0.55))
-                .shadow(color: earned ? .white.opacity(0.35) : .clear, radius: 0, y: 1)
+            Circle().fill(earned ? AnyShapeStyle(ArenaMenuStyle.metal) : AnyShapeStyle(Color.white.opacity(0.07)))
+                .shadow(color: earned ? ProfilePalette.win.opacity(0.4) : .clear, radius: 6)
+            Image(systemName: achievement.systemImage).font(.system(size: Self.coin * 0.4, weight: .bold))
+                .foregroundStyle(earned ? Color(red: 0.30, green: 0.15, blue: 0.04) : Color.white.opacity(0.28))
         }
     }
 }
@@ -639,8 +465,9 @@ private extension Array {
 
 // MARK: Games
 
-/// One finished game as a card: the commander's art, the result stamp, who it was against and when.
-/// A game with a detailed record opens it (`onOpenDetail`); any other opens its details in place.
+/// One finished game on a row of the page: the commander's art, who it was against, the deck, how it went and what it did to
+/// your rank. A tap opens who played what; a game with a detailed record offers its review there (`onOpenDetail`), and on
+/// another player's profile an opponent's name opens theirs (`openPlayer`).
 struct ProfileGameCard: View {
     let game: ProfileGame
     var identifier: String
@@ -648,150 +475,125 @@ struct ProfileGameCard: View {
     var onOpenDetail: (() -> Void)?
     @State private var expanded = false
 
-    private var detailed: Bool { onOpenDetail != nil }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button {
+                GameAudio.shared.play(.uiTap)
                 withAnimation(.easeOut(duration: 0.18)) { expanded.toggle() }
-            } label: {
-                HStack(spacing: 12) {
-                    art
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(String(localized: "vs \(opponentText)")).font(ArenaMenuStyle.font(15, .heavy)).lineLimit(1)
-                        Text(game.deckName.isEmpty ? (game.commander ?? String(localized: "Deck")) : game.deckName)
-                            .font(ArenaMenuStyle.font(12, .semibold)).opacity(0.8).lineLimit(1)
-                        HStack(spacing: 6) {
-                            TavernTag(text: modeText.uppercased(), leather: true)
-                            Text(([game.date.formatted(date: .abbreviated, time: .omitted)] + facts).joined(separator: " · "))
-                                .font(ArenaMenuStyle.font(11, .regular)).opacity(0.65).lineLimit(1)
-                        }
-                    }
-                    Spacer(minLength: 4)
-                    VStack(alignment: .trailing, spacing: 4) {
-                        stamp
-                        if game.rankNote != nil {
-                            Text(String(localized: "Not ranked")).font(ArenaMenuStyle.font(11, .heavy)).opacity(0.6)
-                        } else if let delta = game.rankDelta, game.mode == .ranked {
-                            Text(delta > 0 ? "+\(delta)" : delta == 0 ? "±0" : "\(delta)").font(ArenaMenuStyle.font(12, .heavy)).monospacedDigit()
-                                .foregroundStyle(delta > 0 ? Color(red: 0.6, green: 0.95, blue: 0.55)
-                                                 : delta == 0 ? TavernPalette.parchment.opacity(0.7) : Color(red: 1, green: 0.55, blue: 0.45))
-                            // A crushing loss (the AI kept 30 of its 40 life) costs two pips.
-                            if delta <= -2, game.outcome == .loss {
-                                Text(String(localized: "Crushing loss")).font(ArenaMenuStyle.font(10, .heavy)).opacity(0.6)
-                            }
-                        } else if detailed {
-                            Image(systemName: "chart.line.uptrend.xyaxis").font(.system(size: 12, weight: .bold)).foregroundStyle(BrandTheme.ember)
-                        }
-                    }
-                }
-                .padding(10)
-                .frame(minHeight: 76)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .ignore)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityLabel(label)
-            .accessibilityHint(expanded ? String(localized: "Hides the details") : String(localized: "Shows the details"))
-            .accessibilityIdentifier(identifier)
+            } label: { summary }
+                .buttonStyle(BrandPressStyle())
+                .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel(label)
+                .accessibilityHint(expanded ? String(localized: "Hides the details") : String(localized: "Shows the details"))
+                .accessibilityIdentifier(identifier)
             if expanded { details.transition(.opacity) }
         }
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color.black.opacity(0.32)))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(TavernPalette.brass.opacity(0.45), lineWidth: 1))
+        .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1) }
     }
 
-    /// "turn 9", "24 min": what the record knows about the game.
-    private var facts: [String] {
-        [game.turns.map { String(localized: "turn \($0)") },
-         game.durationSeconds.flatMap { $0 > 0 ? String(localized: "\(max(1, $0 / 60)) min") : nil }].compactMap { $0 }
+    private var summary: some View {
+        HStack(spacing: 12) {
+            ArenaArt(name: game.commander ?? "", colors: game.colors, focus: 0.15).frame(width: 52, height: 52)
+                .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(String(localized: "vs \(opponentText)")).font(ArenaMenuStyle.title(17)).foregroundStyle(ArenaMenuStyle.text)
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                Text(game.deckName.isEmpty ? (game.commander ?? String(localized: "Deck")) : game.deckName)
+                    .font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.text.opacity(0.85)).lineLimit(1)
+                Text(facts).font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1).minimumScaleFactor(0.85)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            result
+        }
+        .frame(minHeight: 80)
+        .contentShape(Rectangle())
     }
 
-    private var label: String {
-        let deck = game.deckName.isEmpty ? (game.commander ?? "") : game.deckName
-        let delta = game.rankNote.map { ", \($0)" } ?? game.rankDelta.map { $0 == 0 ? "" : ", \($0 > 0 ? "+" : "")\($0) pips" } ?? ""
-        return "\(resultName) against \(opponentText), \(deck), \(modeText), \(game.date.formatted(date: .abbreviated, time: .omitted))\(delta)"
-    }
-
-    private var art: some View {
-        ZStack {
-            LinearGradient(colors: [MagicPalette.iron, MagicPalette.leather], startPoint: .top, endPoint: .bottom)
-            if let commander = game.commander {
-                NativeCardArtworkView(name: commander, variant: .board, contentMode: .fill, artOnly: true) { _, _ in
-                    Image(systemName: "person.fill").foregroundStyle(TavernPalette.parchment.opacity(0.4))
-                }
-            } else {
-                Image(systemName: "person.fill").foregroundStyle(TavernPalette.parchment.opacity(0.4))
+    /// How it went, and under it what a ranked game did to your rank.
+    private var result: some View {
+        VStack(alignment: .trailing, spacing: 2) {
+            Text(resultName).font(ArenaMenuStyle.title(17)).foregroundStyle(resultColor)
+            if game.rankNote != nil {
+                Text(String(localized: "Not ranked")).foregroundStyle(ArenaMenuStyle.dim)
+            } else if let delta = game.rankDelta, game.mode == .ranked {
+                Text(pips(delta)).foregroundStyle(ArenaMenuStyle.text.opacity(0.85)).monospacedDigit()
+                // A crushing loss (the AI kept 30 of its 40 life) costs two pips.
+                if delta <= -2, game.outcome == .loss { Text(String(localized: "Crushing loss")).foregroundStyle(ArenaMenuStyle.dim) }
+            } else if onOpenDetail != nil {
+                Image(systemName: "chart.line.uptrend.xyaxis").foregroundStyle(ArenaMenuStyle.gold)
             }
         }
-        .frame(width: 58, height: 58)
-        .clipShape(RoundedRectangle(cornerRadius: 9))
-        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(TavernPalette.brassLine, lineWidth: 1.5))
-        .accessibilityHidden(true)
-    }
-
-    private var stamp: some View {
-        Text(resultLetter)
-            .font(.system(size: 17, weight: .black, design: .serif))
-            .foregroundStyle(.white)
-            .frame(width: 34, height: 34)
-            .background(Circle().fill(resultColor))
-            .overlay(Circle().strokeBorder(TavernPalette.brass.opacity(0.8), lineWidth: 1.2))
-            .accessibilityLabel(resultName)
+        .font(ArenaMenuStyle.font(13, .semibold)).lineLimit(1).fixedSize()
     }
 
     private var details: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Divider().overlay(TavernPalette.brass.opacity(0.35))
-            ForEach(Array(game.opponents.enumerated()), id: \.offset) { _, opponent in
-                HStack(spacing: 8) {
-                    if let commander = opponent.commander {
-                        NativeCardArtworkView(name: commander, variant: .board, contentMode: .fill, artOnly: true) { _, _ in Color.clear }
-                            .frame(width: 30, height: 30).clipShape(Circle())
-                            .overlay(Circle().strokeBorder(TavernPalette.brass.opacity(0.6), lineWidth: 1))
-                            .accessibilityHidden(true)
-                    }
-                    VStack(alignment: .leading, spacing: 0) {
-                        if let openPlayer, !opponent.isAI, !opponent.hidden {
-                            Button { openPlayer(opponent.name) } label: {
-                                Text(opponent.name).font(ArenaMenuStyle.font(13, .heavy)).underline()
-                                    .foregroundStyle(BrandTheme.ember).frame(minHeight: 32)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityHint(String(localized: "Opens their profile"))
-                            .accessibilityIdentifier("\(identifier).opponent.\(opponent.name)")
-                        } else {
-                            Text(opponent.name).font(ArenaMenuStyle.font(13, .heavy))
-                        }
-                        if let commander = opponent.commander {
-                            Text(commander).font(ArenaMenuStyle.font(11, .regular)).italic().opacity(0.7).lineLimit(1)
-                        }
-                    }
-                    Spacer(minLength: 0)
-                    if opponent.isAI { TavernTag(text: String(localized: "AI"), leather: true) }
-                }
-            }
-            HStack(spacing: 14) {
-                if let turns = game.turns { Label(String(localized: "\(turns) turns"), systemImage: "hourglass").labelStyle(.titleOnly) }
-                Text(game.date.formatted(date: .complete, time: .shortened))
-            }
-            .font(ArenaMenuStyle.font(11, .regular)).opacity(0.7)
-            if game.opponents.isEmpty {
-                Text(String(localized: "Opponents weren't recorded for this game.")).font(ArenaMenuStyle.font(11, .regular)).italic().opacity(0.55)
-            }
-            if let rankLine = game.rankLine {
-                Label(rankLine, systemImage: "trophy.fill").font(ArenaMenuStyle.font(12, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
-            }
-            if let rankNote = game.rankNote {
-                Text(rankNote).font(ArenaMenuStyle.font(12, .semibold)).opacity(0.75)
-            }
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(Array(game.opponents.enumerated()), id: \.offset) { _, opponent in opponentRow(opponent) }
+            if game.opponents.isEmpty { Text(String(localized: "Opponents weren't recorded for this game.")) }
+            Text(moment)
+            if let rankLine = game.rankLine { Text(rankLine).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaMenuStyle.gold) }
+            if let rankNote = game.rankNote { Text(rankNote).font(ArenaMenuStyle.font(14, .medium)) }
             if let onOpenDetail {
                 Button(String(localized: "Game review"), systemImage: "chart.line.uptrend.xyaxis", action: onOpenDetail)
                     .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true))
                     .accessibilityIdentifier(identifier.replacingOccurrences(of: ".expand", with: ".review"))
             }
         }
-        .padding(.horizontal, 12).padding(.bottom, 12)
+        .font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.leading, 64).padding(.bottom, 14)
+    }
+
+    private func opponentRow(_ opponent: ProfileGame.Opponent) -> some View {
+        HStack(spacing: 10) {
+            if let commander = opponent.commander { ProfileRoundArt(size: 36) { ArenaArt(name: commander, focus: 0.15) } }
+            VStack(alignment: .leading, spacing: 0) {
+                if let openPlayer, !opponent.isAI, !opponent.hidden {
+                    Button { openPlayer(opponent.name) } label: {
+                        Text(opponent.name).font(ArenaMenuStyle.title(16)).foregroundStyle(ArenaMenuStyle.gold)
+                            .frame(minHeight: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(BrandPressStyle())
+                    .accessibilityHint(String(localized: "Opens their profile"))
+                    .accessibilityIdentifier("\(identifier).opponent.\(opponent.name)")
+                } else {
+                    Text(opponent.isAI ? "\(opponent.name) · \(String(localized: "AI"))" : opponent.name)
+                        .font(ArenaMenuStyle.title(16)).foregroundStyle(ArenaMenuStyle.text)
+                }
+                if let commander = opponent.commander { Text(commander).lineLimit(1) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(minHeight: 48)
+    }
+
+    /// "Ranked · Player · Dec 28 · turn 9".
+    private var facts: String {
+        [modeText, game.date.formatted(.dateTime.month(.abbreviated).day()), game.turns.map { String(localized: "turn \($0)") }]
+            .compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// When it was, how many turns and how long: the details' line.
+    private var moment: String {
+        let minutes = game.durationSeconds.flatMap { $0 > 0 ? String(localized: "\(max(1, $0 / 60)) min") : nil }
+        return [game.turns.map { String(localized: "\($0) turns") }, minutes, game.date.formatted(date: .complete, time: .shortened)]
+            .compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private func pips(_ delta: Int) -> String {
+        switch delta {
+        case 0: return "±0"
+        case 1: return String(localized: "+1 pip")
+        case -1: return String(localized: "−1 pip")
+        default: return delta > 0 ? String(localized: "+\(delta) pips") : String(localized: "−\(-delta) pips")
+        }
+    }
+
+    private var label: String {
+        let deck = game.deckName.isEmpty ? (game.commander ?? "") : game.deckName
+        let delta = game.rankNote.map { ", \($0)" } ?? game.rankDelta.map { $0 == 0 ? "" : ", \($0 > 0 ? "+" : "")\($0) pips" } ?? ""
+        return "\(resultName) against \(opponentText), \(deck), \(modeText), \(game.date.formatted(date: .abbreviated, time: .omitted))\(delta)"
     }
 
     private var opponentText: String {
@@ -807,79 +609,21 @@ struct ProfileGameCard: View {
         }
     }
 
-    private var resultLetter: String {
-        switch game.outcome { case .win: return "W"; case .loss: return "L"; case .draw: return "D" }
-    }
-
     private var resultName: String {
         switch game.outcome { case .win: return String(localized: "Won"); case .loss: return String(localized: "Lost"); case .draw: return String(localized: "Drawn") }
     }
 
     private var resultColor: Color {
-        switch game.outcome {
-        case .win: return Color(red: 0.25, green: 0.5, blue: 0.2)
-        case .loss: return MagicPalette.oxblood
-        case .draw: return Color(white: 0.35)
-        }
+        switch game.outcome { case .win: return ProfilePalette.win; case .loss: return ProfilePalette.loss; case .draw: return ArenaMenuStyle.dim }
     }
 }
 
-/// A line of rank: the badge, the division, the season and the record, for a profile's top.
-struct ProfileRankSummary: View {
-    let position: RankPosition
-    let seasonName: String
-    let wins: Int
-    let losses: Int
-    let peak: RankPosition
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 16) {
-            RankBadge(position: position, size: 96, showsPips: true)
-            VStack(alignment: .leading, spacing: 5) {
-                Text(position.title)
-                    .font(.system(size: 22, weight: .black, design: .serif))
-                    .foregroundStyle(LinearGradient(colors: [Color(red: 1, green: 0.9, blue: 0.62), position.tier.tint], startPoint: .top, endPoint: .bottom))
-                Text(String(localized: "Season \(seasonName)")).font(ArenaMenuStyle.font(13, .semibold)).opacity(0.8)
-                Text(String(localized: "Ranked \(wins)–\(losses) · Peak \(peak.title)")).font(ArenaMenuStyle.font(14, .regular))
-            }
-            Spacer(minLength: 0)
-        }
-    }
-}
-
-/// An empty picture's note: a line saying what will fill it.
+/// A line where a picture will stand once there is something to show.
 struct ProfileEmptyNote: View {
     let text: String
-    var systemImage = "sparkles"
 
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: systemImage).font(.system(size: 16, weight: .bold)).foregroundStyle(BrandTheme.brassGradient)
-            Text(text).font(ArenaMenuStyle.font(13, .regular)).opacity(0.75).fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-        }
-        .padding(12)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.28)))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(TavernPalette.brass.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
-    }
-}
-
-/// A chip's pill in Arena's button look: orange when chosen, dark glass otherwise.
-struct ArenaChipFace: ViewModifier {
-    let selected: Bool
-
-    func body(content: Content) -> some View {
-        content
-            .foregroundStyle(selected ? Color.white : ArenaMenuStyle.text)
-            .padding(.horizontal, 14)
-            .frame(minHeight: 34)
-            .background {
-                if selected {
-                    Capsule().fill(ArenaMenuStyle.orange)
-                } else {
-                    Capsule().fill(Color(red: 0.12, green: 0.125, blue: 0.15).opacity(0.92))
-                }
-            }
-            .overlay(Capsule().strokeBorder(selected ? AnyShapeStyle(ArenaMenuStyle.orangeRim) : AnyShapeStyle(ArenaGlass.hairline), lineWidth: 1))
+        Text(text).font(ArenaMenuStyle.font(15, .medium)).foregroundStyle(ArenaMenuStyle.dim).fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

@@ -10,11 +10,10 @@ final class NativeDownloadsUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         app.launch()
         defer { app.terminate() }
-        let menu = app.buttons["menu.downloads"]
-        XCTAssertTrue(menu.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["menu.play"].waitForExistence(timeout: 20))
         // The first touch after launch only moves focus on this simulator (UITestHarness).
         UITestHarness.settleFirstTouch(app)
-        menu.press(forDuration: 0.15)
+        UITestHarness.openMenuItem(app, "menu.downloads")
         // Arena's panel: the scope is a list of diamond rows under the status card.
         let tokens = app.buttons["downloads.scope.tokens"]
         XCTAssertTrue(tokens.waitForExistence(timeout: 10))
@@ -30,9 +29,9 @@ final class NativeDownloadsUITests: XCTestCase {
         XCTAssertFalse(app.buttons["downloads.cancel"].exists)
         app.buttons["downloads.close"].tap()
         // Home fades back in once the panel closes (it steps away behind panels); press when it can take the touch.
-        let back = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: menu)
+        let back = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: app.buttons["menu.play"])
         XCTAssertEqual(XCTWaiter.wait(for: [back], timeout: 5), .completed)
-        menu.press(forDuration: 0.15)
+        UITestHarness.openMenuItem(app, "menu.downloads")
         XCTAssertTrue(tokens.waitForExistence(timeout: 5))
         XCTAssertTrue(tokens.isSelected, "The token-only scope survives leaving Downloads")
         XCTAssertFalse(app.buttons["downloads.cancel"].exists)
@@ -50,11 +49,10 @@ final class NativeDownloadsUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         app.launch()
         defer { app.terminate() }
-        let menu = app.buttons["menu.downloads"]
-        XCTAssertTrue(menu.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["menu.play"].waitForExistence(timeout: 20))
         // The first touch after launch only moves focus on this simulator (UITestHarness).
         UITestHarness.settleFirstTouch(app)
-        menu.press(forDuration: 0.15)
+        UITestHarness.openMenuItem(app, "menu.downloads")
         // Arena's panel: the scope as diamond rows, the quality as a tab strip.
         let oneDeck = app.buttons["downloads.scope.deck"], compact = app.buttons["downloads.quality.Compact"]
         XCTAssertTrue(oneDeck.waitForExistence(timeout: 10))
@@ -69,8 +67,8 @@ final class NativeDownloadsUITests: XCTestCase {
         if tokens.value as? String == "1" { tokens.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap() }
         XCTAssertEqual(tokens.value as? String, "0")
         app.buttons["downloads.close"].tap()
-        XCTAssertTrue(menu.waitForExistence(timeout: 5))
-        menu.press(forDuration: 0.15)
+        XCTAssertTrue(app.buttons["menu.play"].waitForExistence(timeout: 5))
+        UITestHarness.openMenuItem(app, "menu.downloads")
         XCTAssertTrue(oneDeck.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["downloads.deck"].exists, "One-deck scope must survive leaving Downloads")
         XCTAssertTrue(compact.isSelected, "The quality must survive leaving Downloads")
@@ -101,9 +99,9 @@ final class NativeDownloadsUITests: XCTestCase {
         consent.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
         XCTAssertEqual(consent.value as? String, "1")
         app.buttons["settings.close"].tap()
-        XCTAssertTrue(app.buttons["menu.downloads"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["menu.play"].waitForExistence(timeout: 10))
         // Downloads shows the same choice.
-        app.buttons["menu.downloads"].press(forDuration: 0.15)
+        UITestHarness.openMenuItem(app, "menu.downloads")
         XCTAssertTrue(consent.waitForExistence(timeout: 10))
         for _ in 0..<3 where !consent.isHittable { app.swipeUp() }
         XCTAssertTrue(consent.isHittable)
@@ -126,12 +124,11 @@ final class NativeDownloadsUITests: XCTestCase {
             add(screenshot)
             app.terminate()
         }
-        let menu = app.buttons["menu.downloads"]
-        XCTAssertTrue(menu.waitForExistence(timeout: 20))
-        if !menu.isHittable { app.swipeUp() }
+        XCTAssertTrue(app.buttons["menu.play"].waitForExistence(timeout: 20))
+        if !app.buttons["menu.play"].isHittable { app.swipeUp() }
         // The first touch after launch only moves focus on this simulator (UITestHarness).
         UITestHarness.settleFirstTouch(app)
-        menu.press(forDuration: 0.15)
+        UITestHarness.openMenuItem(app, "menu.downloads")
         XCTAssertTrue(app.descendants(matching: .any)["downloads.summary"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["Card catalogue included"].isHittable, "Technical details start collapsed")
         XCTAssertTrue(app.buttons["downloads.scope.catalogue"].exists)
@@ -162,6 +159,6 @@ final class NativeDownloadsUITests: XCTestCase {
         screenshot.lifetime = .keepAlways
         add(screenshot)
         app.buttons["downloads.close"].tap()
-        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["menu.play"].waitForExistence(timeout: 5))
     }
 }

@@ -559,34 +559,36 @@ struct BrandPressStyle: ButtonStyle {
     }
 }
 
-/// "VS" medallion between two decks: gold capitals in a ring of gold metal, lit ember from behind.
-struct VersusMedallion: View {
-    var size: CGFloat = 54
+// MARK: - Versus intro
 
-    var body: some View {
-        Text("VS")
-            .font(.system(size: size * 0.38, weight: .black, design: .serif))
-            .foregroundStyle(ArenaMenuStyle.metal)
-            .shadow(color: .black, radius: 1, y: 1)
-            .frame(width: size, height: size)
-            .background(Circle().fill(RadialGradient(colors: [Color(red: 0.16, green: 0.12, blue: 0.10), Color(red: 0.03, green: 0.03, blue: 0.04)],
-                                                     center: .center, startRadius: 0, endRadius: size * 0.5)))
-            .overlay(Circle().strokeBorder(ArenaMenuStyle.metal, lineWidth: 3))
-            .shadow(color: ArenaMenuStyle.ember.opacity(0.75), radius: 14)
-            .accessibilityHidden(true)
+/// A slab of the screen between two leaning cuts, each rising by twice `lean` from left to right (or, `upright`, leaning the same
+/// way from foot to head). The first and last slabs keep the screen's own straight edge on their outer side.
+struct SlantSlab: Shape {
+    let first: Bool
+    let last: Bool
+    let lean: CGFloat
+    var upright = false
+
+    func path(in rect: CGRect) -> Path {
+        let near = first ? 0 : 2 * lean, far = last ? 0 : 2 * lean
+        return Path { path in
+            path.addLines(upright
+                ? [CGPoint(x: near, y: 0), CGPoint(x: rect.width, y: 0), CGPoint(x: rect.width - far, y: rect.height), CGPoint(x: 0, y: rect.height)]
+                : [CGPoint(x: 0, y: near), CGPoint(x: rect.width, y: 0), CGPoint(x: rect.width, y: rect.height - far), CGPoint(x: 0, y: rect.height)])
+            path.closeSubpath()
+        }
     }
 }
 
-// MARK: - Versus intro
-
-/// The two sides meet before the first draw: commanders slide in, the medallion slams
-/// down with a shockwave, then the table is revealed. Purely visual; touches pass through.
+/// The table meets before the first draw (Caleb, 2026-12-30: the new versus, not the arches): everyone's commander fills a
+/// leaning slab of the screen, yours at the foot, gold light on the cuts between them. The slabs slam together, hold long
+/// enough to read, and open onto the table. Purely visual; a tap skips it.
 struct VersusIntroOverlay: View {
     struct Seat: Identifiable, Equatable {
         let id: String
         let name: String
         let commander: String?
-        /// The player's ranked tier: their commander's arch is framed in its metal (Caleb, 2026-10-26). Nil for the AI.
+        /// The player's ranked tier, shown as its emblem beside their name. Nil for the AI.
         var tier: RankTier? = nil
     }
 
@@ -594,80 +596,108 @@ struct VersusIntroOverlay: View {
     let opponents: [Seat]
     let finished: () -> Void
     @State private var phase = 0
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { proxy in
-            let width = proxy.size.width
-            let cardWidth = min(150, width * 0.34)
-            let opponentWidth = opponents.count > 1 ? cardWidth * 0.62 : cardWidth
-            ZStack {
-                ArenaRoomBackdrop(dim: 0.55)
-                HStack(alignment: .center, spacing: 0) {
-                    seat(you, width: cardWidth, tilt: -5)
-                        .offset(x: phase >= 1 ? 0 : -width)
-                    Spacer(minLength: 12)
-                    VStack(spacing: 10) {
-                        ForEach(opponents) { seat($0, width: opponentWidth, tilt: 5) }
-                    }
-                    .offset(x: phase >= 1 ? 0 : width)
+            let size = CGSize(width: proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing,
+                              height: proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom)
+            let wide = size.width > size.height, seats = wide ? [you] + opponents : opponents + [you]
+            let length = wide ? size.width : size.height, lean = (wide ? size.height : size.width) * (wide ? 0.09 : 0.075)
+            // Yours is a little larger than each of theirs.
+            let weights = seats.map { $0.id == you.id && opponents.count > 1 ? 1.35 : 1 }, total = weights.reduce(0, +)
+            let cuts = weights.indices.map { index in length * weights[..<index].reduce(0, +) / total } + [length]
+            ZStack(alignment: .topLeading) {
+                Color.black
+                ForEach(Array(seats.enumerated()), id: \.element.id) { index, seat in
+                    let span = cuts[index + 1] - cuts[index], first = index == 0, last = index == seats.count - 1
+                    slab(seat, wide: wide, first: first, insets: proxy.safeAreaInsets, lean: lean)
+                        .frame(width: wide ? span + lean * 2 : size.width, height: wide ? size.height : span + lean * 2)
+                        .clipShape(SlantSlab(first: first, last: last, lean: lean, upright: wide))
+                        .offset(x: wide ? cuts[index] - lean : 0, y: wide ? 0 : cuts[index] - lean)
+                        .offset(arrive(index, of: seats.count, wide: wide, size: size))
                 }
-                .padding(.horizontal, 18)
-                Circle()
-                    .strokeBorder(ArenaMenuStyle.gold, lineWidth: 3)
-                    .frame(width: 90, height: 90)
-                    .scaleEffect(phase >= 2 ? 4.5 : 0.6)
-                    .opacity(phase == 1 ? 0.9 : 0)
-                    .animation(.easeOut(duration: 0.7), value: phase)
-                VersusMedallion(size: 86)
-                    .scaleEffect(phase >= 2 ? 1 : 3.2)
-                    .opacity(phase >= 2 ? 1 : 0)
+                ForEach(1..<max(1, seats.count), id: \.self) { index in
+                    seam(wide: wide, lean: lean, size: size).offset(x: wide ? cuts[index] - lean : 0, y: wide ? 0 : cuts[index] - lean)
+                        .opacity(phase >= 2 ? 1 : 0)
+                }
+                // On the cut above (or beside) your slab; with a full table it stands to the side, clear of the names.
+                let along: CGFloat = opponents.count > 1 && !wide ? 0.8 : 0.5
+                medal.position(x: wide ? cuts[1] : size.width * along, y: wide ? size.height / 2 : cuts[seats.count - 1] + lean * (1 - 2 * along))
             }
-            .opacity(phase >= 3 ? 0 : 1)
+            .frame(width: size.width, height: size.height)
+            .offset(x: -proxy.safeAreaInsets.leading, y: -proxy.safeAreaInsets.top)
+            .opacity(phase >= 3 ? 0 : 1).scaleEffect(phase >= 3 && !reduceMotion ? 1.06 : 1)
         }
-        .allowsHitTesting(false)
+        .background(Color.black.opacity(phase >= 3 ? 0 : 1).ignoresSafeArea())
+        .contentShape(Rectangle()).onTapGesture(perform: leave).allowsHitTesting(phase < 3)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(you.name) versus \(opponents.map(\.name).joined(separator: ", "))")
         .task {
-            withAnimation(.spring(response: 0.45, dampingFraction: 0.82)) { phase = 1 }
-            try? await Task.sleep(for: .milliseconds(480))
-            withAnimation(.spring(response: 0.28, dampingFraction: 0.55)) { phase = 2 }
+            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.42, dampingFraction: 0.86)) { phase = 1 }
+            try? await Task.sleep(for: .milliseconds(330))
+            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.26, dampingFraction: 0.55)) { phase = max(phase, 2) }
             UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
-            try? await Task.sleep(for: .milliseconds(1500))
-            withAnimation(.easeIn(duration: 0.45)) { phase = 3 }
-            try? await Task.sleep(for: .milliseconds(480))
-            finished()
+            try? await Task.sleep(for: .milliseconds(opponents.count > 1 ? 2200 : 1750))
+            leave()
         }
     }
 
-    /// A player as Arena shows them before a match: their commander in a tall arch of gold metal, their name on a
-    /// black plate beneath.
-    private func seat(_ seat: Seat, width: CGFloat, tilt: Double) -> some View {
-        let arch = UnevenRoundedRectangle(topLeadingRadius: width / 2, bottomLeadingRadius: 10, bottomTrailingRadius: 10,
-                                          topTrailingRadius: width / 2, style: .continuous)
-        return VStack(spacing: -10) {
-            // The sharper image: the arch draws the art far larger than a board card.
-            ArenaArt(name: seat.commander ?? "", colors: [], variant: .inspection)
-                .frame(width: width, height: width / 0.72)
-                .clipShape(arch)
-                .overlay {
-                    if let tier = seat.tier {
-                        // The tier's metal: a bright edge over its dark, thicker the higher the tier.
-                        arch.strokeBorder(LinearGradient(colors: [.white.opacity(0.9), tier.tint, tier.shade, tier.tint],
-                                                         startPoint: .top, endPoint: .bottom),
-                                          lineWidth: 3 + CGFloat(tier.rawValue) * 0.6)
-                    } else {
-                        arch.strokeBorder(ArenaMenuStyle.metal, lineWidth: 2.5)
-                    }
+    private func leave() {
+        guard phase < 3 else { return }
+        withAnimation(.easeIn(duration: 0.32)) { phase = 3 }
+        Task { try? await Task.sleep(for: .milliseconds(340)); finished() }
+    }
+
+    private func arrive(_ index: Int, of count: Int, wide: Bool, size: CGSize) -> CGSize {
+        guard phase == 0, !reduceMotion else { return .zero }
+        let side: CGFloat = index < count / 2 || (count == 2 && index == 0) ? -1 : 1
+        return wide ? CGSize(width: side * size.width * 0.7, height: 0) : CGSize(width: (index % 2 == 0 ? -1 : 1) * size.width, height: 0)
+    }
+
+    private func slab(_ seat: Seat, wide: Bool, first: Bool, insets: EdgeInsets, lean: CGFloat) -> some View {
+        let mine = seat.id == you.id, crowded = opponents.count > 1
+        // An AI's seat goes by its deck; its commander's name is the large line for everyone.
+        let commander = seat.commander.map(ShowcaseText.short) ?? seat.name
+        return ZStack(alignment: mine || !first || wide ? .bottomLeading : .topTrailing) {
+            // The sharper image: a slab draws the art far larger than a board card.
+            ArenaArt(name: seat.commander ?? "", colors: [], variant: .inspection, focus: 0.2)
+                .scaleEffect(phase >= 1 || reduceMotion ? 1.02 : 1.16)
+            LinearGradient(stops: [.init(color: .black.opacity(0.1), location: 0), .init(color: .clear, location: 0.4), .init(color: .black.opacity(0.82), location: 1)],
+                           startPoint: mine || !first || wide ? .top : .bottom, endPoint: mine || !first || wide ? .bottom : .top)
+            VStack(alignment: mine || !first || wide ? .leading : .trailing, spacing: 2) {
+                Text(commander).font(ArenaMenuStyle.title(crowded && !mine ? 27 : 38)).lineLimit(1).minimumScaleFactor(0.5)
+                HStack(spacing: 7) {
+                    if let tier = seat.tier { RankEmblem(tier: tier, size: 26) }
+                    if seat.name != commander { Text(seat.name).font(ArenaMenuStyle.title(crowded && !mine ? 16 : 19, .semibold)).foregroundStyle(ArenaMenuStyle.text.opacity(0.9)).lineLimit(1) }
                 }
-                .shadow(color: (seat.tier.map { $0 == .mythic ? $0.tint : $0.tint.opacity(0.55) } ?? ArenaMenuStyle.ember.opacity(0.4)),
-                        radius: seat.tier == .mythic ? 26 : 18)
-            Text(seat.name).font(ArenaMenuStyle.title(max(14, width * 0.105))).foregroundStyle(ArenaMenuStyle.text)
-                .lineLimit(1).minimumScaleFactor(0.6)
-                .padding(.horizontal, 14).frame(height: max(28, width * 0.19)).frame(maxWidth: width * 0.95)
-                .background(Capsule().fill(Color.black.opacity(0.9)))
-                .overlay(Capsule().strokeBorder(ArenaMenuStyle.gold.opacity(0.7), lineWidth: 1.2))
+            }
+            .foregroundStyle(.white).shadow(color: .black.opacity(0.9), radius: 6, y: 1)
+            .padding(.horizontal, 22 + (wide ? lean * 1.4 : 0))
+            .padding(.top, wide ? 0 : lean + (first ? insets.top + 6 : 0))
+            .padding(.bottom, wide ? 26 : lean * (mine ? 1 : 1.9) + (mine ? insets.bottom + 26 : 0))
+            .opacity(phase >= 2 ? 1 : 0).offset(y: phase >= 2 || reduceMotion ? 0 : 14)
         }
-        .rotationEffect(.degrees(tilt * 0.4))
+    }
+
+    /// The cut between two slabs, lit gold.
+    private func seam(wide: Bool, lean: CGFloat, size: CGSize) -> some View {
+        Path { path in
+            path.move(to: wide ? CGPoint(x: lean * 2, y: 0) : CGPoint(x: 0, y: lean * 2))
+            path.addLine(to: wide ? CGPoint(x: 0, y: size.height) : CGPoint(x: size.width, y: 0))
+        }
+        .stroke(ArenaMenuStyle.gold, lineWidth: 3)
+        .shadow(color: ArenaMenuStyle.ember, radius: 9)
+        .frame(width: wide ? lean * 2 : size.width, height: wide ? size.height : lean * 2)
+    }
+
+    private var medal: some View {
+        Text("VS").font(ArenaMenuStyle.title(34, .black)).foregroundStyle(ArenaMenuStyle.metal)
+            .frame(width: 92, height: 92)
+            .background(Circle().fill(Color(red: 0.05, green: 0.055, blue: 0.075)))
+            .overlay(Circle().strokeBorder(ArenaMenuStyle.gold, lineWidth: 2.5))
+            .shadow(color: ArenaMenuStyle.ember.opacity(0.8), radius: 16)
+            .scaleEffect(phase >= 2 ? 1 : reduceMotion ? 1 : 2.8).opacity(phase >= 2 ? 1 : 0)
     }
 }
 

@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Report a card, over the game: which card, what went wrong, a few words if they help, and the table it happened on.
+/// Report a card, over the game blurred behind it, with no box: which card, what went wrong, a few words if they help, and the
+/// table it happened on.
 struct CardReportPanel: View {
     let names: [String]
     let table: String
@@ -20,47 +21,56 @@ struct CardReportPanel: View {
     var body: some View {
         VStack(spacing: 0) {
             ArenaPanelHeader(title: String(localized: "Report a card"), closeIdentifier: "report.close")
-            VStack(alignment: .leading, spacing: 14) {
-                if outcome == "sent" {
-                    Text(FeedbackDraft.notice(for: "sent")).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
-                        .accessibilityIdentifier("report.status")
-                    Button(String(localized: "Back to the game"), action: close)
-                        .buttonStyle(ArenaPlayButtonStyle(fontSize: 16)).frame(height: 44)
-                } else {
-                    cardRow
-                    FlowChips(spacing: 6) {
-                        ForEach(CardReport.Problem.allCases) { problem in
-                            ArenaRuleChip(text: problem.title, on: report.problem == problem, toggle: { report.problem = problem },
-                                          identifier: "report.problem.\(problem.rawValue)")
-                        }
-                    }
-                    TextField(String(localized: "What should have happened?"), text: Binding(get: { report.note }, set: { report.note = String($0.prefix(1200)) }),
-                              axis: .vertical)
-                        .lineLimit(2...4)
-                        .font(ArenaMenuStyle.font(15, .medium)).foregroundStyle(ArenaMenuStyle.text).tint(ArenaMenuStyle.gold)
-                        .padding(.vertical, 8)
-                        .overlay(alignment: .bottom) { Rectangle().fill(ArenaMenuStyle.gold.opacity(0.4)).frame(height: 1) }
-                        .accessibilityIdentifier("report.note")
-                    if !table.isEmpty {
-                        TavernToggle(title: "Send the table with it", isOn: $report.includesTable, identifier: "report.table")
-                        if report.includesTable {
-                            Text(table).font(ArenaMenuStyle.font(11.5, .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(5)
-                                .accessibilityIdentifier("report.table.text")
-                        }
-                    }
-                    if let outcome {
-                        Text(FeedbackDraft.notice(for: outcome)).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.ember)
-                            .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("report.status")
-                    }
-                    Button(sending ? String(localized: "Sending…") : String(localized: "Send")) { submit() }
-                        .buttonStyle(ArenaPlayButtonStyle(fontSize: 17)).frame(height: 46)
-                        .disabled(sending || message == nil)
-                        .accessibilityIdentifier("report.send")
+            // A short phone, or one held sideways, scrolls to Send.
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    if outcome == "sent" { thanks } else { form }
                 }
+                .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 16)
             }
-            .padding(18)
+            .scrollBounceBehavior(.basedOnSize).scrollDismissesKeyboard(.interactively)
         }
         .animation(.easeOut(duration: 0.18), value: outcome)
+    }
+
+    @ViewBuilder private var thanks: some View {
+        Text(FeedbackDraft.notice(for: "sent")).font(ArenaMenuStyle.font(16, .medium)).foregroundStyle(ArenaMenuStyle.text)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("report.status")
+        Button(String(localized: "Back to the game"), action: close)
+            .buttonStyle(ArenaPlayButtonStyle(fontSize: 19)).frame(height: 52)
+    }
+
+    @ViewBuilder private var form: some View {
+        cardRow
+        SettingWords(options: CardReport.Problem.allCases.map { ($0, $0.title, "report.problem.\($0.rawValue)") }, selection: $report.problem)
+        TextField(String(localized: "What should have happened?"), text: Binding(get: { report.note }, set: { report.note = String($0.prefix(1200)) }),
+                  prompt: Text(String(localized: "What should have happened?")).foregroundStyle(ArenaMenuStyle.dim), axis: .vertical)
+            .lineLimit(2...4)
+            .font(ArenaMenuStyle.font(16, .regular)).foregroundStyle(ArenaMenuStyle.text).tint(ArenaMenuStyle.gold)
+            .textFieldStyle(.plain)
+            .padding(.horizontal, 14).padding(.vertical, 12)
+            .grimoireField(cornerRadius: 14)
+            .accessibilityIdentifier("report.note")
+        if !table.isEmpty { tableRow }
+        if let outcome {
+            Text(FeedbackDraft.notice(for: outcome)).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaMenuStyle.ember)
+                .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("report.status")
+        }
+        Button(sending ? String(localized: "Sending…") : String(localized: "Send")) { submit() }
+            .buttonStyle(ArenaPlayButtonStyle(fontSize: 20)).frame(height: 54)
+            .disabled(sending || message == nil)
+            .accessibilityIdentifier("report.send")
+            .padding(.top, 4)
+    }
+
+    /// The table goes along only while the switch is on, and what goes is shown.
+    @ViewBuilder private var tableRow: some View {
+        SettingToggle(title: "Send the table with it", isOn: $report.includesTable, identifier: "report.table")
+        if report.includesTable {
+            Text(table).font(ArenaMenuStyle.font(13, .regular)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(5)
+                .accessibilityIdentifier("report.table.text")
+        }
     }
 
     private var cardRow: some View {
@@ -72,15 +82,15 @@ struct CardReportPanel: View {
         } label: {
             HStack(spacing: 10) {
                 if !report.card.isEmpty {
-                    ArenaArt(name: report.card, focus: 0.2).frame(width: 54, height: 40)
-                        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    ArenaArt(name: report.card, focus: 0.2).frame(width: 64, height: 48)
+                        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                 }
                 Text(report.card.isEmpty ? String(localized: "Which card?") : report.card)
-                    .font(ArenaMenuStyle.font(17, .bold)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.75)
+                    .font(ArenaMenuStyle.title(19)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.75)
                 Spacer(minLength: 6)
-                Image(systemName: "chevron.right").font(.system(size: 11, weight: .heavy)).foregroundStyle(ArenaMenuStyle.gold)
+                Image(systemName: "chevron.down").font(.system(size: 12, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold.opacity(0.8))
             }
-            .frame(maxWidth: .infinity, minHeight: 46).contentShape(Rectangle())
+            .frame(maxWidth: .infinity, minHeight: 60).settingRule().contentShape(Rectangle())
         }
         .accessibilityIdentifier("report.card")
     }

@@ -30,6 +30,7 @@ struct NativeDownloadsView: View {
     @AppStorage("magicmobile.artworkDownloadQuality") private var quality: NativeArtworkQuality = .standard
     @ObservedObject private var downloads = NativeAssetDownloads.shared
     @AppStorage(NativeArtworkPreference.key) private var remoteArtwork = false
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     init(decks: [NativeDownloadDeck], selectedDeckID: String, engineReady: Bool) {
         self.decks = decks
@@ -100,25 +101,22 @@ struct NativeDownloadsView: View {
     }
 
     var body: some View {
-        // Arena's panel (Caleb, 2026-10-22): what is on this phone and the Download plaque first, then what to download,
-        // chosen from diamond rows and a tab strip; the technical notes fold away at the foot.
+        // What is on this phone first, then what to download, on the page itself, and Download at its foot as Play is on the Play
+        // page (Caleb, 2026-12-30: one look). The technical notes fold away at the end.
         VStack(spacing: 0) {
             ArenaPanelHeader(title: String(localized: "Downloads"), closeIdentifier: "downloads.close")
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    statusCard
-                    optionsCard
-                    if !downloads.failures.isEmpty { failuresCard }
-                    if !downloads.missingTokenNames.isEmpty || !downloads.missingNames.isEmpty { missingCard }
-                    infoCard
+            if verticalSizeClass == .compact {
+                HStack(alignment: .top, spacing: 0) {
+                    VStack(spacing: 0) {
+                        page { onThisPhone }
+                        foot
+                    }
+                    page { choices; details }
                 }
-                .padding(16)
-                .padding(.bottom, 32)
-                .frame(maxWidth: 640)
-                .frame(maxWidth: .infinity)
+            } else {
+                page { onThisPhone; choices; details }
+                foot
             }
-            .scrollIndicators(.hidden)
-            .mask(ArenaScrollFade(depth: 48))
         }
         .tavernConfirmation(active: true, title: String(localized: "Download missing artwork?"),
                             message: "\(missingSummary) \(discoveryIncomplete ? "The additional download estimate needs checking." : "Estimated additional download: \(estimatedAdditionalSize).") This is approximate; actual download and device storage vary. Images continue downloading while you play or leave the app. Wi-Fi is recommended.",
@@ -145,10 +143,10 @@ struct NativeDownloadsView: View {
         .preferredColorScheme(.dark)
     }
 
-    // MARK: Cards
+    // MARK: What is on this phone
 
-    /// The readout at the head of the status card (the judge, 2026-10-22: one count, never a sentence that contradicts
-    /// it): how many images this phone holds of how many, or how far a download has come, with its gold bar.
+    /// The page's headline (the judge, 2026-10-22: one count, never a sentence that contradicts it): how many images this phone
+    /// holds of how many, or how far a download has come, over its bar.
     private var readout: (count: String, fraction: Double?) {
         if downloads.isRunning && !preparingDownload {
             return (String(localized: "\(downloads.completed.formatted()) of \(downloads.total.formatted()) downloaded"),
@@ -190,171 +188,181 @@ struct NativeDownloadsView: View {
         Button("Check") {
             Task { await downloads.scan(names: names, quality: quality, fullCatalogue: scope == "catalogue" || scope == "tokens", tokenOnly: scope == "tokens", chosen: chosenArt) }
         }
-        .buttonStyle(ArenaPillButtonStyle())
+        .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true))
         .disabled(downloads.isRunning || downloads.isScanning)
         .accessibilityLabel(String(localized: "Check for missing artwork"))
         .accessibilityIdentifier("downloads.check")
     }
 
-    /// First: what is on this phone, what is missing, the consent and the Download plaque.
-    private var statusCard: some View {
-        let current = readout
-        return VStack(alignment: .leading, spacing: 10) {
-            // Check stands on the readout's line (the judge, 2026-10-22: not alone in a band of its own).
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(current.count).font(ArenaMenuStyle.font(22, .bold)).foregroundStyle(ArenaMenuStyle.text).monospacedDigit()
-                    .lineLimit(1).minimumScaleFactor(0.7)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("downloads.summary")
-                Spacer(minLength: 6)
-                checkButton
-            }
-            if let fraction = current.fraction { BrassProgressBar(fraction: fraction, gold: !downloads.isRunning) }
-            HStack(spacing: 8) {
-                if downloads.isScanning || preparingDownload || (loadingCatalogue && scope == "catalogue") {
-                    ProgressView().tint(ArenaMenuStyle.gold).controlSize(.small)
-                }
-                if !stateLine.isEmpty {
-                    Text(stateLine).font(ArenaMenuStyle.font(12, .semibold)).foregroundStyle(ArenaMenuStyle.dim)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("downloads.status")
-                }
-            }
-            if !coverage.isEmpty {
-                Text(coverage).font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim).monospacedDigit()
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("downloads.cards")
-            }
+    private func page<Rows: View>(@ViewBuilder _ rows: () -> Rows) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) { rows() }
+                .frame(maxWidth: 560, alignment: .leading).frame(maxWidth: .infinity)
+                .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 26)
+        }
+        .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
+        .mask(ArenaScrollFade(depth: 22))
+    }
+
+    /// First: what is on this phone, what is missing, and the consent to fetch it.
+    private var onThisPhone: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            stored
             if let catalogueError, scope == "catalogue" {
-                Text(catalogueError).font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.loss)
+                Text(catalogueError).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.loss)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            // The consent, named for what it allows so it doesn't repeat the Download plaque under it; what it shares stays
-            // in view because it is the consent's terms, not help.
-            TavernToggle(title: "Online card art", isOn: $remoteArtwork, identifier: "nativeArtwork.downloads",
-                         subtitle: "Uses Scryfall. Online requests share your IP and card names, including your hand.")
-            Text("Shares your IP and card names with Scryfall.")
-                .font(ArenaMenuStyle.font(11.5, .medium)).foregroundStyle(ArenaMenuStyle.dim)
+            // Named for what it allows, so it doesn't repeat the Download button.
+            OnlineArtRow(title: "Online card art", terms: String(localized: "Shares your IP and card names with Scryfall."),
+                         hint: "Uses Scryfall. Online requests share your IP and card names, including your hand.")
+        }
+    }
+
+    @ViewBuilder private var stored: some View {
+        let current = readout
+        // Check stands on the readout's line (the judge, 2026-10-22: not alone in a band of its own).
+        HStack(spacing: 10) {
+            Text(current.count).font(ArenaMenuStyle.title(23)).foregroundStyle(ArenaMenuStyle.text).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("downloads.summary")
+            Spacer(minLength: 6)
+            checkButton
+        }
+        if let fraction = current.fraction { DownloadBar(fraction: fraction, tint: downloads.isRunning ? ArenaMenuStyle.ember : ArenaMenuStyle.gold) }
+        HStack(spacing: 8) {
+            if downloads.isScanning || preparingDownload || (loadingCatalogue && scope == "catalogue") {
+                ProgressView().tint(ArenaMenuStyle.gold).controlSize(.small)
+            }
+            if !stateLine.isEmpty {
+                Text(stateLine).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.text.opacity(0.85))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("downloads.status")
+            }
+        }
+        if !coverage.isEmpty {
+            Text(coverage).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.dim).monospacedDigit()
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("downloads.cards")
+        }
+    }
+
+    /// The page's one button: Download, or Cancel while one runs.
+    private var foot: some View {
+        VStack(spacing: 8) {
             if downloads.isRunning {
                 Button(String(localized: "Cancel download")) { downloads.cancel() }
-                    .buttonStyle(ArenaPlayButtonStyle(cancel: true, fontSize: 16))
-                    .frame(height: 46)
+                    .buttonStyle(ArenaPlayButtonStyle(cancel: true, fontSize: 19)).frame(height: 54)
                     .accessibilityIdentifier("downloads.cancel")
             } else {
-                if downloads.total > 0 && !downloads.status.isEmpty {
-                    note(downloads.status)
-                }
+                if downloads.total > 0 && !downloads.status.isEmpty { note(downloads.status) }
                 Button(String(localized: "Download missing artwork")) {
                     if scope == "catalogue" || scope == "tokens" { confirmFullDownload = true }
                     else { startDownload() }
                 }
-                .buttonStyle(ArenaPlayButtonStyle(fontSize: 17))
-                .frame(height: 46)
+                .buttonStyle(ArenaPlayButtonStyle(fontSize: 20)).frame(height: 54)
                 .disabled(!remoteArtwork || (names.isEmpty && scope != "tokens") || downloads.isScanning || (scope == "catalogue" && loadingCatalogue))
                 .accessibilityIdentifier("downloads.start")
             }
         }
-        .arenaCard()
+        .frame(maxWidth: 560).frame(maxWidth: .infinity)
+        .padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 10)
     }
 
-    /// Each scope by its name alone (the judge, 2026-10-22: no subline under every option).
-    private struct ScopeOption: Identifiable {
-        let title: String
-        let value: String
-        var id: String { value }
-    }
-    private static let scopes = [
-        ScopeOption(title: "Full catalogue", value: "catalogue"),
-        ScopeOption(title: "Tokens only", value: "tokens"),
-        ScopeOption(title: "All my decks", value: "decks"),
-        ScopeOption(title: "One deck", value: "deck"),
+    // MARK: What to download
+
+    private static let scopes: [SettingOption<String>] = [
+        ("catalogue", "Full catalogue", "downloads.scope.catalogue"),
+        ("tokens", "Tokens only", "downloads.scope.tokens"),
+        ("decks", "All my decks", "downloads.scope.decks"),
+        ("deck", "One deck", "downloads.scope.deck"),
     ]
     @State private var choosingDeck = false
 
-    /// Then what to download: the scope as diamond rows, the deck when it is one deck, the quality as a tab strip.
-    private var optionsCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ArenaCaps(text: "What to download")
-            VStack(spacing: 0) {
-                ForEach(Self.scopes) { option in
-                    ArenaOptionRow(title: option.title, selected: scope == option.value,
-                                   identifier: "downloads.scope.\(option.value)") {
-                        scope = option.value
-                        if option.value != "deck" { choosingDeck = false }
-                    }
-                }
-            }
-            .disabled(downloads.isRunning)
+    /// Then what to download: how much of it as words, the deck when it is one deck, the quality, and the tokens.
+    private var choices: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PlayHead(text: "What to download")
+            SettingWords(options: Self.scopes, selection: $scope)
+                .padding(.bottom, 6)
+                .onChange(of: scope) { _, value in if value != "deck" { choosingDeck = false } }
             if scope == "deck" { deckChooser }
-            ArenaCaps(text: "Image quality").padding(.top, 4)
-            ArenaSegmented(options: NativeArtworkQuality.allCases.map { ($0.label, $0) }, selection: $quality,
-                           identifier: "downloads.quality", stretch: true)
-                .disabled(downloads.isRunning)
-            if scope != "tokens" {
-                TavernToggle(title: "Include tokens", isOn: $includeTokens).disabled(downloads.isRunning)
-            }
+            SettingChoice(title: "Image quality", options: NativeArtworkQuality.allCases.map { ($0, $0.label, "downloads.quality.\($0.label)") },
+                          selection: $quality)
+            if scope != "tokens" { SettingToggle(title: "Include tokens", isOn: $includeTokens) }
         }
-        .arenaCard()
+        .disabled(downloads.isRunning)
     }
 
     /// One deck: the chosen deck's name, which opens the list of decks in place.
     private var deckChooser: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ArenaOptionRow(title: "Deck", value: decks.first { $0.id == selectedDeckID }?.name ?? "—", chevron: true,
-                           identifier: "downloads.deck") {
+            PlayRow(title: "Deck", value: decks.first { $0.id == selectedDeckID }?.name ?? "—",
+                    symbol: choosingDeck ? "chevron.up" : "chevron.down", identifier: "downloads.deck") {
                 withAnimation(.easeOut(duration: 0.18)) { choosingDeck.toggle() }
             }
             if choosingDeck {
                 ScrollView {
-                    VStack(spacing: 0) {
-                        ForEach(decks) { deck in
-                            ArenaOptionRow(title: deck.name, selected: deck.id == selectedDeckID,
-                                           identifier: "downloads.deck.\(deck.id)") {
-                                selectedDeckID = deck.id
-                                withAnimation(.easeOut(duration: 0.18)) { choosingDeck = false }
-                            }
-                        }
-                    }
-                    .padding(.leading, 16)
+                    LazyVStack(spacing: 0) { ForEach(decks) { deckRow($0) } }
                 }
-                .frame(maxHeight: 220)
+                .frame(height: min(264, CGFloat(decks.count) * 48))
                 .transition(.opacity)
             }
         }
-        .disabled(downloads.isRunning)
     }
 
-    private var failuresCard: some View {
+    private func deckRow(_ deck: NativeDownloadDeck) -> some View {
+        let on = deck.id == selectedDeckID
+        return Button {
+            GameAudio.shared.play(.uiTap)
+            selectedDeckID = deck.id
+            withAnimation(.easeOut(duration: 0.18)) { choosingDeck = false }
+        } label: {
+            HStack(spacing: 10) {
+                Text(deck.name).font(.system(size: 16, weight: on ? .semibold : .regular))
+                    .foregroundStyle(on ? ArenaMenuStyle.gold : ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.8)
+                Spacer(minLength: 8)
+                if on { Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold) }
+            }
+            .padding(.leading, 16)
+            .frame(height: 48).settingRule().contentShape(Rectangle())
+        }
+        .buttonStyle(BrandPressStyle())
+        .accessibilityLabel(deck.name).accessibilityAddTraits(on ? [.isSelected] : [])
+        .accessibilityIdentifier("downloads.deck.\(deck.id)")
+    }
+
+    // MARK: What went wrong, what is missing, and the notes
+
+    @ViewBuilder private var details: some View {
+        if !downloads.failures.isEmpty { failures }
+        if !downloads.missingTokenNames.isEmpty { missing("Missing tokens", downloads.missingTokenNames) }
+        if !downloads.missingNames.isEmpty { missing("Missing cards", downloads.missingNames) }
+        info
+    }
+
+    private var failures: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ArenaCaps(text: "Needs attention")
+            PlayHead(text: "Needs attention")
             ForEach(Array(downloads.failures.prefix(20).enumerated()), id: \.offset) { _, failure in
-                Text(failure).font(ArenaMenuStyle.font(13, .medium))
+                Text(failure).font(ArenaMenuStyle.font(14, .medium)).fixedSize(horizontal: false, vertical: true)
             }
             if downloads.failures.count > 20 { note("And \(downloads.failures.count - 20) more issues. Check missing artwork below.") }
         }
-        .arenaCard()
+        .padding(.bottom, 14)
     }
 
-    private var missingCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if !downloads.missingTokenNames.isEmpty {
-                TavernDisclosure(title: "Missing tokens · \(downloads.missingTokenNames.count.formatted())") {
-                    ForEach(Array(downloads.missingTokenNames.prefix(20).enumerated()), id: \.offset) { _, name in
-                        Text(name).font(ArenaMenuStyle.font(13, .medium))
-                    }
-                }
+    private func missing(_ title: String, _ names: [String]) -> some View {
+        SettingDisclosure(title: "\(title) · \(names.count.formatted())") {
+            ForEach(Array(names.prefix(20).enumerated()), id: \.offset) { _, name in
+                Text(name).font(ArenaMenuStyle.font(14, .medium))
             }
-            if !downloads.missingNames.isEmpty {
-                TavernDisclosure(title: "Missing cards · \(downloads.missingNames.count.formatted())") {
-                    ForEach(downloads.missingNames.prefix(20), id: \.self) { Text($0).font(ArenaMenuStyle.font(13, .medium)) }
-                    if downloads.missingNames.count > 20 { note("And \(downloads.missingNames.count - 20) more") }
-                }
-            }
+            if names.count > 20 { note("And \(names.count - 20) more") }
         }
-        .arenaCard()
     }
 
-    private var infoCard: some View {
-        TavernDisclosure(title: "More info") {
+    private var info: some View {
+        SettingDisclosure(title: "More info") {
             status(engineReady ? "Local engine ready" : "Local engine not ready", ok: engineReady)
             status(catalogueIncluded ? "Card catalogue included" : "Card catalogue unavailable", ok: catalogueIncluded)
             status("Mana symbols included", ok: true)
@@ -366,19 +374,18 @@ struct NativeDownloadsView: View {
             note("Compact is fastest. Downloads use several direct image transfers at once and remember completed files. iOS controls background timing; force-quitting pauses transfers until you reopen the app. The initial image-list preparation may need the app open on a slow connection.")
             note("Storage is capped at 20 GB, with 1 GB of free space reserved. Unavailable or ambiguous token art remains a labeled placeholder. Use Download missing artwork to retry interruptions.")
         }
-        .arenaCard()
         .accessibilityIdentifier("downloads.info")
     }
 
     // MARK: Pieces
 
     private func note(_ text: String) -> some View {
-        Text(text).font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim).fixedSize(horizontal: false, vertical: true)
+        Text(text).font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim).fixedSize(horizontal: false, vertical: true)
     }
 
     private func status(_ text: String, ok: Bool) -> some View {
         Label {
-            Text(text).font(ArenaMenuStyle.font(13, .medium))
+            Text(text).font(ArenaMenuStyle.font(14, .medium))
         } icon: {
             Image(systemName: ok ? "checkmark.seal.fill" : "exclamationmark.circle")
                 .foregroundStyle(ok ? ArenaMenuStyle.gold : ArenaMenuStyle.loss)
@@ -386,58 +393,38 @@ struct NativeDownloadsView: View {
     }
 }
 
-/// A brass-rimmed groove filling with ember: a download's progress in the tavern.
-struct BrassProgressBar: View {
+/// How far along: gold for what is stored, ember for a download under way.
+private struct DownloadBar: View {
     let fraction: Double
-    /// Gold for what is stored (Arena's progress bars), ember for a download under way.
-    var gold = false
+    let tint: Color
 
     var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color.black.opacity(0.5))
-                Capsule()
-                    .fill(LinearGradient(colors: gold ? [Color(red: 1, green: 0.88, blue: 0.56), ArenaMenuStyle.gold]
-                                                       : [Color(red: 1, green: 0.62, blue: 0.32), TavernPalette.ember],
-                                         startPoint: .top, endPoint: .bottom))
-                    .frame(width: max(10, proxy.size.width * min(1, max(0, fraction))))
-                    .animation(.easeOut(duration: 0.3), value: fraction)
-            }
-            .overlay(Capsule().strokeBorder(BrandTheme.brassGradient, lineWidth: 1.5))
-        }
-        .frame(height: 12)
-        .accessibilityElement()
-        .accessibilityLabel(String(localized: "Download progress"))
-        .accessibilityValue("\(Int((min(1, max(0, fraction)) * 100).rounded()))%")
+        PlainBar(share: fraction, tint: tint)
+            .animation(.easeOut(duration: 0.3), value: fraction)
+            .accessibilityElement()
+            .accessibilityLabel(String(localized: "Download progress"))
+            .accessibilityValue("\(Int((min(1, max(0, fraction)) * 100).rounded()))%")
     }
 }
 
-/// A section that opens and closes under a gold chevron, in place of the system disclosure group.
-struct TavernDisclosure<Content: View>: View {
+/// A row that opens what it names in place, for what only some players read.
+private struct SettingDisclosure<Content: View>: View {
     let title: String
     @ViewBuilder var content: Content
     @State private var expanded = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 0) {
             Button {
+                GameAudio.shared.play(.uiTap)
                 withAnimation(.easeOut(duration: 0.2)) { expanded.toggle() }
-            } label: {
-                HStack {
-                    Text(title).font(ArenaMenuStyle.font(15, .bold)).foregroundStyle(ArenaMenuStyle.text)
-                    Spacer(minLength: 8)
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 12, weight: .heavy))
-                        .foregroundStyle(ArenaMenuStyle.gold)
-                        .rotationEffect(.degrees(expanded ? 180 : 0))
-                }
-                .frame(minHeight: 36)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityValue(expanded ? String(localized: "Expanded") : String(localized: "Collapsed"))
+            } label: { PlayRowLabel(title: title, symbol: expanded ? "chevron.up" : "chevron.down") }
+                .buttonStyle(BrandPressStyle())
+                .accessibilityLabel(title)
+                .accessibilityValue(expanded ? String(localized: "Expanded") : String(localized: "Collapsed"))
             if expanded {
-                VStack(alignment: .leading, spacing: 8) { content }
+                VStack(alignment: .leading, spacing: 10) { content }
+                    .padding(.vertical, 14)
                     .transition(.opacity)
             }
         }

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Bars that swell where you are (Caleb, 2026-12-30: "I like seeing where it's at"): the app's one gauge, straight for a
-/// setting or a season, bent into a dial for the bracket.
+/// Bars that swell where you are, bent into a dial: the bracket's own page and nowhere else (Caleb, 2026-12-30: "I just don't
+/// think it needs to be everywhere in our app"). Progress elsewhere is a plain bar (PlainBar).
 enum SwellStyle {
     static let brackets: [Color] = [Color(red: 0.56, green: 0.84, blue: 0.76), Color(red: 0.56, green: 0.78, blue: 0.91), Color(red: 0.98, green: 0.84, blue: 0.52),
                                     Color(red: 1, green: 0.62, blue: 0.32), Color(red: 1, green: 0.48, blue: 0.40)]
@@ -10,6 +10,7 @@ enum SwellStyle {
         let at = min(4, max(0, level - 1)), low = min(3, Int(at))
         return brackets[low].mixed(with: brackets[low + 1], by: at - Double(low))
     }
+    static func bracket(_ level: Int) -> Color { bracket(Double(level)) }
     static func swell(_ distance: Double, _ spread: Double) -> Double { exp(-pow(distance / spread, 2)) }
 }
 
@@ -24,26 +25,6 @@ private extension UIColor {
         var (r, g, b, a): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
         getRed(&r, green: &g, blue: &b, alpha: &a)
         return (Double(r), Double(g), Double(b))
-    }
-}
-
-/// The small gauge beside a bracket's name.
-struct BracketSwell: View {
-    let bracket: CommanderBracket
-    var width: CGFloat = 84
-    var body: some View {
-        Canvas { context, size in
-            let count = 21
-            for index in 0..<count {
-                let level = 1 + Double(index) / Double(count - 1) * 4, swell = SwellStyle.swell(level - Double(bracket.rawValue), 0.62)
-                let height = 4 + 11 * swell, x = CGFloat(index) / CGFloat(count - 1) * (size.width - 2.5)
-                context.opacity = 0.24 + 0.76 * swell
-                context.fill(Path(roundedRect: CGRect(x: x, y: (size.height - height) / 2, width: 2.5, height: height), cornerRadius: 1.25),
-                             with: .color(SwellStyle.bracket(level)))
-            }
-        }
-        .frame(width: width, height: 15)
-        .accessibilityHidden(true)
     }
 }
 

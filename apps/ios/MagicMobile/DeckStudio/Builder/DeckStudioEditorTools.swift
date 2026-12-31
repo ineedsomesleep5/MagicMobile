@@ -78,67 +78,90 @@ struct DeckStudioBasicLandsSheet: View {
     }
 }
 
-/// Commander-first new decks: a new draft opens on this picker. Skip keeps an empty draft.
+/// A new deck opens here (Caleb, 2026-12-30, from the mocked page): who leads it, as pictures, the most played first; a name, a
+/// creature type or an idea narrows them, and so do the colours. Skip keeps an empty draft.
 struct DeckStudioCommanderFirstPicker: View {
     let metadata: NativeDeckMetadataCatalogue?
     let choose: (String) -> Bool
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var dynamicType
     @State private var query = ""
+    @State private var colors: Set<String> = []
     @State private var results: [NativeDeckMetadataCatalogue.Card] = []
+    @State private var searched = false
     @State private var error: String?
+    @FocusState private var typing: Bool
+    private struct Ask: Equatable { let query: String; let colors: Set<String>; let ready: Bool }
+
     var body: some View {
-        NavigationStack {
-            List {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(DeckStudioPlayText.commanderFirstTitle).font(.headline)
-                    Text(DeckStudioPlayText.commanderFirstCaption)
-                        .font(.caption).foregroundStyle(DeckStudioPalette.secondaryInk)
-                    TextField(DeckStudioPlayText.searchCommanders, text: $query).textFieldStyle(GrimoireFieldStyle()).autocorrectionDisabled()
-                        .submitLabel(.search).accessibilityIdentifier("deckStudio.commanderFirst.search")
-                    if let error { Text(error).font(.caption).foregroundStyle(DeckStudioPalette.danger) }
-                }.listRowBackground(Color.clear).listRowSeparator(.hidden)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center) {
+                Text(String(localized: "Who leads your deck?")).font(ArenaMenuStyle.title(30)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 8)
+                Button(DeckStudioPlayText.skip) { GameAudio.shared.play(.uiBack); dismiss() }
+                    .font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(ArenaMenuStyle.gold).frame(minWidth: 44, minHeight: 44).buttonStyle(.plain)
+                    .accessibilityIdentifier("deckStudio.commanderFirst.skip")
+            }
+            .padding(.top, 18)
+            BinderSearchField(placeholder: "Name, creature type or idea", text: $query, identifier: "deckStudio.commanderFirst.search", focus: $typing).padding(.top, 8)
+            HStack(spacing: 0) {
+                ForEach(["W", "U", "B", "R", "G"], id: \.self) { color in
+                    let on = colors.contains(color)
+                    Button { GameAudio.shared.play(.uiTap); GameHaptics.selection(); colors.formSymmetricDifference([color]) } label: {
+                        ManaSymbolView(symbol: color, size: 32).opacity(on || colors.isEmpty ? 1 : 0.4).scaleEffect(on ? 1.15 : 1)
+                            .shadow(color: on ? ArenaMenuStyle.gold.opacity(0.9) : .clear, radius: 8).frame(maxWidth: .infinity, minHeight: 56).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).accessibilityLabel(PlayerStats.colorName(color)).accessibilityAddTraits(on ? .isSelected : []).accessibilityIdentifier("deckStudio.commanderFirst.\(color)")
+                }
+            }
+            .animation(.easeOut(duration: 0.15), value: colors)
+            if let error { Text(error).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(DeckStudioPalette.danger) }
+            ScrollView {
                 if metadata == nil {
                     DeckStudioNotice(title: "Local catalogue unavailable", message: "Skip for now and add a commander from Add cards once the catalogue loads.")
-                        .listRowBackground(Color.clear)
-                } else if results.isEmpty && !query.isEmpty {
-                    BinderEmptyLeaf(title: "No matching commanders", icon: "crown", message: "Try another name.")
-                        .listRowBackground(Color.clear)
+                } else if results.isEmpty, searched {
+                    Text(String(localized: "No commander like that")).font(ArenaMenuStyle.title(20)).foregroundStyle(ArenaMenuStyle.dim).frame(maxWidth: .infinity).padding(.top, 60)
                 }
-                ForEach(results) { card in
-                    Button {
-                        if choose(card.name) { dismiss() }
-                        else { error = "This commander could not be added. The draft is unchanged." }
-                    } label: {
-                        HStack(spacing: 12) {
-                            if !dynamicType.isAccessibilitySize {
-                                DeckStudioArtwork(name: card.name).frame(width: 40, height: 56).clipShape(RoundedRectangle(cornerRadius: 5))
-                            }
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(card.name).font(.subheadline.weight(.medium))
-                                Text(card.typeLine ?? "Type unavailable").font(.caption).foregroundStyle(DeckStudioPalette.secondaryInk)
-                            }
-                            Spacer(minLength: 0)
-                            DeckStudioColorIdentity(colors: card.colorIdentity)
-                        }.frame(minHeight: 44).contentShape(Rectangle())
-                    }.buttonStyle(.plain).listRowBackground(DeckStudioPalette.surface)
-                        .accessibilityLabel("Choose \(card.name) as commander")
-                }
-            }.listStyle(.plain).scrollContentBackground(.hidden).scrollDismissesKeyboard(.interactively)
-                .background(GrimoirePaper())
-                .binderLeaf(DeckStudioPlayText.chooseCommander,
-                            leading: BinderLeafAction(title: DeckStudioPlayText.skip, identifier: "deckStudio.commanderFirst.skip") { dismiss() })
-                .task(id: query) {
-                    guard let metadata else { return }
-                    let captured = query
-                    do { try await Task.sleep(for: .milliseconds(120)) } catch { return }
-                    let found = await Task.detached(priority: .userInitiated) {
-                        DeckStudioCatalogueSearch.commanders(in: metadata, query: captured, limit: 60)
-                    }.value
-                    guard !Task.isCancelled, captured == query else { return }
-                    results = found
-                }
-        }.tint(DeckStudioPalette.accent).foregroundStyle(DeckStudioPalette.ink).preferredColorScheme(.dark).grimoirePage(.loose)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 158), spacing: 12, alignment: .top)], spacing: 18) { ForEach(results) { tile($0) } }
+                    .padding(.top, 4).padding(.bottom, 40)
+            }
+            .scrollIndicators(.hidden).scrollDismissesKeyboard(.interactively).mask(ArenaScrollFade(depth: 28))
+        }
+        .padding(.horizontal, 18)
+        .background(ArenaGlass.ground.ignoresSafeArea()).presentationBackground(ArenaGlass.ground).presentationDragIndicator(.visible).preferredColorScheme(.dark)
+        .task(id: Ask(query: query, colors: colors, ready: metadata != nil)) { await search() }
+    }
+
+    private func tile(_ card: NativeDeckMetadataCatalogue.Card) -> some View {
+        Button {
+            GameAudio.shared.play(.uiConfirm); GameHaptics.selection()
+            if choose(card.name) { dismiss() } else { error = String(localized: "This commander could not be added. The draft is unchanged.") }
+        } label: {
+            VStack(alignment: .leading, spacing: 7) {
+                Color.clear.aspectRatio(1.32, contentMode: .fit).overlay { ArenaArt(name: card.name, colors: card.colorIdentity ?? [], focus: 0.2) }
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                Text(card.name).font(ArenaMenuStyle.title(17)).foregroundStyle(ArenaMenuStyle.text).multilineTextAlignment(.leading).lineLimit(2, reservesSpace: true)
+                ArenaPips(colors: card.colorIdentity ?? [], size: 17)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(BrandPressStyle()).accessibilityElement(children: .ignore).accessibilityLabel("Choose \(card.name) as commander").accessibilityAddTraits(.isButton)
+    }
+
+    private func search() async {
+        guard let metadata else { return }
+        if searched { do { try await Task.sleep(for: .milliseconds(140)) } catch { return } }
+        let (query, colors) = (query, colors), recommender = await DeckDataStore.shared.recommender(metadata)
+        let found = await Task.detached(priority: .userInitiated) { () -> [NativeDeckMetadataCatalogue.Card] in
+            // Exactly the colours lit; the most played first, unless a name is being typed.
+            let all = DeckStudioCatalogueSearch.commanders(in: metadata, query: query, limit: 5000).filter { colors.isEmpty || Set($0.colorIdentity ?? []) == colors }
+            guard let recommender else { return Array(all.prefix(60)) }
+            return Array(all.enumerated().sorted { a, b in
+                let (x, y) = (recommender.standing(a.element.name), recommender.standing(b.element.name))
+                return x != y ? x < y : a.offset < b.offset
+            }.map(\.element).prefix(60))
+        }.value
+        guard !Task.isCancelled else { return }
+        results = found; searched = true
     }
 }
 

@@ -164,37 +164,29 @@ final class BoardPolishUITests: XCTestCase {
         XCTAssertTrue(application.buttons["menu.play"].waitForExistence(timeout: 20))
         application.buttons["menu.play"].press(forDuration: 0.15)
         UITestHarness.chooseCustomTable(application)
-        let ai = application.buttons["custom.ai"]
-        for _ in 0..<5 {
-            if ai.isHittable { break }
-            application.swipeUp()
-        }
-        visible(ai, in: application)
-        ai.press(forDuration: 0.15)
-        XCTAssertTrue(application.buttons["Start game"].exists)
-        let gameCenter = application.buttons["custom.gameCenter"]
-        gameCenter.press(forDuration: 0.15)
-        XCTAssertTrue(application.buttons["Sign in to Game Center"].waitForExistence(timeout: 10))
-        XCTAssertTrue(application.buttons["Find players"].exists)
-        // "Online" is the iPhone + Android relay table; there is no hosted sign-in or lobby.
-        application.buttons["custom.online"].press(forDuration: 0.15)
-        XCTAssertTrue(application.buttons["ondevice.relay.host"].waitForExistence(timeout: 10))
+        XCTAssertTrue(application.buttons["Start game"].waitForExistence(timeout: 5))
+        XCTAssertTrue(application.buttons["Start game"].isEnabled)
+        UITestHarness.tapDrawn(application.buttons["play.friends"])
+        // Playing with people is a table's code or Game Center; there is no hosted sign-in or lobby.
+        UITestHarness.tapDrawn(application.buttons["friends.join"])
+        XCTAssertTrue(application.textFields["ondevice.relay.code"].waitForExistence(timeout: 10))
         XCTAssertFalse(application.textFields["Email"].exists)
         XCTAssertFalse(application.secureTextFields["Password"].exists)
         XCTAssertFalse(application.buttons["Create lobby"].exists)
-        XCTAssertFalse(application.buttons["Join"].exists)
         currentCapture = "relay-table-portrait-setup-fixture"
         capture(application, name: currentCapture)
-        gameCenter.press(forDuration: 0.15)
-        XCTAssertTrue(application.buttons["Find players"].waitForExistence(timeout: 5))
-        ai.press(forDuration: 0.15)
+        application.buttons["Cancel"].tap()
+        UITestHarness.tapDrawn(application.buttons["friends.gamecenter"])
+        XCTAssertTrue(application.buttons["Find players"].waitForExistence(timeout: 10))
+        XCTAssertTrue(application.buttons["Sign in to Game Center"].exists)
+        application.buttons["lobby.back"].tap()
+        UITestHarness.tapDrawn(application.buttons["play.custom"])
         XCTAssertTrue(application.buttons["Start game"].waitForExistence(timeout: 5))
-        XCTAssertTrue(application.buttons["Start game"].isEnabled)
-        let rollMode = application.buttons["setup.first.roll"]
-        for _ in 0..<5 where !rollMode.isHittable { application.swipeUp() }
-        XCTAssertTrue(rollMode.isHittable)
-        rollMode.tap()
-        XCTAssertTrue(rollMode.isSelected)
+        let first = application.buttons["quick.startingPlayer"]
+        for _ in 0..<5 where !first.isHittable { application.swipeUp() }
+        let before = first.value as? String
+        first.tap()
+        XCTAssertNotEqual(first.value as? String, before, "One tap turns the roll into your choice")
     }
 
     func testPortraitCrowdedBattlefield() { runMatrix(portrait: true, selectedFixtures: ["crowded-battlefield"]) }

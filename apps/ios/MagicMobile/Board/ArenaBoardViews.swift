@@ -482,6 +482,7 @@ struct ArenaGraveyardPile: View {
                 if let top = cards.last {
                     CardTile(card: top, selected: false, zoneName: exile ? "Exile" : "Graveyard", width: size.width, height: size.height,
                              ignoreTappedRotation: true)
+                        .id(top.instanceId)
                         .allowsHitTesting(false)
                         .overlay {
                             if exile {
@@ -1424,6 +1425,7 @@ struct ArenaAbilityBrowser: View {
     let inspect: (ZoneCard) -> Void
     @State private var picked: [String] = []
     @State private var remember = false
+    @State private var peeking = false
 
     private var cardSize: CGSize {
         let landscape = screen.width > screen.height
@@ -1433,7 +1435,7 @@ struct ArenaAbilityBrowser: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.8).ignoresSafeArea().accessibilityHidden(true)
+            Color.black.opacity(peeking ? 0 : 0.8).ignoresSafeArea().allowsHitTesting(!peeking).accessibilityHidden(true)
             VStack(spacing: 12) {
                 Text(ordering ? "Order your triggers" : "Choose an ability")
                     .font(.system(size: 22, weight: .bold, design: .serif))
@@ -1479,7 +1481,9 @@ struct ArenaAbilityBrowser: View {
                 }
             }
             .disabled(pending)
-            .opacity(pending ? 0.7 : 1)
+            .opacity(peeking ? 0 : pending ? 0.7 : 1)
+            .allowsHitTesting(!peeking)
+            ArenaPeekButton(peeking: $peeking, landscape: screen.width > screen.height, identifier: "arena.abilityBrowser.viewBattlefield")
         }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
@@ -1808,18 +1812,7 @@ struct ArenaQuestionStage<Answers: View>: View {
             .padding(.horizontal, landscape ? safeArea.side : 0)
             .opacity(peeking ? 0 : 1)
             .allowsHitTesting(!peeking)
-            Button(peeking ? "Back to the question" : "View Battlefield") { peeking.toggle() }
-                .font(ArenaMenuStyle.font(12, .bold))
-                .foregroundStyle(ArenaGlass.text)
-                .padding(.horizontal, 14).frame(height: 32)
-                .background(Capsule().fill(Color.black.opacity(0.55)))
-                .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
-                .frame(minHeight: 44)
-                .accessibilityIdentifier("arena.question.viewBattlefield")
-                // Clear of the gear (top right in landscape): padded before it is placed, so it never widens the layer.
-                .padding(.top, landscape ? 4 : 50)
-                .padding(.trailing, landscape ? 120 : 16)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            ArenaPeekButton(peeking: $peeking, landscape: landscape, back: String(localized: "Back to the question"), identifier: "arena.question.viewBattlefield")
         }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
@@ -1841,6 +1834,8 @@ struct ArenaModeBrowser: View {
     let choose: (ChoicePromptOption) -> Void
     let inspect: (ZoneCard) -> Void
 
+    @State private var peeking = false
+
     private var landscape: Bool { screen.width > screen.height }
 
     /// Upright, more than two modes sit two to a row so none runs off the edge (the judge, 2026-10-22).
@@ -1857,7 +1852,7 @@ struct ArenaModeBrowser: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.8).ignoresSafeArea().accessibilityHidden(true)
+            Color.black.opacity(peeking ? 0 : 0.8).ignoresSafeArea().allowsHitTesting(!peeking).accessibilityHidden(true)
             VStack(spacing: 12) {
                 Text(title)
                     .font(ArenaMenuStyle.title(22, .bold))
@@ -1910,7 +1905,9 @@ struct ArenaModeBrowser: View {
             .padding(.horizontal, landscape ? safeArea.side : 0)
             .padding(.bottom, landscape ? 10 : 28)
             .disabled(pending)
-            .opacity(pending ? 0.7 : 1)
+            .opacity(peeking ? 0 : pending ? 0.7 : 1)
+            .allowsHitTesting(!peeking)
+            ArenaPeekButton(peeking: $peeking, landscape: landscape, identifier: "arena.modeBrowser.viewBattlefield")
         }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
@@ -1981,18 +1978,7 @@ struct ArenaBrowserFrame<Content: View, Footer: View>: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
                     .padding(.trailing, 14)
             }
-            Button(peeking ? "Back to the choice" : "View Battlefield") { peeking.toggle() }
-                .font(ArenaMenuStyle.font(12, .bold))
-                .foregroundStyle(ArenaGlass.text)
-                .padding(.horizontal, 14).frame(height: 32)
-                .background(Capsule().fill(Color.black.opacity(0.55)))
-                .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
-                .frame(minHeight: 44)
-                .accessibilityIdentifier("\(identifier).viewBattlefield")
-                // Clear of the gear (top right in landscape): padded before it is placed, so it never widens the layer.
-                .padding(.top, landscape ? 4 : 50)
-                .padding(.trailing, landscape ? 120 : 16)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            ArenaPeekButton(peeking: $peeking, landscape: landscape, identifier: "\(identifier).viewBattlefield")
         }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
@@ -3018,6 +3004,18 @@ struct ArenaGameResultView: View {
     @State private var settled = false
     @State private var peeking = false
 
+    /// The picture behind the word: the card that did the work when you won, the commander who beat you when you lost.
+    private var hero: (name: String, card: ZoneCard?, line: String?, note: String?) {
+        let own = snapshot.human?.zones.command.first?.card.name ?? snapshot.human?.commanders?.first?.name
+        if outcome == .victory, let top = stats?.topCard, top.damage > 0 {
+            return (top.card?.card.name ?? top.name, top.card, top.name, String(localized: "\(top.damage) damage"))
+        }
+        if outcome == .defeat, let winner = snapshot.players.first(where: { snapshot.winnerPlayerIds?.contains($0.playerId) == true }) {
+            return (winner.commanders?.first?.name ?? winner.zones.command.first?.card.name ?? own ?? "", nil, nil, nil)
+        }
+        return (own ?? "", nil, nil, nil)
+    }
+
     private enum Outcome { case victory, defeat, draw }
 
     private var outcome: Outcome {
@@ -3045,22 +3043,18 @@ struct ArenaGameResultView: View {
         GeometryReader { proxy in
             let landscape = proxy.size.width > proxy.size.height
             ZStack {
-                Color.black.opacity(peeking ? 0 : 0.86).ignoresSafeArea()
-                    .allowsHitTesting(!peeking)
                 if !peeking {
-                    VStack(spacing: landscape ? 10 : 18) {
-                        banner(landscape: landscape)
-                            .padding(.top, settled ? safeArea.top(landscape ? 50 : 104) : max(0, proxy.size.height / 2 - (landscape ? 70 : 90)))
-                        if settled {
-                            details(landscape: landscape)
-                                .transition(.opacity.combined(with: .offset(y: 24)))
-                        }
-                        Spacer(minLength: 0)
+                    backdrop(landscape: landscape).transition(.opacity)
+                    VStack(spacing: 0) {
+                        Text(word).font(ArenaMenuStyle.title(landscape ? 46 : 66)).foregroundStyle(outcome == .defeat ? Color(white: 0.9) : .white)
+                            .shadow(color: flare.opacity(0.95), radius: 22).shadow(color: .black.opacity(0.8), radius: 3, y: 1).lineLimit(1).minimumScaleFactor(0.6)
+                            .scaleEffect(landed || reduceMotion ? 1 : 1.5).opacity(landed || reduceMotion ? 1 : 0)
+                            .padding(.top, safeArea.top(landscape ? 40 : 110)).accessibilityAddTraits(.isHeader)
+                        Spacer(minLength: 8)
+                        if settled { details(landscape: landscape).transition(.opacity.combined(with: .offset(y: 24))) }
                     }
-                    // Held to the screen: the flare is wider and spills off both sides, but it must not widen the layer,
-                    // or View Battlefield is laid out past the screen's edge.
+                    // Held to the screen, so a wide word never widens the layer.
                     .frame(width: proxy.size.width)
-                    .padding(.horizontal, landscape ? safeArea.side : 0)
                     .contentShape(Rectangle())
                     .onTapGesture { settle() }
                 }
@@ -3092,93 +3086,79 @@ struct ArenaGameResultView: View {
         withAnimation(reduceMotion ? nil : .spring(response: 0.6, dampingFraction: 0.85)) { settled = true }
     }
 
-    /// The word on its flare, the mark glowing behind it.
-    private func banner(landscape: Bool) -> some View {
-        let size: CGFloat = landscape ? (settled ? 40 : 54) : (settled ? 44 : 60)
+    /// That picture to the edges, sinking into the dark the numbers stand on.
+    private func backdrop(landscape: Bool) -> some View {
+        let hero = hero, stops: [Gradient.Stop] = [.init(color: .black.opacity(0.35), location: 0), .init(color: .clear, location: 0.3),
+                                                 .init(color: ArenaGlass.ground.opacity(0.9), location: landscape ? 0.8 : 0.6), .init(color: ArenaGlass.ground, location: landscape ? 1 : 0.72)]
         return ZStack {
-            Ellipse()
-                .fill(RadialGradient(colors: [flare.opacity(0.85), flare.opacity(0.25), .clear], center: .center,
-                                     startRadius: 0, endRadius: 220))
-                .frame(width: 520, height: size * 1.9)
-                .blur(radius: 14)
-            Capsule()
-                .fill(LinearGradient(colors: [.clear, flare, Color.white.opacity(0.9), flare, .clear], startPoint: .leading, endPoint: .trailing))
-                .frame(width: 440, height: 2.5)
-                .blur(radius: 1.2)
-                .offset(y: size * 0.12)
-            if let mark = UIImage(named: "LaunchMark") {
-                Image(uiImage: mark)
-                    .resizable().scaledToFit()
-                    .frame(height: size * 1.7)
-                    .opacity(0.32)
-                    .shadow(color: flare, radius: 18)
-                    .blendMode(.plusLighter)
+            ArenaGlass.ground
+            GeometryReader { proxy in
+                Group {
+                    if let card = hero.card {
+                        ArtWindow(focus: 0.25) { NativeCardArtworkView(card: card, variant: .inspection, contentMode: .fill, artOnly: true) { _, _ in ArenaColorGlass(colors: ArenaCardFace.colors(card)) } }
+                    } else { ArenaArt(name: hero.name, variant: .inspection, focus: 0.2) }
+                }
+                .frame(height: proxy.size.height * (landscape ? 1 : 0.7)).saturation(outcome == .defeat ? 0.35 : 1)
+                .scaleEffect(landed || reduceMotion ? 1 : 1.08, anchor: .center)
             }
-            Text(word.uppercased())
-                .font(ArenaMenuStyle.title(size, .bold))
-                .tracking(size * 0.06)
-                .foregroundStyle(outcome == .defeat ? Color(white: 0.86) : Color.white)
-                .shadow(color: flare.opacity(0.9), radius: 14)
-                .shadow(color: .black.opacity(0.8), radius: 2, y: 1)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .accessibilityAddTraits(.isHeader)
+            LinearGradient(stops: stops, startPoint: .top, endPoint: .bottom)
         }
-        .scaleEffect(landed || reduceMotion ? 1 : 1.5)
-        .opacity(landed || reduceMotion ? 1 : 0)
-        .frame(height: size * 2)
+        .ignoresSafeArea().accessibilityHidden(true)
     }
 
-    /// Your medallion, the rank you hold after the game, the game's numbers, then Main Menu and the rematch.
+    /// What won it, your rank after it, the game's numbers, then the two ways on.
     private func details(landscape: Bool) -> some View {
-        VStack(spacing: landscape ? 8 : 14) {
-            if let viewer = snapshot.human {
-                ArenaHeroMedallion(player: viewer, diameter: landscape ? 84 : 120, active: outcome == .victory, showsLife: false)
-                    .saturation(outcome == .defeat ? 0.15 : 1)
-                    .accessibilityHidden(true)
+        VStack(spacing: landscape ? 8 : 16) {
+            if let line = hero.line {
+                VStack(spacing: 3) {
+                    Text(String(localized: "Most damage")).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
+                    Text(line).font(ArenaMenuStyle.title(landscape ? 24 : 30)).foregroundStyle(ArenaGlass.text).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+                    if let note = hero.note { Text(note).font(ArenaMenuStyle.font(16, .medium)).foregroundStyle(ArenaGlass.text) }
+                }
+                .shadow(color: .black, radius: 5).accessibilityElement(children: .combine)
             }
             if let rankChange {
                 HStack(spacing: 10) {
                     RankEmblem(tier: rankEmblemTier(rankChange), size: landscape ? 40 : 52).saturation(rankChange.kind == .placing ? 0 : 1)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(rankChange.placementTitle ?? rankChange.after.title).font(ArenaMenuStyle.title(20, .bold)).foregroundStyle(ArenaGlass.text)
-                        Text(rankLine(rankChange)).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
+                        Text(rankLine(rankChange)).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
                     }
                 }
                 .accessibilityElement(children: .combine)
             }
             if let rankNote {
-                Text(rankNote).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaGlass.text.opacity(0.8))
+                Text(rankNote).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaGlass.text.opacity(0.8))
                     .multilineTextAlignment(.center)
                     .accessibilityIdentifier("board.result.rankNote")
             }
-            if let passGain {
-                SeasonPassGain(gain: passGain)
-            }
+            if let passGain { SeasonPassGain(gain: passGain) }
             if let stats, stats.turns > 0 {
-                HStack(spacing: landscape ? 22 : 28) {
+                HStack(spacing: 0) {
                     figure("\(stats.turns)", String(localized: "Turns"))
-                    figure("\(stats.combatDamage)", String(localized: "Damage"))
+                    figure("\(stats.biggestHit)", String(localized: "Biggest hit"))
                     figure("\(stats.creaturesDestroyed)", String(localized: "Destroyed"))
                 }
+                .frame(maxWidth: 400)
             }
             HStack(spacing: 12) {
-                Button(String(localized: "Main Menu"), action: quitGame)
-                    .buttonStyle(ArenaButtonStyle(kind: .secondary))
+                Button(String(localized: "Main menu"), action: quitGame)
+                    .buttonStyle(ArenaPlayButtonStyle(cancel: true, fontSize: 18))
                 Button(rematchTitle ?? String(localized: "New Game"), action: newGame)
-                    .buttonStyle(ArenaButtonStyle(kind: .primary))
+                    .buttonStyle(ArenaPlayButtonStyle(fontSize: 21))
                     .accessibilityIdentifier("board.result.rematch")
             }
-            .padding(.top, 4)
+            .frame(maxWidth: 440).frame(height: landscape ? 46 : 58).padding(.top, 4)
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, landscape ? max(20, safeArea.side) : 20).padding(.bottom, landscape ? 14 : max(28, safeArea.insets.bottom + 12))
     }
 
     private func figure(_ value: String, _ label: String) -> some View {
         VStack(spacing: 2) {
-            Text(value).font(ArenaMenuStyle.title(24, .bold)).monospacedDigit().foregroundStyle(ArenaGlass.text)
-            Text(label.uppercased()).font(ArenaMenuStyle.font(10, .heavy)).tracking(1.2).foregroundStyle(ArenaGlass.text.opacity(0.65))
+            Text(value).font(ArenaMenuStyle.title(29)).monospacedDigit().foregroundStyle(ArenaGlass.text)
+            Text(label).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaGlass.text.opacity(0.75))
         }
+        .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
     }
 
@@ -3197,5 +3177,46 @@ struct ArenaGameResultView: View {
         case .pipDown: String(localized: "\(change.pipDelta) pip")
         case .none: String(localized: "Ranked")
         }
+    }
+}
+
+/// Your commander coming down for the first time in a game (the mocked "Your commander arrives"): its art crosses the table in a
+/// leaning band with its name, and is gone in a breath. Touches pass through; it only shows with full board effects.
+struct ArenaCommanderArrival: View {
+    let card: ZoneCard
+    let finished: () -> Void
+    @State private var phase = 0
+
+    var body: some View {
+        GeometryReader { proxy in
+            let size = proxy.size, landscape = size.width > size.height, lean = size.width * (landscape ? 0.03 : 0.055), height = size.height * (landscape ? 0.6 : 0.42)
+            ZStack(alignment: .topLeading) {
+                Color.black.opacity(phase == 1 ? 0.45 : 0)
+                ZStack(alignment: .bottom) {
+                    ArtWindow(focus: 0.2) { NativeCardArtworkView(card: card, variant: .inspection, contentMode: .fill, artOnly: true) { _, _ in ArenaColorGlass(colors: ArenaCardFace.colors(card)) } }
+                    LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .center, endPoint: .bottom)
+                    Text(ShowcaseText.short(card.card.name)).font(ArenaMenuStyle.title(landscape ? 44 : 50)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.5)
+                        .shadow(color: .black, radius: 8).padding(.horizontal, 24).padding(.bottom, lean * 2 + 14).offset(x: phase == 1 ? 0 : -40)
+                }
+                .frame(width: size.width, height: height)
+                .clipShape(SlantSlab(first: false, last: false, lean: lean))
+                .overlay(alignment: .top) { edge(lean, size.width) }
+                .overlay(alignment: .bottom) { edge(lean, size.width) }
+                .offset(x: phase == 0 ? -size.width : phase == 2 ? size.width : 0, y: size.height * (landscape ? 0.2 : 0.24))
+            }
+        }
+        .ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
+        .task {
+            withAnimation(.spring(response: 0.36, dampingFraction: 0.86)) { phase = 1 }
+            try? await Task.sleep(for: .milliseconds(1150))
+            withAnimation(.easeIn(duration: 0.24)) { phase = 2 }
+            try? await Task.sleep(for: .milliseconds(260))
+            finished()
+        }
+    }
+
+    private func edge(_ lean: CGFloat, _ width: CGFloat) -> some View {
+        Path { $0.move(to: CGPoint(x: 0, y: lean * 2)); $0.addLine(to: CGPoint(x: width, y: 0)) }
+            .stroke(ArenaMenuStyle.gold, lineWidth: 3).frame(height: lean * 2)
     }
 }

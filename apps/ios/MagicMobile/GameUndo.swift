@@ -23,8 +23,11 @@ struct UndoStep: Equatable, Identifiable {
 final class GameUndo: ObservableObject {
     /// Steps kept; the oldest goes first. A save is a few hundred kilobytes.
     static let limit = 30
-    /// An engine that takes this long to write saves only once a turn, so the game never feels it.
-    static let slowWrite: Int64 = 900
+    /// A write this quick is never felt, so every decision keeps its own step.
+    static let quickWrite: Int64 = 100
+    /// Past that, the share of a game the engine may spend writing saves: a write that took 300 ms is followed by about seven
+    /// seconds before the next. (An iPhone 16 Pro Max writes one in about 25 ms, measured 2026-12-30; an older phone may not.)
+    static let writeShare = 0.03
 
     /// The answered decisions, oldest first; the last is what Undo takes back.
     @Published private(set) var steps: [UndoStep] = []
@@ -36,8 +39,9 @@ final class GameUndo: ObservableObject {
     private var source: URL?
     private var nextID = 0
     private var askedPromptID: String?
-    private var lastSavedTurn: Int64?
     private var lastWriteMillis: Int64 = 0
+    /// When the next save may be asked for, on the system's clock.
+    private var nextSave: TimeInterval = 0
     private let files = FileManager.default
 
     /// The plays offered, newest first.
@@ -57,15 +61,15 @@ final class GameUndo: ObservableObject {
         if let directory { try? files.removeItem(at: directory) }
         directory = nil; source = nil; isOn = false; isBusy = false
         if !steps.isEmpty { steps = [] }
-        current = nil; askedPromptID = nil; lastSavedTurn = nil; lastWriteMillis = 0; nextID = 0
+        current = nil; askedPromptID = nil; lastWriteMillis = 0; nextSave = 0; nextID = 0
     }
 
     nonisolated static let folder = "undo"
 
-    /// Whether to ask the engine for a save at this decision: once each, and once a turn on a phone that writes slowly.
-    func shouldSave(promptID: String, turn: Int64) -> Bool {
-        guard isOn, !isBusy, askedPromptID != promptID, current?.promptID != promptID else { return false }
-        if lastWriteMillis >= Self.slowWrite, lastSavedTurn == turn { return false }
+    /// Whether to ask the engine for a save at this decision: once each, and no sooner than the last write has paid for. A play
+    /// from a decision without one joins the step before it.
+    func shouldSave(promptID: String, now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Bool {
+        guard isOn, !isBusy, askedPromptID != promptID, current?.promptID != promptID, now >= nextSave else { return false }
         askedPromptID = promptID
         return true
     }
@@ -75,10 +79,10 @@ final class GameUndo: ObservableObject {
 
     /// The engine saved the decision still on the table. The file is linked, not copied: the engine's next save replaces the
     /// name, never this one's contents.
-    func saved(promptID: String, checkpoint: EngineCheckpoint) {
+    func saved(promptID: String, checkpoint: EngineCheckpoint, now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
         guard isOn, !isBusy, current?.promptID != promptID, let directory, let source else { return }
         lastWriteMillis = checkpoint.writeMillis ?? 0
-        lastSavedTurn = checkpoint.turn
+        nextSave = now + Double(max(0, lastWriteMillis - Self.quickWrite)) / 1000 / Self.writeShare
         nextID += 1
         let url = directory.appendingPathComponent("\(nextID).checkpoint")
         guard link(source.path, url.path) == 0 else { return }
@@ -124,7 +128,7 @@ final class GameUndo: ObservableObject {
         steps[index...].forEach(drop)
         steps.removeSubrange(index...)
         drop(current?.step)
-        current = nil; askedPromptID = nil; lastSavedTurn = nil
+        current = nil; askedPromptID = nil; nextSave = 0
         return step
     }
 
@@ -171,7 +175,7 @@ final class GameUndoDriver {
     init(history: GameUndo, session: OnDeviceSession, requestSave: @escaping () async throws -> EngineCheckpointResult) {
         self.history = history; self.session = session; self.requestSave = requestSave
         session.undoHooks = .init(
-            waiting: { [weak self] prompt, turn in self?.save(prompt.id, turn: turn) },
+            waiting: { [weak self] prompt, _ in self?.save(prompt.id) },
             // The last look before the answer goes out, for a play made faster than the first ones.
             answering: { [weak self] prompt in
                 guard let self, self.history.isUnsaved(prompt.id) else { return }
@@ -188,8 +192,8 @@ final class GameUndoDriver {
         session.undoHooks = nil
     }
 
-    private func save(_ promptID: String, turn: Int64) {
-        guard history.shouldSave(promptID: promptID, turn: turn) else { return }
+    private func save(_ promptID: String) {
+        guard history.shouldSave(promptID: promptID) else { return }
         saving?.cancel()
         saving = Task { [weak self] in
             for wait in Self.looks {

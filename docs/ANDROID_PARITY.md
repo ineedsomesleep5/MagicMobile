@@ -70,9 +70,9 @@ iOS change has one obvious Android counterpart. Update the table and the log bef
 | GuidedGame.swift, GuidedGameViews.swift (the guided first game: coach notes, first-launch welcome) | core `game/GuidedGame.kt`, app `ui/GuidedGameViews.kt` | Ported; rules and words checked by `guided-game-cases.json` |
 | Menus/ArenaMenuKit.swift (ArenaMenuStyle, ArenaButtonFace and its styles, ArenaTopBar, controls, backdrops) | app `menus/ArenaMenuKit.kt`; rules in core `game/ArenaMenus.kt` | Ported (phase A) |
 | Menus/ArenaPanels.swift (arenaPanel, ArenaPanelHeader, ArenaOptionsView, ArenaPromptPanel) | app `menus/ArenaPanels.kt` | Ported (phase A); Options pages reuse the Android settings pieces |
-| Menus/ArenaHomeView.swift, OnDeviceRootView.swift `arenaMenu`/`homeContent` | app `menus/ArenaHomeView.kt`, `ondevice/OnDeviceRootView.kt` | Ported (phase A) |
-| Menus/ArenaPlayPanel.swift, Menus/ArenaDeckTile.swift | app `menus/ArenaPlayPanel.kt`, `menus/ArenaDeckBox.kt` | Ported (phase A); no Game Center rows. iOS decks are art banners and tiles since 2026-12-30, every card the showcase face, and the hand runs to the front line (`railTop` 857): not ported yet |
-| OnDeviceRootView.swift `setupContent`/`setupSeat`/`setupTable`/`setupSeats`/`setupStartBar`, RelayTablePanel, RelayWaitingRoomView, MatchRoomView (the custom table as Arena's event page) | app `ondevice/CustomTableViews.kt`; rules in core `game/ArenaCustomTable.kt` | Ported (phase B); AI and Online tiles only (no Game Center) |
+| Menus/ArenaHomeView.swift, OnDeviceRootView.swift `arenaMenu`/`homeContent` | app `menus/ArenaHomeView.kt`, `ondevice/OnDeviceRootView.kt` | Ported (phase A); iOS replaced this home on 2026-12-30 (last section) |
+| Menus/ArenaPlayPanel.swift, Menus/PlayPage.swift, Menus/ArenaDeckTile.swift | app `menus/ArenaPlayPanel.kt`, `menus/ArenaDeckBox.kt` | Ported (phase A); no Game Center rows. iOS replaced the panel with a page on 2026-12-30 (last section). iOS decks are art banners and tiles since 2026-12-30, every card the showcase face, and the hand runs to the front line (`railTop` 857): not ported yet |
+| OnDeviceRootView.swift `setupContent`/`setupSeat`/`setupTable`/`setupSeats`/`setupStartBar`, RelayTablePanel, RelayWaitingRoomView, MatchRoomView (the custom table as Arena's event page) | app `ondevice/CustomTableViews.kt`; rules in core `game/ArenaCustomTable.kt` | Ported (phase B); AI and Online tiles only (no Game Center). On iOS the AI table is now on the Play page, and `setupContent` is only a table's room (last section) |
 | DeckStudio/Library/DeckStudioRootView.swift, DeckStudioPlayViews.swift, Builder/DeckStudioWorkspaceScreen.swift (`arenaBuilder`), DeckStudioEditorTools.swift, Import/DeckStudioImportScreen.swift, Grimoire/* | app `studio/` same names, `board/BoardMenu.kt`; rules in core `studio/ArenaDecksPage.kt` | Ported (phase B): the Decks tab inside the shell, glass binder parts, curl off |
 | Ranked/ProfileView.swift, ProfileVisuals.swift, ProfileHistory.swift, PublicProfileView.swift, RankCeremonyView.swift, RankedHallViews.swift | app `ranked/` (ProfileView.kt new, RankedHallScreen.kt, ProfileVisuals.kt, PublicProfileScreen.kt); rules in core `game/ArenaProfile.kt` | Ported (phase B) |
 | FriendsView.swift, Ranked/FriendConversationView.swift, SocialComponents.swift, FriendChallengeViews.swift, AccountSignInCard.swift | app `social/FriendsSheet.kt`, `social/FriendConversation.kt`, `ranked/` | Ported (phase B) |
@@ -343,7 +343,30 @@ opens as a bottom sheet.
 ## Undo, table terms, Game Speed and card reports (iOS 2026-12-30, not on Android)
 
 - Undo in games against the AI: `GameUndo.swift` (steps, driver), `OnDeviceSession.rewind`, `OnDeviceRuntimeManager.rewind`.
-  The engine side is already in Android's build (`checkpoint` and `restore`).
+  The engine side is already in Android's build (`checkpoint` and `restore`). Port its save spacing too (`quickWrite`,
+  `writeShare`; docs/LESSONS.md, Performance).
 - The table browser itself is still missing on Android; build it with the tags and bracket range of `TableBrowser.swift`
   and `Menus/ArenaTables.swift` (docs/SERVER_CONTROLS.md, "Table browser").
 - `GameSpeed` (BoardEventTimeline.swift) and `CardReport.swift` with its panel.
+
+## Art-first menus, the stack in view and bracket goals (iOS 2026-12-30, not on Android)
+
+How each one looks and works is in docs/ARENA_STYLE.md ("Menus" and "Game screens").
+
+- **Home:** you and your rank in the header, the news as one large picture, four picture tiles, the deck with Change, Play, a
+  plain season pass bar, and the foot bar with Tables in it (`ArenaHomeView.swift`, `ArenaBottomBar`). Android has the feature panel, tiles and rail.
+- **Play:** one page (`PlayPage.swift`): `PlayScaffold`, `PlayModeCards`, options on the page, Custom's seats there too, and
+  the decks over it (`PlayDeckChooser`). Android has the blade, the deck shelves and a separate Custom Table.
+- **Tables, hosting and a table's room** as pages (`ArenaTables.swift`, `PlayPage.swift`, `setupContent`). Android has no
+  table browser at all (above).
+- **Versus** as leaning slabs (`SlantSlab`), and your commander's arrival (`ArenaCommanderArrival`). Android
+  has two tilted card portraits round a VS medallion, and no arrival.
+- **Opening hand** as large cards one swipe apart, with a strip and counts, and the **result** over the card that won it.
+- **Ranked** as one hero with the rank dial, and **Profile** with the art to the edges.
+- **The stack stays in view** while you look at the board from a choice (`arenaPeeking`, `ArenaPeekButton`). Android's
+  `ArenaViewBattlefield` keeps a local flag, and `screenUp` in `NativeGameViewArena.kt` still hides the stack card.
+- **Bracket goals:** tap a bracket for the swaps that get the deck there, with Swap all as one undo
+  (`DeckRecommendations.goals`, `DeckRecommender.stepUp` and `stepDown`, `DeckStudioEditorModel.swap`). Android's core has
+  `upgrades` only, and no screen shows it.
+- **Play goes straight to setup:** Deck Studio's Play opens the Play page once the deck passes its check. Android's
+  `DeckStudioPlayBanner` still asks for Set up game first.

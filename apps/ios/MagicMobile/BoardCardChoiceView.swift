@@ -740,18 +740,7 @@ extension BoardCardChoiceView {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
                     .padding(.trailing, 14)
             }
-            Button(peeking ? "Back to the choice" : "View Battlefield") { peeking.toggle() }
-                .font(.system(size: 12, weight: .bold, design: .serif))
-                .foregroundStyle(ArenaGlass.text)
-                .padding(.horizontal, 14).frame(height: 32)
-                .background(Capsule().fill(Color.black.opacity(0.55)))
-                .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
-                .frame(minHeight: 44)
-                .accessibilityIdentifier("board.choice.viewBattlefield")
-                // Clear of the gear in landscape; padded before it is placed, so it never widens the layer.
-                .padding(.top, landscape ? 4 : 50)
-                .padding(.trailing, landscape ? 120 : 16)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            ArenaPeekButton(peeking: $peeking, landscape: landscape, identifier: "board.choice.viewBattlefield")
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Card choice dialog")

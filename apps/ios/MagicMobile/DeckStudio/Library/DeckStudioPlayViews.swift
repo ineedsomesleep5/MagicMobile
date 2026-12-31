@@ -18,7 +18,7 @@ struct DeckStudioPlayButtonStyle: ButtonStyle {
 /// What the workspace's Play control offers for the open draft.
 @MainActor
 struct DeckStudioPlayAction {
-    enum Kind { case play, saveAndPlay, playing }
+    enum Kind { case play, saveAndPlay }
     let kind: Kind
     let enabled: Bool
 
@@ -26,8 +26,6 @@ struct DeckStudioPlayAction {
         if !model.readOnly && (model.isDirty || model.record == nil) {
             kind = .saveAndPlay
             enabled = model.canSave && selection.resolver != nil && !selection.isChecking
-        } else if let id = model.playDeckID, let deck = try? model.draft.deck(), selection.isPlaying(deckID: id, deck: deck) {
-            kind = .playing; enabled = false
         } else {
             kind = .play
             enabled = model.playDeckID != nil && selection.resolver != nil && !selection.isChecking
@@ -38,10 +36,9 @@ struct DeckStudioPlayAction {
         switch kind {
         case .play: return DeckStudioPlayText.play
         case .saveAndPlay: return DeckStudioPlayText.saveAndPlay
-        case .playing: return DeckStudioPlayText.playing
         }
     }
-    var icon: String { kind == .playing ? "checkmark" : "play.fill" }
+    var icon: String { "play.fill" }
 
     static func perform(_ selection: DeckStudioPlaySelection, model: DeckStudioEditorModel) {
         selection.play(name: model.draft.name) {
@@ -62,12 +59,12 @@ struct DeckStudioPlayDeckButton: View {
     var body: some View {
         let action = DeckStudioPlayAction(selection: selection, model: model)
         Button { DeckStudioPlayAction.perform(selection, model: model) } label: {
-            Label(short ? (action.kind == .playing ? String(localized: "Playing") : String(localized: "Play")) : action.title, systemImage: action.icon).frame(maxWidth: .infinity)
+            Label(short ? String(localized: "Play") : action.title, systemImage: action.icon).frame(maxWidth: .infinity)
         }
         // Beside other buttons it is their size exactly.
-        .modifier(PlaySize(short: short, settled: action.kind == .playing, compact: compact))
+        .modifier(PlaySize(short: short, settled: false, compact: compact))
         .disabled(!action.enabled)
-        .accessibilityLabel(action.kind == .playing ? DeckStudioPlayText.playingAccessibility : action.title)
+        .accessibilityLabel(action.title)
         .accessibilityIdentifier("deckStudio.play")
     }
 
@@ -86,7 +83,7 @@ struct DeckStudioPlayMenuItem: View {
     @ObservedObject var model: DeckStudioEditorModel
     var body: some View {
         let action = DeckStudioPlayAction(selection: selection, model: model)
-        Button(action.title, systemImage: action.kind == .playing ? "checkmark.circle" : "play.circle") {
+        Button(action.title, systemImage: "play.circle") {
             DeckStudioPlayAction.perform(selection, model: model)
         }.disabled(!action.enabled)
     }
@@ -172,7 +169,6 @@ private struct DeckStudioPlayFeedback: ViewModifier {
     let validation: DeckStudioValidationState?
     let fix: (String?, [String]) -> Void
     @State private var afterDismiss: (() -> Void)?
-    @Environment(\.magicReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
@@ -190,66 +186,18 @@ private struct DeckStudioPlayFeedback: ViewModifier {
                                                                    set: { if !$0, selection.outcome == .gameLive { selection.dismiss() } })) {
                 Button("OK", role: .cancel) { selection.dismiss() }
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                VStack(spacing: 0) {
-                    if active, case .nowPlaying(_, let name, let excluded)? = selection.outcome {
-                        DeckStudioNowPlayingBanner(name: name, excludedCards: excluded,
-                                                   setUp: { selection.dismiss(); selection.setUpGame() },
-                                                   close: { selection.dismiss() })
-                            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-                    }
-                }.animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: selection.outcome)
-            }
             .onAppear {
                 validation?.deckID = deckID
                 if let cards = selection.takeFix(for: deckID) { fix(deckID, cards) }
             }
             .onChange(of: deckID) { _, value in validation?.deckID = value }
+            // Play means play: a deck that passed its check opens the game's setup at once, with no banner to press first
+            // (Caleb, 2026-12-30).
             .onChange(of: selection.outcome) { _, value in
                 guard active, case .nowPlaying(_, let name, _)? = value else { return }
                 AccessibilityNotification.Announcement(DeckStudioPlayText.nowPlaying(name)).post()
+                selection.dismiss(); selection.setUpGame()
             }
-    }
-}
-
-private struct DeckStudioNowPlayingBanner: View {
-    let name: String
-    let excludedCards: Int
-    let setUp: () -> Void
-    let close: () -> Void
-    private static let jewel = UIImage(named: "tavern-binder-jewel")
-    var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            Group {
-                if let art = Self.jewel { Image(uiImage: art).resizable().interpolation(.high) }
-                else { Image(systemName: "flame.fill").font(.system(size: 20, weight: .bold)).foregroundStyle(TavernPalette.ember) }
-            }
-            .frame(width: 32, height: 32).shadow(color: .black.opacity(0.55), radius: 1.5, y: 1).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(DeckStudioPlayText.nowPlaying(name)).font(ArenaMenuStyle.font(15, .bold)).lineLimit(2)
-                    .foregroundStyle(Color(red: 0.98, green: 0.86, blue: 0.62))
-                if excludedCards > 0 {
-                    Text(DeckStudioPlayText.excluded(excludedCards)).font(ArenaMenuStyle.font(13, .regular))
-                        .foregroundStyle(TavernPalette.parchment.opacity(0.8))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .shadow(color: .black.opacity(0.7), radius: 0, y: 1)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Button(DeckStudioPlayText.setUpGame, action: setUp)
-                .buttonStyle(DeckStudioPlayButtonStyle(compact: true)).fixedSize()
-                .accessibilityIdentifier("deckStudio.setUpGame")
-            Button(action: close) { Image(systemName: "xmark") }
-                .buttonStyle(BinderCoinButtonStyle())
-                .accessibilityLabel("Dismiss")
-        }
-        .padding(.leading, 14).padding(.trailing, 4).padding(.vertical, 8)
-        // A slip of glass in the gold hairline, laid over the page.
-        .modifier(ArenaGlassPanel(cornerRadius: 12, opacity: 0.97))
-        .shadow(color: .black.opacity(0.45), radius: 10, y: 4)
-        .padding(.horizontal, 16).padding(.bottom, 8)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("deckStudio.nowPlayingBanner")
     }
 }
 
@@ -416,7 +364,6 @@ struct OnDeviceSetupDeckDetails: View {
         guard let deck, let resolver else { return nil }
         return try? DeckStudioPlaySelection.key(deckID: deckID, deck: deck, resolver: resolver, appBuild: DeckStudioValidationService.appBuild)
     }
-    private var commanders: [String] { deck.map { DeckStudioDraftPresentation.commanders(NativeDeckDraft(deck: $0)) } ?? [] }
 
     var body: some View {
         let key = key
@@ -424,18 +371,9 @@ struct OnDeviceSetupDeckDetails: View {
         let status: DeckStudioPlayStatus = key.map { store.status(for: $0) } ?? (deck != nil && resolver != nil ? .needsFixes : .notChecked)
         VStack(spacing: 6) {
             if let deck {
-                HStack(spacing: 6) {
-                    Text(CardCountText.label(DeckStudioDraftPresentation.gameCount(NativeDeckDraft(deck: deck))))
-                        .font(ArenaMenuStyle.font(12, .semibold)).monospacedDigit().foregroundStyle(DeckStudioPalette.secondaryInk)
-                    if let colors = DeckStudioDeckColors.colors(for: commanders) {
-                        ArenaPips(colors: colors, size: 16)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("Color identity: " + (colors.isEmpty ? "colorless" : colors.map { ["W": "white", "U": "blue", "B": "black", "R": "red", "G": "green"][$0] ?? $0 }.joined(separator: ", ")))
-                    }
-                }
                 if status == .needsFixes {
                     Button { openStudio(fixCards(key: key, deck: deck)) } label: {
-                        Label(status.setupLine, systemImage: "exclamationmark.triangle.fill").font(ArenaMenuStyle.font(12, .semibold))
+                        Label(status.setupLine, systemImage: "exclamationmark.triangle.fill").font(ArenaMenuStyle.font(15, .semibold)).frame(minHeight: 44)
                     }
                     .foregroundStyle(DeckStudioPalette.warning)
                     .accessibilityIdentifier("ondevice.deckStatus.fix")

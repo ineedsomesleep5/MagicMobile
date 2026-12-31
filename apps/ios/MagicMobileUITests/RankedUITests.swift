@@ -62,16 +62,15 @@ final class RankedUITests: XCTestCase {
         XCTAssertFalse(table.exists, "Ranked draws at random")
     }
 
-    /// Play opens Arena's panel (Caleb, 2026-10-22): the tabs, the three ways to play and each one's start in the
-    /// blade; the Ranked tab opens the Ranked Hall, whose Play opens the panel on Ranked.
+    /// Play opens its page: every way to play as a card, each with its own start; the Ranked tab opens the Ranked Hall, whose Play opens the panel on Ranked.
     func testPlayPanelOffersQuickRankedAndCustom() {
         launch()
         tapSteady(app.buttons["menu.play"], until: app.buttons["play.quick"])
-        for id in ["play.quick", "play.ranked", "play.custom", "play.tab.find", "play.tab.friends", "play.tab.recent"] {
+        for id in ["play.quick", "play.ranked", "play.custom", "play.friends"] {
             XCTAssertTrue(app.buttons[id].waitForExistence(timeout: 10), id)
         }
-        tapSteady(app.buttons["play.quick"], until: app.buttons["quick.bracket.0"])
-        XCTAssertTrue(app.buttons["quick.bracket.0"].waitForExistence(timeout: 10))
+        tapSteady(app.buttons["play.quick"], until: app.buttons["quick.start"])
+        XCTAssertTrue(app.buttons["quick.start"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["quick.start"].exists, "Quick Match starts from the panel")
         capture("Play panel, Quick")
         tapSteady(app.buttons["play.ranked"], until: app.buttons["ranked.find"])
@@ -79,7 +78,7 @@ final class RankedUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["ranked.standing"].exists)
         capture("Play panel, Ranked")
         tapSteady(app.buttons["play.custom"], until: app.buttons["play.start"])
-        XCTAssertTrue(app.buttons["play.start"].waitForExistence(timeout: 10), "Custom sets up the table")
+        XCTAssertTrue(app.buttons["play.start"].waitForExistence(timeout: 10), "Custom starts from the page")
         capture("Play panel, Custom")
         tapSteady(app.buttons["lobby.back"], until: app.buttons["menu.tab.ranked"])
         XCTAssertTrue(waitUntilHittable(app.buttons["menu.play"]), "Closing the panel returns to the home page")
@@ -137,8 +136,8 @@ final class RankedUITests: XCTestCase {
         tapSteady(bracket, until: app.buttons["bracket.close"])
         XCTAssertTrue(app.buttons["bracket.close"].waitForExistence(timeout: 5))
         capture("Bracket sheet")
-        tapSteady(app.buttons["bracket.close"], until: app.buttons["quick.bracket.0"])
-        XCTAssertTrue(app.buttons["quick.bracket.0"].waitForExistence(timeout: 5))
+        tapSteady(app.buttons["bracket.close"], until: app.buttons["quick.start"])
+        XCTAssertTrue(app.buttons["quick.start"].waitForExistence(timeout: 5))
     }
 
     /// Server trophies join the shelf after the built-in coins, dark until earned (mm_trophies), and new rows need no build.
@@ -161,7 +160,7 @@ final class RankedUITests: XCTestCase {
         launch(["MAGICMOBILE_UI_TEST_RANK": "gold-2-3-1", "MAGICMOBILE_UI_TEST_MATCHES": "14"])
         let profile = app.buttons["menu.profile"]
         XCTAssertTrue(profile.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["home.rank"].label.contains("Gold II"), "The home page's rank medallion")
+        XCTAssertTrue(app.buttons["home.profile"].label.contains("Gold II"), "The home page names your rank")
         tapSteady(profile, until: app.descendants(matching: .any)["profile.season"])
         XCTAssertTrue(app.descendants(matching: .any)["profile.season"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Gold II"].exists)

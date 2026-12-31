@@ -90,6 +90,23 @@ final class DeckRecommenderTests: XCTestCase {
         }
     }
 
+    /// Aiming lower swaps out what the bracket forbids, each for a card with the same job that it allows.
+    func testStepsADeckDownToALowerBracket() throws {
+        let recommender = try XCTUnwrap(Self.recommender), commander = "Jadzia Dax, Living Legacy"
+        let rules = try JSONDecoder().decode(BracketRules.self, from: Data(contentsOf: Self.ios.appendingPathComponent("MagicMobile/Resources/commander-brackets.json")))
+        var deck = ["Gaea's Cradle", "Survival of the Fittest", "Worldly Tutor", "Mana Vault", "Hardened Scales", "Cultivate", "Forest"]
+        let held = deck + [commander], before = rules.evaluate(cardNames: held)
+        XCTAssertGreaterThan(before.minimum, .battlecruiser)
+        let input = DeckRecommender.Input(commanders: [commander], deck: deck, excluded: rules.blocked(at: .battlecruiser, given: before, deck: held))
+        let steps = recommender.stepDown(input, rules: rules, bracket: .battlecruiser)
+        XCTAssertFalse(steps.isEmpty)
+        XCTAssertEqual(Set(steps.map { $0.better[0].name }).count, steps.count, "each swap brings a different card")
+        for step in steps { deck[try XCTUnwrap(deck.firstIndex(of: step.card.name))] = step.better[0].name }
+        XCTAssertEqual(rules.evaluate(cardNames: deck + [commander]).minimum, .battlecruiser)
+        XCTAssertTrue(["Hardened Scales", "Cultivate"].allSatisfy(deck.contains), "what the bracket allows stays")
+        XCTAssertTrue(recommender.stepDown(input, rules: rules, bracket: .unlimited).isEmpty, "nothing is over the top bracket")
+    }
+
     func testKeepsToWhatThePlayerAsksFor() throws {
         let recommender = try XCTUnwrap(Self.recommender), krenko = ["Krenko, Mob Boss"], all = recommender.recommend(.init(commanders: krenko)).map(\.card)
         func ask(_ filter: DeckRecommender.Filter) -> ArraySlice<DeckRecommender.Card> { all.filter { recommender.allows($0, filter) }.prefix(30) }

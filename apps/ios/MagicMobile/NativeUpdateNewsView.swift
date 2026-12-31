@@ -1,170 +1,192 @@
 import SwiftUI
 
+/// What's new: every release as its picture, its name and what it brought, on the page itself (Caleb, 2026-12-30: "the
+/// settings and inbox have the old UI look"). The newest stands large at the top with its notes open; a tap opens an older one
+/// in place. The build, XMage's news and the links are the last row, About & links.
 /// Bundled release notes remain readable offline. Upstream links never imply installed support.
-/// Arena's inbox (the judge, 2026-10-22, against inbox-1.png): a blade on the right over the dimmed menu, one column of
-/// messages, each a ◆, its title and its date, the newest tagged New in orange; a tap opens the message in place.
-/// The build, XMage news and the links sit in the last message, About & links.
 struct NativeUpdateNewsView: View {
     let upstreamCommit: String?
     /// Opens Send feedback (the same screen as Options).
     var onFeedback: () -> Void = {}
-    @State private var expanded: String?
+    @State private var open: Set<String> = Set(UpdateNews.messages.prefix(1).map(\.id))
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     private static let aboutID = "about"
 
     var body: some View {
         VStack(spacing: 0) {
-            ArenaPanelHeader(title: String(localized: "Inbox"), closeIdentifier: "updates.close")
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    ArenaCaps(text: String(localized: "What's new"), size: 9.5)
-                        .padding(.horizontal, 14).padding(.top, 10).padding(.bottom, 6)
-                    // Not lazy, so the panel can size itself to the messages.
-                    ForEach(Array(UpdateNews.messages.enumerated()), id: \.element.id) { index, message in
-                        row(id: message.id, title: message.title, date: message.date, new: index == 0) {
-                            ArenaInboxMessage(message: message)
-                        }
-                    }
-                    row(id: Self.aboutID, title: String(localized: "About & links"), date: nil, new: false) {
-                        VStack(alignment: .leading, spacing: 14) {
-                            installedBuild
-                            linkSections
-                        }
-                    }
+            ArenaPanelHeader(title: String(localized: "What's new"), closeIdentifier: "updates.close")
+            if verticalSizeClass == .compact {
+                // Sideways the newest has the left of the screen, as the art has on Play.
+                HStack(alignment: .top, spacing: 0) {
+                    page { newest }
+                    page { older }
                 }
-                .padding(.bottom, 24)
+            } else {
+                page { newest; older }
             }
-            .scrollIndicators(.hidden)
-            .mask(ArenaScrollFade())
         }
-        .labelStyle(ArenaNewsLabelStyle())
         .tint(ArenaMenuStyle.gold)
         .preferredColorScheme(.dark)
     }
 
-    /// One message: a ◆ (lit gold while it is the newest), New in orange over its title, its date, and the message itself
-    /// opening under it when tapped.
-    private func row<Body: View>(id: String, title: String, date: String?, new: Bool, @ViewBuilder content: () -> Body) -> some View {
-        let open = expanded == id
-        return VStack(alignment: .leading, spacing: 0) {
-            Button {
-                GameAudio.shared.play(open ? .uiBack : .uiOpen)
-                withAnimation(.easeOut(duration: 0.22)) { expanded = open ? nil : id }
-            } label: {
-                HStack(alignment: .center, spacing: 12) {
-                    Rectangle()
-                        .fill(new ? AnyShapeStyle(ArenaMenuStyle.goldFill) : AnyShapeStyle(Color.clear))
-                        .frame(width: 9, height: 9)
-                        .overlay(Rectangle().strokeBorder(new ? ArenaMenuStyle.gold : ArenaMenuStyle.text.opacity(0.55), lineWidth: 1.3))
-                        .rotationEffect(.degrees(45))
-                        .frame(width: 16)
-                    VStack(alignment: .leading, spacing: 1) {
-                        if new {
-                            Text(String(localized: "New")).font(ArenaMenuStyle.font(11, .bold)).foregroundStyle(ArenaMenuStyle.ember)
-                        }
-                        Text(title).font(ArenaMenuStyle.font(14.5, new || open ? .bold : .semibold))
-                            .foregroundStyle(ArenaMenuStyle.text)
-                            .fixedSize(horizontal: false, vertical: true)
-                        if let date {
-                            Text(date).font(ArenaMenuStyle.font(11, .semibold))
-                                .foregroundStyle(new ? ArenaMenuStyle.ember : ArenaMenuStyle.dim)
-                        }
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 14).padding(.vertical, 10)
-                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-                .background(open ? Color.white.opacity(0.06) : Color.clear)
-                .contentShape(Rectangle())
+    private func page<Rows: View>(@ViewBuilder _ rows: @escaping () -> Rows) -> some View {
+        ScrollViewReader { reader in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) { rows() }
+                    .frame(maxWidth: 560).frame(maxWidth: .infinity)
+                    .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 30)
             }
+            .scrollIndicators(.hidden)
+            .mask(ArenaScrollFade(depth: 22))
+            // The last row opens under the screen's foot: bring it up, so what opened is in view.
+            .onChange(of: open.contains(Self.aboutID)) { _, shown in
+                if shown { withAnimation(.easeOut(duration: 0.3)) { reader.scrollTo(Self.aboutID, anchor: .top) } }
+            }
+        }
+    }
+
+    @ViewBuilder private var newest: some View {
+        if let message = UpdateNews.messages.first {
+            entry(message) { UpdateNewsLead(message: message) }.padding(.bottom, 14)
+        }
+    }
+
+    @ViewBuilder private var older: some View {
+        ForEach(UpdateNews.messages.dropFirst()) { message in
+            entry(message) { UpdateNewsRow(message: message, open: open.contains(message.id)) }
+        }
+        VStack(alignment: .leading, spacing: 0) {
+            let shown = open.contains(Self.aboutID)
+            toggle(Self.aboutID) { PlayRowLabel(title: String(localized: "About & links"), symbol: shown ? "chevron.up" : "chevron.down") }
+                .accessibilityLabel(String(localized: "About & links"))
+            if shown { about.transition(.opacity) }
+        }
+        .id(Self.aboutID)
+    }
+
+    /// A release: a tap on it opens its notes under it, or puts them away.
+    private func entry<Face: View>(_ message: UpdateNewsMessage, @ViewBuilder face: () -> Face) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            toggle(message.id, label: face)
+            if open.contains(message.id), !message.notes.isEmpty {
+                UpdateNewsNotes(message: message).padding(.bottom, 14).transition(.opacity)
+            }
+        }
+    }
+
+    private func toggle<Face: View>(_ id: String, @ViewBuilder label: () -> Face) -> some View {
+        let shown = open.contains(id)
+        return Button {
+            GameAudio.shared.play(shown ? .uiBack : .uiOpen)
+            withAnimation(.easeOut(duration: 0.22)) { if shown { open.remove(id) } else { open.insert(id) } }
+        } label: { label() }
             .buttonStyle(BrandPressStyle())
-            .accessibilityAddTraits(open ? [.isSelected] : [])
-            .accessibilityHint(open ? String(localized: "Closes the message") : String(localized: "Opens the message"))
+            .accessibilityAddTraits(shown ? [.isSelected] : [])
+            .accessibilityHint(shown ? String(localized: "Closes the message") : String(localized: "Opens the message"))
             .accessibilityIdentifier("updates.inbox.\(id)")
-            if open {
-                content()
-                    .padding(.horizontal, 14).padding(.top, 4).padding(.bottom, 16)
-                    .transition(.opacity)
-            }
-            Rectangle().fill(ArenaGlass.hairline).frame(height: 1).opacity(0.35)
+    }
+
+    // MARK: About & links
+
+    @ViewBuilder private var about: some View {
+        SettingValue(title: String(localized: "Installed build"), value: "MagicMobile \(InstalledBuild.text)")
+        UpdateNewsSection(title: String(localized: "XMage news"),
+                          footer: String(localized: "Opens GitHub. Upstream changes are not installed automatically. New cards and abilities become available only after a compatible MagicMobile build is tested and released.")) {
+            link(String(localized: "XMage release notes"), URL(string: "https://github.com/magefree/mage/releases")!)
+            link(String(localized: "Latest upstream changes"), URL(string: "https://github.com/magefree/mage/commits/master/")!)
+        }
+        UpdateNewsSection(title: String(localized: "About"),
+                          footer: String(localized: "Independent fan project. Not affiliated with Wizards of the Coast. Magic: The Gathering and card artwork belong to their respective owners."),
+                          footerIdentifier: "updates.fanContentNotice") {
+            PlayRow(title: String(localized: "Send feedback"), value: "", identifier: "updates.feedback", action: onFeedback)
+            Text(String(localized: "Card images from Scryfall")).font(.system(size: 16, weight: .medium))
+                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading).settingRule()
+            link(String(localized: "Privacy"), URL(string: "https://magicmobile-downloads.vercel.app/privacy/")!, identifier: "updates.privacy")
+        }
+        UpdateNewsSection(title: String(localized: "Support MagicMobile"), footer: SupportProject.note) {
+            link(SupportProject.action, SupportProject.url, identifier: "updates.support")
         }
     }
 
-    private var installedBuild: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            ArenaCaps(text: String(localized: "Installed build"))
-            Spacer(minLength: 8)
-            Text("MagicMobile \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—") (\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—"))")
-                .font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.dim)
-        }
-    }
-
-    @ViewBuilder private var linkSections: some View {
-        ArenaNewsSection(title: String(localized: "XMage news"),
-                         footer: String(localized: "Opens GitHub. Upstream changes are not installed automatically. New cards and abilities become available only after a compatible MagicMobile build is tested and released.")) {
-            Link(destination: URL(string: "https://github.com/magefree/mage/releases")!) {
-                Label("XMage release notes", systemImage: "arrow.up.right")
-            }
-            Link(destination: URL(string: "https://github.com/magefree/mage/commits/master/")!) {
-                Label("Latest upstream changes", systemImage: "arrow.up.right")
-            }
-        }
-        ArenaNewsSection(title: String(localized: "About"),
-                         footer: String(localized: "Independent fan project. Not affiliated with Wizards of the Coast. Magic: The Gathering and card artwork belong to their respective owners."),
-                         footerIdentifier: "updates.fanContentNotice") {
-            Button(action: onFeedback) {
-                Label(String(localized: "Send feedback"), systemImage: "chevron.right")
-            }
-            .accessibilityIdentifier("updates.feedback")
-            Text(String(localized: "Card images from Scryfall"))
-            Link(destination: URL(string: "https://magicmobile-downloads.vercel.app/privacy/")!) {
-                Label("Privacy", systemImage: "arrow.up.right")
-            }
-            .accessibilityIdentifier("updates.privacy")
-        }
-        ArenaNewsSection(title: String(localized: "Support MagicMobile"), footer: SupportProject.note) {
-            Link(destination: SupportProject.url) {
-                Label(SupportProject.action, systemImage: "arrow.up.right")
-            }
-            .accessibilityIdentifier("updates.support")
-        }
+    private func link(_ title: String, _ url: URL, identifier: String = "") -> some View {
+        Link(destination: url) { PlayRowLabel(title: title, symbol: "arrow.up.right") }
+            .accessibilityLabel(title).accessibilityIdentifier(identifier)
     }
 }
 
-/// A message's art crop, the large image so a banner across the blade stays sharp (the judge, 2026-10-22); until it
-/// arrives, a plain dark band.
-struct UpdateNewsArt: View {
-    let name: String
-    var colors: [String] = []
+/// The newest release: its picture across the page with its name on it, as Home's news is, and what it is about.
+private struct UpdateNewsLead: View {
+    let message: UpdateNewsMessage
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     var body: some View {
-        GeometryReader { proxy in
-            NativeCardArtworkView(name: name, variant: .inspection, contentMode: .fill, artOnly: true) { _, _ in
-                ArenaColorGlass(colors: colors)
-            }
-            .frame(width: proxy.size.width, height: proxy.size.height)
-            .clipped()
+        VStack(alignment: .leading, spacing: 12) {
+            picture
+            Text(message.lede).font(ArenaMenuStyle.font(16, .medium)).foregroundStyle(ArenaMenuStyle.text)
+                .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
         }
-        .accessibilityHidden(true)
+        .padding(.bottom, 14)
+        .contentShape(Rectangle())
+    }
+
+    private var picture: some View {
+        ZStack(alignment: .bottomLeading) {
+            ArenaArt(name: message.art, colors: message.colors, variant: .inspection, focus: 0.3)
+            LinearGradient(stops: [.init(color: .clear, location: 0.2), .init(color: ArenaGlass.ground.opacity(0.72), location: 0.6),
+                                   .init(color: ArenaGlass.ground.opacity(0.96), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 7) {
+                    Text(String(localized: "New")).foregroundStyle(ArenaMenuStyle.ember)
+                    Text(message.date).foregroundStyle(ArenaMenuStyle.text.opacity(0.8))
+                }
+                .font(ArenaMenuStyle.font(14, .semibold))
+                Text(message.title).font(ArenaMenuStyle.title(27)).foregroundStyle(ArenaMenuStyle.text)
+                    .multilineTextAlignment(.leading).lineLimit(2).minimumScaleFactor(0.8)
+            }
+            .shadow(color: .black.opacity(0.9), radius: 4, y: 1)
+            .padding(16)
+        }
+        .frame(height: verticalSizeClass == .compact ? 168 : 236)
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 }
 
-/// An open message, under its row: its art as a banner the width of the row, then all it brought.
-struct ArenaInboxMessage: View {
+/// An older release: its picture beside its name, what it is about and the day it came.
+private struct UpdateNewsRow: View {
+    let message: UpdateNewsMessage
+    let open: Bool
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) {
+            ArenaArt(name: message.art, colors: message.colors, focus: 0.3)
+                .frame(width: 112, height: 84)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            VStack(alignment: .leading, spacing: 3) {
+                Text(message.title).font(ArenaMenuStyle.title(18)).foregroundStyle(ArenaMenuStyle.text)
+                    .lineLimit(2).minimumScaleFactor(0.85)
+                Text(message.lede).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.text.opacity(0.78))
+                    .lineLimit(open ? nil : 2).fixedSize(horizontal: false, vertical: true)
+                Text(message.date).font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim)
+            }
+            .multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 10)
+        .contentShape(Rectangle())
+    }
+}
+
+/// All a release brought, one line of thought at a time.
+private struct UpdateNewsNotes: View {
     let message: UpdateNewsMessage
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            UpdateNewsArt(name: message.art, colors: message.colors)
-                .frame(height: 110)
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(ArenaGlass.hairline, lineWidth: 0.9).opacity(0.7))
-            Text(message.lede).font(ArenaMenuStyle.font(13.5, .medium)).foregroundStyle(ArenaMenuStyle.text.opacity(0.9))
-                .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 10) {
             ForEach(Array(message.notes.enumerated()), id: \.offset) { _, note in
-                Text(note).font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.text.opacity(0.8))
+                Text(note).font(ArenaMenuStyle.font(15, .regular)).foregroundStyle(ArenaMenuStyle.text.opacity(0.8))
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 2)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -194,6 +216,17 @@ struct UpdateNewsMessage: Identifiable {
 /// The releases' notes, newest first, dated by the day they were written (git history of this file).
 enum UpdateNews {
     static let messages: [UpdateNewsMessage] = [
+        UpdateNewsMessage(id: "new-menus", title: String(localized: "New menus, deck to table"), day: 30, month: 12,
+                          art: "Jadzia Dax, Living Legacy", colors: ["G"],
+                          lede: String(localized: "Home, Play, Tables, Ranked, your profile and Options share one new look, and a game is fewer taps away."),
+                          notes: [
+                            String(localized: "Play goes straight to setting up the game with the deck you chose, with a picture for every way to play."),
+                            String(localized: "Tables has a page of its own. Join one, enter a code or host yours."),
+                            String(localized: "Ideas in Deck Studio takes a deck to another bracket: pick the bracket, then swap card by card or all at once."),
+                            String(localized: "The opening hand shows full cards. Swipe through them, and tap one to read it."),
+                            String(localized: "View Battlefield keeps the card on the stack in sight while you decide."),
+                            String(localized: "The board draws less each moment, and the AI takes shorter turns outside Ranked."),
+                          ]),
         UpdateNewsMessage(id: "undo-tables", title: String(localized: "Undo, and tables your way"), day: 30, month: 12,
                           art: "Time Reversal", colors: ["U"],
                           lede: String(localized: "Take back a play against the AI, and host a table that takes only the decks you want to meet."),
@@ -357,64 +390,43 @@ struct SupportBanner: View {
     }
 }
 
-/// The always-on support panel on the Options' Support page.
+/// Options' Support page: what tips pay for, and the way to give one.
 struct SupportSettingsPanel: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ArenaCaps(text: "Support MagicMobile")
+        VStack(alignment: .leading, spacing: 22) {
             Text(SupportProject.note)
-                .font(ArenaMenuStyle.font(12, .medium))
-                .foregroundStyle(ArenaMenuStyle.dim)
+                .font(ArenaMenuStyle.font(16, .regular))
+                .foregroundStyle(ArenaMenuStyle.text)
                 .fixedSize(horizontal: false, vertical: true)
-            Button { openURL(SupportProject.url) } label: {
-                Label(SupportProject.action, systemImage: "heart.fill")
-            }
-            .buttonStyle(ArenaPillButtonStyle(lit: true))
-            .accessibilityIdentifier("settings.support")
+            Button { openURL(SupportProject.url) } label: { Label(SupportProject.action, systemImage: "heart.fill") }
+                .buttonStyle(ArenaPlayButtonStyle(fontSize: 19))
+                .frame(maxWidth: 420).frame(height: 54)
+                .accessibilityIdentifier("settings.support")
         }
-        .modifier(TavernSettingsPanel())
+        .padding(.top, 6)
     }
 }
 
-/// A section of the news panel: gold capitals over its rows on a lighter pane, and a line under it.
-struct ArenaNewsSection<Content: View>: View {
+/// A part of About & links: its heading, its rows and the small print under them.
+private struct UpdateNewsSection<Content: View>: View {
     let title: String
     var footer: String? = nil
     var footerIdentifier: String? = nil
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            ArenaCaps(text: title)
-            VStack(alignment: .leading, spacing: 0) {
-                Group { content }
-                    .font(ArenaMenuStyle.font(14, .medium))
-                    .foregroundStyle(ArenaMenuStyle.text)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 8)
-            }
-            .padding(.horizontal, 12)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.045)))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(ArenaGlass.hairline, lineWidth: 0.8).opacity(0.55))
+        VStack(alignment: .leading, spacing: 0) {
+            PlayHead(text: title)
+            content
             if let footer {
-                Text(footer).font(ArenaMenuStyle.font(11.5, .medium)).foregroundStyle(ArenaMenuStyle.dim)
+                Text(footer).font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 10)
                     .accessibilityIdentifier(footerIdentifier ?? "")
             }
         }
-    }
-}
-
-/// A link in the news panel: the words, and its arrow in gold at the end of the line.
-struct ArenaNewsLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            configuration.title.fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 4)
-            configuration.icon.font(.system(size: 12, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
-        }
-        .frame(minHeight: 28)
+        .foregroundStyle(ArenaMenuStyle.text)
     }
 }

@@ -10,7 +10,7 @@ struct ArenaHomeArt {
     var card: String? = nil
 }
 
-/// One page of the home page's featured panel.
+/// One piece of the home page's news.
 struct ArenaFeature: Identifiable {
     let id: String
     let kicker: String
@@ -23,373 +23,257 @@ struct ArenaFeature: Identifiable {
     var dismiss: (() -> Void)? = nil
 }
 
-/// One of the tiles beside the featured panel.
+/// A way to play or a page, as a picture under the news.
 struct ArenaHomeTile: Identifiable {
     let id: String
     let title: String
-    let subtitle: String
     let art: ArenaHomeArt
     let action: () -> Void
 }
 
 /// What the home page shows.
 struct ArenaHomeContent {
+    var name: String
     var features: [ArenaFeature]
     var tiles: [ArenaHomeTile]
+    /// The deck Play starts with, and every deck to change it to.
     var deck: ArenaDeckBoxModel?
+    var bracket: CommanderBracket?
+    var sections: [ArenaDeckSection]
+    let selectDeck: (String) -> Void
+    let newDeck: () -> Void
+    /// The season pass's next reward and how far along the way there you are (0 to 1); nil once every reward is yours.
+    var pass: (left: Int, title: String)?
+    var passShare: Double
     var rank: RankPosition
     /// Set while placing, in place of the rank's own title.
     var rankTitle: String? = nil
-    var wins: Int
-    var losses: Int
     var friendsOnline: Int
-    /// Players online now (the table browser's count); nil until the server answers.
-    var online: Int? = nil
     var unread: Bool
     let play: () -> Void
-    /// The online count opens the Play panel on its Tables tab.
-    var tables: () -> Void = {}
     let friends: () -> Void
-    let updates: () -> Void
-    let downloads: () -> Void
-    let openDeck: () -> Void
-    let openRank: () -> Void
+    let settings: () -> Void
+    let openProfile: () -> Void
+    let openPass: () -> Void
 }
 
-/// The home page in Arena's layout over the 3D tavern room (Caleb, 2026-10-22: keep the room, follow Arena): a
-/// featured panel and three tiles in the middle, progress medallions on a rail under them, friends in the lower left and
-/// the Play plaque in the lower right. Nothing scrolls.
+/// The home page (Caleb, 2026-12-30: "lean more towards what we originally had", after a page that was all one commander's art):
+/// what's on as a large picture to swipe through, the ways in as picture tiles, your deck, and Play. Every picture keeps close
+/// to its own shape, so none is cropped to a strip, and the page is the flat dark of every other page.
 struct ArenaHomeView: View {
     @Environment(\.brandAmbientMotion) private var ambient
+    @Environment(\.magicReduceMotion) private var reduceMotion
     let content: ArenaHomeContent
     let compact: Bool
+    @State private var shown: String?
+    @State private var choosingDeck = false
 
     var body: some View {
-        GeometryReader { proxy in
-            if compact { portrait(proxy.size) } else { landscape(proxy.size) }
+        ZStack {
+            GeometryReader { proxy in
+                if compact { portrait(proxy.size) } else { landscape(proxy.size) }
+            }
+            if choosingDeck {
+                PlayDeckChooser(sections: content.sections, selected: Binding(get: { content.deck?.id ?? "" }, set: { content.selectDeck($0) }), compact: compact,
+                                newDeck: content.newDeck, close: { choosingDeck = false })
+                    .transition(.move(edge: .bottom).combined(with: .opacity)).zIndex(2)
+            }
         }
-        // The page steps away while a panel covers the menu, so nothing shows half under a panel's foot; the room stays
-        // (the judge, 2026-10-22).
+        .animation(.spring(response: 0.36, dampingFraction: 0.9), value: choosingDeck)
+        .background(ArenaGlass.ground.ignoresSafeArea())
+        .foregroundStyle(ArenaMenuStyle.text)
+        // The page steps away while a panel covers the menu, so nothing shows half under a panel's foot.
         .opacity(ambient ? 1 : 0)
         .animation(.easeOut(duration: 0.2), value: ambient)
     }
 
     // MARK: Layouts
 
-    private func landscape(_ size: CGSize) -> some View {
-        let bottom: CGFloat = 64
-        let blockHeight = min(250, max(170, size.height - bottom - 30))
-        let featureWidth = min(480, (size.width - 40) * 0.62)
-        let tilesWidth = min(270, size.width - 40 - featureWidth - 10)
+    private func portrait(_ size: CGSize) -> some View {
+        let tall = size.height > 640, gap: CGFloat = 10
+        // What the header, your deck, Play and the pass leave is the pictures': a little over half for the news.
+        let room = size.height - ArenaMenuStyle.barHeight - 60 - 60 - (tall ? 52 : 0) - 44
+        let news = min((size.width - 40) / 1.42, room * 0.53), tile = min(124, (room - news - gap) / 2)
         return VStack(spacing: 0) {
-            HStack(alignment: .top, spacing: 10) {
-                ArenaFeaturePanel(features: content.features)
-                    .frame(width: featureWidth, height: blockHeight)
-                VStack(spacing: 8) {
-                    ForEach(content.tiles) { tile in
-                        ArenaHomeTileView(tile: tile, wide: false)
-                    }
-                }
-                .frame(width: tilesWidth, height: blockHeight)
+            header
+            features(width: size.width - 40, height: news).padding(.top, 8)
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: gap), GridItem(.flexible(), spacing: gap)], spacing: gap) {
+                ForEach(content.tiles) { HomeTileView(tile: $0).frame(height: tile) }
             }
-            .frame(maxWidth: .infinity)
             .padding(.top, 14)
             Spacer(minLength: 0)
-            HStack(alignment: .center, spacing: 12) {
-                corner
-                Spacer(minLength: 0)
-                ArenaProgressRail(content: content, compact: false)
-                Spacer(minLength: 0)
-                playButton(width: 176, height: 44)
-            }
-            .frame(height: bottom)
-            .padding(.horizontal, 16)
-            .padding(.bottom, 10)
+            deckRow.frame(height: 56).padding(.bottom, 4)
+            playButton(fontSize: 26).frame(height: 60)
+            if tall { pass.frame(height: 52) } else { Color.clear.frame(height: 8) }
         }
+        .padding(.horizontal, 20)
     }
 
-    private func portrait(_ size: CGSize) -> some View {
-        let featureHeight = min(320, size.height * 0.38)
-        let tileHeight = min(96, max(50, (size.height - featureHeight - 230) / 3))
-        return VStack(spacing: 0) {
-            ArenaFeaturePanel(features: content.features)
-                .frame(height: featureHeight)
-                .padding(.top, 14)
-            VStack(spacing: 8) {
-                ForEach(content.tiles) { tile in
-                    ArenaHomeTileView(tile: tile, wide: true).frame(height: tileHeight)
+    private func landscape(_ size: CGSize) -> some View {
+        let gap: CGFloat = 10, height = size.height - 52 - 34, news = min(size.width * 0.5, height * 1.5)
+        return VStack(spacing: 12) {
+            HStack(spacing: gap) {
+                features(width: news, height: height)
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: gap), GridItem(.flexible(), spacing: gap)], spacing: gap) {
+                    ForEach(content.tiles) { HomeTileView(tile: $0).frame(height: (height - gap) / 2) }
                 }
             }
-            .padding(.top, 10)
-            Spacer(minLength: 10)
-            ArenaProgressRail(content: content, compact: true)
-            Spacer(minLength: 10)
-            HStack(alignment: .center) {
-                corner
-                Spacer(minLength: 8)
-                playButton(width: 190, height: 50)
+            HStack(spacing: 20) {
+                deckRow
+                playButton(fontSize: 22).frame(width: 230)
             }
-            .padding(.bottom, 12)
+            .frame(height: 52)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 20).padding(.top, 10)
+        .frame(width: size.width, height: size.height, alignment: .top)
     }
 
-    /// Friends, and in portrait news and downloads (the top bar has no room for them there).
-    private var corner: some View {
-        HStack(spacing: 4) {
-            ArenaCornerButton(symbol: "person.2.fill", title: String(localized: "Friends"),
-                              badge: content.friendsOnline > 0 ? "\(content.friendsOnline)" : nil, unread: content.unread,
-                              identifier: "menu.social", action: content.friends)
-            if compact {
-                ArenaCornerButton(symbol: "newspaper.fill", title: String(localized: "Updates"), identifier: "menu.updates",
-                                  action: content.updates)
-                ArenaCornerButton(symbol: "arrow.down.circle.fill", title: String(localized: "Downloads"), identifier: "menu.downloads",
-                                  action: content.downloads)
-            }
-            if let online = content.online, online > 0 {
-                // openPlayPanel plays the opening sound.
-                Button(action: content.tables) {
-                    HStack(spacing: 6) {
-                        Circle().fill(Color(hex: 0x6FD27A)).frame(width: 7, height: 7).shadow(color: Color(hex: 0x6FD27A).opacity(0.8), radius: 3)
-                        Text(String(localized: "\(online) online")).font(ArenaMenuStyle.font(12.5, .semibold)).foregroundStyle(Color.white.opacity(0.78))
-                            .lineLimit(1).fixedSize()
-                    }
-                    .padding(.horizontal, 8)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(BrandPressStyle())
-                .accessibilityLabel(String(localized: "\(online) online. Open tables"))
-                .accessibilityIdentifier("home.online")
-            }
-        }
-    }
+    // MARK: What's on
 
-    private func playButton(width: CGFloat, height: CGFloat) -> some View {
-        Button {
-            GameAudio.shared.play(.menuPlay)
-            content.play()
-        } label: {
-            // Play names the deck it starts with (web Home, 2026-12-02).
-            VStack(spacing: 1) {
-                Text(String(localized: "Play"))
-                if let deck = content.deck {
-                    Text(deck.name).font(ArenaMenuStyle.font(compact ? 11 : 10, .semibold)).opacity(0.85)
-                        .lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 14)
-                }
-            }
+    private func features(width: CGFloat, height: CGFloat) -> some View {
+        let ids = content.features.map(\.id), at = shown.flatMap { ids.firstIndex(of: $0) } ?? 0
+        return ScrollView(.horizontal) {
+            HStack(spacing: 10) { ForEach(content.features) { HomeFeatureView(feature: $0).frame(width: width, height: height).id($0.id) } }.scrollTargetLayout()
         }
-        .buttonStyle(ArenaPlayButtonStyle(fontSize: compact ? 23 : 21))
+        .scrollIndicators(.hidden).scrollTargetBehavior(.viewAligned).scrollPosition(id: $shown).scrollClipDisabled(compact)
         .frame(width: width, height: height)
-        .accessibilityIdentifier("menu.play")
-    }
-}
-
-// MARK: - Featured panel
-
-/// A live countdown in a page's corner, ticking once a second while it shows (web .mcountdown).
-private struct ArenaCountdown: View {
-    let id: String
-    let label: String
-    let at: Date
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-            VStack(alignment: .trailing, spacing: 1) {
-                Text(label).font(ArenaMenuStyle.font(9, .bold)).tracking(1.3).textCase(.uppercase)
-                    .foregroundStyle(Color(red: 1, green: 0.886, blue: 0.667).opacity(0.8))
-                Text(HomeEvent.countdownText(at.timeIntervalSince(context.date)))
-                    .font(.system(size: 19, weight: .bold, design: .serif)).monospacedDigit()
-                    .foregroundStyle(Color(hex: 0xFFF3D8))
+        .overlay(alignment: .bottomTrailing) {
+            HStack(spacing: 5) {
+                ForEach(ids.indices, id: \.self) { index in Capsule().fill(Color.white.opacity(index == at ? 1 : 0.4)).frame(width: index == at ? 14 : 5, height: 5) }
             }
-            .shadow(color: .black, radius: 3)
-            .padding(.horizontal, 10).padding(.vertical, 7)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.black.opacity(0.45)))
-            .padding(12)
+            .shadow(color: .black.opacity(0.6), radius: 2).padding(16).animation(.easeOut(duration: 0.2), value: at).allowsHitTesting(false).accessibilityHidden(true)
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("home.feature.\(id).countdown")
+        // The pages turn by themselves until a finger or a panel takes over.
+        .task(id: "\(at)-\(ambient)-\(choosingDeck)") {
+            guard ids.count > 1, !reduceMotion, ambient, !choosingDeck else { return }
+            do { try await Task.sleep(for: .seconds(9)) } catch { return }
+            withAnimation(.easeInOut(duration: 0.5)) { shown = ids[(at + 1) % ids.count] }
+        }
+        .accessibilityElement(children: .contain).accessibilityIdentifier("home.news")
     }
-}
 
-/// The big panel: one feature at a time over its card's art, arrows and dots to move between them, and a slow turn on
-/// its own.
-struct ArenaFeaturePanel: View {
-    let features: [ArenaFeature]
-    @State private var index = 0
-    @State private var forward = true
-    @GestureState private var dragX: CGFloat = 0
-    @Environment(\.magicReduceMotion) private var reduceMotion
-    @Environment(\.brandAmbientMotion) private var ambient
+    // MARK: Your deck and Play
 
-    var body: some View {
-        let feature = features.isEmpty ? nil : features[min(index, features.count - 1)]
-        // Pages slide across as Arena's do, so two pages' words never show at once (the judge, 2026-10-22).
-        let slide = AnyTransition.asymmetric(insertion: .move(edge: forward ? .trailing : .leading),
-                                             removal: .move(edge: forward ? .leading : .trailing))
-        ZStack(alignment: .bottomLeading) {
-            if let feature {
-                Button {
-                    GameAudio.shared.play(.uiOpen)
-                    feature.action()
-                } label: {
-                    ZStack(alignment: .bottomLeading) {
-                        ArenaFocusedArt(art: feature.art)
-                        // A dark band only behind the words: the art stays crisp above it.
-                        LinearGradient(stops: [.init(color: .clear, location: 0.45), .init(color: .black.opacity(0.88), location: 1)],
-                                       startPoint: .top, endPoint: .bottom)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(feature.kicker).font(ArenaMenuStyle.font(11, .heavy)).tracking(1.5).textCase(.uppercase)
-                                .foregroundStyle(ArenaMenuStyle.ember).shadow(color: .black, radius: 2, y: 1)
-                                .lineLimit(1)
-                            Text(feature.title).font(ArenaMenuStyle.title(24, .bold)).foregroundStyle(ArenaMenuStyle.text)
-                                .shadow(color: .black, radius: 3)
-                                .lineLimit(2).minimumScaleFactor(0.8)
-                        }
-                        .padding(.leading, 18)
-                        .padding(.trailing, 48)
-                        .padding(.bottom, 22)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .overlay(alignment: .topTrailing) {
-                        if let countdown = feature.countdown { ArenaCountdown(id: feature.id, label: countdown.label, at: countdown.at) }
-                    }
-                    // Each page fills the frame exactly, so a sliding page never leaves the last one's edge showing.
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .clipped()
-                    .contentShape(Rectangle())
+    private var header: some View {
+        MenuHeader(name: content.name, rank: content.rank, rankTitle: content.rankTitle, friendsOnline: content.friendsOnline, unread: content.unread,
+                   profile: content.openProfile, friends: content.friends, settings: content.settings)
+            .padding(.horizontal, -20)
+    }
+
+    private var deckRow: some View {
+        Button { GameAudio.shared.play(.uiOpen); choosingDeck = true } label: {
+            HStack(spacing: 12) {
+                ArenaArt(name: content.deck?.commander ?? "", colors: content.deck?.colors ?? [], focus: 0.2).frame(width: 46, height: 46).clipShape(Circle())
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(content.deck?.name ?? String(localized: "Choose a deck")).font(ArenaMenuStyle.title(18)).lineLimit(1).minimumScaleFactor(0.8)
+                    if let bracket = content.bracket { Text(bracket.title).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(SwellStyle.bracket(bracket.rawValue)).lineLimit(1) }
                 }
-                .buttonStyle(BrandPressStyle())
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("home.feature.\(feature.id)")
-                .accessibilityHint(String(localized: "Opens it"))
-                .overlay(alignment: .topLeading) {
-                    if let dismiss = feature.dismiss {
-                        Button {
-                            GameAudio.shared.play(.uiTap)
-                            dismiss()
-                            index = 0
-                        } label: {
-                            Image(systemName: "xmark").font(.system(size: 12, weight: .heavy)).foregroundStyle(Color.white.opacity(0.85))
-                                .frame(width: 32, height: 32)
-                                .background(Circle().fill(Color(red: 0.08, green: 0.06, blue: 0.05).opacity(0.7)))
-                                .overlay(Circle().strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
-                                .padding(10)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(BrandPressStyle())
-                        .accessibilityLabel(String(localized: "Hide \(feature.title)"))
-                        .accessibilityIdentifier("home.feature.\(feature.id).dismiss")
-                    }
-                }
-                .id(feature.id)
-                .offset(x: dragX)
-                .transition(reduceMotion ? .opacity : slide)
+                Spacer(minLength: 6)
+                Text(String(localized: "Change")).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
             }
-            if features.count > 1 { controls }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(ArenaGlass.hairline, lineWidth: 1))
-        .background { RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.black).shadow(color: .black.opacity(0.6), radius: 12, y: 6) }
-        // The page follows the finger and turns past a third of a swipe. High priority, or the page's own Button takes the
-        // touch and a swipe never turns it (Caleb, 2026-10-22).
-        .highPriorityGesture(DragGesture(minimumDistance: 12)
-            .updating($dragX) { value, state, _ in
-                guard abs(value.translation.width) > abs(value.translation.height) else { return }
-                state = value.translation.width
-            }
-            .onEnded { value in
-                let moved = value.predictedEndTranslation.width
-                guard abs(value.translation.width) > abs(value.translation.height) else { return }
-                if moved < -60 { step(1) } else if moved > 60 { step(-1) }
-            })
-        .animation(reduceMotion ? nil : .interactiveSpring(response: 0.3, dampingFraction: 0.86), value: dragX)
-        // Restarts when a panel closes, so the pages turn again.
-        .task(id: "\(index)-\(ambient)") {
-            guard features.count > 1, !reduceMotion, ambient else { return }
-            do { try await Task.sleep(for: .seconds(8)) } catch { return }
-            // A panel opened meanwhile: the pages hold still behind it.
-            guard ambient else { return }
-            step(1)
-        }
-    }
-
-    private var controls: some View {
-        ZStack {
-            HStack {
-                arrow("chevron.left", String(localized: "Previous")) { step(-1) }
-                Spacer()
-                arrow("chevron.right", String(localized: "Next")) { step(1) }
-            }
-            VStack {
-                Spacer()
-                HStack(spacing: 5) {
-                    ForEach(features.indices, id: \.self) { i in
-                        Circle().fill(i == index ? Color.white : Color.white.opacity(0.35)).frame(width: 5, height: 5)
-                    }
-                }
-                .padding(.bottom, 8)
-                .accessibilityHidden(true)
-            }
-        }
-    }
-
-    private func arrow(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 15, weight: .heavy))
-                .foregroundStyle(.white.opacity(0.85))
-                .shadow(color: .black, radius: 3)
-                .frame(width: 44, height: 64)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(BrandPressStyle())
-        .accessibilityLabel(label)
-    }
-
-    private func step(_ delta: Int) {
-        guard !features.isEmpty else { return }
-        forward = delta > 0
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.45)) {
-            index = (index + delta + features.count) % features.count
-        }
-    }
-}
-
-/// A tile: crisp art with the title and a gold line on a dark band at the bottom.
-struct ArenaHomeTileView: View {
-    let tile: ArenaHomeTile
-    let wide: Bool
-
-    var body: some View {
-        Button {
-            GameAudio.shared.play(.uiOpen)
-            tile.action()
-        } label: {
-            ZStack(alignment: .bottomLeading) {
-                ArenaFocusedArt(art: tile.art)
-                LinearGradient(stops: [.init(color: .clear, location: wide ? 0.35 : 0.3), .init(color: .black.opacity(0.85), location: 1)],
-                               startPoint: .top, endPoint: .bottom)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(tile.title).font(ArenaMenuStyle.title(wide ? 20 : 16, .bold)).foregroundStyle(ArenaMenuStyle.text)
-                        .shadow(color: .black, radius: 2)
-                    if !tile.subtitle.isEmpty {
-                        Text(tile.subtitle).font(ArenaMenuStyle.font(11, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
-                            .lineLimit(1).minimumScaleFactor(0.85)
-                    }
-                }
-                .padding(.horizontal, 12)
-                .padding(.bottom, 9)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(ArenaGlass.hairline, lineWidth: 1))
-            .background { RoundedRectangle(cornerRadius: 10, style: .continuous).fill(.black).shadow(color: .black.opacity(0.55), radius: 8, y: 4) }
             .contentShape(Rectangle())
         }
         .buttonStyle(BrandPressStyle())
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("home.tile.\(tile.id)")
+        .accessibilityElement(children: .combine).accessibilityHint(String(localized: "Changes the deck you play")).accessibilityIdentifier("home.deck")
+    }
+
+    private func playButton(fontSize: CGFloat) -> some View {
+        Button { GameAudio.shared.play(.menuPlay); content.play() } label: { Text(String(localized: "Play")) }
+            .buttonStyle(ArenaPlayButtonStyle(fontSize: fontSize)).accessibilityIdentifier("menu.play")
+    }
+
+    private var pass: some View {
+        Button { GameAudio.shared.play(.uiOpen); content.openPass() } label: {
+            VStack(spacing: 7) {
+                HStack {
+                    Text(content.pass.map(\.title) ?? String(localized: "Season pass")).font(ArenaMenuStyle.font(14, .semibold)).lineLimit(1)
+                    Spacer(minLength: 8)
+                    Text(content.pass.map { String(localized: "\($0.left) XP to go") } ?? String(localized: "Every reward is yours")).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaMenuStyle.gold).lineLimit(1)
+                }
+                PlainBar(share: content.passShare)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(BrandPressStyle()).accessibilityElement(children: .combine).accessibilityIdentifier("home.pass")
+    }
+}
+
+/// One thing that's on: its picture, what it is, and its countdown when it has one.
+struct HomeFeatureView: View {
+    let feature: ArenaFeature
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        Button { GameAudio.shared.play(.uiOpen); feature.action() } label: {
+            ZStack(alignment: .bottomLeading) {
+                ArenaFocusedArt(art: feature.art)
+                LinearGradient(stops: [.init(color: .clear, location: 0.42), .init(color: ArenaGlass.ground.opacity(0.85), location: 1)], startPoint: .top, endPoint: .bottom)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(feature.kicker).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaMenuStyle.gold).lineLimit(1)
+                    Text(feature.title).font(ArenaMenuStyle.title(26)).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.leading)
+                }
+                .shadow(color: .black.opacity(0.9), radius: 4).padding(.leading, 18).padding(.trailing, 90).padding(.bottom, 14)
+            }
+            .overlay(alignment: .topTrailing) {
+                if let countdown = feature.countdown {
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        VStack(alignment: .trailing, spacing: 0) {
+                            Text(countdown.label).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.text.opacity(0.9))
+                            Text(HomeEvent.countdownText(countdown.at.timeIntervalSince(context.date))).font(ArenaMenuStyle.title(20)).monospacedDigit()
+                        }
+                        .fixedSize().shadow(color: .black, radius: 4).padding(.horizontal, 16).padding(.vertical, 12)
+                    }
+                    .accessibilityIdentifier("home.feature.\(feature.id).countdown")
+                }
+            }
+            .foregroundStyle(ArenaMenuStyle.text).clipShape(shape).contentShape(shape)
+        }
+        .buttonStyle(BrandPressStyle())
+        .accessibilityElement(children: .combine).accessibilityIdentifier("home.feature.\(feature.id)")
+        .overlay(alignment: .topLeading) {
+            if let dismiss = feature.dismiss {
+                Button { GameAudio.shared.play(.uiTap); withAnimation(.easeOut(duration: 0.2)) { dismiss() } } label: {
+                    Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white).frame(width: 32, height: 32).background(Circle().fill(.black.opacity(0.5)))
+                        .frame(width: 48, height: 48).contentShape(Rectangle())
+                }
+                .buttonStyle(BrandPressStyle()).accessibilityLabel(String(localized: "Hide \(feature.title)")).accessibilityIdentifier("home.feature.\(feature.id).dismiss")
+            }
+        }
+    }
+}
+
+struct HomeTileView: View {
+    let tile: ArenaHomeTile
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        Button { GameAudio.shared.play(.uiOpen); tile.action() } label: {
+            ZStack(alignment: .bottomLeading) {
+                ArenaFocusedArt(art: tile.art)
+                LinearGradient(stops: [.init(color: .clear, location: 0.35), .init(color: ArenaGlass.ground.opacity(0.82), location: 1)], startPoint: .top, endPoint: .bottom)
+                Text(tile.title).font(ArenaMenuStyle.title(19)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.8).shadow(color: .black, radius: 3)
+                    .padding(.horizontal, 14).padding(.bottom, 10)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity).clipShape(shape).contentShape(shape)
+        }
+        .buttonStyle(BrandPressStyle())
+        .accessibilityElement(children: .combine).accessibilityIdentifier("home.tile.\(tile.id)")
+    }
+}
+
+/// How far along something is: a plain bar.
+struct PlainBar: View {
+    let share: Double
+    var tint = ArenaMenuStyle.gold
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.white.opacity(0.12))
+                Capsule().fill(tint).frame(width: max(share > 0 ? 6 : 0, proxy.size.width * min(1, share)))
+            }
+        }
+        .frame(height: 6).accessibilityHidden(true)
     }
 }
 
@@ -459,106 +343,6 @@ struct ArtWindow<Picture: View>: View {
                 .clipped()
         }
         .accessibilityHidden(true)
-    }
-}
-
-// MARK: - Progress
-
-/// Your deck, rank and season as medallions on a gold rail with tick marks, centred under the panels.
-struct ArenaProgressRail: View {
-    let content: ArenaHomeContent
-    let compact: Bool
-
-    var body: some View {
-        let rank = content.rank
-        let pips = rank.tier == .mythic ? RankPosition.pipsPerDivision : min(RankPosition.pipsPerDivision, rank.pips)
-        let played = content.wins + content.losses
-        HStack(spacing: compact ? 6 : 14) {
-            if let deck = content.deck {
-                medallion(progress: 1, title: deck.name, subtitle: "", action: content.openDeck,
-                          identifier: "home.deck") {
-                    ArenaArt(name: deck.commander ?? "", colors: deck.colors)
-                        .clipShape(Circle())
-                }
-            }
-            medallion(progress: Double(pips) / Double(RankPosition.pipsPerDivision), title: content.rankTitle ?? rank.title,
-                      subtitle: content.rankTitle != nil ? "" : rank.tier == .mythic ? String(localized: "Mythic") : String(localized: "\(pips) of \(RankPosition.pipsPerDivision) pips"),
-                      action: content.openRank, identifier: "home.rank") {
-                RankEmblem(tier: rank.tier, size: 32).saturation(content.rankTitle == nil ? 1 : 0)
-            }
-            if !compact || content.deck == nil {
-                medallion(progress: played == 0 ? 0 : Double(content.wins) / Double(played),
-                          title: String(localized: "Season \(content.wins)–\(content.losses)"),
-                          subtitle: played == 0 ? String(localized: "No games yet") : String(localized: "\(Int((Double(content.wins) / Double(played) * 100).rounded()))% won"),
-                          action: content.openRank, identifier: "home.season") {
-                    Image(systemName: "laurel.leading").font(.system(size: 18, weight: .bold)).foregroundStyle(ArenaMenuStyle.metal)
-                }
-            }
-        }
-        .padding(.horizontal, 6)
-        .background(alignment: .center) { rail }
-        .fixedSize(horizontal: !compact, vertical: true)
-    }
-
-    /// The line the medallions sit on, with a tick between each.
-    private var rail: some View {
-        GeometryReader { proxy in
-            let y = proxy.size.height / 2
-            Path { path in
-                path.move(to: CGPoint(x: 0, y: y))
-                path.addLine(to: CGPoint(x: proxy.size.width, y: y))
-                for i in 0...8 {
-                    let x = proxy.size.width * CGFloat(i) / 8
-                    path.move(to: CGPoint(x: x, y: y - 3))
-                    path.addLine(to: CGPoint(x: x, y: y + 3))
-                }
-            }
-            .stroke(ArenaGlass.hairline, lineWidth: 1)
-            .opacity(0.65)
-        }
-        .padding(.horizontal, -18)
-        .accessibilityHidden(true)
-    }
-
-    private func medallion<Face: View>(progress: Double, title: String, subtitle: String, action: @escaping () -> Void,
-                                       identifier: String, @ViewBuilder face: () -> Face) -> some View {
-        Button {
-            GameAudio.shared.play(.uiOpen)
-            action()
-        } label: {
-            HStack(spacing: 8) {
-                ZStack {
-                    Circle().fill(Color(red: 0.08, green: 0.07, blue: 0.06))
-                    Circle().trim(from: 0, to: max(0.001, progress))
-                        .stroke(LinearGradient(colors: [Color(red: 1, green: 0.72, blue: 0.38), ArenaMenuStyle.ember], startPoint: .top, endPoint: .bottom),
-                                style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                        .padding(1.5)
-                    Circle().strokeBorder(Color.white.opacity(0.12), lineWidth: 3).padding(1.5)
-                    face().frame(width: 32, height: 32)
-                }
-                .frame(width: 44, height: 44)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(ArenaMenuStyle.font(12, .bold)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1)
-                    if !subtitle.isEmpty {
-                        Text(subtitle).font(ArenaMenuStyle.font(10.5, .semibold)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1)
-                    }
-                }
-                .frame(maxWidth: compact ? .infinity : 130, alignment: .leading)
-            }
-            .padding(.leading, 4)
-            .padding(.trailing, 12)
-            .frame(maxWidth: compact ? .infinity : nil, alignment: .leading)
-            .padding(.vertical, 4)
-            .background(Capsule().fill(LinearGradient(colors: [Color(red: 0.10, green: 0.11, blue: 0.14).opacity(0.92),
-                                                               Color(red: 0.04, green: 0.045, blue: 0.06).opacity(0.94)],
-                                                      startPoint: .top, endPoint: .bottom)))
-            .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 0.8).opacity(0.8))
-            .contentShape(Capsule())
-        }
-        .buttonStyle(BrandPressStyle())
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(identifier)
     }
 }
 

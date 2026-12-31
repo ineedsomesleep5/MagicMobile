@@ -214,7 +214,8 @@ final class DeckRecommender: @unchecked Sendable {
             if landed(card.name) || stopped(card.name) || (card.types?.contains("PLANESWALKER") == true && !walkers) { continue }
             let jobs = Self.jobs.filter(card.roles.contains), mana = Double(card.manaValue ?? 0)
             let short = Self.jobs.filter { has($0) < template.least[$0] ?? 0 }
-            if spells <= short.reduce(0, { $0 + (template.least[$1] ?? 0) - has($1) }), !jobs.contains(where: short.contains) { continue }
+            let owed: Int = short.map { (job: String) -> Int in (template.least[job] ?? 0) - has(job) }.reduce(0, +)
+            if spells <= owed, !jobs.contains(where: short.contains) { continue }
             if jobs.contains(where: { has($0) >= template.most[$0] ?? .max }) { continue }
             if !big, (mana >= 6 && has("six") >= template.six) || (mana == 5 && has("five") >= template.five) { continue }
             take(card.name); spells -= 1
@@ -230,8 +231,9 @@ final class DeckRecommender: @unchecked Sendable {
         let costs = held.map { catalogue.card(named: $0)?.manaCost ?? "" }
         let weight = colours.map { colour in max(1, costs.reduce(0) { $0 + $1.filter { String($0) == colour }.count }) }, total = weight.reduce(0, +)
         var counts = weight.map { room * $0 / total }
-        let order = weight.indices.map { (Double(room * weight[$0]) / Double(total) - Double(counts[$0]), $0) }.sorted { $0.0 != $1.0 ? $0.0 > $1.0 : $0.1 < $1.1 }
-        for index in 0..<(room - counts.reduce(0, +)) { counts[order[index % order.count].1] += 1 }
+        let left: [Double] = weight.indices.map { (index: Int) -> Double in Double(room * weight[index]) / Double(total) - Double(counts[index]) }
+        let order: [Int] = weight.indices.sorted { (a: Int, b: Int) -> Bool in left[a] != left[b] ? left[a] > left[b] : a < b }
+        for index in 0..<(room - counts.reduce(0, +)) { counts[order[index % order.count]] += 1 }
         return out + zip(colours, counts).filter { $0.1 > 0 }.map { (template.basics[$0.0]!, $0.1) }
     }
 
@@ -247,6 +249,9 @@ final class DeckRecommender: @unchecked Sendable {
         let own = themes(commanders), known = Set(own.map(\.id))
         return own + features.filter { !$0.label.isEmpty && !$0.id.hasPrefix("stat:") && !known.contains($0.id) }.map { Theme(id: $0.id, label: $0.label) }
     }
+
+    /// Where a card stands among all of them, the most played first.
+    func standing(_ name: String) -> Int { place[frontFace(name)] ?? .max }
 
     /// Whether a card is what the player asked for. Typed words must all be in its name, type or text.
     func allows(_ card: Card, _ filter: Filter) -> Bool {
@@ -334,6 +339,26 @@ final class DeckRecommender: @unchecked Sendable {
             }
         }
         return out
+    }
+
+    /// Swaps that bring the deck down to `bracket`: each card it doesn't allow, for the best one with the same job that it does.
+    func stepDown(_ input: Input, rules: BracketRules, bracket: CommanderBracket) -> [Upgrade] {
+        let held = input.deck + input.commanders
+        let over = rules.cardsOver(bracket, in: rules.evaluate(cardNames: held), keeping: Set(input.commanders.map(frontFace)))
+        guard !over.isEmpty else { return [] }
+        var asked = input
+        // What the bracket forbids stays out even once the deck has room again: a card swapped out must not come back.
+        (asked.popular, asked.excluded) = (1, input.excluded.union(over).union(rules.gameChangers).union(rules.fastMana).union(rules.massLandDenial).union(rules.extraTurns))
+        func job(_ card: Card) -> String { isLand(card) ? "land" : Self.roleReasons.first { card.roles.contains($0.0) }?.0 ?? "" }
+        var picks = recommend(asked).map(\.card)
+        return over.compactMap { name in
+            guard let index = place[frontFace(name)], let old = cards[index] else { return nil }
+            let work = job(old)
+            let better = Array((picks.lazy.filter { job($0) == work }).prefix(3))
+            guard let first = better.first ?? picks.first(where: { !isLand($0) }) else { return nil }
+            picks.removeAll { $0.name == first.name }
+            return Upgrade(card: old, better: better.isEmpty ? [first] : better)
+        }
     }
 
     /// The best cards for one theme of the plan: its cover.

@@ -66,20 +66,24 @@ final class DraftLobbyUITests: XCTestCase {
         if !element("tables.DEF567").exists { element("tables.list").swipeUp() }
         XCTAssertTrue(element("tables.DEF567").waitForExistence(timeout: 5), "Draft rooms show while Draft is available")
         XCTAssertTrue(element("tables.online").exists)
-        XCTAssertTrue(app.buttons["tables.host"].exists)
+        XCTAssertTrue(app.buttons["tables.host.open"].exists)
         Thread.sleep(forTimeInterval: 1)
         capture("Tables, portrait")
 
         UITestHarness.tapDrawn(app.buttons["tables.deck.change"])
         XCTAssertTrue(element("play.decks").waitForExistence(timeout: 5), "Change shows the decks")
         capture("Tables, Your Deck")
-        UITestHarness.tapDrawn(app.buttons["tables.deck.change"])
-        XCTAssertTrue(element("tables.lobby").waitForExistence(timeout: 5), "Done goes back to the tables")
+        UITestHarness.tapDrawn(app.buttons["play.decks.close"])
+        XCTAssertTrue(element("tables.lobby").waitForExistence(timeout: 5), "Closing goes back to the tables")
 
+        UITestHarness.tapDrawn(app.buttons["tables.host.open"])
+        XCTAssertTrue(app.buttons["tables.host"].waitForExistence(timeout: 5), "Hosting has its own page")
         UITestHarness.tapDrawn(app.buttons["tables.host.seats.3"])
         XCTAssertTrue(app.buttons["tables.host.seats.3"].isSelected)
         UITestHarness.tapDrawn(app.buttons["tables.host.code"])
         XCTAssertTrue(app.buttons["tables.host.code"].isSelected)
+        capture("Host a table")
+        UITestHarness.tapDrawn(app.buttons["lobby.back"])
 
         XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertTrue(app.buttons["tables.filter.draft"].waitForExistence(timeout: 10), "The filter shows in landscape")
