@@ -142,6 +142,12 @@ struct ArenaLayout: Equatable {
     let railTop: CGFloat?
     /// The corner the drop area leaves out (the controls), as the reference does.
     var dropCorner: CGRect? = nil
+    /// The new looks (docs/THEMES.md): the phase and the buttons stand in one row between the two sides, the second button
+    /// left of the main one, and the permanents are laid out by BoardField in these two fields.
+    var fields: (theirs: CGRect, yours: CGRect)? { opponentField.flatMap { theirs in viewerField.map { (theirs, $0) } } }
+    var opponentField: CGRect? = nil
+    var viewerField: CGRect? = nil
+    var controlsInline: Bool { viewerField != nil }
     /// How far a card has to be carried before letting go plays it: up a little, or a long way in any direction (in
     /// landscape a popped card already sits over your land row). A wiggle or a short slide along the hand puts it back.
     static let dropLift: CGFloat = 24
@@ -237,6 +243,36 @@ struct ArenaLayout: Equatable {
         dropArea: CGRect(x: 0, y: 0, width: 440, height: 700),
         railTop: 857)
 
+    /// The table of the new looks, upright (docs/THEMES.md; Caleb approved it on Ink and Modern, 2026-12-31): their portrait
+    /// over their lands, the phase and the buttons between the two fields, your portrait over the hand. A look may move its
+    /// piles (AppLook.table) but nothing else.
+    static let lookPortrait = ArenaLayout(
+        canvas: CGSize(width: 390, height: 844), landscape: false,
+        // Real cards that overlap, 63 of each showing, their feet under the screen's edge.
+        hand: Hand(card: CGSize(width: 122, height: 170.5), centerX: 195, upY: 800, upPitch: 63, upSpan: 300, upDrop: 2,
+                   tilt: 2.8, maxTilt: 9, downY: 838, downPitch: 63, downSpan: 268, downDrop: 2.2, downScale: 1,
+                   lift: 60, liftDown: 128, touchBottom: 826, spreadBottom: 806),
+        opponentHand: CGPoint(x: 117, y: 80), opponentHandCard: CGSize(width: 32, height: 45), opponentHandPitch: 15,
+        viewerMedallion: CGPoint(x: 195, y: 705), viewerMedallionDiameter: 60,
+        opponentMedallion: CGPoint(x: 195, y: 80), opponentMedallionDiameter: 50,
+        viewerLibrary: CGPoint(x: 372, y: 683), viewerGraveyard: CGPoint(x: 372, y: 709), viewerPile: CGSize(width: 36, height: 50),
+        viewerExile: CGPoint(x: 372, y: 735), opponentExile: CGPoint(x: 54, y: 72),
+        opponentLibrary: CGPoint(x: 18, y: 67), opponentGraveyard: CGPoint(x: 18, y: 93), opponentPile: CGSize(width: 36, height: 50),
+        opponentLands: CGRect(x: 0, y: 110, width: 390, height: 44), viewerLands: CGRect(x: 0, y: 616, width: 390, height: 44),
+        opponentCreatureY: 285, viewerCreatureY: 480, creatureLaneX: 0...390, rowBack: 78,
+        tile: CGSize(width: 90, height: 112.5), land: CGSize(width: 66, height: 82.5),
+        stack: CGRect(x: 262, y: 118, width: 122, height: 171),
+        draw: CGRect(x: 248, y: 470, width: 104, height: 146),
+        primary: CGRect(x: 234, y: 361, width: 148, height: 44), secondary: CGRect(x: 121, y: 361, width: 104, height: 44),
+        phaseStripX: 10...116, phaseStripY: 383, phaseStripRaisedY: 383,
+        passAhead: CGRect(x: 181, y: 361, width: 44, height: 44), undo: CGRect(x: 130, y: 361, width: 44, height: 44),
+        menu: CGPoint(x: 362, y: 79),
+        floatingMana: CGPoint(x: 292, y: 705),
+        captionY: 345, bannerY: 383,
+        dropArea: CGRect(x: 0, y: 0, width: 390, height: 690),
+        railTop: nil,
+        opponentField: CGRect(x: 0, y: 110, width: 390, height: 249), viewerField: CGRect(x: 0, y: 411, width: 390, height: 249))
+
     /// Whether a card carried from `start` and let go at `point` (design points) plays: over the table, out of the
     /// controls corner, and carried up at least `dropLift` or `dropCarry` in any direction.
     func drops(at point: CGPoint, from start: CGPoint) -> Bool {
@@ -244,8 +280,9 @@ struct ArenaLayout: Equatable {
             && (start.y - point.y >= Self.dropLift || hypot(point.x - start.x, point.y - start.y) >= Self.dropCarry)
     }
 
-    static func current(for size: CGSize) -> ArenaLayout {
-        size.width > size.height ? .landscapeLayout : .portraitLayout
+    /// Sideways every look plays on today's table until its own is drawn.
+    static func current(for size: CGSize, look: AppLook = .today) -> ArenaLayout {
+        size.width > size.height ? .landscapeLayout : look == .today ? .portraitLayout : look.table
     }
 
     /// Front rows a side may use: landscape has no room between the lanes for a second; portrait grows one toward its owner.
@@ -275,9 +312,9 @@ struct ArenaCanvas: Equatable {
     let layout: ArenaLayout
     let screen: CGSize
 
-    init(screen: CGSize) {
+    init(screen: CGSize, look: AppLook = .today) {
         self.screen = screen
-        layout = ArenaLayout.current(for: screen)
+        layout = ArenaLayout.current(for: screen, look: look)
     }
 
     var scaleX: CGFloat { screen.width / layout.canvas.width }
@@ -314,7 +351,7 @@ struct ArenaCanvas: Equatable {
     }
     var secondary: CGRect {
         let r = rect(layout.secondary)
-        guard !layout.landscape else { return r }
+        guard !layout.landscape, !layout.controlsInline else { return r }
         return r.offsetBy(dx: 0, dy: min(0, pill(primary).minY - 4 - pill(r).height / 2 - r.midY))
     }
     var undo: CGRect { layout.landscape ? rect(layout.undo) : rect(layout.undo).offsetBy(dx: 0, dy: secondary.midY - rect(layout.undo).midY) }
@@ -324,6 +361,7 @@ struct ArenaCanvas: Equatable {
     /// two up each has its own button. Sideways Undo stands over skip, right of the buttons.
     func corner(undo shown: Bool, raised: Bool) -> (skip: CGRect, undo: CGRect?) {
         guard shown else { return (passAhead, nil) }
+        if layout.controlsInline { return (passAhead, undo) }
         guard let line = layout.railTop else { return (passAhead, passAhead.offsetBy(dx: 0, dy: -passAhead.height - length(6))) }
         guard !raised else { return (passAhead, undo) }
         let top = y(line) + 2, foot = pill(primary).maxY, gap: CGFloat = 3, height = (foot - top - gap) / 2

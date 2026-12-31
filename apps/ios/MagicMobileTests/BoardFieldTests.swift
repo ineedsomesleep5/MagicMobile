@@ -1,0 +1,106 @@
+import XCTest
+@testable import MagicMobile
+
+/// The new looks' shared board layout (Looks/BoardField.swift), on a 390 × 844 screen: your side 413...660, theirs 110...358.
+final class BoardFieldTests: XCTestCase {
+    private let yours = CGRect(x: 0, y: 413, width: 390, height: 247)
+    private let theirs = CGRect(x: 0, y: 110, width: 390, height: 248)
+    private func ones(_ count: Int) -> [CGFloat] { Array(repeating: 1, count: count) }
+    private func lane(_ kind: BoardField.Kind, _ lanes: [BoardField.Lane]) throws -> BoardField.Lane { try XCTUnwrap(lanes.first { $0.kind == kind }) }
+
+    func testAFewCreaturesStandLarge() throws {
+        let lanes = BoardField.lanes(in: yours, seam: .top, creatures: ones(2), others: [], lands: ones(4))
+        XCTAssertGreaterThan(try lane(.creatures, lanes).card.width, 110)
+        XCTAssertEqual(try lane(.creatures, lanes).rect.minY, 413, "creatures stand at the middle of the table")
+    }
+
+    func testFourCreaturesAndTwoArtifactsShareTheFieldAsDrawn() throws {
+        let lanes = BoardField.lanes(in: yours, seam: .top, creatures: ones(4), others: ones(2), lands: ones(6))
+        let creatures = try lane(.creatures, lanes), others = try lane(.others, lanes), lands = try lane(.lands, lanes)
+        XCTAssertEqual(creatures.card.width, 90, accuracy: 3)
+        XCTAssertGreaterThan(others.card.width, 80)
+        XCTAssertGreaterThan(lands.rect.minX, others.rect.minX, "lands stand beside the artifacts")
+        XCTAssertLessThan(lands.spacing, 0, "and lie over each other")
+    }
+
+    func testAFullSideHasThreeRowsOfSixAndItsLands() throws {
+        for (region, seam) in [(yours, BoardField.Seam.top), (theirs, .bottom)] {
+            let lanes = BoardField.lanes(in: region, seam: seam, creatures: ones(12), others: ones(6), lands: ones(6))
+            let creatures = try lane(.creatures, lanes), others = try lane(.others, lanes)
+            XCTAssertEqual(creatures.rows, 2)
+            XCTAssertEqual(others.rows, 1)
+            XCTAssertGreaterThan(creatures.card.width, 55)
+            XCTAssertFalse(creatures.slides || others.slides)
+            XCTAssertGreaterThanOrEqual(try lane(.lands, lanes).card.width, 34)
+        }
+    }
+
+    func testABiggerSideSlidesAndCutsItsLastCard() throws {
+        let creatures = try lane(.creatures, BoardField.lanes(in: yours, seam: .top, creatures: ones(20), others: ones(9), lands: ones(9)))
+        XCTAssertTrue(creatures.slides)
+        let across = (390 - BoardField.padding) / (creatures.card.width + BoardField.spacing)
+        XCTAssertEqual(across.truncatingRemainder(dividingBy: 1), 0.5, accuracy: 0.25, "the last card in view is cut")
+    }
+
+    func testAnEmptySideAndOnlyLands() throws {
+        XCTAssertTrue(BoardField.lanes(in: yours, seam: .top, creatures: [], others: [], lands: []).isEmpty)
+        let lands = try lane(.lands, BoardField.lanes(in: yours, seam: .top, creatures: [], others: [], lands: ones(3)))
+        XCTAssertEqual(lands.card.width, 66)
+        XCTAssertEqual(lands.rect.maxY, yours.maxY, accuracy: 0.5, "lands stand by their player")
+    }
+
+    /// Every side up to 24 creatures, 14 others and 14 land piles, on three phones: nothing leaves the field, rows never cover
+    /// each other, only lands tuck, every permanent is 4 : 5, and what doesn't slide fits.
+    func testNoSideEverBreaksTheRules() {
+        for (width, scale) in [(CGFloat(375), CGFloat(0.79)), (390, 1), (440, 1.13)] {
+            let rules = BoardField.Rules().scaled(scale)
+            let region = CGRect(x: 0, y: 400, width: width, height: 247 * scale)
+            for c in 0...24 { for o in 0...14 { for l in 0...14 {
+                for seam in [BoardField.Seam.top, .bottom] {
+                    let units = (ones(c).enumerated().map { $0.offset % 5 == 4 ? 1.3 : $0.element }, ones(o), ones(l).map { $0 * 1.12 })
+                    let lanes = BoardField.lanes(in: region, seam: seam, creatures: units.0, others: units.1, lands: units.2, rules: rules)
+                    let note = "\(c) creatures, \(o) others, \(l) lands, \(Int(width)) wide"
+                    guard lanes.count == [c, o, l].filter({ $0 > 0 }).count else { return XCTFail("a lane is missing: \(note)") }
+                    for lane in lanes {
+                        let all = lane.kind == .creatures ? units.0 : lane.kind == .others ? units.1 : units.2
+                        guard region.insetBy(dx: -0.5, dy: -0.5).contains(lane.rect) else { return XCTFail("\(lane.kind) leaves the field: \(note) \(lane.rect)") }
+                        guard abs(lane.card.height - lane.card.width * 1.25) < 0.01 else { return XCTFail("shape: \(note)") }
+                        let widest = ArenaRowFit.rows(all, count: lane.rows).map { BoardField.rowWidth($0, card: lane.card.width, spacing: lane.spacing) }.max() ?? 0
+                        guard lane.slides || widest <= lane.rect.width + 0.5 else { return XCTFail("\(lane.kind) cut without sliding: \(note) \(widest) in \(lane.rect.width)") }
+                        guard CGFloat(lane.rows) * lane.card.height <= lane.rect.height + 0.5 else { return XCTFail("\(lane.kind) taller than its lane: \(note)") }
+                        guard lane.card.width >= (lane.kind == .lands ? 33.9 : 44) * scale else { return XCTFail("\(lane.kind) too small, \(lane.card.width): \(note)") }
+                    }
+                    for (i, a) in lanes.enumerated() { for b in lanes.dropFirst(i + 1) {
+                        let cover = a.rect.intersection(b.rect)
+                        let allowed = b.kind == .lands ? rules.tuck + 0.5 : 0.5
+                        guard cover.isNull || cover.width < 0.5 || cover.height <= allowed else { return XCTFail("\(a.kind) and \(b.kind) overlap by \(cover.height): \(note)") }
+                    } }
+                }
+            } } }
+        }
+    }
+
+    func testAStoredLookThatIsNotBuiltFallsBackToTodays() {
+        XCTAssertEqual(AppLook.resolved(nil), .today)
+        XCTAssertEqual(AppLook.resolved("ink", built: [.today]), .today)
+        XCTAssertEqual(AppLook.resolved("ink", built: [.today, .ink]), .ink)
+        XCTAssertEqual(AppLook.resolved("something new"), .today)
+        XCTAssertEqual(AppLook.offered(built: [.today, .gate, .modern]), [.today, .modern, .gate])
+    }
+
+    /// A land's border shows what it makes: several is `many` (white), nothing is `none` (grey).
+    func testALandShowsWhatItMakes() {
+        func land(_ name: String, _ type: String, _ text: String?) -> LookTint { LookTint(card: CardIdentity(name: name, typeLine: type, oracleText: text)) }
+        XCTAssertEqual(land("Plains", "Basic Land — Plains", "({T}: Add {W}.)"), .white)
+        XCTAssertEqual(land("Swamp", "Basic Land — Swamp", nil), .black)
+        XCTAssertEqual(land("Breeding Pool", "Land — Forest Island", nil), .many)
+        XCTAssertEqual(land("Command Tower", "Land", "{T}: Add one mana of any color in your commander's color identity."), .many)
+        XCTAssertEqual(land("Castle Garenbrig", "Land", "{T}: Add {G}.\n{2}{G}{G}, {T}: Add six {G}."), .green)
+        XCTAssertEqual(land("Temple Garden", "Land", "{T}: Add {G} or {W}."), .many)
+        XCTAssertEqual(land("Reliquary Tower", "Land", "You have no maximum hand size.\n{T}: Add {C}."), LookTint.none)
+        XCTAssertEqual(land("Polluted Delta", "Land", "{T}, Pay 1 life, Sacrifice this land: Search your library for an Island or Swamp card, put it onto the battlefield, then shuffle."), .many)
+        XCTAssertEqual(land("Evolving Wilds", "Land", "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle."), .many)
+        XCTAssertEqual(LookTint(card: CardIdentity(name: "Sol Ring", typeLine: "Artifact", oracleText: "{T}: Add {C}{C}.", manaCost: "{1}")), LookTint.none)
+        XCTAssertEqual(LookTint(card: CardIdentity(name: "Atraxa", typeLine: "Legendary Creature", oracleText: nil, manaCost: "{G}{W}{U}{B}")), .many)
+    }
+}

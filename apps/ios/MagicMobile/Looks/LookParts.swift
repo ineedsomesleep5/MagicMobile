@@ -1,0 +1,270 @@
+import SwiftUI
+
+// The parts of the board a look draws (docs/THEMES.md). Each part is a value that says what is true ("tapped, attacking, 3/2")
+// and a view that hands it to the look's own drawing. The board keeps every rule, tap, sound and spoken label; a look's folder
+// holds pictures only. A look that has no drawing of its own for a part gets Modern's.
+//
+// To add a look: Looks/<Name>/ with <Name>Table, <Name>Permanent, <Name>Portrait, <Name>Pile, <Name>Phase, <Name>BoardButton,
+// each taking the value below, then its line in every switch here and its name in AppLook.built.
+
+private struct LookKey: EnvironmentKey { static let defaultValue = AppLook.today }
+
+extension EnvironmentValues {
+    /// The look this view is drawn in. `.today` everywhere a new look has nothing to say (sideways, the Hearth board).
+    var look: AppLook {
+        get { self[LookKey.self] }
+        set { self[LookKey.self] = newValue }
+    }
+}
+
+// MARK: Permanent
+
+/// A permanent on the table, and the front card of a pile.
+struct LookPermanentModel {
+    enum Mark: Equatable { case none, playable, payable, ability, target, selected, attacking, blocking }
+
+    let card: ZoneCard
+    let zoneName: String
+    let size: CGSize
+    var mark: Mark = .none
+    var tapped = false
+    /// A creature that came this turn and can't attack yet.
+    var sick = false
+    var commander = false
+    /// How many alike stand here. From 2 a pile shows cards behind it and the number.
+    var count = 1
+    /// Lands of one pile peek out one by one instead, so the number waits until they no longer can.
+    var fanned = false
+
+    var name: String { card.card.name }
+    var isLand: Bool { card.card.isLand && !card.isCreature }
+    var isToken: Bool { card.card.isToken == true || card.card.typeLine.localizedCaseInsensitiveContains("token") }
+    var tint: LookTint { LookTint(card: card.card) }
+    /// Power and toughness, or loyalty, or defense: what stands in the lower right corner.
+    var stats: Stats? {
+        if card.showsPowerToughness, let power = card.displayPower, let toughness = card.displayToughness {
+            return .body(power: power, toughness: toughness, hurt: (card.damage ?? 0) > 0)
+        }
+        guard !card.isCreature else { return nil }
+        let battle = card.card.typeLine.localizedCaseInsensitiveContains("battle")
+        guard card.card.isPlaneswalker || battle,
+              let value = card.counters?.first(where: { $0.key.lowercased().contains(battle ? "defense" : "loyalty") })?.value else { return nil }
+        return battle ? .defense(value) : .loyalty(value)
+    }
+    enum Stats: Equatable {
+        case body(power: String, toughness: String, hurt: Bool), loyalty(Int), defense(Int)
+    }
+    /// The counters besides the one `stats` already shows.
+    var counters: [CardCounterBadge] {
+        let shown: String? = switch stats { case .loyalty: "loyalty"; case .defense: "defense"; default: nil }
+        return card.counterBadges.filter { badge in shown.map { !badge.name.lowercased().contains($0) } ?? true }
+    }
+    /// Keyword icons XMage shows for it.
+    var keywords: [XmageCardIcon] { card.visibleXmageIcons }
+}
+
+/// A permanent, drawn by the look. Fills `model.size`; what stands outside (piles behind it, glows) hangs over.
+struct LookPermanent: View {
+    let model: LookPermanentModel
+    @Environment(\.look) private var look
+
+    var body: some View {
+        switch look {
+        default: ModernPermanent(model: model)
+        }
+    }
+}
+
+// MARK: Players
+
+struct LookPortraitModel {
+    let player: PlayerGameState
+    let name: String
+    let diameter: CGFloat
+    let viewer: Bool
+    /// It is this player's turn.
+    var active = false
+    var mark: Mark = .none
+    /// Their commander can be cast now.
+    var commanderReady = false
+    enum Mark: Equatable { case none, attackable, target }
+
+    var life: Int { player.life }
+    var low: Bool { player.life <= 10 }
+    var out: Bool { player.isOut }
+}
+
+struct LookPortrait: View {
+    let model: LookPortraitModel
+    @Environment(\.look) private var look
+
+    var body: some View {
+        switch look {
+        default: ModernPortrait(model: model)
+        }
+    }
+}
+
+// MARK: Piles
+
+struct LookPileModel {
+    enum Kind: Equatable { case library, graveyard, exile }
+    let kind: Kind
+    let count: Int
+    let size: CGSize
+    let viewer: Bool
+    /// The top card where it may be seen.
+    var top: ZoneCard? = nil
+    var sleeve: String? = nil
+}
+
+struct LookPile: View {
+    let model: LookPileModel
+    @Environment(\.look) private var look
+
+    var body: some View {
+        switch look {
+        default: ModernPile(model: model)
+        }
+    }
+}
+
+// MARK: The middle row
+
+struct LookPhaseModel: Equatable {
+    /// "Main phase", "Combat", "Blockers", "Main phase 2".
+    let title: String
+    let turn: Int
+    /// Where in the turn it is: 0 at its start, 1 at its end.
+    let progress: Double
+    let yours: Bool
+    let width: CGFloat
+
+    /// The words for XMage's steps, and how far along the turn they are.
+    static func describe(step: String?) -> (title: String, progress: Double) {
+        switch (step ?? "").lowercased().replacingOccurrences(of: "_", with: "-") {
+        case "beginning", "untap": (String(localized: "Untap"), 0.04)
+        case "upkeep": (String(localized: "Upkeep"), 0.1)
+        case "draw": (String(localized: "Draw"), 0.18)
+        case "precombat-main", "main1": (String(localized: "Main phase"), 0.36)
+        case "combat", "begin-combat", "declare-attackers": (String(localized: "Combat"), 0.52)
+        case "declare-blockers": (String(localized: "Blockers"), 0.6)
+        case "first-combat-damage", "first-strike-damage", "combat-damage": (String(localized: "Damage"), 0.68)
+        case "end-combat": (String(localized: "End of combat"), 0.74)
+        case "postcombat-main", "main2": (String(localized: "Main phase 2"), 0.86)
+        case "ending", "end", "end-turn", "cleanup": (String(localized: "End step"), 1)
+        default: ("", 0)
+        }
+    }
+}
+
+struct LookPhase: View {
+    let model: LookPhaseModel
+    @Environment(\.look) private var look
+
+    var body: some View {
+        switch look {
+        default: ModernPhase(model: model)
+        }
+    }
+}
+
+/// A button of the middle row: the main one, the second one, a round one with a symbol, or words that wait.
+struct LookBoardButtonStyle: ButtonStyle {
+    enum Role: Equatable { case main, second, round, waiting }
+    let role: Role
+    /// The round skip button while the table skips for you.
+    var lit = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        LookBoardButton(role: role, lit: lit, pressed: configuration.isPressed, label: AnyView(configuration.label))
+            .pressSound(.uiTap, isPressed: configuration.isPressed)
+    }
+}
+
+struct LookBoardButton: View {
+    let role: LookBoardButtonStyle.Role
+    let lit: Bool
+    let pressed: Bool
+    let label: AnyView
+    @Environment(\.look) private var look
+    @Environment(\.isEnabled) private var enabled
+
+    var body: some View {
+        switch look {
+        default: ModernBoardButton(role: role, lit: lit, pressed: pressed, enabled: enabled, label: label)
+        }
+    }
+}
+
+/// A board button's words: one line, or a second smaller one that says where it leads.
+struct LookBoardButtonLabel: View {
+    let title: String
+    var subtitle: String? = nil
+    @Environment(\.look) private var look
+
+    var body: some View {
+        switch look {
+        default: ModernBoardButtonLabel(title: title, subtitle: subtitle)
+        }
+    }
+}
+
+// MARK: The table
+
+struct LookTableModel: Equatable {
+    /// The colours of the two commanders, which light the two halves.
+    let yours: LookTint
+    let theirs: LookTint
+    let yourTurn: Bool
+    /// The middle of the table, in screen points.
+    let seam: CGFloat
+}
+
+struct LookTable: View {
+    let model: LookTableModel
+    @Environment(\.look) private var look
+
+    var body: some View {
+        switch look {
+        default: ModernTable(model: model)
+        }
+    }
+}
+
+/// The game menu's gear, the chat bubble and other quiet symbols on the table.
+struct LookTableIcon: View {
+    enum Symbol: Equatable { case menu, chat }
+    let symbol: Symbol
+    @Environment(\.look) private var look
+
+    var body: some View {
+        switch look {
+        default: ModernTableIcon(symbol: symbol)
+        }
+    }
+}
+
+// MARK: Shared by every look
+
+/// A hand card's cost down its left edge, under the name, because the next card covers the printed one (Caleb, 2026-12-31).
+/// The app's own mana symbols, never redrawn. Lands and lifted cards need none.
+struct LookCostStrip: View {
+    let cost: String?
+    let cardWidth: CGFloat
+
+    var body: some View {
+        let symbols = HandManaCost.symbols(cost ?? "").filter { $0 != "//" }
+        let size = cardWidth * (symbols.count > 3 ? 0.118 : 0.145)
+        VStack(spacing: cardWidth * 0.02) {
+            ForEach(Array(symbols.prefix(6).enumerated()), id: \.offset) { _, symbol in
+                ManaSymbolView(symbol: symbol, size: size)
+                    .background(Circle().fill(.black.opacity(0.72)).padding(-1))
+                    .shadow(color: .black.opacity(0.55), radius: 2, y: 1)
+            }
+        }
+        .padding(.leading, cardWidth * 0.062).padding(.top, cardWidth * 0.185)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
