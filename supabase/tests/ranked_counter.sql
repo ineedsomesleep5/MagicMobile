@@ -1,4 +1,4 @@
--- Fast decks meet a harder AI (supabase/pending/ranked_counter.sql), after the rule before it.
+-- Fast decks meet a harder AI (supabase/migrations/*_ranked_counter.sql), after the rule before it.
 insert into auth.users(id,aud,role,email) values ('da400000-0000-0000-0000-000000000001','authenticated','authenticated','counter@example.invalid');
 insert into public.profiles(id, display_name, username) values ('da400000-0000-0000-0000-000000000001', 'Counter', 'Counter');
 insert into public.ranked_standings(user_id, season, points, peak_points, wins, losses, placement_left)

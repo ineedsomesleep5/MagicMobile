@@ -8,9 +8,9 @@ actor NativeDeckArtwork {
     static let maximumBytes = 2 * 1024 * 1024
     static let maximumPixels = 4_000_000
     enum Variant: String, Hashable {
-        case compact = "small"
-        case board = "normal"
-        case inspection = "large"
+        case compact = "thumb"
+        case board = "grid"
+        case inspection = "display"
         var minimumShortEdge: Int { self == .inspection ? 672 : 1 }
         var maximumDecodedEdge: Int { self == .inspection ? 1400 : 680 }
     }
@@ -326,7 +326,7 @@ actor NativeDeckArtwork {
               let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
               CGImageSourceGetCount(source) == 1,
               CGImageSourceGetStatus(source) == .statusComplete,
-              let type = CGImageSourceGetType(source) as String?, ["public.jpeg", "public.png"].contains(type),
+              let type = CGImageSourceGetType(source) as String?, ScryfallPicture.fileTypes.contains(type),
               let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
               let width = properties[kCGImagePropertyPixelWidth] as? Int,
               let height = properties[kCGImagePropertyPixelHeight] as? Int,
@@ -386,7 +386,7 @@ actor NativeDeckArtwork {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
         request.httpShouldHandleCookies = false
         request.setValue("MagicMobile-NativeDeckArtwork/1.0", forHTTPHeaderField: "User-Agent")
-        request.setValue("image/jpeg,image/png;q=0.9", forHTTPHeaderField: "Accept")
+        request.setValue(ScryfallPicture.accept, forHTTPHeaderField: "Accept")
         return request
     }
     static func isAllowed(_ url: URL) -> Bool {
@@ -404,7 +404,7 @@ actor NativeDeckArtwork {
         guard let url = response.url, isAllowed(url) else { throw ArtworkError.unsafeURL }
         guard response.statusCode == 200 else { throw ArtworkError.httpStatus(response.statusCode) }
         guard response.expectedContentLength <= Int64(maximumBytes) else { throw ArtworkError.oversized }
-        guard ["image/jpeg", "image/png"].contains(response.mimeType?.lowercased() ?? "") else { throw ArtworkError.invalidResponse }
+        guard ScryfallPicture.mimeTypes.contains(response.mimeType?.lowercased() ?? "") else { throw ArtworkError.invalidResponse }
     }
     static func append(_ byte: UInt8, to data: inout Data) throws {
         guard data.count < maximumBytes else { throw ArtworkError.oversized }

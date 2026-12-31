@@ -90,7 +90,7 @@ interaction deck".
 **It is real, and rare.** Of 329 ranked wins, 25 came by the player's own turn 5. One deck made 16 of them: Fynn, the Fangbearer, 26 of 31 won, half of its
 wins by turn 5. All other decks together won that fast 9 times in 303. Long streaks are mostly slow decks played well (19 wins in a row at turn 8).
 
-**The rule** (switch `rankedCounter`, off; `supabase/pending/ranked_counter.sql`). Three wins by the player's own turn 5 in their last ten ranked games against the AI,
+**The rule** (switch `rankedCounter`, on since 2026-12-31; `supabase/migrations/20261231193814_ranked_counter.sql`). Three wins by the player's own turn 5 in their last ten ranked games against the AI,
 and the next opponent is 1 Power stronger and answers their deck. Every win pays in full. Someone who just lost twice is eased instead, never countered, and
 placements stay the same for everybody. It looks at the player, so changing decks doesn't reset it; slower games do.
 
@@ -122,7 +122,7 @@ is worth, from 10,053 AI games. An answering deck counts as that much nearer the
 
 Guesses in the simulation: one player in ten brings a deck this fast, and it wins by turn 5 in 60% of its wins.
 
-**Switch it on** any time after the migration: an app that doesn't know `counter` brings the deck 1 Power stronger, without the answer. The apps from this branch on bring the answer.
+**On since 2026-12-31:** an app that doesn't know `counter` brings the deck 1 Power stronger, without the answer. The apps from this branch on bring the answer.
 
 ## In the apps
 
@@ -417,4 +417,4 @@ People's games, with the AI's level, come from `python3 scripts/ranked/game_data
 | `scripts/ranked/matchups.py`, `scripts/ranked/fast_decks_sim.py` | which decks answer which, and what that does to fast decks |
 | `scripts/ranked/test_ranked_model.py` | `python3 -m unittest scripts/ranked/test_ranked_model.py`, 10 seconds |
 | `supabase/migrations/20261231190140_ranked_fair_match.sql`, `supabase/tests/ranked_fair_match.sql` | the migration and its test |
-| `supabase/pending/ranked_counter.sql`, `supabase/tests/ranked_counter.sql` | the rule for fast decks (not applied) and its test |
+| `supabase/migrations/20261231193814_ranked_counter.sql`, `supabase/tests/ranked_counter.sql` | the rule for fast decks and its test |

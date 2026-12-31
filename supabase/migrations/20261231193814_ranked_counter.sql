@@ -1,4 +1,4 @@
--- Fast decks, second try (docs/RANKED_MODEL.md, "Fast decks"). Not applied: move it to supabase/migrations under its own timestamp to use it.
+-- Fast decks, second try (docs/RANKED_MODEL.md, "Fast decks"), applied 2026-12-31 with the switch `rankedCounter` on.
 --
 -- Caleb, 2026-12-31: "i dont want it to earn no points, that makes the game pointless. I like the idea of just giving them a hard opponent".
 -- So the rule that a fourth fast win pays nothing (20261231190455_ranked_fast_wins.sql, never switched on) goes, and every win pays in

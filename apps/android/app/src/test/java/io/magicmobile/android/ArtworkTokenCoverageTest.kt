@@ -88,7 +88,7 @@ class ArtworkTokenCoverageTest {
         val back=fixture().tokens["$incubator:back"]!!
         assertEquals("Phyrexian",back.token!!.name)
         assertEquals("Token Artifact Creature — Phyrexian",back.token!!.typeLine)
-        assertEquals(images("incubator-back")["normal"],back.images["normal"])
+        assertEquals(images("incubator-back")["normal"],back.images["grid"])
         // Saved in a .token file and read again, it keeps its ":back" key and identity.
         val restored=ArtworkCatalogue.decode(back.json())!!
         assertEquals("$incubator:back",restored.id)
@@ -131,11 +131,11 @@ class ArtworkTokenCoverageTest {
         // The picture of a double-faced printing: its front, or its reverse face.
         val delver=ArtworkCatalogue.decode(mapOf("id" to soldier,"name" to "Delver of Secrets // Insectile Aberration","layout" to "transform",
             "card_faces" to listOf(mapOf("name" to "Delver of Secrets","image_uris" to images("front")),mapOf("name" to "Insectile Aberration","image_uris" to images("back")))))!!
-        assertEquals(images("front")["large"],printingImage(delver,false,"large"))
-        assertEquals(images("back")["large"],printingImage(delver,true,"large"))
-        assertEquals(images("back")["normal"],printingBackFace(delver)!!.images["normal"])
+        assertEquals(images("front")["large"],printingImage(delver,false,"display"))
+        assertEquals(images("back")["large"],printingImage(delver,true,"display"))
+        assertEquals(images("back")["normal"],printingBackFace(delver)!!.images["grid"])
         val single=ArtworkCatalogue.decode(mapOf("id" to soldier,"name" to "Sol Ring","layout" to "normal","image_uris" to images("ring")))!!
-        assertNull(printingImage(single,true,"large"))
+        assertNull(printingImage(single,true,"display"))
         assertNull(printingBackFace(single))
     }
 
@@ -160,5 +160,28 @@ class ArtworkTokenCoverageTest {
         // A deck's chosen art alone is enough to download.
         val artOnly=ArtworkDownloadRequest(emptyList(),ArtworkQuality.STANDARD,false,false,listOf(ChosenArt("Sol Ring",a)))
         assertEquals(artOnly,ArtworkDownloadRequest.decode(artOnly.encode()))
+    }
+
+    /** Scryfall's pictures are WebP under new names since January 1, 2027; saved tokens still carry the old ones. */
+    @Test fun readsTheNewPictureSizesAndOnesSavedBeforeTheChange() {
+        val now=mapOf("thumb" to "t","grid" to "g","display" to "d","art" to "a","jpeg" to "j")
+        assertEquals(mapOf("thumb" to "t","grid" to "g","display" to "d"),ScryfallPicture.addresses(now))
+        assertEquals(mapOf("thumb" to "s","grid" to "n","display" to "l"),ScryfallPicture.addresses(mapOf("small" to "s","normal" to "n","large" to "l")))
+        assertEquals(mapOf("grid" to "j"),ScryfallPicture.addresses(mapOf("jpeg" to "j")))
+        assertEquals(emptyMap<String,String>(),ScryfallPicture.addresses(null))
+        assertTrue("image/webp" in ScryfallPicture.TYPES)
+        val sizes=now.keys.associateWith{"https://cards.scryfall.io/$it/front/a.webp"}
+        val ring=ArtworkCatalogue.decode(mapOf("id" to "11111111-1111-4111-8111-111111111111","name" to "Sol Ring","layout" to "normal","image_uris" to sizes))!!
+        for(quality in ArtworkQuality.entries)assertEquals("https://cards.scryfall.io/${quality.imageVersion}/front/a.webp",ring.images[quality.imageVersion])
+    }
+
+    /** A picture that failed is asked for again soon; one that doesn't exist is not. */
+    @Test fun aFailedPictureIsAskedForAgainSoon() {
+        val now=10_000_000L
+        fun waits(failure:Exception)=Artwork.fetchedAtAfterFailure(now,failure)?.let{it+Artwork.REFETCH_AFTER_MS-now}
+        assertNull(waits(kotlinx.coroutines.CancellationException("scrolled away")))
+        assertEquals(30_000L,waits(java.net.UnknownHostException("api.scryfall.com")))
+        assertEquals(30_000L,waits(IllegalStateException("Scryfall returned 503.")))
+        assertEquals(30*60_000L,waits(IllegalStateException("Scryfall returned 404.")))
     }
 }

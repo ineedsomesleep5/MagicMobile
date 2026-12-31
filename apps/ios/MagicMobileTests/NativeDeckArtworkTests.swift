@@ -204,9 +204,9 @@ final class NativeDeckArtworkTests: XCTestCase {
         XCTAssertEqual(parts.path, "/cards/named")
         XCTAssertEqual(parts.queryItems, [URLQueryItem(name: "exact", value: name),
                                          URLQueryItem(name: "format", value: "image"),
-                                         URLQueryItem(name: "version", value: "normal")])
+                                         URLQueryItem(name: "version", value: "grid")])
         XCTAssertEqual(request.value(forHTTPHeaderField: "User-Agent"), "MagicMobile-NativeDeckArtwork/1.0")
-        XCTAssertEqual(request.value(forHTTPHeaderField: "Accept"), "image/jpeg,image/png;q=0.9")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Accept"), "image/webp,image/jpeg;q=0.9,image/png;q=0.8")
         XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))
         XCTAssertNil(request.value(forHTTPHeaderField: "Cookie"))
         XCTAssertFalse(request.httpShouldHandleCookies)
@@ -271,7 +271,7 @@ final class NativeDeckArtworkTests: XCTestCase {
         let inspection = try NativeDeckArtwork.request(name: "Serra Angel", variant: .inspection)
         XCTAssertNotEqual(board.url, inspection.url)
         XCTAssertEqual(URLComponents(url: try XCTUnwrap(inspection.url), resolvingAgainstBaseURL: false)?
-            .queryItems?.first(where: { $0.name == "version" })?.value, "large")
+            .queryItems?.first(where: { $0.name == "version" })?.value, "display")
         let small = try png(width: 488, height: 680)
         let large = try png(width: 672, height: 936)
         func store(_ bytes: Data, for request: URLRequest) throws {

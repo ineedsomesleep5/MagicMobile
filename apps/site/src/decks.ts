@@ -12,7 +12,7 @@ preview.width = 244;
 preview.height = 340;
 document.body.append(preview);
 
-const imageFor = (name: string) => `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name)}&format=image&version=normal`;
+const imageFor = (name: string) => `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name)}&format=image&version=grid`;
 let shown: HTMLElement | undefined;
 
 function show(button: HTMLElement, x?: number, y?: number) {

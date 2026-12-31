@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -57,7 +58,7 @@ object Artwork {
     private const val FREE_SPACE_RESERVE = 1024L * 1024 * 1024
     private val ALLOWED_HOSTS = setOf("api.scryfall.com", "cards.scryfall.io")
     private const val MAX_REDIRECTS = 5
-    private val ALLOWED_TYPES = setOf("image/jpeg", "image/png")
+    private val ALLOWED_TYPES = ScryfallPicture.TYPES
 
     /**
      * Decoded card art (heat, 2026-12-02). At 24 MB it held about nine High images, so a Commander board's twenty to
@@ -70,7 +71,22 @@ object Artwork {
     }
     /** When each key last asked Scryfall for a High image: a card that has only a Standard one isn't asked again soon. */
     private val fetchedAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    private const val REFETCH_AFTER_MS = 30 * 60 * 1000L
+    internal const val REFETCH_AFTER_MS = 30 * 60 * 1000L
+    private const val RETRY_FAILED_MS = 30 * 1000L
+    /** A view left blank asks again just after the wait above, and gives up after two minutes. */
+    internal const val BLANK_RETRY_MS = RETRY_FAILED_MS + 1000L
+    internal const val BLANK_RETRIES = 4
+
+    /**
+     * What a fetch that failed leaves in `fetchedAt`: nothing when the card only scrolled away, a retry in half a minute when the
+     * network failed, and the full wait when Scryfall said there is no such card. All three used to wait half an hour, so a card
+     * opened while offline stayed blank long after the network was back (2026-12-31).
+     */
+    internal fun fetchedAtAfterFailure(now: Long, failure: Exception): Long? = when {
+        failure is CancellationException -> null
+        failure.message?.startsWith("Scryfall returned 4") == true -> now
+        else -> now - REFETCH_AFTER_MS + RETRY_FAILED_MS
+    }
     /** ON_STOP: drop decoded images; they reload from the disk cache when the board is shown again. */
     fun releaseMemory() = memory.evictAll()
 
@@ -229,11 +245,16 @@ object Artwork {
         cached?.let { memory.put(key,it);cachedReady(it) }
         if (!enabled(context) || triedLately || (cached?.let{minOf(it.width,it.height)>=ArtworkQuality.HIGH.shortEdge}==true)) return cached
         fetchedAt[key]=System.currentTimeMillis()
-        val bytes = try {fetcher()}catch(cancelled:CancellationException){throw cancelled}catch(_:Exception){null} ?: return cached
+        val bytes = try {fetcher()}catch(failure:Exception){
+            fetchedAtAfterFailure(System.currentTimeMillis(),failure)?.let{fetchedAt[key]=it} ?: fetchedAt.remove(key)
+            if(failure is CancellationException)throw failure
+            null
+        } ?: return cached
         coroutineContext.ensureActive()
         if(!enabled(context))return cached
         runCatching { file.writeBytes(bytes) }
-        return decode(bytes)?.takeIf{cached==null || it.width>=cached!!.width}?.also { memory.put(key, it) } ?: cached
+        // Every other view of this card asked while this fetch ran, was told "tried lately" and drew nothing: they load it now.
+        return decode(bytes)?.takeIf{cached==null || it.width>=cached!!.width}?.also { memory.put(key, it);downloaded.tryEmit(key) } ?: cached
     }
 
     /** Scryfall's image of exactly this printing (its reverse face for `back`); null when there is no such printing or face. */
@@ -241,7 +262,7 @@ object Artwork {
         val metadata=try{ArtworkTransport.bytes(context,URL(art.printing.cardUrl()),4*1024*1024,setOf("application/json"))}
             catch(failure:IllegalStateException){if(failure.message=="Scryfall returned 404.")return null else throw failure}
         val record=ArtworkCatalogue.decode(Wire.objectValue(io.magicmobile.core.Json.parseObject(metadata.toString(Charsets.UTF_8)))) ?: return null
-        val image=printingImage(record,art.back,"large") ?: return null
+        val image=printingImage(record,art.back,"display") ?: return null
         return ArtworkTransport.bytes(context,URL(image),MAX_BYTES,ALLOWED_TYPES)
     }
 
@@ -250,7 +271,7 @@ object Artwork {
         val metadata=ArtworkTransport.bytes(context,URL("https://api.scryfall.com/cards/named?exact=$encoded"),4*1024*1024,setOf("application/json"))
         val record=ArtworkCatalogue.decode(Wire.objectValue(io.magicmobile.core.Json.parseObject(metadata.toString(Charsets.UTF_8)))) ?: return null
         val selected=record.faces.firstOrNull{it.name.equals(name,true)&&it.images.isNotEmpty()} ?: record
-        val image=selected.images["large"] ?: return null
+        val image=selected.images["display"] ?: return null
         return ArtworkTransport.bytes(context,URL(image),MAX_BYTES,ALLOWED_TYPES)
     }
 
@@ -279,11 +300,11 @@ object Artwork {
             }
             if(more){checkedTokens[identity]=now;return@withLock null} // Truncated search cannot prove a safe match.
             // XMage words some token rules differently from Scryfall: then one token with the same name, type, colors and P/T.
-            val record=selectEquivalentToken(candidates,identity){it.images["normal"]!=null}
-                ?: looseEquivalentToken(candidates,identity){it.images["normal"]!=null}
+            val record=selectEquivalentToken(candidates,identity){it.images["grid"]!=null}
+                ?: looseEquivalentToken(candidates,identity){it.images["grid"]!=null}
                 ?: run{checkedTokens[identity]=now;return@withLock null}
             coroutineContext.ensureActive();check(enabled(context)){"Online artwork is disabled."}
-            val image=ArtworkTransport.bytes(context,URL(record.images.getValue("normal")),MAX_BYTES,ALLOWED_TYPES)
+            val image=ArtworkTransport.bytes(context,URL(record.images.getValue("grid")),MAX_BYTES,ALLOWED_TYPES)
             coroutineContext.ensureActive();check(enabled(context)){"Online artwork is disabled."}
             if(!saveDownload(context,"token:${record.id}",ArtworkQuality.STANDARD,image)){checkedTokens[identity]=now;return@withLock null}
             saveToken(context,record)
@@ -302,9 +323,9 @@ object Artwork {
 }
 
 enum class ArtworkQuality(val id: String, val label: String, val imageVersion: String, val shortEdge: Int, val estimatedBytes: Int) {
-    COMPACT("compact", "Compact", "small", 146, 20_000),
-    STANDARD("standard", "Standard", "normal", 488, 100_000),
-    HIGH("high", "High", "large", 672, 200_000),
+    COMPACT("compact", "Compact", "thumb", 146, 9_000),
+    STANDARD("standard", "Standard", "grid", 488, 50_000),
+    HIGH("high", "High", "display", 672, 75_000),
 }
 
 internal data class ArtworkCrop(val x:Int,val y:Int,val width:Int,val height:Int)
@@ -364,6 +385,13 @@ fun CardArtwork(name: String, modifier: Modifier = Modifier, token:Boolean=false
                 Artwork.load(context, name, token, tokenIdentity, choice){cached->val shown=withContext(Dispatchers.IO){own(cached)};withContext(Dispatchers.Main){bitmap=shown}}
                     ?.let { withContext(Dispatchers.IO) { own(it) } }
             } catch(cancelled:CancellationException){throw cancelled}catch(_:Exception){bitmap}
+            // Still blank with online art on (no network yet, or the view that was fetching it went away): ask a few more times.
+            repeat(Artwork.BLANK_RETRIES) {
+                if(bitmap!=null||!consent)return@collectLatest
+                delay(Artwork.BLANK_RETRY_MS)
+                bitmap=try{Artwork.load(context,name,token,tokenIdentity,choice)?.let{withContext(Dispatchers.IO){own(it)}}}
+                    catch(cancelled:CancellationException){throw cancelled}catch(_:Exception){null}
+            }
         }
     }
     Box(modifier.background(Color(0xFFEDE7DC)), contentAlignment = Alignment.Center) {

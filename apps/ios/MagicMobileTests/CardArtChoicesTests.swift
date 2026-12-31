@@ -123,7 +123,7 @@ final class CardArtChoicesTests: XCTestCase {
                                         protocolClasses: [PrintingFixtureProtocol.self], assetStore: assets, frontFaceOfReverse: { _ in nil })
         let data = try await artwork.imageData(name: "Sol Ring", variant: .board, allowNetwork: true, art: .init(printing: cmm, back: false))
         XCTAssertEqual(data, bytes)
-        XCTAssertEqual(PrintingFixtureProtocol.requested, ["https://api.scryfall.com/cards/cmm/400?format=image&version=normal"])
+        XCTAssertEqual(PrintingFixtureProtocol.requested, ["https://api.scryfall.com/cards/cmm/400?format=image&version=grid"])
         // Without a choice the same card is still looked up by name, as before.
         PrintingFixtureProtocol.configure(["/cards/named": .image(bytes)])
         _ = try await artwork.imageData(name: "Sol Ring", variant: .board, allowNetwork: true)
@@ -137,7 +137,7 @@ final class CardArtChoicesTests: XCTestCase {
         let artwork = NativeDeckArtwork(cache: URLCache(memoryCapacity: 4_000_000, diskCapacity: 0, diskPath: nil),
                                         protocolClasses: [PrintingFixtureProtocol.self], assetStore: assets, frontFaceOfReverse: { _ in nil })
         _ = try await artwork.imageData(name: "Sol Ring", variant: .inspection, allowNetwork: true, art: .init(printing: c21, back: false))
-        XCTAssertEqual(PrintingFixtureProtocol.requested, ["https://api.scryfall.com/cards/c21/263?format=image&version=large"])
+        XCTAssertEqual(PrintingFixtureProtocol.requested, ["https://api.scryfall.com/cards/c21/263?format=image&version=display"])
     }
 
     func testOfflineServesTheSavedPrintingNotTheDefaultImageAndFallsBackToTheDefaultWhenNoneIsSaved() async throws {
@@ -192,7 +192,7 @@ final class CardArtChoicesTests: XCTestCase {
         // And the chosen printing's reverse face is that printing's `face=back`.
         PrintingFixtureProtocol.configure(["/cards/isd/51": .image(bytes)])
         _ = try await artwork.imageData(name: "Insectile Aberration", variant: .board, allowNetwork: true, art: .init(printing: isd, back: true))
-        XCTAssertEqual(PrintingFixtureProtocol.requested, ["https://api.scryfall.com/cards/isd/51?format=image&version=normal&face=back"])
+        XCTAssertEqual(PrintingFixtureProtocol.requested, ["https://api.scryfall.com/cards/isd/51?format=image&version=grid&face=back"])
     }
 
     func testSavedPrintingKeysAreSeparatePerFaceAndTargetTheRightViews() {

@@ -7,6 +7,13 @@ lost time to a trap, or learned how a tool or service really behaves.
 Write an entry for what the next agent would otherwise rediscover. Skip what the code, a commit
 message or another doc already makes plain. Link to that doc instead.
 
+## Test card art on an emulator that is online (2026-12-31)
+
+The Android emulator starts with Wi-Fi and data off (`svc wifi enable; svc data enable`), so a build with broken picture addresses looks fine: built-in art shows
+and the rest is simply blank. Check with a card the app has never shown. Doing so found two old bugs in `CardArtwork.kt`: a failed or cancelled fetch
+counted as "tried lately" for 30 minutes, and a second view of the same card asking during the first fetch got nothing and never asked again. A cache that
+remembers *asking* must say what happens to everyone who asks while the answer is on its way.
+
 ## How to add an entry
 
 Newest first, under the right heading. Keep each one to a few lines:
@@ -21,6 +28,12 @@ contradicting one.
 
 ## Style and Android parity
 
+- 2026-12-31 (Claude, card art): Scryfall turned its pictures into WebP under new names. After January 1, 2027 `small`, `large`,
+  `art_crop`, `border_crop` and PNG hotlinks are gone, and `normal` is called `jpeg`; use `thumb`, `grid`, `display`, `art` and `crop`
+  (https://scryfall.com/blog/new-webp-images-jpeg-deprecations-237). Builds before TestFlight 91 / Android 61 ask for the old names,
+  so they show only art already saved on the phone. **Rule:** name sizes through `ScryfallPicture` (iOS, Android) or `SCRYFALL_SIZE`
+  (web), let `image/webp` through every type check, and read Scryfall's blog and API changelog when planning a release.
+  Where: `NativeDeckArtwork.swift`, `ArtworkTransport.kt`, `apps/web/src/core/tokenArt.ts`, `apps/site/scripts/build-decks.mjs`.
 - 2026-12-31 (Claude, draft pages): (1) A saved thing that opens by itself hides its replacement: Caleb's Classic draft from
   December 3 reopened on every tap of Draft, so he never met the 13-pack draft that replaced it. **Rule:** a front page offers
   Continue; it doesn't jump. (2) A card with the player's own picture has no meaningful art box: cropping to it filled the
