@@ -15,8 +15,23 @@ struct DeckBanner: View {
     var art: CardArtSelection = .active
 
     var body: some View {
+        Group {
+            if LookSkin.look == .today {
+                today
+            } else {
+                LookDeckTile(model: LookDeckTileModel(name: name, commander: commander, colors: colors, detail: detail, tag: tag, bracket: bracket, chosen: chosen, art: art))
+            }
+        }
+        .frame(height: chosen ? 190 : 126)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(commander.map { "\(name), \($0)" } ?? name)
+        .accessibilityValue([tag, bracket.name, detail].compactMap(\.self).joined(separator: ", "))
+    }
+
+    private var today: some View {
         let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
-        ZStack(alignment: .bottomLeading) {
+        return ZStack(alignment: .bottomLeading) {
             ArenaArt(name: commander ?? "", colors: colors, variant: .inspection, focus: chosen ? 0.12 : 0.22, art: art)
                 .saturation(chosen ? 1 : 0.85)
             LinearGradient(stops: [.init(color: .black.opacity(chosen ? 0.1 : 0.3), location: 0), .init(color: .black.opacity(0.12), location: 0.4),
@@ -51,10 +66,6 @@ struct DeckBanner: View {
         .clipShape(shape)
         .overlay(shape.strokeBorder(chosen ? ArenaMenuStyle.gold.opacity(0.45) : .white.opacity(0.07), lineWidth: 1))
         .shadow(color: chosen ? ArenaMenuStyle.gold.opacity(0.28) : .black.opacity(0.4), radius: chosen ? 14 : 5, y: chosen ? 0 : 3)
-        .contentShape(shape)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(commander.map { "\(name), \($0)" } ?? name)
-        .accessibilityValue([tag, bracket.name, detail].compactMap(\.self).joined(separator: ", "))
     }
 }
 

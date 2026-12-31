@@ -3096,7 +3096,9 @@ struct ArenaGameResultView: View {
         GeometryReader { proxy in
             let landscape = proxy.size.width > proxy.size.height
             ZStack {
-                if !peeking {
+                if !peeking, LookSkin.look != .today, !landscape {
+                    lookResult.frame(width: proxy.size.width).transition(.opacity)
+                } else if !peeking {
                     backdrop(landscape: landscape).transition(.opacity)
                     VStack(spacing: 0) {
                         Text(word).font(ArenaMenuStyle.title(landscape ? 46 : 66)).foregroundStyle(outcome == .defeat ? Color(white: 0.9) : .white)
@@ -3140,6 +3142,35 @@ struct ArenaGameResultView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Game completed. \(word)")
+    }
+
+    /// The new looks: the look's own scene, and the word right over what it brought you.
+    private var lookResult: some View {
+        let result: LookResultModel.Outcome = switch outcome {
+        case .victory: .victory
+        case .defeat: .defeat
+        case .draw: .draw
+        }
+        return ZStack {
+            LookResultGround(model: LookResultModel(outcome: result, figure: hero.card?.card.name ?? hero.name, card: hero.card, landed: landed || reduceMotion))
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                LookResultWord(word: word, outcome: result)
+                    .scaleEffect(landed || reduceMotion ? 1 : 1.4).opacity(landed || reduceMotion ? 1 : 0)
+                    .accessibilityAddTraits(.isHeader).padding(.horizontal, 20)
+                if settled {
+                    VStack(spacing: 18) {
+                        details(landscape: false).padding(.top, 14)
+                        ways(landscape: false)
+                    }
+                    .transition(.opacity.combined(with: .offset(y: 24)))
+                } else {
+                    Color.clear.frame(height: 150)
+                }
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { settle() }
     }
 
     private func settle() {

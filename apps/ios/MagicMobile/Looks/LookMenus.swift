@@ -137,16 +137,29 @@ struct LookBar: View {
 
 // MARK: Decks
 
-/// A deck in a grid: its commander's art, its name, its colours. `width` by ArenaDeckTile.height(width).
+struct LookDeckTileModel {
+    let name: String
+    let commander: String?
+    let colors: [String]
+    /// Its record ("12 wins, 5 losses"), or the commander when the deck has another name. Only on the Decks page.
+    var detail: String?
+    /// "Playing", "Needs fixes", "New".
+    var tag: String?
+    var bracket: CommanderBracket?
+    /// On the Decks page the chosen deck's picture is taller than the rest.
+    var chosen = false
+    var art: CardArtSelection = .active
+}
+
+/// A deck as a picture: its commander's art with its name, its colours as mana symbols. It fills the frame it is given, from 96 by
+/// 104 in a grid to 400 by 190 on the Decks page.
 struct LookDeckTile: View {
-    let deck: ArenaDeckBoxModel
-    let selected: Bool
-    let width: CGFloat
+    let model: LookDeckTileModel
 
     var body: some View {
         switch LookSkin.look {
-        case .ink: InkDeckTile(deck: deck, selected: selected, width: width)
-        default: ModernDeckTile(deck: deck, selected: selected, width: width)
+        case .ink: InkDeckTile(model: model)
+        default: ModernDeckTile(model: model)
         }
     }
 }
@@ -291,5 +304,47 @@ struct LookCountdown<Face: View>: View {
 
     var body: some View {
         TimelineView(CountdownSchedule(end: end)) { face(HomeEvent.countdownText(end.timeIntervalSince($0.date))) }
+    }
+}
+
+// MARK: The end of a game
+
+struct LookResultModel {
+    enum Outcome { case victory, defeat, draw }
+    let outcome: Outcome
+    /// The card that did the work when you won, the commander who beat you when you lost, else your own commander.
+    let figure: String
+    /// That card as it was in the game, when it was one: a token has no card of its own.
+    var card: ZoneCard?
+    /// False for the first moment, so the picture can settle in.
+    let landed: Bool
+}
+
+/// The whole screen behind the result: the figure over the look's own scene, falling quiet towards the foot, where the word, your
+/// rank, the game's numbers and the two buttons stand (from about 55% of the height down).
+struct LookResultGround: View {
+    let model: LookResultModel
+
+    var body: some View {
+        Group {
+            switch LookSkin.look {
+            case .ink: InkResultGround(model: model)
+            default: ModernResultGround(model: model)
+            }
+        }
+        .ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
+/// "Victory", "Defeat" or "Draw", as large as the look says it: up to about 84 points, never wider than the screen.
+struct LookResultWord: View {
+    let word: String
+    let outcome: LookResultModel.Outcome
+
+    var body: some View {
+        switch LookSkin.look {
+        case .ink: InkResultWord(word: word, outcome: outcome)
+        default: ModernResultWord(word: word, outcome: outcome)
+        }
     }
 }

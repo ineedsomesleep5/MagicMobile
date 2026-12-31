@@ -28,6 +28,13 @@ contradicting one.
 
 ## Style and Android parity
 
+- 2026-12-31 (Claude): The whole iOS app can be type-checked in about 80 s without a build: `swiftc -typecheck -wmo` over `apps/ios/MagicMobile`
+  with the voice library's simulator frameworks on `-F`, the on-device package compiled to a module first, and a small module map for
+  `CMagicEngine`. **Without `-wmo` it starts one compiler per file and takes many times longer.** Give every checkout its own output folder: a
+  shared log is overwritten by the next run and then "0 errors" belongs to someone else. And read the errors, not the exit code: a wrapper script
+  that ends in `tail` or `grep` returns 0 for a failed `swift test`.
+  Where: `docs/THEMES.md`, `Looks/`.
+
 - 2026-12-31 (Claude, card art): Scryfall turned its pictures into WebP under new names. After January 1, 2027 `small`, `large`,
   `art_crop`, `border_crop` and PNG hotlinks are gone, and `normal` is called `jpeg`; use `thumb`, `grid`, `display`, `art` and `crop`
   (https://scryfall.com/blog/new-webp-images-jpeg-deprecations-237). Builds before TestFlight 91 / Android 61 ask for the old names,

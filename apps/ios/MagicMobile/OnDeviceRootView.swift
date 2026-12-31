@@ -841,6 +841,7 @@ struct OnDeviceRootView: View {
             case "play-host": playTab = .host; playPanel = true
             case "play-tables": playTab = .tables; playPanel = true
             case "decks", "deck": openDecks()
+            case "draft": openDraft()
             case "custom": openPlayPanel(.custom)
             case "room": playWithFriends = true; playOnline = true; showSetup = true
             case "settings":

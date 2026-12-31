@@ -47,3 +47,26 @@ Android and the web follow once Caleb has chosen: the kit's numbers and images a
 ## Log
 - 2026-12-31: animations shared, with their own agent (branch `claude/shared-motion`).
 - 2026-12-31: six looks designed through eight rounds with Caleb; approved layout on Ink and Modern; plan written.
+
+## How a look is built on iOS (2026-12-31)
+
+One choice, `magicmobile.look` (`Looks/AppLook.swift`), changes the board and every menu. `AppLook.built` lists the looks a player can pick;
+Settings > Look shows each as a picture (`Looks/LookPicker.swift`, pictures in `Assets.xcassets/Looks/Pictures`). `today` is the app as it was and
+its drawing never goes through the parts below.
+
+| File | What it holds |
+|---|---|
+| `Looks/LookParts.swift` | the board's eight parts: permanent, portrait, pile, phase, button, button label, table, icon |
+| `Looks/LookMenus.swift` | the menus' parts: ground, button, icon, title, word, switch, slider, bar, deck picture, header, foot bar, Home, result |
+| `Looks/LookSkin.swift` | colours and letters; `ArenaMenuStyle` and `ArenaGlass` answer with the chosen look's |
+| `Looks/BoardField.swift` | how large cards stand and in how many rows, shared by all; no drawing |
+| `Looks/<Name>/` | one look's drawing of every part, and nothing else |
+
+- The app decides what is on a page and what a touch does; a look only draws. Sounds, accessibility and test names stay in the app.
+- A new page needs no work per look if it uses `ArenaMenuStyle` colours and fonts, `ArenaMenuStyle.veil` for soft fills, `well` for dark hollows, `onArt`
+  for words over a dark foot of art, and the kit's buttons and controls. Never write `Color.white.opacity` or `.system(size:)` for words on a page.
+- `LookSkin.use` runs before the root draws, and the menus carry the look as their identity, so a change redraws everything. A `static let` that
+  copies a colour from `ArenaMenuStyle` keeps the old look's: make it computed.
+- Sideways the board still draws today's table in every look.
+- Pictures of every look in the real app: push to `ci/screens/looks` (`LookTourUITests`).
+

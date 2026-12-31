@@ -29,7 +29,7 @@ struct ArenaDeckTile: View {
 
     var body: some View {
         Group {
-            if LookSkin.look == .today { today } else { LookDeckTile(deck: deck, selected: selected, width: width) }
+            if LookSkin.look == .today { today } else { LookDeckTile(model: LookDeckTileModel(name: deck.name, commander: deck.commander, colors: deck.colors, tag: deck.tag, chosen: selected)) }
         }
         .frame(width: width, height: Self.height(width))
         .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: selected)

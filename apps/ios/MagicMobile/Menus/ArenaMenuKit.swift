@@ -22,6 +22,10 @@ enum ArenaMenuStyle {
     static var orangeRim: Color { LookSkin.current.orangeRim }
     /// A soft fill on the page: lighter on a dark page, darker on a light one.
     static func veil(_ amount: Double) -> Color { (LookSkin.current.light ? LookSkin.current.text : .white).opacity(amount) }
+    /// Words over a dark foot of art, on every page.
+    static var onArt: Color { LookSkin.current.light ? Color(red: 1, green: 0.98, blue: 0.94) : LookSkin.current.text }
+    /// A dark hollow in a dark page (a search field); on a light page a faint one.
+    static func well(_ amount: Double) -> Color { LookSkin.current.light ? LookSkin.current.text.opacity(0.07) : .black.opacity(amount) }
     /// What stands behind words to lift them off art: dark on a dark page, light on a light one.
     static var shade: Color { LookSkin.current.light ? .white : .black }
     static let barHeight: CGFloat = 46
@@ -102,7 +106,7 @@ struct ArenaPeekButton: View {
                     .font(ArenaMenuStyle.font(13, .bold))
                     .foregroundStyle(ArenaGlass.text)
                     .padding(.horizontal, 14).frame(height: 32)
-                    .background(Capsule().fill(Color.black.opacity(0.55)))
+                    .background(Capsule().fill(ArenaMenuStyle.well(0.55)))
                     .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
                     .frame(minHeight: 44).contentShape(Rectangle())
                     .accessibilityIdentifier(identifier)
@@ -928,7 +932,7 @@ struct ArenaSearchField: View {
         }
         .padding(.horizontal, 12)
         .frame(height: 34)
-        .background(Capsule().fill(Color.black.opacity(0.55)))
+        .background(Capsule().fill(ArenaMenuStyle.well(0.55)))
         .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 1).opacity(0.7))
         .frame(minHeight: 44)
         // A tap anywhere on the capsule starts typing, not only on the words.
