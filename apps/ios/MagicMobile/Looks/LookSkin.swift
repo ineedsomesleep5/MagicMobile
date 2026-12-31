@@ -56,6 +56,10 @@ struct LookSkin {
         switch look {
         case .today: today
         case .ink: .ink
+        case .arcana: .arcana
+        case .tavern: .tavern
+        case .observatory: .observatory
+        case .gate: .gate
         default: .modern
         }
     }

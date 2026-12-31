@@ -16,6 +16,10 @@ struct LookGround: View {
         Group {
             switch LookSkin.look {
             case .ink: InkGround(page: page)
+            case .arcana: ArcanaGround(page: page)
+            case .tavern: InnGround(page: page)
+            case .observatory: ObservatoryGround(page: page)
+            case .gate: GateGround(page: page)
             default: ModernGround(page: page)
             }
         }
@@ -48,6 +52,10 @@ struct LookMenuButton: View {
     var body: some View {
         switch LookSkin.look {
         case .ink: InkMenuButton(model: model, label: label)
+        case .arcana: ArcanaMenuButton(model: model, label: label)
+        case .tavern: InnMenuButton(model: model, label: label)
+        case .observatory: ObservatoryMenuButton(model: model, label: label)
+        case .gate: GateMenuButton(model: model, label: label)
         default: ModernMenuButton(model: model, label: label)
         }
     }
@@ -61,6 +69,10 @@ struct LookIconFace: View {
     var body: some View {
         switch LookSkin.look {
         case .ink: InkIconFace(symbol: symbol, lit: lit)
+        case .arcana: ArcanaIconFace(symbol: symbol, lit: lit)
+        case .tavern: InnIconFace(symbol: symbol, lit: lit)
+        case .observatory: ObservatoryIconFace(symbol: symbol, lit: lit)
+        case .gate: GateIconFace(symbol: symbol, lit: lit)
         default: ModernIconFace(symbol: symbol, lit: lit)
         }
     }
@@ -76,6 +88,10 @@ struct LookTitle: View {
     var body: some View {
         switch LookSkin.look {
         case .ink: InkTitle(text: text, size: size)
+        case .arcana: ArcanaTitle(text: text, size: size)
+        case .tavern: InnTitle(text: text, size: size)
+        case .observatory: ObservatoryTitle(text: text, size: size)
+        case .gate: GateTitle(text: text, size: size)
         default: ModernTitle(text: text, size: size)
         }
     }
@@ -91,6 +107,10 @@ struct LookWord: View {
     var body: some View {
         switch LookSkin.look {
         case .ink: InkWord(title: title, on: on, size: size)
+        case .arcana: ArcanaWord(title: title, on: on, size: size)
+        case .tavern: InnWord(title: title, on: on, size: size)
+        case .observatory: ObservatoryWord(title: title, on: on, size: size)
+        case .gate: GateWord(title: title, on: on, size: size)
         default: ModernWord(title: title, on: on, size: size)
         }
     }
@@ -105,6 +125,10 @@ struct LookSwitch: View {
     var body: some View {
         switch LookSkin.look {
         case .ink: InkSwitch(isOn: isOn)
+        case .arcana: ArcanaSwitch(isOn: isOn)
+        case .tavern: InnSwitch(isOn: isOn)
+        case .observatory: ObservatorySwitch(isOn: isOn)
+        case .gate: GateSwitch(isOn: isOn)
         default: ModernSwitch(isOn: isOn)
         }
     }
@@ -117,6 +141,10 @@ struct LookSlider: View {
     var body: some View {
         switch LookSkin.look {
         case .ink: InkSlider(fraction: fraction)
+        case .arcana: ArcanaSlider(fraction: fraction)
+        case .tavern: InnSlider(fraction: fraction)
+        case .observatory: ObservatorySlider(fraction: fraction)
+        case .gate: GateSlider(fraction: fraction)
         default: ModernSlider(fraction: fraction)
         }
     }
@@ -130,6 +158,10 @@ struct LookBar: View {
     var body: some View {
         switch LookSkin.look {
         case .ink: InkBar(share: share, tint: tint)
+        case .arcana: ArcanaBar(share: share, tint: tint)
+        case .tavern: InnBar(share: share, tint: tint)
+        case .observatory: ObservatoryBar(share: share, tint: tint)
+        case .gate: GateBar(share: share, tint: tint)
         default: ModernBar(share: share, tint: tint)
         }
     }
@@ -159,6 +191,10 @@ struct LookDeckTile: View {
     var body: some View {
         switch LookSkin.look {
         case .ink: InkDeckTile(model: model)
+        case .arcana: ArcanaDeckTile(model: model)
+        case .tavern: InnDeckTile(model: model)
+        case .observatory: ObservatoryDeckTile(model: model)
+        case .gate: GateDeckTile(model: model)
         default: ModernDeckTile(model: model)
         }
     }
@@ -189,6 +225,10 @@ struct LookHeader: View {
     var body: some View {
         switch LookSkin.look {
         case .ink: InkHeader(model: model)
+        case .arcana: ArcanaHeader(model: model)
+        case .tavern: InnHeader(model: model)
+        case .observatory: ObservatoryHeader(model: model)
+        case .gate: GateHeader(model: model)
         default: ModernHeader(model: model)
         }
     }
@@ -227,6 +267,10 @@ struct LookTabBar: View {
     var body: some View {
         switch LookSkin.look {
         case .ink: InkTabBar(selected: selected, select: select)
+        case .arcana: ArcanaTabBar(selected: selected, select: select)
+        case .tavern: InnTabBar(selected: selected, select: select)
+        case .observatory: ObservatoryTabBar(selected: selected, select: select)
+        case .gate: GateTabBar(selected: selected, select: select)
         default: ModernTabBar(selected: selected, select: select)
         }
     }
@@ -262,6 +306,10 @@ struct LookHome: View {
     var body: some View {
         switch LookSkin.look {
         case .ink: InkHome(content: content, size: size, chooseDeck: chooseDeck)
+        case .arcana: ArcanaHome(content: content, size: size, chooseDeck: chooseDeck)
+        case .tavern: InnHome(content: content, size: size, chooseDeck: chooseDeck)
+        case .observatory: ObservatoryHome(content: content, size: size, chooseDeck: chooseDeck)
+        case .gate: GateHome(content: content, size: size, chooseDeck: chooseDeck)
         default: ModernHome(content: content, size: size, chooseDeck: chooseDeck)
         }
     }
@@ -329,6 +377,10 @@ struct LookResultGround: View {
         Group {
             switch LookSkin.look {
             case .ink: InkResultGround(model: model)
+            case .arcana: ArcanaResultGround(model: model)
+            case .tavern: InnResultGround(model: model)
+            case .observatory: ObservatoryResultGround(model: model)
+            case .gate: GateResultGround(model: model)
             default: ModernResultGround(model: model)
             }
         }
@@ -344,6 +396,10 @@ struct LookResultWord: View {
     var body: some View {
         switch LookSkin.look {
         case .ink: InkResultWord(word: word, outcome: outcome)
+        case .arcana: ArcanaResultWord(word: word, outcome: outcome)
+        case .tavern: InnResultWord(word: word, outcome: outcome)
+        case .observatory: ObservatoryResultWord(word: word, outcome: outcome)
+        case .gate: GateResultWord(word: word, outcome: outcome)
         default: ModernResultWord(word: word, outcome: outcome)
         }
     }
