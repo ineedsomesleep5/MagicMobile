@@ -158,7 +158,7 @@ final class ParityGoldenTests: XCTestCase {
             case .firstStrikeBeat: return "first-strike"
             case let .combatStrike(id, target, _, first):
                 let aim: String
-                switch target { case let .card(card): aim = "card:\(card)"; case let .player(player): aim = "player:\(player)" }
+                switch target { case let .card(card): aim = "card:\(card)"; case let .player(player): aim = "player:\(player)"; case let .library(player): aim = "library:\(player)" }
                 return "strike \(id) -> \(aim) \(first ? "first" : "regular")"
             case let .damageMarked(id, amount): return "damage \(id) \(amount)"
             case let .leftBattlefield(id, _, zone, _): return "left \(id) \(zone?.rawValue ?? "nil")"
@@ -260,7 +260,7 @@ final class ParityGoldenTests: XCTestCase {
         case .firstStrikeBeat: return "first-strike"
         case let .combatStrike(id, target, _, first):
             let aim: String
-            switch target { case let .card(card): aim = "card:\(card)"; case let .player(player): aim = "player:\(player)" }
+            switch target { case let .card(card): aim = "card:\(card)"; case let .player(player): aim = "player:\(player)"; case let .library(player): aim = "library:\(player)" }
             return "strike \(id) -> \(aim) \(first ? "first" : "regular")"
         case let .damageMarked(id, amount): return "damage \(id) \(amount)"
         case let .leftBattlefield(id, _, zone, _): return "left \(id) \(zone?.rawValue ?? "nil")"
@@ -277,6 +277,10 @@ final class ParityGoldenTests: XCTestCase {
         case let .transformed(id, name): return "transformed \(id) \(name)"
         case let .controlChanged(id, from, to): return "control \(id) \(from) -> \(to)"
         case let .lifeChanged(id, delta): return "life \(id) \(delta)"
+        // Only with a BoardFXContext, which the shared cases don't have.
+        case let .abilityLine(from, to, _, boon): return "line \(from ?? "stack") -> \(to.id) \(boon ? "boon" : "harm")"
+        case let .cardsDrawn(id, count): return "drew \(id) \(count)"
+        case let .tappedDown(id): return "tapped \(id)"
         }
     }
 

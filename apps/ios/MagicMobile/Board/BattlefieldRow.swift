@@ -516,7 +516,7 @@ struct BattlefieldRow: View {
             }
         }
         .anchorPreference(key: PortraitCardBoundsKey.self, value: .bounds) { [card.instanceId: $0] }
-        .boardFXCardMotion(card.instanceId)
+        .boardFXCardMotion(card.instanceId, pile: true)
         .opacity(!targetableIds.isEmpty && !targetable ? 0.54 : 1)
         .overlay(alignment: .bottomLeading) {
             if group.count > peeks + 1 {

@@ -68,6 +68,7 @@ extension NativeGameView {
         .environment(\.tavernBoard, true)
         .environment(\.arenaBoard, true)
         .environment(\.arenaTableTheme, worldTable)
+        .environment(\.boardFXSurface, .today(theme: worldTable))
         .environment(\.arenaWorldMotion, motion)
         .environment(\.arenaTableLean, ArenaTableLean(canvas: canvas))
         .environment(\.arenaSafeArea, ArenaSafeArea(insets: rootProxy.safeAreaInsets))
@@ -503,6 +504,7 @@ extension NativeGameView {
                 TurnClockRing(feed: turnClockFeed, playerName: playerName, diameter: diameter * 1.08)
             } }
             .overlay { arenaVoiceHalo(seat: voiceRoom?.seat(named: opponent.displayName), diameter: diameter, badge: true) }
+            .boardFXSeat(opponent.playerId)
             .anchorPreference(key: PortraitCardBoundsKey.self, value: .bounds) { [TavernSeatAnchor.top: $0] }
         let label = opponent.isOut ? "\(name), out of the game" : "\(name), \(opponent.life) life"
         return Group {
@@ -596,6 +598,7 @@ extension NativeGameView {
                                            glow: targetID != nil ? ArenaPalette.targetGlow : nil, commanderReady: !castable.isEmpty)
             .overlay { if let turnClockFeed { TurnClockRing(feed: turnClockFeed, diameter: diameter * 1.08) } }
             .overlay { arenaVoiceHalo(seat: voiceRoom?.account, diameter: diameter, badge: false) }
+            .boardFXSeat(human.playerId)
             .anchorPreference(key: PortraitCardBoundsKey.self, value: .bounds) { [TavernSeatAnchor.bottom: $0] }
         return Group {
             if let targetID {
@@ -1269,7 +1272,8 @@ extension NativeGameView {
                            stackRect: stack,
                            handRect: CGRect(x: canvas.x(canvas.layout.hand.centerX) - 60, y: canvas.y(canvas.layout.hand.upY) - 40, width: 120, height: 80),
                            viewerLife: bounds[TavernSeatAnchor.bottom].map { CGPoint(x: $0.midX, y: $0.midY) },
-                           opponentLife: bounds[TavernSeatAnchor.top].map { CGPoint(x: $0.midX, y: $0.midY) })
+                           opponentLife: bounds[TavernSeatAnchor.top].map { CGPoint(x: $0.midX, y: $0.midY) },
+                           libraries: [human.playerId: canvas.point(canvas.layout.viewerLibrary), opponent.playerId: canvas.point(canvas.layout.opponentLibrary)])
         }
         .allowsHitTesting(false)
         .accessibilityRepresentation { EmptyView() }

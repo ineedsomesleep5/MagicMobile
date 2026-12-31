@@ -317,12 +317,14 @@ struct ArenaHeroMedallion: View {
             if player.isOut {
                 Text("Out").font(.system(size: diameter * 0.17, weight: .bold)).foregroundStyle(Color.gray)
             } else {
-                Text("\(player.life)")
-                    .font(ArenaMenuStyle.title(diameter * 0.26, .bold))
-                    .monospacedDigit()
-                    .foregroundStyle(Color.white)
-                    .contentTransition(.numericText(value: Double(player.life)))
-                    .animation(.easeOut(duration: 0.3), value: player.life)
+                BoardFXLife(playerID: player.playerId, life: player.life) { life in
+                    Text("\(life)")
+                        .font(ArenaMenuStyle.title(diameter * 0.26, .bold))
+                        .monospacedDigit()
+                        .foregroundStyle(Color.white)
+                        .contentTransition(.numericText(value: Double(life)))
+                        .animation(.easeOut(duration: 0.3), value: life)
+                }
             }
         }
         .lineLimit(1)

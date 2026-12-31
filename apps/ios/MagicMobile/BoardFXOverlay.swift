@@ -25,7 +25,10 @@ struct BoardFXAnchors {
     var opponentHandPoint: CGPoint
     /// Player names, for the ribbon under an opponent's spell.
     var playerLabels: [String: String] = [:]
+    /// Where each player's library lies, on boards that show it (Arena); elsewhere cards are drawn from the portrait.
+    var libraries: [String: CGPoint] = [:]
 
+    func libraryPoint(_ playerID: String) -> CGPoint { libraries[playerID] ?? playerPoint(playerID) }
     func label(_ playerID: String?) -> String? { playerID.flatMap { playerLabels[$0] } }
     func playerPoint(_ playerID: String) -> CGPoint { playerID == viewerID ? viewerPoint : opponentPoint }
     func handPoint(_ playerID: String?) -> CGPoint { playerID == viewerID ? viewerHandPoint : opponentHandPoint }
@@ -47,6 +50,13 @@ struct BoardFXOverlay: View {
     /// The objects on the stack now: a spell the Arena board never saw there (cast and resolved between two snapshots)
     /// is shown at the stack card's place for its reveal instead.
     var arenaStackIDs: Set<String> = []
+    /// What the tiles and portraits do meanwhile, so a card that is leaving moves with the hit it took.
+    var motion = BoardFXCardMotion()
+    /// For a card inside a pile, the pile's cards: one of them has a place on the board.
+    var piles: [String: [String]] = [:]
+    /// The look's cards and outlines (docs/MOTION.md). With one, the shared stage draws every effect; without (Hearth),
+    /// this view's own painting does.
+    @Environment(\.boardFXSurface) private var surface
 
     /// Cards that just left the battlefield no longer report bounds; keep their last rectangle.
     @State private var lastKnownBounds: [String: CGRect] = [:]
@@ -67,6 +77,10 @@ struct BoardFXOverlay: View {
                 TimelineView(.animation(minimumInterval: heat.effectsFrameInterval)) { timeline in
                     let now = BoardFXTime.slowdown == 1 ? timeline.date : BoardFXTime.now
                     let _ = clock.observe(effects, at: now)
+                    if let surface {
+                        BoardFXStage(effects: effects, subjects: subjects, motion: motion, anchors: anchors, clock: clock, surface: surface, now: now,
+                                     stackEmpty: arenaStackIDs.isEmpty, pullOrigins: pullOrigins, rect: rect)
+                    } else {
                     ZStack {
                         Canvas { context, size in
                             for effect in effects {
@@ -96,6 +110,7 @@ struct BoardFXOverlay: View {
                             }
                         }
                     }
+                    }
                 }
                 .task(id: effects.last?.id) {
                     #if DEBUG
@@ -107,7 +122,7 @@ struct BoardFXOverlay: View {
                     while !Task.isCancelled {
                         let now = BoardFXTime.now
                         let end = effects.map { effect in
-                            (clock.origin(for: effect.start) ?? now).addingTimeInterval(effect.scheduled.end)
+                            (clock.origin(for: effect.start) ?? now).addingTimeInterval(effect.scheduled.end + effect.scheduled.aftermath)
                         }.max() ?? now
                         let wait = end.timeIntervalSince(now) + 0.05
                         if wait <= 0.05 && effects.allSatisfy({ clock.origin(for: $0.start) != nil }) { break }
@@ -145,7 +160,9 @@ struct BoardFXOverlay: View {
     }
 
     private func rect(_ cardID: String) -> CGRect? {
-        cardBounds[cardID] ?? lastKnownBounds[cardID]
+        if let own = cardBounds[cardID] ?? lastKnownBounds[cardID] { return own }
+        guard let mates = piles[cardID] else { return nil }
+        return mates.lazy.compactMap { cardBounds[$0] }.first ?? mates.lazy.compactMap { lastKnownBounds[$0] }.first
     }
 
     /// An opponent's name over the ribbon, so a glance says whose spell it is; nothing for yours.
@@ -158,6 +175,7 @@ struct BoardFXOverlay: View {
         switch target {
         case let .card(id): return rect(id).map { CGPoint(x: $0.midX, y: $0.midY) }
         case let .player(id): return anchors.playerPoint(id)
+        case let .library(id): return anchors.libraryPoint(id)
         }
     }
 
@@ -425,6 +443,8 @@ struct BoardFXOverlay: View {
             // Bigger swings read bigger.
             let size = min(64, 34 + CGFloat(abs(delta)) * 2.5)
             BoardFXPainter.number(delta < 0 ? "\(delta)" : "+\(delta)", at: point, color: color, size: size, progress: p, motion: motion, in: &context)
+        // Only the shared stage draws these.
+        case .abilityLine, .cardsDrawn, .tappedDown: return
         }
     }
 }
@@ -944,7 +964,14 @@ enum BoardFXSound {
             case .attackDeclared: cues.append(Cue(sound: .attack, at: fx.delay))
             case .blockDeclared: cues.append(Cue(sound: .block, at: fx.delay))
             case let .combatStrike(_, target, _, _):
-                cues.append(Cue(sound: target == .player(viewerID) ? .playerHit : .strike, at: fx.handoff))
+                // The heavier the hit, the fuller it sounds; ten and more is both at once (Arena board).
+                let volume: Float = fx.strike.map { [0.6, 0.85, 1, 1][$0.force.rawValue] } ?? 1
+                let sound: GameSound = target == .player(viewerID) ? .playerHit : .strike
+                cues.append(Cue(sound: sound, at: fx.handoff, volume: volume))
+                if fx.strike?.force == .crushing { cues.append(Cue(sound: sound == .strike ? .playerHit : .strike, at: fx.handoff)) }
+                if let player = fx.strike?.carriesInto {
+                    cues.append(Cue(sound: player == viewerID ? .playerHit : .strike, at: fx.delay + BoardFXStrikeBeat.carry(fx.duration), volume: volume))
+                }
             case .firstStrikeBeat: break
             case .damageMarked:
                 if !hasStrike { cues.append(Cue(sound: .strike, at: fx.delay, volume: 0.7)) }
@@ -966,6 +993,11 @@ enum BoardFXSound {
             case .statsChanged: cues.append(Cue(sound: .counter, at: fx.delay, volume: 0.4))
             case .phased: cues.append(Cue(sound: .exile, at: fx.delay, volume: 0.55))
             case .transformed: cues.append(Cue(sound: .cardPlay, at: fx.delay))
+            case .abilityLine:
+                // Lines leave together, so one chime. What they do has its own sound.
+                if !cues.contains(where: { $0.sound == .ability }) { cues.append(Cue(sound: .ability, at: fx.delay, volume: 0.45)) }
+            case .cardsDrawn: break
+            case .tappedDown: cues.append(Cue(sound: .cardPickup, at: fx.delay, volume: 0.7))
             case .controlChanged: cues.append(Cue(sound: .steal, at: fx.delay + fx.duration * BoardFXScheduler.stealHookFraction))
             case let .lifeChanged(id, delta):
                 if delta > 0 {
@@ -982,7 +1014,15 @@ enum BoardFXSound {
 enum BoardFXHaptics {
     @MainActor
     static func play(_ scheduled: [ScheduledBoardFX], viewerID: String) {
-        if let strike = scheduled.filter({ if case .combatStrike = $0.event { return true }; return false }).map(\.handoff).min() {
+        let weighed = scheduled.filter { $0.strike != nil }
+        // On the Arena board each hit is felt as hard as it is.
+        for fx in weighed.prefix(5) {
+            let force = fx.strike?.force ?? .hit
+            DispatchQueue.main.asyncAfter(deadline: .now() + fx.handoff) {
+                UIImpactFeedbackGenerator(style: [.light, .medium, .heavy, .heavy][force.rawValue]).impactOccurred(intensity: [0.6, 0.8, 0.85, 1][force.rawValue])
+            }
+        }
+        if weighed.isEmpty, let strike = scheduled.filter({ if case .combatStrike = $0.event { return true }; return false }).map(\.handoff).min() {
             DispatchQueue.main.asyncAfter(deadline: .now() + strike) {
                 UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
             }
@@ -1377,15 +1417,49 @@ extension EnvironmentValues {
 /// Layout and anchors are unaffected.
 struct BoardFXCardMotionModifier: ViewModifier {
     let cardID: String
+    /// The tile stands for a pile: when some of it goes out to hit, the pile stays.
+    var pile = false
     @Environment(\.boardFXCardMotion) private var motion
     @Environment(\.boardFXClock) private var clock
     @Environment(\.tavernBoard) private var tavern
+    @Environment(\.arenaBoard) private var arena
     /// The window currently hiding the tile (for windows that start later).
     @State private var hiding: BoardFXCardMotion.Hidden?
     /// Windows that have finished; the tile shows again unless another window covers it.
     @State private var revealed = Set<BoardFXCardMotion.Hidden>()
 
-    func body(content: Content) -> some View {
+    @ViewBuilder func body(content: Content) -> some View {
+        if arena { shared(content) } else { hearth(content) }
+    }
+
+    /// Every look's tile: its stance, and its moves on the same frame clock as the cards that fly (BoardFXMoves).
+    private func shared(_ content: Content) -> some View {
+        let stance = motion.stances[cardID], moves = stance?.moves == true
+        let kind = stance?.kind ?? .attacking, direction = stance?.direction ?? 0
+        let forward: CGFloat = !moves ? 0 : CGFloat(direction) * (kind == .blocking ? 7 : 12)
+        // Attackers lean into it: the edge toward the opponent goes down, the near one comes up.
+        let lean: Double = !moves ? 0 : -direction * (kind == .attacking ? 13 : kind == .chosen ? 9 : 0)
+        return content
+            .background {
+                if let stance, stance.kind != .chosen {
+                    TavernTileGlow(color: stance.kind == .blocking ? BoardFXPainter.blockSteel : BoardFXPainter.attackRed).transition(.opacity)
+                }
+            }
+            .rotation3DEffect(.degrees(lean), axis: (x: 1, y: 0, z: 0), perspective: 0.5)
+            .scaleEffect(!moves ? 1 : kind == .chosen ? 1.08 : 1.05)
+            .offset(y: forward)
+            .animation(.spring(response: 0.32, dampingFraction: 0.68), value: stance)
+            .modifier(BoardFXMoves(moves: motion.moves[cardID] ?? [], hidden: pile ? [] : motion.hidden[cardID] ?? []))
+            .keyframeAnimator(initialValue: 0.0, trigger: motion.flips[cardID] ?? -1) { view, angle in
+                view.rotation3DEffect(.degrees(angle), axis: (x: 0, y: 1, z: 0), perspective: 0.55)
+            } keyframes: { _ in
+                CubicKeyframe(90.0, duration: 0.2)
+                MoveKeyframe(-90.0)
+                SpringKeyframe(0.0, duration: 0.42, spring: .bouncy)
+            }
+    }
+
+    private func hearth(_ content: Content) -> some View {
         let windows = motion.hidden[cardID] ?? []
         let hidden = windows.contains { !revealed.contains($0) && ($0.from <= 0 || hiding == $0) }
         let lunge = motion.lunges[cardID]
@@ -1394,7 +1468,7 @@ struct BoardFXCardMotionModifier: ViewModifier {
         let direction = CGFloat(lunge?.direction ?? 0)
         let stanceColor = stance?.kind == .blocking ? BoardFXPainter.blockSteel : BoardFXPainter.attackRed
         let forward: CGFloat = stance?.moves == true ? CGFloat(stance!.direction) * (stance!.kind == .attacking ? 12 : 7) : 0
-        content
+        return content
             .overlay {
                 if stance != nil && !tavern {
                     RoundedRectangle(cornerRadius: 8)
@@ -1459,8 +1533,8 @@ struct BoardFXCardMotionModifier: ViewModifier {
 }
 
 extension View {
-    func boardFXCardMotion(_ cardID: String) -> some View {
-        modifier(BoardFXCardMotionModifier(cardID: cardID))
+    func boardFXCardMotion(_ cardID: String, pile: Bool = false) -> some View {
+        modifier(BoardFXCardMotionModifier(cardID: cardID, pile: pile))
     }
 }
 
