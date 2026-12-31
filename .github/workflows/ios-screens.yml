@@ -95,6 +95,11 @@ jobs:
           cp "$RUNNER_TEMP/summary.txt" "$RUNNER_TEMP/out/" || true
           xcrun xcresulttool export attachments --path "$RUNNER_TEMP/result.xcresult" --output-path "$RUNNER_TEMP/raw" || true
           python3 scripts/ci/ui_shots.py "$RUNNER_TEMP/raw" "$RUNNER_TEMP/out/shots"
+          # Why a test stopped: what the app was doing (Xcode's spindump) and the end of the log.
+          if grep -q "failed (" "$RUNNER_TEMP/summary.txt" 2>/dev/null; then
+            mkdir -p "$RUNNER_TEMP/out/why"; tail -400 "$RUNNER_TEMP/test.log" > "$RUNNER_TEMP/out/why/test-log-end.txt"
+            for f in "$RUNNER_TEMP"/raw/*.txt; do [ -f "$f" ] && gzip -c "$f" > "$RUNNER_TEMP/out/why/$(basename "$f").gz"; done; true
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
