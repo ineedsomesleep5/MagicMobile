@@ -8,6 +8,18 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.coroutines.coroutineContext
 
+/**
+ * Scryfall's picture sizes. They are WebP since January 1, 2027: that day its JPEGs small, large, art_crop and border_crop went away
+ * and normal became jpeg (scryfall.com/blog, "New WebP images"). The old names are still read where they were saved (iOS ScryfallPicture).
+ */
+internal object ScryfallPicture {
+    val TYPES = setOf("image/webp", "image/jpeg", "image/png")
+    private val names = mapOf("thumb" to listOf("thumb", "small"), "grid" to listOf("grid", "normal", "jpeg"), "display" to listOf("display", "large"))
+    /** A card's `image_uris`, from before the change or after it, under the new names. */
+    fun addresses(uris: Map<String, Any?>?): Map<String, String> =
+        names.mapNotNull { (size, keys) -> keys.firstNotNullOfOrNull { uris?.get(it) as? String }?.let { size to it } }.toMap()
+}
+
 /** No redirects, credentials, cookies, or non-Scryfall hosts (backs.scryfall.io serves the Magic card back). Cancellation closes the socket. */
 internal object ArtworkTransport {
     suspend fun bytes(context:Context,url:URL,maximum:Int,types:Set<String>,body:ByteArray?=null):ByteArray {

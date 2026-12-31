@@ -15,8 +15,8 @@ fun main() {
     fun parse(rows:List<Obj>,array:Boolean=false)=ArtworkCatalogue.parse(ByteArrayInputStream((if(array)"[" else "").toByteArray()+rows.map{Wire.encode(it)}.reduce{a,b->a+(if(array)","else"\n").toByteArray()+b}+(if(array)"]"else"").toByteArray()))
     for(rows in listOf(listOf(transform,art),listOf(art,transform))) {
         val catalogue=parse(rows)
-        check(catalogue.card("Delver of Secrets")?.images?.get("normal")==image("front")["normal"])
-        check(catalogue.card("Insectile Aberration")?.images?.get("normal")==image("back")["normal"])
+        check(catalogue.card("Delver of Secrets")?.images?.get("grid")==image("front")["normal"])
+        check(catalogue.card("Insectile Aberration")?.images?.get("grid")==image("back")["normal"])
         check(catalogue.card("Delver of Secrets")?.faces?.size==2)
     }
     check(parse(listOf(transform),true).card("Insectile Aberration")!=null)
@@ -49,7 +49,7 @@ fun main() {
         val live=ArtworkCatalogue.parse(input)
         check(live.tokens.size>500)
         check(live.card("Delver of Secrets")?.faces?.any{it.name=="Insectile Aberration"}==true)
-        check(live.card("Insectile Aberration")?.images?.get("normal")!=live.card("Delver of Secrets")?.images?.get("normal"))
+        check(live.card("Insectile Aberration")?.images?.get("grid")!=live.card("Delver of Secrets")?.images?.get("grid"))
         println("Live catalogue tokens: ${live.tokens.size}; unavailable: ${live.unavailableTokens.size}")
         // What a full download would still miss: tokens and emblems cards point to that this bulk lacks.
         val uncovered=live.referencedTokensWithoutDownload()
