@@ -1071,7 +1071,7 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
     }
     LaunchedEffect(portraitModeEnabled, activeGame) { OrientationController.apply(activity, portraitModeEnabled, activeGame) }
     LaunchedEffect(session.snapshot?.isCompleted, session.snapshot?.isSpectating) { recordFinishedGameIfNeeded() }
-    LaunchedEffect(session.snapshot?.id, session.snapshot?.activePlayerId, session.snapshot?.turn, session.snapshot?.promptEnvelopeV2?.id) { session.snapshot?.let(gameWatch::note) }
+    LaunchedEffect(session.snapshot?.id, session.snapshot?.activePlayerId, session.snapshot?.turn, session.snapshot?.promptEnvelopeV2?.id) { session.snapshot?.let { gameWatch.note(it) } }
     LaunchedEffect(session.snapshot?.turn) { io.magicmobile.android.ui.GamePerformanceRecorder.noteTurn(session.snapshot?.turn) }
     LaunchedEffect(session.snapshot?.id) {
         if (session.snapshot?.id != null) io.magicmobile.android.ui.GamePerformanceRecorder.noteBoard(

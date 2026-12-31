@@ -250,7 +250,7 @@ final class RankedStandingTests: XCTestCase {
             XCTAssertEqual(GameFacts.ending(outcome: item.outcome, left: item.left, conceded: item.conceded, inCombat: item.inCombat, loser: loser)?.rawValue, item.expect, item.name)
         }
         for item in cases.watch {
-            var watch = GameWatch()
+            let watch = GameWatch()
             for note in item.notes { watch.note(game: note.game, turn: note.turn, viewerActive: note.viewerActive, hand: note.hand) }
             XCTAssertEqual(watch.wentFirst, item.wentFirst, item.name)
             XCTAssertEqual(watch.mulligans, item.mulligans, item.name)

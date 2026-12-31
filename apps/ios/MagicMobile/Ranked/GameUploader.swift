@@ -139,7 +139,7 @@ struct GameFacts: Codable, Equatable, Sendable {
 
 /// What a game's facts need from while it is played: who went first, the hands seen and a concession. A game picked up later than its first
 /// turn leaves those unknown.
-struct GameWatch: Equatable, Sendable {
+final class GameWatch {
     private(set) var gameID = ""
     private(set) var wentFirst: Bool?
     private var hands = 0
@@ -150,14 +150,14 @@ struct GameWatch: Equatable, Sendable {
 
     /// `viewerActive`: whether the active player is the viewer; XMage names the starting player active while the opening hands are kept.
     /// `hand`: the open mulligan question, by its prompt.
-    mutating func note(game: String, turn: Int, viewerActive: Bool?, hand: String?) {
-        if game != gameID { self = GameWatch(); gameID = game }
+    func note(game: String, turn: Int, viewerActive: Bool?, hand: String?) {
+        if game != gameID { gameID = game; wentFirst = nil; hands = 0; lastHand = nil; conceded = false }
         guard turn <= 1 else { return }
         if let viewerActive { wentFirst = viewerActive }
         if let hand, hand != lastHand { lastHand = hand; hands += 1 }
     }
 
-    mutating func note(_ snapshot: GameSnapshot) {
+    func note(_ snapshot: GameSnapshot) {
         let prompt = snapshot.promptEnvelopeV2
         let asks = prompt?.confirmation != nil && prompt?.message.localizedCaseInsensitiveContains("mulligan") == true
         note(game: snapshot.id, turn: snapshot.turn, viewerActive: snapshot.activePlayerId.map(snapshot.isViewer), hand: asks ? prompt?.id : nil)

@@ -74,7 +74,7 @@ struct OnDeviceRootView: View {
     @State private var confirmLeave = false
     /// When this game's engine match began, for the game's length on the profile.
     @State private var gameStartedAt: Date?
-    /// Who went first, mulligans and a concession, for the game's facts.
+    /// Who went first, mulligans and a concession, for the game's facts. A class, so noting a snapshot draws nothing again.
     @State private var gameWatch = GameWatch()
     @StateObject private var emotes = EmoteCenter()
     /// Voice chat for this online game (VoiceRoom); nil in solo games and while the server's switch is off.
@@ -2440,7 +2440,9 @@ struct OnDeviceRootView: View {
                 seed = ticket?.seed
                 // The server tunes the AI without an app build: its skill, mistakes and the deck's Power.
                 if let tuned = ticket?.ai {
-                    foe = repick?(tuned.power, tuned.counter ? await DeckStyleStore.style(of: deck) : nil) ?? opponent
+                    var style: DeckStyle?
+                    if tuned.counter { style = await DeckStyleStore.style(of: deck) }
+                    foe = repick?(tuned.power, style) ?? opponent
                     aiSkill = tuned.skill; mistakes = tuned.mistakePercent
                     activeMatch = ActiveMatch(mode: mode, deckID: selectedDeckID, deckName: deck.name, commander: deck.commander?.cardName,
                                               colors: selectedDeckColors, deckBracket: deckBracket.rawValue,
