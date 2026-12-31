@@ -127,6 +127,7 @@ struct ObservatoryHome: View {
     private func name(_ text: String, _ plan: ObservatoryHomePlan) -> some View {
         let name = ObservatoryStyle.fitted(text, size: 14, width: plan.side)
         return Text(name.text).font(name.font).foregroundStyle(ObservatoryStyle.title).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(min(1, 13 / name.size)).accessibilityLabel(text)
+            .fixedSize(horizontal: false, vertical: true)
             .shadow(color: ObservatoryStyle.shade, radius: 2, y: 1)
     }
 
@@ -284,8 +285,13 @@ private struct ObservatoryScene: View {
 struct ObservatoryFigureArt<Content: View>: View {
     let name: String
     var card: ZoneCard? = nil
+    /// A deck's own choice of picture.
+    var art: CardArtSelection = .active
+    /// Off where many pass by: finding a figure takes the phone a moment.
+    var finds = true
     @ViewBuilder let content: (UIImage?, HeroFigure?) -> Content
     @Environment(\.magicReduceMotion) private var reduceMotion
+    private struct Wanted: Hashable { let art: ObjectIdentifier?; let finds: Bool }
     @State private var arrived: UIImage?
     @State private var shown: (art: UIImage, figure: HeroFigure?)?
 
@@ -296,13 +302,14 @@ struct ObservatoryFigureArt<Content: View>: View {
                 if let card {
                     NativeCardArtworkView(card: card, variant: .inspection, contentMode: .fill, artOnly: true, settled: { arrived = $0 }) { _, _ in Color.clear }
                 } else {
-                    NativeCardArtworkView(name: name, variant: .inspection, contentMode: .fill, artOnly: true, settled: { arrived = $0 }) { _, _ in Color.clear }
+                    NativeCardArtworkView(name: name, variant: .inspection, contentMode: .fill, artOnly: true, art: art, settled: { arrived = $0 }) { _, _ in Color.clear }
                 }
             }
             .frame(width: 1, height: 1).clipped().opacity(0)
         }
-        .task(id: arrived.map(ObjectIdentifier.init)) {
-            guard let art = arrived else { return }
+        .task(id: Wanted(art: arrived.map(ObjectIdentifier.init), finds: finds)) {
+            guard let art = arrived, shown?.art !== art || shown?.figure == nil else { return }
+            if !finds { shown = (art, nil); return }
             let figure = await HeroFigure.of(art, name: name)
             guard !Task.isCancelled else { return }
             withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.4)) { shown = (art, figure) }
