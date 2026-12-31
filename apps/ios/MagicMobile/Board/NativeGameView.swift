@@ -1141,7 +1141,7 @@ struct NativeGameView: View {
             boardPresentation(boardSurface, snapshot: snapshot)
                 .environment(\.cardFrames, isArenaBoard ? arenaCardFrames : hearthCardFrames)
                 // The Arena board's sheets, menus, dialogs and pop-ups wear its glass, not the Hearth board's leather.
-                .environment(\.arenaBoard, isArenaBoard)
+                .environment(\.arenaBoard, isArenaBoard).environment(\.look, boardLook)
                 .environment(\.arenaPeeking, $arenaPeeking)
                 // The tavern's candle sits under the clock: the status bar leaves during a game. On a
                 // hidden background, so the board itself never becomes one big accessibility element.
@@ -1154,7 +1154,7 @@ struct NativeGameView: View {
                         OpeningHandOverlay(choice: choice, cards: hand, pending: pendingActionId != nil,
                                            heading: snapshot.startingPlayerHeading, answer: runCommand)
                             .environment(\.tavernBoard, isTavernBoard)
-                            .environment(\.arenaBoard, isArenaBoard)
+                            .environment(\.arenaBoard, isArenaBoard).environment(\.look, boardLook)
                             .transition(.opacity)
                     }
                 }
@@ -1176,7 +1176,7 @@ struct NativeGameView: View {
                     if snapshot.isCompleted {
                         GameCompletionOverlay(snapshot: snapshot, stats: gameStats, newGame: newGame, quitGame: quitGame)
                             .environment(\.tavernBoard, isTavernBoard)
-                            .environment(\.arenaBoard, isArenaBoard)
+                            .environment(\.arenaBoard, isArenaBoard).environment(\.look, boardLook)
                             .transition(boardOverlayTransition)
                     }
                 }
@@ -1528,7 +1528,7 @@ struct NativeGameView: View {
                     BoardTurnBanner(title: snapshot.isViewer(active) ? "Your turn" : "\(snapshot.playerLabel(active))’s turn",
                                     turn: snapshot.displayTurn, isViewer: snapshot.isViewer(active))
                         .environment(\.tavernBoard, isTavernBoard)
-                        .environment(\.arenaBoard, isArenaBoard)
+                        .environment(\.arenaBoard, isArenaBoard).environment(\.look, boardLook)
                         // Leaves by shrinking up toward the top bar's turn label.
                         .transition(.asymmetric(insertion: .opacity,
                                                 removal: .scale(scale: 0.2, anchor: .top).combined(with: .offset(y: -220)).combined(with: .opacity)))

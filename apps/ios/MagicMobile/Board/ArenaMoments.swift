@@ -11,6 +11,8 @@ import SwiftUI
 struct ArenaCastPlate: View {
     let plan: ArenaCastPlatePlan
     let width: CGFloat
+    /// In a new look the card itself says what it is and the buttons say whose call it is: only another player's name stands under it.
+    var quiet = false
     @Environment(\.magicReduceMotion) private var reduceMotion
 
     private static let mineEdge = Color(red: 0.55, green: 0.85, blue: 1)
@@ -18,6 +20,20 @@ struct ArenaCastPlate: View {
     private static let holdsColor = Color(red: 1, green: 0.70, blue: 0.29)
 
     var body: some View {
+        Group { if quiet { caster } else { plate } }
+            .allowsHitTesting(false)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(plan.accessibilityLabel)
+            .accessibilityIdentifier("arena.castPlate")
+    }
+
+    private var caster: some View {
+        Text(plan.mine ? " " : plan.caster).font(ArenaMenuStyle.title(17)).foregroundStyle(ArenaMenuStyle.text)
+            .shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 3, y: 1).lineLimit(1).minimumScaleFactor(0.7)
+            .frame(width: width, alignment: .trailing)
+    }
+
+    private var plate: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text("\(plan.caster) · \(plan.kind)".uppercased())
                 .font(ArenaMenuStyle.font(8.5, .heavy)).tracking(1.2)
@@ -50,10 +66,6 @@ struct ArenaCastPlate: View {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .strokeBorder((plan.mine ? Self.mineEdge : Self.theirEdge).opacity(0.45), lineWidth: 1)
         }
-        .allowsHitTesting(false)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(plan.accessibilityLabel)
-        .accessibilityIdentifier("arena.castPlate")
     }
 
     @ViewBuilder
