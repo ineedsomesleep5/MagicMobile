@@ -292,6 +292,10 @@ Edge Functions → Secrets). Then `voiceChat: true` in the switches turns the mi
   a crushing loss at the player's next ranked start (`settlement = 'abandoned'`). Late tickets are never begun, so they
   never count. Apply it whenever; apps that don't call `mm_ranked_ai_begin` are unaffected.
 
+## News (built 2026-12-31, not live)
+
+Hide, pin or add an item, or switch a source off: `docs/NEWS.md`.
+
 ## Table browser (2026-12-03, web and iOS)
 
 The Play panel's Tables tab (after Caleb's Manafold screenshots, in our own look) shows how many players are online and

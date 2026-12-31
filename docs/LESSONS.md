@@ -734,6 +734,12 @@ contradicting one.
 
 ## Server
 
+- 2026-12-31 (Claude, news): (1) Scryfall marks every card `not_legal` in Commander until its release day, so a search for upcoming
+  cards with `legal:commander` finds nothing. **Rule:** search `is:commander is:firstprinting date>=<today>` and leave out acorn, silver-bordered
+  and joke sets yourself. A search with no match answers 404 with `code: not_found`: an answer, not an outage. (2) Compare card lists by
+  `oracle_id`, not by name. (3) Node 22.18+ runs an edge function's `.ts` modules directly, so `node --test` can test them if `Deno` stays in `index.ts`.
+  Where: `supabase/functions/news-refresh/`, `supabase/tests/news.test.mjs`.
+
 - 2026-11-17 (Cursor, send feedback): `grant execute ... to service_role` fails on a database that has no such role, and PGlite doesn't
   create it. **Rule:** grant inside `do` after `pg_roles` shows the role, and create `service_role` in the PGlite harness
   before the migration. `mm_feedback_summary(p_since)` is the start of the window (`created_at >= p_since`), not the end.

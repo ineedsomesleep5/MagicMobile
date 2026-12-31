@@ -416,3 +416,8 @@ enabled = true
 # Voice chat tokens (supabase/functions/agora-token, docs/VOICE_CHAT.md); the secret AGORA_APP_CERTIFICATE is set in the dashboard.
 [functions.agora-token]
 verify_jwt = true
+
+# The news refresh (supabase/functions/news-refresh, docs/NEWS.md): called by a schedule, which has no user token. The function
+# itself refuses every call without the secret NEWS_REFRESH_SECRET.
+[functions.news-refresh]
+verify_jwt = false

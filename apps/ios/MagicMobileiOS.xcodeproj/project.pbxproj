@@ -123,6 +123,7 @@
 		3C59DA47815A5366726D5543 /* music-menu-2.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 37B38E682FB38C9A11F80A64 /* music-menu-2.m4a */; };
 		3CF04FAD6151365E9FB7BF17 /* GameEmotes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B027E570ED728E99BAF998FC /* GameEmotes.swift */; };
 		3D2971A4F6932992B7EEF6CC /* PlayerRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C6ACBDAED90C5A5F8EF85B2 /* PlayerRecord.swift */; };
+		3DF2AA11F35DE6F69FE7AB30 /* NewsFeedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EB8D0562D92BDACB721B571 /* NewsFeedTests.swift */; };
 		3EB0AFCEC7E5DBBC27C542F2 /* land-plains.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 9D09ABCC55F8496B6228AC9D /* land-plains.m4a */; };
 		3ECBD0A4221A9460BDBCEF32 /* BoardEventTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = B892F4CD432E22F7B9F3DB29 /* BoardEventTimeline.swift */; };
 		3EE455CD7ECF515892E69BA6 /* arrive-planeswalker.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 19B7367E027F452F316250F8 /* arrive-planeswalker.m4a */; };
@@ -460,6 +461,7 @@
 		E9656A432C04D996755F0395 /* DeckStudioEDHRECView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D46DC26B21BA71ACE6F42A6 /* DeckStudioEDHRECView.swift */; };
 		E9C85A00EB6DBC16AFC07499 /* NativeDeckMetadataCatalogue.swift in Sources */ = {isa = PBXBuildFile; fileRef = E557CD5B9182F00AB74366F4 /* NativeDeckMetadataCatalogue.swift */; };
 		E9DFEEB04014308A99E516F2 /* creature-insect-1.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 5B1197F9C88D6CA844C0CB10 /* creature-insect-1.m4a */; };
+		E9F8461D91A50207B342606B /* NewsFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9008C607FCF91F742C826DA8 /* NewsFeed.swift */; };
 		EA2FD26E42969EFFE3FF6695 /* DeckStudioPreflightTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B185C53A91B6851F26E4D1CD /* DeckStudioPreflightTests.swift */; };
 		EA415BD7D592F3EB0D78342A /* PackEmblems.swift in Sources */ = {isa = PBXBuildFile; fileRef = E50C603474C7B6BEDEAFF9F9 /* PackEmblems.swift */; };
 		EA49245B1C79B0C193DE935F /* PackDraftBuild.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B210C861C093CFBE2D341CA /* PackDraftBuild.swift */; };
@@ -733,6 +735,7 @@
 		6DCBB862150FF8889AA6A8D7 /* block.m4a */ = {isa = PBXFileReference; path = block.m4a; sourceTree = "<group>"; };
 		6E8B5A7480ED49E9D8B2ED38 /* arrive-artifact.m4a */ = {isa = PBXFileReference; path = "arrive-artifact.m4a"; sourceTree = "<group>"; };
 		6EA5ECC621D4E6094CABD432 /* ParityGoldenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParityGoldenTests.swift; sourceTree = "<group>"; };
+		6EB8D0562D92BDACB721B571 /* NewsFeedTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewsFeedTests.swift; sourceTree = "<group>"; };
 		6FAAF062D54C6CA4FDE0C963 /* TokenDownloadCoverageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenDownloadCoverageTests.swift; sourceTree = "<group>"; };
 		704C43AD2F32E4C1F3409DCD /* creature-dragon-1.m4a */ = {isa = PBXFileReference; path = "creature-dragon-1.m4a"; sourceTree = "<group>"; };
 		7097D40BBC8309738BF54B7F /* ui-close.caf */ = {isa = PBXFileReference; path = "ui-close.caf"; sourceTree = "<group>"; };
@@ -789,6 +792,7 @@
 		8D79F5F594B8E0006ACA341E /* HoldCardInspectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoldCardInspectionTests.swift; sourceTree = "<group>"; };
 		8D94682BB495FF92553A5822 /* cast-permanent.m4a */ = {isa = PBXFileReference; path = "cast-permanent.m4a"; sourceTree = "<group>"; };
 		8FCB5F336838EAC2C7DFB609 /* book-close.m4a */ = {isa = PBXFileReference; path = "book-close.m4a"; sourceTree = "<group>"; };
+		9008C607FCF91F742C826DA8 /* NewsFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewsFeed.swift; sourceTree = "<group>"; };
 		907D02328E35C81004D79776 /* creature-dragon-2.m4a */ = {isa = PBXFileReference; path = "creature-dragon-2.m4a"; sourceTree = "<group>"; };
 		909BEBAAEE8FD52F144A016D /* attack-1.caf */ = {isa = PBXFileReference; path = "attack-1.caf"; sourceTree = "<group>"; };
 		9176C5EA78AC115482913575 /* NativeDeckBuilderComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeDeckBuilderComponents.swift; sourceTree = "<group>"; };
@@ -1283,6 +1287,7 @@
 				D72088319B0DF9344D2E19DA /* NativeDownloadsView.swift */,
 				D1246E1EFE7ADC14F6CC9B0C /* NativeEngine-Bridging-Header.h */,
 				10E92CADE5A2E78AD0F9DFE6 /* NativeUpdateNewsView.swift */,
+				9008C607FCF91F742C826DA8 /* NewsFeed.swift */,
 				608026E3694B102F64D58954 /* OnDeviceAppConfiguration.swift */,
 				07D2F9E6D492AE9BD7D6EA16 /* OnDeviceBackendRegistration.swift */,
 				E7F5B2A1DC98E0070A9EE52D /* OnDeviceDeckEditing.swift */,
@@ -1415,6 +1420,7 @@
 				B1A327243294AE676E55AD08 /* NativeDeckEDHRECTests.swift */,
 				BC7718030935A849945717E2 /* NativeDeckMetadataCatalogueTests.swift */,
 				E323E614FEAF91B792C023CE /* NativeDeckPresentationTests.swift */,
+				6EB8D0562D92BDACB721B571 /* NewsFeedTests.swift */,
 				436CBF6B62656080C4BC10E9 /* OnDeviceAppConfigurationTests.swift */,
 				FF5D01538DEB4023EFFA69C5 /* OnDeviceBackendRegistrationTests.swift */,
 				1280DE929C3D03FB11B33A1C /* OnDeviceBoardIdentityTests.swift */,
@@ -2230,6 +2236,7 @@
 				6A8B2D862D7C2AA9DC672872 /* NativeGameView+ArenaActions.swift in Sources */,
 				D2E089CDF9632261BE3D1881 /* NativeGameView.swift in Sources */,
 				9875237DDF7C373E51DC8A17 /* NativeUpdateNewsView.swift in Sources */,
+				E9F8461D91A50207B342606B /* NewsFeed.swift in Sources */,
 				7A091DC5FA6A0CD677D10A02 /* OfficialPrecons.swift in Sources */,
 				1CC47A197455A972FEDAED12 /* OnDeviceAppConfiguration.swift in Sources */,
 				37C071A75B8E6D539B5BA8F3 /* OnDeviceBackendRegistration.swift in Sources */,
@@ -2362,6 +2369,7 @@
 				14452F264A2B210B0A7F8B5F /* NativeDeckEDHRECTests.swift in Sources */,
 				FF517A0FAF7FB28B3EEF2858 /* NativeDeckMetadataCatalogueTests.swift in Sources */,
 				D1A0CA21C310A71A3D482701 /* NativeDeckPresentationTests.swift in Sources */,
+				3DF2AA11F35DE6F69FE7AB30 /* NewsFeedTests.swift in Sources */,
 				F80316B61D6D3F67389C8DAB /* OnDeviceAppConfigurationTests.swift in Sources */,
 				C8CEF09268A8C2A2A7968A9D /* OnDeviceBackendRegistrationTests.swift in Sources */,
 				2569C98BD1FBA5565C1A6372 /* OnDeviceBoardIdentityTests.swift in Sources */,

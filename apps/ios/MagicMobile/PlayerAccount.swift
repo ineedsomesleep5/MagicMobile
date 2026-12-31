@@ -647,6 +647,12 @@ final class PlayerAccount: ObservableObject {
         if let config = AppConfig.parse(data) { Task.detached(priority: .utility) { await AIDeckUpdates.refresh(config) } }
     }
 
+    /// The news (mm_news, docs/NEWS.md), asked for at most hourly however often this runs. The last copy stays when it fails.
+    func refreshNews() async {
+        guard phase == .ready else { return }
+        await NewsFeedStore.shared.refresh { try await api.rpc("mm_news") }
+    }
+
     /// Quiet about a server without awards: the profile just shows none.
     func refreshAwards() async {
         guard phase == .ready, let data = try? await api.rpc("mm_my_awards"),
