@@ -467,7 +467,7 @@ extension NativeGameView {
         GameHaptics.warning()
         withAnimation(.easeOut(duration: 0.2)) { arenaNotice = text }
         Task { @MainActor in
-            try? await Task.sleep(for: .seconds(seconds))
+            try? await BoardFXTime.sleep(seconds)
             if arenaNotice == text { withAnimation(.easeIn(duration: 0.3)) { arenaNotice = nil } }
         }
     }

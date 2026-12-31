@@ -1,0 +1,89 @@
+name: Board motion
+# Films the board's scripted effect scenes (BoardFXScene) in a simulator on a free GitHub Mac and keeps the recordings. Not a
+# required check. Start it by pushing to ci/screens/motion/<scenes>, with the scenes joined by "+": ci/screens/motion/attacks+abilities.
+# A scene can name its table and effects level: attacks@utopia, attacks@utopia@reduced. Anything before a "." is a label (before.attacks).
+on:
+  push:
+    branches: ['ci/screens/motion/**']
+permissions:
+  contents: read
+concurrency:
+  group: board-motion-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    outputs:
+      scenes: ${{ steps.plan.outputs.scenes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: plan
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'P'
+          import json, os, re
+          names = os.environ['BRANCH'].split('/')[-1].split('.')[-1].split('+')
+          print('scenes=' + json.dumps([n for n in names if re.fullmatch(r'[a-z0-9@-]+', n)]))
+          P
+      - run: command -v xcodegen || brew install xcodegen
+      - run: xcrun metal --version >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
+      - name: Build the app for the simulator
+        run: |
+          set -euo pipefail
+          xcodegen generate --spec apps/ios/project.yml
+          xcodebuild build -project apps/ios/MagicMobileiOS.xcodeproj -scheme MagicMobile -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
+            SWIFT_OPTIMIZATION_LEVEL=-O SWIFT_COMPILATION_MODE=wholemodule \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES > "$RUNNER_TEMP/build.log" 2>&1 \
+            || { grep -E 'error:' "$RUNNER_TEMP/build.log" | sort -u | head -40; tail -30 "$RUNNER_TEMP/build.log"; exit 1; }
+          tar -C "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator" -czf "$RUNNER_TEMP/app.tgz" MagicMobile.app
+          ls -lh "$RUNNER_TEMP/app.tgz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: motion-app
+          path: ${{ runner.temp }}/app.tgz
+          retention-days: 2
+          compression-level: 0
+  film:
+    needs: build
+    runs-on: xcode-27
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: ${{ fromJson(needs.build.outputs.scenes) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: motion-app
+          path: ${{ runner.temp }}
+      - name: Film the scene
+        env:
+          SCENE: ${{ matrix.scene }}
+        run: |
+          set -euo pipefail
+          tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/app.tgz"
+          device=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          found=[(d['name'],d['udid']) for r,v in json.load(sys.stdin)['devices'].items() if 'iOS' in r for d in v]
+          best=[u for n,u in found if n.startswith('iPhone') and n.endswith('Pro')] or [u for n,u in found if 'iPhone' in n]
+          print(best[-1])")
+          xcrun simctl boot "$device"; xcrun simctl bootstatus "$device" -b
+          IFS=@ read -r scene table level <<< "$SCENE"
+          scripts/ci/board_motion_record.sh "$RUNNER_TEMP/MagicMobile.app" "$scene" "$RUNNER_TEMP/film" "${table:-radio-night}" "${level:-full}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: film-${{ matrix.scene }}
+          path: ${{ runner.temp }}/film
+          retention-days: 5
+          compression-level: 0

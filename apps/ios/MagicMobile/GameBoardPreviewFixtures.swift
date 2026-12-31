@@ -97,6 +97,11 @@ enum GameBoardPreviewFixtures {
 
     static let boardFXStepCount = 16
 
+    /// The plain board a scripted scene (BoardFXScene) fills in.
+    static func sceneRoot() -> [String: Any] {
+        try! JSONSerialization.jsonObject(with: Data(json(for: .normalBattlefield).utf8)) as! [String: Any]
+    }
+
     /// Cards arriving one by one for `MAGICMOBILE_DESIGN_PREVIEW=arrivals`, to hear each arrival and cast sound
     /// (BoardFXArrivalSound, BoardFXCastSound): the five basic lands, a creature for every voice slot, creatures with
     /// no voice yet (small and big), an artifact, an enchantment, a planeswalker, and an instant and a sorcery cast onto

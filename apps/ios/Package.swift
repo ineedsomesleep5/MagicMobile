@@ -13,7 +13,7 @@ let package = Package(
             path: "MagicMobile",
             exclude: ["Assets.xcassets", "Info.plist", "PrivacyInfo.xcprivacy", "MagicMobile.entitlements", "Board", "Menus",
                       "GameBoardDesignTokens.swift", "GameBoardInteractionState.swift",
-                      "GameBoardLayoutMetrics.swift", "BattlefieldViewportMetrics.swift", "GameBoardPreviewFixtures.swift", "HandCardPan.swift", "BoardCardChoiceView.swift",
+                      "GameBoardLayoutMetrics.swift", "BattlefieldViewportMetrics.swift", "GameBoardPreviewFixtures.swift", "BoardFXScenes.swift", "HandCardPan.swift", "BoardCardChoiceView.swift",
                       "GameBoardScreen.swift", "GameBoardTheme.swift", "GameBoardZones.swift",
                       "MagicMobileApp.swift", "BoardFXOverlay.swift", "BoardFXShaders.metal", "Grimoire/PageCurl.metal", "Resources/BoardFX", "Resources/Grimoire", "OnDeviceRootView.swift", "MultiplayerD20View.swift", "StartingRollTableView.swift", "Resources/D20", "NativeDeckComponents.swift", "NativeEngine-Bridging-Header.h",
                       "DeckStudio/Showcase", "DeckStudio/Builder", "DeckStudio/Ideas", "DeckStudio/Import", "DeckStudio/Library", "DeckStudio/DeckStudioDesignTokens.swift"],

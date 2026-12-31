@@ -4,6 +4,22 @@ import Foundation
 // XMage stays the source of truth. These events only decorate a transition the
 // client has already applied, and they never read beyond the viewer's snapshot.
 
+/// The clock every board effect keeps. In a debug build `MAGICMOBILE_BOARD_FX_SLOW=10` runs it ten times slower, together with the
+/// simulator's own Slow Animations: a slow simulator then draws every frame, and the recording is played ten times faster
+/// (`scripts/ci/board_motion_record.sh`). Everything that waits for an effect waits on this clock.
+enum BoardFXTime {
+    #if DEBUG
+    static let slowdown: Double = ProcessInfo.processInfo.environment["MAGICMOBILE_BOARD_FX_SLOW"].flatMap(Double.init).map { max(1, $0) } ?? 1
+    private static let launch = Date()
+    static var now: Date { slowdown == 1 ? Date() : launch.addingTimeInterval(Date().timeIntervalSince(launch) / slowdown) }
+    #else
+    static let slowdown: Double = 1
+    static var now: Date { Date() }
+    #endif
+
+    static func sleep(_ seconds: TimeInterval) async throws { try await Task.sleep(nanoseconds: UInt64(max(0, seconds) * slowdown * 1_000_000_000)) }
+}
+
 enum BoardFXZone: String, Equatable {
     case hand, library, battlefield, graveyard, exile, command, stack
 }

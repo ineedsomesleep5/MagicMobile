@@ -65,7 +65,7 @@ struct BoardFXOverlay: View {
                 // 60 fps is smooth for card flights; ProMotion's 120 doubled the work of every flying card for no visible gain.
                 // While the phone is hot, 30.
                 TimelineView(.animation(minimumInterval: heat.effectsFrameInterval)) { timeline in
-                    let now = timeline.date
+                    let now = BoardFXTime.slowdown == 1 ? timeline.date : BoardFXTime.now
                     let _ = clock.observe(effects, at: now)
                     ZStack {
                         Canvas { context, size in
@@ -105,13 +105,13 @@ struct BoardFXOverlay: View {
                     // Wait for the last effect's end on the frame clock; batches not yet
                     // drawn count from now.
                     while !Task.isCancelled {
-                        let now = Date()
+                        let now = BoardFXTime.now
                         let end = effects.map { effect in
                             (clock.origin(for: effect.start) ?? now).addingTimeInterval(effect.scheduled.end)
                         }.max() ?? now
                         let wait = end.timeIntervalSince(now) + 0.05
                         if wait <= 0.05 && effects.allSatisfy({ clock.origin(for: $0.start) != nil }) { break }
-                        try? await Task.sleep(for: .seconds(max(wait, 0.05)))
+                        try? await BoardFXTime.sleep(max(wait, 0.05))
                     }
                     guard !Task.isCancelled else { return }
                     prune()
@@ -122,7 +122,7 @@ struct BoardFXOverlay: View {
         .accessibilityHidden(true)
         .onAppear { lastKnownBounds = cardBounds }
         .onChange(of: cardBounds) { old, bounds in
-            let now = Date()
+            let now = BoardFXTime.now
             for (id, rect) in bounds { if let before = old[id], before != rect { movedFrom[id] = (before, now) } }
             if movedFrom.count > 400 { movedFrom = [:] }
             lastKnownBounds.merge(bounds, uniquingKeysWith: { _, new in new })
@@ -131,7 +131,7 @@ struct BoardFXOverlay: View {
         .onChange(of: effects.map(\.id)) { _, ids in
             // The board may move the stolen card before or after the steal arrives: a move in the last moment is
             // the one the steal made, otherwise the card has not moved yet.
-            let now = Date()
+            let now = BoardFXTime.now
             for effect in effects where pullOrigins[effect.id] == nil {
                 guard case let .controlChanged(cardID, _, _) = effect.scheduled.event else { continue }
                 if let moved = movedFrom[cardID], now.timeIntervalSince(moved.at) < 0.6 {
@@ -1439,17 +1439,17 @@ struct BoardFXCardMotionModifier: ViewModifier {
                     try? await Task.sleep(for: .milliseconds(33)); polls += 1
                 }
                 let timed = windows.map { window -> (window: BoardFXCardMotion.Hidden, origin: Date) in
-                    (window, clock.origin(for: window.batch) ?? Date())
+                    (window, clock.origin(for: window.batch) ?? BoardFXTime.now)
                 }.sorted { $0.origin.addingTimeInterval($0.window.from) < $1.origin.addingTimeInterval($1.window.from) }
                 for (window, origin) in timed where !revealed.contains(window) {
                     if window.from > 0 {
-                        let start = origin.addingTimeInterval(window.from).timeIntervalSinceNow
-                        if start > 0 { try? await Task.sleep(for: .seconds(start)) }
+                        let start = origin.addingTimeInterval(window.from).timeIntervalSince(BoardFXTime.now)
+                        if start > 0 { try? await BoardFXTime.sleep(start) }
                         guard !Task.isCancelled else { return }
                         hiding = window
                     }
-                    let wait = origin.addingTimeInterval(window.until).timeIntervalSinceNow
-                    if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+                    let wait = origin.addingTimeInterval(window.until).timeIntervalSince(BoardFXTime.now)
+                    if wait > 0 { try? await BoardFXTime.sleep(wait) }
                     guard !Task.isCancelled else { return }
                     revealed.insert(window)
                     if hiding == window { hiding = nil }

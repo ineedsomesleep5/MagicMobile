@@ -741,7 +741,7 @@ extension NativeGameView {
               !snapshot.isViewer(controller) else { return }
         arenaRevealID = top.id
         Task { @MainActor in
-            try? await Task.sleep(for: .seconds(1.3))
+            try? await BoardFXTime.sleep(1.3)
             if arenaRevealID == top.id { arenaRevealID = nil }
         }
     }

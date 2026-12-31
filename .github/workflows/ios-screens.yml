@@ -8,7 +8,8 @@ on:
         description: 'One test class (ScreenTourUITests) or class/test; empty runs everything'
         default: ''
   push:
-    branches: ['ci/screens/**']
+    # ci/screens/motion/* films the board's effects instead (board-motion.yml).
+    branches: ['ci/screens/**', '!ci/screens/motion/**']
 permissions:
   contents: read
 concurrency:

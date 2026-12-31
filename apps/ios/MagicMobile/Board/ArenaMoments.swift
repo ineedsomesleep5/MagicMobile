@@ -109,7 +109,7 @@ struct ArenaActionStrip: View {
         // One sleep per line, cancelled by the next line or by leaving the board: no timer runs while nothing shows.
         .task(id: shown?.serial) {
             guard let current = shown?.serial else { return }
-            try? await Task.sleep(for: .seconds(ArenaActionStripPlan.shownFor))
+            try? await BoardFXTime.sleep(ArenaActionStripPlan.shownFor)
             guard !Task.isCancelled, shown?.serial == current else { return }
             withAnimation(.easeIn(duration: 0.3)) { shown = nil }
         }

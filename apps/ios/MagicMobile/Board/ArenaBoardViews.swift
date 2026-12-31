@@ -1017,15 +1017,15 @@ struct ArenaStackCard: View {
             .scaleEffect(settled || !lands ? 1 : 1.07)
             .background {
                 if let landedAt {
-                    TimelineView(.animation(minimumInterval: DeviceHeat.shared.effectsFrameInterval)) { timeline in
-                        arrivalBloom(min(1, timeline.date.timeIntervalSince(landedAt) / Self.landing))
+                    TimelineView(.animation(minimumInterval: DeviceHeat.shared.effectsFrameInterval)) { _ in
+                        arrivalBloom(min(1, BoardFXTime.now.timeIntervalSince(landedAt) / Self.landing))
                     }
                 }
             }
             .overlay {
                 if let landedAt {
-                    TimelineView(.animation(minimumInterval: DeviceHeat.shared.effectsFrameInterval)) { timeline in
-                        arrivalShine(min(1, timeline.date.timeIntervalSince(landedAt) / Self.landing))
+                    TimelineView(.animation(minimumInterval: DeviceHeat.shared.effectsFrameInterval)) { _ in
+                        arrivalShine(min(1, BoardFXTime.now.timeIntervalSince(landedAt) / Self.landing))
                     }
                 }
             }
@@ -1034,10 +1034,10 @@ struct ArenaStackCard: View {
                 // runs across it and a few motes drift off (Caleb, 2026-10-21: no rays). About half a second, light only.
                 guard lands, !reduceMotion, BoardFXLevel(rawValue: fxLevel) != .off else { settled = true; return }
                 withAnimation(.spring(response: 0.42, dampingFraction: 0.6)) { settled = true }
-                let start = Date()
+                let start = BoardFXTime.now
                 landedAt = start
                 Task { @MainActor in
-                    try? await Task.sleep(for: .seconds(Self.landing + 0.05))
+                    try? await BoardFXTime.sleep(Self.landing + 0.05)
                     if landedAt == start { landedAt = nil }
                 }
             }

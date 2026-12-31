@@ -1205,7 +1205,7 @@ struct NativeGameView: View {
 
     func ingestBoardFX(_ snapshot: GameSnapshot) {
         let level = BoardFXLevel.resolved(stored: boardFXLevel, reduceMotion: GameBoardMotion.reduced(accessibilityReduceMotion))
-        let scheduled = boardFX.ingest(snapshot, level: level, now: Date(), holdUntil: turnBannerEndsAt, pace: isArenaBoard ? .arena : .hearth,
+        let scheduled = boardFX.ingest(snapshot, level: level, now: BoardFXTime.now, holdUntil: turnBannerEndsAt, pace: isArenaBoard ? .arena : .hearth,
                                        speed: GameSpeed.resolved(gameSpeed))
         BoardPresentationHold.shared.record(BoardFXRevisionKey(snapshot: snapshot), until: boardFX.smartPassHoldUntil)
         if isArenaBoard {
@@ -1255,7 +1255,7 @@ struct NativeGameView: View {
             }
         }
         for shake in shakes.prefix(3) {
-            DispatchQueue.main.asyncAfter(deadline: .now() + shake.at) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + shake.at * BoardFXTime.slowdown) {
                 boardShakeAmplitude = shake.amplitude
                 withAnimation(.linear(duration: shake.amplitude > 8 ? 0.5 : 0.36)) { boardShake += 1 }
                 if shake.flare {
@@ -1281,7 +1281,7 @@ struct NativeGameView: View {
             opponentHandPoint: CGPoint(x: opponentRect.midX, y: opponentRect.minY - 40),
             playerLabels: Dictionary(snapshot.players.map { ($0.playerId, snapshot.playerLabel($0.playerId)) }, uniquingKeysWith: { first, _ in first }))
         return BoardFXOverlay(effects: boardFX.active, subjects: boardFX.subjects, cardBounds: bounds, anchors: anchors,
-                              clock: boardFXClock, prune: { boardFX.prune(now: Date()) }, tavern: isTavernBoard, arena: isArenaBoard,
+                              clock: boardFXClock, prune: { boardFX.prune(now: BoardFXTime.now) }, tavern: isTavernBoard, arena: isArenaBoard,
                               arenaStackIDs: Set(snapshot.stackTopFirst.map(\.id)))
     }
 
@@ -1581,16 +1581,16 @@ struct NativeGameView: View {
                     lastTurnBannerKey = turnKey
                     if !firstBanner || snapshot.turn > 1 {
                         // A showcase at the centre finishes first, so the banner and a cast never stack.
-                        if let busy = boardFX.centreBusyUntil, busy > Date() {
-                            do { try await Task.sleep(for: .seconds(min(busy.timeIntervalSinceNow, BoardFXScheduler.maximumHold))) } catch { return }
+                        if let busy = boardFX.centreBusyUntil, busy > BoardFXTime.now {
+                            do { try await BoardFXTime.sleep(min(busy.timeIntervalSince(BoardFXTime.now), BoardFXScheduler.maximumHold)) } catch { return }
                         }
                         // The ribbon plays with the phase pill; it is center stage only briefly.
                         if snapshot.isViewer(snapshot.activePlayerId) { UINotificationFeedbackGenerator().notificationOccurred(.success) }
                         // The Arena banner is the reference's 0.9 s and plays over the draw; it holds the board's
                         // effects only that long.
-                        turnBannerEndsAt = Date().addingTimeInterval(isArenaBoard ? 0.9 : 1.95)
+                        turnBannerEndsAt = BoardFXTime.now.addingTimeInterval(isArenaBoard ? 0.9 : 1.95)
                         withAnimation(.easeOut(duration: 0.2)) { showsTurnBanner = true; showsTurnCue = !isTavernBoard }
-                        do { try await Task.sleep(for: .seconds(isArenaBoard ? 0.7 : 1.6)) } catch { showsTurnBanner = false; return }
+                        do { try await BoardFXTime.sleep(isArenaBoard ? 0.7 : 1.6) } catch { showsTurnBanner = false; return }
                         withAnimation(.easeIn(duration: 0.35)) { showsTurnBanner = false }
                         await mergePhaseCueIntoBar()
                         return
