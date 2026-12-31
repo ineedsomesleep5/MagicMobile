@@ -7,8 +7,10 @@ import UIKit
 /// wide), the figure alone in a thick line of ink, and the picture as a print in ink and one colour. Made once, off the main thread.
 struct InkHeroArt {
     let sharp: UIImage
-    /// Nil when the phone finds no figure, or one that the picture itself cuts off at the top.
+    /// Nil when the phone finds no figure.
     let figure: UIImage?
+    /// The picture itself doesn't cut the figure off at the top.
+    let whole: Bool
     let poster: UIImage
     /// The figure's middle, as a share of the art's width.
     let focus: CGFloat
@@ -82,7 +84,7 @@ struct InkHeroArt {
         // A head that the picture cuts must not step out of the panel with a flat top; the tip of a horn or a spear may.
         let whole = mask.map { mask in (0..<mask.width).filter { mask[$0, 0] || mask[$0, 1] }.count * 9 < mask.width } ?? false
         var figure: UIImage?
-        if whole, let lifted {
+        if let lifted {
             let front = CIImage(cgImage: lifted.figure).transformed(by: CGAffineTransform(scaleX: 2, y: 2), highQualityDownsample: true)
             let wide = CIFilter.morphologyMaximum()
             wide.inputImage = front
@@ -95,7 +97,7 @@ struct InkHeroArt {
             let bounds = CGRect(x: 0, y: 0, width: art.width * 2, height: art.height * 2)
             figure = line.outputImage.flatMap { picture(front.composited(over: $0).cropped(to: bounds)) }
         }
-        return InkHeroArt(sharp: sharp, figure: figure, poster: poster, focus: min(max(focus, 0.15), 0.85))
+        return InkHeroArt(sharp: sharp, figure: figure, whole: whole, poster: poster, focus: min(max(focus, 0.15), 0.85))
     }
 }
 
@@ -105,18 +107,29 @@ struct InkQuad: Shape {
 
     func path(in rect: CGRect) -> Path { Path { path in path.addLines(corners); path.closeSubpath() } }
 
+    typealias Pair = AnimatablePair<CGPoint.AnimatableData, CGPoint.AnimatableData>
+    var animatableData: AnimatablePair<Pair, Pair> {
+        get { AnimatablePair(Pair(corners[0].animatableData, corners[1].animatableData), Pair(corners[2].animatableData, corners[3].animatableData)) }
+        set {
+            corners[0].animatableData = newValue.first.first
+            corners[1].animatableData = newValue.first.second
+            corners[2].animatableData = newValue.second.first
+            corners[3].animatableData = newValue.second.second
+        }
+    }
+
     var bounds: CGRect {
         let x = corners.map(\.x), y = corners.map(\.y)
         return CGRect(x: x.min() ?? 0, y: y.min() ?? 0, width: (x.max() ?? 0) - (x.min() ?? 0), height: (y.max() ?? 0) - (y.min() ?? 0))
     }
 
     /// The room over the upper edge, between the sides carried on upward, where a figure may stand out of the cut.
-    func above(by reach: CGFloat) -> InkQuad {
+    func above(by reach: CGFloat, over line: CGFloat = 0) -> InkQuad {
         func up(_ top: CGPoint, _ foot: CGPoint) -> CGPoint {
             let lean = (top.x - foot.x) / max(foot.y - top.y, 1)
             return CGPoint(x: top.x + lean * reach, y: top.y - reach)
         }
-        return InkQuad(corners: [up(corners[0], corners[3]), up(corners[1], corners[2]), corners[1], corners[0]])
+        return InkQuad(corners: [up(corners[0], corners[3]), up(corners[1], corners[2]), CGPoint(x: corners[1].x, y: corners[1].y + line), CGPoint(x: corners[0].x, y: corners[0].y + line)])
     }
 }
 
@@ -127,21 +140,26 @@ struct InkHero: View {
     let name: String
     var card: ZoneCard?
     var colors: [String] = []
+    /// The printing a deck shows its commander in.
+    var printing: CardArtSelection = .active
     let accent: UInt32
     let panel: InkQuad
     var second: InkQuad?
     /// The least width the picture covers, from the screen's left edge.
     let width: CGFloat
     var saturation = 1.0
+    /// How far the picture reaches above the cut's highest corner once its figure stands out there.
+    var reach: CGFloat = 20
+    /// The picture's top lies on the field's own edge, so even a head that the picture cuts may stand out.
+    var bleeds = false
+    /// The line of ink round the cut; the figure stands in front of it.
+    var line: CGFloat = 0
     @State private var art: UIImage?
     @State private var made: InkHeroArt?
     @Environment(\.magicReduceMotion) private var reduceMotion
 
-    /// How far the picture reaches above the cut's highest corner once its figure stands out there.
-    private static let above: CGFloat = 20
-
     var body: some View {
-        let up: CGFloat = made?.figure == nil ? 0 : Self.above
+        let out = made.map { $0.figure != nil && ($0.whole || bleeds) } ?? false, up: CGFloat = out ? reach : 0
         let frame = place(aspect: art.map { $0.size.width / max($0.size.height, 1) } ?? 1.37, focus: made?.focus ?? 0.5, up: up)
         ZStack(alignment: .topLeading) {
             if let second {
@@ -154,7 +172,8 @@ struct InkHero: View {
             if let made {
                 Group {
                     shown(made.sharp, frame).clipShape(panel)
-                    if let figure = made.figure { shown(figure, frame).clipShape(panel.above(by: 60)) }
+                    if line > 0 { panel.stroke(Color(hex: InkStyle.ink), lineWidth: line) }
+                    if out, let figure = made.figure { shown(figure, frame).clipShape(panel.above(by: 60, over: line)) }
                 }
                 .transition(.opacity)
             }
@@ -173,7 +192,7 @@ struct InkHero: View {
         if let card {
             NativeCardArtworkView(card: card, variant: .inspection, contentMode: .fill, artOnly: true, settled: { art = $0 }) { _, _ in ArenaColorGlass(colors: ArenaCardFace.colors(card)) }
         } else {
-            NativeCardArtworkView(name: name, variant: .inspection, contentMode: .fill, artOnly: true, settled: { art = $0 }) { _, _ in ArenaColorGlass(colors: colors) }
+            NativeCardArtworkView(name: name, variant: .inspection, contentMode: .fill, artOnly: true, art: printing, settled: { art = $0 }) { _, _ in ArenaColorGlass(colors: colors) }
         }
     }
 

@@ -308,7 +308,7 @@ struct InkCap: View {
 }
 
 /// The bright field at the head of a page, its foot cut on a slant.
-struct InkHead: View {
+struct InkHeaderField: View {
     @Environment(\.inkTint) private var tint
 
     var body: some View {
@@ -318,7 +318,7 @@ struct InkHead: View {
                 Path { path in
                     path.move(to: .zero)
                     path.addLine(to: CGPoint(x: size.width, y: 0))
-                    path.addLine(to: CGPoint(x: size.width, y: size.height - 3))
+                    path.addLine(to: CGPoint(x: size.width, y: size.height))
                     path.addLine(to: CGPoint(x: 0, y: size.height + 8))
                     path.closeSubpath()
                 }
@@ -368,7 +368,7 @@ struct InkHeader: View {
         .foregroundStyle(Color(hex: InkStyle.ink))
         .padding(.leading, 16).padding(.trailing, 8)
         .frame(height: ArenaMenuStyle.barHeight)
-        .background { if !model.home { InkHead() } }
+        .background { if !model.home { InkHeaderField() } }
     }
 
     private func icon(_ symbol: String, lit: Bool) -> some View {
