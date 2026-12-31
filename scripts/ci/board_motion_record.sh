@@ -34,4 +34,11 @@ done
 until grep -q '^MMSCENE .* end' "$log"; do sleep 1; kill -0 "$filming" || { cat "$out/$name.rec"; exit 1; }; done
 sleep 1
 kill -INT "$filming"; wait "$filming" || true
-cat "$out/$name.rec"; ls -lh "$out"
+cat "$out/$name.rec"
+# The recorder's file is ten times what it needs to be.
+command -v ffmpeg >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q ffmpeg || true
+if command -v ffmpeg >/dev/null; then
+  ffmpeg -v error -y -i "$out/$name.mov" -vf scale=720:-2 -fps_mode passthrough -an -c:v libx264 -crf 15 -preset veryfast "$out/$name-small.mov"
+  mv "$out/$name-small.mov" "$out/$name.mov"
+fi
+ls -lh "$out"

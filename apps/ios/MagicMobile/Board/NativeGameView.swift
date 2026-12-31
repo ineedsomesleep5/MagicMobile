@@ -1022,7 +1022,7 @@ struct NativeGameView: View {
                 .preferredColorScheme(.dark)
                 .overlay(alignment: .top) {
                     #if DEBUG
-                    if snapshot.source == "design-preview" {
+                    if snapshot.source == "design-preview", BoardFXScene.current == nil {
                         Text("DEVELOPMENT FIXTURE · NO ENGINE")
                             .font(.system(size: 8, weight: .bold)).foregroundStyle(.black)
                             .padding(.horizontal, 6).padding(.vertical, 1)

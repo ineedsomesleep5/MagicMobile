@@ -63,7 +63,10 @@ struct BoardFXScene {
         static let seats = ["human", "ai-1"]
         var life = [40, 40]
         var poison = [0, 0]
-        var turn = 5
+        /// The first turn has no turn banner, which would lie over every beat.
+        var turn = 1
+        /// Attackers picked but not sent, which no snapshot says: `NativeGameView.boardCardMotion` reads them from `endReason`.
+        var chosen: [String] = []
         var active = 0
         var step = "precombat-main"
         var zones: [[String: [Card]]] = [[:], [:]]
@@ -93,6 +96,7 @@ struct BoardFXScene {
 
         mutating func attack(_ ids: [String]) {
             step = "declare-attackers"
+            chosen = []
             for id in ids { edit(id) { $0.attacking = true; $0.tapped = !$0.icons.contains("ABILITY_VIGILANCE") } }
         }
 
@@ -115,9 +119,10 @@ struct BoardFXScene {
             root["phase"] = ["precombat-main", "postcombat-main"].contains(step) ? step : "combat"
             root["step"] = step
             root["activePlayerId"] = Self.seats[active]
-            root["priorityPlayerId"] = Self.seats[stack.last?.controller ?? active]
+            root["priorityPlayerId"] = Self.seats[0]
             root["waitingOnPlayerId"] = nil
             root["log"] = []
+            root["endReason"] = chosen.isEmpty ? nil : "chosen:" + chosen.joined(separator: ",")
             func hidden(_ prefix: String, _ count: Int) -> [[String: Any]] {
                 (0..<max(0, count)).map { ["instanceId": "\(prefix)-\($0)", "card": ["name": "Hidden card", "typeLine": "Hidden"]] }
             }
@@ -235,6 +240,7 @@ struct BoardFXScene {
         return BoardFXScene("attacks", [
             // A tap, a hit and a heavy hit.
             (table([lions, baloth, dreadmaw], [ogre, elves]), 0.8, [
+                (0.3, { $0.chosen = ["lions"] }), (0.3, { $0.chosen = ["lions", "baloth"] }), (0.6, { $0.chosen = ["lions", "baloth", "dreadmaw"] }),
                 (1.1, { $0.attack(["lions", "baloth", "dreadmaw"]) }),
                 (2.1, { $0.step = "combat-damage"; $0.life[1] -= 12 }),
                 (0.5, { $0.endCombat() }),
