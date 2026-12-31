@@ -114,14 +114,16 @@ static half4 mmPaint(float3 light, float shade, float3 shadeColor, float solid, 
     float speed = (0.4 + 0.55 * h2) * (0.72 + 0.28 * along);
     float life = 0.24 + 0.16 * h3;
     float head = speed * mmOut(t / life);
-    float len = 0.36 * speed * saturate(1.0 - t / life) + 0.015;
+    float len = 0.5 * speed * saturate(1.0 - t / life) + 0.015;
     float u = (r - (head - len)) / len;
     if (u > 0.0 && u < 1.0 && t < life) {
         float d = abs(offset) * (6.2831853 / count) * r * R;
-        float w = (1.2 + 1.8 * h3 + 0.5 * force) * u;
+        // A needle: thin tail, a head no wider than its own light, cooling to the card's colour.
+        float w = (0.7 + 0.9 * h3 + 0.3 * force) * smoothstep(0.0, 0.7, u) * (1.0 - smoothstep(0.9, 1.0, u)) + 0.15;
+        float cool = 1.0 - t / life;
         float spark = 1.0 - smoothstep(w * 0.4, w, d);
-        light += mix(hue, hot, u) * spark * 1.25;
-        shade = max(shade, (1.0 - smoothstep(w, w * 2.4, d)) * 0.5 * u * (1.0 - t / life));
+        light += mix(hue, hot, u * cool) * spark * 1.25 * sqrt(cool);
+        shade = max(shade, (1.0 - smoothstep(w, w * 2.4, d)) * 0.4 * u * cool);
     }
 
     // Cracks of light, then the dark they leave.
@@ -173,6 +175,8 @@ static half4 mmPaint(float3 light, float shade, float3 shadeColor, float solid, 
         float sway = gentle > 0.5 ? sin(x * 13.0 + seed) * 5.0 * behind : (mmNoise(float2(x * L * 0.07, seed + floor(head * 14.0))) - 0.5) * 20.0 * behind;
         float d = abs(y + sway);
         float w = weight * (0.7 + 3.0 * I * I);
+        // Rounded off at the front, inside the heart's own light.
+        I *= smoothstep(0.0, 0.16, behind);
         light += hot * (1.0 - smoothstep(w * 0.35, w * 0.8, d)) * I * 1.25;
         light += hue * exp(-d / (w * 1.5)) * I * 0.85;
         shade = max(shade, exp(-d * d / (w * w * 7.0)) * I * 0.5);

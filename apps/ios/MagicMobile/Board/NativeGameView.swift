@@ -1022,7 +1022,7 @@ struct NativeGameView: View {
                 .preferredColorScheme(.dark)
                 .overlay(alignment: .top) {
                     #if DEBUG
-                    if snapshot.source == "design-preview" {
+                    if snapshot.source == "design-preview", BoardFXScene.current == nil {
                         Text("DEVELOPMENT FIXTURE · NO ENGINE")
                             .font(.system(size: 8, weight: .bold)).foregroundStyle(.black)
                             .padding(.horizontal, 6).padding(.vertical, 1)
@@ -1294,10 +1294,14 @@ struct NativeGameView: View {
     /// The effects' movements, and on the Arena board the attackers you picked, lifted until they go.
     private func boardCardMotion(_ snapshot: GameSnapshot) -> BoardFXCardMotion {
         var motion = boardFX.cardMotion(viewerID: snapshot.viewerID)
-        guard isArenaBoard, !combatSelection.selectedAttackerIds.isEmpty else { return motion }
+        var picked = combatSelection.selectedAttackerIds
+        #if DEBUG
+        if let scripted = snapshot.endReason, scripted.hasPrefix("chosen:") { picked = Set(scripted.dropFirst(7).split(separator: ",").map(String.init)) }
+        #endif
+        guard isArenaBoard, !picked.isEmpty else { return motion }
         let level = BoardFXLevel.resolved(stored: boardFXLevel, reduceMotion: GameBoardMotion.reduced(accessibilityReduceMotion))
         guard level == .full else { return motion }
-        for id in combatSelection.selectedAttackerIds where motion.stances[id] == nil {
+        for id in picked where motion.stances[id] == nil {
             motion.stances[id] = .init(kind: .chosen, direction: -1, moves: true)
         }
         return motion

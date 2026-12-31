@@ -93,7 +93,20 @@ struct BoardFXContext: Equatable {
             drawn += 1
             return drawn <= Self.strikeLimit
         }
-        return (kept + extras).enumerated().sorted { ($0.element.order, $0.offset) < ($1.element.order, $1.offset) }.map(\.element)
+        return (Self.crescendo(kept, strikes: strikes) + extras).enumerated().sorted { ($0.element.order, $0.offset) < ($1.element.order, $1.offset) }.map(\.element)
+    }
+
+    /// The strikes of a step go from the lightest to the heaviest, so a volley builds up.
+    private static func crescendo(_ events: [BoardFXEvent], strikes: [String: BoardFXStrike]) -> [BoardFXEvent] {
+        var events = events
+        for step in [4, 5] {
+            let places = events.indices.filter { events[$0].order == step && events[$0] != .firstStrikeBeat }
+            let sorted = places.map { events[$0] }.enumerated().sorted {
+                (strikes[$0.element.subjectID]?.total ?? 0, $0.offset) < (strikes[$1.element.subjectID]?.total ?? 0, $1.offset)
+            }
+            for (place, event) in zip(places, sorted) { events[place] = event.element }
+        }
+        return events
     }
 
     // MARK: Strikes

@@ -1239,6 +1239,9 @@ extension NativeGameView {
             // Nothing is drawn over a full-table screen (Caleb, 2026-10-21: combat arrows crossed the browsers).
             if inspectedCard == nil && arenaPlayerCardID == nil && !arenaScreenUp(snapshot) {
                 ArenaCombatArrows(snapshot: snapshot, previewArrows: combatPreviewArrows, bounds: bounds, opponentID: opponent.playerId)
+                    // They say who will hit whom. While the hits land and after, the hits have said it.
+                    .opacity(arenaHitsLanded(snapshot) ? 0 : 1)
+                    .animation(.easeOut(duration: 0.12), value: arenaHitsLanded(snapshot))
                 // The top of the stack points at its targets, a spell as well as an ability, with a reticle on each target
                 // while it waits; an ability without targets points back at its source, as in the reference.
                 if let top = snapshot.stackTopFirst.first, let from = bounds["arena.stack"], arenaRevealID != top.id {
@@ -1277,6 +1280,11 @@ extension NativeGameView {
         }
         .allowsHitTesting(false)
         .accessibilityRepresentation { EmptyView() }
+    }
+
+    private func arenaHitsLanded(_ snapshot: GameSnapshot) -> Bool {
+        guard BoardFXLevel(rawValue: boardFXLevel) != .off else { return false }
+        return snapshot.step?.lowercased() == "combat-damage" || boardFX.active.contains { $0.scheduled.strike != nil }
     }
 
     /// The lesson coach's rings: a card on the table or in hand, a player's medallion, or the corner button.

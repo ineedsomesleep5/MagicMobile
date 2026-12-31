@@ -135,6 +135,7 @@ struct BoardFXOverlay: View {
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+        .task { if surface != nil { await BoardFXStage.warmUp() } }
         .onAppear { lastKnownBounds = cardBounds }
         .onChange(of: cardBounds) { old, bounds in
             let now = BoardFXTime.now
