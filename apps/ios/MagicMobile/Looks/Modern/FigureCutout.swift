@@ -42,7 +42,7 @@ struct FigureCutout {
     }
 
     /// The card, the picture's size and a few of its pixels: another printing or the player's own art is another picture.
-    private static func key(_ art: CGImage, name: String) -> NSString {
+    static func key(_ art: CGImage, name: String) -> NSString {
         "\(name)|\(art.width)x\(art.height)|\(pixels(art, width: 6, height: 4).map { String($0 >> 3, radix: 32) }.joined())" as NSString
     }
 
@@ -58,7 +58,8 @@ struct FigureCutout {
         return bytes
     }
 
-    private static func make(_ art: CGImage) -> FigureCutout? {
+    /// The figure alone on clear, its shape on a small grid, and the face in that grid's points.
+    static func lift(_ art: CGImage) -> (figure: CGImage, mask: FigureFit.Mask, face: CGRect?)? {
         let handler = VNImageRequestHandler(cgImage: art)
         let subjects = VNGenerateForegroundInstanceMaskRequest(), faces = VNDetectFaceRectanglesRequest()
         guard (try? handler.perform([subjects])) != nil, let found = subjects.results?.first else { return nil }
@@ -74,8 +75,12 @@ struct FigureCutout {
         let mask = FigureFit.Mask(width: width, height: height, filled: (0..<width * height).map { bytes[$0 * 4 + 3] > 110 })
         // Vision counts from the lower left.
         let face = box.map { CGRect(x: $0.minX * CGFloat(width), y: (1 - $0.maxY) * CGFloat(height), width: $0.width * CGFloat(width), height: $0.height * CGFloat(height)) }
-        guard let fit = FigureFit.place(mask, face: face) else { return nil }
-        return draw(art, figure: figure, fit: fit, scale: CGFloat(art.width) / CGFloat(width))
+        return (figure, mask, face)
+    }
+
+    private static func make(_ art: CGImage) -> FigureCutout? {
+        guard let lifted = lift(art), let fit = FigureFit.place(lifted.mask, face: lifted.face) else { return nil }
+        return draw(art, figure: lifted.figure, fit: fit, scale: CGFloat(art.width) / CGFloat(lifted.mask.width))
     }
 
     /// The one with the face, else the largest.

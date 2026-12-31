@@ -120,7 +120,8 @@ struct ModernHalo: View {
             UIBezierPath(roundedRect: card.insetBy(dx: -spread, dy: -spread).offsetBy(dx: -away, dy: 0), cornerRadius: corner + spread).fill()
             cg.setShadow(offset: .zero, blur: 0, color: nil)
             cg.setBlendMode(.clear)
-            UIBezierPath(roundedRect: card.insetBy(dx: 1, dy: 1), cornerRadius: max(0, corner - 1)).fill()
+            // Well inside the edge: a shadow that falls a little lower must not leave a gap under it.
+            UIBezierPath(roundedRect: card.insetBy(dx: 7, dy: 7), cornerRadius: 2).fill()
         }
         cache.setObject(image, forKey: key)
         return image
