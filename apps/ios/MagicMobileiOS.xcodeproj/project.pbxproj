@@ -384,6 +384,7 @@
 		C5B8267EE6CFE68F2820BDBC /* OnDeviceDeckResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9C7F1985BCD3636167CFE7F /* OnDeviceDeckResolver.swift */; };
 		C5B88010AB5F126D71E79E54 /* CommanderDraftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A79AFF16FA7F42074DFABA5 /* CommanderDraftTests.swift */; };
 		C62A26897E849E2A2A6B93B1 /* PageKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0C813E4156E5D03358E3106 /* PageKit.swift */; };
+		C6AE4B11ECE15631CD77143C /* ScryfallPicture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69FB4EFD7DCF6C6D092069A3 /* ScryfallPicture.swift */; };
 		C700140EBAF98F3D81E6CE79 /* d20-throws.json in Resources */ = {isa = PBXBuildFile; fileRef = 9A355B8478CC74C10279C9E6 /* d20-throws.json */; };
 		C72A6B2024B2328C55983C67 /* creature-orc-3.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 1C33F00C6B05F6DD641B49A4 /* creature-orc-3.m4a */; };
 		C74E7A8A9CDD55F62FF87629 /* d20.glb in Resources */ = {isa = PBXBuildFile; fileRef = 977CE2995BC04EE850483D4A /* d20.glb */; };
@@ -717,6 +718,7 @@
 		69C8F0A6F568D2C9EBD0A6B4 /* OpeningHandOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpeningHandOverlay.swift; sourceTree = "<group>"; };
 		69D0504549592F49CFC2D7E0 /* DeckStudioTextExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckStudioTextExport.swift; sourceTree = "<group>"; };
 		69D0CC72F335BF135375487C /* RankCeremonyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RankCeremonyView.swift; sourceTree = "<group>"; };
+		69FB4EFD7DCF6C6D092069A3 /* ScryfallPicture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScryfallPicture.swift; sourceTree = "<group>"; };
 		6AB4020721F5C9DA8C8F3AFC /* creature-insect-2.m4a */ = {isa = PBXFileReference; path = "creature-insect-2.m4a"; sourceTree = "<group>"; };
 		6B210C861C093CFBE2D341CA /* PackDraftBuild.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PackDraftBuild.swift; sourceTree = "<group>"; };
 		6B654A0CD4BD1CE20C3577DB /* exile.m4a */ = {isa = PBXFileReference; path = exile.m4a; sourceTree = "<group>"; };
@@ -1297,6 +1299,7 @@
 				AB97F71C7BB6CE1666D6C0EF /* PrivacyInfo.xcprivacy */,
 				C7BA23D5B9BCF29F6619B8FB /* PromptCommandBuilder.swift */,
 				0A9A667D38A7AF46FA16AC90 /* RelayTransport.swift */,
+				69FB4EFD7DCF6C6D092069A3 /* ScryfallPicture.swift */,
 				03776AA5903A753166553C23 /* SoundLabView.swift */,
 				0AD60948F8D19A72F2D63236 /* StartingRollDice.swift */,
 				C485AA82423C4526EAA7114F /* StartingRollTableView.swift */,
@@ -2264,6 +2267,7 @@
 				EB581076FE4FF192F0B8571D /* RankedHallViews.swift in Sources */,
 				FED287C198B6E7FE9A302621 /* RankedQueue.swift in Sources */,
 				93AE8EDBC74EC80CEDDF60D4 /* RelayTransport.swift in Sources */,
+				C6AE4B11ECE15631CD77143C /* ScryfallPicture.swift in Sources */,
 				1B06820CA88696CD49C16F49 /* SeasonPass.swift in Sources */,
 				3031B3E70C2C6B1B9AFE8AD3 /* SeasonPassViews.swift in Sources */,
 				535D2891A6B1B93E058C2750 /* ShowcaseCard.swift in Sources */,
@@ -2564,7 +2568,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 90;
+				CURRENT_PROJECT_VERSION = 91;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = 82HPAY85M8;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -2649,7 +2653,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 90;
+				CURRENT_PROJECT_VERSION = 91;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 82HPAY85M8;
 				ENABLE_NS_ASSERTIONS = NO;
