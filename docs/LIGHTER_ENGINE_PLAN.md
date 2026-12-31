@@ -363,6 +363,23 @@ same objects that dominate allocation.
     `NativeEntryPoints`), the engine's AI search memory reading on each phone, a long AI game per platform with the
     performance log against build 46 / Android 29.
 
+- [x] **Faster AI search (engine release E, 2026-12-30; Caleb: "start it and see if you can do even better").** A phone trace of
+  build 88 put AI search at 21% of a game's CPU: 44% of it copying the game, 17% clearing the copies away, 16% rules. A profile
+  of today's engine on big boards showed more than copies: recalculating continuous effects was 60% of a search's CPU, because
+  every effect in the game, most of them on cards in libraries, was checked (and its card found and copied) after every mana.
+  - Built (`FAST_PATCHES` in `prepare_upstream.py`): the source's zone is asked first and remembered until a card moves; no
+    saved states inside a simulated action (a five-mana spell saved the game about six times); shared read-only parts and no
+    throwaway objects in copies; the board scored for the "already did this" check only when it is a repeat; one listing copy
+    fewer; ids in a search from a fast generator. **Repeated options are tried once:** one of five equal tokens as a target,
+    one of two equal cards in hand, one Forest of a library (31% of plain and 49% of targeted options were repeats).
+  - Same choice: with repeats kept, every decision that repeats has the same move, score and node count (over 100 decisions
+    of 16 deck pairs); with them skipped, the same score. `RealSearchMemoryTests` holds both.
+  - Measured on the development Mac (one JVM, warm): about 1.4 ms a node against 4 on similar boards around turn 20, and 1.3 to
+    1.6 MB allocated a game copy against 3.7 to 5.6. Skipping repeats is on top: 307 game copies to 58 on a small board with
+    two Bolts and three Bears.
+  - Also: `Json.write` checked every key of an object again for each value (a quarter of the app's background work was the
+    engine writing updates).
+
 ### 4. Toolchain release: GraalVM upgrade
 - [ ] Move from GraalVM 22.1 (JDK 18 static runtime) to Gluon's GraalVM build for JDK 23 (substrate 1.0.24 or later;
       GluonFX 1.0.29 is current), alone in its own engine release.
@@ -414,3 +431,5 @@ same objects that dominate allocation.
   offscreen passes a frame to none reported. Idle menu: CPU reading 46% to 16%, updates 47 to 25 a second, slow frames 13 to
   32, about 135 offscreen passes a frame left. The room's flames and the sparks ran on separate 30 Hz clocks, so together
   they updated about 60 times a second and ignored heat; both now use the shared grid. Skill 6 Arena trace still to do.
+- 2026-12-30: faster AI search built and JVM-tested (step 3's last entry); native builds, a phone measurement and the
+  AI's full think time in unranked games still to come.

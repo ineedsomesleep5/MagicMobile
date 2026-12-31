@@ -54,6 +54,7 @@ public final class RealSearchMemoryTests {
         tests.put("same-search", RealSearchMemoryTests::sameSearch);
         tests.put("fast-search", RealSearchMemoryTests::fastSearch);
         tests.put("same-looks", RealSearchMemoryTests::sameLooks);
+        tests.put("search-ids", RealSearchMemoryTests::searchIds);
         tests.put("cap", RealSearchMemoryTests::cap);
         tests.put("trigger-fan-out", RealSearchMemoryTests::triggerFanOut);
         tests.put("abandoned-search-stops", RealSearchMemoryTests::abandonedSearchStops);
@@ -194,11 +195,28 @@ public final class RealSearchMemoryTests {
                 System.out.println("  " + board + ": upstream " + upstream + "; fast " + fast + "; skipping repeats " + skipping);
                 eq(fast.decision(), upstream.decision());
                 check(fast.copies() <= upstream.copies(), "no more copies than upstream");
-                eq(skipping.stack() + skipping.score(), upstream.stack() + upstream.score());
+                eq(skipping.score(), upstream.score());
+                // Its target may be another of the same score: upstream tosses a coin between equal first actions.
+                eq(skipping.stack().split(" -> ")[0], upstream.stack().split(" -> ")[0]);
                 check(board.equals("twins") || board.equals("fetch") ? skipping.nodes() * 2 < upstream.nodes() : skipping.nodes() <= upstream.nodes(),
                     "fewer nodes: " + skipping.nodes() + " of " + upstream.nodes());
             }
         }
+    }
+
+    /** A thread is "in a search" only while it is: the browser engine searches on the game's own thread. */
+    private static void searchIds() {
+        check(!RandomUtil.isSearching(), "a game's thread is not in a search");
+        boolean outer = RandomUtil.enterSearch();
+        check(outer && RandomUtil.isSearching(), "entered");
+        boolean inner = RandomUtil.enterSearch(); // addActions calls itself
+        check(!inner, "already in one");
+        UUID one = RandomUtil.newId(), two = RandomUtil.newId();
+        check(!one.equals(two) && one.version() == 4 && one.variant() == 2, "different, well-formed ids");
+        RandomUtil.leaveSearch(inner);
+        check(RandomUtil.isSearching(), "the outer one is still running");
+        RandomUtil.leaveSearch(outer);
+        check(!RandomUtil.isSearching(), "left");
     }
 
     /** Two permanents are interchangeable to the AI only while nothing the rules can see tells them apart. */

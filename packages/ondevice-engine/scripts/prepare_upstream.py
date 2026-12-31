@@ -463,33 +463,51 @@ def fast_ability(t):
         }
 """,'isInUseableZone')
 def fast_rnd(t):
-    return exact(t,"    public static Color nextColor() {\n","""    // MOBILE_FAST_SEARCH: the id generator of an AI search thread
-    private static final ThreadLocal<java.util.SplittableRandom> searchIds = new ThreadLocal<>();
+    return exact(t,"    public static Color nextColor() {\n","""    // MOBILE_FAST_SEARCH: the id generator of a thread in an AI search: its state (SplitMix64)
+    private static final ThreadLocal<long[]> searchIds = new ThreadLocal<>();
 
-    /** MOBILE_FAST_SEARCH: the calling thread only plays games that are thrown away, so its ids needn't be unguessable. */
-    public static void useSearchIds() {
-        if (searchIds.get() == null) {
-            searchIds.set(new java.util.SplittableRandom(UUID.randomUUID().getMostSignificantBits()));
+    /**
+     * MOBILE_FAST_SEARCH: until leaveSearch, the calling thread only plays games that are thrown away: their ids needn't be
+     * unguessable, and their permanents share cards. False when it already does; leaveSearch takes the answer.
+     */
+    public static boolean enterSearch() {
+        if (searchIds.get() != null) {
+            return false;
+        }
+        searchIds.set(new long[]{UUID.randomUUID().getLeastSignificantBits()});
+        return true;
+    }
+
+    public static void leaveSearch(boolean entered) {
+        if (entered) {
+            searchIds.remove();
         }
     }
 
     /** MOBILE_FAST_SEARCH: for equivalence checks, whose two searches have to make the same ids; null for random ones. */
     public static void seedSearchIds(Long seed) {
-        searchIds.set(seed == null ? null : new java.util.SplittableRandom(seed));
+        searchIds.set(seed == null ? null : new long[]{seed});
     }
 
-    /** MOBILE_FAST_SEARCH: whether this is an AI search thread. */
+    /** MOBILE_FAST_SEARCH: whether this thread is in an AI search. */
     public static boolean isSearching() {
         return searchIds.get() != null;
     }
 
-    /** MOBILE_FAST_SEARCH: a new random id: the system's secure generator, except on an AI search thread. */
+    /** MOBILE_FAST_SEARCH: a new random id: the system's secure generator, except in an AI search. */
     public static UUID newId() {
-        java.util.SplittableRandom ids = searchIds.get();
+        long[] ids = searchIds.get();
         if (ids == null) {
             return UUID.randomUUID();
         }
-        return new UUID(ids.nextLong() & 0xFFFFFFFFFFFF0FFFL | 0x4000L, ids.nextLong() & 0x3FFFFFFFFFFFFFFFL | 0x8000000000000000L);
+        return new UUID(nextId(ids) & 0xFFFFFFFFFFFF0FFFL | 0x4000L, nextId(ids) & 0x3FFFFFFFFFFFFFFFL | 0x8000000000000000L);
+    }
+
+    private static long nextId(long[] state) {
+        long z = state[0] += 0x9E3779B97F4A7C15L;
+        z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;
+        z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL;
+        return z ^ (z >>> 31);
     }
 
     public static Color nextColor() {

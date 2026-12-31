@@ -440,7 +440,7 @@ final class MobileAICancellation {
         @Override protected boolean mobileKeepsRepeats() { return mistakePercent>0; }
         @Override protected int addActions(SimulationNode2 node,int depth,int alpha,int beta) {
             cancellation.enterSimulation();
-            RandomUtil.useSearchIds(); // this thread's games are thrown away: no need of the secure generator
+            boolean entered=RandomUtil.enterSearch(); // every game from here on is thrown away
             AISearchMemory memory=null;
             try {
                 memory=AISearchMemory.enter(searchMemory,node);
@@ -463,7 +463,7 @@ final class MobileAICancellation {
                     cancellation.runIfOpen(()->EngineDiagnostics.capture("ai-simulation",failure));
                 throw failure;
             }
-            finally { AISearchMemory.leave(memory);cancellation.leaveSimulation(); }
+            finally { RandomUtil.leaveSearch(entered); AISearchMemory.leave(memory);cancellation.leaveSimulation(); }
         }
 
         // ---- Game record (docs/cloud/game-record.md) --------------------------------------

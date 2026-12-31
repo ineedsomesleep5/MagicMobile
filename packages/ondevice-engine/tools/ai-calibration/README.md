@@ -95,3 +95,18 @@ with the same score and node count; each run also reports its copies and the mos
 ```sh
 python3 scripts/profile_long_games.py equivalence --skills 4,5,6 --games 2 --probes 12 --max-nodes 600
 ```
+
+## Search speed
+
+`SearchSpeed.java` times the AI's search at real decisions of one seeded game with static switches off and on, and checks
+that the choice stays the same: the same move, score and node count, or, with `-Dmagicmobile.searchByScore=true` (for changes
+that search fewer nodes), the same score. The game's own AIs are cut short, so it only supplies positions. Both searches make
+the same ids and `-XX:hashCode=2` gives every object the same identity hash, so a position repeats exactly.
+
+```sh
+java -Xmx2g -XX:+UseSerialGC -XX:+UnlockExperimentalVMOptions -XX:hashCode=2 -cp "$(cat build/runtime-classpath.txt):build/ai-calibration/classes" \
+  -Dmagicmobile.searchSwitches=mage.game.GameImpl#mobileFastSearch,mage.game.GameImpl#mobileSkipRepeats -Dmagicmobile.searchByScore=true \
+  -Dmagicmobile.searchRepeat=3 -Dmagicmobile.searchLeast=60 io.magicmobile.xmage.SearchSpeed 101 4 4 1 deckA.json deckB.json 40 6 1200 12
+```
+
+Time one game at a time: several JVMs at once, or a cold one, hide a twofold change.
