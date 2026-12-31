@@ -26,7 +26,7 @@ struct ArcanaPhase: View {
 }
 
 /// A star of four points.
-private struct ArcanaStar: Shape {
+struct ArcanaStar: Shape {
     func path(in rect: CGRect) -> Path {
         let far = rect.width / 2, near = far * 0.28
         return Path { path in

@@ -15,7 +15,7 @@ enum ArcanaArt {
         return cache
     }()
 
-    private static func made(_ key: String, _ size: CGSize, edge: CGFloat = 0, scale: CGFloat, _ draw: (CGContext) -> Void) -> UIImage {
+    static func made(_ key: String, _ size: CGSize, edge: CGFloat = 0, scale: CGFloat, _ draw: (CGContext) -> Void) -> UIImage {
         let key = "\(key)|\(size.width)x\(size.height)|\(scale)" as NSString
         if let kept = cache.object(forKey: key) { return kept }
         let format = UIGraphicsImageRendererFormat.preferred()
@@ -32,12 +32,12 @@ enum ArcanaArt {
     // MARK: Brushes
 
     /// UIBezierPath's own round corners swell past a third of the height; these are true arcs.
-    private static func rounded(_ box: CGRect, _ radius: CGFloat) -> UIBezierPath {
+    static func rounded(_ box: CGRect, _ radius: CGFloat) -> UIBezierPath {
         let radius = max(0, min(radius, box.width / 2, box.height / 2))
         return UIBezierPath(cgPath: CGPath(roundedRect: box, cornerWidth: radius, cornerHeight: radius, transform: nil))
     }
 
-    private static func fill(_ path: UIBezierPath, _ colors: [UIColor], _ stops: [CGFloat], from: CGPoint, to: CGPoint, in cg: CGContext) {
+    static func fill(_ path: UIBezierPath, _ colors: [UIColor], _ stops: [CGFloat], from: CGPoint, to: CGPoint, in cg: CGContext) {
         guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors.map(\.cgColor) as CFArray, locations: stops) else { return }
         cg.saveGState()
         path.addClip()
@@ -46,7 +46,7 @@ enum ArcanaArt {
     }
 
     /// Real foil, cropped to the shape.
-    private static func foil(_ path: UIBezierPath, in cg: CGContext) {
+    static func foil(_ path: UIBezierPath, in cg: CGContext) {
         cg.saveGState()
         path.addClip()
         UIColor.arcana(ArcanaStyle.foil).setFill()
@@ -60,7 +60,7 @@ enum ArcanaArt {
     }
 
     /// Shadows count in pixels, not in the context's points.
-    private static func shadow(_ cg: CGContext, y: CGFloat, blur: CGFloat, _ color: UIColor, scale: CGFloat) {
+    static func shadow(_ cg: CGContext, y: CGFloat, blur: CGFloat, _ color: UIColor, scale: CGFloat) {
         cg.setShadow(offset: CGSize(width: 0, height: y * scale), blur: blur * scale, color: color.cgColor)
     }
 
@@ -329,13 +329,19 @@ enum ArcanaArt {
 
     enum Press: Hashable { case normal, pressed, off }
 
+    /// On cloth a button throws a deep shadow; on paper a light one that ends inside the picture.
+    private static func buttonShadow(_ cg: CGContext, _ state: Press, y: CGFloat, blur: CGFloat, strength: CGFloat, paper: Bool, scale: CGFloat) {
+        let down = state == .pressed
+        shadow(cg, y: down ? 1 : paper ? 3 : y, blur: down ? 3 : paper ? 5.5 : blur, paper ? .arcana(ArcanaStyle.ink, 0.4) : .arcana(ArcanaStyle.shade, strength), scale: scale)
+    }
+
     /// The one main button: foil, a line of paper, coral.
-    static func mainButton(_ size: CGSize, _ state: Press, scale: CGFloat) -> UIImage {
-        made("main|\(state)", size, edge: buttonEdge, scale: scale) { cg in
+    static func mainButton(_ size: CGSize, _ state: Press, paper: Bool = false, scale: CGFloat) -> UIImage {
+        made("main|\(state)|\(paper)", size, edge: buttonEdge, scale: scale) { cg in
             let box = CGRect(origin: .zero, size: size)
             func capsule(_ inset: CGFloat) -> UIBezierPath { rounded(box.insetBy(dx: inset, dy: inset), size.height / 2 - inset) }
             cg.saveGState()
-            shadow(cg, y: state == .pressed ? 1 : 4, blur: state == .pressed ? 3 : 9, .arcana(ArcanaStyle.shade, 0.6), scale: scale)
+            buttonShadow(cg, state, y: 4, blur: 9, strength: 0.6, paper: paper, scale: scale)
             UIColor.arcana(ArcanaStyle.foil).setFill()
             capsule(0).fill()
             cg.restoreGState()
@@ -360,12 +366,12 @@ enum ArcanaArt {
     }
 
     /// The second button and the round ones: ink silk in a gold ring.
-    static func silkButton(_ size: CGSize, _ state: Press, lit: Bool, scale: CGFloat) -> UIImage {
-        made("silk|\(state)|\(lit)", size, edge: buttonEdge, scale: scale) { cg in
+    static func silkButton(_ size: CGSize, _ state: Press, lit: Bool, paper: Bool = false, scale: CGFloat) -> UIImage {
+        made("silk|\(state)|\(lit)|\(paper)", size, edge: buttonEdge, scale: scale) { cg in
             let box = CGRect(origin: .zero, size: size), shape = rounded(box, size.height / 2)
             cg.saveGState()
             if lit { shadow(cg, y: 0, blur: 8, .arcana(ArcanaStyle.foilLight, 0.8), scale: scale) } else {
-                shadow(cg, y: state == .pressed ? 1 : 3, blur: state == .pressed ? 3 : 7, .arcana(ArcanaStyle.shade, state == .off ? 0.25 : 0.5), scale: scale)
+                buttonShadow(cg, state, y: 3, blur: 7, strength: state == .off ? 0.25 : 0.5, paper: paper, scale: scale)
             }
             UIColor.arcana(0x101A4C).setFill()
             shape.fill()
