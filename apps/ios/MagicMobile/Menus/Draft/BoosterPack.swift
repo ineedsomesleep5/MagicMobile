@@ -33,6 +33,8 @@ struct PackItem: Identifiable {
     let title: String
     let count: String?
     let id: String
+    /// What is in it, beside the pack where packs stand down the page.
+    var line: String? = nil
 
     var spec: PackSpec { PackSpec(look: look.key, title: title, count: count) }
 }
@@ -54,6 +56,7 @@ struct PackStage: View {
     @State private var proxy = PackSceneProxy()
     /// The scene is built and drawn: until then there is no pack to read or tap.
     @State private var ready = false
+    @State private var picked: Int?
 
     var body: some View {
         Group {
@@ -67,14 +70,47 @@ struct PackStage: View {
                                                        opened: opened,
                                                        rip: { GameAudio.shared.play(.shuffle) }),
                                loaded: { ready = true })
+                        .overlay { names(geo.size) }
                         .overlay { if ready { voiceOver(geo.size) } }
                 }
             } else {
-                FlatPacks(items: items, mode: mode, still: still, choose: choose, opened: opened)
+                GeometryReader { geo in
+                    FlatPacks(items: items, mode: mode, still: still, choose: choose, opened: opened).overlay { names(geo.size) }
+                }
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(mode == .tear ? "draft.pack" : "draft.boosters")
+    }
+
+    /// Down the page, each pack's name and what is in it stand beside it; they choose it too.
+    @ViewBuilder private func names(_ size: CGSize) -> some View {
+        if PackScene.isList(count: items.count, mode: mode, size: size) {
+            let rects = PackScene.layout(count: items.count, mode: mode, size: size).rects
+            ZStack(alignment: .topLeading) {
+                ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                    let rect = rects[index], left = rect.maxX + 22
+                    Button {
+                        guard picked == nil else { return }
+                        withAnimation(.easeOut(duration: 0.2)) { picked = index }
+                        if PackSceneSupport.metal { proxy.activate(index) } else { choose(index) }
+                    } label: {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(item.title).font(ArenaMenuStyle.title(24)).foregroundStyle(ArenaMenuStyle.text).lineLimit(2).minimumScaleFactor(0.75)
+                            if let line = item.line { Text(line).font(ArenaMenuStyle.font(16, .medium)).foregroundStyle(ArenaMenuStyle.text.opacity(0.72)).lineLimit(2) }
+                        }
+                        .multilineTextAlignment(.leading).shadow(color: .black.opacity(0.7), radius: 4, y: 1)
+                        .frame(width: max(80, size.width - left - 16), height: rect.height, alignment: .leading).contentShape(Rectangle())
+                    }
+                    .buttonStyle(BrandPressStyle())
+                    .opacity(picked == nil || picked == index ? 1 : 0.2)
+                    .position(x: left + max(80, size.width - left - 16) / 2, y: rect.midY)
+                    // The pack itself is the element VoiceOver and the tests use.
+                    .accessibilityHidden(true)
+                }
+            }
+            .frame(width: size.width, height: size.height)
+        }
     }
 
     /// The scene is one view: each pack gets an element of its own where it stands, for VoiceOver and UI tests. Touches go
@@ -397,9 +433,9 @@ struct PackFace: View {
                                        .init(color: .clear, location: 0.6)],
                                startPoint: .topLeading, endPoint: .bottomTrailing)
                 VStack(spacing: height * 0.012) {
-                    Text(verbatim: "MAGICMOBILE").font(ArenaMenuStyle.title(max(8, width * 0.064), .semibold)).tracking(width * 0.016)
-                    Text(String(localized: "Commander Draft").uppercased()).font(ArenaMenuStyle.font(max(6, width * 0.026), .semibold))
-                        .tracking(width * 0.011).opacity(0.72)
+                    Text(verbatim: "MAGICMOBILE").font(ArenaMenuStyle.title(width * 0.064, .semibold)).tracking(width * 0.016).lineLimit(1).fixedSize()
+                    Text(String(localized: "Commander Draft").uppercased()).font(ArenaMenuStyle.font(width * 0.026, .semibold))
+                        .tracking(width * 0.011).lineLimit(1).fixedSize().opacity(0.72)
                     Spacer(minLength: 0)
                     ZStack {
                         Circle().fill(Color.black.opacity(0.2)).padding(width * 0.028)

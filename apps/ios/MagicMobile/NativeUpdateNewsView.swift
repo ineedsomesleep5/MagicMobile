@@ -216,6 +216,15 @@ struct UpdateNewsMessage: Identifiable {
 /// The releases' notes, newest first, dated by the day they were written (git history of this file).
 enum UpdateNews {
     static let messages: [UpdateNewsMessage] = [
+        UpdateNewsMessage(id: "draft-pages", title: String(localized: "Draft, on the whole screen"), day: 31, month: 12,
+                          art: "Kenrith, the Returned King", colors: ["W", "U", "B", "R", "G"],
+                          lede: String(localized: "The Commander Draft has new pages from the first pack to the finished deck."),
+                          notes: [
+                            String(localized: "Boosters stand beside their names, and each page takes the colors of the pack you open."),
+                            String(localized: "Your drafted deck is one page: its commander, curve, lands and cards, with a single button."),
+                            String(localized: "A draft you left waits under Continue. Starting a new one is always one tap away."),
+                            String(localized: "Card pictures are smaller to download, so they show sooner and take less room."),
+                          ]),
         UpdateNewsMessage(id: "new-menus", title: String(localized: "New menus, deck to table"), day: 30, month: 12,
                           art: "Jadzia Dax, Living Legacy", colors: ["G"],
                           lede: String(localized: "Home, Play, Tables, Ranked, your profile and Options share one new look, and a game is fewer taps away."),

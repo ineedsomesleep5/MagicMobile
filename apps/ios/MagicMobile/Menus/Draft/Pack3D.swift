@@ -186,9 +186,23 @@ final class PackScene {
 
     // MARK: Layout
 
+    /// Upright, up to three packs to choose from stand down the page with their names beside them.
+    static func isList(count n: Int, mode: Mode, size: CGSize) -> Bool { mode == .choose && (1...3).contains(n) && size.height > size.width }
+
     static func layout(count n: Int, mode: Mode, size: CGSize) -> Layout {
         guard n > 0 else { return Layout(positions: [], distance: 5, rects: []) }
         let w = max(1, size.width), h = max(1, size.height)
+        if isList(count: n, mode: mode, size: size) {
+            let gap: Float = 0.22, tall = Float(n) * ph + Float(n - 1) * gap + 0.3, tanHalf = tan(fieldOfView / 2 * .pi / 180)
+            // As tall as fits, but never wider than two fifths of the page: the names need the rest.
+            let unit = min(h / CGFloat(tall), w * 0.4 / CGFloat(pw))
+            let distance = Float(h / unit) / (2 * tanHalf)
+            let x = Float((22 + CGFloat(pw) * unit / 2 - w / 2) / unit)
+            let positions: [SIMD2<Float>] = (0..<n).map { SIMD2(x, (Float(n - 1) / 2 - Float($0)) * (ph + gap)) }
+            return Layout(positions: positions, distance: distance, rects: positions.map { p in
+                CGRect(x: w / 2 + CGFloat(p.x - pw / 2) * unit, y: h / 2 - CGFloat(p.y + ph / 2) * unit, width: CGFloat(pw) * unit, height: CGFloat(ph) * unit)
+            })
+        }
         let aspect = Float(w / h)
         let cols = mode == .tear ? 1 : aspect >= 1.25 || n <= 2 ? n : 2
         let rows = (n + cols - 1) / cols

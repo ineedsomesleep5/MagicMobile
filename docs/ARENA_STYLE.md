@@ -322,6 +322,16 @@ Android still have the 2026-10-22 home and Play blade (docs/ANDROID_PARITY.md). 
     `PlayBracketPicker`.
   - A search waits at the foot: "Searching… 0:12", Play the AI now, and Cancel in Play's place; the cards dim. Never a
     centred pop-up.
+- **Draft** (`DraftHub`) has the whole screen: no top or foot bar, one thing on each page, one button (Caleb, 2026-12-31: "nice
+  visual flow", "too much on the bottom").
+  - `DraftLobby`: the scaffold, with three packs fanned over the art; who drafts, the players, what to leave out, the format. A
+    draft you left takes the page over with its commander, your cards and Continue. It never opens by itself.
+  - Drafting: `DraftBar` along the top (back, the pack and its dots, the players, the timer; More time shows as it runs short)
+    and `DraftHaze`, which lights the page in the open pack's colours. Upright, boosters stand down the page beside their names.
+  - The deck (`DraftDeckPage`) is one page for every draft: the commander's art in its own shape, the count, curve and opponents,
+    the lands, the cards in, the cards left out. The foot's one button says what is next: Add 3 lands, then Play.
+- **A game's end** (`ArenaGameResultView`) shows the card that won near its own shape across the top; a card with the player's own
+  picture shows all of it. A number that is zero is left out.
 - **Tables** (`TablesPage`) is a page and a tab of its own: who is online, the deck you'd sit down with, the filters, each
   open table on its host's commander art with Join (or Pick a deck, when yours doesn't fit), then Enter a code and Host a
   table at the foot. With nobody waiting, one picture and one line.

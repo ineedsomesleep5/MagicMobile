@@ -1518,7 +1518,7 @@ struct OnDeviceRootView: View {
                 Group {
                     if showDraft {
                         DraftHub(compact: compact, youName: account.username ?? playerDisplayName,
-                                 close: { showDraft = false; pendingDraftJoin = nil; openPlayPanel(.draft) }, play: startDraftGame,
+                                 close: { showDraft = false; pendingDraftJoin = nil }, play: startDraftGame,
                                  canHost: setup.relayIdentity != nil, online: draftOnline, joinCode: pendingDraftJoin,
                                  list: { account.setListing($0) })
                             .transition(.opacity)
@@ -1538,9 +1538,9 @@ struct OnDeviceRootView: View {
                         ArenaHomeView(content: homeContent, compact: compact)
                     }
                 }
-                // Home, the profile and a table's room draw their own top edge upright.
-                .padding(.top, compact && (isHome || isRoom || isProfile) ? 0 : ArenaMenuStyle.barHeight)
-                .padding(.bottom, compact && !isRoom ? ArenaBottomBar.height : 0)
+                // Home, the profile and a table's room draw their own top edge upright; a draft has the whole screen.
+                .padding(.top, showDraft || compact && (isHome || isRoom || isProfile) ? 0 : ArenaMenuStyle.barHeight)
+                .padding(.bottom, compact && !isRoom && !showDraft ? ArenaBottomBar.height : 0)
                 .environment(\.arenaMenuBackdrop, true)
                 // Only the room shows behind the Play panel, darkened.
                 .opacity(playPanel ? 0 : 1)
@@ -1551,7 +1551,7 @@ struct OnDeviceRootView: View {
                         .padding(.bottom, compact && playTab == .tables ? ArenaBottomBar.height : 0)
                         .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 24)))
                 }
-                if !(compact && (isHome || isRoom)) && !(playPanel && (compact || playTab != .tables)) { ArenaTopBar(selected: menuTab, compact: compact, select: selectMenuTab, name: account.username ?? playerDisplayName, rank: profileRecord.rank.shownPosition,
+                if !showDraft && !(compact && (isHome || isRoom)) && !(playPanel && (compact || playTab != .tables)) { ArenaTopBar(selected: menuTab, compact: compact, select: selectMenuTab, name: account.username ?? playerDisplayName, rank: profileRecord.rank.shownPosition,
                             rankTitle: profileRecord.rank.isPlacing ? profileRecord.rank.shownTitle : nil,
                             openRank: { selectMenuTab(.ranked) },
                             friendsOnline: account.onlineFriendCount, unread: account.incomingCount + account.unreadMessages > 0,
@@ -1561,7 +1561,7 @@ struct OnDeviceRootView: View {
                                 : showFriends ? "menu.friends" : nil,
                             settings: { optionsStartPage = nil; showAppearance = true }) }
                 // Setting up a game and a table's room have the foot to themselves.
-                if compact && !isRoom && (!playPanel || playTab == .tables) {
+                if compact && !isRoom && !showDraft && (!playPanel || playTab == .tables) {
                     ArenaBottomBar(selected: menuTab, select: selectMenuTab).frame(maxHeight: .infinity, alignment: .bottom)
                         // It stays under the keyboard instead of riding up on it.
                         .ignoresSafeArea(.keyboard, edges: .bottom).transition(.opacity)
@@ -1638,7 +1638,7 @@ struct OnDeviceRootView: View {
         if draftReady && !dismissed.contains("draft") {
             features.append(ArenaFeature(id: "draft", kicker: String(localized: "New"), title: String(localized: "Commander Draft"),
                                          art: ArenaHomeArt(asset: "", focus: UnitPoint(x: 0.5, y: 0.3), card: "Kenrith, the Returned King"),
-                                         action: { openPlayPanel(.draft) },
+                                         action: openDraft,
                                          dismiss: { homeDismissed = (dismissed.union(["draft"])).sorted().joined(separator: ",") }))
         }
         let config = AppConfigStore.shared.current
@@ -1652,7 +1652,7 @@ struct OnDeviceRootView: View {
             }
             features.append(ArenaFeature(id: event.id, kicker: event.kicker, title: event.title,
                                          art: ArenaHomeArt(asset: "home-art-yshtola", focus: UnitPoint(x: 0.62, y: 0.25)),
-                                         action: { openPlay(mode) },
+                                         action: { mode == .draft ? openDraft() : openPlay(mode) },
                                          countdown: (event.countdownLabel.text, event.countdownAt)))
         }
         let pass = seasonPass
@@ -1696,7 +1696,7 @@ struct OnDeviceRootView: View {
                 ArenaHomeTile(id: "quick", title: String(localized: "Quick Match"), art: ArenaPlayMode.quick.art, action: { openPlay(.quick) }),
                 ArenaHomeTile(id: "ranked", title: String(localized: "Ranked"), art: ArenaPlayMode.ranked.art, action: { openPlay(.ranked) }),
                 ArenaHomeTile(id: "tables", title: String(localized: "Tables"), art: ArenaPlayMode.custom.art, action: { selectMenuTab(.tables) }),
-                draftReady ? ArenaHomeTile(id: "draft", title: String(localized: "Draft"), art: ArenaPlayMode.draft.art, action: { openPlay(.draft) })
+                draftReady ? ArenaHomeTile(id: "draft", title: String(localized: "Draft"), art: ArenaPlayMode.draft.art, action: openDraft)
                     : ArenaHomeTile(id: "friends", title: String(localized: "Friends"), art: ArenaPlayMode.friends.art, action: { openPlay(.friends) }),
             ],
             deck: selectedDeckBox, bracket: selectedDeckBracket, sections: deckBoxSections, selectDeck: { selectedDeckID = $0 }, newDeck: { openDecks() },
@@ -1819,7 +1819,7 @@ struct OnDeviceRootView: View {
             cancelChallenge: { challenges.cancelOutgoing() },
             startCustom: { playWithFriends = false; startAI() },
             draftReady: draftReady, draftSaved: PackDraft.anyDraftSaved(MagicMobilePreferences.current),
-            openDraft: { playPanel = false; showDraft = true },
+            openDraft: openDraft,
             rankedHall: { playPanel = false; lobby = .rankedHall },
             leaderboard: { playPanel = false; lobby = .leaderboard },
             challengeFriend: { showFriends = true },
@@ -1986,6 +1986,12 @@ struct OnDeviceRootView: View {
     }
 
     /// Commander Draft needs the engine's "draft" deck format, which the dac400b engine doesn't have.
+    /// Straight to the draft's front page, from home or the Play page.
+    private func openDraft() {
+        playPanel = false
+        showDraft = true
+    }
+
     private var draftReady: Bool { CommanderDraft.isReady(upstreamCommit: setup.identity?.upstreamCommit) }
 
     /// A Commander Draft game: your drafted deck against the AI drafters' (one to three, named for their drafters), all in

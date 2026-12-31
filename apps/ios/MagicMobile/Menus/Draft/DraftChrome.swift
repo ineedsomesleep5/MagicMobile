@@ -201,9 +201,11 @@ struct DraftSeatPortrait: View {
 struct DraftSeatRow: View {
     let seats: [DraftSeat]
     var size: CGFloat = 40
+    /// Below zero the portraits overlap.
+    var spacing: CGFloat = 10
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: spacing) {
             ForEach(seats) { DraftSeatPortrait(seat: $0, size: size) }
         }
         .accessibilityElement(children: .contain)
@@ -237,8 +239,8 @@ struct DraftKeepDots: View {
     let chosen: Int
 
     var body: some View {
-        HStack(spacing: 10) {
-            HStack(spacing: 6) {
+        HStack(spacing: 8) {
+            HStack(spacing: 5) {
                 ForEach(0..<max(0, need), id: \.self) { index in
                     let on = index < chosen
                     Circle()
@@ -249,7 +251,7 @@ struct DraftKeepDots: View {
                 }
             }
             Text(String(localized: "\(chosen) of \(need)")).font(ArenaMenuStyle.title(16, .bold)).monospacedDigit()
-                .foregroundStyle(ArenaMenuStyle.text)
+                .foregroundStyle(ArenaMenuStyle.text).lineLimit(1).fixedSize()
         }
         .animation(.easeOut(duration: 0.15), value: chosen)
         .accessibilityElement()
@@ -258,20 +260,49 @@ struct DraftKeepDots: View {
     }
 }
 
-/// The draft's backdrop: a warm ember haze over the darkened room.
+/// The draft's backdrop: the dark ground, lit from above in the open pack's own colours, so the page changes with every booster.
 struct DraftHaze: View {
+    var look: PackLook = .commander
+
     var body: some View {
+        let foil = look.foil
         ZStack {
-            Color(red: 0.03, green: 0.024, blue: 0.02).opacity(0.8)
-            EllipticalGradient(stops: [
-                .init(color: Color(red: 0.48, green: 0.28, blue: 0.12).opacity(0.5), location: 0),
-                .init(color: Color(red: 0.15, green: 0.086, blue: 0.047).opacity(0.78), location: 0.42),
-                .init(color: Color(red: 0.035, green: 0.027, blue: 0.024).opacity(0.96), location: 0.76),
-            ], center: UnitPoint(x: 0.5, y: 0.32), startRadiusFraction: 0, endRadiusFraction: 1)
+            ArenaGlass.ground
+            EllipticalGradient(stops: [.init(color: foil.1.opacity(0.42), location: 0), .init(color: foil.0.opacity(0.5), location: 0.42), .init(color: .clear, location: 1)],
+                               center: UnitPoint(x: 0.5, y: 0.3), startRadiusFraction: 0, endRadiusFraction: 0.72)
+            EllipticalGradient(stops: [.init(color: foil.0.opacity(0.55), location: 0), .init(color: .clear, location: 1)],
+                               center: UnitPoint(x: 0.95, y: 0.95), startRadiusFraction: 0, endRadiusFraction: 0.5)
         }
-        .ignoresSafeArea(edges: .bottom)
+        .animation(.easeInOut(duration: 0.7), value: look)
+        .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// The one line along the top of every draft page: the way out, where you are, and what the page adds at the right.
+struct DraftBar<Trailing: View>: View {
+    let title: String
+    var detail: String? = nil
+    /// Packs behind you and the one you're on.
+    var dots: (total: Int, current: Int)? = nil
+    let compact: Bool
+    let leave: () -> Void
+    var symbol = "chevron.left"
+    var identifier = "draft.leave"
+    @ViewBuilder let trailing: () -> Trailing
+
+    var body: some View {
+        HStack(spacing: 4) {
+            PlayBackButton(symbol: symbol, identifier: identifier, action: leave)
+            VStack(alignment: .leading, spacing: 6) {
+                DraftTitle(title: title, detail: detail)
+                if let dots { DraftPackDots(total: dots.total, current: dots.current) }
+            }
+            Spacer(minLength: 8)
+            trailing()
+        }
+        .padding(.leading, 8).padding(.trailing, 14).frame(minHeight: 52)
     }
 }
 
@@ -298,5 +329,25 @@ struct DraftTitle: View {
             .lineLimit(1).minimumScaleFactor(0.7)
             .shadow(color: .black.opacity(0.8), radius: 3, y: 2)
             .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A draft page with nothing to draw yet, or nothing to go on with: it always has the way out.
+struct DraftMessage: View {
+    let text: String
+    let close: () -> Void
+    var again: (() -> Void)?
+
+    var body: some View {
+        VStack(spacing: 18) {
+            Text(text).font(ArenaMenuStyle.font(17, .semibold)).foregroundStyle(ArenaMenuStyle.text).multilineTextAlignment(.center)
+                .accessibilityIdentifier("draft.message")
+            if let again {
+                Button(String(localized: "New Draft"), action: again).buttonStyle(ArenaButtonStyle(fontSize: 18)).accessibilityIdentifier("draft.new")
+            }
+        }
+        .padding(24).frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .topLeading) { PlayBackButton(identifier: "draft.leave", action: close).padding(.leading, 8).padding(.top, 2) }
+        .background(DraftHaze())
     }
 }

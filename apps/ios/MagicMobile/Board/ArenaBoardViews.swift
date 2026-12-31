@@ -3075,7 +3075,15 @@ struct ArenaGameResultView: View {
                             .scaleEffect(landed || reduceMotion ? 1 : 1.5).opacity(landed || reduceMotion ? 1 : 0)
                             .padding(.top, safeArea.top(landscape ? 40 : 110)).accessibilityAddTraits(.isHeader)
                         Spacer(minLength: 8)
-                        if settled { details(landscape: landscape).transition(.opacity.combined(with: .offset(y: 24))) }
+                        if settled {
+                            Group {
+                                details(landscape: landscape)
+                                // Upright the numbers stand between the picture and the buttons, not down against them.
+                                if !landscape { Spacer(minLength: 16) }
+                                ways(landscape: landscape)
+                            }
+                            .transition(.opacity.combined(with: .offset(y: 24)))
+                        }
                     }
                     // Held to the screen, so a wide word never widens the layer.
                     .frame(width: proxy.size.width)
@@ -3110,22 +3118,32 @@ struct ArenaGameResultView: View {
         withAnimation(reduceMotion ? nil : .spring(response: 0.6, dampingFraction: 0.85)) { settled = true }
     }
 
-    /// That picture to the edges, sinking into the dark the numbers stand on.
+    /// That picture across the top, sinking into the dark the numbers stand on. It keeps close to its own shape: filling a tall
+    /// screen blew an art crop up nearly three times. A card you gave your own picture shows all of it, since its art box may
+    /// hold nothing but lettering (Caleb, 2026-12-31).
     private func backdrop(landscape: Bool) -> some View {
-        let hero = hero, stops: [Gradient.Stop] = [.init(color: .black.opacity(0.35), location: 0), .init(color: .clear, location: 0.3),
-                                                 .init(color: ArenaGlass.ground.opacity(0.9), location: landscape ? 0.8 : 0.6), .init(color: ArenaGlass.ground, location: landscape ? 1 : 0.72)]
-        return ZStack {
-            ArenaGlass.ground
-            GeometryReader { proxy in
+        let hero = hero, name = hero.card?.card.name ?? hero.name
+        let own = hero.card?.card.isToken != true && CustomCardArt.shared.revision(forName: name) != nil
+        return GeometryReader { proxy in
+            let width = proxy.size.width, height = landscape ? proxy.size.height : width * (own ? 88.0 / 63.0 : 0.92)
+            ZStack(alignment: .top) {
+                ArenaGlass.ground
                 Group {
-                    if let card = hero.card {
+                    if own {
+                        NativeCardArtworkView(name: name, variant: .inspection, contentMode: .fit) { _, _ in ArenaColorGlass(colors: []) }
+                    } else if let card = hero.card {
                         ArtWindow(focus: 0.25) { NativeCardArtworkView(card: card, variant: .inspection, contentMode: .fill, artOnly: true) { _, _ in ArenaColorGlass(colors: ArenaCardFace.colors(card)) } }
                     } else { ArenaArt(name: hero.name, variant: .inspection, focus: 0.2) }
                 }
-                .frame(height: proxy.size.height * (landscape ? 1 : 0.7)).saturation(outcome == .defeat ? 0.35 : 1)
-                .scaleEffect(landed || reduceMotion ? 1 : 1.08, anchor: .center)
+                .frame(width: width, height: height).clipped()
+                .overlay {
+                    LinearGradient(stops: [.init(color: .black.opacity(0.4), location: 0), .init(color: .black.opacity(own ? 0.2 : 0), location: 0.3),
+                                           .init(color: ArenaGlass.ground.opacity(landscape ? 0.9 : 0.55), location: landscape ? 0.8 : 0.78), .init(color: ArenaGlass.ground, location: 1)],
+                                   startPoint: .top, endPoint: .bottom)
+                }
+                .saturation(outcome == .defeat ? 0.35 : 1)
+                .scaleEffect(landed || reduceMotion ? 1 : 1.05, anchor: .center)
             }
-            LinearGradient(stops: stops, startPoint: .top, endPoint: .bottom)
         }
         .ignoresSafeArea().accessibilityHidden(true)
     }
@@ -3158,22 +3176,28 @@ struct ArenaGameResultView: View {
             }
             if let passGain { SeasonPassGain(gain: passGain) }
             if let stats, stats.turns > 0 {
+                // Only what happened: a game won without combat has no biggest hit to show.
                 HStack(spacing: 0) {
                     figure("\(stats.turns)", String(localized: "Turns"))
-                    figure("\(stats.biggestHit)", String(localized: "Biggest hit"))
-                    figure("\(stats.creaturesDestroyed)", String(localized: "Destroyed"))
+                    if stats.biggestHit > 0 { figure("\(stats.biggestHit)", String(localized: "Biggest hit")) }
+                    if stats.creaturesDestroyed > 0 { figure("\(stats.creaturesDestroyed)", String(localized: "Destroyed")) }
+                    if let life = stats.finalLife, life > 0 { figure("\(life)", String(localized: "Life left")) }
                 }
                 .frame(maxWidth: 400)
             }
-            HStack(spacing: 12) {
-                Button(String(localized: "Main menu"), action: quitGame)
-                    .buttonStyle(ArenaPlayButtonStyle(cancel: true, fontSize: 18))
-                Button(rematchTitle ?? String(localized: "New Game"), action: newGame)
-                    .buttonStyle(ArenaPlayButtonStyle(fontSize: 21))
-                    .accessibilityIdentifier("board.result.rematch")
-            }
-            .frame(maxWidth: 440).frame(height: landscape ? 46 : 58).padding(.top, 4)
         }
+        .padding(.horizontal, landscape ? max(20, safeArea.side) : 20)
+    }
+
+    private func ways(landscape: Bool) -> some View {
+        HStack(spacing: 12) {
+            Button(String(localized: "Main menu"), action: quitGame)
+                .buttonStyle(ArenaPlayButtonStyle(cancel: true, fontSize: 18))
+            Button(rematchTitle ?? String(localized: "New Game"), action: newGame)
+                .buttonStyle(ArenaPlayButtonStyle(fontSize: 21))
+                .accessibilityIdentifier("board.result.rematch")
+        }
+        .frame(maxWidth: 440).frame(height: landscape ? 46 : 58).padding(.top, landscape ? 12 : 4)
         .padding(.horizontal, landscape ? max(20, safeArea.side) : 20).padding(.bottom, landscape ? 14 : max(28, safeArea.insets.bottom + 12))
     }
 
