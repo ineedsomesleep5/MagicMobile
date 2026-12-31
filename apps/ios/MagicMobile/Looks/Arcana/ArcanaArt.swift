@@ -147,9 +147,10 @@ enum ArcanaArt {
         }
         return result
     }
-    /// Draws text with the middle of its capitals on `middle`.
+    /// Draws text with the middle of its capitals on `middle`. Without `usesLineFragmentOrigin` the point is the baseline itself, whatever
+    /// room a font asks for above its lines (Gloock asks for a lot).
     private static func draw(_ text: NSAttributedString, _ font: UIFont, middle: CGPoint) {
-        text.draw(at: CGPoint(x: middle.x - text.size().width / 2, y: middle.y + font.capHeight / 2 - font.ascender))
+        text.draw(with: CGRect(x: middle.x - text.size().width / 2, y: middle.y + font.capHeight / 2, width: 0, height: 0), options: [], context: nil)
     }
 
     /// Letters with a dark edge. The box is the letters' own, from the top of a capital to the baseline; `edge` lies around it.
