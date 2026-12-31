@@ -24,7 +24,7 @@ struct ModernResultGround: View {
                                                .init(color: ModernStyle.ground.opacity(model.outcome == .defeat ? 0.3 : 0), location: 0.24),
                                                .init(color: ModernStyle.ground.opacity(model.outcome == .defeat ? 0.4 : 0.1), location: 0.5),
                                                .init(color: ModernStyle.ground.opacity(0.82), location: 0.8), .init(color: ModernStyle.ground, location: 1)],
-                                       startPoint: .top, endPoint: .bottom)
+                                       startPoint: .top, endPoint: .bottom).padding(-1)
                     }
                 if model.outcome == .victory {
                     EllipticalGradient(colors: [ModernStyle.glow(deck).opacity(0.3), ModernStyle.glow(deck).opacity(0)], center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5)

@@ -97,7 +97,7 @@ struct ModernIcon: View {
 
     var body: some View {
         if let name = Self.own[symbol] {
-            Image(name).resizable().frame(width: size, height: size)
+            Image(name).renderingMode(.template).resizable().frame(width: size, height: size)
         } else {
             let line = symbol.replacingOccurrences(of: ".fill", with: "")
             Image(systemName: UIImage(systemName: line) == nil ? symbol : line).font(.system(size: size * 0.8, weight: .regular))
@@ -214,7 +214,7 @@ struct ModernDeckTile: View {
                 .overlay(alignment: .topLeading) {
                     if let tag = model.tag {
                         Text(tag).font(.system(size: size.width > 200 ? 14 : 13, weight: .semibold)).foregroundStyle(ArenaMenuStyle.gold).lineLimit(1).minimumScaleFactor(0.8)
-                            .shadow(color: .black, radius: 2, y: 1).padding(size.width > 200 ? 12 : size.width * 0.06)
+                            .shadow(color: .black, radius: 2, y: 1).padding(.horizontal, size.width > 200 ? 14 : size.width * 0.07).padding(.vertical, size.width > 200 ? 11 : size.width * 0.06)
                     }
                 }
                 .clipShape(shape)
@@ -243,7 +243,7 @@ struct ModernDeckTile: View {
         HStack(alignment: .bottom, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(model.name).font(ModernStyle.font(.serif(.bold), size: model.chosen ? 26 : 21))
-                    .lineLimit(model.chosen ? 2 : 1).minimumScaleFactor(0.72).multilineTextAlignment(.leading)
+                    .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
                 if let detail = model.detail { Text(detail).font(.system(size: 14, weight: .medium)).foregroundStyle(Color(hex: 0xD8D2C6)).lineLimit(1).minimumScaleFactor(13 / 14) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -310,8 +310,8 @@ struct ModernTabBar: View {
                     .frame(maxWidth: .infinity)
                 }
                 // The open page takes the room its word needs; the others share the rest.
+                .frame(maxWidth: on ? 132 : .infinity)
                 .layoutPriority(on ? 1 : 0)
-                .frame(maxWidth: on ? 150 : .infinity)
             }
         }
         .padding(.horizontal, 12)
@@ -320,7 +320,7 @@ struct ModernTabBar: View {
         .background(alignment: .bottom) {
             LinearGradient(stops: [.init(color: ModernStyle.ground.opacity(0), location: 0), .init(color: ModernStyle.ground.opacity(0.96), location: 0.3), .init(color: ModernStyle.ground, location: 1)],
                            startPoint: .top, endPoint: .bottom)
-                .padding(.top, -26).ignoresSafeArea(edges: [.bottom, .horizontal]).allowsHitTesting(false)
+                .padding(.top, -18).ignoresSafeArea(edges: [.bottom, .horizontal]).allowsHitTesting(false)
         }
     }
 }

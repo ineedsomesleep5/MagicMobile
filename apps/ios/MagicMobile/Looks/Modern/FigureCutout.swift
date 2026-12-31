@@ -48,7 +48,7 @@ struct FigureCutout {
 
     // MARK: Cutting
 
-    private static func pixels(_ image: CGImage, width: Int, height: Int) -> [UInt8] {
+    static func pixels(_ image: CGImage, width: Int, height: Int) -> [UInt8] {
         var bytes = [UInt8](repeating: 0, count: width * height * 4)
         bytes.withUnsafeMutableBytes { buffer in
             CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
