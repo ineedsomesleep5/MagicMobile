@@ -1,10 +1,9 @@
 import SwiftUI
 
-/// Commander Draft from the Play panel (the web's draft/DraftHub.tsx): "Create a Draft" (13 packs or Classic; the lobby;
-/// 2–4 players; the pick timer; house rules left out of every pack), then the draft, the deck and the game. A solo pack
-/// draft is kept as its settings and steps (PackDraft.Saved), so a relaunch carries on; Classic keeps its own
-/// (CommanderDraftScreen) and opens straight away while one is under way. Online drafts run through DraftRoom
-/// (OnlineDraft) and come back here for the screens.
+/// Commander Draft, on the whole screen: the lobby (DraftLobby), then the draft, the deck and the game. A draft you left waits in
+/// the lobby under Continue; it never opens by itself, or an old one would stand in the way of every new one (Caleb's Classic
+/// draft from December 3 did, for four weeks). A solo pack draft is kept as its settings and steps (PackDraft.Saved), Classic as
+/// its own (CommanderDraftScreen). Online drafts run through DraftRoom (OnlineDraft) and come back here for the screens.
 struct DraftHub: View {
     let compact: Bool
     let youName: String
@@ -25,7 +24,11 @@ struct DraftHub: View {
     @State private var base: CommanderDraft.Pool?
     @State private var failed = false
     @State private var saved = PackDraft.loadSaved(MagicMobilePreferences.current)
-    @State private var classic = CommanderDraft.loadSaved(MagicMobilePreferences.current) != nil && PackDraft.loadSaved(MagicMobilePreferences.current) == nil
+    /// The Classic draft is open; `freshClassic` deals a new one.
+    @State private var classic = false
+    @State private var freshClassic = false
+    /// The saved pack draft is open rather than waiting in the lobby.
+    @State private var resumed = false
     @State private var options = PackDraft.loadOptions(MagicMobilePreferences.current)
     /// The saved draft's pool and AI drafters, worked out off the main thread, and the draft replayed in it.
     @State private var table: Table?
@@ -53,14 +56,14 @@ struct DraftHub: View {
     var body: some View {
         Group {
             if classic {
-                CommanderDraftScreen(compact: compact, close: { classic = false }, play: { play($0, [$1]) })
+                CommanderDraftScreen(compact: compact, fresh: freshClassic, close: { classic = false; freshClassic = false }, play: { play($0, [$1]) })
             } else if failed {
-                message(String(localized: "The cards didn't load."))
+                DraftMessage(text: String(localized: "The cards didn't load."), close: close)
             } else if let catalogue, let base {
                 if let room, let online {
                     OnlineDraft(room: room, catalogue: catalogue, base: base, youName: youName, still: still, compact: compact,
                                 play: online, leave: leaveRoom, list: publicRoom ? list : nil)
-                } else if let saved {
+                } else if resumed, let saved {
                     if let table, table.key == tableKey {
                         if let state {
                             drafting(saved: saved, state: state, table: table, catalogue: catalogue, base: base)
@@ -68,14 +71,14 @@ struct DraftHub: View {
                             stale
                         }
                     } else {
-                        message(String(localized: "Loading cards…"))
+                        DraftMessage(text: String(localized: "Loading cards…"), close: { resumed = false })
                     }
                 } else {
-                    DraftLobby(options: $options, canHost: canHost && online != nil, compact: compact, back: close, start: start,
-                               join: online == nil ? nil : { joinRoom($0, listed: false) })
+                    DraftLobby(options: $options, waiting: waiting, catalogue: catalogue, canHost: canHost && online != nil, compact: compact, back: close, start: start,
+                               resume: resume, join: online == nil ? nil : { joinRoom($0, listed: false) })
                 }
             } else {
-                message(String(localized: "Loading cards…"))
+                DraftMessage(text: String(localized: "Loading cards…"), close: close)
             }
         }
         .task { await load() }
@@ -100,7 +103,7 @@ struct DraftHub: View {
             PackDraftBuild(catalogue: catalogue, base: base, pool: table.pool, state: state, deck: saved.deck?.deck, rivals: table.rivals,
                            compact: compact, still: still,
                            setDeck: { deck in update { $0.deck = PackDraft.SavedDeck(deck) } },
-                           restart: restart, close: close,
+                           close: { resumed = false },
                            play: { deck, opponents in
                                play(CommanderDraftScreen.aiDeck(deck, name: String(localized: "Draft · \(deck.commander)"), id: "draft-you",
                                                                 catalogue: catalogue), opponents)
@@ -120,30 +123,35 @@ struct DraftHub: View {
                                 update { $0.steps = next.steps }
                                 self.state = next
                             },
-                            leave: close)
+                            leave: { resumed = false })
         }
     }
 
     private var stale: some View {
-        VStack(spacing: 14) {
-            Text(String(localized: "This draft no longer matches the cards.")).font(ArenaMenuStyle.font(14, .semibold))
-                .foregroundStyle(ArenaMenuStyle.text).multilineTextAlignment(.center)
-            HStack(spacing: 10) {
-                Button(String(localized: "Back"), action: close)
-                    .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true))
-                Button(String(localized: "New Draft"), action: restart)
-                    .buttonStyle(ArenaButtonStyle(compact: true))
-                    .accessibilityIdentifier("draft.new")
-            }
-        }
-        .padding(22)
-        .modifier(ArenaGlassPanel(cornerRadius: 14, opacity: 0.92))
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        DraftMessage(text: String(localized: "This draft no longer matches the cards."), close: close, again: restart)
     }
 
-    private func message(_ text: String) -> some View {
-        Text(text).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaMenuStyle.dim)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    /// The draft that waits for you, as the lobby shows it; the pack draft before the Classic one.
+    private var waiting: DraftLobby.Waiting? {
+        if let saved {
+            var commander: String?, picks: [String] = [], packs = 0
+            for step in saved.steps {
+                switch step {
+                case .commander(let name): commander = name; packs += 1
+                case .keep(let names): picks += names; packs += 1
+                case .booster: break
+                }
+            }
+            return .init(commander: saved.deck?.commander ?? commander, picks: picks, pack: min(PackDraft.packs, packs + 1), packs: PackDraft.packs, built: packs >= PackDraft.packs)
+        }
+        guard let old = CommanderDraft.loadSaved(MagicMobilePreferences.current) else { return nil }
+        // Every pack goes round until it is empty: twenty cards, two a pick.
+        let turns = CommanderDraft.packSize / CommanderDraft.picksPerTurn
+        return .init(commander: nil, picks: old.turns.flatMap { $0 }, pack: min(CommanderDraft.packs, old.turns.count / turns + 1), packs: CommanderDraft.packs, built: old.turns.count >= turns * CommanderDraft.packs)
+    }
+
+    private func resume() {
+        if saved != nil { resumed = true } else { freshClassic = false; classic = true }
     }
 
     // MARK: Keeping the draft
@@ -158,6 +166,10 @@ struct DraftHub: View {
     private func start() {
         PackDraft.saveOptions(options, MagicMobilePreferences.current)
         if options.format == .classic {
+            // The newest draft is the one kept.
+            PackDraft.save(nil, MagicMobilePreferences.current)
+            saved = nil; state = nil; table = nil
+            freshClassic = true
             classic = true
             return
         }
@@ -173,8 +185,10 @@ struct DraftHub: View {
         GameAudio.shared.play(.shuffle)
         let next = PackDraft.Saved(seed: CommanderDraft.newSeed(), players: options.players, rules: options.rules, timer: options.timer)
         PackDraft.save(next, MagicMobilePreferences.current)
+        CommanderDraft.save(nil, MagicMobilePreferences.current)
         state = nil
         saved = next
+        resumed = true
     }
 
     private func joinRoom(_ code: String, listed: Bool) {
@@ -194,6 +208,7 @@ struct DraftHub: View {
         saved = nil
         state = nil
         table = nil
+        resumed = false
     }
 
     /// The catalogue and the draft pool off the main thread.
@@ -225,177 +240,156 @@ struct DraftHub: View {
     }
 }
 
-/// "Create a Draft": every choice on one glass page.
+/// The draft's front page (Caleb, 2026-12-31): art and foil packs above, then who you draft with and a few plain rows, one button. A
+/// draft you left takes the page over with Continue.
 struct DraftLobby: View {
+    /// A draft you left.
+    struct Waiting: Equatable {
+        /// Yours once chosen: its art is the page's.
+        var commander: String?
+        var picks: [String] = []
+        var pack: Int
+        var packs: Int
+        /// Every pack is open: the deck is what's left.
+        var built: Bool
+    }
+
     @Binding var options: PackDraft.Options
+    var waiting: Waiting?
+    var catalogue: NativeDeckMetadataCatalogue?
     let canHost: Bool
     let compact: Bool
     let back: () -> Void
     let start: () -> Void
+    var resume: () -> Void = {}
     /// Joins a friend's draft by its code.
     var join: ((String) -> Void)?
-    @State private var code = ""
+    @State private var choosingNew = false
+    @State private var choosingRules = false
+    @State private var enteringCode = false
 
     private var packs: Bool { options.format == .packs }
-    private var validCode: Bool { code.range(of: "^[A-Z0-9]{6}$", options: .regularExpression) != nil }
-    private var online: Bool { packs && canHost && options.lobby != .solo }
+    private var kind: PackDraft.Options.Lobby { canHost && packs ? options.lobby : .solo }
+    private var online: Bool { kind != .solo }
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 4) {
-                Button {
-                    GameAudio.shared.play(.uiBack)
-                    back()
-                } label: {
-                    Image(systemName: "chevron.left").font(.system(size: 16, weight: .heavy)).foregroundStyle(ArenaMenuStyle.text)
-                        .frame(width: 40, height: 44).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "Back"))
-                .accessibilityIdentifier("draft.back")
-                Text(String(localized: "Create a Draft")).font(ArenaMenuStyle.title(22, .bold)).foregroundStyle(ArenaMenuStyle.text)
-                    .lineLimit(1).minimumScaleFactor(0.7)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 0)
-                if canHost, let join {
-                    TextField(String(localized: "CODE"), text: $code)
-                        .font(ArenaMenuStyle.font(15, .bold)).monospaced()
-                        .textInputAutocapitalization(.characters).autocorrectionDisabled()
-                        .foregroundStyle(ArenaMenuStyle.text)
-                        .frame(width: 84, height: 34).padding(.horizontal, 8)
-                        .background(Capsule().fill(Color.black.opacity(0.35)))
-                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
-                        .onChange(of: code) { _, next in
-                            let clean = String(next.uppercased().filter { $0.isLetter || $0.isNumber }.prefix(6))
-                            if clean != next { code = clean }
-                        }
-                        .onSubmit { if validCode { join(code) } }
-                        .accessibilityLabel(String(localized: "Draft code"))
-                        .accessibilityIdentifier("draft.joinCode")
-                    Button(String(localized: "Join")) { join(code) }
-                        .buttonStyle(ArenaPillButtonStyle())
-                        .disabled(!validCode)
-                        .accessibilityIdentifier("draft.join")
-                }
+        ZStack {
+            if let waiting, !choosingNew { carryOn(waiting) } else { create }
+            if choosingRules { rules.transition(.opacity).zIndex(2) }
+            if enteringCode, let join {
+                TableCodePanel(join: { code in enteringCode = false; join(code) }, close: { enteringCode = false }).transition(.opacity).zIndex(3)
             }
-            .padding(.leading, 6).padding(.trailing, 14).padding(.top, 6)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    section(String(localized: "Format")) {
-                        ArenaSegmented(options: [(String(localized: "13 Packs"), PackDraft.Options.Format.packs),
-                                                 (String(localized: "Classic"), PackDraft.Options.Format.classic)],
-                                       selection: $options.format, identifier: "draft.format", stretch: true)
-                    }
-                    if packs {
-                        section(String(localized: "Lobby")) {
-                            LobbyKindRow(selection: $options.lobby, canHost: canHost)
-                        }
-                        section(String(localized: "Players")) {
-                            ArenaSegmented(options: [("2", 2), ("3", 3), ("4", 4)], selection: $options.players,
-                                           identifier: "draft.players", stretch: true)
-                        }
-                        VStack(alignment: .leading, spacing: 2) {
-                            // A solo table is always filled by AI drafters.
-                            ArenaCheckbox(title: String(localized: "AI fills seats"), isOn: online ? $options.aiFill : .constant(true),
-                                          identifier: "draft.aiFill")
-                                .disabled(!online)
-                            ArenaCheckbox(title: String(localized: "Pick timer"), isOn: $options.timer, identifier: "draft.timer")
-                        }
-                        section(String(localized: "Leave out of every pack")) {
-                            InspectorChipFlow(spacing: 8) {
-                                ForEach(PackDraft.HouseRule.allCases) { rule in
-                                    ruleChip(rule)
-                                }
-                            }
-                            .accessibilityElement(children: .contain)
-                            .accessibilityIdentifier("draft.rules")
-                        }
-                    }
-                }
-                .padding(.horizontal, 18).padding(.top, 8).padding(.bottom, 20)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .mask(ArenaScrollFade(depth: 20))
-            Button(online ? String(localized: "Open the Lobby") : String(localized: "Start Draft"), action: start)
-                .buttonStyle(ArenaPlayButtonStyle(fontSize: 19))
-                .frame(height: 48)
-                .padding(.horizontal, 18).padding(.bottom, 14).padding(.top, 4)
-                .accessibilityIdentifier("draft.start")
         }
-        .frame(maxWidth: 480)
-        .modifier(ArenaGlassPanel(cornerRadius: 16, opacity: 0.92))
-        .padding(.horizontal, compact ? 10 : 16).padding(.vertical, 10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(DraftHaze())
+        .animation(.easeOut(duration: 0.2), value: choosingNew)
+        .animation(.easeOut(duration: 0.2), value: choosingRules)
+        .animation(.easeOut(duration: 0.2), value: enteringCode)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("draft.lobby")
     }
 
-    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            ArenaCaps(text: title, size: 10.5)
-            content()
-        }
-    }
+    // MARK: The draft you left
 
-    private func ruleChip(_ rule: PackDraft.HouseRule) -> some View {
-        let on = options.rules.contains(rule)
-        return Button {
-            GameAudio.shared.play(.uiToggle)
-            if on { options.rules.removeAll { $0 == rule } } else { options.rules.append(rule) }
-        } label: {
-            HStack(spacing: 5) {
-                if on { Image(systemName: "xmark").font(.system(size: 10, weight: .heavy)) }
-                Text(rule.title).font(ArenaMenuStyle.font(13, .semibold)).lineLimit(1)
+    private func carryOn(_ waiting: Waiting) -> some View {
+        PlayScaffold(compact: compact, art: waiting.commander.map { PlayHeroArt(commander: $0) } ?? PlayHeroArt(shipped: ArenaPlayMode.draft.art), back: back,
+                     backIdentifier: "draft.back") {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(waiting.commander.map(ShowcaseText.short) ?? String(localized: "Your draft")).font(ArenaMenuStyle.title(32)).lineLimit(2).minimumScaleFactor(0.7)
+                    .shadow(color: .black.opacity(0.9), radius: 5, y: 1).accessibilityAddTraits(.isHeader)
+                Text(waiting.built ? String(localized: "Your deck is drafted") : String(localized: "Pack \(waiting.pack) of \(waiting.packs)"))
+                    .font(ArenaMenuStyle.font(17, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
+                DraftPackDots(total: waiting.packs, current: waiting.built ? waiting.packs + 1 : waiting.pack)
             }
-            .foregroundStyle(on ? Color(red: 1, green: 0.84, blue: 0.8) : ArenaMenuStyle.text)
-            .padding(.horizontal, 12).frame(minHeight: 34)
-            .background(Capsule().fill(on ? Color(red: 0.75, green: 0.2, blue: 0.12).opacity(0.28) : Color.black.opacity(0.25)))
-            .overlay(Capsule().strokeBorder(on ? Color(red: 1, green: 0.48, blue: 0.35) : Color.white.opacity(0.18), lineWidth: 1))
-            .contentShape(Capsule())
+        } words: { EmptyView() } options: {
+            if let catalogue { DraftKeptGrid(commander: waiting.commander, picks: waiting.picks, catalogue: catalogue, columns: 4) }
+        } foot: {
+            Button(String(localized: "New Draft")) { GameAudio.shared.play(.uiTap); choosingNew = true }
+                .buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 18)).accessibilityIdentifier("draft.new")
+            Button(String(localized: "Continue")) { GameAudio.shared.play(.uiConfirm); resume() }
+                .buttonStyle(ArenaPlayButtonStyle(fontSize: 24)).frame(height: compact ? 60 : 50).accessibilityIdentifier("draft.continue")
         }
-        .buttonStyle(BrandPressStyle())
-        .accessibilityAddTraits(on ? .isSelected : [])
-        .accessibilityIdentifier("draft.rule.\(rule.rawValue)")
     }
-}
 
-/// Public, Private, Solo as Arena's word tabs; the two online lobbies stay off without the table relay.
-private struct LobbyKindRow: View {
-    @Binding var selection: PackDraft.Options.Lobby
-    let canHost: Bool
+    // MARK: A new one
 
-    var body: some View {
-        let shown = canHost ? selection : .solo
-        let kinds: [(label: String, value: PackDraft.Options.Lobby)] = [(String(localized: "Public"), .public),
-                                                                        (String(localized: "Private"), .private),
-                                                                        (String(localized: "Solo"), .solo)]
-        HStack(spacing: 0) {
-            ForEach(kinds, id: \.value) { kind in
-                let on = kind.value == shown
-                let open = canHost || kind.value == .solo
-                Button {
-                    GameAudio.shared.play(.uiTap)
-                    selection = kind.value
-                } label: {
-                    Text(kind.label)
-                        .font(ArenaMenuStyle.font(14, on ? .bold : .semibold))
-                        .foregroundStyle(on ? ArenaMenuStyle.text : ArenaMenuStyle.dim)
-                        .lineLimit(1).minimumScaleFactor(0.7)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 40)
-                        .overlay(alignment: .bottom) { ArenaTabBar(on: on) }
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
+    private var create: some View {
+        PlayScaffold(compact: compact, art: PlayHeroArt(shipped: ArenaPlayMode.draft.art), back: { if waiting != nil { choosingNew = false } else { back() } },
+                     backIdentifier: "draft.back") {
+            let title = Text(String(localized: "Commander Draft")).font(ArenaMenuStyle.title(34)).lineLimit(2).minimumScaleFactor(0.7)
+                .shadow(color: .black.opacity(0.9), radius: 5, y: 1).accessibilityAddTraits(.isHeader)
+            if compact {
+                HStack(alignment: .bottom, spacing: 8) { title.frame(maxWidth: .infinity, alignment: .leading); fan }
+            } else {
+                VStack(alignment: .leading, spacing: 14) { fan; title }
+            }
+        } words: {
+            if canHost, packs {
+                PlayWords(options: [(.solo, String(localized: "Solo"), "draft.lobbyKind.solo"), (.private, String(localized: "Friends"), "draft.lobbyKind.private"),
+                                    (.public, String(localized: "Public"), "draft.lobbyKind.public")], selection: $options.lobby, size: 19)
+            }
+        } options: {
+            if packs {
+                HStack(spacing: 10) {
+                    Text(String(localized: "Players")).font(.system(size: 16, weight: .medium)).foregroundStyle(ArenaMenuStyle.text)
+                    Spacer(minLength: 8)
+                    PlayNumbers(options: [2, 3, 4], selection: $options.players, identifier: "draft.players").padding(.trailing, -10)
                 }
-                .buttonStyle(BrandPressStyle())
-                .disabled(!open)
-                .opacity(open ? 1 : 0.4)
-                .accessibilityAddTraits(on ? [.isSelected] : [])
-                .accessibilityIdentifier("draft.lobbyKind.\(kind.value.rawValue)")
+                .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1) }
+                PlayRow(title: String(localized: "Leave out"), value: leftOut, identifier: "draft.rules") { choosingRules = true }
+            }
+            PlayRow(title: String(localized: "Format"), value: packs ? String(localized: "13 packs") : String(localized: "Classic"), symbol: "arrow.left.arrow.right",
+                    identifier: "draft.format") { withAnimation(.easeOut(duration: 0.2)) { options.format = packs ? .classic : .packs } }
+            if packs {
+                ArenaCheckbox(title: String(localized: "Pick timer"), isOn: $options.timer, identifier: "draft.timer").padding(.top, 8)
+                if online { ArenaCheckbox(title: String(localized: "AI fills empty seats"), isOn: $options.aiFill, identifier: "draft.aiFill").padding(.top, 4) }
+            }
+        } foot: {
+            if kind == .private, join != nil {
+                Button(String(localized: "Join with a code")) { GameAudio.shared.play(.uiOpen); enteringCode = true }
+                    .buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 18)).accessibilityIdentifier("draft.joinCode")
+            }
+            Button(online ? String(localized: "Open the Lobby") : String(localized: "Start Draft"), action: start)
+                .buttonStyle(ArenaPlayButtonStyle(fontSize: 24)).frame(height: compact ? 60 : 50).accessibilityIdentifier("draft.start")
+        }
+    }
+
+    /// Three boosters fanned out over the art.
+    private var fan: some View {
+        let looks: [(PackDraft.Theme, Double, CGFloat, CGFloat)] = [(.graveyard, -13, -42, 6), (.artifacts, 13, 42, 6), (.creatures, 0, 0, 0)]
+        return ZStack {
+            ForEach(looks, id: \.0) { theme, angle, x, y in
+                PackFace(look: .theme(theme), title: theme.title).frame(width: 74, height: 74 * CGFloat(PackPouch.height / PackPouch.width))
+                    .shadow(color: .black.opacity(0.6), radius: 8, y: 5).rotationEffect(.degrees(angle)).offset(x: x, y: y)
             }
         }
-        .overlay(alignment: .bottom) { Rectangle().fill(ArenaGlass.hairline).frame(height: 1).opacity(0.35).offset(y: -2) }
-        .animation(.easeOut(duration: 0.16), value: shown)
+        .frame(width: 164, height: 128).accessibilityHidden(true)
+    }
+
+    private var leftOut: String {
+        switch options.rules.count {
+        case 0: String(localized: "Nothing")
+        case 1: options.rules[0].title
+        default: String(localized: "\(options.rules.count) kinds")
+        }
+    }
+
+    /// The house rules, over the page: a lit one never shows up in a pack.
+    private var rules: some View {
+        ZStack {
+            Color.black.opacity(0.84).ignoresSafeArea().onTapGesture { choosingRules = false }.accessibilityHidden(true)
+            VStack(spacing: 24) {
+                Text(String(localized: "Leave out of every pack")).font(ArenaMenuStyle.title(25)).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
+                FlowChips(spacing: 10) {
+                    ForEach(PackDraft.HouseRule.allCases) { rule in
+                        ArenaRuleChip(text: rule.title, on: options.rules.contains(rule), toggle: {
+                            if options.rules.contains(rule) { options.rules.removeAll { $0 == rule } } else { options.rules.append(rule) }
+                        }, identifier: "draft.rule.\(rule.rawValue)")
+                    }
+                }
+                Button(String(localized: "Done")) { GameAudio.shared.play(.uiConfirm); choosingRules = false }
+                    .buttonStyle(ArenaButtonStyle(fontSize: 18)).accessibilityIdentifier("draft.rules.done")
+            }
+            .foregroundStyle(ArenaMenuStyle.text).frame(maxWidth: 420).padding(28)
+        }
+        .accessibilityElement(children: .contain).accessibilityAddTraits(.isModal).accessibilityAction(.escape) { choosingRules = false }
     }
 }

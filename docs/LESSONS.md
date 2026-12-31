@@ -21,6 +21,12 @@ contradicting one.
 
 ## Style and Android parity
 
+- 2026-12-31 (Claude, draft pages): (1) A saved thing that opens by itself hides its replacement: Caleb's Classic draft from
+  December 3 reopened on every tap of Draft, so he never met the 13-pack draft that replaced it. **Rule:** a front page offers
+  Continue; it doesn't jump. (2) A card with the player's own picture has no meaningful art box: cropping to it filled the
+  Victory screen with lettering. Show the whole picture where it is the hero (`CustomCardArt.shared.revision(forName:)`).
+  (3) `Pack3D.swift` has no UIKit, so an `SCNRenderer` snapshot on the Mac draws the real packs for a preview.
+
 - 2026-12-30 (Claude, art to the top edge): `.padding(.top, -inset)` together with `.ignoresSafeArea(edges: .top)` moves the
   art up twice: ignoring the safe area already starts it under the clock, and the negative padding lifts it by the same
   amount again. **Rule:** one container ignores the safe area, and you add the inset yourself: to the art's height, and as
