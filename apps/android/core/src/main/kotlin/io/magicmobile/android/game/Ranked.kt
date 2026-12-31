@@ -8,6 +8,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.int
@@ -402,12 +403,67 @@ data class QuickLevel(val power: Double, val skill: Int)
 data class DeckPowerData(val closest: Int, val rankedTiers: List<Pair<Double, Double>>, val quickMatch: Map<String, QuickLevel>,
                          val decks: Map<String, Double>,
                          /** How many decks each tier picks among, Bronze to Mythic; [closest] for a tier it leaves out. */
-                         val rankedClosest: List<Int>? = null) {
+                         val rankedClosest: List<Int>? = null,
+                         /** Which decks answer which style; null in files from before 2027. */
+                         val counter: DeckCounterData? = null) {
     /** How many of the nearest decks a tier picks among. */
     fun closest(tier: Int): Int = rankedClosest?.getOrNull(tier) ?: closest
 }
 
+/**
+ * ai-decks.json's `power.counter` (scripts/ranked/matchups.py --write; DeckPowerData.Counter on iOS): how the AI's decks do
+ * against each style of player deck. [most]: a deck further from the average than this many spreads counts as this far.
+ */
+data class DeckCounterData(val most: Double, val styles: Map<String, Style>,
+                           /** Each AI deck's removal, wipes, counterspells and speed, in spreads from the average. */
+                           val decks: Map<String, List<Double>>) {
+    /** [against]: Power points a spread by a spread, one per answer; positive is harder for the player. */
+    data class Style(val mean: Double, val spread: Double, val against: List<Double>)
+
+    /** How much stronger, in Power points, an AI deck plays against a deck of this style. */
+    fun harder(deck: String, style: DeckStyle): Double {
+        val answers = decks[deck] ?: return 0.0
+        var total = 0.0
+        for ((name, count) in style.counts) {
+            val norm = styles[name]?.takeIf { it.spread > 0 } ?: continue
+            val lean = ((count - norm.mean) / norm.spread).coerceIn(-most, most)
+            norm.against.zip(answers).forEach { (weight, has) -> total += lean * weight * has }
+        }
+        return total
+    }
+}
+
+/**
+ * What the player's deck leans on, for a ranked ticket that asks for a deck that answers it. Plain word searches, the same on
+ * iOS (AIDeckPool.swift), web (aiDeckPool.ts) and in scripts/ranked/matchups.py; parity/counter-cases.json checks all four.
+ */
+data class DeckStyle(val creatures: Int = 0, val tokens: Int = 0, val gear: Int = 0, val cheap: Int = 0, val counterspells: Int = 0) {
+    /** Always in this order, so every platform adds up the same numbers. */
+    val counts: List<Pair<String, Int>> get() =
+        listOf("creatures" to creatures, "tokens" to tokens, "gear" to gear, "cheap" to cheap, "counterspells" to counterspells)
+
+    fun adding(quantity: Int, typeLine: String?, rules: String?, manaValue: Double?): DeckStyle {
+        val type = typeLine.orEmpty()
+        val text = rules.orEmpty().lowercase()
+        if ("Land" in type) return this
+        fun n(yes: Boolean) = if (yes) quantity else 0
+        return DeckStyle(creatures + n("Creature" in type), tokens + n("creature token" in text), gear + n("Equipment" in type || "Aura" in type),
+            cheap + n(manaValue != null && manaValue <= 2), counterspells + n("counter target" in text && "spell" in text))
+    }
+
+    companion object {
+        /** The deck as played: the commander and the main deck. A card the catalogue doesn't know counts as nothing. */
+        fun of(deck: Deck, find: (String) -> io.magicmobile.android.core.CardInfo?): DeckStyle =
+            deck.entries.filter { it.section in setOf("deck", "main", "commander", "commanders") }.fold(DeckStyle()) { style, entry ->
+                find(entry.name)?.let { style.adding(entry.quantity, it.type, it.rules, it.manaValue) } ?: style
+            }
+    }
+}
+
 object AIDeckPool {
+    /** A countered pick is one of this many decks, so it isn't the same one every time. */
+    const val COUNTER_CHOICES = 3
+
     /** The `power` block of ai-decks.json, or null when the file has none. */
     fun parsePower(text: String): DeckPowerData? {
         val block = Json.parseToJsonElement(text).jsonObject["power"]?.jsonObject ?: return null
@@ -415,8 +471,16 @@ object AIDeckPool {
             block["rankedTiers"]!!.jsonArray.map { val band = it.jsonArray; band[0].jsonPrimitive.double to band[1].jsonPrimitive.double },
             block["quickMatch"]!!.jsonObject.mapValues { (_, v) -> QuickLevel(v.jsonObject["power"]!!.jsonPrimitive.double, v.jsonObject["skill"]!!.jsonPrimitive.int) },
             block["decks"]!!.jsonObject.mapValues { (_, v) -> v.jsonPrimitive.double },
-            block["rankedClosest"]?.jsonArray?.map { it.jsonPrimitive.int })
+            block["rankedClosest"]?.jsonArray?.map { it.jsonPrimitive.int },
+            block["counter"]?.jsonObject?.let(::parseCounter))
     }
+
+    fun parseCounter(block: JsonObject): DeckCounterData = DeckCounterData(block["most"]!!.jsonPrimitive.double,
+        block["styles"]!!.jsonObject.mapValues { (_, v) ->
+            val style = v.jsonObject
+            DeckCounterData.Style(style["mean"]!!.jsonPrimitive.double, style["spread"]!!.jsonPrimitive.double, style["against"]!!.jsonArray.map { it.jsonPrimitive.double })
+        },
+        block["decks"]!!.jsonObject.mapValues { (_, v) -> v.jsonArray.map { it.jsonPrimitive.double } })
 
     /**
      * Ranked's target Power (docs/DECK_POWER.md): the tier's band split in four divisions, IV low to I high; Mythic
@@ -431,15 +495,20 @@ object AIDeckPool {
     /**
      * An AI deck by Power (pickByPower in AIDeckPool.swift): decks with a Power and a bracket at most `maxBracket` (null:
      * any), never your commander and not a recent deck while others remain, then the `closest` nearest the target (ties
-     * by id), `roll` picking among them. Null when no deck qualifies. Checked against parity/power-cases.json.
+     * by id), `roll` picking among them. With the player's `style` and the file's `counter` numbers, a deck that answers that
+     * style counts as nearer by as much Power as its answers are worth, and one of the best three is taken. Null when no
+     * deck qualifies. Checked against parity/power-cases.json and counter-cases.json.
      */
     fun pickByPower(target: Double, maxBracket: Int?, avoidingCommander: String?, recent: List<String>, decks: List<AIDeck>,
-                    closest: Int = 3, roll: (Int) -> Int = { (0 until it).random() }): AIDeck? {
+                    closest: Int = 3, style: DeckStyle? = null, counter: DeckCounterData? = null,
+                    roll: (Int) -> Int = { (0 until it).random() }): AIDeck? {
         var candidates = decks.filter { it.power != null && (maxBracket == null || it.bracket.level <= maxBracket) }
         if (avoidingCommander != null && candidates.any { it.commander != avoidingCommander }) candidates = candidates.filter { it.commander != avoidingCommander }
         val fresh = candidates.filter { it.id !in recent }
         if (fresh.isNotEmpty()) candidates = fresh
-        val near = candidates.sortedWith(compareBy<AIDeck>({ kotlin.math.abs(it.power!! - target) }, { it.id })).take(closest)
+        val answering = style != null && counter != null
+        fun distance(deck: AIDeck) = kotlin.math.abs(deck.power!! - target) - (if (style != null && counter != null) counter.harder(deck.id, style) else 0.0)
+        val near = candidates.sortedWith(compareBy<AIDeck>({ distance(it) }, { it.id })).take(if (answering) minOf(closest, COUNTER_CHOICES) else closest)
         if (near.isEmpty()) return null
         return near[roll(near.size).coerceIn(0, near.size - 1)]
     }
@@ -814,14 +883,16 @@ data class RankedAITicket(val id: String, val seed: Long, val ai: RankedAITuning
  * The AI the server tuned for one ranked game (ranked_ai_tuning, mm_ranked_ai_start2): its skill, deliberate-mistake chance
  * and the AI deck's Power target. Absent from servers before that tuning, when the tier's bundled values apply.
  */
-data class RankedAITuning(val skill: Int, val mistakePercent: Int, val power: Double) {
+data class RankedAITuning(val skill: Int, val mistakePercent: Int, val power: Double,
+                          /** The player has been winning very fast: bring a deck that answers theirs (docs/RANKED_MODEL.md, "Fast decks"). */
+                          val counter: Boolean = false) {
     companion object {
         fun parse(value: JsonObject): RankedAITuning? = runCatching {
             val skill = value["aiSkill"]!!.jsonPrimitive.content.toInt()
             val mistakes = value["aiMistakePercent"]!!.jsonPrimitive.content.toInt()
             val power = value["aiPower"]!!.jsonPrimitive.also { require(!it.isString) }.content.toDouble()
             require(skill in 1..10 && mistakes in 0..100 && power.isFinite())
-            RankedAITuning(skill, mistakes, power)
+            RankedAITuning(skill, mistakes, power, counter = (value["counter"] as? JsonPrimitive)?.let { !it.isString && it.content == "true" } == true)
         }.getOrNull()
     }
 }

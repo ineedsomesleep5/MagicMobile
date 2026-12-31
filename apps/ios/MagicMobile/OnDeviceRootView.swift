@@ -2130,14 +2130,14 @@ struct OnDeviceRootView: View {
         // The deck nearest the division's Power from the tier's bracket or lower (docs/DECK_POWER.md); by bracket if unrated.
         // The server's ticket can name the Power instead (ranked_ai_tuning), when the game starts.
         let recent = profileRecord.recentAIDecks
-        let pickByPower = { (target: Double) -> AIDeck? in
+        let pickByPower = { (target: Double, style: DeckStyle?) -> AIDeck? in
             AIDeckPool.power.flatMap { power in
                 AIDeckPool.pick(targetPower: target, maxBracket: position.tier.maxDeckBracket, avoidingCommander: deck.commander?.cardName,
-                                recent: recent, closest: power.closest(tier: position.tier.rawValue))
+                                recent: recent, closest: power.closest(tier: position.tier.rawValue), style: style)
             }
         }
         let byPower = AIDeckPool.power.flatMap { power in
-            pickByPower(AIDeckPool.rankedTarget(tier: position.tier.rawValue, division: position.division, tiers: power.rankedTiers))
+            pickByPower(AIDeckPool.rankedTarget(tier: position.tier.rawValue, division: position.division, tiers: power.rankedTiers), nil)
         }
         guard let opponent = byPower ?? AIDeckPool.pick(bracket: position.opponentBracket, avoidingCommander: deck.commander?.cardName,
                                              recent: profileRecord.recentAIDecks,
@@ -2399,9 +2399,10 @@ struct OnDeviceRootView: View {
         }
     }
 
-    /// `repick`: a ranked game's AI deck for the Power its server ticket names (ranked_ai_tuning).
+    /// `repick`: a ranked game's AI deck for the Power its server ticket names (ranked_ai_tuning), and for the player's own
+    /// deck when the ticket asks for one that answers it.
     private func startSolo(mode: PlayMode, deck: DeckList, deckBracket: CommanderBracket, opponent: AIDeck, skill: Int,
-                           repick: ((Double) -> AIDeck?)? = nil) {
+                           repick: ((Double, DeckStyle?) -> AIDeck?)? = nil) {
         diagnostics.beginAttempt()
         do { playerDisplayName = try OnDeviceSetupModel.playerName(playerDisplayName) }
         catch { setup.errorMessage = error.localizedDescription; return }
@@ -2425,7 +2426,12 @@ struct OnDeviceRootView: View {
                 seed = ticket?.seed
                 // The server tunes the AI without an app build: its skill, mistakes and the deck's Power.
                 if let tuned = ticket?.ai {
-                    foe = repick?(tuned.power) ?? opponent
+                    var style: DeckStyle?
+                    if tuned.counter {
+                        let catalogue = await Task.detached(priority: .userInitiated) { try? NativeDeckMetadataCatalogue.bundled() }.value
+                        style = catalogue.map { catalogue in DeckStyle.of(deck, card: catalogue.card(named:)) }
+                    }
+                    foe = repick?(tuned.power, style) ?? opponent
                     aiSkill = tuned.skill; mistakes = tuned.mistakePercent
                     activeMatch = ActiveMatch(mode: mode, deckID: selectedDeckID, deckName: deck.name, commander: deck.commander?.cardName,
                                               colors: selectedDeckColors, deckBracket: deckBracket.rawValue,

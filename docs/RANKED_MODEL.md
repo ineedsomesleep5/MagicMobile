@@ -1,7 +1,7 @@
 # The ranked model: does the ladder work for a crowd?
 
 2026-12-31, for section 5 of docs/LAUNCH_PLAN.md. **Live since 2026-12-31** (Caleb's go-ahead): `rankedFair` and `rankedWiden`. On the server and still off:
-`rankedUnderdogToGold` and `rankedFastWins`, which wait for an app that shows them.
+`rankedUnderdogToGold`, which waits for an app that shows it. The fast-win rule (`rankedFastWins`) was turned down and never switched on; `rankedCounter` replaces it ("Fast decks").
 
 ## Findings
 
@@ -81,26 +81,47 @@ The same arithmetic is in `scripts/ranked/ranked_model.py` and the migration. Lo
 
 ## Fast decks
 
-Caleb, 2026-12-31: should a player have to change commanders after three to five wins in a row, so nobody lives off a deck built to win on turn 4 or 5?
+**Asked** (Caleb, 2026-12-31): should a player have to change commanders after three to five wins in a row, so nobody lives off a deck built to win on turn 4 or 5?
+The first answer was a rule that a fourth fast win pays nothing. He turned it down: "i dont want it to earn no points, that makes the game pointless. I like the idea
+of just giving them a hard opponent", better still a deck that answers how they win, "like if they are a single voltron commander style then pair them with a heavy
+interaction deck".
 
 **It is real, and rare.** Of 329 ranked wins, 25 came by the player's own turn 5. One deck made 16 of them: Fynn, the Fangbearer, 26 of 31 won, half of its
 wins by turn 5. All other decks together won that fast 9 times in 303. Long streaks are mostly slow decks played well (19 wins in a row at turn 8).
 
-`python3 scripts/ranked/fast_decks_sim.py`, share who end in Mythic:
+**The rule** (switch `rankedCounter`, off; `supabase/pending/ranked_counter.sql`). Three wins by the player's own turn 5 in their last ten ranked games against the AI,
+and the next opponent is 1 Power stronger and answers their deck. Every win pays in full. Someone who just lost twice is eased instead, never countered, and
+placements stay the same for everybody. It looks at the player, so changing decks doesn't reset it; slower games do.
 
-| Rule | One fast deck | Three fast decks, rotated | Honest, one commander | Rank follows the player |
+**The answer.** The app counts what the player's deck leans on: creatures, creature tokens, equipment and auras, cards of mana value 2 or less, counterspells. Every AI deck
+ships with four numbers: removal, wipes, counterspells, speed (`power.counter` in ai-decks.json). `scripts/ranked/matchups.py --write` makes both those and how much each pairing
+is worth, from 10,053 AI games. An answering deck counts as that much nearer the wanted Power, and one of the best three is taken, never one of the last four met.
+
+`python3 scripts/ranked/fast_decks_sim.py`, share who end in Mythic (three crowds; differences of 3 points are luck):
+
+| Rule | One fast deck | Three fast decks, rotated | Honest, one commander | Rank follows the person |
 |---|---|---|---|---|
-| none | 44% | 40% | 16% | 0.62 |
-| change commander after 3 wins | 38% | 41% | 17% | 0.66 |
-| same commander pays less after 3 wins | 23% | 34% | 10% | 0.61 |
-| **the 4th fast win in 10 games pays nothing** | **11%** | **10%** | 14% | **0.66** |
+| none | 43% | 37% | 14% | 0.62 |
+| change commander after 3 wins | 39% | 43% | 18% | 0.65 |
+| the 4th fast win in 10 games pays nothing (turned down) | 10% | 7% | 14% | 0.66 |
+| 1 Power stronger, no answer | 38% | 34% | 15% | 0.64 |
+| **1 Power stronger with an answer, most decks** | 40% | 32% | 16% | 0.63 |
+| **the same, decks full of equipment and auras** | 32% | 29% | 16% | 0.64 |
+| 2 Power stronger with an answer, most decks | 38% | 34% | 15% | 0.63 |
+| an answer worth 0.5 log-odds, the first guess | 29% | 22% | 16% | 0.67 |
 
-So the rule looks at the speed, not the streak or the commander: three wins against the AI by the player's own turn 5 in the last ten ranked games pay as
-always; the next such win pays no points. Slower wins, wins against people and placements always pay, and nothing is taken away. The turn comes from the game
-record the server checks, and it has been stored with each game since 2026-12-31 (`ranked_ai_games.turns`).
+**How sure.** Two things are clear and one is not.
 
-**Switch it on** (`rankedFastWins`) with the app that shows "Fast win: no points" when the change carries `fast: true`; until then the app would show a pip the
-server then takes back. Guesses in the simulation: one player in ten brings a deck this fast, and it wins by turn 5 in 60% of its wins.
+- *Answers exist.* The games are explained about 300 times better with the pairings than without (log evidence +5.8).
+- *Which ones* is mostly not proven: no single pairing is past 2.2 sigma, only three AI decks are full of equipment, and an AI plays them, not a person. The signs fit
+  common sense: gear loses to removal, wipes and counterspells; tokens lose to wipes and run past spot removal. Weak ones are kept near zero.
+- *It is small.* For most decks an answer is worth 0.1 Power (0.03 log-odds), for the three gear decks about 1 Power (0.3). The first guess was 0.5. So the rule makes
+  a fast deck's games harder and more varied, but it doesn't stop its climb: about 43% to 40% in Mythic, 32% for gear. More Power hardly helps, since the
+  strongest decks in the pool are already there. What would stop it is people as opponents, or paying less, which is turned down.
+
+Guesses in the simulation: one player in ten brings a deck this fast, and it wins by turn 5 in 60% of its wins.
+
+**Switch it on** any time after the migration: an app that doesn't know `counter` brings the deck 1 Power stronger, without the answer. The apps from this branch on bring the answer.
 
 ## In the apps
 
@@ -327,8 +348,8 @@ People who play the system (final points; Platinum starts at 48, Diamond at 64, 
 
 ## Decks and AI levels: how sure is each number?
 
-`python3 scripts/ranked/joint_fit.py fit` prints all 62 decks. 9962 AI games, 385 games against people. The arena run of 2026-12-31 is in, except its last machine (Gishath Optimized, Kaalia Core, Karador and
-Kinnan Optimized), which was still playing.
+`python3 scripts/ranked/joint_fit.py fit` prints all 62 decks. 10053 AI games, 385 games against people, with the whole arena run of
+2026-12-31. (The season tables above were made with 91 games fewer.)
 
 | AI level | Strength against skill 4 (95%) |
 |---|---|
@@ -352,7 +373,7 @@ Kinnan Optimized), which was still playing.
 | chaos-incarnate | 2 | 3.9 ± 2.9 | 4.1 ± 0.9 | 478 | 4 of 19 | 0 | 29 |
 | ai-wilhelt-the-rotcleaver-core | 2 | 3.5 ± 3.2 | 4.0 ± 0.7 | 1328 | 1 of 9 | 0 | 36 |
 | ai-muldrotha-the-gravetide-upgraded | 3 | 1.4 ± 4.1 | 1.4 ± 1.8 | 93 | 0 of 0 | 43 | 47 |
-| ai-zedruu-the-greathearted-core | 2 | -2.0 ± 4.3 | -2.0 ± 2.2 | 79 | 0 of 0 | 65 | 49 |
+| ai-zedruu-the-greathearted-core | 2 | -1.9 ± 4.3 | -1.9 ± 2.2 | 79 | 0 of 0 | 65 | 49 |
 
 - "Against people" can't get narrower than about ±3.6 Power from AI games alone, however many: a deck may stand 1.9 Power from its AI rating in people's hands
   (`joint_fit.py study`). Only games against people narrow it: 20 to 50 a deck.
@@ -369,8 +390,8 @@ python3 scripts/ranked/joint_fit.py fit        # the table
 python3 scripts/ranked/joint_fit.py arena --seed <yyyymmdd> --out packages/ondevice-engine/tools/ai-calibration/arena-next.json
 ```
 
-The order written now is 1,152 games in 7 runs: 16 to 80 for each of the 38 decks whose AI-vs-AI strength is known to worse than ±1.5 Power, none for the
-other 24. To run it, copy it over `arena.json` on a `ci/arena/<name>` branch. Give each week its own seed, or the games repeat. While a run is still
+The order written now is 1,152 games in 6 runs: 16 to 80 for each of the 39 decks whose AI-vs-AI strength is known to worse than ±1.5 Power, none for the
+other 23. To run it, copy it over `arena.json` on a `ci/arena/<name>` branch. Give each week its own seed, or the games repeat. While a run is still
 playing, `--planned arena.json` leaves its games out.
 
 A better export of people's games, with the AI's level, so the levels can be measured against people too. Save it in `docs/cloud/ranked-results/` in place of the
@@ -397,7 +418,6 @@ select p.label player, g.mode, coalesce(g.commanders[1], '?') human_commander, g
 - **Why people win more, not less, in Diamond and Mythic.** The simulator almost never gives that order. It may be who gets there (one or two strong players with
   their best deck; 10 games in Mythic), or skill 6 and Power 8 to 9 may not trouble people the way they trouble another AI. The export above decides it.
 - **People getting better,** changing decks after a loss, or picking a deck against the AI's usual ones. None of it is in the model.
-- **The migration has not run anywhere.** This task allowed Python only, so its test (`supabase/tests/ranked_fair_match.sql`, on PGlite) is written but not run.
 
 ## Files
 
@@ -406,5 +426,7 @@ select p.label player, g.mode, coalesce(g.commanders[1], '?') human_commander, g
 | `scripts/ranked/ranked_model.py` | the rules, today's and proposed, as plain functions |
 | `scripts/ranked/season_sim.py` | the season; `--rules`, `--cases`, `--crowds`, `--queue` print the tables above |
 | `scripts/ranked/joint_fit.py` | the fit, what it is sure of, and the next arena order |
+| `scripts/ranked/matchups.py`, `scripts/ranked/fast_decks_sim.py` | which decks answer which, and what that does to fast decks |
 | `scripts/ranked/test_ranked_model.py` | `python3 -m unittest scripts/ranked/test_ranked_model.py`, 10 seconds |
 | `supabase/migrations/20261231190140_ranked_fair_match.sql`, `supabase/tests/ranked_fair_match.sql` | the migration and its test |
+| `supabase/pending/ranked_counter.sql`, `supabase/tests/ranked_counter.sql` | the rule for fast decks (not applied) and its test |

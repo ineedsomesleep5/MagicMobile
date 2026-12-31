@@ -734,6 +734,10 @@ contradicting one.
 
 ## Server
 
+- 2026-12-31 (Claude, decks that answer yours): (1) A simulated rule is only as good as its guessed effect: "an answering deck is worth 0.5 log-odds" made it look twice as strong as the 0.03 (gear decks 0.3)
+  the AI games support. **Rule:** measure the effect, then simulate that. (2) `power` in ai-decks.json has two owners: `deck_power.py rate --write` and `matchups.py --write` (`power.counter`). Each keeps the
+  other's part. (3) To undo a function edited with `pg_get_functiondef` + `replace`, compare `prosrc` with a copy taken before the edit (`verify-ranked.mjs`).
+
 <<<<<<< HEAD
 - 2026-12-31 (Claude, news): (1) Scryfall marks every card `not_legal` in Commander until its release day, so a search for upcoming
   cards with `legal:commander` finds nothing. **Rule:** search `is:commander is:firstprinting date>=<today>` and leave out acorn, silver-bordered

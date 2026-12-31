@@ -31,12 +31,75 @@ struct DeckPowerData: Decodable, Sendable {
     let rankedTiers: [[Double]]
     let quickMatch: [String: Level]
     let decks: [String: Double]
+    /// Which decks answer which style; nil in files from before 2027.
+    var counter: Counter? = nil
+
+    /// `power.counter` (scripts/ranked/matchups.py --write): how the AI's decks do against each style of player deck.
+    struct Counter: Decodable, Sendable {
+        struct Style: Decodable, Sendable {
+            let mean: Double, spread: Double
+            /// Power points a spread by a spread, in the order of `answers`; positive is harder for the player.
+            let against: [Double]
+        }
+        /// A deck further from the average than this many spreads counts as this far.
+        let most: Double
+        let styles: [String: Style]
+        /// Each AI deck's removal, wipes, counterspells and speed, in spreads from the average.
+        let decks: [String: [Double]]
+
+        /// How much stronger, in Power points, an AI deck plays against a deck of this style.
+        func harder(_ deck: String, against style: DeckStyle) -> Double {
+            guard let answers = decks[deck] else { return 0 }
+            var total = 0.0
+            for (name, count) in style.counts {
+                guard let norm = styles[name], norm.spread > 0 else { continue }
+                let lean = min(max((Double(count) - norm.mean) / norm.spread, -most), most)
+                for (weight, has) in zip(norm.against, answers) { total += lean * weight * has }
+            }
+            return total
+        }
+    }
 
     /// How many of the nearest decks a tier picks among.
     func closest(tier: Int) -> Int { rankedClosest.flatMap { $0.indices.contains(tier) ? $0[tier] : nil } ?? closest }
 }
 
+/// What the player's deck leans on, for a ranked ticket that asks for a deck that answers it. Plain word searches, the same on
+/// Android (`DeckStyle` in Ranked.kt), web (aiDeckPool.ts) and in scripts/ranked/matchups.py; parity/counter-cases.json checks all four.
+struct DeckStyle: Equatable, Sendable {
+    var creatures = 0, tokens = 0, gear = 0, cheap = 0, counterspells = 0
+
+    /// Always in this order, so every platform adds up the same numbers.
+    var counts: [(String, Int)] {
+        [("creatures", creatures), ("tokens", tokens), ("gear", gear), ("cheap", cheap), ("counterspells", counterspells)]
+    }
+
+    mutating func add(_ quantity: Int, typeLine: String?, rules: String?, manaValue: Double?) {
+        let type = typeLine ?? "", text = (rules ?? "").lowercased()
+        if type.contains("Land") { return }
+        if type.contains("Creature") { creatures += quantity }
+        if text.contains("creature token") { tokens += quantity }
+        if type.contains("Equipment") || type.contains("Aura") { gear += quantity }
+        if let manaValue, manaValue <= 2 { cheap += quantity }
+        if text.contains("counter target"), text.contains("spell") { counterspells += quantity }
+    }
+
+    /// The deck as played: the commander and the main deck. A card the catalogue doesn't know counts as nothing.
+    static func of(_ deck: DeckList, card: (String) -> NativeDeckMetadataCatalogue.Card?) -> DeckStyle {
+        var style = DeckStyle()
+        let main = deck.entries.filter { ["deck", "main", "commander"].contains($0.section) }
+        for entry in (deck.commander.map { [$0] } ?? []) + main {
+            guard let card = card(entry.cardName) else { continue }
+            style.add(entry.quantity, typeLine: card.typeLine, rules: card.oracleText, manaValue: card.manaValue)
+        }
+        return style
+    }
+}
+
 enum AIDeckPool {
+    /// A countered pick is one of this many decks, so it isn't the same one every time.
+    static let counterChoices = 3
+
     private struct PowerFile: Decodable { let power: DeckPowerData? }
 
     private struct File: Decodable {
@@ -99,9 +162,11 @@ enum AIDeckPool {
 
     /// An AI deck by Power: decks with a Power and a bracket at most `maxBracket` (nil: any), never your commander and
     /// not a recent deck while others remain, then the `closest` nearest the target (ties by id), `roll` picking among
-    /// them. Nil when no deck qualifies.
+    /// them. With the player's `style` and the file's `counter` numbers, a deck that answers that style counts as nearer by as
+    /// much Power as its answers are worth, and one of the best three is taken. Nil when no deck qualifies.
     static func pick(targetPower target: Double, maxBracket: Int?, avoidingCommander commander: String?, recent: [String],
                      in decks: [AIDeck] = all, closest: Int = power?.closest ?? 3,
+                     style: DeckStyle? = nil, counter: DeckPowerData.Counter? = power?.counter,
                      roll: (Int) -> Int = { Int.random(in: 0..<$0) }) -> AIDeck? {
         var candidates = decks.filter { deck in deck.power != nil && maxBracket.map { deck.bracket.rawValue <= $0 } ?? true }
         if let commander, candidates.contains(where: { $0.commander != commander }) {
@@ -109,10 +174,10 @@ enum AIDeckPool {
         }
         let fresh = candidates.filter { !recent.contains($0.id) }
         if !fresh.isEmpty { candidates = fresh }
-        let near = candidates.sorted { a, b in
-            let (da, db) = (abs(a.power! - target), abs(b.power! - target))
-            return da != db ? da < db : a.id < b.id
-        }.prefix(closest)
+        let answering = style.flatMap { style in counter.map { counter in { (deck: AIDeck) in counter.harder(deck.id, against: style) } } }
+        let ranked = candidates.map { (deck: $0, distance: abs($0.power! - target) - (answering?($0) ?? 0)) }
+            .sorted { a, b in a.distance != b.distance ? a.distance < b.distance : a.deck.id < b.deck.id }.map(\.deck)
+        let near = ranked.prefix(answering == nil ? closest : min(closest, counterChoices))
         guard !near.isEmpty else { return nil }
         return near[near.startIndex + min(near.count - 1, max(0, roll(near.count)))]
     }

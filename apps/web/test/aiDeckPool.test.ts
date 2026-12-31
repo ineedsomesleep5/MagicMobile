@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { type AIDeck, AIDeckPool, isPrecon, officialDeckID, officialPrecons, playerDeckID } from "../src/core/aiDeckPool";
+import { type AIDeck, AIDeckPool, deckStyle, harder, isPrecon, officialDeckID, officialPrecons, playerDeckID } from "../src/core/aiDeckPool";
 import { BracketRules } from "../src/core/brackets";
 import { DeckResolver } from "../src/core/deckResolver";
 
@@ -128,6 +128,36 @@ describe("AI deck pool", () => {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const powerCases: any = json(join(root, "apps/android/core/src/test/resources/parity/power-cases.json"));
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const counterCases: any = json(join(root, "apps/android/core/src/test/resources/parity/counter-cases.json"));
+
+describe("Decks that answer the player's (parity/counter-cases.json)", () => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const decks: AIDeck[] = counterCases.decks.map((d: any) => ({ ...d, name: d.id, subtitle: "", colors: "", deckList: { id: d.id, name: d.id, entries: [] } }));
+
+  it("counts what a deck leans on", () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const cards: any[] = counterCases.style.cards;
+    const style = deckStyle({ entries: cards }, (name) => cards.find((c) => c.name === name && !c.unknown));
+    expect(style).toEqual(counterCases.style.expect);
+  });
+
+  it("weighs and picks as the cases say", () => {
+    for (const item of counterCases.harder) expect(harder(counterCases.counter, item.deck, item.style)).toBeCloseTo(item.expect, 8);
+    for (const item of counterCases.picks) {
+      const pick = pool.pickByPower({ target: item.target, maxBracket: item.maxBracket, avoidingCommander: item.avoid, recent: item.recent, decks,
+        closest: item.closest, style: item.style, counter: counterCases.counter, roll: () => item.roll });
+      expect(pick?.id, item.name).toBe(item.expect);
+    }
+  });
+
+  it("ships the answers of every AI deck", () => {
+    const counter = pool.power!.counter!;
+    for (const deck of pool.all) expect(counter.decks[deck.id]?.length, deck.id).toBe(4);
+    for (const style of Object.values(counter.styles)) expect(style.against.length).toBe(4);
+  });
+});
 
 describe("Deck Power picking (parity/power-cases.json)", () => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

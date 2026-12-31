@@ -367,6 +367,8 @@ final class PlayerAccount: ObservableObject {
         let skill: Int
         let mistakePercent: Int
         let power: Double
+        /// The player has been winning very fast: bring a deck that answers theirs (docs/RANKED_MODEL.md, "Fast decks").
+        var counter = false
     }
 
     /// Starts a ranked game against the AI on the server, so its result counts there. Nil offline or without a
@@ -396,7 +398,7 @@ final class PlayerAccount: ObservableObject {
         if let skill = object["aiSkill"] as? Int, (1...10).contains(skill),
            let mistakes = object["aiMistakePercent"] as? Int, (0...100).contains(mistakes),
            let power = object["aiPower"] as? Double, power.isFinite {
-            ticket.ai = RankedAITuning(skill: skill, mistakePercent: mistakes, power: power)
+            ticket.ai = RankedAITuning(skill: skill, mistakePercent: mistakes, power: power, counter: object["counter"] as? Bool ?? false)
         }
         return ticket
     }

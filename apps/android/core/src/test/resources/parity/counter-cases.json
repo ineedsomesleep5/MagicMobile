@@ -1,0 +1,467 @@
+{
+ "comment": "Decks that answer the player's (docs/RANKED_MODEL.md, \"Fast decks\"): what a deck leans on, how much stronger an AI deck plays against it, and AIDeckPool's pick with it. scripts/ranked/test_ranked_model.py, RankedStandingTests.swift, RankedParityTest.kt and aiDeckPool.test.ts check this file.",
+ "style": {
+  "cards": [
+   {
+    "name": "Gishath, Sun's Avatar",
+    "quantity": 1,
+    "section": "commander",
+    "typeLine": "Legendary Creature — Dinosaur Avatar",
+    "oracleText": "Trample\nVigilance\nHaste\nWhenever {this} deals combat damage to a player, reveal that many cards from the top of your library. Put any number of Dinosaur creature cards from among them onto the battlefield and the rest on the bottom of your library in a random order.",
+    "manaValue": 8
+   },
+   {
+    "name": "Llanowar Elves",
+    "quantity": 4,
+    "section": "deck",
+    "typeLine": "Creature — Elf Druid",
+    "oracleText": "{T}: Add {G}.",
+    "manaValue": 1
+   },
+   {
+    "name": "Krenko's Command",
+    "quantity": 3,
+    "section": "deck",
+    "typeLine": "Sorcery",
+    "oracleText": "Create two 1/1 red Goblin creature tokens.",
+    "manaValue": 2
+   },
+   {
+    "name": "Lightning Greaves",
+    "quantity": 2,
+    "section": "deck",
+    "typeLine": "Artifact — Equipment",
+    "oracleText": "Equipped creature has haste and shroud.\nEquip {0}",
+    "manaValue": 2
+   },
+   {
+    "name": "Rancor",
+    "quantity": 1,
+    "section": "deck",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature gets +2/+0 and has trample.\nWhen {this} is put into a graveyard from the battlefield, return {this} to its owner's hand.",
+    "manaValue": 1
+   },
+   {
+    "name": "Counterspell",
+    "quantity": 5,
+    "section": "deck",
+    "typeLine": "Instant",
+    "oracleText": "Counter target spell.",
+    "manaValue": 2
+   },
+   {
+    "name": "Stifle",
+    "quantity": 1,
+    "section": "deck",
+    "typeLine": "Instant",
+    "oracleText": "Counter target activated or triggered ability.",
+    "manaValue": 1
+   },
+   {
+    "name": "Dryad Arbor",
+    "quantity": 1,
+    "section": "deck",
+    "typeLine": "Land Creature — Forest Dryad",
+    "oracleText": "{T}: Add {G}.",
+    "manaValue": 0
+   },
+   {
+    "name": "Forest",
+    "quantity": 30,
+    "section": "deck",
+    "typeLine": "Basic Land — Forest",
+    "oracleText": "{T}: Add {G}.",
+    "manaValue": 0
+   },
+   {
+    "name": "Sol Ring",
+    "quantity": 1,
+    "section": "deck",
+    "typeLine": "Artifact",
+    "oracleText": "{T}: Add {C}{C}.",
+    "manaValue": 1
+   },
+   {
+    "name": "Craterhoof Behemoth",
+    "quantity": 1,
+    "section": "deck",
+    "typeLine": "Creature — Beast",
+    "oracleText": "Haste\nWhen {this} enters, creatures you control gain trample and get +X/+X until end of turn, where X is the number of creatures you control.",
+    "manaValue": 8
+   },
+   {
+    "name": "Swords to Plowshares",
+    "quantity": 9,
+    "section": "sideboard",
+    "typeLine": "Instant",
+    "oracleText": "Exile target creature. Its controller gains life equal to its power.",
+    "manaValue": 1
+   },
+   {
+    "name": "No Such Card",
+    "quantity": 2,
+    "section": "deck",
+    "unknown": true
+   }
+  ],
+  "expect": {
+   "creatures": 6,
+   "tokens": 3,
+   "gear": 3,
+   "cheap": 17,
+   "counterspells": 5
+  }
+ },
+ "counter": {
+  "most": 2.5,
+  "styles": {
+   "creatures": {
+    "mean": 30,
+    "spread": 5,
+    "against": [
+     -0.1,
+     0.2,
+     0.0,
+     0.05
+    ]
+   },
+   "tokens": {
+    "mean": 7,
+    "spread": 5,
+    "against": [
+     0,
+     0.3,
+     0.0,
+     -0.1
+    ]
+   },
+   "gear": {
+    "mean": 3,
+    "spread": 3.5,
+    "against": [
+     0.4,
+     0.1,
+     0.15,
+     -0.1
+    ]
+   },
+   "cheap": {
+    "mean": 25,
+    "spread": 8,
+    "against": [
+     0.1,
+     0,
+     0,
+     0
+    ]
+   },
+   "counterspells": {
+    "mean": 1,
+    "spread": 2,
+    "against": [
+     -0.1,
+     0,
+     0,
+     0.05
+    ]
+   }
+  },
+  "decks": {
+   "a": [
+    2.0,
+    0.5,
+    -0.5,
+    0.0
+   ],
+   "b": [
+    -1.0,
+    2.0,
+    0.0,
+    0.5
+   ],
+   "c": [
+    -0.5,
+    -0.5,
+    1.5,
+    1.0
+   ],
+   "d": [
+    1.5,
+    1.5,
+    0.5,
+    -1.0
+   ],
+   "e": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "f": [
+    -1.5,
+    -1.0,
+    -0.5,
+    2.0
+   ]
+  }
+ },
+ "decks": [
+  {
+   "id": "a",
+   "commander": "A",
+   "bracket": 2,
+   "power": 5.2
+  },
+  {
+   "id": "b",
+   "commander": "B",
+   "bracket": 2,
+   "power": 6.1
+  },
+  {
+   "id": "c",
+   "commander": "C",
+   "bracket": 2,
+   "power": 6.4
+  },
+  {
+   "id": "d",
+   "commander": "D",
+   "bracket": 4,
+   "power": 7.4
+  },
+  {
+   "id": "e",
+   "commander": "E",
+   "bracket": 2,
+   "power": 6.0
+  },
+  {
+   "id": "f",
+   "commander": "F",
+   "bracket": 2,
+   "power": 5.8
+  },
+  {
+   "id": "g",
+   "commander": "G",
+   "bracket": 2,
+   "power": 6.2
+  }
+ ],
+ "harder": [
+  {
+   "deck": "a",
+   "style": {
+    "creatures": 15,
+    "tokens": 2,
+    "gear": 17,
+    "cheap": 30,
+    "counterspells": 1
+   },
+   "expect": 2.1625
+  },
+  {
+   "deck": "b",
+   "style": {
+    "creatures": 38,
+    "tokens": 22,
+    "gear": 1,
+    "cheap": 28,
+    "counterspells": 0
+   },
+   "expect": 2.257857143
+  },
+  {
+   "deck": "f",
+   "style": {
+    "creatures": 30,
+    "tokens": 7,
+    "gear": 3,
+    "cheap": 25,
+    "counterspells": 1
+   },
+   "expect": 0.0
+  },
+  {
+   "deck": "g",
+   "style": {
+    "creatures": 15,
+    "tokens": 2,
+    "gear": 17,
+    "cheap": 30,
+    "counterspells": 1
+   },
+   "expect": 0.0
+  }
+ ],
+ "picks": [
+  {
+   "name": "no style: the nearest Power, as always",
+   "target": 6.0,
+   "maxBracket": 5,
+   "recent": [],
+   "closest": 3,
+   "roll": 0,
+   "expect": "e"
+  },
+  {
+   "name": "gear and few creatures: the deck with the removal comes first, though further off",
+   "target": 6.0,
+   "maxBracket": 5,
+   "recent": [],
+   "closest": 3,
+   "style": {
+    "creatures": 15,
+    "tokens": 2,
+    "gear": 17,
+    "cheap": 30,
+    "counterspells": 1
+   },
+   "roll": 0,
+   "expect": "a"
+  },
+  {
+   "name": "gear: second choice",
+   "target": 6.0,
+   "maxBracket": 5,
+   "recent": [],
+   "closest": 3,
+   "style": {
+    "creatures": 15,
+    "tokens": 2,
+    "gear": 17,
+    "cheap": 30,
+    "counterspells": 1
+   },
+   "roll": 1,
+   "expect": "d"
+  },
+  {
+   "name": "gear: third choice",
+   "target": 6.0,
+   "maxBracket": 5,
+   "recent": [],
+   "closest": 3,
+   "style": {
+    "creatures": 15,
+    "tokens": 2,
+    "gear": 17,
+    "cheap": 30,
+    "counterspells": 1
+   },
+   "roll": 2,
+   "expect": "e"
+  },
+  {
+   "name": "a wide board: the deck with the wipes",
+   "target": 6.0,
+   "maxBracket": 5,
+   "recent": [],
+   "closest": 3,
+   "style": {
+    "creatures": 38,
+    "tokens": 22,
+    "gear": 1,
+    "cheap": 28,
+    "counterspells": 0
+   },
+   "roll": 0,
+   "expect": "b"
+  },
+  {
+   "name": "an average deck: Power decides again",
+   "target": 6.0,
+   "maxBracket": 5,
+   "recent": [],
+   "closest": 3,
+   "style": {
+    "creatures": 30,
+    "tokens": 7,
+    "gear": 3,
+    "cheap": 25,
+    "counterspells": 1
+   },
+   "roll": 0,
+   "expect": "e"
+  },
+  {
+   "name": "a bracket cap still holds",
+   "target": 7.0,
+   "maxBracket": 2,
+   "recent": [],
+   "closest": 3,
+   "style": {
+    "creatures": 15,
+    "tokens": 2,
+    "gear": 17,
+    "cheap": 30,
+    "counterspells": 1
+   },
+   "roll": 1,
+   "expect": "c"
+  },
+  {
+   "name": "a deck met lately stays out",
+   "target": 6.0,
+   "maxBracket": 5,
+   "recent": [
+    "a",
+    "d"
+   ],
+   "closest": 3,
+   "style": {
+    "creatures": 15,
+    "tokens": 2,
+    "gear": 17,
+    "cheap": 30,
+    "counterspells": 1
+   },
+   "roll": 0,
+   "expect": "e"
+  },
+  {
+   "name": "your own commander stays out",
+   "target": 6.0,
+   "maxBracket": 5,
+   "avoid": "A",
+   "recent": [],
+   "closest": 3,
+   "style": {
+    "creatures": 15,
+    "tokens": 2,
+    "gear": 17,
+    "cheap": 30,
+    "counterspells": 1
+   },
+   "roll": 0,
+   "expect": "d"
+  },
+  {
+   "name": "one of three, even where the tier picks among five",
+   "target": 6.0,
+   "maxBracket": 5,
+   "recent": [],
+   "closest": 5,
+   "style": {
+    "creatures": 15,
+    "tokens": 2,
+    "gear": 17,
+    "cheap": 30,
+    "counterspells": 1
+   },
+   "roll": 4,
+   "expect": "e"
+  },
+  {
+   "name": "without a style the tier's five stay",
+   "target": 6.0,
+   "maxBracket": 5,
+   "recent": [],
+   "closest": 5,
+   "roll": 4,
+   "expect": "c"
+  }
+ ]
+}

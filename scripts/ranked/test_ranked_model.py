@@ -9,6 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import deck_power as dp  # noqa: E402
 import joint_fit as jf  # noqa: E402
+import matchups as mu  # noqa: E402
 import ranked_model as rm  # noqa: E402
 import season_sim as sim  # noqa: E402
 
@@ -176,6 +177,51 @@ class FitTests(unittest.TestCase):
     def test_the_simulator_uses_this_fit(self):
         """ranked-model.json is `joint_fit.py export`: after new games, run it again."""
         self.assertEqual(json.loads(json.dumps(jf.model(self.data, self.fit, CONFIG))), json.loads(jf.MODEL.read_text()))
+
+
+class CounterTests(unittest.TestCase):
+    """Decks that answer the player's: the same cases iOS, Android and the web check."""
+    cases = json.loads((dp.REPO / 'apps/android/core/src/test/resources/parity/counter-cases.json').read_text())
+
+    def test_a_deck_is_counted_as_the_apps_count_it(self):
+        rows = [(c['quantity'], c.get('typeLine'), c.get('oracleText'), c.get('manaValue'), ()) for c in self.cases['style']['cards']
+                if c['section'] != 'sideboard' and not c.get('unknown')]
+        found = mu.counts(rows)
+        self.assertEqual({k: found[k] for k in mu.STYLES}, self.cases['style']['expect'])
+
+    def test_the_pick(self):
+        counter = self.cases['counter']
+        for c in self.cases['harder']:
+            self.assertAlmostEqual(mu.harder(counter, c['style'], c['deck']), c['expect'], places=8)
+        decks = [(d['id'], d['commander'], d['bracket'], d['power']) for d in self.cases['decks']]
+        for c in self.cases['picks']:
+            style = c.get('style')
+            near = mu.pick(decks, c['target'], c['maxBracket'], c.get('avoid'), c['recent'], c['closest'], counter if style else None, style)
+            self.assertEqual(near[min(c['roll'], len(near) - 1)][0], c['expect'], c['name'])
+
+    def test_the_shipped_numbers_come_from_the_script(self):
+        """`power.counter` in ai-decks.json is `matchups.py --write`: after new games or decks, run it again."""
+        found = mu.deck_counts(dp.load_decks(), dp.Cards())
+        rows, _ = jf.ai_rows(set(found))
+        shipped = json.loads(mu.DECKS.read_text())['power']['counter']
+        self.assertEqual(json.loads(json.dumps(mu.block(found, mu.fit(rows, found, mu.WIDTH)['x']))), shipped)
+        self.assertEqual(set(shipped['decks']), {d['id'] for d in dp.load_decks()})
+
+    def test_invented_matchups_are_found(self):
+        """Forty decks whose gear loses to removal: the fit finds it, with its sign, and little else."""
+        rng = random.Random(4)
+        found = {f'd{i}': {n: rng.randrange(0, 20) for n in (*mu.STYLES, 'removal', 'wipes', 'speed')} for i in range(40)}
+        style, answer = mu.norms(found, mu.STYLES), mu.norms(found, mu.ANSWERS)
+        lean = lambda d, n, norm: mu.far(found[d][n], norm[n])
+        rows = []
+        for _ in range(4000):
+            a, b = rng.sample(sorted(found), 2)
+            x = -0.2 * (lean(a, 'gear', style) * lean(b, 'removal', answer) - lean(b, 'gear', style) * lean(a, 'removal', answer))
+            won = rng.random() < rm.sigmoid(x)
+            rows.append((jf.merge([(('deck', a), 1.0), (('deck', b), -1.0)]), int(won), int(not won)))
+        x = mu.fit(rows, found, 0.1)['x']
+        self.assertAlmostEqual(x[('pair', 'gear', 'removal')], -0.2, delta=0.08)
+        self.assertLess(max(abs(v) for k, v in x.items() if k[0] == 'pair' and k[1:] != ('gear', 'removal')), 0.1)
 
 
 class SeasonTests(unittest.TestCase):

@@ -92,6 +92,9 @@ full search runs out of time. Think time is unchanged. On the Core pool, skill 6
 318 decided games (95% CI 57–67%) and skill 4 in 59% of 160 (52–67%); before, 53% and 50%. Skill 5
 against 4 is 53% (45–60%), not yet a measurable step (docs/cloud/reports/c4.md).
 
+Opponents (2026-12-31, docs/RANKED_MODEL.md): after two straight losses the next AI is easier; a player who keeps winning by their own turn 5 meets a stronger AI that
+answers their deck (switch `rankedCounter`). Every win pays its full points either way.
+
 ## Play modes
 
 - **Quick Match**: one AI. Easy (an AI deck near Power 3.5, skill 2), Medium (5.5, skill 3, the default) or Hard

@@ -5,7 +5,7 @@
  * recorded in this browser's player record (Ranked moves your rank), as the phones record theirs.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { AIDeckPool, type AIDeck, officialDeckID, playerDeckID } from "../../core/aiDeckPool";
+import { AIDeckPool, type AIDeck, type DeckStyle, deckStyle, officialDeckID, playerDeckID } from "../../core/aiDeckPool";
 import { chosenPrintings } from "../../core/artChoices";
 import { setChosenArt } from "../cardArt";
 import { appConfig } from "../../core/appConfig";
@@ -477,11 +477,11 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     const tier = rank.position.tier;
     // The deck nearest the Power target from the tier's bracket or lower (docs/DECK_POWER.md); by bracket if unrated. The
     // server's ticket sets the target, skill and mistakes (ranked_ai_tuning: tuned without a build); else the bundled bands.
-    const pickOpponent = (power?: number) => {
+    const pickOpponent = (power?: number, style?: DeckStyle) => {
       const target = power ?? (pool.power && AIDeckPool.rankedTarget(RankTier.index(tier), rank.position.division, pool.power.rankedTiers));
       return (target !== undefined && pool.power
         ? pool.pickByPower({ target, maxBracket: RankTier.maxDeckBracket(tier), avoidingCommander: deck.commander, recent: [...record.recentAIDecks],
-            closest: pool.power && AIDeckPool.closest(pool.power, RankTier.index(tier)) })
+            closest: pool.power && AIDeckPool.closest(pool.power, RankTier.index(tier)), style })
         : undefined) ?? pool.pick({ bracket: RankPosition.opponentBracket(rank.position), avoidingCommander: deck.commander, recent: [...record.recentAIDecks],
           preconsOnly: RankTier.preconOpponentsOnly(tier), onlyPrecons: RankTier.preconOpponentsOnly(tier) ? AIDeckPool.gentlestPrecons : undefined });
     };
@@ -492,8 +492,10 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     if (player.state.phase === "ready" && player.state.username) {
       // A finished game's result goes up first, so the server never takes an unsent game for one left unfinished.
       const sent = record.pendingRankedResults.length > 0 ? Promise.resolve(account.afterRefresh?.()).catch(() => undefined) : Promise.resolve();
-      void sent.then(() => account.startRankedAIGame(deckBracket)).then((ticket) => {
-        const tuned = ticket?.ai ? pickOpponent(ticket.ai.power) ?? opponent : opponent;
+      void sent.then(() => account.startRankedAIGame(deckBracket)).then(async (ticket) => {
+        // Winning very fast lately: the ticket asks for a deck that answers this one, read from the card catalogue.
+        const catalogue = ticket?.ai?.counter ? await loadCatalogue().catch(() => undefined) : undefined;
+        const tuned = ticket?.ai ? pickOpponent(ticket.ai.power, catalogue && deckStyle(deck.deckList, (name) => catalogue.card(name))) ?? opponent : opponent;
         if (ticket?.forfeited) {
           leftGames.current = ticket.forfeited === 1 ? "Your last ranked game was left unfinished, so it counted as a loss."
             : `${ticket.forfeited} ranked games were left unfinished, so they counted as losses.`;

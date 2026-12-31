@@ -141,6 +141,10 @@ class RankedStandingTest {
         assertEquals(RankedAITicket(id, 7L), RankedAITicket.parse("""{"id":"$id","seed":"7","aiSkill":3,"aiMistakePercent":101,"aiPower":5.63}"""))
         assertNull(RankedAITicket.parse("""{"id":"$id","seed":4.5}"""))
         assertNull(RankedAITicket.parse("\"$id\""))
+        assertEquals(RankedAITicket(id, 7L, RankedAITuning(3, 8, 5.63, counter = true)),
+            RankedAITicket.parse("""{"id":"$id","seed":"7","aiSkill":3,"aiMistakePercent":8,"aiPower":5.63,"counter":true}"""))
+        assertEquals(RankedAITicket(id, 7L, RankedAITuning(3, 8, 5.63)),
+            RankedAITicket.parse("""{"id":"$id","seed":"7","aiSkill":3,"aiMistakePercent":8,"aiPower":5.63,"counter":"true"}"""))
     }
 
     /** mm_ranked_leaderboard's reply (RankedStandingTests.swift testLeaderboardParsesAndPinsYourRowOffTheList). */

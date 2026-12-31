@@ -84,8 +84,16 @@ try {
   await db.exec(await readFile(new URL('./bracket_update.sql', import.meta.url), 'utf8'));
   await db.exec(await migration('20261231190140_ranked_fair_match.sql'));
   await db.exec(await readFile(new URL('./ranked_fair_match.sql', import.meta.url), 'utf8'));
+  const applySource = async () => (await db.query("select prosrc from pg_proc where oid = 'public.mm_ranked_apply(uuid, text, integer, text, uuid, uuid, boolean)'::regprocedure")).rows[0].prosrc;
+  const applyBefore = await applySource();
   await db.exec(await migration('20261231190455_ranked_fast_wins.sql'));
   await db.exec(await readFile(new URL('./ranked_fast_wins.sql', import.meta.url), 'utf8'));
+  await db.exec(await migration('20261231191324_ranked_keep_games.sql'));
+  await db.exec(await readFile(new URL('./ranked_keep_games.sql', import.meta.url), 'utf8'));
+  // Not live yet (docs/RANKED_MODEL.md, "Fast decks").
+  await db.exec(await readFile(new URL('../pending/ranked_counter.sql', import.meta.url), 'utf8'));
+  if (await applySource() !== applyBefore) throw new Error('mm_ranked_apply is not back to what it was before the fast-win rule');
+  await db.exec(await readFile(new URL('./ranked_counter.sql', import.meta.url), 'utf8'));
   console.log('PASS PGlite: ranked queue pairing (rank, bracket, protocol, blocks), host/guest table hand-off, late cancel, reports');
   console.log('PASS PGlite: ranked cards for friends and profile cards, blocked players hidden, no direct table access, account deletion');
   console.log('PASS PGlite: friend challenges (friends only, same-tier ranked with season rollover, replace, accept/decline/expiry, ranked reports, blocks, no direct access)');
@@ -108,6 +116,7 @@ try {
   console.log('PASS PGlite: season pass trophy (100 XP in the season, 2 a win and 1 otherwise, Friday-noon-to-Monday-noon UTC weekends doubled while the switch is on, earlier games ignored, helper internal)');
   console.log('PASS PGlite: table browser (public tables listed while fresh with a seat open, your own left out, bad input refused, nameless players list nothing, no direct reads; online count; event card shown while it runs)');
   console.log('PASS PGlite: bracket update (the December 2026 lists and limits read from a record\'s deck, the AI\'s deck ignored)');
+  console.log('PASS PGlite: ranked games kept; PENDING ranked counter (the pays-nothing rule gone and mm_ranked_apply as before it, fast wins pay in full, a harder ticket after three in ten, never when eased or placing)');
   console.log('PASS PGlite: ranked fair match (off changes nothing, placements row, easier after two real losses, weekly retune, underdog to Gold, widening search)');
   console.log('PASS PGlite: fast wins (off changes nothing; three by turn 5 in ten games pay, the next pays nothing; slower wins, people, placements and losses as always)');
   console.log('Scope: single-process PostgreSQL; auth.uid is a test stub; no live writes, no concurrent-session proof.');

@@ -495,9 +495,10 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
     val mayStartSolo = validName && selectedDeck != null && selectedDeckBracket != null && setup.identity != null &&
         !setup.isBusy && !setup.needsLeave && matchPhase == io.magicmobile.android.game.RankedMatchmaker.Phase.Idle
 
-    /** `repick`: a ranked game's AI deck for the Power its server ticket names (ranked_ai_tuning). */
+    /** `repick`: a ranked game's AI deck for the Power its server ticket names (ranked_ai_tuning), and for the player's own deck when the ticket asks for one that answers it. */
     fun startSolo(mode: io.magicmobile.android.game.PlayMode, deck: Deck, deckBracket: io.magicmobile.android.game.CommanderBracket,
-                  opponent: io.magicmobile.android.game.AIDeck, skill: Int, repick: ((Double) -> io.magicmobile.android.game.AIDeck?)? = null) {
+                  opponent: io.magicmobile.android.game.AIDeck, skill: Int, 
+                  repick: ((Double, io.magicmobile.android.game.DeckStyle?) -> io.magicmobile.android.game.AIDeck?)? = null) {
         try { playerDisplayName = OnDeviceSetupModel.playerName(playerDisplayName) }
         catch (error: EngineError) { setup.errorMessage = error.message; return }
         activeMatch = ActiveMatch(mode, selectedDeckID, deck.name, deck.commanderName, selectedDeckColors, deckBracket.level,
@@ -518,7 +519,9 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
                 seed = ticket?.seed
                 // The server tunes the AI without an app build: its skill, mistakes and the deck's Power.
                 ticket?.ai?.let { tuned ->
-                    foe = repick?.invoke(tuned.power) ?: opponent
+                    val style = if (tuned.counter) runCatching { setup.awaitCatalogue() }.getOrNull()
+                        ?.let { io.magicmobile.android.game.DeckStyle.of(deck, it::find) } else null
+                    foe = repick?.invoke(tuned.power, style) ?: opponent
                     aiSkill = tuned.skill; mistakes = tuned.mistakePercent
                     resumeSettings = settings.copy(aiDeckIDs = listOf(foe.id), aiSkill = aiSkill)
                     activeMatch = activeMatch?.copy(opponents = listOf(io.magicmobile.android.game.MatchOpponent(foe.name, foe.commander, true)),
@@ -649,10 +652,10 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
         // The deck nearest the division's Power from the tier's bracket or lower (docs/DECK_POWER.md); by bracket if unrated.
         // The server's ticket can name the Power instead (ranked_ai_tuning), when the game starts.
         val power = setup.deckPower
-        val byPower = { target: Double -> power?.let {
-            io.magicmobile.android.game.AIDeckPool.pickByPower(target, position.tier.maxDeckBracket, deck.commanderName, record.file.recentAIDecks, aiPool, it.closest(position.tier.ordinal))
+        val byPower = { target: Double, style: io.magicmobile.android.game.DeckStyle? -> power?.let {
+            io.magicmobile.android.game.AIDeckPool.pickByPower(target, position.tier.maxDeckBracket, deck.commanderName, record.file.recentAIDecks, aiPool, it.closest(position.tier.ordinal), style, it.counter)
         } }
-        val opponent = power?.let { byPower(io.magicmobile.android.game.AIDeckPool.rankedTarget(position.tier.ordinal, position.division, it.rankedTiers)) }
+        val opponent = power?.let { byPower(io.magicmobile.android.game.AIDeckPool.rankedTarget(position.tier.ordinal, position.division, it.rankedTiers), null) }
             ?: io.magicmobile.android.game.AIDeckPool.pick(position.opponentBracket, deck.commanderName, record.file.recentAIDecks, aiPool,
             preconsOnly = position.tier.preconOpponentsOnly,
             onlyPrecons = if (position.tier.preconOpponentsOnly) io.magicmobile.android.game.AIDeckPool.gentlestPrecons else null) ?: return

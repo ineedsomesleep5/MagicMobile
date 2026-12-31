@@ -35,6 +35,56 @@ export interface DeckPowerData {
   rankedTiers: [number, number][];
   quickMatch: Record<string, { power: number; skill: number }>;
   decks: Record<string, number>;
+  /** Which decks answer which style; missing in files from before 2027. */
+  counter?: DeckCounterData;
+}
+
+/**
+ * `power.counter` (scripts/ranked/matchups.py --write): how the AI's decks do against each style of player deck. `most`: a deck
+ * further from the average than this many spreads counts as this far. `against`: Power points a spread by a spread, one per
+ * answer; positive is harder for the player. `decks`: each AI deck's removal, wipes, counterspells and speed, in spreads.
+ */
+export interface DeckCounterData {
+  most: number;
+  styles: Record<string, { mean: number; spread: number; against: number[] }>;
+  decks: Record<string, number[]>;
+}
+
+/**
+ * What the player's deck leans on, for a ranked ticket that asks for a deck that answers it. Plain word searches, the same on
+ * iOS (AIDeckPool.swift), Android (Ranked.kt) and in scripts/ranked/matchups.py; parity/counter-cases.json checks all four.
+ */
+export interface DeckStyle { creatures: number; tokens: number; gear: number; cheap: number; counterspells: number }
+/** Always in this order, so every platform adds up the same numbers. */
+const STYLES = ["creatures", "tokens", "gear", "cheap", "counterspells"] as const;
+
+/** The deck as played: the commander and the main deck. A card the catalogue doesn't know counts as nothing. */
+export function deckStyle(deck: Pick<DeckList, "entries">, card: (name: string) => { typeLine?: string; oracleText?: string; manaValue?: number } | undefined): DeckStyle {
+  const style: DeckStyle = { creatures: 0, tokens: 0, gear: 0, cheap: 0, counterspells: 0 };
+  for (const { name, quantity, section } of deck.entries) {
+    const found = /^(deck|main|commanders?)$/i.test(section.trim()) ? card(name) : undefined;
+    const type = found?.typeLine ?? "", text = (found?.oracleText ?? "").toLowerCase();
+    if (!found || type.includes("Land")) continue;
+    if (type.includes("Creature")) style.creatures += quantity;
+    if (text.includes("creature token")) style.tokens += quantity;
+    if (type.includes("Equipment") || type.includes("Aura")) style.gear += quantity;
+    if (found.manaValue !== undefined && found.manaValue !== null && found.manaValue <= 2) style.cheap += quantity;
+    if (text.includes("counter target") && text.includes("spell")) style.counterspells += quantity;
+  }
+  return style;
+}
+
+/** How much stronger, in Power points, an AI deck plays against a deck of this style. */
+export function harder(counter: DeckCounterData, deck: string, style: DeckStyle): number {
+  const answers = counter.decks[deck] ?? [];
+  let total = 0;
+  for (const name of STYLES) {
+    const norm = counter.styles[name];
+    if (!norm || !(norm.spread > 0)) continue;
+    const lean = Math.min(Math.max((style[name] - norm.mean) / norm.spread, -counter.most), counter.most);
+    for (let i = 0; i < Math.min(norm.against.length, answers.length); i++) total += lean * norm.against[i] * answers[i];
+  }
+  return total;
 }
 
 /** ai-decks.json (iOS Resources). */
@@ -95,6 +145,8 @@ export class AIDeckPool {
   readonly all: AIDeck[];
   /** Power picking's settings, when the file has them. */
   readonly power?: DeckPowerData;
+  /** A countered pick is one of this many decks, so it isn't the same one every time. */
+  static readonly counterChoices = 3;
 
   constructor(aiDecks: AIDecksFile, precons: PreconsFile) {
     this.bracketDecks = AIDeckPool.decode(aiDecks);
@@ -128,14 +180,17 @@ export class AIDeckPool {
   /**
    * An AI deck by Power: decks with a Power and a bracket at most `maxBracket` (none: any), never your commander and
    * not a recent deck while others remain, then the `closest` nearest the target (ties by id), `roll` picking among
-   * them. Undefined when no deck qualifies. Checked against parity/power-cases.json.
+   * them. With the player's `style` and the file's `counter` numbers, a deck that answers that style counts as nearer by as
+   * much Power as its answers are worth, and one of the best three is taken. Undefined when no deck qualifies. Checked
+   * against parity/power-cases.json and counter-cases.json.
    */
   pickByPower(options: {
     target: number; maxBracket?: number; avoidingCommander?: string; recent: string[]; decks?: AIDeck[]; closest?: number;
-    roll?: (count: number) => number;
+    style?: DeckStyle; counter?: DeckCounterData; roll?: (count: number) => number;
   }): AIDeck | undefined {
     const roll = options.roll ?? ((count: number) => Math.floor(Math.random() * count));
-    const { maxBracket, avoidingCommander: commander, target } = options;
+    const { maxBracket, avoidingCommander: commander, target, style } = options;
+    const counter = style && (options.counter ?? this.power?.counter);
     let candidates = (options.decks ?? this.all)
       .filter((deck) => deck.power !== undefined && deck.power !== null && (maxBracket === undefined || deck.bracket <= maxBracket));
     if (commander !== undefined && candidates.some((deck) => deck.commander !== commander)) {
@@ -143,9 +198,10 @@ export class AIDeckPool {
     }
     const fresh = candidates.filter((deck) => !options.recent.includes(deck.id));
     if (fresh.length > 0) candidates = fresh;
-    const near = [...candidates]
-      .sort((a, b) => Math.abs(a.power! - target) - Math.abs(b.power! - target) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-      .slice(0, options.closest ?? this.power?.closest ?? 3);
+    const closest = options.closest ?? this.power?.closest ?? 3;
+    const near = candidates.map((deck) => ({ deck, distance: Math.abs(deck.power! - target) - (counter && style ? harder(counter, deck.id, style) : 0) }))
+      .sort((a, b) => a.distance - b.distance || (a.deck.id < b.deck.id ? -1 : a.deck.id > b.deck.id ? 1 : 0))
+      .slice(0, counter ? Math.min(closest, AIDeckPool.counterChoices) : closest).map((item) => item.deck);
     if (near.length === 0) return undefined;
     return near[Math.min(near.length - 1, Math.max(0, Math.trunc(roll(near.length))))];
   }
