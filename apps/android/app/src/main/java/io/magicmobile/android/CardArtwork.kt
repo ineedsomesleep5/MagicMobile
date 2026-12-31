@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -70,7 +71,22 @@ object Artwork {
     }
     /** When each key last asked Scryfall for a High image: a card that has only a Standard one isn't asked again soon. */
     private val fetchedAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    private const val REFETCH_AFTER_MS = 30 * 60 * 1000L
+    internal const val REFETCH_AFTER_MS = 30 * 60 * 1000L
+    private const val RETRY_FAILED_MS = 30 * 1000L
+    /** A view left blank asks again just after the wait above, and gives up after two minutes. */
+    internal const val BLANK_RETRY_MS = RETRY_FAILED_MS + 1000L
+    internal const val BLANK_RETRIES = 4
+
+    /**
+     * What a fetch that failed leaves in `fetchedAt`: nothing when the card only scrolled away, a retry in half a minute when the
+     * network failed, and the full wait when Scryfall said there is no such card. All three used to wait half an hour, so a card
+     * opened while offline stayed blank long after the network was back (2026-12-31).
+     */
+    internal fun fetchedAtAfterFailure(now: Long, failure: Exception): Long? = when {
+        failure is CancellationException -> null
+        failure.message?.startsWith("Scryfall returned 4") == true -> now
+        else -> now - REFETCH_AFTER_MS + RETRY_FAILED_MS
+    }
     /** ON_STOP: drop decoded images; they reload from the disk cache when the board is shown again. */
     fun releaseMemory() = memory.evictAll()
 
@@ -229,11 +245,16 @@ object Artwork {
         cached?.let { memory.put(key,it);cachedReady(it) }
         if (!enabled(context) || triedLately || (cached?.let{minOf(it.width,it.height)>=ArtworkQuality.HIGH.shortEdge}==true)) return cached
         fetchedAt[key]=System.currentTimeMillis()
-        val bytes = try {fetcher()}catch(cancelled:CancellationException){throw cancelled}catch(_:Exception){null} ?: return cached
+        val bytes = try {fetcher()}catch(failure:Exception){
+            fetchedAtAfterFailure(System.currentTimeMillis(),failure)?.let{fetchedAt[key]=it} ?: fetchedAt.remove(key)
+            if(failure is CancellationException)throw failure
+            null
+        } ?: return cached
         coroutineContext.ensureActive()
         if(!enabled(context))return cached
         runCatching { file.writeBytes(bytes) }
-        return decode(bytes)?.takeIf{cached==null || it.width>=cached!!.width}?.also { memory.put(key, it) } ?: cached
+        // Every other view of this card asked while this fetch ran, was told "tried lately" and drew nothing: they load it now.
+        return decode(bytes)?.takeIf{cached==null || it.width>=cached!!.width}?.also { memory.put(key, it);downloaded.tryEmit(key) } ?: cached
     }
 
     /** Scryfall's image of exactly this printing (its reverse face for `back`); null when there is no such printing or face. */
@@ -364,6 +385,13 @@ fun CardArtwork(name: String, modifier: Modifier = Modifier, token:Boolean=false
                 Artwork.load(context, name, token, tokenIdentity, choice){cached->val shown=withContext(Dispatchers.IO){own(cached)};withContext(Dispatchers.Main){bitmap=shown}}
                     ?.let { withContext(Dispatchers.IO) { own(it) } }
             } catch(cancelled:CancellationException){throw cancelled}catch(_:Exception){bitmap}
+            // Still blank with online art on (no network yet, or the view that was fetching it went away): ask a few more times.
+            repeat(Artwork.BLANK_RETRIES) {
+                if(bitmap!=null||!consent)return@collectLatest
+                delay(Artwork.BLANK_RETRY_MS)
+                bitmap=try{Artwork.load(context,name,token,tokenIdentity,choice)?.let{withContext(Dispatchers.IO){own(it)}}}
+                    catch(cancelled:CancellationException){throw cancelled}catch(_:Exception){null}
+            }
         }
     }
     Box(modifier.background(Color(0xFFEDE7DC)), contentAlignment = Alignment.Center) {
