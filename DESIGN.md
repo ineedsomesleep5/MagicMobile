@@ -205,7 +205,7 @@ information. Do not use oversized marketing headlines inside gameplay surfaces.
 
 ### Home
 
-- Present one dominant `Play Commander` action.
+- Present one dominant `Play` action. `docs/ARENA_STYLE.md` describes the page.
 - Show the current player/deck and resumable game as compact supporting cards.
 - Move server, asset-cache, and orientation controls into Settings.
 - Surface connection problems as a concise badge or dismissible message; never
@@ -213,7 +213,7 @@ information. Do not use oversized marketing headlines inside gameplay surfaces.
 
 ### Setup
 
-- Use three explicit steps: `Player & Deck`, `Opponent`, and `Review`.
+- Setup lives on the Play page; `docs/ARENA_STYLE.md` describes it.
 - Keep Back and Continue/Start in stable positions.
 - Reveal advanced bridge and cache details only on demand.
 - State the selected player, decks, difficulty, avatar, and rules before Start.
@@ -260,30 +260,18 @@ modal. Mana chips must stay visually tied to actual mana information.
 
 Native implementation uses `GameBoardTheme.current` for semantic color and
 material values, `GameBoardDesignTokens.current` for dimensions and motion, and
-the reusable `magicPanel`, `magicBadge`, `MagicPrimaryButtonStyle`,
+the reusable `magicPanel`, `MagicPrimaryButtonStyle`,
 `MagicSecondaryButtonStyle`, and `MagicIconButtonStyle` primitives. Feature
 views should not introduce raw rustic colors when one of these semantics fits.
-`MagicPalette` in `ContentView.swift` is a compatibility layer whose members all
-resolve through `GameBoardTheme`; it previously held a second, slightly different
-gold, which is why the menu and the board never quite matched. Prefer
-`GameBoardTheme.current` in new code.
+`MagicPalette` (`Board/BoardChrome.swift`) is a compatibility layer over
+`GameBoardTheme`. Prefer `GameBoardTheme.current` in new code.
 
-## Two modes, one spine
+## Deck Studio
 
-The app has two deliberate modes rather than one look:
-
-- **Table mode** — menu and battlefield. Dark, atmospheric, art-forward, so the
-  cards are the bright objects on screen.
-- **Workshop mode** — Deck Studio. Light and high-contrast, because deckbuilding
-  is long reading over dense lists, which a parchment surface serves better than
-  the battlefield's near-black one.
-
-They are not separate design systems. Both take geometry from
-`GameBoardDesignTokens`, titles from the system serif, the same 44pt minimum
-touch target, and the same antique gold — darkened in Deck Studio so it still
-passes contrast on a light surface. Deck Studio's light values live in
-`DeckStudioPalette` and its shared geometry in `DeckStudioMetrics`; changing
-either never changes the battlefield.
+Deck Studio wears the Arena menus' look: light type on dark glass, gold accents,
+and the same 44pt minimum touch target. Its colors live in `DeckStudioPalette`
+and its geometry in `DeckStudioMetrics`; changing either never changes the
+battlefield.
 
 ## Brand
 
