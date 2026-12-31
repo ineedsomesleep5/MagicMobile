@@ -30,6 +30,9 @@ enum ArenaMenuStyle {
     static var shade: Color { LookSkin.current.light ? .white : .black }
     /// A chosen word: white on a dark page, the page's own ink on a light one.
     static var bright: Color { LookSkin.current.light ? LookSkin.current.text : .white }
+    /// Ember as a word, a small sign or the line under a chosen word. The Gate's ember is a pale gold that a light page swallows,
+    /// so there it is the gold its lines are drawn in.
+    static var emberWord: Color { LookSkin.current.light && LookSkin.look == .gate ? LookSkin.current.gold : LookSkin.current.ember }
     /// The system's own parts on a page: the keyboard, the text cursor, a blur, the clock.
     static var scheme: ColorScheme { LookSkin.current.light ? .light : .dark }
     /// Laid over a blur of what you were doing, so words can be read on it.
@@ -1006,8 +1009,11 @@ struct ArenaRoomBackdrop: View {
 
     var body: some View {
         ZStack {
-            BrandBackdrop(cards: false)
-            if dim > 0 { Color.black.opacity(dim) }
+            // The room is dark: a light look has its own ground there.
+            if LookSkin.current.light { ArenaGlass.ground } else {
+                BrandBackdrop(cards: false)
+                if dim > 0 { Color.black.opacity(dim) }
+            }
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)

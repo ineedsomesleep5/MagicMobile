@@ -61,12 +61,12 @@ struct GameResumeNoticeBanner: View {
                 .accessibilityHidden(true)
             Text(message)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(BrandTheme.ink)
+                .foregroundStyle(LookSkin.current.light ? ArenaMenuStyle.text : BrandTheme.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 4)
             Button(action: dismiss) {
                 Image(systemName: "xmark").font(.system(size: 13, weight: .heavy))
-                    .foregroundStyle(BrandTheme.inkSecondary)
+                    .foregroundStyle(LookSkin.current.light ? ArenaMenuStyle.dim : BrandTheme.inkSecondary)
                     .frame(width: 44, height: 44)
             }
             .accessibilityLabel(GameResumeText.dismiss)

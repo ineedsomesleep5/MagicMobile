@@ -3220,7 +3220,7 @@ struct ArenaGameResultView: View {
                     Text(line).font(ArenaMenuStyle.title(landscape ? 24 : 30)).foregroundStyle(ArenaGlass.text).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
                     if let note = hero.note { Text(note).font(ArenaMenuStyle.font(16, .medium)).foregroundStyle(ArenaGlass.text) }
                 }
-                .shadow(color: .black, radius: 5).accessibilityElement(children: .combine)
+                .shadow(color: ArenaMenuStyle.shade, radius: 5).accessibilityElement(children: .combine)
             }
             if let rankChange {
                 HStack(spacing: 10) {

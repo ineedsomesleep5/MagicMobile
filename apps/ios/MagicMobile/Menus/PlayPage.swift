@@ -207,7 +207,7 @@ struct PlayModeCards: View {
             }
             .frame(width: width, height: height)
             .clipShape(shape)
-            .overlay(shape.strokeBorder(on ? ArenaMenuStyle.ember : .clear, lineWidth: 2))
+            .overlay(shape.strokeBorder(on ? ArenaMenuStyle.emberWord : .clear, lineWidth: 2))
             .shadow(color: on ? ArenaMenuStyle.ember.opacity(0.5) : .clear, radius: 9)
             .contentShape(shape)
         }
@@ -250,7 +250,7 @@ struct PlayWords<Value: Hashable>: View {
                                 if LookSkin.look == .today {
                                     Text(option.title).font(ArenaMenuStyle.title(size, .semibold)).foregroundStyle(on ? ArenaMenuStyle.bright : ArenaMenuStyle.dim)
                                         .lineLimit(1).fixedSize().padding(.bottom, 7)
-                                        .overlay(alignment: .bottom) { Capsule().fill(on ? ArenaMenuStyle.ember : .clear).frame(height: 3).shadow(color: on ? ArenaMenuStyle.ember : .clear, radius: 5) }
+                                        .overlay(alignment: .bottom) { Capsule().fill(on ? ArenaMenuStyle.emberWord : .clear).frame(height: 3).shadow(color: on ? ArenaMenuStyle.ember : .clear, radius: 5) }
                                 } else {
                                     LookWord(title: option.title, on: on, size: size)
                                 }
@@ -415,7 +415,7 @@ struct ArenaPlayPanel: View {
             if !model.rankedEligible, let bracket = model.deckBracket {
                 Label(String(localized: "\(bracket.title) is above \(rank.deckLimitTier.name)'s limit (Bracket \(rank.deckLimitTier.maxDeckBracket)). Choose another deck."),
                       systemImage: "exclamationmark.triangle.fill")
-                    .font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(Color(red: 1, green: 0.72, blue: 0.5))
+                    .font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(LookSkin.current.light ? DeckStudioPalette.warning : Color(red: 1, green: 0.72, blue: 0.5))
                     .fixedSize(horizontal: false, vertical: true).padding(.bottom, 10)
                     .accessibilityIdentifier("ranked.ineligible")
             }
@@ -668,7 +668,7 @@ struct PlayQuickOptions: View {
                 }
                 .opacity(on ? 1 : 0.6)
                 Text(name).font(ArenaMenuStyle.title(on ? 22 : 18)).foregroundStyle(on ? ArenaMenuStyle.bright : ArenaMenuStyle.dim).frame(height: 26)
-                Capsule().fill(on ? ArenaMenuStyle.ember : .clear).frame(width: 46, height: 3).shadow(color: on ? ArenaMenuStyle.ember : .clear, radius: 5)
+                Capsule().fill(on ? ArenaMenuStyle.emberWord : .clear).frame(width: 46, height: 3).shadow(color: on ? ArenaMenuStyle.ember : .clear, radius: 5)
             }
             .frame(maxWidth: .infinity, minHeight: 68).contentShape(Rectangle())
         }
@@ -826,7 +826,7 @@ struct TableCodePanel: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.82).ignoresSafeArea().onTapGesture(perform: close).accessibilityHidden(true)
+            ArenaMenuStyle.haze(0.82).ignoresSafeArea().onTapGesture(perform: close).accessibilityHidden(true)
             VStack(spacing: 22) {
                 Text(String(localized: "Table code")).font(ArenaMenuStyle.title(27)).foregroundStyle(ArenaMenuStyle.text)
                 TextField("", text: $code, prompt: Text("ABC234").foregroundStyle(ArenaMenuStyle.text.opacity(0.22)))
@@ -837,7 +837,7 @@ struct TableCodePanel: View {
                         let clean = String(value.uppercased().filter { "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".contains($0) }.prefix(6))
                         if clean != value { code = clean }
                     }
-                    .overlay(alignment: .bottom) { Capsule().fill(ArenaMenuStyle.ember).frame(height: 2).offset(y: 6) }
+                    .overlay(alignment: .bottom) { Capsule().fill(ArenaMenuStyle.emberWord).frame(height: 2).offset(y: 6) }
                     .frame(maxWidth: 300)
                     .accessibilityLabel(String(localized: "Table code")).accessibilityIdentifier("ondevice.relay.code")
                 HStack(spacing: 12) {

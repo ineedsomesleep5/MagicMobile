@@ -59,7 +59,7 @@ struct RankProgressPanel: View {
                     .foregroundStyle(change.pipDelta > 0 ? ArenaMenuStyle.win : change.pipDelta < 0 ? ArenaMenuStyle.loss : ArenaMenuStyle.dim)
                 if !change.bonuses.isEmpty {
                     Text(change.bonuses.map { $0 == .streak ? String(localized: "Win streak +1") : String(localized: "Underdog +1") }.joined(separator: " · "))
-                        .font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.ember)
+                        .font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.emberWord)
                 }
             }
             Spacer(minLength: 0)

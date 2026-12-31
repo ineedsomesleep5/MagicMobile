@@ -54,7 +54,7 @@ struct CardReportPanel: View {
             .accessibilityIdentifier("report.note")
         if !table.isEmpty { tableRow }
         if let outcome {
-            Text(FeedbackDraft.notice(for: outcome)).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaMenuStyle.ember)
+            Text(FeedbackDraft.notice(for: outcome)).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaMenuStyle.emberWord)
                 .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("report.status")
         }
         Button(sending ? String(localized: "Sending…") : String(localized: "Send")) { submit() }

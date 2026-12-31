@@ -90,7 +90,7 @@ struct PackDraftScreen: View {
         VStack(spacing: 0) {
             header
             if let prompt {
-                Text(prompt).font(ArenaMenuStyle.title(compact ? 27 : 22)).foregroundStyle(ArenaMenuStyle.text).shadow(color: .black.opacity(0.7), radius: 4, y: 1)
+                Text(prompt).font(ArenaMenuStyle.title(compact ? 27 : 22)).foregroundStyle(ArenaMenuStyle.text).shadow(color: ArenaMenuStyle.shade.opacity(0.7), radius: 4, y: 1)
                     .lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 20).padding(.top, compact ? 14 : 0)
                     .accessibilityAddTraits(.isHeader).transition(.opacity)
             }

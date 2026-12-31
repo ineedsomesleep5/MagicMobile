@@ -133,7 +133,7 @@ struct DraftDeckPage: View {
         HStack(alignment: .center, spacing: 18) {
             VStack(alignment: .leading, spacing: 0) {
                 Text("\(deck.size)").font(ArenaMenuStyle.title(34)).monospacedDigit()
-                    .foregroundStyle(deck.size >= 60 ? ArenaMenuStyle.text : ArenaMenuStyle.ember).contentTransition(.numericText())
+                    .foregroundStyle(deck.size >= 60 ? ArenaMenuStyle.text : ArenaMenuStyle.emberWord).contentTransition(.numericText())
                 Text(String(localized: "of 60")).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.dim)
             }
             .accessibilityElement(children: .combine)
@@ -274,7 +274,7 @@ struct DraftDeckPage: View {
         let line: String? = online?.waiting ?? (landsFix ? nil : problems.first)
         return VStack(spacing: 8) {
             if let line {
-                Text(line).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(online?.waiting == nil ? ArenaMenuStyle.ember : ArenaMenuStyle.dim)
+                Text(line).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(online?.waiting == nil ? ArenaMenuStyle.emberWord : ArenaMenuStyle.dim)
                     .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("draft.waiting")
             }
             if landsFix, !ready {

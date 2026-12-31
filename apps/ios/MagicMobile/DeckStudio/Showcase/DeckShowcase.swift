@@ -215,7 +215,7 @@ struct DeckMakeupBar: View {
                             }
                             .foregroundStyle(ArenaMenuStyle.text)
                             .padding(.horizontal, 14).frame(height: 40)
-                            .background(Capsule().fill(on ? AnyShapeStyle(item.kind.color.opacity(0.28)) : AnyShapeStyle(Color(red: 0.09, green: 0.106, blue: 0.141))))
+                            .background(Capsule().fill(on ? AnyShapeStyle(item.kind.color.opacity(0.28)) : AnyShapeStyle(LookSkin.current.light ? ArenaMenuStyle.veil(0.08) : Color(red: 0.09, green: 0.106, blue: 0.141))))
                             .frame(minHeight: 44).contentShape(Capsule())
                         }
                         .buttonStyle(.plain)

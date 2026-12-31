@@ -100,7 +100,7 @@ struct DeckStudioAnalysisContent: View {
                         VStack(spacing: 7) {
                             Text("\(bins[bin])").font(ArenaMenuStyle.label(14, .semibold)).monospacedDigit().foregroundStyle(on ? ArenaMenuStyle.gold : ArenaMenuStyle.dim)
                             UnevenRoundedRectangle(topLeadingRadius: 7, bottomLeadingRadius: 2, bottomTrailingRadius: 2, topTrailingRadius: 7, style: .continuous)
-                                .fill(LinearGradient(colors: on || selectedBin == nil ? [ArenaMenuStyle.gold, ArenaMenuStyle.gold.opacity(0.55)] : [Color.white.opacity(0.2), Color.white.opacity(0.1)],
+                                .fill(LinearGradient(colors: on || selectedBin == nil ? [ArenaMenuStyle.gold, ArenaMenuStyle.gold.opacity(0.55)] : [ArenaMenuStyle.veil(0.2), ArenaMenuStyle.veil(0.1)],
                                                      startPoint: .top, endPoint: .bottom))
                                 .frame(height: max(3, 124 * CGFloat(bins[bin]) / CGFloat(most)))
                             Text(bin == 7 ? "7+" : "\(bin)").font(ArenaMenuStyle.title(16)).foregroundStyle(ArenaMenuStyle.text)

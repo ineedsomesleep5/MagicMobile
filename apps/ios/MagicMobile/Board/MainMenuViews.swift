@@ -19,7 +19,7 @@ enum BoardAppearancePreference {
 extension View {
     /// The one line the menus draw, under a row that stands on the page (Caleb, 2026-12-30: no boxes).
     func settingRule(_ drawn: Bool = true) -> some View {
-        overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(drawn ? 0.08 : 0)).frame(height: 1) }
+        overlay(alignment: .bottom) { Rectangle().fill(ArenaMenuStyle.veil(drawn ? 0.08 : 0)).frame(height: 1) }
     }
 }
 
@@ -635,7 +635,7 @@ private struct PhaseStopRow: View {
                 PhaseStopButton(step: step, myTurn: false, isOn: stops.contains(OnDeviceSmartPass.stopKey(step, myTurn: false)), toggle: toggle)
             }
             .frame(minHeight: 48)
-            Rectangle().fill(arena ? Color.white.opacity(0.08) : TavernPalette.brass.opacity(0.35)).frame(height: 1)
+            Rectangle().fill(arena ? ArenaMenuStyle.veil(0.08) : TavernPalette.brass.opacity(0.35)).frame(height: 1)
         }
     }
 }

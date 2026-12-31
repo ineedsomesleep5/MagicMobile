@@ -2795,7 +2795,7 @@ struct OnDeviceRootView: View {
         .overlay(alignment: .topTrailing) {
             if opponentCount > 1 {
                 Button { removeAISeat(index) } label: {
-                    Image(systemName: "xmark").font(.system(size: 9, weight: .heavy)).foregroundStyle(ArenaMenuStyle.text)
+                    Image(systemName: "xmark").font(.system(size: 9, weight: .heavy)).foregroundStyle(ArenaMenuStyle.onArt)
                         .frame(width: 20, height: 20)
                         .background(Circle().fill(Color.black.opacity(0.85)))
                         .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 0.8))
@@ -3746,7 +3746,7 @@ private struct RelayTablePanel: View {
         }
         if let refusal {
             Text(String(localized: "Your deck doesn't fit: \(refusal). Pick another above."))
-                .font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.ember)
+                .font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.emberWord)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("relay.refusal")
         }

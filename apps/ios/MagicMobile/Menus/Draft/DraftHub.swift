@@ -435,7 +435,7 @@ struct DraftLobby: View {
     /// The house rules, over the page: a lit one never shows up in a pack.
     private var rules: some View {
         ZStack {
-            Color.black.opacity(0.84).ignoresSafeArea().onTapGesture { choosingRules = false }.accessibilityHidden(true)
+            ArenaMenuStyle.haze(0.84).ignoresSafeArea().onTapGesture { choosingRules = false }.accessibilityHidden(true)
             VStack(spacing: 24) {
                 Text(String(localized: "Leave out of every pack")).font(ArenaMenuStyle.title(25)).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
                 FlowChips(spacing: 10) {

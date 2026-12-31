@@ -358,7 +358,7 @@ private struct BinderMenuRowStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background(configuration.isPressed ? Color.white.opacity(0.08) : .clear)
+            .background(configuration.isPressed ? ArenaMenuStyle.veil(0.08) : .clear)
             .opacity(isEnabled ? 1 : 0.4)
     }
 }

@@ -99,7 +99,7 @@ struct SoundLabView: View {
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(ArenaMenuStyle.gold)
                         .frame(width: 34, height: 34)
-                        .background(Circle().fill(Color.black.opacity(0.45)))
+                        .background(Circle().fill(ArenaMenuStyle.well(0.45)))
                         .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
                         .accessibilityHidden(true)
                 }
@@ -185,7 +185,7 @@ private struct SoundLabCategory: View {
                         }
                         .padding(.horizontal, 11)
                         .frame(minHeight: 40)
-                        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.black.opacity(0.4)))
+                        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(ArenaMenuStyle.well(0.4)))
                         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(ArenaGlass.hairline, lineWidth: 0.9))
                         .contentShape(Rectangle())
                     }

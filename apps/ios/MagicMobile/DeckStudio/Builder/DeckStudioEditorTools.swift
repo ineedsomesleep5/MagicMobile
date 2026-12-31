@@ -374,10 +374,10 @@ struct DeckStudioQuickAddBar: View {
     }
     private var field: some View {
         HStack(spacing: 4) {
-            Image(systemName: "plus.magnifyingglass").foregroundStyle(binder ? Binder.brassLight : DeckStudioPalette.secondaryInk).accessibilityHidden(true)
+            Image(systemName: "plus.magnifyingglass").foregroundStyle(binder && !LookSkin.current.light ? Binder.brassLight : DeckStudioPalette.secondaryInk).accessibilityHidden(true)
             TextField(DeckStudioPlayText.quickAdd, text: $text,
-                      prompt: binder ? Text(DeckStudioPlayText.quickAdd).foregroundStyle(TavernPalette.parchment.opacity(0.5)) : nil)
-                .foregroundStyle(binder ? TavernPalette.parchment : DeckStudioPalette.ink).tint(binder ? Binder.brassLight : DeckStudioPalette.ink)
+                      prompt: binder ? Text(DeckStudioPlayText.quickAdd).foregroundStyle(LookSkin.current.light ? ArenaMenuStyle.dim : TavernPalette.parchment.opacity(0.5)) : nil)
+                .foregroundStyle(binder && !LookSkin.current.light ? TavernPalette.parchment : DeckStudioPalette.ink).tint(binder && !LookSkin.current.light ? Binder.brassLight : DeckStudioPalette.ink)
                 .autocorrectionDisabled().textInputAutocapitalization(.words)
                 .focused($focused).submitLabel(.done)
                 .onSubmit { commit(nil); DispatchQueue.main.async { focused = true } }

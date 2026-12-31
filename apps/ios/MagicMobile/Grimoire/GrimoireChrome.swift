@@ -36,7 +36,7 @@ extension View {
 
     /// A place to write on the page (a search or text field): a darker pane in the gold hairline.
     func grimoireField(cornerRadius: CGFloat) -> some View {
-        background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        background(ArenaMenuStyle.veil(0.08), in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
     }
 
     /// Turns the page on a sideways drag anywhere on it: leftward for `next`, rightward for `previous`. The
@@ -222,7 +222,7 @@ struct GrimoirePaper: View {
             if tone == .page {
                 ArenaGlass.ground
             } else {
-                Color.white.opacity(0.055)
+                ArenaMenuStyle.veil(0.055)
             }
         }
         .accessibilityHidden(true)
@@ -270,7 +270,7 @@ struct GrimoireForm<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        Form { Group { content }.listRowBackground(Color.white.opacity(0.06)) }
+        Form { Group { content }.listRowBackground(ArenaMenuStyle.veil(0.06)) }
     }
 }
 
@@ -296,13 +296,13 @@ struct GrimoireChoice<Option: Hashable>: View {
                     Text(label).font(ArenaMenuStyle.font(15)).lineLimit(1).minimumScaleFactor(0.75)
                         .foregroundStyle(chosen ? ArenaMenuStyle.gold : ArenaMenuStyle.dim)
                         .padding(.horizontal, 10).frame(minHeight: 38).frame(maxWidth: .infinity)
-                        .background { if chosen { Capsule().fill(Color.white.opacity(0.12)) } }
+                        .background { if chosen { Capsule().fill(ArenaMenuStyle.veil(0.12)) } }
                         .contentShape(Capsule())
                 }.buttonStyle(.plain).accessibilityAddTraits(chosen ? [.isSelected] : [])
             }
         }
         .padding(3)
-        .background(Capsule().fill(Color.white.opacity(0.055)))
+        .background(Capsule().fill(ArenaMenuStyle.veil(0.055)))
         .animation(.easeOut(duration: 0.16), value: selection)
         .accessibilityElement(children: .contain).accessibilityLabel(title)
     }
@@ -349,7 +349,7 @@ struct GrimoireHeading: View {
             Text(title)
                 .font(ArenaMenuStyle.title(30))
                 .foregroundStyle(ArenaMenuStyle.text)
-                .shadow(color: .black, radius: 2)
+                .shadow(color: ArenaMenuStyle.shade, radius: 2)
             if let subtitle {
                 Text(subtitle).font(ArenaMenuStyle.font(14, .regular))
                     .foregroundStyle(ArenaMenuStyle.dim)

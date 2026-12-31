@@ -157,7 +157,8 @@ struct DraftSeatPortrait: View {
 
     var body: some View {
         ZStack {
-            Circle().fill(Color.black.opacity(0.6))
+            // On a light page a taken seat is a disc of ink, so its bright letter and ring read; an open one is only hollow.
+            Circle().fill(LookSkin.current.light && seat.kind != .open ? ArenaMenuStyle.text : ArenaMenuStyle.well(0.6))
             if seat.kind == .open {
                 Circle().strokeBorder(ArenaMenuStyle.dim, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
             } else {
@@ -194,7 +195,7 @@ struct DraftSeatPortrait: View {
     private var initial: some View {
         Text(seat.initial).font(ArenaMenuStyle.title(size * 0.42, .bold)).foregroundStyle(seat.color)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color.black.opacity(0.4))
+            .background(LookSkin.current.light ? .clear : Color.black.opacity(0.4))
     }
 }
 
@@ -223,7 +224,7 @@ struct DraftPackDots: View {
             ForEach(1...max(1, total), id: \.self) { index in
                 Circle()
                     .fill(index < current ? AnyShapeStyle(ArenaMenuStyle.gold)
-                          : index == current ? AnyShapeStyle(ArenaMenuStyle.ember) : AnyShapeStyle(ArenaMenuStyle.veil(0.16)))
+                          : index == current ? AnyShapeStyle(ArenaMenuStyle.emberWord) : AnyShapeStyle(ArenaMenuStyle.veil(0.16)))
                     .frame(width: 7, height: 7)
                     .shadow(color: index == current ? ArenaMenuStyle.ember : .clear, radius: 3.5)
             }

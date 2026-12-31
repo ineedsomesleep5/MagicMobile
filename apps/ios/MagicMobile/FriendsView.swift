@@ -544,7 +544,7 @@ struct FriendsView: View {
                 }
             Text(String(localized: "Search for a player above to add your first friend."))
                 .font(ArenaMenuStyle.title(19)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                .shadow(color: .black, radius: 6).padding(.horizontal, 30).padding(.bottom, 10)
+                .shadow(color: ArenaMenuStyle.shade, radius: 6).padding(.horizontal, 30).padding(.bottom, 10)
         }
         .frame(height: 300)
         .padding(.horizontal, -20)
@@ -607,7 +607,7 @@ struct FriendsView: View {
             TavernMenuItem(title: mayRank ? String(localized: "Ranked") : String(localized: "Ranked · same tier only"), systemImage: "shield.lefthalf.filled") {
                 if mayRank { challenge(friend, .ranked); closePanel() }
             }
-        } label: { FriendRowIcon(symbol: "flag.2.crossed.fill", tone: ArenaMenuStyle.ember) }
+        } label: { FriendRowIcon(symbol: "flag.2.crossed.fill", tone: ArenaMenuStyle.emberWord) }
         .accessibilityLabel(String(localized: "Challenge \(friend.username)"))
         .accessibilityIdentifier("friends.challenge.\(friend.username)")
     }

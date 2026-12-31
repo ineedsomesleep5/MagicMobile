@@ -122,7 +122,7 @@ struct DeckStudioNowPlayingStrip: View {
     var body: some View {
         Button(action: open) {
             HStack(spacing: 10) {
-                Image(systemName: "flame.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(ArenaMenuStyle.ember)
+                Image(systemName: "flame.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(ArenaMenuStyle.emberWord)
                     .frame(width: 26, height: 26)
                 Text(DeckStudioPlayText.nowPlayingStrip(name, status))
                     .font(ArenaMenuStyle.font(14, .bold))
@@ -136,7 +136,7 @@ struct DeckStudioNowPlayingStrip: View {
         }
         .buttonStyle(DeckStudioArtworkButtonStyle())
         .background {
-            Color.black.opacity(0.55)
+            ArenaMenuStyle.haze(0.55)
                 .overlay(alignment: .bottom) { Rectangle().fill(ArenaGlass.hairline).frame(height: 1).opacity(0.6) }
         }
         .accessibilityHint("Opens your playing deck")

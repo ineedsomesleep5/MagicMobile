@@ -40,7 +40,7 @@ struct NameGateView: View {
                 .textFieldStyle(.plain).textInputAutocapitalization(.never).autocorrectionDisabled()
                 .font(ArenaMenuStyle.title(29)).foregroundStyle(ArenaMenuStyle.gold).tint(ArenaMenuStyle.gold)
                 .frame(minHeight: 52)
-                .overlay(alignment: .bottom) { Capsule().fill(focused ? ArenaMenuStyle.ember : ArenaMenuStyle.veil(0.2)).frame(height: 2) }
+                .overlay(alignment: .bottom) { Capsule().fill(focused ? ArenaMenuStyle.emberWord : ArenaMenuStyle.veil(0.2)).frame(height: 2) }
                 .focused($focused)
                 .submitLabel(.go)
                 .onSubmit(save)

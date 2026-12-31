@@ -99,7 +99,7 @@ struct PackStage: View {
                             Text(item.title).font(ArenaMenuStyle.title(24)).foregroundStyle(ArenaMenuStyle.text).lineLimit(2).minimumScaleFactor(0.75)
                             if let line = item.line { Text(line).font(ArenaMenuStyle.font(16, .medium)).foregroundStyle(ArenaMenuStyle.text.opacity(0.72)).lineLimit(2) }
                         }
-                        .multilineTextAlignment(.leading).shadow(color: .black.opacity(0.7), radius: 4, y: 1)
+                        .multilineTextAlignment(.leading).shadow(color: ArenaMenuStyle.shade.opacity(0.7), radius: 4, y: 1)
                         .frame(width: max(80, size.width - left - 16), height: rect.height, alignment: .leading).contentShape(Rectangle())
                     }
                     .buttonStyle(BrandPressStyle())

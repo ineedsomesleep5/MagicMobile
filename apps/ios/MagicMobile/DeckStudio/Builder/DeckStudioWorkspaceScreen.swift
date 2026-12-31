@@ -985,10 +985,10 @@ struct DeckStudioWorkspaceScreen: View {
                 if let listFilter, shelf == .deck {
                     HStack {
                         Label(listFilter.title, systemImage: "exclamationmark.triangle").font(.caption.weight(.semibold))
-                            .foregroundStyle(Color(red: 1, green: 0.78, blue: 0.45))
+                            .foregroundStyle(LookSkin.current.light ? DeckStudioPalette.warning : Color(red: 1, green: 0.78, blue: 0.45))
                         Spacer()
                         Button(DeckStudioPlayText.showAll) { self.listFilter = nil }.font(.caption.weight(.bold)).frame(minHeight: 44)
-                            .foregroundStyle(TavernPalette.parchment)
+                            .foregroundStyle(LookSkin.current.light ? ArenaMenuStyle.text : TavernPalette.parchment)
                             .accessibilityIdentifier("deckStudio.cards.showAll")
                     }.accessibilityElement(children: .contain)
                 }

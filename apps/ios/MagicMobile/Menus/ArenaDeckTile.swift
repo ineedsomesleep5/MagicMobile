@@ -95,7 +95,7 @@ struct ArenaPips: View {
         }
         // Arena's pips are saturated; Scryfall's symbols are pale.
         .saturation(1.9)
-        .shadow(color: .black.opacity(0.8), radius: 1.5, y: 1)
+        .shadow(color: .black.opacity(LookSkin.current.light ? 0.3 : 0.8), radius: 1.5, y: 1)
         .accessibilityHidden(true)
     }
 }

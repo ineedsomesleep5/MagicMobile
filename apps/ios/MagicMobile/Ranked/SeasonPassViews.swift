@@ -355,7 +355,7 @@ struct SeasonPassTrack: View {
                 Text(String(localized: "Season pass")).font(ArenaMenuStyle.title(21)).foregroundStyle(ArenaMenuStyle.text).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 4)
                 if doubleWeekends && SeasonPass.isWeekend(Date()) {
-                    Text(String(localized: "2× XP")).font(ArenaMenuStyle.font(15, .bold)).foregroundStyle(ArenaMenuStyle.ember)
+                    Text(String(localized: "2× XP")).font(ArenaMenuStyle.font(15, .bold)).foregroundStyle(ArenaMenuStyle.emberWord)
                         .accessibilityIdentifier("ranked.hall.pass.double")
                 }
                 (Text("\(progress.points)").font(ArenaMenuStyle.title(29)).foregroundColor(ArenaMenuStyle.text)
@@ -595,7 +595,7 @@ private struct LookStage: View {
                     LinearGradient(stops: [.init(color: ArenaGlass.ground, location: 0), .init(color: ArenaGlass.ground.opacity(0.15), location: 0.3),
                                            .init(color: ArenaGlass.ground.opacity(0.35), location: 0.62), .init(color: ArenaGlass.ground, location: 1)],
                                    startPoint: .top, endPoint: .bottom)
-                } else { Color.black.opacity(0.3) }
+                } else { LookSkin.current.light ? ArenaGlass.ground.opacity(0.6) : Color.black.opacity(0.3) }
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: bleeds ? 0 : 16, style: .continuous))
@@ -615,7 +615,7 @@ private struct ChosenBar: View {
     let on: Bool
 
     var body: some View {
-        Capsule().fill(on ? ArenaMenuStyle.ember : .clear).frame(width: 30, height: 3).shadow(color: on ? ArenaMenuStyle.ember : .clear, radius: 5)
+        Capsule().fill(on ? ArenaMenuStyle.emberWord : .clear).frame(width: 30, height: 3).shadow(color: on ? ArenaMenuStyle.ember : .clear, radius: 5)
             .accessibilityHidden(true)
     }
 }
@@ -898,7 +898,7 @@ struct SeasonPassGain: View {
                 HStack(spacing: 8) {
                     line.font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1)
                         .minimumScaleFactor(0.8)
-                    if gain.doubled { Text(verbatim: "2×").font(ArenaMenuStyle.font(14, .bold)).foregroundStyle(ArenaMenuStyle.ember) }
+                    if gain.doubled { Text(verbatim: "2×").font(ArenaMenuStyle.font(14, .bold)).foregroundStyle(ArenaMenuStyle.emberWord) }
                 }
                 if let span = gain.span {
                     GeometryReader { proxy in

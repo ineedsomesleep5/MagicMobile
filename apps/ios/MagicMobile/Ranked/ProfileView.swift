@@ -435,7 +435,7 @@ struct PlayerProfileView: View {
                 Color.clear.aspectRatio(0.86, contentMode: .fit)
                     .overlay { ArenaArt(name: art ?? "", colors: [], focus: 0.2) }
                     .clipShape(shape)
-                    .overlay(shape.strokeBorder(on ? ArenaMenuStyle.ember : .clear, lineWidth: 2))
+                    .overlay(shape.strokeBorder(on ? ArenaMenuStyle.emberWord : .clear, lineWidth: 2))
                     .shadow(color: on ? ArenaMenuStyle.ember.opacity(0.5) : .clear, radius: 9)
                 Text(value ?? String(localized: "Most played"))
                     .font(ArenaMenuStyle.title(14, .semibold)).foregroundStyle(on ? ArenaMenuStyle.bright : ArenaMenuStyle.text)

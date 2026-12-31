@@ -138,14 +138,14 @@ private struct UpdateNewsLead: View {
                            startPoint: .top, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 7) {
-                    Text(String(localized: "New")).foregroundStyle(ArenaMenuStyle.ember)
+                    Text(String(localized: "New")).foregroundStyle(ArenaMenuStyle.emberWord)
                     Text(message.date).foregroundStyle(ArenaMenuStyle.text.opacity(0.8))
                 }
                 .font(ArenaMenuStyle.font(14, .semibold))
                 Text(message.title).font(ArenaMenuStyle.title(27)).foregroundStyle(ArenaMenuStyle.text)
                     .multilineTextAlignment(.leading).lineLimit(2).minimumScaleFactor(0.8)
             }
-            .shadow(color: .black.opacity(0.9), radius: 4, y: 1)
+            .shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 4, y: 1)
             .padding(16)
         }
         .frame(height: verticalSizeClass == .compact ? 168 : 236)

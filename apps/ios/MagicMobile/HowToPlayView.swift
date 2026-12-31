@@ -114,7 +114,7 @@ private struct HowToPlayChooser: View {
                 LinearGradient(stops: [.init(color: .clear, location: 0.35), .init(color: ArenaGlass.ground.opacity(0.95), location: 0.98)], startPoint: .top, endPoint: .bottom)
                 Text(title).font(ArenaMenuStyle.title(leads && !wide ? 27 : 23)).foregroundStyle(ArenaMenuStyle.text)
                     .multilineTextAlignment(.leading).lineLimit(3).minimumScaleFactor(0.8)
-                    .shadow(color: .black, radius: 4).padding(16)
+                    .shadow(color: ArenaMenuStyle.shade, radius: 4).padding(16)
             }
             .frame(maxWidth: .infinity, maxHeight: wide ? .infinity : nil)
             .frame(height: wide ? nil : leads ? 262 : 200)
@@ -227,7 +227,7 @@ private struct HowToPlayBook: View {
     private var progress: some View {
         HStack(spacing: 6) {
             ForEach(pages.indices, id: \.self) { page in
-                Capsule().fill(page == index ? ArenaMenuStyle.ember : Color.white.opacity(0.22)).frame(width: page == index ? 20 : 6, height: 6)
+                Capsule().fill(page == index ? ArenaMenuStyle.emberWord : ArenaMenuStyle.veil(0.22)).frame(width: page == index ? 20 : 6, height: 6)
             }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: index)
@@ -456,7 +456,7 @@ private struct HowToPlayWord: View {
 
     var body: some View {
         Text(text).font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(lit ? ArenaMenuStyle.gold : ArenaMenuStyle.text)
-            .shadow(color: .black.opacity(0.6), radius: 2)
+            .shadow(color: ArenaMenuStyle.shade.opacity(0.6), radius: 2)
     }
 }
 
@@ -569,7 +569,7 @@ private struct HowToPlayTableScene: View {
                 table.overlay(alignment: .topLeading) { ring(step) }
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(Array(callouts.enumerated()), id: \.offset) { offset, label in
-                        Text(label).font(ArenaMenuStyle.title(18, .semibold)).foregroundStyle(offset == step ? Color.white : ArenaMenuStyle.dim)
+                        Text(label).font(ArenaMenuStyle.title(18, .semibold)).foregroundStyle(offset == step ? ArenaMenuStyle.bright : ArenaMenuStyle.dim)
                     }
                 }
             }
@@ -800,7 +800,7 @@ private struct HowToPlayFriendsScene: View {
             VStack(spacing: 6) {
                 HowToPlayWord("Table code")
                 Text("K7Q2MX").font(ArenaMenuStyle.title(34)).foregroundStyle(ArenaMenuStyle.gold)
-                    .overlay(alignment: .bottom) { Capsule().fill(ArenaMenuStyle.ember).frame(height: 2).offset(y: 5) }
+                    .overlay(alignment: .bottom) { Capsule().fill(ArenaMenuStyle.emberWord).frame(height: 2).offset(y: 5) }
             }
             HowToPlayPlayer(life: nil, size: 88)
         }
@@ -918,9 +918,9 @@ private struct HowToPlayTurnScene: View {
     }
 
     private func step(_ name: String, on: Bool) -> some View {
-        Text(name).font(ArenaMenuStyle.title(24)).foregroundStyle(on ? Color.white : ArenaMenuStyle.dim)
+        Text(name).font(ArenaMenuStyle.title(24)).foregroundStyle(on ? ArenaMenuStyle.bright : ArenaMenuStyle.dim)
             .padding(.bottom, 7)
-            .overlay(alignment: .bottom) { Capsule().fill(on ? ArenaMenuStyle.ember : .clear).frame(height: 3).shadow(color: on ? ArenaMenuStyle.ember : .clear, radius: 5) }
+            .overlay(alignment: .bottom) { Capsule().fill(on ? ArenaMenuStyle.emberWord : .clear).frame(height: 3).shadow(color: on ? ArenaMenuStyle.ember : .clear, radius: 5) }
             .frame(width: 98)
     }
 }

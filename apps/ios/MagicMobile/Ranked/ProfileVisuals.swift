@@ -56,7 +56,7 @@ struct ProfileChip: View {
             .foregroundStyle(selected ? ArenaMenuStyle.bright : ArenaMenuStyle.dim)
             .lineLimit(1).fixedSize()
             .padding(.bottom, 5)
-            .overlay(alignment: .bottom) { Capsule().fill(selected ? ArenaMenuStyle.ember : .clear).frame(height: 2.5) }
+            .overlay(alignment: .bottom) { Capsule().fill(selected ? ArenaMenuStyle.emberWord : .clear).frame(height: 2.5) }
             .frame(minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(BrandPressStyle())

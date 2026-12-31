@@ -574,7 +574,7 @@ struct RankedLeaderboardView: View {
             Image(systemName: "flame.fill").font(.system(size: 12, weight: .bold))
             Text("\(streak)").font(ArenaMenuStyle.font(13, .bold)).monospacedDigit()
         }
-        .foregroundStyle(ArenaMenuStyle.ember)
+        .foregroundStyle(ArenaMenuStyle.emberWord)
     }
 
     private func moveMark(_ move: Int) -> some View {

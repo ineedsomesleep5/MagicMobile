@@ -159,7 +159,7 @@ struct BinderStepper: View {
         Button(action: step) {
             Image(systemName: symbol).font(.system(size: 11, weight: .heavy)).foregroundStyle(ArenaMenuStyle.text)
                 .frame(width: 30, height: 30)
-                .background(Circle().fill(Color.white.opacity(0.07)))
+                .background(Circle().fill(ArenaMenuStyle.veil(0.07)))
                 .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
                 .opacity(active ? 1 : 0.4)
                 .frame(width: 47, height: 32)
@@ -234,7 +234,7 @@ struct BinderTag: View {
                 Capsule().fill(LinearGradient(colors: [Color(red: 0.95, green: 0.45, blue: 0.18), Color(red: 0.62, green: 0.18, blue: 0.06)],
                                               startPoint: .top, endPoint: .bottom))
             } else {
-                Capsule().fill(Color.black.opacity(0.7))
+                Capsule().fill(ArenaMenuStyle.haze(0.7))
             }
         }
         .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 0.8))
@@ -253,10 +253,10 @@ struct BinderCoin<Label: View>: View {
         // A glass circle with a gold symbol; lit is an ember symbol (a favourite).
         label
             .font(ArenaMenuStyle.label(13, .black))
-            .foregroundStyle(lit ? ArenaMenuStyle.ember : ArenaMenuStyle.gold)
+            .foregroundStyle(lit ? ArenaMenuStyle.emberWord : ArenaMenuStyle.gold)
             .shadow(color: lit ? ArenaMenuStyle.ember.opacity(0.8) : .clear, radius: 3)
             .frame(width: 30, height: 30)
-            .background(Circle().fill(Color.black.opacity(pressed ? 0.7 : 0.5)))
+            .background(Circle().fill(ArenaMenuStyle.well(pressed ? 0.7 : 0.5)))
             .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 0.9).opacity(0.8))
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())
@@ -284,7 +284,7 @@ struct BinderChip: View {
         .foregroundStyle(chosen ? Color(red: 0.11, green: 0.06, blue: 0.03) : ArenaMenuStyle.dim)
         .padding(.horizontal, 12).frame(minHeight: 30)
         // Arena's filter chips: dark glass, filled gold when chosen.
-        .background(Capsule().fill(chosen ? AnyShapeStyle(ArenaMenuStyle.goldFill) : AnyShapeStyle(Color.black.opacity(0.5))))
+        .background(Capsule().fill(chosen ? AnyShapeStyle(ArenaMenuStyle.goldFill) : AnyShapeStyle(ArenaMenuStyle.well(0.5))))
         .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 0.9).opacity(chosen ? 0 : 0.7))
     }
 }
@@ -342,7 +342,7 @@ struct BinderStamp: View {
         // A gold emblem in a glass circle.
         ArenaEmblem(symbol: icon, size: size * 0.42, lit: true)
             .frame(width: size, height: size)
-            .background(Circle().fill(Color.black.opacity(0.5)))
+            .background(Circle().fill(ArenaMenuStyle.well(0.5)))
             .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 0.9))
             .accessibilityHidden(true)
     }
@@ -357,7 +357,7 @@ struct ArenaCheckFace: View {
             RoundedRectangle(cornerRadius: 4, style: .continuous)
                 .fill(isOn ? AnyShapeStyle(LinearGradient(colors: [Color(red: 1, green: 0.62, blue: 0.32), Color(red: 0.74, green: 0.25, blue: 0.08)],
                                                           startPoint: .top, endPoint: .bottom))
-                           : AnyShapeStyle(Color.black.opacity(0.45)))
+                           : AnyShapeStyle(ArenaMenuStyle.well(0.45)))
             RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(ArenaGlass.hairline, lineWidth: 1.2)
             if isOn {
                 Image(systemName: "checkmark").font(.system(size: 12, weight: .black)).foregroundStyle(.white)

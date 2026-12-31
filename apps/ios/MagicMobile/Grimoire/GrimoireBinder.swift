@@ -130,18 +130,18 @@ struct BinderIndexTabs: View {
                     VStack(spacing: 5) {
                         ArenaEmblem(symbol: Self.icons[chapter] ?? "book.closed.fill", size: 15, lit: chosen)
                         Text(chapter).font(ArenaMenuStyle.font(9.5, .semibold))
-                            .foregroundStyle(chosen ? Color.white : ArenaMenuStyle.dim)
+                            .foregroundStyle(chosen ? ArenaMenuStyle.bright : ArenaMenuStyle.dim)
                             .lineLimit(1).minimumScaleFactor(0.6)
                             .padding(.horizontal, 3)
                     }
                     .frame(width: Binder.tabWidth, height: min(tabHeight, 64))
                     .background {
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(chosen ? Color.white.opacity(0.08) : Color.black.opacity(0.35))
+                            .fill(chosen ? ArenaMenuStyle.veil(0.08) : ArenaMenuStyle.well(0.35))
                     }
                     .overlay(alignment: .leading) {
                         if chosen {
-                            Capsule().fill(ArenaMenuStyle.ember).frame(width: 3).padding(.vertical, 8)
+                            Capsule().fill(ArenaMenuStyle.emberWord).frame(width: 3).padding(.vertical, 8)
                                 .shadow(color: ArenaMenuStyle.ember, radius: 5)
                         }
                     }
@@ -220,7 +220,7 @@ struct BinderPlaque<Label: View>: View {
                     .frame(width: 36, height: 36)
                     .background(Circle().fill(on ? AnyShapeStyle(LinearGradient(colors: [Color(red: 1, green: 0.6, blue: 0.3), Color(red: 0.75, green: 0.25, blue: 0.08)],
                                                                                 startPoint: .top, endPoint: .bottom))
-                                                 : AnyShapeStyle(Color.black.opacity(0.5))))
+                                                 : AnyShapeStyle(ArenaMenuStyle.well(0.5))))
                     .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
             } else {
                 // Arena's dark glass pill, orange when lit.
@@ -306,7 +306,7 @@ struct BinderShelfSwitch: View {
             option(.all, title: "All cards", icon: "books.vertical.fill")
         }
         .padding(3)
-        .background(Capsule().fill(Color.white.opacity(0.055)))
+        .background(Capsule().fill(ArenaMenuStyle.veil(0.055)))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Show cards")
     }
@@ -322,7 +322,7 @@ struct BinderShelfSwitch: View {
                 .frame(maxWidth: compact ? nil : .infinity, minHeight: compact ? 34 : 36)
                 .frame(width: compact ? 42 : nil)
                 .background {
-                    if chosen { Capsule().fill(Color.white.opacity(0.12)) }
+                    if chosen { Capsule().fill(ArenaMenuStyle.veil(0.12)) }
                 }
                 .contentShape(Rectangle())
         }
@@ -355,7 +355,7 @@ struct BinderManaFilter: View {
                         .font(ArenaMenuStyle.font(value == 7 ? 12 : 14, .heavy)).monospacedDigit()
                         .foregroundStyle(on ? Color(red: 0.11, green: 0.06, blue: 0.03) : ArenaMenuStyle.text)
                         .frame(width: 30, height: 30)
-                        .background(Circle().fill(on ? AnyShapeStyle(ArenaMenuStyle.goldFill) : AnyShapeStyle(Color.black.opacity(0.5))))
+                        .background(Circle().fill(on ? AnyShapeStyle(ArenaMenuStyle.goldFill) : AnyShapeStyle(ArenaMenuStyle.well(0.5))))
                         .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 0.9).opacity(on ? 0 : 0.7))
                         .shadow(color: on ? ArenaMenuStyle.gold.opacity(0.6) : .clear, radius: 5)
                         .opacity(on || selection.isEmpty ? 1 : 0.6)
@@ -391,7 +391,7 @@ struct BinderGauge: View {
             GeometryReader { proxy in
                 let fraction = min(1, CGFloat(count) / CGFloat(max(1, target)))
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.12))
+                    Capsule().fill(ArenaMenuStyle.veil(0.12))
                     Capsule().fill(LinearGradient(colors: [Color(red: 1, green: 0.7, blue: 0.36), ArenaMenuStyle.ember], startPoint: .leading, endPoint: .trailing))
                         .frame(width: max(0, proxy.size.width * fraction))
                         .shadow(color: ArenaMenuStyle.ember.opacity(0.6), radius: 3)
@@ -468,9 +468,9 @@ struct BinderSleeve: View {
 
     private func corner(_ symbol: String, held: Bool) -> some View {
         Image(systemName: symbol).font(.system(size: 15, weight: .bold))
-            .foregroundStyle(held ? Color(red: 0.11, green: 0.07, blue: 0.03) : ArenaMenuStyle.text)
+            .foregroundStyle(held ? Color(red: 0.11, green: 0.07, blue: 0.03) : ArenaMenuStyle.onArt)
             .frame(width: 34, height: 34)
-            .background(Circle().fill(held ? AnyShapeStyle(ArenaMenuStyle.gold) : AnyShapeStyle(Color.black.opacity(0.65))))
+            .background(Circle().fill(held ? (LookSkin.current.light ? AnyShapeStyle(ArenaMenuStyle.goldFill) : AnyShapeStyle(ArenaMenuStyle.gold)) : AnyShapeStyle(Color.black.opacity(0.65))))
             .overlay(Circle().strokeBorder(.white.opacity(held ? 0 : 0.3), lineWidth: 1))
             .padding(5).frame(width: 46, height: 46).contentShape(Rectangle())
     }
@@ -484,8 +484,8 @@ struct BinderSleeve: View {
             if editing { step("plus", label: addLabel ?? "Add one \(name)", action: add) }
         }
         .padding(.horizontal, editing ? 0 : 6)
-        .background(Capsule().fill(Color.black.opacity(0.82)))
-        .overlay(Capsule().strokeBorder(.white.opacity(0.2), lineWidth: 1))
+        .background(Capsule().fill(ArenaMenuStyle.haze(0.82)))
+        .overlay(Capsule().strokeBorder(ArenaMenuStyle.veil(0.2), lineWidth: 1))
         .padding(.bottom, 8)
     }
 
