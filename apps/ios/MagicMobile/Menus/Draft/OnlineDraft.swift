@@ -91,17 +91,7 @@ struct OnlineDraft: View {
     }
 
     private var failed: some View {
-        VStack(spacing: 14) {
-            Text(room.error ?? String(localized: "The draft closed.")).font(ArenaMenuStyle.font(14, .semibold))
-                .foregroundStyle(ArenaMenuStyle.text).multilineTextAlignment(.center)
-                .accessibilityIdentifier("draft.room.error")
-            Button(String(localized: "Back"), action: leave)
-                .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true))
-        }
-        .padding(22)
-        .modifier(ArenaGlassPanel(cornerRadius: 14, opacity: 0.92))
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(DraftHaze())
+        DraftMessage(text: room.error ?? String(localized: "The draft closed."), close: leave)
     }
 
     @ViewBuilder
@@ -124,7 +114,7 @@ struct OnlineDraft: View {
             PackDraftBuild(catalogue: catalogue, base: base, pool: prepared.pool, state: state, deck: deck, rivals: [],
                            compact: compact, still: still,
                            setDeck: { if !ready { deck = $0 } },
-                           restart: {}, close: leave,
+                           close: leave,
                            online: .init(seats: others.map { var seat = $0; seat.progress = 1; return seat }, ready: ready, waiting: waiting),
                            play: { built, _ in
                                guard !ready else { return }
@@ -221,65 +211,35 @@ private struct DraftRoomLobby: View {
     private var canStart: Bool { room.hosting && (people.count >= 2 || room.settings?.aiFill == true) }
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    seats
-                    if let rules = room.settings?.rules, !rules.isEmpty {
-                        VStack(alignment: .leading, spacing: 6) {
-                            ArenaCaps(text: String(localized: "Left out of every pack"), size: 10.5)
-                            InspectorChipFlow(spacing: 6) {
-                                ForEach(rules) { ArenaRuleChip(rule: $0, on: true, identifier: "draft.room.rule.\($0.rawValue)") }
-                            }
-                        }
-                    }
+        PlayScaffold(compact: compact, art: PlayHeroArt(shipped: ArenaPlayMode.draft.art), back: leave, backIdentifier: "draft.room.back") {
+            HStack(alignment: .bottom) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(localized: "Code")).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaMenuStyle.text)
+                    Text(verbatim: room.code ?? "······").font(.system(size: 38, weight: .black, design: .serif)).tracking(4).foregroundStyle(ArenaMenuStyle.gold)
+                        .lineLimit(1).minimumScaleFactor(0.7).shadow(color: .black, radius: 5).accessibilityIdentifier("draft.room.code")
                 }
-                .padding(.horizontal, 18).padding(.top, 12).padding(.bottom, 20)
+                Spacer(minLength: 8)
+                if let code = room.code {
+                    Button(copied ? String(localized: "Copied") : String(localized: "Copy")) {
+                        UIPasteboard.general.string = code
+                        GameAudio.shared.play(.uiTap)
+                        copied = true
+                        Task { try? await Task.sleep(for: .seconds(1.5)); copied = false }
+                    }
+                    .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true)).accessibilityIdentifier("draft.room.copy")
+                }
             }
-            .scrollBounceBehavior(.basedOnSize)
-            footer
-        }
-        .frame(maxWidth: 520)
-        .modifier(ArenaGlassPanel(cornerRadius: 16, opacity: 0.92))
-        .padding(.horizontal, compact ? 10 : 16).padding(.vertical, 10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(DraftHaze())
+        } words: { EmptyView() } options: {
+            Text(String(localized: "\(people.count) of \(players) seated")).font(ArenaMenuStyle.title(21)).foregroundStyle(ArenaMenuStyle.text)
+                .padding(.bottom, 16).accessibilityAddTraits(.isHeader)
+            seats
+            if let rules = room.settings?.rules, !rules.isEmpty {
+                PlayHead(text: String(localized: "Left out of every pack")).padding(.top, 8)
+                FlowChips(spacing: 8) { ForEach(rules) { ArenaRuleChip(rule: $0, on: true, identifier: "draft.room.rule.\($0.rawValue)") } }
+            }
+        } foot: { footer }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("draft.room")
-    }
-
-    private var header: some View {
-        HStack(spacing: 4) {
-            Button {
-                GameAudio.shared.play(.uiBack)
-                leave()
-            } label: {
-                Image(systemName: "chevron.left").font(.system(size: 16, weight: .heavy)).foregroundStyle(ArenaMenuStyle.text)
-                    .frame(width: 40, height: 44).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Back"))
-            .accessibilityIdentifier("draft.room.back")
-            DraftTitle(title: String(localized: "Draft Lobby"), detail: String(localized: "\(people.count) of \(players)"))
-            Spacer(minLength: 6)
-            VStack(alignment: .trailing, spacing: 1) {
-                ArenaCaps(text: String(localized: "Code"), size: 9)
-                Text(verbatim: room.code ?? "······").font(ArenaMenuStyle.title(20, .bold)).monospaced().foregroundStyle(ArenaMenuStyle.gold)
-                    .accessibilityIdentifier("draft.room.code")
-            }
-            if let code = room.code {
-                Button(copied ? String(localized: "Copied") : String(localized: "Copy")) {
-                    UIPasteboard.general.string = code
-                    GameAudio.shared.play(.uiTap)
-                    copied = true
-                    Task { try? await Task.sleep(for: .seconds(1.5)); copied = false }
-                }
-                .buttonStyle(ArenaPillButtonStyle())
-                .accessibilityIdentifier("draft.room.copy")
-            }
-        }
-        .padding(.leading, 6).padding(.trailing, 14).padding(.top, 6)
     }
 
     private var seats: some View {
@@ -307,29 +267,24 @@ private struct DraftRoomLobby: View {
         .accessibilityIdentifier("draft.room.seats")
     }
 
-    private var footer: some View {
-        HStack(spacing: 12) {
-            if !room.hosting {
-                HStack(spacing: 8) {
-                    ProgressView().controlSize(.small).tint(ArenaMenuStyle.gold)
-                    Text(room.stage == .opening ? String(localized: "Joining…") : String(localized: "Waiting for the host"))
-                        .font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.dim)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("draft.room.waiting")
+    @ViewBuilder private var footer: some View {
+        if room.hosting {
+            Button(String(localized: "Start Draft")) {
+                GameAudio.shared.play(.shuffle)
+                room.start()
             }
-            Spacer(minLength: 0)
-            if room.hosting {
-                Button(String(localized: "Start Draft")) {
-                    GameAudio.shared.play(.shuffle)
-                    room.start()
-                }
-                .buttonStyle(ArenaPlayButtonStyle(fontSize: 19))
-                .frame(width: 200, height: 48)
-                .disabled(!canStart)
-                .accessibilityIdentifier("draft.room.start")
+            .buttonStyle(ArenaPlayButtonStyle(fontSize: 24)).frame(height: compact ? 60 : 50)
+            .disabled(!canStart)
+            .accessibilityIdentifier("draft.room.start")
+        } else {
+            HStack(spacing: 10) {
+                ProgressView().controlSize(.small).tint(ArenaMenuStyle.gold)
+                Text(room.stage == .opening ? String(localized: "Joining…") : String(localized: "Waiting for the host"))
+                    .font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(ArenaMenuStyle.dim)
             }
+            .frame(minHeight: 50)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("draft.room.waiting")
         }
-        .padding(.horizontal, 18).padding(.bottom, 14).padding(.top, 4)
     }
 }

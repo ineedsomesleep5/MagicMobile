@@ -57,6 +57,21 @@ enum PackDraft {
             case .everything: return String(localized: "A Bit of Everything")
             }
         }
+        /// What is in the booster, for a player who doesn't know the name.
+        var line: String {
+            switch self {
+            case .creatures: return String(localized: "Attackers and blockers")
+            case .interaction: return String(localized: "Removal, wipes and counters")
+            case .ramp: return String(localized: "More mana, sooner")
+            case .cardDraw: return String(localized: "Keep your hand full")
+            case .voltron: return String(localized: "Arm one big attacker")
+            case .graveyard: return String(localized: "Bring back the dead")
+            case .spells: return String(localized: "Instants and sorceries")
+            case .artifacts: return String(localized: "Machines and equipment")
+            case .lands: return String(localized: "Better lands")
+            case .everything: return String(localized: "Any kind of card")
+            }
+        }
     }
 
     /// How the app's decks rate a card: gold for the most played 6%, blue for the next 19% (the reveal's glow).

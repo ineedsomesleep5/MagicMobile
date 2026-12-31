@@ -88,7 +88,11 @@ struct PackDraftScreen: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            Rectangle().fill(ArenaGlass.hairline).frame(height: 1).opacity(0.25)
+            if let prompt {
+                Text(prompt).font(ArenaMenuStyle.title(compact ? 27 : 22)).foregroundStyle(ArenaMenuStyle.text).shadow(color: .black.opacity(0.7), radius: 4, y: 1)
+                    .lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 20).padding(.top, compact ? 14 : 0)
+                    .accessibilityAddTraits(.isHeader).transition(.opacity)
+            }
             GeometryReader { proxy in
                 stageView(proxy.size)
                     .frame(width: proxy.size.width, height: proxy.size.height)
@@ -97,15 +101,14 @@ struct PackDraftScreen: View {
                     // A tap anywhere while the cards flip in shows them all.
                     .simultaneousGesture(TapGesture().onEnded { reveal() }, including: showing && !revealed ? .all : .subviews)
             }
-            Rectangle().fill(ArenaGlass.hairline).frame(height: 1).opacity(0.25)
             footer
         }
-        .background(DraftHaze())
+        .background(DraftHaze(look: look))
         .overlay {
             if deckOpen {
-                DraftDeckDrawer(state: state, catalogue: catalogue, compact: compact, close: { deckOpen = false },
-                                read: { reading = Reading(name: $0, held: false) })
-                    .transition(still ? .opacity : .opacity.combined(with: .move(edge: compact ? .bottom : .trailing)))
+                DraftDeckView(commander: state.commander, picks: state.picks, catalogue: catalogue, compact: compact, still: still,
+                              close: { deckOpen = false }, read: { reading = Reading(name: $0, held: false) })
+                    .transition(still ? .opacity : .opacity.combined(with: .move(edge: .bottom)))
             }
         }
         .overlay {
@@ -165,68 +168,46 @@ struct PackDraftScreen: View {
                   kind: .you, color: DraftSeat.youColor)
     }
 
-    private var line: String {
+    /// The pack on the stage: the page takes its colours.
+    private var look: PackLook {
         switch stage {
-        case .commander: return String(localized: "Choose a commander")
-        case .booster: return String(localized: "Choose a booster")
-        case .keep, .done: return String(localized: "Keep \(need)")
+        case .commander: return .commander
+        case .booster, .done: return .roll
+        case .keep: return .theme(state.opened?.theme ?? .everything)
         }
     }
 
-    private var title: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            DraftTitle(title: String(localized: "Pack \(min(state.pack, PackDraft.packs)) of \(PackDraft.packs)"), detail: line)
-            DraftPackDots(total: PackDraft.packs, current: state.pack)
-        }
+    /// What to do now, said once and large; the open cards need no words.
+    private var prompt: String? {
+        if stage == .booster { return String(localized: "Choose a booster") }
+        if sealed { return String(localized: "Tear it open") }
+        return stage == .commander ? String(localized: "Choose your commander") : nil
     }
 
     private var clockPieces: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             if let seconds {
-                DraftTimerRing(left: clock.left, total: seconds + (moreUsed == state.pack ? DraftTimes.more : 0))
-                if moreUsed != state.pack {
+                // More time is offered as it runs short, once a pack.
+                if moreUsed != state.pack && clock.left <= 20 && !sealed {
                     Button(String(localized: "More time")) {
                         moreUsed = state.pack
                         clock.add(DraftTimes.more)
                     }
                     .buttonStyle(ArenaPillButtonStyle())
                     .accessibilityIdentifier("draft.moreTime")
+                } else {
+                    DraftSeatRow(seats: [you] + others, size: 34, spacing: -9)
                 }
+                DraftTimerRing(left: clock.left, total: seconds + (moreUsed == state.pack ? DraftTimes.more : 0))
+            } else {
+                DraftSeatRow(seats: [you] + others, size: 34, spacing: -9)
             }
         }
     }
 
-    private var leaveButton: some View {
-        ArenaCloseButton(identifier: "draft.leave", action: leave)
-            .accessibilityLabel(String(localized: "Leave the draft"))
-    }
-
-    @ViewBuilder private var header: some View {
-        if compact {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .top) {
-                    title
-                    Spacer(minLength: 6)
-                    leaveButton
-                }
-                HStack(spacing: 10) {
-                    DraftSeatRow(seats: [you] + others, size: 36)
-                    Spacer(minLength: 6)
-                    clockPieces
-                }
-            }
-            .padding(.horizontal, 14).padding(.top, 8).padding(.bottom, 6)
-        } else {
-            HStack(spacing: 14) {
-                title
-                Spacer(minLength: 8)
-                DraftSeatRow(seats: [you] + others)
-                Spacer(minLength: 8)
-                clockPieces
-                leaveButton
-            }
-            .padding(.horizontal, 16).padding(.vertical, 6)
-        }
+    private var header: some View {
+        DraftBar(title: String(localized: "Pack \(min(state.pack, PackDraft.packs)) of \(PackDraft.packs)"), dots: (PackDraft.packs, state.pack),
+                 compact: compact, leave: leave) { clockPieces }
     }
 
     private var footer: some View {
@@ -238,19 +219,16 @@ struct PackDraftScreen: View {
             Spacer(minLength: 6)
             if showing {
                 Button(keepLabel, action: confirm)
-                    .buttonStyle(ArenaButtonStyle(compact: true))
+                    .buttonStyle(ArenaPlayButtonStyle(fontSize: 18)).frame(width: compact ? 142 : 190, height: 50)
                     .disabled(chosen.count != need)
                     .accessibilityIdentifier("draft.keep")
             }
         }
-        .padding(.horizontal, 14).padding(.vertical, 4)
+        .padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 8).frame(minHeight: 62)
     }
 
     private var keepLabel: String {
-        if chosen.count == need, let first = chosen.first {
-            return stage == .commander ? String(localized: "Keep \(first)") : String(localized: "Keep these \(need)")
-        }
-        return stage == .commander ? String(localized: "Choose one") : String(localized: "Pick \(need - chosen.count) more")
+        chosen.count == need ? String(localized: "Keep") : String(localized: "Pick \(need - chosen.count)")
     }
 
     // MARK: The pack
@@ -279,16 +257,30 @@ struct PackDraftScreen: View {
         return opened.rolled ? String(localized: "\(opened.theme.title) · Rolled") : opened.theme.title
     }
 
-    /// The offered boosters and the roll, side by side; a tap chooses one.
-    private var boosters: some View {
+    /// The offered boosters. Upright they stand down the page, each beside its name and what is in it, with the roll under them;
+    /// sideways they stand in a row, the roll among them.
+    @ViewBuilder private var boosters: some View {
         let offers = state.offers ?? []
-        let items = offers.map { theme in
-            PackItem(look: .theme(theme), title: theme.title, count: String(localized: "12 cards · keep 5"), id: "draft.booster.\(theme.rawValue)")
-        } + [PackItem(look: .roll, title: String(localized: "Roll for one"), count: String(localized: "One gold card"), id: "draft.booster.roll")]
-        return PackStage(items: items, mode: .choose, still: still, choose: { index in
-            push(.booster(offers.indices.contains(index) ? .theme(offers[index]) : .roll))
-        })
-        .id(packKey)
+        let packs = offers.map { theme in
+            PackItem(look: .theme(theme), title: theme.title, count: String(localized: "12 cards · keep 5"), id: "draft.booster.\(theme.rawValue)", line: theme.line)
+        }
+        let roll = PackItem(look: .roll, title: String(localized: "Roll for one"), count: String(localized: "One gold card"), id: "draft.booster.roll")
+        let choose: (Int) -> Void = { index in push(.booster(offers.indices.contains(index) ? .theme(offers[index]) : .roll)) }
+        if compact {
+            VStack(spacing: 6) {
+                PackStage(items: packs, mode: .choose, still: still, choose: choose).id(packKey)
+                Button { GameAudio.shared.play(.uiOpen); choose(offers.count) } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "dice.fill").font(.system(size: 17, weight: .semibold))
+                        Text(String(localized: "Roll for one"))
+                    }
+                }
+                .buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 18))
+                .accessibilityIdentifier("draft.booster.roll")
+            }
+        } else {
+            PackStage(items: packs + [roll], mode: .choose, still: still, choose: choose).id(packKey)
+        }
     }
 
     /// The open pack: one sideways row in landscape, three to a row upright. While the cards are dealt, the first out lies on
@@ -467,117 +459,4 @@ enum DraftGroups {
     }
 
     static func title(_ key: String) -> String { String(localized: String.LocalizationValue(key)) }
-}
-
-/// Your deck so far, grouped by what the cards are, with a small mana curve. Tap a card to read it.
-struct DraftDeckDrawer: View {
-    let state: PackDraft.State
-    let catalogue: NativeDeckMetadataCatalogue
-    let compact: Bool
-    let close: () -> Void
-    let read: (String) -> Void
-
-    var body: some View {
-        let groups = DraftGroups.of(state.picks, catalogue: catalogue)
-        ZStack(alignment: compact ? .bottom : .trailing) {
-            Color.black.opacity(0.5)
-                .contentShape(Rectangle())
-                .onTapGesture(perform: close)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Text(String(localized: "Your deck · \(state.picks.count + (state.commander == nil ? 0 : 1))"))
-                        .font(ArenaMenuStyle.title(18, .bold)).foregroundStyle(ArenaMenuStyle.text)
-                    Spacer()
-                    ArenaCloseButton(identifier: "draft.deckDrawer.close", action: close)
-                }
-                if let commander = state.commander {
-                    Button { read(commander) } label: {
-                        HStack(spacing: 10) {
-                            NativeCardArtworkView(name: commander, variant: .board, contentMode: .fill, artOnly: true) { _, _ in Color.black.opacity(0.4) }
-                                .frame(width: 64, height: 46)
-                                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                            VStack(alignment: .leading, spacing: 2) {
-                                ArenaCaps(text: String(localized: "Commander"), size: 9)
-                                Text(commander).font(ArenaMenuStyle.font(14, .bold)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1)
-                            }
-                            Spacer(minLength: 0)
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(BrandPressStyle())
-                }
-                curve
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 2) {
-                        if state.picks.isEmpty {
-                            Text(String(localized: "Nothing kept yet")).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.dim)
-                                .padding(.top, 6)
-                        }
-                        ForEach(groups, id: \.key) { group in
-                            HStack {
-                                ArenaCaps(text: DraftGroups.title(group.key), size: 9.5)
-                                Spacer()
-                                Text("\(group.names.count)").font(ArenaMenuStyle.font(11, .bold)).monospacedDigit().foregroundStyle(ArenaMenuStyle.dim)
-                            }
-                            .padding(.top, 8).padding(.bottom, 3)
-                            ForEach(group.names, id: \.self) { name in
-                                Button { read(name) } label: {
-                                    HStack {
-                                        Text(name).font(ArenaMenuStyle.font(12.5, .semibold)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1)
-                                        Spacer(minLength: 4)
-                                        if let cost = catalogue.card(named: name)?.manaCost, !cost.isEmpty {
-                                            NativeDeckManaCost(cost: cost).scaleEffect(0.8, anchor: .trailing)
-                                        }
-                                    }
-                                    .padding(.horizontal, 8).frame(height: 32)
-                                    .background(LinearGradient(colors: [Color.white.opacity(0.09), Color.white.opacity(0.02)],
-                                                               startPoint: .leading, endPoint: .trailing), in: RoundedRectangle(cornerRadius: 5))
-                                    .contentShape(Rectangle())
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    }
-                    .padding(.bottom, 16)
-                }
-                .mask(ArenaScrollFade(depth: 20))
-            }
-            .padding(16)
-            .frame(width: compact ? nil : 340)
-            .frame(maxHeight: compact ? 560 : .infinity, alignment: .top)
-            .modifier(ArenaGlassPanel(cornerRadius: 14, opacity: 0.96))
-            .padding(compact ? 8 : 10)
-            .accessibilityElement(children: .contain)
-            .accessibilityAddTraits(.isModal)
-            .accessibilityIdentifier("draft.deckDrawer")
-        }
-    }
-
-    /// Spells by mana value, 0 to 7+.
-    private var curve: some View {
-        var counts = Array(repeating: 0, count: 8)
-        for name in state.picks {
-            let card = catalogue.card(named: name)
-            if card?.types?.contains("LAND") == true { continue }
-            counts[min(7, Int((card?.manaValue ?? 0).rounded()))] += 1
-        }
-        let top = max(1, counts.max() ?? 1)
-        return HStack(alignment: .bottom, spacing: 6) {
-            ForEach(0..<8, id: \.self) { index in
-                VStack(spacing: 3) {
-                    Spacer(minLength: 0)
-                    RoundedRectangle(cornerRadius: 2).fill(ArenaMenuStyle.goldFill)
-                        .frame(height: max(2, 40 * CGFloat(counts[index]) / CGFloat(top)))
-                        .opacity(counts[index] == 0 ? 0.25 : 1)
-                    Text(index == 7 ? "7+" : "\(index)").font(ArenaMenuStyle.font(9.5, .bold)).foregroundStyle(ArenaMenuStyle.dim)
-                }
-                .frame(maxWidth: .infinity)
-            }
-        }
-        .frame(height: 58)
-        .accessibilityElement()
-        .accessibilityLabel(String(localized: "Mana curve"))
-        .accessibilityValue(counts.enumerated().map { "\($0.offset == 7 ? "7+" : "\($0.offset)"): \($0.element)" }.joined(separator: ", "))
-    }
 }

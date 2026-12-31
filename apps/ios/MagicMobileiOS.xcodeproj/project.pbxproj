@@ -215,6 +215,7 @@
 		670FBC31C74AD8F10C241696 /* NativeDeckComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B51E32ED65987159F48457A3 /* NativeDeckComponents.swift */; };
 		673A44BDF44CC945988E960C /* commander-cast.m4a in Resources */ = {isa = PBXBuildFile; fileRef = A1F9883F502768C836E38344 /* commander-cast.m4a */; };
 		68A71CB9B415C3564DC0EE00 /* CardChoicePlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE88055F0F7F4FCBCB3562B5 /* CardChoicePlan.swift */; };
+		6907C854ADF737F8906C446F /* DraftDeckPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = E40599A70EB3C0DC3FF0E680 /* DraftDeckPage.swift */; };
 		6A8B2D862D7C2AA9DC672872 /* NativeGameView+ArenaActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45FC289EBB6446A118BA5F4E /* NativeGameView+ArenaActions.swift */; };
 		6AF3BEE2F3620A42DFA8661D /* GameplayActionDock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E5F7CD02B1D33DA830FD069 /* GameplayActionDock.swift */; };
 		6CE2A04A561A7FEB791CD22F /* Cormorant-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = F1BDC7AC2D90B1AEF0297E6A /* Cormorant-OFL.txt */; };
@@ -954,6 +955,7 @@
 		E323E614FEAF91B792C023CE /* NativeDeckPresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeDeckPresentationTests.swift; sourceTree = "<group>"; };
 		E3536A341C6B7CB983037F89 /* PackDraftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PackDraftTests.swift; sourceTree = "<group>"; };
 		E3A5B816A3B7CC6AA3965758 /* GameUploaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameUploaderTests.swift; sourceTree = "<group>"; };
+		E40599A70EB3C0DC3FF0E680 /* DraftDeckPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DraftDeckPage.swift; sourceTree = "<group>"; };
 		E416A9C6613DE629F3956DA8 /* grimoire-open-landscape.mp4 */ = {isa = PBXFileReference; path = "grimoire-open-landscape.mp4"; sourceTree = "<group>"; };
 		E4562B353CB827A7522F08D7 /* creature-orc-1.m4a */ = {isa = PBXFileReference; path = "creature-orc-1.m4a"; sourceTree = "<group>"; };
 		E50C603474C7B6BEDEAFF9F9 /* PackEmblems.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PackEmblems.swift; sourceTree = "<group>"; };
@@ -1713,6 +1715,7 @@
 			children = (
 				714C4CC969C69A61E8BCECB9 /* BoosterPack.swift */,
 				858734ECB09F4870015951DA /* DraftChrome.swift */,
+				E40599A70EB3C0DC3FF0E680 /* DraftDeckPage.swift */,
 				895D759CD4BE3A44E012D5BD /* DraftHub.swift */,
 				9F5D64CBDB5616784F0EF935 /* OnlineDraft.swift */,
 				F7A4233D6DA021CE01AF7278 /* Pack3D.swift */,
@@ -2147,6 +2150,7 @@
 				80DA852EFC43322C3AFEFECB /* DeckStudioWorkspaceScreen.swift in Sources */,
 				633E944D045FD7FB0EDA61A7 /* DeckSync.swift in Sources */,
 				C3E62AAA0F8D138A39319F80 /* DraftChrome.swift in Sources */,
+				6907C854ADF737F8906C446F /* DraftDeckPage.swift in Sources */,
 				1443C6F398CFD88207C1918F /* DraftHub.swift in Sources */,
 				4BB0D9E091781AC697E16FDF /* DraftRoom.swift in Sources */,
 				732A0B3B01C0ADAC9C03F454 /* FeedbackDraft.swift in Sources */,
