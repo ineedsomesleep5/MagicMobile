@@ -277,14 +277,14 @@ struct ObservatoryDeckTile: View {
 
     /// In a grid: the name, and its colours under it.
     private func small(_ width: CGFloat) -> some View {
-        let size = max(13, width * 0.125)
+        let size = max(13, width * 0.125), name = ObservatoryStyle.fitted(model.name, size: size, width: width * 0.9)
         return VStack(alignment: .leading, spacing: width * 0.045) {
-            Text(model.name).font(ObservatoryStyle.label(size, .bold)).foregroundStyle(.white)
-                .lineLimit(2).minimumScaleFactor(min(1, 13 / size)).multilineTextAlignment(.leading)
+            Text(name.text).font(name.font).foregroundStyle(.white)
+                .lineLimit(2).minimumScaleFactor(min(1, 13 / name.size)).multilineTextAlignment(.leading).accessibilityLabel(model.name)
                 .shadow(color: ObservatoryStyle.shade, radius: 2, y: 1)
             ArenaPips(colors: model.colors, size: max(14, width * 0.125))
         }
-        .padding(width * 0.07).frame(width: width, alignment: .leading)
+        .padding([.leading, .vertical], width * 0.07).padding(.trailing, width * 0.03).frame(width: width, alignment: .leading)
     }
 
     /// On the Decks page, with its record and its bracket.

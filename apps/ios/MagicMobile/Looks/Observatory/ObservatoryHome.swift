@@ -109,7 +109,7 @@ struct ObservatoryHome: View {
                 side(plan) {
                     RankEmblem(tier: content.rank.tier, size: plan.pictureHeight).saturation(content.rankTitle == nil ? 1 : 0)
                 } words: {
-                    name(content.rankTitle ?? content.rank.title)
+                    name(content.rankTitle ?? content.rank.title, plan)
                 }
             }
         }
@@ -120,13 +120,13 @@ struct ObservatoryHome: View {
         VStack(spacing: 5) {
             picture().frame(height: plan.pictureHeight)
             VStack(spacing: 0) { words() }
-            Spacer(minLength: 0)
         }
-        .frame(width: plan.side, height: plan.footHeight)
+        .frame(width: plan.side, height: plan.footHeight, alignment: .top)
     }
 
-    private func name(_ text: String) -> some View {
-        Text(text).font(ObservatoryStyle.label(14, .bold)).foregroundStyle(ObservatoryStyle.title).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(13 / 14)
+    private func name(_ text: String, _ plan: ObservatoryHomePlan) -> some View {
+        let name = ObservatoryStyle.fitted(text, size: 14, width: plan.side)
+        return Text(name.text).font(name.font).foregroundStyle(ObservatoryStyle.title).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(min(1, 13 / name.size)).accessibilityLabel(text)
             .shadow(color: ObservatoryStyle.shade, radius: 2, y: 1)
     }
 
@@ -148,7 +148,7 @@ struct ObservatoryHome: View {
             .frame(width: width, height: height)
             .background { ModernHalo(corner: 3, blur: 7, color: ObservatoryStyle.shade.opacity(0.8)).offset(y: 3) }
         } words: {
-            name(content.deck?.name ?? String(localized: "Choose a deck"))
+            name(content.deck?.name ?? String(localized: "Choose a deck"), plan)
             if let bracket = content.bracket {
                 Text(bracket.name).font(ObservatoryStyle.label(14, .bold)).foregroundStyle(ObservatoryStyle.brassBright).lineLimit(1).minimumScaleFactor(0.8)
                     .shadow(color: ObservatoryStyle.shade, radius: 2, y: 1).accessibilityLabel(bracket.title)

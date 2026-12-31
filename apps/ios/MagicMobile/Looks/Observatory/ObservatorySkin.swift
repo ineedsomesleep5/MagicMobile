@@ -34,7 +34,10 @@ extension ObservatoryStyle {
 
     /// Rows, captions and body. Alegreya Sans is drawn small for its size and has no semibold.
     static func label(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        guard labelShips else { return .system(size: size, weight: weight) }
+        labelShips ? Font(shippedLabel(size, weight) as CTFont) : .system(size: size, weight: weight)
+    }
+
+    private static func shippedLabel(_ size: CGFloat, _ weight: Font.Weight) -> UIFont {
         let heavy: UIFont.Weight = switch weight {
         case .black: .black
         case .heavy, .bold: .heavy
@@ -44,7 +47,28 @@ extension ObservatoryStyle {
         // Its own figures hang below the line; pages want them to stand on it.
         let lining: [UIFontDescriptor.FeatureKey: Int] = [.type: kNumberCaseType, .selector: kUpperCaseNumbersSelector]
         let descriptor = UIFontDescriptor(fontAttributes: [.family: "Alegreya Sans", .traits: [UIFontDescriptor.TraitKey.weight: heavy], .featureSettings: [lining]])
-        return Font(UIFont(descriptor: descriptor, size: size * 1.08) as CTFont)
+        return UIFont(descriptor: descriptor, size: size * 1.08)
+    }
+
+    /// A bold name for a narrow place: no word of it breaks in the middle. Its longest word sets the size; a very long one takes the
+    /// narrow letters of the board's names, down to 11 points, and one that is still too wide ends in an ellipsis.
+    static func fitted(_ name: String, size: CGFloat, width: CGFloat) -> (text: String, font: Font, size: CGFloat) {
+        let words = name.split(separator: " ").map(String.init), room = width - 1
+        func fits(_ word: String, _ font: UIFont) -> Bool { ceil(NSAttributedString(string: word, attributes: [.font: font]).size().width) <= room }
+        for step in stride(from: size, through: min(size, 12.5), by: -0.5) {
+            let font = labelShips ? shippedLabel(step, .bold) : UIFont.systemFont(ofSize: step, weight: .bold)
+            if words.allSatisfy({ fits($0, font) }) { return (name, label(step, .bold), step) }
+        }
+        var fit = min(size, 13)
+        while fit > 11, !words.allSatisfy({ fits($0, uiFont(.name, size: fit)) }) { fit -= 0.5 }
+        let narrow = uiFont(.name, size: fit)
+        let whole = words.map { word in
+            guard !fits(word, narrow) else { return word }
+            var cut = word
+            while !cut.isEmpty, !fits(cut + "…", narrow) { cut.removeLast() }
+            return cut + "…"
+        }
+        return (whole.joined(separator: " "), font(.name, size: fit), fit)
     }
     private static let labelShips = !UIFont.fontNames(forFamilyName: "Alegreya Sans").isEmpty
 }
