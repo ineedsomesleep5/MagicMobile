@@ -410,7 +410,7 @@ enum OnDeviceSnapshotAdapter {
     }
 
     private static func decode<T: Decodable>(_ value: J) throws -> T {
-        try JSONDecoder().decode(T.self, from: value.encoded())
+        try JSONDecoder().decode(T.self, from: value.looseData())
     }
 
     /// XMage shortens playable-ability labels ("… only to cast a crea..."). When the

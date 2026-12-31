@@ -366,6 +366,7 @@
 		BD1CA2E655DD7E9185ED910A /* OnDeviceDeckEditingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C37D72C4561936225893B0E /* OnDeviceDeckEditingTests.swift */; };
 		BD2B17B710B62B95B69EE704 /* ComboLoopTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B58B29A295BD7033CC534DC /* ComboLoopTests.swift */; };
 		BE6B548663973E8919AB5DE5 /* CardPrintingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCCB62A192C1DF5E084F4AF0 /* CardPrintingTests.swift */; };
+		BF7049AF4E63E9B0AE3E43FE /* SystemBreath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 752E69671B4BCF1E1FCE6403 /* SystemBreath.swift */; };
 		C083DC09C3B36F75989EC7E2 /* DeckStudioPlaytestInsightsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDC1B9518484E7A9E2437F96 /* DeckStudioPlaytestInsightsView.swift */; };
 		C0EBF5270189607E4ED45FA1 /* cast-sorcery.m4a in Resources */ = {isa = PBXBuildFile; fileRef = B8D9F263351A7A9B6FBDE842 /* cast-sorcery.m4a */; };
 		C11D9B23A3155F195A95525B /* ArenaWorldFlow.metal in Sources */ = {isa = PBXBuildFile; fileRef = 4669E17CA7BDD580060C9716 /* ArenaWorldFlow.metal */; };
@@ -739,6 +740,7 @@
 		74E7B0118A6BED61D52A7524 /* GrimoireChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrimoireChrome.swift; sourceTree = "<group>"; };
 		74EB99E9AF40C4282D158D78 /* music-game-4.m4a */ = {isa = PBXFileReference; path = "music-game-4.m4a"; sourceTree = "<group>"; };
 		750D36F231104F825F37D72F /* HandCardPan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandCardPan.swift; sourceTree = "<group>"; };
+		752E69671B4BCF1E1FCE6403 /* SystemBreath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemBreath.swift; sourceTree = "<group>"; };
 		758915BF73C93166FBC294F1 /* Build19FeatureUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Build19FeatureUITests.swift; sourceTree = "<group>"; };
 		76C8F6EFA930F7A1E7291F0F /* DeckStudioBinderCatalogue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckStudioBinderCatalogue.swift; sourceTree = "<group>"; };
 		76E54418984EA67F8EC8C2C6 /* page-flip.m4a */ = {isa = PBXFileReference; path = "page-flip.m4a"; sourceTree = "<group>"; };
@@ -1095,6 +1097,7 @@
 				45FC289EBB6446A118BA5F4E /* NativeGameView+ArenaActions.swift */,
 				1651ED86A5E5198391D83BD3 /* PortraitBoardViews.swift */,
 				07F6795AF770111905315549 /* PromptActionPanel.swift */,
+				752E69671B4BCF1E1FCE6403 /* SystemBreath.swift */,
 				EF51EFDDA1C85A16BC6378D4 /* TurnRope.swift */,
 			);
 			path = Board;
@@ -2265,6 +2268,7 @@
 				7C7C644A528CE96DD4E92856 /* SoundLabView.swift in Sources */,
 				112DAF0F115F63F92173CE30 /* StartingRollDice.swift in Sources */,
 				7C9F797ECAFFC51733A9B083 /* StartingRollTableView.swift in Sources */,
+				BF7049AF4E63E9B0AE3E43FE /* SystemBreath.swift in Sources */,
 				7406E3701C351CE3ED2C5B3F /* TableBrowser.swift in Sources */,
 				E5FBC593B7250CCE6D030B61 /* TableChat.swift in Sources */,
 				1AD56E3CD24B35B68A1C9D3A /* TableLeaveRules.swift in Sources */,

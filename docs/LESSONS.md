@@ -349,10 +349,20 @@ contradicting one.
   live, button gradients painted by the CPU on every pass (about 7% of the main thread), and the breathing glow asking for 30
   passes a second. **Undo was not it:** a save takes about 25 ms. **Fix:** a game card is drawn once into a picture
   (`ArenaFaceCache`: one a frame, 40 MB at most, only faces up to 200 pt wide and not tokens), a button once into a stretchable
-  one (`ArenaButtonArt`), the glow steps 15 times a second (`BoardBreath`), and the AI thinks half as long in unranked games on
+  one (`ArenaButtonArt`), the board's glow and foil run outside the app (next entry), and the AI thinks half as long in unranked games on
   the phone. The build with only the card pictures measured 4.4% slow frames; **the buttons, the glow and the shorter thinking
   are not measured on a phone yet.** Compare the next heat report from the same phone and table before calling it fixed.
   **Rule:** a new look on the board needs a heat report before release.
+- 2026-12-30 (Claude, where a game's CPU goes): 75 s of the same trace, by thread: screen 46%, background tasks 27%, AI search
+  21%, game thread 5%. (1) **Any SwiftUI step on the board costs the whole board:** a third of the main thread was the display
+  link walking the view graph for the breathing hand glow and the commanders' foil, though neither view did any work itself.
+  They now run on Core Animation (`Board/SystemBreath.swift`). **Rule:** nothing on the board loops through `TimelineView`,
+  `repeatForever` or a state change; give it to a layer. (2) `JSONValue` through `JSONDecoder` was a quarter of the background
+  work, 10 ms a snapshot on a Mac: `JSONFastReader` does it in 0.5 ms and leaves anything unusual to `JSONDecoder`; the
+  adapter re-encodes with `looseData()`. (3) **Engine, not done, needs a native build:** `Json.append` calls `object(v)` for
+  every key, which checks every key again (quadratic); of the AI's time about 44% is copying the game, 17% clearing those
+  copies away, 3.5% random UUIDs from the secure generator, and only 16% rules. Speeding those up lets the same search see
+  more in the same time. The new version is not measured on a phone.
 - 2026-12-30 (Claude, 2.6 GB peak): that same game peaked at 2608 MB with two memory warnings, and build 79 did it too, so it
   isn't the menus or card art. The likely cause is the engine's heap growing while the AI searches (it usually lives at 150 to
   400 MB). A heap cap in `mm_graal_backend.c` could end a search with an out-of-memory error, so it needs its own phone test

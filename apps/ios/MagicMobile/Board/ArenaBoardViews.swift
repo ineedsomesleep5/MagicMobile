@@ -124,9 +124,14 @@ struct ArenaOutlineGlow: View {
         Group {
             if breathes && BoardFXLevel(rawValue: level) == .full && !reduceMotion {
                 // The prototype's 2.2 s breath, on the shared clock so every playable card breathes together.
-                BoardBreath(period: 1.1, low: 0.55, high: 1) { light in glow.opacity(light) }
+                // The system's animator runs it (SystemBreath): no step of it touches the board's views.
+                spread { if let image = ArenaGlowImages.image(outline, tone: tone) { BreathingImage(image: image, period: 1.1, low: 0.55) } }
             } else {
-                glow
+                spread {
+                    if let image = ArenaGlowImages.image(outline) {
+                        Image(uiImage: image).resizable().renderingMode(.template).foregroundStyle(tone.color)
+                    }
+                }
             }
         }
         .opacity(strength)
@@ -134,17 +139,15 @@ struct ArenaOutlineGlow: View {
         .accessibilityHidden(true)
     }
 
-    private var glow: some View {
+    /// The light round the card, reaching past its edges.
+    private func spread<Light: View>(@ViewBuilder _ light: @escaping () -> Light) -> some View {
         GeometryReader { proxy in
-            if let image = ArenaGlowImages.image(outline) {
-                let pad = ArenaGlowImages.pad
-                Image(uiImage: image).resizable().renderingMode(.template)
-                    .foregroundStyle(tone.color)
-                    // Light adds to the table under it, as the web board's additive halo does; a shadow darkens.
-                    .blendMode(tone == .shadow ? .normal : .plusLighter)
-                    .frame(width: proxy.size.width * (1 + 2 * pad), height: proxy.size.height * (1 + 2 * pad))
-                    .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
-            }
+            let pad = ArenaGlowImages.pad
+            light()
+                // Light adds to the table under it, as the web board's additive halo does; a shadow darkens.
+                .blendMode(tone == .shadow ? .normal : .plusLighter)
+                .frame(width: proxy.size.width * (1 + 2 * pad), height: proxy.size.height * (1 + 2 * pad))
+                .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
         }
     }
 }
@@ -164,6 +167,27 @@ enum ArenaGlowImages {
         if let image = cache[outline] { return image }
         guard let image = make(outline) else { return nil }
         cache[outline] = image
+        return image
+    }
+
+    private struct Tinted: Hashable { let outline: ArenaOutlineGlow.Outline, tone: ArenaOutlineGlow.Tone }
+    private static var tinted: [Tinted: UIImage] = [:]
+
+    /// The same light already in its colour, for a layer that can't tint (BreathingImage).
+    static func image(_ outline: ArenaOutlineGlow.Outline, tone: ArenaOutlineGlow.Tone) -> UIImage? {
+        let key = Tinted(outline: outline, tone: tone)
+        if let image = tinted[key] { return image }
+        guard let light = image(outline) else { return nil }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = light.scale
+        let image = UIGraphicsImageRenderer(size: light.size, format: format).image { renderer in
+            let rect = CGRect(origin: .zero, size: light.size)
+            light.draw(in: rect)
+            renderer.cgContext.setBlendMode(.sourceIn)
+            UIColor(tone.color).setFill()
+            renderer.cgContext.fill(rect)
+        }
+        tinted[key] = image
         return image
     }
 
