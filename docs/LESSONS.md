@@ -1558,3 +1558,21 @@ contradicting one.
   optimizing drawing or the engine, time answer → next decision from the FreezeLog breadcrumbs or
   `testTheNextDecisionShowsSoonAfterAnAnswerAndEndTurnDoesNotIdle`. The rest of an opponent's turn is
   `BoardPresentationHold`, which Caleb asked for: don't shorten it without asking.
+- 2026-12-04 (Claude, menu heat): Caleb's phone warmed up just sitting on the main menu. The board has rested after 15
+  quiet seconds since TF 47, but the menus never did: the tavern room's flames, 42 sparks and the tilt sensor redrew the
+  screen 15–30 times a second for as long as the menu was open, with about 105 offscreen passes (shadows) each frame.
+  `BoardActivity` became `ScreenActivity` with `.board` and `.menu`; the menu's touches (`ScreenTouchActivity`) feed
+  `.menu`, and the root sets `ambientResting` while it is idle. Pause on that, don't switch `brandAmbientMotion` off:
+  that one resets the room to its first frame and centres the tilt, so the menu would jump on rest and again on the next
+  touch. Paused timelines hold their current frame (`AmbientTimelineSchedule(paused:)`), the tilt `hold()`s, and
+  `AmbientLoop` reads `ambientResting` itself. Two smaller traps: (1) `withAnimation(.repeatForever)` was still used on
+  the season pass sleeves and foil cards, which redraws at 120 a second on ProMotion; they run on the ambient clock
+  now. (2) A countdown whose words count whole seconds rounded down changes just after a boundary, so a schedule that
+  fires exactly on it draws the old words for a whole minute (`HomeEvent.nextCountdownChange` adds 1 ms). (3) Set
+  `ambientResting` on `syncedContent`'s `presentedContent`, not on the `menu` stack: the panels and the pass ceremony
+  are attached above `menu` and kept moving. (4) To prove a rest, compare pixels, not files: two `simctl io screenshot`
+  PNGs of the same frame differ byte for byte. Without the engine, launch with `--ondevice-setup-ui-test` and
+  `SIMCTL_CHILD_MAGICMOBILE_UI_TEST_SOCIAL=1` to reach the menus; a `CODE_SIGNING_ALLOWED=NO` build won't launch
+  (unsigned AgoraRtcKit).
+  Where: `PerformanceAwareness.swift`, `AmbientMotion.swift`, `BrandUI.swift`, `TavernRoomBackdrop.swift`,
+  `OnDeviceRootView.swift`, `Ranked/SeasonPassViews.swift`.

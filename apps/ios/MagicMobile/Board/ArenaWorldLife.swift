@@ -5,7 +5,7 @@ import UIKit
 
 /// The living part of an Arena world (docs/ARENA_WORLDS.md "Motion"). It sits on the plate, under the cards, and never asks
 /// SwiftUI to redraw the board: light and particles run in Core Animation, and flowing surfaces are small Metal layers on
-/// one 24 Hz clock (mist, haze and wind at half that). It rests with `BoardActivity`, halves while the phone is hot, and
+/// one 24 Hz clock (mist, haze and wind at half that). It rests with `ScreenActivity.board`, halves while the phone is hot, and
 /// follows Board Effects and the server's WorldMotion.
 struct ArenaWorldSpec: Decodable {
     struct Flow: Decodable {
@@ -85,7 +85,7 @@ struct ArenaWorldLife: View {
     @AppStorage(BoardFXLevel.key) private var level = BoardFXLevel.defaultValue
     @Environment(\.magicReduceMotion) private var reduceMotion
     @Environment(\.arenaWorldMotion) private var motion
-    @ObservedObject private var activity = BoardActivity.shared
+    @ObservedObject private var activity = ScreenActivity.board
     @ObservedObject private var heat = DeviceHeat.shared
 
     var body: some View {
@@ -330,7 +330,7 @@ final class ArenaWorldLifeView: UIView {
         let demo = environment["MAGICMOBILE_WORLD_DEMO"]
         if let late = environment["MAGICMOBILE_WORLD_CLOCK"].flatMap(Double.init) { clock = late }
         if demo == "dread" { setDread(0.85) }
-        if demo == "rest" { BoardActivity.shared.note() }
+        if demo == "rest" { ScreenActivity.board.note() }
         guard demo == "1", state?.band == .table else { return }
         let events: [ArenaWorldEvent] = [.strike, .spell(big: true), .death, .hit(big: true), .wipe]
         for index in 0..<30 {
@@ -670,7 +670,7 @@ final class ArenaWorldLifeView: UIView {
     /// A reaction wakes a resting world: `note()` ends the idle spell, and the board's next update starts it moving.
     func react(_ event: ArenaWorldEvent) {
         guard let state, state.mode != .still, !state.covered, state.band == .table || isPoke(event) else { return }
-        BoardActivity.shared.note()
+        ScreenActivity.board.note()
         switch event {
         case .strike: flash(lights: 0.55, edge: 0.3); kick(0.5); burst(2.5, for: 0.3)
         case .hit(let big): flash(lights: big ? 0.9 : 0.5, edge: big ? 0.6 : 0.32); kick(big ? 1 : 0.5); burst(big ? 4 : 2.5, for: 0.4)

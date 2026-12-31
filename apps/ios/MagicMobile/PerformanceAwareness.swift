@@ -84,12 +84,14 @@ struct AmbientTimelineSchedule: TimelineSchedule {
     }
 }
 
-/// Whether anyone is using the board. Once nothing has changed in the game and nobody has touched the screen for
-/// `idleAfter` seconds, the breathing glows rest (lit and still) and the board stops redrawing; the next touch or game
-/// change wakes them. NativeGameView reports both.
+/// Whether anyone is using a screen. Once nobody has touched it (and, on the board, nothing has changed in the game) for
+/// `idleAfter` seconds, its ambient motion rests and the screen stops redrawing; the next touch wakes it.
+/// `board`: NativeGameView reports touches and game changes, and the breathing glows rest lit and still.
+/// `menu`: the menus report touches, and the room, sparks, flames, tilt and shines hold their frame (`ambientResting`).
 @MainActor
-final class BoardActivity: ObservableObject {
-    static let shared = BoardActivity()
+final class ScreenActivity: ObservableObject {
+    static let board = ScreenActivity()
+    static let menu = ScreenActivity()
     nonisolated static let idleAfter: TimeInterval = 15
     @Published private(set) var isIdle = false
     private var last = Date()
@@ -532,7 +534,7 @@ final class GamePerformanceLog {
     /// Once a minute: keeps the running game safe, and times the board's frames unless it's resting.
     private func minuteMark() {
         saveRunning()
-        guard !BoardActivity.shared.isIdle else { return }
+        guard !ScreenActivity.board.isIdle else { return }
         frames.run(seconds: 3) { [weak self] count, slow in self?.current?.noteFrames(count, slow: slow) }
     }
 

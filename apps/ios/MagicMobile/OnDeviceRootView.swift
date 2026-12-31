@@ -9,6 +9,7 @@ import MagicMobileOnDevice
 struct OnDeviceRootView: View {
     @AppStorage("magicmobile.playerDisplayName") private var playerDisplayName = ""
     @ObservedObject private var account = PlayerAccount.shared
+    @ObservedObject private var menuActivity = ScreenActivity.menu
     @State private var showFriends = false
     /// A player opened from the table chat: their public profile covers the chat.
     @State private var chatProfile: ChatProfileTarget?
@@ -719,7 +720,11 @@ struct OnDeviceRootView: View {
     /// The presented content with deck sync, preferences and the app's comings and goings (split from lifecycleContent
     /// to keep each modifier chain inside the type checker's budget).
     private var syncedContent: some View {
-        presentedContent.holdInspectionScope().task { await preparePresentation() }
+        presentedContent
+        // Left untouched for a while, the menus and everything over them (panels, the pass ceremony) hold still and stop
+        // redrawing (heat on an idle menu, Caleb 2026-12-04). A game keeps its own rest (ScreenActivity.board).
+        .environment(\.ambientResting, !activeGame && menuActivity.isIdle)
+        .holdInspectionScope().task { await preparePresentation() }
         .onChange(of: library.decks.map(\.id)) { _, _ in
             if !activeGame { restoreSetupPreferences() }
         }
@@ -1554,6 +1559,9 @@ struct OnDeviceRootView: View {
                 }
             }
         }
+        // Every touch keeps the menus awake; coming back to them counts as one.
+        .background { ScreenTouchActivity(activity: .menu) }
+        .onAppear { ScreenActivity.menu.note() }
     }
 
     /// A table's room (or a game being left): its art runs to the top edge.

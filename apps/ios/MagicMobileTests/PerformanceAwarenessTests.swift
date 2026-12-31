@@ -289,7 +289,14 @@ final class PerformanceAwarenessTests: XCTestCase {
 
     func testBoardRestsAfterFifteenQuietSeconds() {
         let touched = Date(timeIntervalSinceReferenceDate: 1_000)
-        XCTAssertEqual(BoardActivity.remaining(lastActivity: touched, now: touched + 5), 10, accuracy: 1e-9)
-        XCTAssertLessThanOrEqual(BoardActivity.remaining(lastActivity: touched, now: touched + 15), 0)
+        XCTAssertEqual(ScreenActivity.remaining(lastActivity: touched, now: touched + 5), 10, accuracy: 1e-9)
+        XCTAssertLessThanOrEqual(ScreenActivity.remaining(lastActivity: touched, now: touched + 15), 0)
+    }
+
+    @MainActor
+    func testMenuRestsApartFromTheBoardAndATouchWakesIt() {
+        XCTAssertFalse(ScreenActivity.menu === ScreenActivity.board)
+        ScreenActivity.menu.note()
+        XCTAssertFalse(ScreenActivity.menu.isIdle)
     }
 }

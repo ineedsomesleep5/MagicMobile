@@ -43,6 +43,17 @@ extension EnvironmentValues {
         get { self[BrandAmbientMotionKey.self] }
         set { self[BrandAmbientMotionKey.self] = newValue }
     }
+
+    /// True once nobody has touched the menus for a while (ScreenActivity.menu): their motion holds its current frame, so an
+    /// untouched menu stops redrawing, and the next touch carries on from there. Unlike `brandAmbientMotion` nothing resets.
+    var ambientResting: Bool {
+        get { self[AmbientRestingKey.self] }
+        set { self[AmbientRestingKey.self] = newValue }
+    }
+}
+
+private struct AmbientRestingKey: EnvironmentKey {
+    static let defaultValue = false
 }
 
 // MARK: - The mark
@@ -55,10 +66,11 @@ struct BrandMark: View {
     var tile = false
     @Environment(\.magicReduceMotion) private var reduceMotion
     @Environment(\.brandAmbientMotion) private var ambient
+    @Environment(\.ambientResting) private var resting
     @State private var start = Date()
 
     var body: some View {
-        let still = reduceMotion || !glint || !ambient
+        let still = reduceMotion || !glint || !ambient || resting
         // Frames only during the glint itself (0.6 s of every 4.5 s).
         TimelineView(BurstTimelineSchedule(start: start, cycle: 4.5, active: 0.6, paused: still)) { timeline in
             let t = still ? 0 : max(0, timeline.date.timeIntervalSince(start))
@@ -132,6 +144,7 @@ struct BrandBackdrop: View {
     var cards = true
     @Environment(\.magicReduceMotion) private var reduceMotion
     @Environment(\.brandAmbientMotion) private var ambient
+    @Environment(\.ambientResting) private var resting
     @ObservedObject private var heat = DeviceHeat.shared
     @State private var start = Date()
 
@@ -157,7 +170,7 @@ struct BrandBackdrop: View {
                     Canvas { context, size in draw(&context, size, t: 0) }
                 } else {
                     // The shared grid: on its own clock this falls between the room's frames and the screen updates twice as often.
-                    TimelineView(AmbientTimelineSchedule(interval: heat.ambientInterval)) { timeline in
+                    TimelineView(AmbientTimelineSchedule(interval: heat.ambientInterval, paused: resting)) { timeline in
                         let t = timeline.date.timeIntervalSince(start)
                         Canvas { context, size in draw(&context, size, t: t) }
                     }
@@ -476,12 +489,13 @@ private struct BrandButtonFace<Label: View>: View {
 /// bright band moves, so nothing is ever drawn outside the button: an offset stripe would
 /// widen the button's frame for VoiceOver and for UI-test tap points.
 struct ShineSweep: View {
+    @Environment(\.ambientResting) private var resting
     @State private var start = Date()
 
     var body: some View {
         let cycle = 3.6
-        // Frames only while the band crosses (0.9 s of every 3.6 s); it is off the button otherwise.
-        TimelineView(BurstTimelineSchedule(start: start, cycle: cycle, active: 0.9)) { timeline in
+        // Frames only while the band crosses (0.9 s of every 3.6 s); it is off the button otherwise, and while the menus rest.
+        TimelineView(BurstTimelineSchedule(start: start, cycle: cycle, active: 0.9, paused: resting)) { timeline in
             // The band travels from just before the leading edge to just past the trailing one.
             let p = max(0, timeline.date.timeIntervalSince(start)).truncatingRemainder(dividingBy: cycle) / 0.9 * 1.4 - 0.2
             let band = 0.14

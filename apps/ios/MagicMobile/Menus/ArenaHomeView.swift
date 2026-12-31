@@ -198,6 +198,24 @@ struct ArenaHomeView: View {
     }
 }
 
+/// The countdown's redraws: only when its words change (HomeEvent.nextCountdownChange), once a minute until its last hour.
+private struct CountdownSchedule: TimelineSchedule {
+    let end: Date
+
+    func entries(from startDate: Date, mode: TimelineScheduleMode) -> Entries { Entries(end: end, upcoming: startDate) }
+
+    struct Entries: Sequence, IteratorProtocol {
+        let end: Date
+        var upcoming: Date?
+
+        mutating func next() -> Date? {
+            let date = upcoming
+            upcoming = date.flatMap { HomeEvent.nextCountdownChange(after: $0, at: end) }
+            return date
+        }
+    }
+}
+
 /// One thing that's on: its picture, what it is, and its countdown when it has one.
 struct HomeFeatureView: View {
     let feature: ArenaFeature
@@ -216,7 +234,7 @@ struct HomeFeatureView: View {
             }
             .overlay(alignment: .topTrailing) {
                 if let countdown = feature.countdown {
-                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                    TimelineView(CountdownSchedule(end: countdown.at)) { context in
                         VStack(alignment: .trailing, spacing: 0) {
                             Text(countdown.label).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.text.opacity(0.9))
                             Text(HomeEvent.countdownText(countdown.at.timeIntervalSince(context.date))).font(ArenaMenuStyle.title(20)).monospacedDigit()
