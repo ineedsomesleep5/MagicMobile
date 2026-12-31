@@ -3,7 +3,7 @@
   "bundleId": "com.calebfeliciano.magicmobile",
   "marketingVersion": "0.1.1",
   "nextBuildFloor": "5000000000",
-  "lastPreparedBuild": "89",
+  "lastPreparedBuild": "90",
   "lastInstalledBuild": "2026091501",
   "lastUploadedBuild": "89",
   "uploads": [
@@ -800,7 +800,7 @@
       "ipaPath": "build_output/testflight/native-release.eETBnI/export/MagicMobile.ipa"
     }
   ],
-  "lastPreparedAt": "2026-12-31T02:08:10.987Z",
+  "lastPreparedAt": "2026-12-31T04:39:06.256Z",
   "lastPreparedMarketingVersion": "0.1.1",
   "lastUploadedMarketingVersion": "0.1.1",
   "lastInstalledMarketingVersion": "0.1.0",
