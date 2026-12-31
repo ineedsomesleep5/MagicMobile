@@ -58,7 +58,7 @@ struct GatePile: View {
             shape.strokeBorder(Color(hex: 0x3F6EA6), lineWidth: 1).padding(-2)
             shape.strokeBorder(Color(hex: 0xE9F6FF), lineWidth: 1.5).padding(-1.25)
         } else {
-            shape.strokeBorder(Color(hex: GateStyle.night), lineWidth: 0.75)
+            shape.strokeBorder(Color(hex: GateStyle.outline), lineWidth: 0.75)
         }
     }
 

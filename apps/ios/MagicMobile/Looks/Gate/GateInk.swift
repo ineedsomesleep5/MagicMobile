@@ -66,7 +66,7 @@ struct GateInk: View {
         format.opaque = false
         let image = UIGraphicsImageRenderer(size: box, format: format).image { context in
             // String drawing starts at the top of the line; the capitals start lower.
-            let origin = CGPoint(x: edge, y: edge - (font.ascender - font.capHeight)), night = UIColor(Color(hex: GateStyle.night))
+            let origin = CGPoint(x: edge, y: edge - (font.ascender - font.capHeight)), night = UIColor(Color(hex: GateStyle.outline))
             if outline > 0 {
                 let dark = string(runs, face: face, size: size, color: night), diagonal = outline * 0.75
                 for (x, y) in [(-outline, 0), (outline, 0), (0, -outline), (0, outline), (-diagonal, -diagonal), (diagonal, -diagonal), (-diagonal, diagonal),

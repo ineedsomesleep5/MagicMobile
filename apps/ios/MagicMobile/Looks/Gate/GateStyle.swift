@@ -6,7 +6,7 @@ import UIKit
 enum GateStyle {
     // MARK: Colour
 
-    static let ink = Color(hex: 0x12203C), night: UInt32 = 0x0A1428, shadow = Color(hex: 0x14213F)
+    static let ink = Color(hex: 0x12203C), outline: UInt32 = 0x0A1428, shadow = Color(hex: 0x14213F)
     static let navy = Color(hex: 0x14264A), theirs = Color(hex: 0x3C5790)
     static let gold = Color(hex: 0xFFC14A), goldLine = Color(hex: 0x7A4708), countInk: UInt32 = 0xFFE08A
     static let stoneSide = Color(hex: 0x8C7A61), stoneLine = Color(hex: 0x4C4232), stoneFace = Color(hex: 0xF7ECD8)
@@ -49,7 +49,7 @@ enum GateStyle {
 
     // MARK: Type
 
-    enum Face: Hashable { case title, number, label, name }
+    enum Face: Hashable { case title, number, label, text, name }
 
     /// The app's one way to The Gate's fonts. Until Marcellus, Figtree and Sofia Sans Semi Condensed ship, Optima (on every
     /// iPhone), the system's sans and its condensed width stand in. Sizes are fixed: Larger Text must not break the board.
@@ -58,6 +58,7 @@ enum GateStyle {
         case .title: UIFont(name: "Marcellus-Regular", size: size) ?? UIFont(name: "Optima-Bold", size: size) ?? .systemFont(ofSize: size, weight: .semibold)
         case .number: bundled("Figtree", weight: .heavy, size: size) ?? .systemFont(ofSize: size, weight: .heavy)
         case .label: bundled("Figtree", weight: .bold, size: size) ?? .systemFont(ofSize: size, weight: .bold)
+        case .text: bundled("Figtree", weight: .semibold, size: size) ?? .systemFont(ofSize: size, weight: .semibold)
         case .name: bundled("Sofia Sans Semi Condensed", weight: .bold, size: size) ?? .systemFont(ofSize: size, weight: .bold, width: .condensed)
         }
     }
@@ -103,7 +104,7 @@ struct GateKeystone: Shape {
     var lean: CGFloat = 8
 
     func path(in rect: CGRect) -> Path {
-        let w = rect.width, h = rect.height, c = lean
+        let w = rect.width, h = rect.height, c = min(lean, h * 0.18)
         return Path { path in
             path.move(to: CGPoint(x: 4.5, y: 0))
             path.addLine(to: CGPoint(x: w - 4.5, y: 0))
@@ -117,6 +118,49 @@ struct GateKeystone: Shape {
             path.closeSubpath()
         }
         .offsetBy(dx: rect.minX, dy: rect.minY)
+    }
+}
+
+/// The largest button: a keystone whose head and foot are bowed like an arch.
+struct GateBowedKeystone: Shape {
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width, h = rect.height, c = h * 0.15
+        return Path { path in
+            path.move(to: CGPoint(x: c * 0.4, y: h * 0.12))
+            path.addQuadCurve(to: CGPoint(x: w - c * 0.4, y: h * 0.12), control: CGPoint(x: w / 2, y: -h * 0.06))
+            path.addQuadCurve(to: CGPoint(x: w - 1, y: h * 0.2), control: CGPoint(x: w, y: h * 0.13))
+            path.addLine(to: CGPoint(x: w - c, y: h * 0.94))
+            path.addQuadCurve(to: CGPoint(x: w - c - 6, y: h), control: CGPoint(x: w - c - 1, y: h))
+            path.addQuadCurve(to: CGPoint(x: c + 6, y: h), control: CGPoint(x: w / 2, y: h * 0.91))
+            path.addQuadCurve(to: CGPoint(x: c, y: h * 0.94), control: CGPoint(x: c + 1, y: h))
+            path.addLine(to: CGPoint(x: 1, y: h * 0.2))
+            path.addQuadCurve(to: CGPoint(x: c * 0.4, y: h * 0.12), control: CGPoint(x: 0, y: h * 0.13))
+            path.closeSubpath()
+        }
+        .offsetBy(dx: rect.minX, dy: rect.minY)
+    }
+}
+
+/// A picture's place in the wall: straight sides under a flat arch.
+struct GateNiche: InsettableShape {
+    var bow: CGFloat
+    var inset: CGFloat = 0
+
+    func inset(by amount: CGFloat) -> GateNiche { GateNiche(bow: bow, inset: inset + amount) }
+
+    func path(in rect: CGRect) -> Path {
+        let r = rect.insetBy(dx: inset, dy: inset), foot = max(1, min(5, r.width / 2) - inset * 0.5)
+        return Path { path in
+            path.move(to: CGPoint(x: r.minX, y: r.minY + bow))
+            // Two quarters of an ellipse.
+            path.addCurve(to: CGPoint(x: r.midX, y: r.minY), control1: CGPoint(x: r.minX, y: r.minY + bow * 0.45), control2: CGPoint(x: r.minX + r.width * 0.22, y: r.minY))
+            path.addCurve(to: CGPoint(x: r.maxX, y: r.minY + bow), control1: CGPoint(x: r.maxX - r.width * 0.22, y: r.minY), control2: CGPoint(x: r.maxX, y: r.minY + bow * 0.45))
+            path.addLine(to: CGPoint(x: r.maxX, y: r.maxY - foot))
+            path.addQuadCurve(to: CGPoint(x: r.maxX - foot, y: r.maxY), control: CGPoint(x: r.maxX, y: r.maxY))
+            path.addLine(to: CGPoint(x: r.minX + foot, y: r.maxY))
+            path.addQuadCurve(to: CGPoint(x: r.minX, y: r.maxY - foot), control: CGPoint(x: r.minX, y: r.maxY))
+            path.closeSubpath()
+        }
     }
 }
 
@@ -201,7 +245,7 @@ struct GateCrown: View {
 
     var body: some View {
         Outline().fill(Color(hex: 0xFFC94D))
-            .background(Outline().stroke(Color(hex: GateStyle.night), style: StrokeStyle(lineWidth: 3, lineJoin: .round)))
+            .background(Outline().stroke(Color(hex: GateStyle.outline), style: StrokeStyle(lineWidth: 3, lineJoin: .round)))
             .frame(width: width, height: width * 14 / 24)
             .accessibilityHidden(true)
     }

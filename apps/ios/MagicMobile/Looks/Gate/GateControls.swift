@@ -91,35 +91,60 @@ struct GateBoardButton: View {
     }
 
     @ViewBuilder private var stone: some View {
-        if role == .round { block(Circle()).aspectRatio(40.0 / 44, contentMode: .fit) } else { block(GateKeystone()) }
+        let kind: GateBlockKind = role == .main ? .gold : .stone, sunk = reduceMotion && pressed ? 0 : sunk
+        if role == .round {
+            GateBlock(outline: Circle(), kind: kind, lit: lit, sunk: sunk, enabled: enabled).aspectRatio(40.0 / 44, contentMode: .fit)
+        } else {
+            GateBlock(outline: GateKeystone(), kind: kind, lit: lit, sunk: sunk, enabled: enabled)
+        }
     }
+}
 
-    private func block<Outline: Shape>(_ outline: Outline) -> some View {
-        let gold = role == .main, sunk = reduceMotion && pressed ? 0 : sunk
-        return ZStack {
+enum GateBlockKind { case gold, stone, danger, blue }
+
+/// A cut stone with real thickness, sinking as it is pressed; one that is not ready lies flat in the floor.
+struct GateBlock<Outline: Shape>: View {
+    let outline: Outline
+    let kind: GateBlockKind
+    var lit = false
+    var depth: CGFloat = 4
+    var sunk: CGFloat = 0
+    var enabled = true
+
+    var body: some View {
+        ZStack {
             if enabled {
-                outline.fill(gold ? Color(hex: 0xA9560C) : GateStyle.stoneSide)
+                outline.fill(side)
                     .padding(.top, depth)
-                    .shadow(color: GateStyle.shadow.opacity(0.5), radius: 3, x: 3, y: pressed ? 0 : 2)
-                face(outline, gold: gold).padding(.bottom, depth).offset(y: sunk)
+                    .shadow(color: GateStyle.shadow.opacity(0.5), radius: 3, x: 3, y: sunk > 0 ? 0 : 2)
+                face.padding(.bottom, depth).offset(y: sunk)
             } else {
-                // Not ready yet: cut flat into the floor.
                 outline.fill(GateStyle.off).overlay(outline.stroke(GateStyle.stoneSide, lineWidth: 1.2)).padding(.top, depth)
             }
         }
     }
 
-    @ViewBuilder private func face<Outline: Shape>(_ outline: Outline, gold: Bool) -> some View {
+    private var side: Color {
+        switch kind {
+        case .gold: Color(hex: 0xA9560C)
+        case .stone: GateStyle.stoneSide
+        case .danger: Color(hex: 0x5E120C)
+        case .blue: Color(hex: 0x1D2F5E)
+        }
+    }
+
+    private var face: some View {
         Group {
-            if gold {
-                outline.fill(GateStyle.goldFace)
-            } else if lit {
-                outline.fill(GateStyle.openLight)
-            } else {
-                outline.fill(ImagePaint(image: Image("gate-stone"), scale: 1)).overlay(outline.fill(GateStyle.stoneSheen))
+            switch kind {
+            case .gold: outline.fill(GateStyle.goldFace)
+            case .danger: outline.fill(LinearGradient(stops: [.init(color: Color(hex: 0xC93B27), location: 0), .init(color: Color(hex: 0xBB2C1C), location: 0.55), .init(color: Color(hex: 0x9A1D12), location: 1)],
+                                                      startPoint: .top, endPoint: .bottom))
+            case .blue: outline.fill(LinearGradient(colors: [Color(hex: 0x4A68A8), Color(hex: 0x34508A)], startPoint: .top, endPoint: .bottom))
+            case .stone where lit: outline.fill(GateStyle.openLight)
+            case .stone: outline.fill(ImagePaint(image: Image("gate-stone"), scale: 3.2)).overlay(outline.fill(GateStyle.stoneSheen))
             }
         }
-        .overlay(outline.stroke(LinearGradient(colors: [gold ? Color(hex: 0xFFF6D8) : .white, .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.25)), lineWidth: 1.3))
+        .overlay(outline.stroke(LinearGradient(colors: [kind == .gold ? Color(hex: 0xFFF6D8) : .white.opacity(kind == .stone ? 1 : 0.5), .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.25)), lineWidth: 1.3))
         .overlay { if lit { outline.stroke(GateStyle.goldLine, lineWidth: 1) } }
     }
 }
