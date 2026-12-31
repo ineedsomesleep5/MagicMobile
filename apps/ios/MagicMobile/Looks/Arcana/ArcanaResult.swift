@@ -44,10 +44,10 @@ struct ArcanaResultWord: View {
     let outcome: LookResultModel.Outcome
 
     var body: some View {
-        ArcanaStyle.words(word, .title, 72)
+        Text(word).font(Font(ArcanaStyle.uiFont(.title, 76, ligatures: true) as CTFont))
             .foregroundStyle(Color(hex: outcome == .victory ? 0xC63823 : outcome == .defeat ? 0x35406B : ArcanaStyle.ink))
             // The sun's rays may stand behind it.
             .shadow(color: Color(hex: outcome == .defeat ? 0xD9DFEB : ArcanaStyle.paper), radius: 5).shadow(color: Color(hex: outcome == .defeat ? 0xD9DFEB : ArcanaStyle.paper), radius: 8)
-            .lineLimit(1).minimumScaleFactor(0.4).accessibilityLabel(word)
+            .lineLimit(1).minimumScaleFactor(0.4)
     }
 }

@@ -53,15 +53,21 @@ enum ArcanaStyle {
 
     // MARK: Type
 
-    /// `title` is Elsie Swash Caps, `word` Elsie, `number` Gloock, `name` Alegreya Sans, `text` Hanken Grotesk.
+    /// `title` is Arcana Swash (Elsie Swash Caps), `word` Arcana Text (Elsie), `number` Gloock, `name` Alegreya Sans, `text` Hanken Grotesk.
     enum Face: String, CaseIterable { case title, word, number, name, text }
 
-    /// The app's one way to Arcana's fonts. Until they ship, the system's serif and plain cuts stand in. Sizes are fixed: Larger
-    /// Text must not break the board.
-    static func uiFont(_ face: Face, _ size: CGFloat) -> UIFont {
-        if let family = families[face] {
-            return UIFont(descriptor: UIFontDescriptor(fontAttributes: [.family: family, .traits: [UIFontDescriptor.TraitKey.weight: weight(face)]]), size: size)
-        }
+    /// The app's one way to Arcana's fonts, the system's cuts while one is missing. Sizes are fixed: Larger Text must not break the
+    /// board. Arcana Swash and Arcana Text are Elsie with Gloock's digits and apostrophe in one file: Elsie has only old-style digits, and
+    /// SwiftUI forgets, now and then, a font put together from two. `ligatures` is for the large word at the end of a game: "ft" joined into
+    /// one letter is hard to read.
+    static func uiFont(_ face: Face, _ size: CGFloat, ligatures: Bool = false) -> UIFont {
+        guard let family = families[face] else { return plain(face, size) }
+        var own = UIFontDescriptor(fontAttributes: [.family: family, .traits: [UIFontDescriptor.TraitKey.weight: weight(face)]])
+        if ligatures { own = own.addingAttributes([.featureSettings: [[UIFontDescriptor.FeatureKey.type: kLigaturesType, UIFontDescriptor.FeatureKey.selector: kRareLigaturesOnSelector]]]) }
+        return UIFont(descriptor: own, size: size)
+    }
+
+    private static func plain(_ face: Face, _ size: CGFloat) -> UIFont {
         switch face {
         case .title, .word, .number:
             let system = UIFont.systemFont(ofSize: size, weight: weight(face))
@@ -69,6 +75,17 @@ enum ArcanaStyle {
         case .name: return .systemFont(ofSize: size * 0.97, weight: .bold, width: .condensed)
         case .text: return .systemFont(ofSize: size, weight: .semibold)
         }
+    }
+
+    /// The curly apostrophe, as a printed card has it.
+    static func curly(_ text: String) -> String { text.replacingOccurrences(of: "'", with: "\u{2019}") }
+
+    /// Whether Elsie can write all of it. One foreign letter in the system's face spoils a word: then the whole goes to the system's.
+    static func writes(_ text: String) -> Bool {
+        guard let family = families[.word] else { return false }
+        let letters = Array(text.filter { !$0.isWhitespace }.utf16)
+        var glyphs = [CGGlyph](repeating: 0, count: letters.count)
+        return letters.isEmpty || CTFontCreateWithFontDescriptor(UIFontDescriptor(fontAttributes: [.family: family]) as CTFontDescriptor, 16, nil).hasGlyphs(letters, &glyphs)
     }
     static func font(_ face: Face, _ size: CGFloat) -> Font { Font(uiFont(face, size) as CTFont) }
 
@@ -81,17 +98,16 @@ enum ArcanaStyle {
         }
     }
     private static let families: [Face: String] = {
-        let names: [Face: String] = [.title: "Elsie Swash Caps", .word: "Elsie", .number: "Gloock", .name: "Alegreya Sans", .text: "Hanken Grotesk"]
+        // This look's own two files; the others come with the app's list of fonts.
+        for file in ["ArcanaSwash-Black", "ArcanaText-Black"] {
+            if let url = Bundle.main.url(forResource: file, withExtension: "ttf") { CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil) }
+        }
+        let names: [Face: String] = [.title: "Arcana Swash", .word: "Arcana Text", .number: "Gloock", .name: "Alegreya Sans", .text: "Hanken Grotesk"]
         return names.filter { !UIFont.fontNames(forFamilyName: $0.value).isEmpty }
     }()
 
-    /// Elsie has only old-style digits: digits in its words are Gloock's.
     static func words(_ text: String, _ face: Face, _ size: CGFloat) -> Text {
-        var runs: [(text: String, digit: Bool)] = []
-        for character in text {
-            if let last = runs.last, last.digit == character.isNumber { runs[runs.count - 1].text.append(character) } else { runs.append((String(character), character.isNumber)) }
-        }
-        return runs.reduce(Text(verbatim: "")) { $0 + Text(verbatim: $1.text).font($1.digit ? font(.number, size * 0.98) : font(face, size)) }
+        Text(verbatim: curly(text)).font(writes(text) ? font(face, size) : Font(plain(face, size) as CTFont))
     }
 
     // MARK: Numbers
@@ -128,4 +144,8 @@ extension UIColor {
     static func arcana(_ hex: UInt32, _ alpha: CGFloat = 1) -> UIColor {
         UIColor(red: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: alpha)
     }
+}
+
+private extension CTFont {
+    func hasGlyphs(_ letters: [UniChar], _ glyphs: inout [CGGlyph]) -> Bool { CTFontGetGlyphsForCharacters(self, letters, &glyphs, letters.count) }
 }

@@ -15,7 +15,6 @@ extension LookSkin {
         ground: Color(hex: ArcanaStyle.paper), glassTop: Color(hex: 0xFFFDF6), glassBottom: Color(hex: 0xFBF2E1),
         hairline: LinearGradient(colors: [ArcanaStyle.inkColor.opacity(0.3), ArcanaStyle.inkColor.opacity(0.24)], startPoint: .top, endPoint: .bottom),
         light: true,
-        // Elsie has only old-style digits: the font file that ships must carry Gloock's.
         title: { size, _ in ArcanaStyle.font(size >= 24 ? .title : .word, size) },
         label: { ArcanaStyle.label($0, $1) })
 }
@@ -24,7 +23,7 @@ extension ArcanaStyle {
     static let inkColor = Color(hex: ink)
     /// Foil's shade, dark enough for words on paper.
     static let bronze: UInt32 = 0x7F5510
-    static let deepCoral: UInt32 = 0xA92F1D, sage: UInt32 = 0x3F5A3C, softInk: UInt32 = 0x4A5684
+    static let coral: UInt32 = 0xC63823, deepCoral: UInt32 = 0xA92F1D, sage: UInt32 = 0x3F5A3C, softInk: UInt32 = 0x4A5684
     /// The foot of every page.
     static let foot: UInt32 = 0x0E1A48
 
@@ -39,6 +38,7 @@ extension ArcanaStyle {
     /// The largest type up to `size` in which no single word is wider than `room`: German words are long and must not break.
     static func wordFont(_ text: String, _ face: Face, _ size: CGFloat, floor: CGFloat = 13, room: CGFloat) -> Font {
         // Smaller first, then broken at its hyphens, then in the narrow face.
+        guard writes(text) else { return font(.name, max(floor + 0.5, size - 2)) }
         let words = text.split(separator: " ").map(String.init), pieces = words.flatMap { word in word.split(separator: "-").map { word.contains("-") ? $0 + "-" : String($0) } }
         for part in [words, pieces] {
             let widest = part.map { ArcanaArt.width($0, face, size) }.max() ?? 0
@@ -56,7 +56,7 @@ extension ArcanaArt {
         made("paper", size, edge: buttonEdge, scale: scale) { cg in
             let box = CGRect(origin: .zero, size: size), outer = rounded(box, 7)
             cg.saveGState()
-            shadow(cg, y: 3, blur: 7, .arcana(ArcanaStyle.ink, 0.36), scale: scale)
+            shadow(cg, y: 2.5, blur: 5, .arcana(ArcanaStyle.ink, 0.38), scale: scale)
             UIColor.arcana(0xFFFDF7).setFill()
             outer.fill()
             cg.restoreGState()
@@ -121,7 +121,7 @@ extension ArcanaArt {
     }
 
     /// Straight sides under an arch as wide as they stand apart.
-    private static func arch(_ box: CGRect, foot: CGFloat) -> UIBezierPath {
+    static func arch(_ box: CGRect, foot: CGFloat) -> UIBezierPath {
         let rise = min(box.width * 0.31, box.height * 0.3), bend: CGFloat = 0.5523, path = UIBezierPath()
         path.move(to: CGPoint(x: box.minX, y: box.minY + rise))
         path.addCurve(to: CGPoint(x: box.midX, y: box.minY), controlPoint1: CGPoint(x: box.minX, y: box.minY + rise * (1 - bend)), controlPoint2: CGPoint(x: box.midX - box.width / 2 * bend, y: box.minY))
@@ -154,7 +154,7 @@ extension ArcanaArt {
         return made("moon|\(share)", CGSize(width: diameter, height: diameter), edge: edge, scale: scale) { cg in
             let box = CGRect(x: 0, y: 0, width: diameter, height: diameter), rim = max(1.5, diameter * 0.055)
             cg.saveGState()
-            shadow(cg, y: 2, blur: 4, .arcana(ArcanaStyle.ink, 0.45), scale: scale)
+            shadow(cg, y: 1, blur: 2, .arcana(ArcanaStyle.ink, 0.45), scale: scale)
             UIColor.arcana(ArcanaStyle.foil).setFill()
             cg.fillEllipse(in: box)
             cg.restoreGState()

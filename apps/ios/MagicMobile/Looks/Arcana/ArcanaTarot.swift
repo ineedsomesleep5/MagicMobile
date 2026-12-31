@@ -10,6 +10,9 @@ struct ArcanaTarot: View {
     var card: ZoneCard?
     let title: String
     let width: CGFloat
+    var choice = CardArtSelection.active
+    /// A picture shipped with the app, on a page without a commander.
+    var shipped: ArenaHomeArt?
     /// Room for what lies on the art's foot: night rises behind it.
     var foot: CGFloat = 0
     /// Shows that a touch changes it.
@@ -18,7 +21,7 @@ struct ArcanaTarot: View {
     @State private var arrived: UIImage?
     @State private var shown: Picture?
 
-    struct Picture { let name: String, art: UIImage, figure: HeroFigure? }
+    struct Picture { let name: String, art: UIImage, figure: HeroFigure?; var choice = CardArtSelection.active }
     /// Drawn last, so Home stands complete the moment you come back to it.
     @MainActor static var last: Picture?
 
@@ -27,7 +30,7 @@ struct ArcanaTarot: View {
     static func window(_ width: CGFloat) -> CGRect { CGRect(x: width * 0.141, y: height(width) * 0.11, width: width * 0.717, height: height(width) * 0.733) }
     static func panel(_ width: CGFloat) -> CGRect { CGRect(x: width * 0.145, y: height(width) * 0.86, width: width * 0.71, height: height(width) * 0.076) }
 
-    private var picture: Picture? { [shown, Self.last].compactMap { $0 }.first { $0.name == name } }
+    private var picture: Picture? { [shown, Self.last].compactMap { $0 }.first { $0.name == name && $0.choice == choice } }
     /// A card with the player's own picture shows all of it: its art box may hold nothing but lettering.
     private var own: Bool { card?.card.isToken != true && name.map { CustomCardArt.shared.revision(forName: $0) != nil } == true }
 
@@ -35,7 +38,9 @@ struct ArcanaTarot: View {
         let height = Self.height(width), window = Self.window(width)
         ZStack(alignment: .topLeading) {
             Color(hex: ArcanaStyle.night).frame(width: window.width + 4, height: window.height + 4).offset(x: window.minX - 2, y: window.minY - 2)
-            if name == nil {
+            if let shipped {
+                ArenaFocusedArt(art: shipped).frame(width: window.width, height: window.height).clipped().offset(x: window.minX, y: window.minY)
+            } else if name == nil {
                 ArcanaEmblem(kind: .sun, size: width * 0.3).frame(width: window.width, height: window.height).offset(x: window.minX, y: window.minY)
             } else if let picture {
                 art(picture.art, picture, window).transition(.opacity)
@@ -62,8 +67,8 @@ struct ArcanaTarot: View {
             guard let art = arrived, let name else { return }
             let figure = await HeroFigure.of(art, name: name)
             guard !Task.isCancelled else { return }
-            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.42)) { shown = Picture(name: name, art: art, figure: figure) }
-            if card == nil { Self.last = Picture(name: name, art: art, figure: figure) }
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.42)) { shown = Picture(name: name, art: art, figure: figure, choice: choice) }
+            if card == nil { Self.last = Picture(name: name, art: art, figure: figure, choice: choice) }
         }
     }
 
@@ -95,35 +100,51 @@ struct ArcanaTarot: View {
         if let card {
             NativeCardArtworkView(card: card, variant: .inspection, contentMode: .fill, artOnly: !own, settled: { arrived = $0 }) { _, _ in Color.clear }
         } else {
-            NativeCardArtworkView(name: name, variant: .inspection, contentMode: .fill, artOnly: !own, settled: { arrived = $0 }) { _, _ in Color.clear }
+            NativeCardArtworkView(name: name, variant: .inspection, contentMode: .fill, artOnly: !own, art: choice, settled: { arrived = $0 }) { _, _ in Color.clear }
         }
     }
 
-    /// A long name gets a taller panel of its own over the painted one, which hides this much of the window's foot.
+    /// How a name stands on its panel: on the painted one; on a taller one of its own, over two lines; or, the longest, on a banner across
+    /// the whole card in the narrow face. No name is cut.
+    private enum Banner { case one, two, whole }
+
+    /// How much of the window's foot a taller panel hides.
     static func covered(_ title: String, width: CGFloat, swap: Bool) -> CGFloat {
-        words(title, width: width, swap: swap).two ? max(0, window(width).maxY - (panel(width).maxY - tall)) : 0
+        let banner = banner(title, width: width, swap: swap)
+        return banner == .one ? 0 : max(0, window(width).maxY - (panel(width).maxY - tall(banner)))
     }
-    private static let tall: CGFloat = 40
-    private static func words(_ title: String, width: CGFloat, swap: Bool) -> (type: CGFloat, small: CGFloat, two: Bool) {
-        let panel = panel(width), type = min(24, max(14, panel.height * 0.68)), small = max(13, type * 0.72)
-        return (type, small, ArcanaArt.width(title, .title, small) > panel.width - (swap ? 30 : 12))
+    private static func tall(_ banner: Banner) -> CGFloat { banner == .whole ? 54 : 40 }
+    private static func type(_ width: CGFloat) -> (large: CGFloat, small: CGFloat) {
+        let large = min(24, max(14, panel(width).height * 0.68))
+        return (large, max(13, large * 0.72))
+    }
+
+    private static func banner(_ title: String, width: CGFloat, swap: Bool) -> Banner {
+        let room = panel(width).width - (swap ? 32 : 12)
+        if ArcanaArt.width(title, .title, type(width).small) <= room { return .one }
+        let longest = title.split(separator: " ").map { ArcanaArt.width(String($0), .word, 13) }.max() ?? 0
+        let wide = room + (swap ? min(20, width - 8 - panel(width).width) : 0)
+        return longest <= wide && ArcanaArt.width(title, .word, 14) <= wide * 1.7 ? .two : .whole
     }
 
     private var words: some View {
-        let panel = Self.panel(width), (type, small, two) = Self.words(title, width: width, swap: swap), height = two ? Self.tall : panel.height
+        let panel = Self.panel(width), banner = Self.banner(title, width: width, swap: swap), (large, small) = Self.type(width)
+        let height = banner == .one ? panel.height : Self.tall(banner), wide = banner == .whole ? width - 8 : banner == .two && swap ? min(width - 8, panel.width + 20) : panel.width
         return HStack(spacing: 5) {
             Group {
-                if two { Text(title).font(ArcanaStyle.font(.word, 14)).lineLimit(2).minimumScaleFactor(13 / 14).multilineTextAlignment(.center) } else {
-                    ArcanaStyle.words(title, .title, type).lineLimit(1).minimumScaleFactor(small / type).accessibilityLabel(title)
+                switch banner {
+                case .one: ArcanaStyle.words(title, .title, large).lineLimit(1).minimumScaleFactor(small / large).accessibilityLabel(title)
+                case .two: ArcanaStyle.words(title, .word, 14).lineLimit(2).minimumScaleFactor(13 / 14)
+                case .whole: Text(ArcanaStyle.curly(title)).font(ArcanaStyle.font(.name, width > 180 ? 18 : 14)).lineLimit(3).minimumScaleFactor(0.72)
                 }
             }
-            .frame(maxWidth: .infinity)
+            .multilineTextAlignment(.center).frame(maxWidth: .infinity)
             if swap { ArcanaIcon(symbol: "swap", size: 16) }
         }
         .foregroundStyle(ArcanaStyle.inkColor)
         .padding(.leading, 6).padding(.trailing, 5)
-        .frame(width: panel.width, height: height)
-        .background { if two { Color(hex: 0xFDF6E9).border(Color(hex: 0xC79A3A), width: 1.25) } }
-        .offset(x: panel.minX, y: panel.maxY - height)
+        .frame(width: wide, height: height)
+        .background { if banner != .one { Color(hex: 0xFDF6E9).border(Color(hex: 0xC79A3A), width: 1.25) } }
+        .offset(x: panel.midX - wide / 2, y: panel.maxY - height)
     }
 }

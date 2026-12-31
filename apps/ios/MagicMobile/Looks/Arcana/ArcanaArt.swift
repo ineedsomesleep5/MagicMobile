@@ -332,7 +332,7 @@ enum ArcanaArt {
     /// On cloth a button throws a deep shadow; on paper a light one that ends inside the picture.
     private static func buttonShadow(_ cg: CGContext, _ state: Press, y: CGFloat, blur: CGFloat, strength: CGFloat, paper: Bool, scale: CGFloat) {
         let down = state == .pressed
-        shadow(cg, y: down ? 1 : paper ? 3 : y, blur: down ? 3 : paper ? 5.5 : blur, paper ? .arcana(ArcanaStyle.ink, 0.4) : .arcana(ArcanaStyle.shade, strength), scale: scale)
+        shadow(cg, y: down ? 1 : paper ? 2.5 : y, blur: down ? 3 : paper ? 4.5 : blur, paper ? .arcana(ArcanaStyle.ink, 0.4) : .arcana(ArcanaStyle.shade, strength), scale: scale)
     }
 
     /// The one main button: foil, a line of paper, coral.
