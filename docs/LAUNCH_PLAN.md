@@ -139,4 +139,6 @@ rule twists, not deeper thinking, so phones stay cool.
 
 ## Log
 
+- 2026-12-31 (Claude): the ranked model for section 5 (docs/RANKED_MODEL.md). The simulator speaks against choosing each AI for the one player and against extra pay for beating a
+  favourite; it speaks for a weekly retune, an easier AI after two losses, placements of their own, and an underdog pip that stops at Gold. Migration waits in `supabase/pending`, switches off.
 - 2026-12-31 (Claude): research on rivals, AI, ranking, news and the engine pipeline; layout study from real screens; art fix (PR 311); draft shelf rules; both cloud workflows; six looks started.

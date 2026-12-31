@@ -1,0 +1,537 @@
+{
+ "source": "scripts/ranked/joint_fit.py export (docs/RANKED_MODEL.md)",
+ "first": 0.402,
+ "people": 0.787,
+ "peopleSE": 0.542,
+ "commanderSpread": 0.233,
+ "levels": [
+  {
+   "skill": 1,
+   "mistakes": 15,
+   "strength": -1.047,
+   "se": 0.105
+  },
+  {
+   "skill": 2,
+   "mistakes": 15,
+   "strength": -0.48,
+   "se": 0.088
+  },
+  {
+   "skill": 3,
+   "mistakes": 10,
+   "strength": -0.197,
+   "se": 0.075
+  },
+  {
+   "skill": 4,
+   "mistakes": 0,
+   "strength": 0,
+   "se": 0.0
+  },
+  {
+   "skill": 6,
+   "mistakes": 0,
+   "strength": 0.207,
+   "se": 0.076
+  }
+ ],
+ "decks": [
+  {
+   "id": "ai-krenko-mob-boss-exhibition",
+   "commander": "Krenko, Mob Boss",
+   "bracket": 1,
+   "strength": 1.555,
+   "se": 0.38,
+   "power": 9.3
+  },
+  {
+   "id": "ai-tergrid-god-of-fright-optimized",
+   "commander": "Tergrid, God of Fright",
+   "bracket": 5,
+   "strength": 1.311,
+   "se": 0.543,
+   "power": 9.2
+  },
+  {
+   "id": "draconic-destruction",
+   "commander": "Atarka, World Render",
+   "bracket": 2,
+   "strength": 1.199,
+   "se": 0.4,
+   "power": 9.2
+  },
+  {
+   "id": "ai-kaalia-of-the-vast-optimized",
+   "commander": "Kaalia of the Vast",
+   "bracket": 5,
+   "strength": 1.167,
+   "se": 0.49,
+   "power": 9.2
+  },
+  {
+   "id": "ai-the-ur-dragon-upgraded",
+   "commander": "The Ur-Dragon",
+   "bracket": 3,
+   "strength": 1.038,
+   "se": 0.384,
+   "power": 8.7
+  },
+  {
+   "id": "ai-kaalia-of-the-vast-core",
+   "commander": "Kaalia of the Vast",
+   "bracket": 2,
+   "strength": 1.037,
+   "se": 0.564,
+   "power": 8.6
+  },
+  {
+   "id": "ai-lathliss-dragon-queen-core",
+   "commander": "Lathliss, Dragon Queen",
+   "bracket": 2,
+   "strength": 1.026,
+   "se": 0.543,
+   "power": 10.0
+  },
+  {
+   "id": "ai-edgar-markov-core",
+   "commander": "Edgar Markov",
+   "bracket": 2,
+   "strength": 0.968,
+   "se": 0.482,
+   "power": 8.6
+  },
+  {
+   "id": "ai-gishath-suns-avatar-exhibition",
+   "commander": "Gishath, Sun's Avatar",
+   "bracket": 1,
+   "strength": 0.951,
+   "se": 0.362,
+   "power": 7.8
+  },
+  {
+   "id": "ai-miirym-sentinel-wyrm-optimized",
+   "commander": "Miirym, Sentinel Wyrm",
+   "bracket": 4,
+   "strength": 0.949,
+   "se": 0.536,
+   "power": 8.3
+  },
+  {
+   "id": "ai-krenko-mob-boss-upgraded",
+   "commander": "Krenko, Mob Boss",
+   "bracket": 3,
+   "strength": 0.947,
+   "se": 0.368,
+   "power": 7.8
+  },
+  {
+   "id": "ai-sythis-harvests-hand-core",
+   "commander": "Sythis, Harvest's Hand",
+   "bracket": 2,
+   "strength": 0.926,
+   "se": 0.536,
+   "power": 7.9
+  },
+  {
+   "id": "ai-hakbal-of-the-surging-soul-core",
+   "commander": "Hakbal of the Surging Soul",
+   "bracket": 2,
+   "strength": 0.842,
+   "se": 0.381,
+   "power": 8.2
+  },
+  {
+   "id": "ai-the-ur-dragon-core",
+   "commander": "The Ur-Dragon",
+   "bracket": 2,
+   "strength": 0.841,
+   "se": 0.469,
+   "power": 7.9
+  },
+  {
+   "id": "ai-gishath-suns-avatar-upgraded",
+   "commander": "Gishath, Sun's Avatar",
+   "bracket": 3,
+   "strength": 0.72,
+   "se": 0.375,
+   "power": 7.8
+  },
+  {
+   "id": "ai-krenko-mob-boss-optimized",
+   "commander": "Krenko, Mob Boss",
+   "bracket": 5,
+   "strength": 0.707,
+   "se": 0.525,
+   "power": 7.3
+  },
+  {
+   "id": "ai-kinnan-bonder-prodigy-upgraded",
+   "commander": "Kinnan, Bonder Prodigy",
+   "bracket": 4,
+   "strength": 0.703,
+   "se": 0.542,
+   "power": 8.0
+  },
+  {
+   "id": "ai-gishath-suns-avatar-core",
+   "commander": "Gishath, Sun's Avatar",
+   "bracket": 2,
+   "strength": 0.655,
+   "se": 0.429,
+   "power": 7.3
+  },
+  {
+   "id": "ai-lathril-blade-of-the-elves-exhibition",
+   "commander": "Lathril, Blade of the Elves",
+   "bracket": 1,
+   "strength": 0.653,
+   "se": 0.388,
+   "power": 6.6
+  },
+  {
+   "id": "token-triumph",
+   "commander": "Emmara, Soul of the Accord",
+   "bracket": 2,
+   "strength": 0.641,
+   "se": 0.4,
+   "power": 6.4
+  },
+  {
+   "id": "ai-gishath-suns-avatar-optimized",
+   "commander": "Gishath, Sun's Avatar",
+   "bracket": 4,
+   "strength": 0.492,
+   "se": 0.522,
+   "power": 6.0
+  },
+  {
+   "id": "ai-old-gnawbone-core",
+   "commander": "Old Gnawbone",
+   "bracket": 2,
+   "strength": 0.488,
+   "se": 0.373,
+   "power": 6.9
+  },
+  {
+   "id": "ai-edgar-markov-upgraded",
+   "commander": "Edgar Markov",
+   "bracket": 4,
+   "strength": 0.479,
+   "se": 0.37,
+   "power": 6.6
+  },
+  {
+   "id": "ai-omnath-locus-of-creation-optimized",
+   "commander": "Omnath, Locus of Creation",
+   "bracket": 5,
+   "strength": 0.434,
+   "se": 0.542,
+   "power": 6.7
+  },
+  {
+   "id": "ai-the-ur-dragon-optimized",
+   "commander": "The Ur-Dragon",
+   "bracket": 5,
+   "strength": 0.433,
+   "se": 0.508,
+   "power": 7.0
+  },
+  {
+   "id": "ai-isshin-two-heavens-as-one-core",
+   "commander": "Isshin, Two Heavens as One",
+   "bracket": 2,
+   "strength": 0.419,
+   "se": 0.536,
+   "power": 7.0
+  },
+  {
+   "id": "ai-syr-gwyn-hero-of-ashvale-core",
+   "commander": "Syr Gwyn, Hero of Ashvale",
+   "bracket": 2,
+   "strength": 0.369,
+   "se": 0.488,
+   "power": 6.5
+  },
+  {
+   "id": "ai-winota-joiner-of-forces-optimized",
+   "commander": "Winota, Joiner of Forces",
+   "bracket": 5,
+   "strength": 0.343,
+   "se": 0.55,
+   "power": 5.9
+  },
+  {
+   "id": "ai-miirym-sentinel-wyrm-core",
+   "commander": "Miirym, Sentinel Wyrm",
+   "bracket": 2,
+   "strength": 0.317,
+   "se": 0.504,
+   "power": 6.4
+  },
+  {
+   "id": "first-flight",
+   "commander": "Isperia, Supreme Judge",
+   "bracket": 2,
+   "strength": 0.292,
+   "se": 0.382,
+   "power": 6.6
+  },
+  {
+   "id": "ai-arahbo-roar-of-the-world-core",
+   "commander": "Arahbo, Roar of the World",
+   "bracket": 2,
+   "strength": 0.274,
+   "se": 0.482,
+   "power": 6.1
+  },
+  {
+   "id": "ai-lathril-blade-of-the-elves-upgraded",
+   "commander": "Lathril, Blade of the Elves",
+   "bracket": 3,
+   "strength": 0.245,
+   "se": 0.514,
+   "power": 5.4
+  },
+  {
+   "id": "ai-krenko-mob-boss-core",
+   "commander": "Krenko, Mob Boss",
+   "bracket": 2,
+   "strength": 0.237,
+   "se": 0.403,
+   "power": 6.6
+  },
+  {
+   "id": "ai-edgar-markov-optimized",
+   "commander": "Edgar Markov",
+   "bracket": 4,
+   "strength": 0.222,
+   "se": 0.55,
+   "power": 6.1
+  },
+  {
+   "id": "grave-danger",
+   "commander": "Gisa and Geralf",
+   "bracket": 2,
+   "strength": 0.203,
+   "se": 0.363,
+   "power": 5.1
+  },
+  {
+   "id": "ai-kinnan-bonder-prodigy-optimized",
+   "commander": "Kinnan, Bonder Prodigy",
+   "bracket": 5,
+   "strength": 0.172,
+   "se": 0.553,
+   "power": 5.6
+  },
+  {
+   "id": "ai-tiamat-core",
+   "commander": "Tiamat",
+   "bracket": 2,
+   "strength": 0.157,
+   "se": 0.412,
+   "power": 5.6
+  },
+  {
+   "id": "ai-wilhelt-the-rotcleaver-upgraded",
+   "commander": "Wilhelt, the Rotcleaver",
+   "bracket": 3,
+   "strength": 0.065,
+   "se": 0.46,
+   "power": 4.5
+  },
+  {
+   "id": "ai-atraxa-praetors-voice-upgraded",
+   "commander": "Atraxa, Praetors' Voice",
+   "bracket": 3,
+   "strength": 0.064,
+   "se": 0.544,
+   "power": 5.8
+  },
+  {
+   "id": "ai-rafiq-of-the-many-upgraded",
+   "commander": "Rafiq of the Many",
+   "bracket": 3,
+   "strength": 0.044,
+   "se": 0.544,
+   "power": 4.4
+  },
+  {
+   "id": "ai-lathril-blade-of-the-elves-core",
+   "commander": "Lathril, Blade of the Elves",
+   "bracket": 2,
+   "strength": 0.037,
+   "se": 0.436,
+   "power": 4.8
+  },
+  {
+   "id": "ai-meren-of-clan-nel-toth-core",
+   "commander": "Meren of Clan Nel Toth",
+   "bracket": 2,
+   "strength": -0.041,
+   "se": 0.514,
+   "power": 5.1
+  },
+  {
+   "id": "ai-arcades-the-strategist-core",
+   "commander": "Arcades, the Strategist",
+   "bracket": 2,
+   "strength": -0.099,
+   "se": 0.538,
+   "power": 4.8
+  },
+  {
+   "id": "ai-lord-windgrace-core",
+   "commander": "Lord Windgrace",
+   "bracket": 2,
+   "strength": -0.131,
+   "se": 0.541,
+   "power": 4.8
+  },
+  {
+   "id": "ai-prosper-tome-bound-upgraded",
+   "commander": "Prosper, Tome-Bound",
+   "bracket": 3,
+   "strength": -0.141,
+   "se": 0.546,
+   "power": 4.9
+  },
+  {
+   "id": "ai-tormod-the-desecrator-core",
+   "commander": "Tormod, the Desecrator",
+   "bracket": 2,
+   "strength": -0.15,
+   "se": 0.519,
+   "power": 4.4
+  },
+  {
+   "id": "ai-lathril-blade-of-the-elves-optimized",
+   "commander": "Lathril, Blade of the Elves",
+   "bracket": 4,
+   "strength": -0.158,
+   "se": 0.532,
+   "power": 4.0
+  },
+  {
+   "id": "chaos-incarnate",
+   "commander": "Kardur, Doomscourge",
+   "bracket": 2,
+   "strength": -0.189,
+   "se": 0.398,
+   "power": 3.1
+  },
+  {
+   "id": "ai-marisi-breaker-of-the-coil-exhibition",
+   "commander": "Marisi, Breaker of the Coil",
+   "bracket": 1,
+   "strength": -0.264,
+   "se": 0.526,
+   "power": 3.8
+  },
+  {
+   "id": "ai-wilhelt-the-rotcleaver-core",
+   "commander": "Wilhelt, the Rotcleaver",
+   "bracket": 2,
+   "strength": -0.285,
+   "se": 0.448,
+   "power": 4.3
+  },
+  {
+   "id": "ai-meren-of-clan-nel-toth-exhibition",
+   "commander": "Meren of Clan Nel Toth",
+   "bracket": 3,
+   "strength": -0.311,
+   "se": 0.503,
+   "power": 4.0
+  },
+  {
+   "id": "ai-teysa-karlov-core",
+   "commander": "Teysa Karlov",
+   "bracket": 2,
+   "strength": -0.354,
+   "se": 0.543,
+   "power": 3.4
+  },
+  {
+   "id": "ai-marrow-gnawer-core",
+   "commander": "Marrow-Gnawer",
+   "bracket": 2,
+   "strength": -0.431,
+   "se": 0.543,
+   "power": 3.7
+  },
+  {
+   "id": "ai-marisi-breaker-of-the-coil-core",
+   "commander": "Marisi, Breaker of the Coil",
+   "bracket": 2,
+   "strength": -0.446,
+   "se": 0.529,
+   "power": 3.3
+  },
+  {
+   "id": "ai-karador-ghost-chieftain-core",
+   "commander": "Karador, Ghost Chieftain",
+   "bracket": 2,
+   "strength": -0.492,
+   "se": 0.552,
+   "power": 3.6
+  },
+  {
+   "id": "ai-wilhelt-the-rotcleaver-optimized",
+   "commander": "Wilhelt, the Rotcleaver",
+   "bracket": 5,
+   "strength": -0.522,
+   "se": 0.535,
+   "power": 3.8
+  },
+  {
+   "id": "ai-kumena-tyrant-of-orazca-core",
+   "commander": "Kumena, Tyrant of Orazca",
+   "bracket": 2,
+   "strength": -0.66,
+   "se": 0.538,
+   "power": 3.7
+  },
+  {
+   "id": "ai-phelddagrif-core",
+   "commander": "Phelddagrif",
+   "bracket": 2,
+   "strength": -0.677,
+   "se": 0.516,
+   "power": 4.5
+  },
+  {
+   "id": "ai-korvold-fae-cursed-king-optimized",
+   "commander": "Korvold, Fae-Cursed King",
+   "bracket": 4,
+   "strength": -0.726,
+   "se": 0.555,
+   "power": 2.9
+  },
+  {
+   "id": "ai-muldrotha-the-gravetide-upgraded",
+   "commander": "Muldrotha, the Gravetide",
+   "bracket": 3,
+   "strength": -0.866,
+   "se": 0.56,
+   "power": 2.5
+  },
+  {
+   "id": "ai-kynaios-and-tiro-of-meletis-exhibition",
+   "commander": "Kynaios and Tiro of Meletis",
+   "bracket": 1,
+   "strength": -1.029,
+   "se": 0.548,
+   "power": 1.5
+  },
+  {
+   "id": "ai-zedruu-the-greathearted-core",
+   "commander": "Zedruu the Greathearted",
+   "bracket": 2,
+   "strength": -1.763,
+   "se": 0.586,
+   "power": 1.1
+  }
+ ]
+}

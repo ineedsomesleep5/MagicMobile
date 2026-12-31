@@ -734,6 +734,12 @@ contradicting one.
 
 ## Server
 
+- 2026-12-31 (Claude, ranked model): (1) An AI chosen so that *this player* wins 55 to 65% makes rank measure games played, not strength (rank correlation 0.77 → 0.45 in
+  `season_sim.py`), and people can lose on purpose to look weak. **Rule:** difficulty follows the ladder place; tune the tier's average. (2) A one-pip bonus is small where a win
+  pays two and doubles the pay where a win pays one: check every bonus as "which win rate breaks even". (3) Raw records per deck or tier mislead, because strong players meet
+  the hard decks: `joint_fit.py` allows for who was playing. (4) The record check forgives one AI skill step, so a ticket may not ask an old app for more than that. Where:
+  docs/RANKED_MODEL.md, `supabase/pending/ranked_fair_match.sql`.
+
 - 2026-11-17 (Cursor, send feedback): `grant execute ... to service_role` fails on a database that has no such role, and PGlite doesn't
   create it. **Rule:** grant inside `do` after `pg_roles` shows the role, and create `service_role` in the PGlite harness
   before the migration. `mm_feedback_summary(p_since)` is the start of the window (`created_at >= p_since`), not the end.
