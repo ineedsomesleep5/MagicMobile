@@ -12,9 +12,17 @@ final class LookTourUITests: XCTestCase {
     }
 
     func testModernBoards() { tour("modern") }
-    func testInkBoards() { tour("ink") }
     func testModernPages() { pages("modern") }
+    func testInkBoards() { tour("ink") }
     func testInkPages() { pages("ink") }
+    func testArcanaBoards() { tour("arcana") }
+    func testArcanaPages() { pages("arcana") }
+    func testTavernBoards() { tour("tavern") }
+    func testTavernPages() { pages("tavern") }
+    func testObservatoryBoards() { tour("observatory") }
+    func testObservatoryPages() { pages("observatory") }
+    func testGateBoards() { tour("gate") }
+    func testGatePages() { pages("gate") }
 
     private func tour(_ look: String) {
         for board in ["normal-battlefield", "crowded-battlefield", "attached-permanents", "combat-arrows", "stack-response-prompt",
