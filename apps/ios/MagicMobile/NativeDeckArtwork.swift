@@ -1,6 +1,29 @@
 import Foundation
 import ImageIO
 
+/// Scryfall's picture sizes. They are WebP since January 1, 2027: that day its JPEGs small, large, art_crop and border_crop went
+/// away and normal became jpeg (scryfall.com/blog, "New WebP images"). The old names are still read where they were saved.
+enum ScryfallPicture {
+    static let mimeTypes = ["image/webp", "image/jpeg", "image/png"]
+    static let accept = "image/webp,image/jpeg;q=0.9,image/png;q=0.8"
+    /// What ImageIO calls those files.
+    static let fileTypes = ["org.webmproject.webp", "public.jpeg", "public.png"]
+    private static let renamed = ["small": "thumb", "normal": "grid", "large": "display", "art_crop": "art", "border_crop": "crop"]
+
+    /// The address of `size` ("thumb", "grid", "display") in a card's `image_uris`, from before the change or after it.
+    static func address(_ size: String, in uris: [String: String]) -> String? {
+        uris[size] ?? renamed.first { $0.value == size }.flatMap { uris[$0.key] } ?? (size == "grid" ? uris["jpeg"] : nil)
+    }
+
+    /// An address saved before the change (a download that was still running), as it is now; any other address is left alone.
+    static func current(_ url: URL) -> URL {
+        guard url.host?.lowercased() == "cards.scryfall.io", url.pathExtension.lowercased() == "jpg", url.pathComponents.count > 2,
+              let size = renamed[url.pathComponents[1]], var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url }
+        parts.path = "/" + ([size] + url.deletingPathExtension().pathComponents.dropFirst(2)).joined(separator: "/") + ".webp"
+        return parts.url ?? url
+    }
+}
+
 /// Artwork only; never resolves or changes rules/deck metadata.
 /// Network callers must obtain consent to share card names and IP with Scryfall.
 actor NativeDeckArtwork {
@@ -8,9 +31,9 @@ actor NativeDeckArtwork {
     static let maximumBytes = 2 * 1024 * 1024
     static let maximumPixels = 4_000_000
     enum Variant: String, Hashable {
-        case compact = "small"
-        case board = "normal"
-        case inspection = "large"
+        case compact = "thumb"
+        case board = "grid"
+        case inspection = "display"
         var minimumShortEdge: Int { self == .inspection ? 672 : 1 }
         var maximumDecodedEdge: Int { self == .inspection ? 1400 : 680 }
     }
@@ -326,7 +349,7 @@ actor NativeDeckArtwork {
               let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
               CGImageSourceGetCount(source) == 1,
               CGImageSourceGetStatus(source) == .statusComplete,
-              let type = CGImageSourceGetType(source) as String?, ["public.jpeg", "public.png"].contains(type),
+              let type = CGImageSourceGetType(source) as String?, ScryfallPicture.fileTypes.contains(type),
               let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
               let width = properties[kCGImagePropertyPixelWidth] as? Int,
               let height = properties[kCGImagePropertyPixelHeight] as? Int,
@@ -386,7 +409,7 @@ actor NativeDeckArtwork {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
         request.httpShouldHandleCookies = false
         request.setValue("MagicMobile-NativeDeckArtwork/1.0", forHTTPHeaderField: "User-Agent")
-        request.setValue("image/jpeg,image/png;q=0.9", forHTTPHeaderField: "Accept")
+        request.setValue(ScryfallPicture.accept, forHTTPHeaderField: "Accept")
         return request
     }
     static func isAllowed(_ url: URL) -> Bool {
@@ -404,7 +427,7 @@ actor NativeDeckArtwork {
         guard let url = response.url, isAllowed(url) else { throw ArtworkError.unsafeURL }
         guard response.statusCode == 200 else { throw ArtworkError.httpStatus(response.statusCode) }
         guard response.expectedContentLength <= Int64(maximumBytes) else { throw ArtworkError.oversized }
-        guard ["image/jpeg", "image/png"].contains(response.mimeType?.lowercased() ?? "") else { throw ArtworkError.invalidResponse }
+        guard ScryfallPicture.mimeTypes.contains(response.mimeType?.lowercased() ?? "") else { throw ArtworkError.invalidResponse }
     }
     static func append(_ byte: UInt8, to data: inout Data) throws {
         guard data.count < maximumBytes else { throw ArtworkError.oversized }

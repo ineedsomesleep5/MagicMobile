@@ -316,8 +316,8 @@ final class NativeAssetDownloadsTests: XCTestCase {
         XCTAssertEqual(try queuedKeys(directory.appendingPathComponent("queue")).map { $0.hasPrefix("token:") }, [true, false, false],
                        "Token images are queued before card images")
         XCTAssertEqual(DownloadImageFixtureProtocol.urls.count, 3)
-        XCTAssertEqual(Set(DownloadImageFixtureProtocol.urls.map(\.lastPathComponent)), ["front.jpg", "back.jpg", "exact-soldier.jpg"])
-        XCTAssertTrue(DownloadImageFixtureProtocol.urls.allSatisfy { $0.host == "cards.scryfall.io" && $0.path.hasPrefix("/normal/") })
+        XCTAssertEqual(Set(DownloadImageFixtureProtocol.urls.map(\.lastPathComponent)), ["front.webp", "back.webp", "exact-soldier.webp"])
+        XCTAssertTrue(DownloadImageFixtureProtocol.urls.allSatisfy { $0.host == "cards.scryfall.io" && $0.path.hasPrefix("/grid/") })
         let frontData = await store.image(key: NativeAssetStore.cardKey(front), quality: .standard)
         let backData = await store.image(key: NativeAssetStore.cardKey(back), quality: .standard)
         let tokenData = await store.image(key: NativeAssetStore.tokenKey(tokenID), quality: .standard)
@@ -838,7 +838,7 @@ final class NativeAssetDownloadsTests: XCTestCase {
         XCTAssertEqual(try queuedKeys(directory.appendingPathComponent("queue")),
                        ["print:cmm/400", "print:isd/51", "print:isd/51:back", NativeAssetStore.cardKey(ring)],
                        "The chosen art and the back of a double-faced printing queue before the default art")
-        XCTAssertEqual(Set(DownloadImageFixtureProtocol.urls.map(\.lastPathComponent)), ["cmm-400.jpg", "isd-51-front.jpg", "isd-51-back.jpg", "default-ring.jpg"])
+        XCTAssertEqual(Set(DownloadImageFixtureProtocol.urls.map(\.lastPathComponent)), ["cmm-400.webp", "isd-51-front.webp", "isd-51-back.webp", "default-ring.webp"])
         let identifiers = await transport.identifiers
         XCTAssertEqual(identifiers, [["set": "cmm", "collector_number": "400"], ["set": "isd", "collector_number": "51"]],
                        "Printings are resolved by set and collector number, never by name")

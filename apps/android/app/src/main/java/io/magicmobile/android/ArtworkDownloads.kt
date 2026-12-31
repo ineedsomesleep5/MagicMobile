@@ -143,7 +143,7 @@ internal class ArtworkDownloadClient(private val context: Context) {
             checkActive()
             if(Artwork.hasDownload(context,key,quality))return
             val url=record.images[quality.imageVersion]?.let(::URL) ?: error("No artwork at this quality.")
-            val data=ArtworkTransport.bytes(context,url,2*1024*1024,setOf("image/jpeg","image/png"))
+            val data=ArtworkTransport.bytes(context,url,2*1024*1024,ScryfallPicture.TYPES)
             checkActive()
             check(Artwork.saveDownload(context,key,quality,data)){"Artwork did not meet ${quality.label.lowercase()} quality."}
         }

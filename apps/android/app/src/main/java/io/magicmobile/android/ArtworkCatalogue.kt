@@ -118,7 +118,7 @@ internal class ArtworkCatalogue {
             // A saved reverse face of a double-faced token keeps ":back" on its UUID.
             val id=root.text("id")?.takeIf{Wire.uuid(it.removeSuffix(":back"))} ?: return null
             val name=root.text("name")?.takeIf{it.isNotBlank()&&it.length<=512} ?: return null
-            fun images(value:Obj?)=value.orEmpty().filter{(key,value)->key in setOf("small","normal","large")&&value is String&&allowedImage(value)}.mapValues{it.value as String}
+            fun images(value:Obj?)=ScryfallPicture.addresses(value).filterValues(::allowedImage)
             val faceObjects=root.array("card_faces").take(8).map(Wire::objectValue)
             val faces=faceObjects.mapNotNull { face->face.text("name")?.takeIf{it.isNotBlank()&&it.length<=512}?.let{ArtworkRecord(id,it,images(face.obj("image_uris")))}}
             val face=faceObjects.firstOrNull().orEmpty()

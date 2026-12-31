@@ -204,7 +204,7 @@ private fun PrintingThumbnail(url: String?) {
     LaunchedEffect(url) {
         if (url == null || bitmap != null) return@LaunchedEffect
         try {
-            val bytes = io.magicmobile.android.ArtworkTransport.bytes(context, URL(url), 2 * 1024 * 1024, setOf("image/jpeg", "image/png"))
+            val bytes = io.magicmobile.android.ArtworkTransport.bytes(context, URL(url), 2 * 1024 * 1024, io.magicmobile.android.ScryfallPicture.TYPES)
             val decoded = withContext(Dispatchers.Default) {
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)

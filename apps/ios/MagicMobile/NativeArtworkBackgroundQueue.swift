@@ -160,8 +160,8 @@ import Combine
                     while slots > 0 && self.nextIndex < job.entries.count {
                         let index = self.nextIndex; self.nextIndex += 1
                         if self.finished.contains(index) || active.contains(index) || self.saving.contains(index) { continue }
-                        var request = URLRequest(url: job.entries[index].url)
-                        request.setValue("image/jpeg, image/png", forHTTPHeaderField: "Accept")
+                        var request = URLRequest(url: ScryfallPicture.current(job.entries[index].url))
+                        request.setValue(ScryfallPicture.accept, forHTTPHeaderField: "Accept")
                         request.setValue("MagicMobile/0.1 ArtworkDownload", forHTTPHeaderField: "User-Agent")
                         let task = self.session.downloadTask(with: request)
                         task.taskDescription = "\(job.id.uuidString)/\(index)"

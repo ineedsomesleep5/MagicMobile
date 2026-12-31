@@ -39,7 +39,7 @@ enum CardImageURL {
         if ProcessInfo.processInfo.environment["MAGICMOBILE_DESIGN_PREVIEW"] != nil,
            name != "Unknown Preview Card" {
             var preview = URLComponents(string: "https://api.scryfall.com/cards/named")!
-            preview.queryItems = [URLQueryItem(name: "exact", value: name), URLQueryItem(name: "format", value: "image"), URLQueryItem(name: "version", value: "normal")]
+            preview.queryItems = [URLQueryItem(name: "exact", value: name), URLQueryItem(name: "format", value: "image"), URLQueryItem(name: "version", value: "grid")]
             return preview.url
         }
         #endif
