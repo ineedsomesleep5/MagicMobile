@@ -15,6 +15,7 @@ struct GatePicture {
 struct GateArt<Content: View>: View {
     let name: String?
     var card: ZoneCard?
+    var art: CardArtSelection = .active
     @ViewBuilder let content: (GatePicture?) -> Content
     @Environment(\.magicReduceMotion) private var reduceMotion
     @State private var arrived: UIImage?
@@ -37,7 +38,7 @@ struct GateArt<Content: View>: View {
         if let card {
             NativeCardArtworkView(card: card, variant: .inspection, contentMode: .fill, artOnly: true, settled: { arrived = $0 }) { _, _ in Color.clear }
         } else {
-            NativeCardArtworkView(name: name, variant: .inspection, contentMode: .fill, artOnly: true, settled: { arrived = $0 }) { _, _ in Color.clear }
+            NativeCardArtworkView(name: name, variant: .inspection, contentMode: .fill, artOnly: true, art: art, settled: { arrived = $0 }) { _, _ in Color.clear }
         }
     }
 }

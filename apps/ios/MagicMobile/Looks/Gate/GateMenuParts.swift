@@ -307,15 +307,18 @@ struct GateHeader: View {
         .foregroundStyle(ArenaMenuStyle.text)
         .padding(.leading, model.home ? 14 : 20).padding(.trailing, 10)
         .frame(height: ArenaMenuStyle.barHeight)
-        .background { if !model.home, !LookSkin.night { sky } }
+        .background { if !model.home, !LookSkin.night { GateSky() } }
     }
 
     private func icon(_ symbol: String, lit: Bool) -> some View {
         GateIcon(symbol: symbol, size: 25).foregroundStyle(lit ? GateStyle.ink : ArenaMenuStyle.text).frame(width: 40, height: 40)
             .background { if lit { Circle().fill(GateStyle.openLight).overlay(Circle().strokeBorder(GateStyle.goldLine, lineWidth: 1)) } }
     }
+}
 
-    private var sky: some View {
+/// The arch, the sky under it and the lintel, behind the head of a page.
+struct GateSky: View {
+    var body: some View {
         Image("gate-head").resizable()
             // The words stand in a thin mist.
             .overlay { LinearGradient(stops: [.init(color: .white.opacity(0), location: 0.3), .init(color: .white.opacity(0.42), location: 0.66), .init(color: .white.opacity(0), location: 0.9)], startPoint: .top, endPoint: .bottom) }
