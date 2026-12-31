@@ -9,6 +9,7 @@ import MagicMobileOnDevice
 struct OnDeviceRootView: View {
     @AppStorage("magicmobile.playerDisplayName") private var playerDisplayName = ""
     @ObservedObject private var account = PlayerAccount.shared
+    @ObservedObject private var menuActivity = ScreenActivity.menu
     @State private var showFriends = false
     /// A player opened from the table chat: their public profile covers the chat.
     @State private var chatProfile: ChatProfileTarget?
@@ -719,7 +720,11 @@ struct OnDeviceRootView: View {
     /// The presented content with deck sync, preferences and the app's comings and goings (split from lifecycleContent
     /// to keep each modifier chain inside the type checker's budget).
     private var syncedContent: some View {
-        presentedContent.holdInspectionScope().task { await preparePresentation() }
+        presentedContent
+        // Left untouched for a while, the menus and everything over them (panels, the pass ceremony) hold still and stop
+        // redrawing (heat on an idle menu, Caleb 2026-12-04). A game keeps its own rest (ScreenActivity.board).
+        .environment(\.ambientResting, !activeGame && menuActivity.isIdle)
+        .holdInspectionScope().task { await preparePresentation() }
         .onChange(of: library.decks.map(\.id)) { _, _ in
             if !activeGame { restoreSetupPreferences() }
         }
@@ -762,7 +767,8 @@ struct OnDeviceRootView: View {
         }
     }
 
-    private var lifecycleContent: some View {
+    // lifecycleContent in three parts: as one chain it was too much for the type checker of Xcode 26 on GitHub's Macs.
+    private var reportedContent: some View {
         syncedContent
         // Freeze log (docs/FREEZE_LOG.md): what the game is, the ranked search's steps, and last session's freeze.
         .onChange(of: activeMatch, initial: true) { _, match in
@@ -837,6 +843,10 @@ struct OnDeviceRootView: View {
             }
         }
         #endif
+    }
+
+    private var hostedContent: some View {
+        reportedContent
         // The profile name is the name at every table.
         .onChange(of: account.username) { _, name in if let name { playerDisplayName = name } }
         // Friends see the table this phone hosts while it has open seats.
@@ -864,6 +874,10 @@ struct OnDeviceRootView: View {
             if let code = pendingJoinCode { pendingJoinCode = nil; openJoinLink(code) }
         }
         .onOpenURL { url in if let code = TableJoinLink.code(from: url) { openJoinLink(code) } }
+    }
+
+    private var lifecycleContent: some View {
+        hostedContent
         .onChange(of: session.snapshot?.turn) { _, turn in GamePerformanceLog.shared.noteTurn(turn) }
         .onChange(of: session.snapshot?.id) { _, match in noteBoard(match: match) }
         // Memory warnings free the caches that reload by themselves (not the sounds or music, which would cut out).
@@ -1554,6 +1568,9 @@ struct OnDeviceRootView: View {
                 }
             }
         }
+        // Every touch keeps the menus awake; coming back to them counts as one.
+        .background { ScreenTouchActivity(activity: .menu) }
+        .onAppear { ScreenActivity.menu.note() }
     }
 
     /// A table's room (or a game being left): its art runs to the top edge.

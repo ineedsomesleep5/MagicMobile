@@ -16,8 +16,8 @@ struct SleeveFace: View {
     /// The living sleeve (75 XP): a second, slower light drifts through the cloth and the ring breathes; on the board too.
     var living = false
     @Environment(\.magicReduceMotion) private var reduceMotion
-    @State private var sweep = false
-    @State private var breathe = false
+    @Environment(\.ambientResting) private var resting
+    @ObservedObject private var heat = DeviceHeat.shared
 
     var body: some View {
         let palette = SeasonPass.palette(season)
@@ -41,17 +41,23 @@ struct SleeveFace: View {
                 }
                 .opacity(0.5)
                 // The ring the mark sits in.
-                Circle()
-                    .fill(RadialGradient(colors: [palette.glow.opacity(living && breathe ? 0.5 : 0.32), .clear], center: .center, startRadius: 0, endRadius: 33 * u))
-                    .overlay(Circle().strokeBorder(palette.edge.opacity(0.55), lineWidth: max(0.5, u)))
-                    .frame(width: 66 * u, height: 66 * u)
-                    .shadow(color: palette.glow.opacity(living && breathe ? 0.5 : 0.25), radius: 3 * u)
-                if living {
-                    // The life in the cloth: a soft pool of the season's glow drifting corner to corner.
-                    RadialGradient(colors: [palette.glow.opacity(0.35), .clear], center: .center, startRadius: 0, endRadius: 40 * u)
-                        .frame(width: 80 * u, height: 80 * u)
-                        .offset(x: (breathe ? 22 : -22) * u, y: (breathe ? -34 : 34) * u)
-                        .blendMode(.screen)
+                clocked { date in
+                    let breathe = living ? Self.breath(date) : 0
+                    ZStack {
+                        Circle()
+                            .fill(RadialGradient(colors: [palette.glow.opacity(0.32 + 0.18 * breathe), .clear], center: .center, startRadius: 0, endRadius: 33 * u))
+                            .overlay(Circle().strokeBorder(palette.edge.opacity(0.55), lineWidth: max(0.5, u)))
+                            .frame(width: 66 * u, height: 66 * u)
+                            .shadow(color: palette.glow.opacity(0.25 + 0.25 * breathe), radius: 3 * u)
+                        if living {
+                            // The life in the cloth: a soft pool of the season's glow drifting corner to corner.
+                            RadialGradient(colors: [palette.glow.opacity(0.35), .clear], center: .center, startRadius: 0, endRadius: 40 * u)
+                                .frame(width: 80 * u, height: 80 * u)
+                                .offset(x: (-22 + 44 * breathe) * u, y: (34 - 68 * breathe) * u)
+                                .blendMode(.screen)
+                        }
+                    }
+                    .frame(width: w, height: h)
                 }
                 // The double trim.
                 RoundedRectangle(cornerRadius: 4 * u, style: .continuous)
@@ -78,22 +84,40 @@ struct SleeveFace: View {
                         .position(x: w * (corner % 2 == 0 ? 0.15 : 0.85), y: h * (corner < 2 ? 0.11 : 0.89))
                 }
                 // The sheen: a pale band across the cloth.
-                LinearGradient(stops: [.init(color: .clear, location: 0.3), .init(color: .white.opacity(0.24), location: 0.45),
-                                       .init(color: Color(red: 1, green: 0.94, blue: 0.78).opacity(0.08), location: 0.52), .init(color: .clear, location: 0.62)],
-                               startPoint: UnitPoint(x: 0, y: 0.2), endPoint: UnitPoint(x: 1, y: 0.8))
-                    .frame(width: w * 2.6)
-                    .offset(x: w * (sweep ? -0.9 : 0.9))
-                    .blendMode(.screen)
+                clocked { date in
+                    LinearGradient(stops: [.init(color: .clear, location: 0.3), .init(color: .white.opacity(0.24), location: 0.45),
+                                           .init(color: Color(red: 1, green: 0.94, blue: 0.78).opacity(0.08), location: 0.52), .init(color: .clear, location: 0.62)],
+                                   startPoint: UnitPoint(x: 0, y: 0.2), endPoint: UnitPoint(x: 1, y: 0.8))
+                        .frame(width: w * 2.6)
+                        .offset(x: w * (0.9 - 1.8 * Self.sweep(date)))
+                        .blendMode(.screen)
+                }
             }
             .frame(width: w, height: h)
             .clipped()
         }
-        .onAppear {
-            guard moving, !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 6).repeatForever(autoreverses: false)) { sweep = true }
-            if living { withAnimation(.easeInOut(duration: 4.5).repeatForever(autoreverses: true)) { breathe = true } }
-        }
         .accessibilityHidden(true)
+    }
+
+    /// The sleeve's motion on the shared ambient clock (thirty steps a second, fifteen while hot, still while the menus
+    /// rest); nil when it doesn't move. A repeating SwiftUI animation here redrew at the screen's full 120 a second.
+    private func clocked<Content: View>(@ViewBuilder _ content: @escaping (Date?) -> Content) -> some View {
+        let animating = moving && !reduceMotion
+        return TimelineView(AmbientTimelineSchedule(interval: heat.ambientInterval, paused: !animating || resting)) { timeline in
+            content(animating ? timeline.date : nil)
+        }
+    }
+
+    /// The sheen's sweep, 0 to 1 eased in and out over 6 s, then again from the start.
+    static func sweep(_ date: Date?) -> Double {
+        guard let date else { return 0 }
+        return 0.5 - 0.5 * cos(.pi * AmbientTimelineSchedule.phase(at: date, period: 6))
+    }
+
+    /// The living sleeve's breath, 0 to 1 and back over 9 s.
+    static func breath(_ date: Date?) -> Double {
+        guard let date else { return 0 }
+        return 0.5 - 0.5 * cos(2 * .pi * AmbientTimelineSchedule.phase(at: date, period: 9))
     }
 }
 
@@ -127,7 +151,6 @@ struct FoilCard: View {
     var gilt = false
     var width: CGFloat = 72
     @Environment(\.magicReduceMotion) private var reduceMotion
-    @State private var sweep = false
 
     private var bands: [Color] {
         gilded ? [Color(red: 1, green: 0.77, blue: 0.33).opacity(0.6), Color(red: 1, green: 0.96, blue: 0.81).opacity(0.75), Color(red: 0.84, green: 0.59, blue: 0.2).opacity(0.6)]
@@ -143,24 +166,26 @@ struct FoilCard: View {
         }
         .frame(width: width, height: width * 1.395)
         .overlay {
-            LinearGradient(stops: [.init(color: .clear, location: 0.2), .init(color: bands[0], location: 0.35), .init(color: bands[1], location: 0.5),
-                                   .init(color: bands[2], location: 0.65), .init(color: .clear, location: 0.8)],
-                           startPoint: UnitPoint(x: 0, y: 0.2), endPoint: UnitPoint(x: 1, y: 0.8))
-                .frame(width: width * 3)
-                .offset(x: width * (sweep ? -1 : 1))
-                .blendMode(.colorDodge)
-                .opacity(0.75)
-                .allowsHitTesting(false)
+            // The foil runs across and back every 6.4 s on the shared ambient clock (not a repeating animation at 120 a second).
+            if reduceMotion { foil(0) } else { AmbientLoop(period: 6.4) { phase in foil(0.5 - 0.5 * cos(2 * .pi * phase)) } }
         }
         .clipShape(shape)
         .overlay(shape.strokeBorder(gilded || gilt ? Color(hex: 0xE8B955) : Color.black.opacity(0.7), lineWidth: gilt ? 2.5 : gilded ? 2 : 1.5))
         .shadow(color: gilded || gilt ? Color(red: 0.98, green: 0.78, blue: 0.35).opacity(gilt ? 0.65 : 0.5) : .clear, radius: gilt ? 11 : 8)
         .shadow(color: .black.opacity(0.6), radius: 7, y: 5)
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 3.2).repeatForever(autoreverses: true)) { sweep = true }
-        }
         .accessibilityHidden(true)
+    }
+
+    /// The foil band at `sweep`: 0 to the right of the card, 1 to the left.
+    private func foil(_ sweep: Double) -> some View {
+        LinearGradient(stops: [.init(color: .clear, location: 0.2), .init(color: bands[0], location: 0.35), .init(color: bands[1], location: 0.5),
+                               .init(color: bands[2], location: 0.65), .init(color: .clear, location: 0.8)],
+                       startPoint: UnitPoint(x: 0, y: 0.2), endPoint: UnitPoint(x: 1, y: 0.8))
+            .frame(width: width * 3)
+            .offset(x: width * (1 - 2 * sweep))
+            .blendMode(.colorDodge)
+            .opacity(0.75)
+            .allowsHitTesting(false)
     }
 }
 

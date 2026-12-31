@@ -151,6 +151,28 @@ final class LobbyAndEventsTests: XCTestCase {
         XCTAssertEqual(fractional.timeIntervalSince(utc("2026-12-07T06:00:00Z")), 0.5, accuracy: 0.001)
     }
 
+    func testCountdownRedrawsOnlyWhenItsWordsChange() throws {
+        let now = Date(timeIntervalSinceReferenceDate: 800_000_000.3)
+        let end = now.addingTimeInterval(2 * 3_600 + 30.5)
+        var ticks = [now]
+        while let next = HomeEvent.nextCountdownChange(after: ticks[ticks.count - 1], at: end) {
+            XCTAssertGreaterThan(next, ticks[ticks.count - 1])
+            ticks.append(next)
+        }
+        // A minute at a time for the first hour (61 changes, the first after 30.5 s), then each second down to "0s".
+        XCTAssertEqual(ticks.count, 1 + 61 + 3_599)
+        XCTAssertEqual(try XCTUnwrap(ticks.last).timeIntervalSince(end), -0.999, accuracy: 1e-6)
+        XCTAssertNil(HomeEvent.nextCountdownChange(after: end, at: end))
+        // No change in the words is missed between two redraws.
+        var tick = 0
+        for step in 0..<Int(end.timeIntervalSince(now) * 4) {
+            let date = now.addingTimeInterval(Double(step) / 4)
+            while tick + 1 < ticks.count, ticks[tick + 1] <= date { tick += 1 }
+            XCTAssertEqual(HomeEvent.countdownText(end.timeIntervalSince(date)), HomeEvent.countdownText(end.timeIntervalSince(ticks[tick])),
+                           "at \(step / 4) s")
+        }
+    }
+
     func testCountdownUsesItsTwoLargestUnits() {
         XCTAssertEqual(HomeEvent.countdownText(2 * 86_400 + 4 * 3_600 + 59), "2d 4h")
         XCTAssertEqual(HomeEvent.countdownText(5 * 3_600 + 12 * 60), "5h 12m")

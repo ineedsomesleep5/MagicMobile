@@ -1300,7 +1300,7 @@ struct NativeGameView: View {
 
     private func boardObservationChrome<Content: View>(_ content: Content, snapshot: GameSnapshot) -> some View {
         content
-            // Touches and game changes keep the breathing glows awake (BoardActivity).
+            // Touches and game changes keep the breathing glows awake (ScreenActivity.board).
             .modifier(BoardTouchActivityBackground())
             .modifier(BoardImpactShake(animatableData: boardShake, amplitude: boardShakeAmplitude))
             .modifier(BoardHitVignetteOverlay(strength: hitVignette))
@@ -1367,7 +1367,7 @@ struct NativeGameView: View {
     }
 
     private func recordBoardRevision(_ snapshot: GameSnapshot) {
-        BoardActivity.shared.note()
+        ScreenActivity.board.note()
         ingestBoardFX(snapshot)
         gameStats.record(snapshot)
         combatLogReasons.observe(snapshot)
@@ -2262,7 +2262,7 @@ private struct PhaseCueChrome: ViewModifier {
 /// The touch layer that keeps breathing glows awake. Its own modifier so the board chain has no view-builder closure.
 private struct BoardTouchActivityBackground: ViewModifier {
     func body(content: Content) -> some View {
-        content.background { BoardTouchActivity() }
+        content.background { ScreenTouchActivity(activity: .board) }
     }
 }
 

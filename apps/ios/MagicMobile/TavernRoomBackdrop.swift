@@ -7,6 +7,7 @@ import CoreMotion
 struct TavernRoomBackdrop: View {
     @Environment(\.magicReduceMotion) private var reduceMotion
     @Environment(\.brandAmbientMotion) private var ambient
+    @Environment(\.ambientResting) private var resting
     @StateObject private var tilt = DeviceTilt()
     @ObservedObject private var images = TavernRoomImages.shared
     @ObservedObject private var heat = DeviceHeat.shared
@@ -31,7 +32,7 @@ struct TavernRoomBackdrop: View {
                         // Decoding (first appearance or a turn of the phone): the room fades in when ready.
                         EmptyView()
                     } else if moving {
-                        TimelineView(AmbientTimelineSchedule(interval: heat.ambientInterval)) { timeline in
+                        TimelineView(AmbientTimelineSchedule(interval: heat.ambientInterval, paused: resting)) { timeline in
                             glows(shot, size: proxy.size, t: timeline.date.timeIntervalSince(start))
                         }
                     } else {
@@ -44,13 +45,18 @@ struct TavernRoomBackdrop: View {
                 .task(id: orientation) { images.load(orientation) }
             }
         }
-        // Tilt only while the room is on screen and moving; anything covering the menu stops it.
-        .onAppear { if !reduceMotion && ambient { tilt.start() } }
+        // Tilt only while the room is on screen and moving; anything covering the menu stops it, and while the menus rest
+        // the room holds where it is (the next touch carries on from there).
+        .onAppear { if tilting { tilt.start(interval: heat.ambientInterval) } }
         .onDisappear { tilt.stop() }
-        .onChange(of: !reduceMotion && ambient) { _, now in if now { tilt.start() } else { tilt.stop() } }
+        .onChange(of: tilting) { _, now in
+            if now { tilt.start(interval: heat.ambientInterval) } else if resting { tilt.hold() } else { tilt.stop() }
+        }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
+
+    private var tilting: Bool { !reduceMotion && ambient && !resting }
 
     /// Warm glows over each flame, breathing at their own pace; nearer flames move with their layer.
     private func glows(_ shot: TavernRoomScene.Shot, size: CGSize, t: Double) -> some View {
@@ -179,10 +185,11 @@ final class DeviceTilt: ObservableObject {
     private let motion = CMMotionManager()
     private var reference: (x: Double, y: Double)?
 
-    func start() {
+    /// `interval`: the ambient clock's step, so the room moves no more often than the flames (15 a second while hot).
+    func start(interval: TimeInterval) {
         guard motion.isDeviceMotionAvailable, !motion.isDeviceMotionActive else { return }
         reference = nil
-        motion.deviceMotionUpdateInterval = 1 / 30
+        motion.deviceMotionUpdateInterval = max(interval, 1.0 / 30)
         motion.startDeviceMotionUpdates(to: .main) { [weak self] data, _ in
             guard let self, let gravity = data?.gravity else { return }
             let reference = self.reference ?? (gravity.x, gravity.y)
@@ -199,6 +206,11 @@ final class DeviceTilt: ObservableObject {
     func stop() {
         motion.stopDeviceMotionUpdates()
         if offset != .zero { offset = .zero }
+    }
+
+    /// Stops reading the sensor but keeps the room where it is; `start` eases it back to centre from there.
+    func hold() {
+        motion.stopDeviceMotionUpdates()
     }
 }
 

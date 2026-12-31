@@ -45,6 +45,17 @@ struct HomeEvent: Equatable {
     }
 
     /// "2d 4h", "5h 12m", "12m 30s", "30s".
+    /// When `countdownText` next changes after `date`: a moment after each whole minute left while it reads hours or days,
+    /// each second in its last hour, never once it reads 0s. A ticking countdown redraws the home page, so it ticks only when
+    /// it must. The words count whole seconds rounded down, so they change just after a boundary passes, not on it.
+    static func nextCountdownChange(after date: Date, at end: Date) -> Date? {
+        let seconds = Int(end.timeIntervalSince(date).rounded(.down))
+        let unit = seconds > 3_600 ? 60 : 1
+        let boundary = seconds / unit * unit
+        guard boundary > 0 else { return nil }
+        return end.addingTimeInterval(-Double(boundary) + 0.001)
+    }
+
     static func countdownText(_ interval: TimeInterval) -> String {
         let s = max(0, Int(interval.rounded(.down)))
         let d = s / 86_400, h = (s % 86_400) / 3_600, m = (s % 3_600) / 60, sec = s % 60

@@ -342,6 +342,12 @@ contradicting one.
 
 ## Performance
 
+- 2026-12-31 (Claude, the engine gate's Mac has an older Xcode): the gate `magicmobile-issue4-nonsimulator.yml` compiles the
+  whole app with Xcode 26.6. `OnDeviceRootView.lifecycleContent`, one chain of 150 lines, built on Xcode 27 and in the PR's
+  `swift` job but failed there after 24 minutes ("unable to type-check this expression in reasonable time"). Split long modifier
+  chains into named parts. Before starting the gate, time the app's functions with `-warn-long-function-bodies=1500` (the
+  failing one took 2.0 s on Xcode 27) and look at the ones that grew since the last gate that passed.
+
 - 2026-12-30 (Claude, AI search twice to three times faster): (1) **Profile before trusting an old profile.** October's said game
   copies; after they got cheaper, recalculating effects was 60%, and it was hidden in the same functions. (2) To prove a search
   change harmless, make the search repeat exactly: seed XMage's random numbers and its ids, run with `-XX:hashCode=2` (sets of
@@ -1175,6 +1181,11 @@ contradicting one.
 
 ## Ranked AI wins: judge by turns, show why a win didn't count (2026-10-26)
 
+- 2026-11-05: a player "stuck halfway through Plat I" had hit `mm_ranked_ai_start`'s hourly limit (then 10). When the
+  ticket fails, every app still plays the game as ranked but counts it on the phone only: the victory screen adds a
+  pip and the next `mm_ranked_standing` sync takes it back. Check `ranked_ai_games` per hour before suspecting the
+  ladder maths. The limit is now 30 (`20261105120000_ranked_ai_hourly_limit.sql`); the apps still say nothing.
+
 - Two of Caleb's wins (turns 11 and 13) settled `too_soon` under the old four-minute clock, and the apps never said so:
   the server's `settlement` was decoded and dropped. Now `mm_ranked_ai_record_check` bounds by turn and bracket, the
   settle answer carries `change` and `check`, and the apps store both on the match (`settleRanked`).
@@ -1558,3 +1569,21 @@ contradicting one.
   optimizing drawing or the engine, time answer → next decision from the FreezeLog breadcrumbs or
   `testTheNextDecisionShowsSoonAfterAnAnswerAndEndTurnDoesNotIdle`. The rest of an opponent's turn is
   `BoardPresentationHold`, which Caleb asked for: don't shorten it without asking.
+- 2026-12-04 (Claude, menu heat): Caleb's phone warmed up just sitting on the main menu. The board has rested after 15
+  quiet seconds since TF 47, but the menus never did: the tavern room's flames, 42 sparks and the tilt sensor redrew the
+  screen 15–30 times a second for as long as the menu was open, with about 105 offscreen passes (shadows) each frame.
+  `BoardActivity` became `ScreenActivity` with `.board` and `.menu`; the menu's touches (`ScreenTouchActivity`) feed
+  `.menu`, and the root sets `ambientResting` while it is idle. Pause on that, don't switch `brandAmbientMotion` off:
+  that one resets the room to its first frame and centres the tilt, so the menu would jump on rest and again on the next
+  touch. Paused timelines hold their current frame (`AmbientTimelineSchedule(paused:)`), the tilt `hold()`s, and
+  `AmbientLoop` reads `ambientResting` itself. Two smaller traps: (1) `withAnimation(.repeatForever)` was still used on
+  the season pass sleeves and foil cards, which redraws at 120 a second on ProMotion; they run on the ambient clock
+  now. (2) A countdown whose words count whole seconds rounded down changes just after a boundary, so a schedule that
+  fires exactly on it draws the old words for a whole minute (`HomeEvent.nextCountdownChange` adds 1 ms). (3) Set
+  `ambientResting` on `syncedContent`'s `presentedContent`, not on the `menu` stack: the panels and the pass ceremony
+  are attached above `menu` and kept moving. (4) To prove a rest, compare pixels, not files: two `simctl io screenshot`
+  PNGs of the same frame differ byte for byte. Without the engine, launch with `--ondevice-setup-ui-test` and
+  `SIMCTL_CHILD_MAGICMOBILE_UI_TEST_SOCIAL=1` to reach the menus; a `CODE_SIGNING_ALLOWED=NO` build won't launch
+  (unsigned AgoraRtcKit).
+  Where: `PerformanceAwareness.swift`, `AmbientMotion.swift`, `BrandUI.swift`, `TavernRoomBackdrop.swift`,
+  `OnDeviceRootView.swift`, `Ranked/SeasonPassViews.swift`.

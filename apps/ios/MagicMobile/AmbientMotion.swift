@@ -8,7 +8,7 @@ import UIKit.UIGestureRecognizerSubclass
 /// ProMotion) for as long as it runs, and the board's glows run for most of a player's turn. On a
 /// glow this slow thirty steps a second look the same and let the display rest in between. Every
 /// breath steps on the same grid (AmbientTimelineSchedule), fifteen a second while the phone is
-/// hot, and rests at `high` once the board is idle (BoardActivity). Android's `rememberBoardBreath`
+/// hot, and rests at `high` once the board is idle (ScreenActivity.board). Android's `rememberBoardBreath`
 /// does the same.
 struct BoardBreath<Content: View>: View {
     /// Seconds from `low` to `high`; the way back takes as long.
@@ -17,7 +17,7 @@ struct BoardBreath<Content: View>: View {
     var high: Double = 1
     @ViewBuilder let content: (Double) -> Content
     @ObservedObject private var heat = DeviceHeat.shared
-    @ObservedObject private var activity = BoardActivity.shared
+    @ObservedObject private var activity = ScreenActivity.board
 
     var body: some View {
         let resting = activity.isIdle
@@ -39,14 +39,15 @@ struct BoardBreath<Content: View>: View {
 
 /// A repeating 0 to 1 for slow motion away from the board (menus, ranked pages), on the same grid as the breaths: thirty
 /// steps a second, fifteen while hot. A repeating SwiftUI animation would redraw at up to 120 a second as long as its page
-/// stays open. Unlike BoardBreath it never rests: BoardActivity only knows about the board.
+/// stays open. It holds its frame while the menus rest (`ambientResting`).
 struct AmbientLoop<Content: View>: View {
     let period: Double
     @ViewBuilder let content: (Double) -> Content
     @ObservedObject private var heat = DeviceHeat.shared
+    @Environment(\.ambientResting) private var resting
 
     var body: some View {
-        TimelineView(AmbientTimelineSchedule(interval: heat.ambientInterval)) { timeline in
+        TimelineView(AmbientTimelineSchedule(interval: heat.ambientInterval, paused: resting)) { timeline in
             content(AmbientTimelineSchedule.phase(at: timeline.date, period: period))
         }
     }
@@ -110,18 +111,21 @@ struct BurstTimelineSchedule: TimelineSchedule {
     }
 }
 
-/// Tells BoardActivity about every touch on the board's window without taking part in any gesture: its recognizer
+/// Tells a ScreenActivity about every touch on the window without taking part in any gesture: its recognizer
 /// fails as soon as a touch begins, never delays or cancels touches, and recognizes alongside everything else.
-struct BoardTouchActivity: UIViewRepresentable {
-    func makeUIView(context: Context) -> Probe { Probe() }
+struct ScreenTouchActivity: UIViewRepresentable {
+    let activity: ScreenActivity
+
+    func makeUIView(context: Context) -> Probe { Probe(activity: activity) }
     func updateUIView(_ view: Probe, context: Context) {}
     static func dismantleUIView(_ view: Probe, coordinator: ()) { view.detach() }
 
     final class Probe: UIView {
-        private let noticer = TouchNoticer()
+        private let noticer: TouchNoticer
 
-        override init(frame: CGRect) {
-            super.init(frame: frame)
+        init(activity: ScreenActivity) {
+            noticer = TouchNoticer(activity: activity)
+            super.init(frame: .zero)
             isUserInteractionEnabled = false
             backgroundColor = .clear
         }
@@ -139,7 +143,10 @@ struct BoardTouchActivity: UIViewRepresentable {
     }
 
     final class TouchNoticer: UIGestureRecognizer, UIGestureRecognizerDelegate {
-        init() {
+        private let activity: ScreenActivity
+
+        init(activity: ScreenActivity) {
+            self.activity = activity
             super.init(target: nil, action: nil)
             cancelsTouchesInView = false
             delaysTouchesBegan = false
@@ -148,7 +155,7 @@ struct BoardTouchActivity: UIViewRepresentable {
         }
 
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
-            BoardActivity.shared.note()
+            activity.note()
             state = .failed
         }
 

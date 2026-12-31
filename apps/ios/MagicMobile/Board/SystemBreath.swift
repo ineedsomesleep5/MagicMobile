@@ -40,7 +40,7 @@ struct BreathingImage: UIViewRepresentable {
     let period: Double
     let low: Double
     @ObservedObject private var heat = DeviceHeat.shared
-    @ObservedObject private var activity = BoardActivity.shared
+    @ObservedObject private var activity = ScreenActivity.board
 
     init(image: UIImage, period: Double, low: Double) {
         self.image = image
@@ -107,7 +107,7 @@ struct SweepingBand: UIViewRepresentable {
     let period: Double
     let still: Bool
     @ObservedObject private var heat = DeviceHeat.shared
-    @ObservedObject private var activity = BoardActivity.shared
+    @ObservedObject private var activity = ScreenActivity.board
 
     init(colors: [Color], period: Double, still: Bool) {
         self.colors = colors
