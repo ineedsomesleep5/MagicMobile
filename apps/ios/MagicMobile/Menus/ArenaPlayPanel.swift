@@ -88,6 +88,9 @@ struct ArenaPlayPanelModel {
     var joinPublic: (PublicTable) -> Void = { _ in }
     /// Opens a table this phone hosts with the chosen deck; a listed one shows in the table browser.
     var hostTable: (TableHostChoice) -> Void = { _ in }
+    /// Quick Matches to play again, both decks as they were.
+    var recent: [RecentTable] = []
+    var playAgain: (RecentTable) -> Void = { _ in }
 
     /// The opponents' bracket Quick Match resolves to (0 is "match my deck").
     var quickResolvedBracket: Int {

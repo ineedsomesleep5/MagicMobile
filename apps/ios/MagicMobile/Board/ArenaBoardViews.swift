@@ -3020,6 +3020,8 @@ struct ArenaGameResultView: View {
     var rankNote: String?
     /// The season pass XP this game earned.
     var passGain: SeasonPass.Gain?
+    /// The booster this game earned your drafted deck.
+    var draftPrize: PackDraft.Prize?
     var rematchTitle: String?
     let newGame: () -> Void
     let quitGame: () -> Void
@@ -3174,6 +3176,7 @@ struct ArenaGameResultView: View {
                     .multilineTextAlignment(.center)
                     .accessibilityIdentifier("board.result.rankNote")
             }
+            if let draftPrize { prize(draftPrize, landscape: landscape) }
             if let passGain { SeasonPassGain(gain: passGain) }
             if let stats, stats.turns > 0 {
                 // Only what happened: a game won without combat has no biggest hit to show.
@@ -3187,6 +3190,21 @@ struct ArenaGameResultView: View {
             }
         }
         .padding(.horizontal, landscape ? max(20, safeArea.side) : 20)
+    }
+
+    /// The booster, in its foil, and what it keeps.
+    private func prize(_ prize: PackDraft.Prize, landscape: Bool) -> some View {
+        let width: CGFloat = landscape ? 40 : 66
+        return HStack(spacing: 16) {
+            PackFace(look: .roll, title: String(localized: "Booster")).frame(width: width, height: width * CGFloat(PackPouch.height / PackPouch.width))
+                .rotationEffect(.degrees(-6)).shadow(color: ArenaMenuStyle.gold.opacity(0.7), radius: 14).shadow(color: .black.opacity(0.7), radius: 6, y: 5)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(String(localized: "Your deck earned a booster")).font(ArenaMenuStyle.title(landscape ? 18 : 21)).foregroundStyle(ArenaGlass.text).fixedSize(horizontal: false, vertical: true)
+                Text(String(localized: "Keep \(prize.keep) of 12")).font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
+            }
+            .shadow(color: .black, radius: 5)
+        }
+        .accessibilityElement(children: .combine).accessibilityIdentifier("board.result.booster")
     }
 
     private func ways(landscape: Bool) -> some View {
