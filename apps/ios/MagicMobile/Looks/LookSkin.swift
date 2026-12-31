@@ -45,11 +45,35 @@ struct LookSkin {
     /// redraws everything at once.
     private(set) static var current = of(.stored)
     private(set) static var look = AppLook.stored
+    /// A light look turns to night while a game is played: its questions, sheets and panels stand over a dimmed table, where dark
+    /// words can't be read. The result is a page again.
+    private(set) static var night = false
 
-    static func use(_ look: AppLook) {
-        guard look != self.look else { return }
+    static func use(_ look: AppLook, playing: Bool = false) {
+        let page = of(look), night = playing && page.light
+        guard look != self.look || night != self.night else { return }
         self.look = look
-        current = of(look)
+        self.night = night
+        current = night ? page.atNight(look) : page
+    }
+
+    /// The same look with light words on its own dark blue.
+    private func atNight(_ look: AppLook) -> LookSkin {
+        var skin = self
+        let gate = look == .gate
+        skin.light = false
+        skin.text = Color(red: 1, green: 0.98, blue: 0.94)
+        skin.dimming = 0.74
+        skin.gold = gate ? Color(hex: 0xFFCF6E) : Color(hex: 0xF2D489)
+        skin.win = skin.gold
+        skin.loss = Color(hex: 0xFF9C8C)
+        skin.metal = LookSkin.today.metal
+        skin.pewter = LookSkin.today.pewter
+        skin.ground = gate ? Color(hex: 0x0F1C38) : Color(hex: 0x0E1A48)
+        skin.glassTop = gate ? Color(hex: 0x1B305C) : Color(hex: 0x1B2A63)
+        skin.glassBottom = gate ? Color(hex: 0x14264A) : Color(hex: 0x131F52)
+        skin.hairline = LinearGradient(colors: [skin.text.opacity(0.26), skin.text.opacity(0.18)], startPoint: .top, endPoint: .bottom)
+        return skin
     }
 
     private static func of(_ look: AppLook) -> LookSkin {

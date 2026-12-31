@@ -14,14 +14,15 @@ struct LookGround: View {
 
     var body: some View {
         Group {
-            switch LookSkin.look {
+            // Over a dimmed table a light look's sheet is its night.
+            if LookSkin.night { ArenaGlass.ground } else { switch LookSkin.look {
             case .ink: InkGround(page: page)
             case .arcana: ArcanaGround(page: page)
             case .tavern: InnGround(page: page)
             case .observatory: ObservatoryGround(page: page)
             case .gate: GateGround(page: page)
             default: ModernGround(page: page)
-            }
+            } }
         }
         .ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
     }
