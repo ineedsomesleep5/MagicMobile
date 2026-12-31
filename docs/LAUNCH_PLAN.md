@@ -90,6 +90,7 @@ draft, decks, ranked, profile, the rest. No release mixes old and new pages. Eve
   Players who ever lose five in a row fall from 52% to 34%. The simulator's own win rates are too low against real games, so compare the rules, not the numbers.
 - **On since 2026-12-31:** `rankedFair` and `rankedWiden` (person against person, wider the longer you wait). **Ready to switch on:** `rankedCounter`. A player who keeps winning by turn 5
   meets a stronger AI deck that answers theirs, and every win still pays in full (paying nothing was turned down). It makes those games harder; it doesn't stop the climb (docs/RANKED_MODEL.md, "Fast decks"). **With the next season (February 1):** the extra pip for a weaker deck stops at Gold; it is the ladder's biggest leak.
+- **Data of our own** (docs/GAME_DATA.md): a small row for every finished game, Quick Match's levels on the server, and a weekly step for both that stops itself. Built, off; the privacy page goes first.
 - **Honest:** an AI is always shown as an AI. Hidden bots cost Clash Royale trust, and Blizzard took its bots back out of ranked.
 
 **A better AI** (engine release, only with proof from the arena):

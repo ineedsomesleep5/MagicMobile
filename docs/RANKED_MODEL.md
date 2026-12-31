@@ -50,6 +50,7 @@ select * from public.ranked_fair_week order by fair_tier;       -- 0 Bronze to 5
 select * from public.mm_ranked_fair_retune(false);              -- what the weekly step would change
 select * from public.mm_ranked_fair_retune(true);               -- do it
 select * from public.ranked_fair_changes order by id desc;      -- every step taken, with the numbers before it
+-- docs/GAME_DATA.md: supabase/pending/game_facts.sql replaces the last three with mm_tune and tuning_steps, for Quick Match too
 ```
 
 | Sign | Means | Do |
@@ -394,21 +395,8 @@ The order written now is 1,152 games in 6 runs: 16 to 80 for each of the 39 deck
 other 23. To run it, copy it over `arena.json` on a `ci/arena/<name>` branch. Give each week its own seed, or the games repeat. While a run is still
 playing, `--planned arena.json` leaves its games out.
 
-A better export of people's games, with the AI's level, so the levels can be measured against people too. Save it in `docs/cloud/ranked-results/` in place of the
-older file and remove `docs/cloud/ranked-live/deck-totals-*.csv`:
-
-```sql
-with p as (select user_id, 'player' || dense_rank() over (order by min(played_at), user_id) label from public.player_games group by user_id)
-select p.label player, g.mode, coalesce(g.commanders[1], '?') human_commander, g.opponents->0->>'name' ai_deck, a.ai_skill, a.ai_mistakes,
-       count(*) filter (where g.result = 'win') human_wins, count(*) filter (where g.result = 'loss') ai_wins, count(*) filter (where g.result = 'draw') draws
-  from public.player_games g join p using (user_id)
-  left join lateral (select x.ai_skill, x.ai_mistakes from public.ranked_ai_games x
-                      where g.mode = 'ranked' and x.user_id = g.user_id and x.result = g.result
-                        and x.settled_at between g.played_at - interval '10 minutes' and g.played_at + interval '10 minutes'
-                      order by abs(extract(epoch from x.settled_at - g.played_at)) limit 1) a on true
- where jsonb_array_length(g.opponents) = 1 and (g.opponents->0->>'ai')::boolean
- group by 1, 2, 3, 4, 5, 6 order by 1, 2, 3, 4;
-```
+People's games, with the AI's level, come from `python3 scripts/ranked/game_data.py export` once `game_facts` is there (docs/GAME_DATA.md). Until then the export of
+2026-10-29 and the totals in `docs/cloud/ranked-live/` are what the fit knows.
 
 ## Limits: what the simulation cannot say
 

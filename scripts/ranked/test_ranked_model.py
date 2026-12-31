@@ -8,6 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import deck_power as dp  # noqa: E402
+import game_data as gd  # noqa: E402
 import joint_fit as jf  # noqa: E402
 import matchups as mu  # noqa: E402
 import ranked_model as rm  # noqa: E402
@@ -222,6 +223,23 @@ class CounterTests(unittest.TestCase):
         x = mu.fit(rows, found, 0.1)['x']
         self.assertAlmostEqual(x[('pair', 'gear', 'removal')], -0.2, delta=0.08)
         self.assertLess(max(abs(v) for k, v in x.items() if k[0] == 'pair' and k[1:] != ('gear', 'removal')), 0.1)
+
+
+class GameDataTests(unittest.TestCase):
+    """The SQL itself runs in supabase/tests (verify-ranked.mjs)."""
+
+    def test_shapes_count_known_cards_and_skip_the_rest(self):
+        sql = gd.shapes_sql([{'ticket': "t'1", 'cards': [{'name': 'Llanowar Elves', 'quantity': 3}, {'name': 'Rancor', 'quantity': 1}, {'name': 'No Such Card', 'quantity': 9}]}])
+        self.assertIn("('t''1'::uuid, 3, 0, 1, 4, 0)", sql)
+
+    def test_the_server_knows_every_deck(self):
+        self.assertEqual((dp.REPO / 'supabase/pending/ai_deck_facts.sql').read_text().count("\n  ('"), len(dp.load_decks()) + len(mu.STYLES))
+
+    def test_an_export_with_the_ai_level_reaches_the_fit(self):
+        rows = jf.human_rows({('p', 'c', 'grave-danger', (1, 15)): [3, 1], ('p', 'c', 'grave-danger', None): [1, 1]}, 1.0)
+        self.assertIn((('skill', 1), -1.0), rows[0][0])
+        self.assertIn((('mistakes',), 1.5), rows[0][0])
+        self.assertIn((('unknown level',), -1.0), rows[1][0])
 
 
 class SeasonTests(unittest.TestCase):
