@@ -7,13 +7,13 @@ final class NativeArtworkCatalogueTests: XCTestCase {
         let regular: [String: Any] = ["id": UUID().uuidString, "name": "Red Herring", "layout": "normal", "set_type": "expansion", "image_uris": images("real")]
         let playtest: [String: Any] = ["id": UUID().uuidString, "name": "Red Herring", "layout": "normal", "set_type": "funny", "image_uris": images("playtest")]
         for cards in [[regular, playtest], [playtest, regular]] {
-            XCTAssertEqual(try parse(cards).imageURL(name: "Red Herring", size: "normal")?.lastPathComponent, "real.jpg")
+            XCTAssertEqual(try parse(cards).imageURL(name: "Red Herring", size: "grid")?.lastPathComponent, "real.jpg")
         }
         let spelling = try parse([
             ["id": UUID().uuidString, "name": "Set Phasers to . . .", "image_uris": images("phasers")],
             ["id": UUID().uuidString, "name": "Ratonhnhaké꞉ton", "image_uris": images("assassin")]])
-        XCTAssertNotNil(spelling.imageURL(name: "Set Phasers to...", size: "normal"))
-        XCTAssertNotNil(spelling.imageURL(name: "Ratonhnhaketon", size: "normal"))
+        XCTAssertNotNil(spelling.imageURL(name: "Set Phasers to...", size: "grid"))
+        XCTAssertNotNil(spelling.imageURL(name: "Ratonhnhaketon", size: "grid"))
     }
     func testEngineASCIINameResolvesAccentsWithoutGuessingCollisions() throws {
         let catalogue = try parse([
@@ -21,10 +21,10 @@ final class NativeArtworkCatalogueTests: XCTestCase {
             ["id": UUID().uuidString, "name": "With Great Power…", "image_uris": images("power")],
             ["id": UUID().uuidString, "name": "Résumé", "image_uris": images("one")],
             ["id": UUID().uuidString, "name": "Resume", "image_uris": images("two")]])
-        XCTAssertEqual(catalogue.imageURL(name: "Eowyn, Shieldmaiden", size: "normal")?.lastPathComponent, "eowyn.jpg")
-        XCTAssertEqual(catalogue.imageURL(name: "With Great Power...", size: "normal")?.lastPathComponent, "power.jpg")
-        XCTAssertNil(catalogue.imageURL(name: "Resume", size: "normal"))
-        XCTAssertNil(catalogue.imageURL(name: "Eowin, Shieldmaiden", size: "normal"))
+        XCTAssertEqual(catalogue.imageURL(name: "Eowyn, Shieldmaiden", size: "grid")?.lastPathComponent, "eowyn.jpg")
+        XCTAssertEqual(catalogue.imageURL(name: "With Great Power...", size: "grid")?.lastPathComponent, "power.jpg")
+        XCTAssertNil(catalogue.imageURL(name: "Resume", size: "grid"))
+        XCTAssertNil(catalogue.imageURL(name: "Eowin, Shieldmaiden", size: "grid"))
     }
     func testBothTokenFacesHaveIndependentMetadataImagesAndPersistentKeys() throws {
         let id = UUID()
@@ -36,8 +36,8 @@ final class NativeArtworkCatalogueTests: XCTestCase {
         XCTAssertEqual(Set(catalogue.allTokens.map(\.artworkKey)).count, 2)
         let back = try XCTUnwrap(catalogue.token(id: id, face: "back"))
         XCTAssertEqual(back.name, "Zombie")
-        XCTAssertEqual(catalogue.imageURL(id: id, size: "normal", face: back.face)?.lastPathComponent, "zombie-back.jpg")
-        XCTAssertEqual(catalogue.imageURL(id: id, size: "normal")?.lastPathComponent, "snake-front.jpg")
+        XCTAssertEqual(catalogue.imageURL(id: id, size: "grid", face: back.face)?.lastPathComponent, "zombie-back.jpg")
+        XCTAssertEqual(catalogue.imageURL(id: id, size: "grid")?.lastPathComponent, "snake-front.jpg")
     }
     func testOnDemandZombieSkipsRealisticMultiFaceSearchRowsBeforePlainToken() async throws {
         let fixture = ZombieSearchFixture()
@@ -86,10 +86,10 @@ final class NativeArtworkCatalogueTests: XCTestCase {
         let requests = await transport.requests
         XCTAssertEqual(requests.count, 3, "76 names use two collection requests and one exact token batch")
         XCTAssertTrue(requests.allSatisfy { $0.httpMethod == "POST" && $0.url?.path == "/cards/collection" })
-        XCTAssertEqual(catalogue.imageURL(name: "Fixture 75", size: "normal")?.host, "cards.scryfall.io")
+        XCTAssertEqual(catalogue.imageURL(name: "Fixture 75", size: "grid")?.host, "cards.scryfall.io")
         XCTAssertEqual(catalogue.relatedTokens(name: "Fixture 0").map(\.id), [ArtworkCollectionFixture.tokenID])
         XCTAssertEqual(catalogue.token(id: ArtworkCollectionFixture.tokenID)?.power, "1")
-        XCTAssertEqual(catalogue.imageURL(id: ArtworkCollectionFixture.tokenID, size: "small")?.host, "cards.scryfall.io")
+        XCTAssertEqual(catalogue.imageURL(id: ArtworkCollectionFixture.tokenID, size: "thumb")?.host, "cards.scryfall.io")
         let tokenRequest = try XCTUnwrap(requests.last?.httpBody)
         let object = try XCTUnwrap(JSONSerialization.jsonObject(with: tokenRequest) as? [String: [[String: String]]])
         XCTAssertEqual(object["identifiers"], [["id": ArtworkCollectionFixture.tokenID.uuidString.lowercased()]])
@@ -161,9 +161,9 @@ final class NativeArtworkCatalogueTests: XCTestCase {
         XCTAssertEqual(catalogue.cardCount, 2)
         XCTAssertEqual(catalogue.tokenCount, 1)
         XCTAssertEqual(catalogue.allTokens.map(\.id), [tokenID])
-        XCTAssertEqual(catalogue.imageURL(name: " front ", size: "normal"), catalogue.imageURL(name: "Front // Back", size: "normal"))
-        XCTAssertEqual(catalogue.imageURL(name: "Front", size: "normal")?.lastPathComponent, "front.jpg")
-        XCTAssertEqual(catalogue.imageURL(name: "Back", size: "normal")?.lastPathComponent, "back.jpg")
+        XCTAssertEqual(catalogue.imageURL(name: " front ", size: "grid"), catalogue.imageURL(name: "Front // Back", size: "grid"))
+        XCTAssertEqual(catalogue.imageURL(name: "Front", size: "grid")?.lastPathComponent, "front.jpg")
+        XCTAssertEqual(catalogue.imageURL(name: "Back", size: "grid")?.lastPathComponent, "back.jpg")
         XCTAssertEqual(catalogue.additionalFaceNames(for: ["Front"]), ["Back"])
         XCTAssertEqual(catalogue.additionalFaceNames(for: ["Front // Back"]), ["Back", "Front"])
         XCTAssertEqual(catalogue.additionalFaceNames(for: ["Front", "Back"]), [])
@@ -172,7 +172,7 @@ final class NativeArtworkCatalogueTests: XCTestCase {
         XCTAssertEqual(catalogue.relatedTokens(name: "Front").map(\.id), [tokenID, missingID])
         XCTAssertEqual(catalogue.token(id: tokenID)?.power, "1")
         XCTAssertNil(catalogue.token(id: missingID), "Absent printing must never select a same-name token")
-        XCTAssertNil(catalogue.imageURL(id: missingID, size: "large"))
+        XCTAssertNil(catalogue.imageURL(id: missingID, size: "display"))
     }
 
     func testAmbiguousFrontAliasAndUntrustedImageAreNotReturned() throws {
@@ -180,10 +180,10 @@ final class NativeArtworkCatalogueTests: XCTestCase {
         let second: [String: Any] = ["id": tokenID.uuidString, "name": "Shared // Two", "card_faces": [["name": "Shared", "image_uris": images("two")]]]
         let unsafe: [String: Any] = ["id": missingID.uuidString, "name": "Unsafe", "image_uris": ["large": "https://evil.test/image.jpg"]]
         let catalogue = try parse([first, second, unsafe])
-        XCTAssertNil(catalogue.imageURL(name: "Shared", size: "normal"))
+        XCTAssertNil(catalogue.imageURL(name: "Shared", size: "grid"))
         XCTAssertEqual(catalogue.additionalFaceNames(for: ["Shared // One", "Shared // Two"]), [])
-        XCTAssertNotNil(catalogue.imageURL(name: "Shared // One", size: "normal"))
-        XCTAssertNil(catalogue.imageURL(name: "Unsafe", size: "large"))
+        XCTAssertNotNil(catalogue.imageURL(name: "Shared // One", size: "grid"))
+        XCTAssertNil(catalogue.imageURL(name: "Unsafe", size: "display"))
     }
 
     func testAllTokensSortByNameThenIDRegardlessOfInputOrder() throws {
@@ -200,8 +200,8 @@ final class NativeArtworkCatalogueTests: XCTestCase {
         let card: [String: Any] = ["id": cardID.uuidString, "name": "Left // Right", "image_uris": images("combined"),
                                   "card_faces": [["name": "Left"], ["name": "Right"]]]
         let catalogue = try parse([card])
-        XCTAssertEqual(catalogue.imageURL(name: "Left", size: "normal")?.lastPathComponent, "combined.jpg")
-        XCTAssertNil(catalogue.imageURL(name: "Right", size: "normal"))
+        XCTAssertEqual(catalogue.imageURL(name: "Left", size: "grid")?.lastPathComponent, "combined.jpg")
+        XCTAssertNil(catalogue.imageURL(name: "Right", size: "grid"))
         XCTAssertEqual(catalogue.additionalFaceNames(for: ["Left"]), [])
     }
 
@@ -210,8 +210,8 @@ final class NativeArtworkCatalogueTests: XCTestCase {
         let emblem: [String: Any] = ["id": tokenID.uuidString, "name": "Planeswalker", "layout": "emblem", "type_line": "Emblem", "oracle_text": "Creatures you control get +1/+1.", "colors": [], "image_uris": images("emblem")]
         for objects in [[card, emblem], [emblem, card]] {
             let catalogue = try parse(objects)
-            XCTAssertEqual(catalogue.imageURL(name: "Planeswalker", size: "large")?.lastPathComponent, "card.jpg")
-            XCTAssertEqual(catalogue.imageURL(id: tokenID, size: "large")?.lastPathComponent, "emblem.jpg")
+            XCTAssertEqual(catalogue.imageURL(name: "Planeswalker", size: "display")?.lastPathComponent, "card.jpg")
+            XCTAssertEqual(catalogue.imageURL(id: tokenID, size: "display")?.lastPathComponent, "emblem.jpg")
             XCTAssertEqual(catalogue.allTokens.map(\.id), [tokenID])
             XCTAssertTrue(try XCTUnwrap(catalogue.token(id: tokenID)).hasMatchingMetadata)
         }
@@ -221,7 +221,7 @@ final class NativeArtworkCatalogueTests: XCTestCase {
         let first: [String: Any] = ["id": cardID.uuidString, "name": "Duplicate", "image_uris": images("one")]
         let second: [String: Any] = ["id": tokenID.uuidString, "name": "Duplicate", "image_uris": images("two")]
         for objects in [[first, second], [second, first]] {
-            XCTAssertNil(try parse(objects).imageURL(name: "Duplicate", size: "normal"))
+            XCTAssertNil(try parse(objects).imageURL(name: "Duplicate", size: "grid"))
         }
     }
 
@@ -233,10 +233,10 @@ final class NativeArtworkCatalogueTests: XCTestCase {
             "card_faces": [["name": "Delver of Secrets", "image_uris": images("art")]]]
         for objects in [[transform, art], [art, transform]] {
             let catalogue = try parse(objects)
-            XCTAssertEqual(catalogue.imageURL(name: "Delver of Secrets", size: "normal")?.lastPathComponent, "delver.jpg")
-            XCTAssertEqual(catalogue.imageURL(name: "Insectile Aberration", size: "normal")?.lastPathComponent, "insectile.jpg")
+            XCTAssertEqual(catalogue.imageURL(name: "Delver of Secrets", size: "grid")?.lastPathComponent, "delver.jpg")
+            XCTAssertEqual(catalogue.imageURL(name: "Insectile Aberration", size: "grid")?.lastPathComponent, "insectile.jpg")
             XCTAssertEqual(catalogue.additionalFaceNames(for: ["Delver of Secrets"]), ["Insectile Aberration"])
-            XCTAssertNil(catalogue.imageURL(id: tokenID, size: "normal"))
+            XCTAssertNil(catalogue.imageURL(id: tokenID, size: "grid"))
         }
     }
 
@@ -265,15 +265,15 @@ final class NativeArtworkCatalogueTests: XCTestCase {
             let token = try XCTUnwrap(NativeAssetStore.matchTokenArtwork(catalogue.allTokens,
                 name: name + " Token", typeLine: "Creature — " + type,
                 oracleText: "", power: "1", toughness: "1", colors: [color]), name)
-            XCTAssertNotNil(catalogue.imageURL(id: token.id, size: "normal", face: token.face))
+            XCTAssertNotNil(catalogue.imageURL(id: token.id, size: "grid", face: token.face))
         }
         let zombie = try XCTUnwrap(NativeAssetStore.matchTokenArtwork(catalogue.allTokens,
             name: "Zombie Token", typeLine: "Creature — Zombie", oracleText: "", power: "2", toughness: "2", colors: ["B"]))
-        XCTAssertNotNil(catalogue.imageURL(id: zombie.id, size: "normal", face: zombie.face))
+        XCTAssertNotNil(catalogue.imageURL(id: zombie.id, size: "grid", face: zombie.face))
         let treasure = try XCTUnwrap(NativeAssetStore.matchTokenArtwork(catalogue.allTokens,
             name: "Treasure Token", typeLine: "Artifact — Treasure",
             oracleText: "{T}, Sacrifice this artifact: Add one mana of any color.", power: "0", toughness: "0", colors: []))
-        XCTAssertNotNil(catalogue.imageURL(id: treasure.id, size: "normal", face: treasure.face))
+        XCTAssertNotNil(catalogue.imageURL(id: treasure.id, size: "grid", face: treasure.face))
         for (name, type, rules) in [
             ("Food", "Food", "{2}, {T}, Sacrifice Food Token: You gain 3 life."),
             ("Treasure", "Treasure", "{T}, Sacrifice Treasure Token: Add one mana of any color."),
@@ -283,28 +283,28 @@ final class NativeArtworkCatalogueTests: XCTestCase {
             let token = try XCTUnwrap(NativeAssetStore.matchTokenArtwork(catalogue.allTokens,
                 name: name + " Token", typeLine: "Artifact — " + type,
                 oracleText: rules, power: "0", toughness: "0", colors: []), name)
-            XCTAssertNotNil(catalogue.imageURL(id: token.id, size: "normal", face: token.face))
+            XCTAssertNotNil(catalogue.imageURL(id: token.id, size: "grid", face: token.face))
         }
-        XCTAssertNotNil(catalogue.imageURL(name: "Betor, Kin to All", size: "normal"))
+        XCTAssertNotNil(catalogue.imageURL(name: "Betor, Kin to All", size: "grid"))
         let names = try NativeDeckMetadataCatalogue.bundled().artworkCardNames
-        let unresolved = names.filter { catalogue.imageURL(name: $0, size: "normal") == nil }
+        let unresolved = names.filter { catalogue.imageURL(name: $0, size: "grid") == nil }
         print("ARTWORK_CATALOGUE_AUDIT cards=\(names.count) unresolved=\(unresolved.count) names=\(unresolved)")
         // The audit of what a full download would still miss: tokens and emblems cards point to that this bulk lacks.
         let uncovered = catalogue.referencedTokensWithoutDownload
         print("TOKEN_COVERAGE_AUDIT tokens=\(catalogue.allTokens.count) referencedWithoutDownload=\(uncovered.count) names=\(uncovered.prefix(40).map(\.name))")
         XCTAssertTrue(catalogue.allTokens.contains { $0.face == "back" })
-        XCTAssertTrue(catalogue.allTokens.allSatisfy { catalogue.imageURL(id: $0.id, size: "normal", face: $0.face) != nil })
+        XCTAssertTrue(catalogue.allTokens.allSatisfy { catalogue.imageURL(id: $0.id, size: "grid", face: $0.face) != nil })
         XCTAssertTrue(catalogue.allTokens.allSatisfy(\.hasMatchingMetadata))
         XCTAssertTrue(catalogue.additionalFaceNames(for: ["Delver of Secrets"]).contains("Insectile Aberration"))
-        let front = try XCTUnwrap(catalogue.imageURL(name: "Delver of Secrets", size: "large"))
-        let back = try XCTUnwrap(catalogue.imageURL(name: "Insectile Aberration", size: "large"))
+        let front = try XCTUnwrap(catalogue.imageURL(name: "Delver of Secrets", size: "display"))
+        let back = try XCTUnwrap(catalogue.imageURL(name: "Insectile Aberration", size: "display"))
         XCTAssertNotEqual(front, back)
         XCTAssertTrue(back.path.contains("/back/"))
-        let sorin = try XCTUnwrap(catalogue.imageURL(name: "Sorin, Lord of Innistrad", size: "normal"))
+        let sorin = try XCTUnwrap(catalogue.imageURL(name: "Sorin, Lord of Innistrad", size: "grid"))
         let emblem = try XCTUnwrap(catalogue.allTokens.first {
             $0.name.contains("Sorin") && $0.typeLine?.localizedCaseInsensitiveContains("emblem") == true
         })
-        XCTAssertNotEqual(sorin, try XCTUnwrap(catalogue.imageURL(id: emblem.id, size: "normal")))
+        XCTAssertNotEqual(sorin, try XCTUnwrap(catalogue.imageURL(id: emblem.id, size: "grid")))
     }
 
     func testGzipAndPlainFileProduceSameCatalogue() throws {
@@ -316,8 +316,8 @@ final class NativeArtworkCatalogueTests: XCTestCase {
         let written = raw.withUnsafeBytes { gzwrite(stream, $0.baseAddress, UInt32($0.count)) }
         XCTAssertEqual(gzclose(stream), Z_OK)
         XCTAssertEqual(written, Int32(raw.count))
-        XCTAssertEqual(try NativeArtworkCatalogue.parse(file: file).imageURL(name: "Example", size: "small"),
-                       try parse([object]).imageURL(name: "Example", size: "small"))
+        XCTAssertEqual(try NativeArtworkCatalogue.parse(file: file).imageURL(name: "Example", size: "thumb"),
+                       try parse([object]).imageURL(name: "Example", size: "thumb"))
     }
 
     func testCancelledTaskStopsBeforeReadingFile() async {
@@ -405,5 +405,52 @@ private actor ArtworkCollectionFixture: DeckStudioScryfallHTTP {
         }
         // The live collection endpoint omits has_more (unlike paginated search).
         return try JSONSerialization.data(withJSONObject: ["object": "list", "not_found": [], "data": cards])
+    }
+}
+
+/// Scryfall's pictures are WebP under new size names since January 1, 2027.
+final class ScryfallPictureTests: XCTestCase {
+    /// A flat 672 × 936 picture, as Scryfall's "display" size is.
+    private static let webp = Data(base64Encoded: "UklGRsAEAABXRUJQVlA4ILQEAACwigCdASqgAqgDP83m8XO/uDOsoAgD8DmJaW7hd2EbQAnsA99snIe+2TkPfbJyHvtk5D32yclPt5mf7e+80eS+/+3vvNHkvv/t77zRt4B77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2Tkf88nIe+2TkPfbJyHvtk5D32yc5SL6Xa8XJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyP+eTkPfbJyHvtk5D32ych77ZQMvFych77ZOQ99snIe+2TkPfbmX6e2TkPfbJyHvtk5D32ych8B+l2vFych77ZOQ99snIe+2TkRA8nIe+2TkPfbJyHvtk5D32yc4iLk5D32ych77ZOQ99snIe+2Yy09snIe+2TkPfbJyHvtk5D34AgHvtk5D32ych77ZOQ99snIfQvpdrxcnIe+2TkPfbJyHvtk5H/PJyHvtk5D32ych77ZOQ99soGXi5OQ99snIe+2TkPfbJyHvtzL9PbJyHvtk5D32ych77ZOQ+A/S7Xi5OQ99snIe+2TkPfbJyIgeTkPfbJyHvtk5D32ych77ZOcRFych77ZOQ99snIe+2TkPfbMZae2TkPfbJyHvtk5D32ych78AQD32ych77ZOQ99snIe+2TkPoX0u14uTkPfbJyHvtk5D32ycj/nk5D32ych77ZOQ99snIe+2UDLxcnIe+2TkPfbJyHvtk5D325l+ntk5D32ych77ZOQ99snIfAfpdrxcnIe+2TkPfbJyHvtk5EQPJyHvtk5D32ych77ZOQ99snOIi5OQ99snIe+2TkPfbJyHvtmMtPbJyHvtk5D32ych77ZOQ9+AIB77ZOQ99snIe+2TkPfbJyH0L6Xa8XJyHvtk5D32ych77ZOR/zych77ZOQ99snIe+2TkPfbKBl4uTkPfbJyHvtk5D32ych77cy/T2ych77ZOQ99snIe+2TkPgP0u14uTkPfbJyHvtk5D32yciIHk5D32ych77ZOQ99snIe+2TnERcnIe+2TkPfbJyHvtk5D32zGWntk5D32ych77ZOQ99snIe/AEA99snIe+2TkPfbJyHvtk5D6F9LteLk5D32ych77ZOQ99snI/55OQ99snIe+2TkPfbJyHvtlAy8XJyHvtk5D32ych77ZOQ99uZfp7ZOQ99snIe+2TkPfbJyHwH6Xa8XJyHvtk5D32ych77ZOREDych77ZOQ99snIe+2TkPfbJziIuTkPfbJyHvtk5D32ych77ZjLT2ych77ZOQ99snIe+2TkPfgCAe+2TkPfbJyHvtk5D32ych9C+l2vFych77ZOQ99snIe+2Tkf88nIe+2TkPfbJyHvtk5D32ygZeLk5D32ych77ZOQ99snIe+3Mv09snIe+2TkPfbJyHvtk5D4D9LteLk5D32ych77ZOQ99snIiB5OQ99snIe+2TkPfbJyHvtk5xEXJyHvtk5D32ych77ZOQ99YAAD+/zX1ir16XjwIRMsb1S8CTZwwJwnDAlTDUgQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")!
+
+    func testReadsTheNewSizesAndOnesSavedBeforeTheChange() {
+        let now = ["thumb": "t", "grid": "g", "display": "d", "art": "a", "jpeg": "j"], before = ["small": "s", "normal": "n", "large": "l"]
+        XCTAssertEqual(["thumb", "grid", "display"].map { ScryfallPicture.address($0, in: now) }, ["t", "g", "d"])
+        XCTAssertEqual(["thumb", "grid", "display"].map { ScryfallPicture.address($0, in: before) }, ["s", "n", "l"])
+        XCTAssertEqual(ScryfallPicture.address("grid", in: ["jpeg": "j"]), "j")
+        XCTAssertNil(ScryfallPicture.address("display", in: ["jpeg": "j"]))
+    }
+
+    func testAnAddressSavedBeforeTheChangeMovesToItsWebP() {
+        func moved(_ raw: String) -> String { ScryfallPicture.current(URL(string: raw)!).absoluteString }
+        XCTAssertEqual(moved("https://cards.scryfall.io/large/front/8/e/8ee4.jpg?1789644446"), "https://cards.scryfall.io/display/front/8/e/8ee4.webp?1789644446")
+        XCTAssertEqual(moved("https://cards.scryfall.io/normal/back/8/e/8ee4.jpg"), "https://cards.scryfall.io/grid/back/8/e/8ee4.webp")
+        for same in ["https://cards.scryfall.io/display/front/8/e/8ee4.webp?1", "https://cards.scryfall.io/fixture.jpg", "https://example.com/large/front/a.jpg"] {
+            XCTAssertEqual(moved(same), same)
+        }
+    }
+
+    func testAWebPPictureIsTakenAndDrawn() throws {
+        XCTAssertTrue(NativeDeckArtwork.isSufficient(Self.webp, for: .inspection))
+        let image = try XCTUnwrap(NativeDeckArtwork.decodedImage(Self.webp, variant: .inspection))
+        XCTAssertEqual([image.width, image.height], [672, 936])
+        XCTAssertTrue(NativeArtworkQuality.high.accepts(Self.webp))
+        let url = URL(string: "https://cards.scryfall.io/display/front/a.webp")!
+        XCTAssertNoThrow(try NativeDeckArtwork.validate(HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "image/webp"])!))
+        XCTAssertThrowsError(try NativeDeckArtwork.validate(HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "text/html"])!))
+        XCTAssertEqual(try NativeDeckArtwork.request(name: "Sol Ring", variant: .inspection).url?.query, "exact=Sol%20Ring&format=image&version=display")
+    }
+
+    /// What Scryfall answers from January 1, 2027: none of the old names.
+    func testACatalogueWithOnlyTheNewSizesHasEveryPicture() throws {
+        let uris = Dictionary(uniqueKeysWithValues: ["thumb", "grid", "display", "art", "crop"].map { ($0, "https://cards.scryfall.io/\($0)/front/a.webp") })
+        let data = try JSONSerialization.data(withJSONObject: [["id": UUID().uuidString, "name": "Sol Ring", "layout": "normal", "image_uris": uris]])
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        try data.write(to: file)
+        let catalogue = try NativeArtworkCatalogue.parse(file: file)
+        for size in NativeArtworkQuality.allCases.map(\.imageSizeString) {
+            XCTAssertEqual(catalogue.imageURL(name: "Sol Ring", size: size)?.path, "/\(size)/front/a.webp")
+        }
     }
 }

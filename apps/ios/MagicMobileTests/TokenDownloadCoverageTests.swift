@@ -106,7 +106,7 @@ final class TokenDownloadCoverageTests: XCTestCase {
             }
         }
         XCTAssertTrue(catalogue.allTokens.contains { $0.id == absent })
-        XCTAssertNotNil(catalogue.imageURL(id: absent, size: "normal"))
+        XCTAssertNotNil(catalogue.imageURL(id: absent, size: "grid"))
     }
 
     func testATokenScryfallDoesNotReturnStaysReportedAsMissing() async throws {
@@ -121,8 +121,8 @@ final class TokenDownloadCoverageTests: XCTestCase {
         let keys = catalogue.allTokens.map(\.artworkKey)
         XCTAssertEqual(Set(keys).count, keys.count)
         XCTAssertTrue(keys.contains(NativeAssetStore.tokenKey(incubator, face: "back")))
-        XCTAssertNotNil(catalogue.imageURL(id: incubator, size: "normal", face: "back"))
-        XCTAssertNotNil(catalogue.imageURL(id: emblem, size: "normal"))
+        XCTAssertNotNil(catalogue.imageURL(id: incubator, size: "grid", face: "back"))
+        XCTAssertNotNil(catalogue.imageURL(id: emblem, size: "grid"))
     }
 
     func testManifestsAndRelationListsFromBeforeEmblemsReadAsIncomplete() async throws {

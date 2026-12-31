@@ -69,7 +69,7 @@ for (let i = 0; i < missing.length; i += 75) {
     // XMage spells some names without accents (Clavileno); Scryfall answers with them (Clavileño).
     const fold = (text) => text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
     const name = missing.find((n) => [found.name, found.name.split(" // ")[0]].some((f) => n === f || fold(n) === fold(f))) ?? found.name;
-    art[name] = { crop: face.image_uris.art_crop, card: face.image_uris.normal, artist: face.artist ?? found.artist, scryfall: found.scryfall_uri.split("?")[0] };
+    art[name] = { crop: face.image_uris.art, card: face.image_uris.grid, artist: face.artist ?? found.artist, scryfall: found.scryfall_uri.split("?")[0] };
   }
   await new Promise((resolve) => setTimeout(resolve, 600));
 }

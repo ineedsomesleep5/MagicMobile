@@ -10,7 +10,7 @@ import type { DeckResolver } from "../core/deckResolver";
 import { tokenArtworkName } from "../core/gameStats";
 import type { CardIdentity, TokenArtworkIdentity, ZoneCard } from "../core/models";
 import { permitsSourceName } from "../core/snapshotAdapter";
-import { matchTokenArtwork, safeTokenSearchName, type TokenArtwork, tokenImage, tokenSearchQuery, tokensFromSearch } from "../core/tokenArt";
+import { matchTokenArtwork, safeTokenSearchName, SCRYFALL_SIZE, type TokenArtwork, tokenImage, tokenSearchQuery, tokensFromSearch } from "../core/tokenArt";
 
 export type ArtVersion = "normal" | "large" | "art_crop";
 
@@ -25,13 +25,13 @@ const printedImageURL = (name: string, version: ArtVersion): string => {
   const front = name.split(" // ")[0];
   const chosen = chosenArt.get(artKey(name));
   if (chosen) {
-    return `https://api.scryfall.com/cards/${encodeURIComponent(chosen.setCode.toLowerCase())}/${encodeURIComponent(chosen.collectorNumber)}?format=image&version=${version}`;
+    return `https://api.scryfall.com/cards/${encodeURIComponent(chosen.setCode.toLowerCase())}/${encodeURIComponent(chosen.collectorNumber)}?format=image&version=${SCRYFALL_SIZE[version]}`;
   }
   const printing = resolver?.printing(name) ?? resolver?.printing(front);
   if (printing) {
-    return `https://api.scryfall.com/cards/${encodeURIComponent(printing.setCode.toLowerCase())}/${encodeURIComponent(printing.collectorNumber)}?format=image&version=${version}`;
+    return `https://api.scryfall.com/cards/${encodeURIComponent(printing.setCode.toLowerCase())}/${encodeURIComponent(printing.collectorNumber)}?format=image&version=${SCRYFALL_SIZE[version]}`;
   }
-  return `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(front)}&format=image&version=${version}`;
+  return `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(front)}&format=image&version=${SCRYFALL_SIZE[version]}`;
 };
 
 /** A card's picture: with your own picture (customArt.ts) the whole card is that picture, and the art crop its art box. */
@@ -45,7 +45,7 @@ export const cardImageURL = (name: string, version: ArtVersion): string => {
 export const hasChosenArt = (name: string) => chosenArt.has(artKey(name));
 /** The art the showcase look draws: your own picture, else Scryfall's own choice of printing, whose artist card-faces.json credits. */
 export const showcaseArtURL = (name: string): string => (hasCustomArt(name) ? customArtCropURL(name) : undefined)
-  ?? `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name.split(" // ")[0])}&format=image&version=art_crop`;
+  ?? `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name.split(" // ")[0])}&format=image&version=${SCRYFALL_SIZE.art_crop}`;
 
 /**
  * MagicMobile's own card back (Caleb, 2026-12-03: "use our back of a card instead of magics"): walnut, a gold frame line
@@ -103,7 +103,7 @@ export async function tokenArtURL(identity: TokenArtworkIdentity, version: ArtVe
   if (!safeTokenSearchName(tokenArtworkName(identity.name))) return undefined;
   const candidates = await searchTokens(identity.name);
   const match = matchTokenArtwork(candidates, identity);
-  return match && tokenImage(candidates, match, version);
+  return match && tokenImage(candidates, match, SCRYFALL_SIZE[version]);
 }
 
 /**

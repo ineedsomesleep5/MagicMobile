@@ -11,8 +11,8 @@ enum NativeArtworkQuality: String, CaseIterable, Identifiable, Codable {
     var id: String { rawValue }
     var label: String { switch self { case .compact: return "Compact"; case .standard: return "Standard"; case .high: return "High" } }
     var minShortEdge: Int { switch self { case .compact: return 146; case .standard: return 488; case .high: return 672 } }
-    var estimatedBytes: Int { switch self { case .compact: return 20_000; case .standard: return 100_000; case .high: return 200_000 } }
-    var imageSizeString: String { switch self { case .compact: return "small"; case .standard: return "normal"; case .high: return "large" } }
+    var estimatedBytes: Int { switch self { case .compact: return 9_000; case .standard: return 50_000; case .high: return 75_000 } }
+    var imageSizeString: String { switch self { case .compact: return "thumb"; case .standard: return "grid"; case .high: return "display" } }
     func accepts(_ data: Data) -> Bool {
         guard NativeDeckArtwork.isSufficient(data, for: .board),
               let source = CGImageSourceCreateWithData(data as CFData, nil),

@@ -10,7 +10,7 @@ import type { TokenArtworkIdentity } from "./models";
 export interface TokenArtwork {
   id: string; name: string; typeLine?: string; oracleText?: string; power?: string; toughness?: string; colors?: string[];
   face?: "back";
-  /** Scryfall image URLs by size (normal, large, art_crop), cards.scryfall.io only. */
+  /** Scryfall image URLs by its own size names (grid, display, art), cards.scryfall.io only. */
   images: Record<string, string>;
 }
 
@@ -117,6 +117,12 @@ export function tokensFromSearch(rows: Row[]): TokenArtwork[] {
   }
   return tokens;
 }
+
+/**
+ * Scryfall's picture sizes. They are WebP since January 1, 2027: that day its JPEGs large and art_crop went away and normal became
+ * jpeg (scryfall.com/blog, "New WebP images").
+ */
+export const SCRYFALL_SIZE = { normal: "grid", large: "display", art_crop: "art" } as const;
 
 /** The image for a matched token, or an equivalent printing's when it has none of that size. */
 export function tokenImage(candidates: TokenArtwork[], match: TokenArtwork, size: string): string | undefined {

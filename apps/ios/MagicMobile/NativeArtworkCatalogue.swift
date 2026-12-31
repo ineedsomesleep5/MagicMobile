@@ -23,7 +23,7 @@ struct NativeArtworkCatalogue {
         let normal: URL?
         let large: URL?
         func url(_ size: String) -> URL? {
-            switch size { case "small": return small; case "normal": return normal; case "large": return large; default: return nil }
+            switch size { case "thumb": return small; case "grid": return normal; case "display": return large; default: return nil }
         }
     }
     private var imagesByID: [UUID: Images] = [:]
@@ -265,10 +265,10 @@ struct NativeArtworkCatalogue {
     }
     private static func images(_ uris: [String: String]) -> Images {
         func safe(_ size: String) -> URL? {
-            guard let raw = uris[size], let url = URL(string: raw), isAllowed(url, host: "cards.scryfall.io") else { return nil }
+            guard let raw = ScryfallPicture.address(size, in: uris), let url = URL(string: raw), isAllowed(url, host: "cards.scryfall.io") else { return nil }
             return url
         }
-        return Images(small: safe("small"), normal: safe("normal"), large: safe("large"))
+        return Images(small: safe("thumb"), normal: safe("grid"), large: safe("display"))
     }
 
     /// Reuse today's compressed index when checking another download scope.

@@ -21,6 +21,13 @@ contradicting one.
 
 ## Style and Android parity
 
+- 2026-12-31 (Claude, card art): Scryfall turned its pictures into WebP under new names. After January 1, 2027 `small`, `large`,
+  `art_crop`, `border_crop` and PNG hotlinks are gone, and `normal` is called `jpeg`; use `thumb`, `grid`, `display`, `art` and `crop`
+  (https://scryfall.com/blog/new-webp-images-jpeg-deprecations-237). Builds before TestFlight 91 / Android 61 ask for the old names,
+  so they show only art already saved on the phone. **Rule:** name sizes through `ScryfallPicture` (iOS, Android) or `SCRYFALL_SIZE`
+  (web), let `image/webp` through every type check, and read Scryfall's blog and API changelog when planning a release.
+  Where: `NativeDeckArtwork.swift`, `ArtworkTransport.kt`, `apps/web/src/core/tokenArt.ts`, `apps/site/scripts/build-decks.mjs`.
+
 - 2026-12-30 (Claude, art to the top edge): `.padding(.top, -inset)` together with `.ignoresSafeArea(edges: .top)` moves the
   art up twice: ignoring the safe area already starts it under the clock, and the negative padding lifts it by the same
   amount again. **Rule:** one container ignores the safe area, and you add the inset yourself: to the art's height, and as

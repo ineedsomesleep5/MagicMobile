@@ -57,7 +57,7 @@ object Artwork {
     private const val FREE_SPACE_RESERVE = 1024L * 1024 * 1024
     private val ALLOWED_HOSTS = setOf("api.scryfall.com", "cards.scryfall.io")
     private const val MAX_REDIRECTS = 5
-    private val ALLOWED_TYPES = setOf("image/jpeg", "image/png")
+    private val ALLOWED_TYPES = ScryfallPicture.TYPES
 
     /**
      * Decoded card art (heat, 2026-12-02). At 24 MB it held about nine High images, so a Commander board's twenty to
@@ -241,7 +241,7 @@ object Artwork {
         val metadata=try{ArtworkTransport.bytes(context,URL(art.printing.cardUrl()),4*1024*1024,setOf("application/json"))}
             catch(failure:IllegalStateException){if(failure.message=="Scryfall returned 404.")return null else throw failure}
         val record=ArtworkCatalogue.decode(Wire.objectValue(io.magicmobile.core.Json.parseObject(metadata.toString(Charsets.UTF_8)))) ?: return null
-        val image=printingImage(record,art.back,"large") ?: return null
+        val image=printingImage(record,art.back,"display") ?: return null
         return ArtworkTransport.bytes(context,URL(image),MAX_BYTES,ALLOWED_TYPES)
     }
 
@@ -250,7 +250,7 @@ object Artwork {
         val metadata=ArtworkTransport.bytes(context,URL("https://api.scryfall.com/cards/named?exact=$encoded"),4*1024*1024,setOf("application/json"))
         val record=ArtworkCatalogue.decode(Wire.objectValue(io.magicmobile.core.Json.parseObject(metadata.toString(Charsets.UTF_8)))) ?: return null
         val selected=record.faces.firstOrNull{it.name.equals(name,true)&&it.images.isNotEmpty()} ?: record
-        val image=selected.images["large"] ?: return null
+        val image=selected.images["display"] ?: return null
         return ArtworkTransport.bytes(context,URL(image),MAX_BYTES,ALLOWED_TYPES)
     }
 
@@ -279,11 +279,11 @@ object Artwork {
             }
             if(more){checkedTokens[identity]=now;return@withLock null} // Truncated search cannot prove a safe match.
             // XMage words some token rules differently from Scryfall: then one token with the same name, type, colors and P/T.
-            val record=selectEquivalentToken(candidates,identity){it.images["normal"]!=null}
-                ?: looseEquivalentToken(candidates,identity){it.images["normal"]!=null}
+            val record=selectEquivalentToken(candidates,identity){it.images["grid"]!=null}
+                ?: looseEquivalentToken(candidates,identity){it.images["grid"]!=null}
                 ?: run{checkedTokens[identity]=now;return@withLock null}
             coroutineContext.ensureActive();check(enabled(context)){"Online artwork is disabled."}
-            val image=ArtworkTransport.bytes(context,URL(record.images.getValue("normal")),MAX_BYTES,ALLOWED_TYPES)
+            val image=ArtworkTransport.bytes(context,URL(record.images.getValue("grid")),MAX_BYTES,ALLOWED_TYPES)
             coroutineContext.ensureActive();check(enabled(context)){"Online artwork is disabled."}
             if(!saveDownload(context,"token:${record.id}",ArtworkQuality.STANDARD,image)){checkedTokens[identity]=now;return@withLock null}
             saveToken(context,record)
@@ -302,9 +302,9 @@ object Artwork {
 }
 
 enum class ArtworkQuality(val id: String, val label: String, val imageVersion: String, val shortEdge: Int, val estimatedBytes: Int) {
-    COMPACT("compact", "Compact", "small", 146, 20_000),
-    STANDARD("standard", "Standard", "normal", 488, 100_000),
-    HIGH("high", "High", "large", 672, 200_000),
+    COMPACT("compact", "Compact", "thumb", 146, 9_000),
+    STANDARD("standard", "Standard", "grid", 488, 50_000),
+    HIGH("high", "High", "display", 672, 75_000),
 }
 
 internal data class ArtworkCrop(val x:Int,val y:Int,val width:Int,val height:Int)

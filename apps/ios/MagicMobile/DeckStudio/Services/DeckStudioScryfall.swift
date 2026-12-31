@@ -105,7 +105,7 @@ struct DeckStudioScryfallPrinting: Decodable, Equatable, Identifiable, Sendable 
     var printing: CardPrinting? { CardPrinting(set: set, number: collectorNumber) }
     /// The small picture, always on Scryfall's image host; a double-faced card's front face when the card has none.
     var thumbnailURL: URL? {
-        guard let raw = (imageURIs ?? faces?.first?.imageURIs)?["small"], let url = URL(string: raw),
+        guard let raw = (imageURIs ?? faces?.first?.imageURIs).flatMap({ ScryfallPicture.address("thumb", in: $0) }), let url = URL(string: raw),
               url.scheme == "https", url.host?.lowercased() == "cards.scryfall.io", url.user == nil, url.port == nil else { return nil }
         return url
     }
