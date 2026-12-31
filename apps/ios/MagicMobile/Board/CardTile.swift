@@ -25,11 +25,16 @@ struct CardTile: View {
     @Environment(\.nativeTurnControl) private var nativeTurnControl
     /// The Arena board: the hand's cards glow around their own outline (ArenaOutlineGlow) instead of a coloured line.
     @Environment(\.arenaBoard) private var arena
+    @Environment(\.look) private var look
 
     private var arenaHand: Bool { arena && zoneName == "Hand" }
+    /// The new looks show the printed card wherever a card is read as a card (Caleb, 2026-12-31).
+    private var lookPrinted: Bool {
+        arena && look != .today && !printed && zoneName != "Inspector" && card.tokenCopySourceName == nil && NativeCardArtworkPolicy.permitsLookup(card: card)
+    }
     /// Every readable card in an Arena game is the showcase face; the inspector keeps the printed card.
     private var showcase: Bool {
-        arena && !printed && zoneName != "Inspector" && card.tokenCopySourceName == nil && NativeCardArtworkPolicy.permitsLookup(card: card)
+        arena && look == .today && !printed && zoneName != "Inspector" && card.tokenCopySourceName == nil && NativeCardArtworkPolicy.permitsLookup(card: card)
     }
 
     /// The hand's glow border: a land you can play breathes green, a spell cyan; a card being cast or chosen glows gold.
@@ -55,6 +60,11 @@ struct CardTile: View {
                                       tagTrailingReserve: tokenCopyTagTrailingReserve)
                 } else if showcase {
                     ArenaCardFace(card: card, width: width, height: height, variant: imageVariant, sideCost: arenaHand).equatable()
+                } else if lookPrinted {
+                    // Until the print has arrived, or without a connection, the card's own face stands in: it can always be read.
+                    NativeCardArtworkView(card: card, variant: imageVariant) { _, _ in
+                        ArenaCardFace(card: card, width: width, height: height, variant: imageVariant, sideCost: false).equatable()
+                    }
                 } else if nativeTurnControl != nil {
                     NativeCardArtworkView(card: card, variant: imageVariant) { loading, _ in
                         CardArtPlaceholder(card: card, width: width, height: height, loading: loading)
@@ -86,7 +96,7 @@ struct CardTile: View {
                 .allowsHitTesting(false)
 
             // A token copy's frame and the showcase face print the live P/T themselves.
-            if !showcase && !ignoreTappedRotation && card.showsPowerToughness && card.tokenCopySourceName == nil,
+            if !showcase && !lookPrinted && !ignoreTappedRotation && card.showsPowerToughness && card.tokenCopySourceName == nil,
                let power = card.displayPower, let toughness = card.displayToughness {
                 Text("\(power)/\(toughness)")
                     .font(.system(size: 10, weight: .black))

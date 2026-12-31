@@ -558,11 +558,13 @@ struct ArenaOpponentHandFan: View {
     let count: Int
     let card: CGSize
     let pitch: CGFloat
+    /// The medallion stands in front of the fan; in the looks the hand is beside it.
+    var spreads = true
 
     var body: some View {
         let shown = min(count, 12)
         // A few cards still fan out past the medallion in front of them.
-        let pitch = shown > 1 ? max(self.pitch, card.width * 1.8 / CGFloat(shown - 1)) : 0
+        let pitch = !spreads ? self.pitch : shown > 1 ? max(self.pitch, card.width * 1.8 / CGFloat(shown - 1)) : 0
         ZStack {
             ForEach(0..<shown, id: \.self) { index in
                 let offset = CGFloat(index) - CGFloat(shown - 1) / 2
@@ -2994,6 +2996,7 @@ struct ArenaPromptCaption: View {
 /// Floating mana the reference's way: plain mana symbols by your portrait, one per mana; a symbol takes a tap while
 /// you pay (XMage asks for floating mana then).
 struct ArenaFloatingMana: View {
+    @Environment(\.look) private var look
     let pool: ManaPool?
     let payable: Set<String>
     let spend: (String) -> Void
@@ -3003,7 +3006,7 @@ struct ArenaFloatingMana: View {
                                        ("R", pool?.R ?? 0), ("G", pool?.G ?? 0), ("C", pool?.C ?? 0)].filter { $0.1 > 0 }
         HStack(spacing: 2) {
             ForEach(values, id: \.0) { symbol, count in
-                let symbols = ManaSymbolView(symbol: symbol, size: 20)
+                let symbols = ManaSymbolView(symbol: symbol, size: look == .today ? 20 : 23)
                     .shadow(color: .black.opacity(0.75), radius: 1.5, y: 1)
                     .overlay(alignment: .bottomTrailing) {
                         if count > 1 {
@@ -3029,8 +3032,8 @@ struct ArenaFloatingMana: View {
             }
         }
         .padding(.horizontal, 5)
-        .background(Capsule().fill(Color.black.opacity(0.45)).frame(height: 28))
-        .overlay(Capsule().strokeBorder(TavernPalette.brass.opacity(0.55), lineWidth: 1).frame(height: 28))
+        .background { if look == .today { Capsule().fill(Color.black.opacity(0.45)).frame(height: 28) } }
+        .overlay { if look == .today { Capsule().strokeBorder(TavernPalette.brass.opacity(0.55), lineWidth: 1).frame(height: 28) } }
     }
 }
 

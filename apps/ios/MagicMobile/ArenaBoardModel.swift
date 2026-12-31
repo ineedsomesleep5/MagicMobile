@@ -261,7 +261,7 @@ struct ArenaLayout: Equatable {
         opponentLands: CGRect(x: 0, y: 110, width: 390, height: 44), viewerLands: CGRect(x: 0, y: 616, width: 390, height: 44),
         opponentCreatureY: 285, viewerCreatureY: 480, creatureLaneX: 0...390, rowBack: 78,
         tile: CGSize(width: 90, height: 112.5), land: CGSize(width: 66, height: 82.5),
-        stack: CGRect(x: 262, y: 118, width: 122, height: 171),
+        stack: CGRect(x: 270, y: 104, width: 114, height: 160),
         draw: CGRect(x: 248, y: 470, width: 104, height: 146),
         primary: CGRect(x: 234, y: 361, width: 148, height: 44), secondary: CGRect(x: 121, y: 361, width: 104, height: 44),
         phaseStripX: 10...116, phaseStripY: 383, phaseStripRaisedY: 383,

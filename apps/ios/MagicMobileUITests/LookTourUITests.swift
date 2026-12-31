@@ -9,10 +9,15 @@ final class LookTourUITests: XCTestCase {
     override func setUp() {
         super.setUp()
         continueAfterFailure = true
+        executionTimeAllowance = 720
     }
 
     func testModernBoards() { tour("modern") }
     func testInkBoards() { tour("ink") }
+    func testArcanaBoards() { tour("arcana") }
+    func testTavernBoards() { tour("tavern") }
+    func testObservatoryBoards() { tour("observatory") }
+    func testGateBoards() { tour("gate") }
 
     private func tour(_ look: String) {
         for board in ["normal-battlefield", "crowded-battlefield", "attached-permanents", "combat-arrows", "stack-response-prompt",

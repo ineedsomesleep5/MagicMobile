@@ -331,7 +331,8 @@ struct BattlefieldRow: View {
                 }
             } else {
                 ScrollView(.horizontal, showsIndicators: showsOverflowIndicator) {
-                    VStack(alignment: .leading, spacing: 4) {
+                    // The looks centre a shorter row under a longer one.
+                    VStack(alignment: measuredSpacing == nil ? .leading : .center, spacing: 4) {
                         ForEach(0..<rows, id: \.self) { row in rowTiles(arranged[row], tucked: row > 0) }
                     }
                     .padding(.horizontal, 8)
