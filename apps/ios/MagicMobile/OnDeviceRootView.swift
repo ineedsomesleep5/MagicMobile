@@ -767,7 +767,8 @@ struct OnDeviceRootView: View {
         }
     }
 
-    private var lifecycleContent: some View {
+    // lifecycleContent in three parts: as one chain it was too much for the type checker of Xcode 26 on GitHub's Macs.
+    private var reportedContent: some View {
         syncedContent
         // Freeze log (docs/FREEZE_LOG.md): what the game is, the ranked search's steps, and last session's freeze.
         .onChange(of: activeMatch, initial: true) { _, match in
@@ -842,6 +843,10 @@ struct OnDeviceRootView: View {
             }
         }
         #endif
+    }
+
+    private var hostedContent: some View {
+        reportedContent
         // The profile name is the name at every table.
         .onChange(of: account.username) { _, name in if let name { playerDisplayName = name } }
         // Friends see the table this phone hosts while it has open seats.
@@ -869,6 +874,10 @@ struct OnDeviceRootView: View {
             if let code = pendingJoinCode { pendingJoinCode = nil; openJoinLink(code) }
         }
         .onOpenURL { url in if let code = TableJoinLink.code(from: url) { openJoinLink(code) } }
+    }
+
+    private var lifecycleContent: some View {
+        hostedContent
         .onChange(of: session.snapshot?.turn) { _, turn in GamePerformanceLog.shared.noteTurn(turn) }
         .onChange(of: session.snapshot?.id) { _, match in noteBoard(match: match) }
         // Memory warnings free the caches that reload by themselves (not the sounds or music, which would cut out).

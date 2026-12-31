@@ -342,6 +342,12 @@ contradicting one.
 
 ## Performance
 
+- 2026-12-31 (Claude, the engine gate's Mac has an older Xcode): the gate `magicmobile-issue4-nonsimulator.yml` compiles the
+  whole app with Xcode 26.6. `OnDeviceRootView.lifecycleContent`, one chain of 150 lines, built on Xcode 27 and in the PR's
+  `swift` job but failed there after 24 minutes ("unable to type-check this expression in reasonable time"). Split long modifier
+  chains into named parts. Before starting the gate, time the app's functions with `-warn-long-function-bodies=1500` (the
+  failing one took 2.0 s on Xcode 27) and look at the ones that grew since the last gate that passed.
+
 - 2026-12-30 (Claude, AI search twice to three times faster): (1) **Profile before trusting an old profile.** October's said game
   copies; after they got cheaper, recalculating effects was 60%, and it was hidden in the same functions. (2) To prove a search
   change harmless, make the search repeat exactly: seed XMage's random numbers and its ids, run with `-XX:hashCode=2` (sets of
