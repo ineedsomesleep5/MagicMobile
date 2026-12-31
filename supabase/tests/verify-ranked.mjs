@@ -82,6 +82,12 @@ try {
   await db.exec(await migration('20261202130000_ranked_trust.sql'));
   await db.exec(await migration('20261230120000_bracket_update.sql'));
   await db.exec(await readFile(new URL('./bracket_update.sql', import.meta.url), 'utf8'));
+  // Proposals wait in supabase/pending and are checked on top of everything live (docs/RANKED_MODEL.md).
+  if (process.argv.includes('--pending')) {
+    await db.exec(await readFile(new URL('../pending/ranked_fair_match.sql', import.meta.url), 'utf8'));
+    await db.exec(await readFile(new URL('./ranked_fair_match.sql', import.meta.url), 'utf8'));
+    console.log('PASS PGlite: PENDING ranked fair match (off changes nothing, placements row, easier after two real losses, weekly retune, underdog to Gold, widening search)');
+  }
   console.log('PASS PGlite: ranked queue pairing (rank, bracket, protocol, blocks), host/guest table hand-off, late cancel, reports');
   console.log('PASS PGlite: ranked cards for friends and profile cards, blocked players hidden, no direct table access, account deletion');
   console.log('PASS PGlite: friend challenges (friends only, same-tier ranked with season rollover, replace, accept/decline/expiry, ranked reports, blocks, no direct access)');

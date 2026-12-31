@@ -1,5 +1,7 @@
 # Brackets, Quick Match, Ranked and profiles
 
+A simulated season on these rules, and the proposed changes (not live): docs/RANKED_MODEL.md.
+
 Caleb asked for this on 2026-10-04: Commander brackets for decks, a Quick Match against an AI at your
 deck's bracket, a 1v1 ranked ladder from Bronze to Mythic with quarterly seasons (wins and losses both
 count, AI wins count, you can rank down), a full player profile, rank-up and rank-down animations, and

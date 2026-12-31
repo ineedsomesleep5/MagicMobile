@@ -8,12 +8,12 @@ Order of work: **never blank, never broken, then beautiful, then bigger.** Updat
 
 | # | Part | Why it comes here | Status |
 |---|---|---|---|
-| 0 | Card art on Scryfall's new pictures | Old sizes stop after 2027-01-01 | Built, [PR 311](https://github.com/ineedsomesleep5/MagicMobile/pull/311); needs a release on each platform |
-| 1 | The look | Everything after it is built in it | Six directions in 3D, for Caleb to choose |
+| 0 | Card art on Scryfall's new pictures | Old sizes stop after 2027-01-01 | Web and site live 2026-12-31; TestFlight 91 and Android 61 going out |
+| 1 | The look | Everything after it is built in it | Six styles (three 2D, three 3D menus): Homes done, deck building and boards in work |
 | 2 | Quality: the real app tested in the cloud | Finds bugs before players do | Running (`ios-screens.yml`) |
 | 3 | Drafts that live on, 3D packs | Caleb's pick; a reason to come back | Rules and tests built; screens next |
 | 4 | Home: the one-stop shop | First impression | After the look |
-| 5 | Ranked, AI and Power for a crowd | Must hold before promotion | Data being collected (`ai-arena.yml`) |
+| 5 | Ranked, AI and Power for a crowd | Must hold before promotion | Ranked: simulated, server change written and tested, off until Caleb says so. AI: data being collected |
 | 6 | XMage pipeline | New sets the week they appear | Designed below |
 | 7 | More to do: Twist, daily puzzle, paper table | Reasons to open the app every day | Designed below |
 | 8 | Campaign | Caleb: later | Outline only |
@@ -76,20 +76,21 @@ draft, decks, ranked, profile, the rest. No release mixes old and new pages. Eve
 
 - **One rating model** for deck, AI skill, player and who goes first (Bradley-Terry), fed by AI games and real games, refreshed weekly by a workflow that proposes numbers for review.
 - **Every AI deck re-rated** at the skill it plays with. About 134 games a deck gives ±59 points; the cloud plays that for all decks in a few hours, free. A deck the AI cannot pilot leaves the ranked pool.
-- **Opponents chosen for a fair fight:** pick the deck and skill whose expected win chance for you is nearest the tier's target.
+- **What a simulated season of 10,000 players showed** ([RANKED_MODEL.md](RANKED_MODEL.md)): choosing each AI to suit the one player it meets, as this plan first proposed, breaks the ladder (rank follows
+  strength at 0.45 instead of 0.77) and can be cheated. The simple rule wins: the AI follows the ladder place as today, each tier's Power is moved weekly toward its target
+  win rate, the AI eases after two straight losses, and placements get opponents of their own.
 
-| Tier | Target win chance | Today |
-|---|---|---|
-| Placements | 60% | set bands |
-| Bronze, Silver | 65% | people win about 67% overall |
-| Gold | 60% | |
-| Platinum, Diamond | 55% | |
-| Mythic | 50% | |
+| Tier | Target | Today, simulated | With the change |
+|---|---|---|---|
+| Bronze, Silver | 65% | | |
+| Gold | 60% | 49% | 57% |
+| Platinum, Diamond | 55% | Diamond 46% | Diamond 54% |
+| Mythic | 50% | the AI cannot be hard enough: people must be the opponents | |
 
-- **Fair pay:** a win against a favourite earns more. After two losses in a row the next opponent comes from the easier half of the band. The rule is written where players can read it.
+  Players who ever lose five in a row fall from 52% to 34%. The simulator's own win rates are too low against real games, so compare the rules, not the numbers.
+- **Switch on before promotion, no app update:** `rankedFair` and `rankedWiden` (person against person, wider the longer you wait). The server change is written and tested,
+  waiting in `supabase/pending/ranked_fair_match.sql`. **With the next season (February 1):** the extra pip for a weaker deck stops at Gold; it is the ladder's biggest leak.
 - **Honest:** an AI is always shown as an AI. Hidden bots cost Clash Royale trust, and Blizzard took its bots back out of ranked.
-- **People first when there are people:** wait up to 20 seconds for a person within range, widen, then offer the AI. AI results never move a person's rating for person-versus-person matching.
-- **Ready for a crowd:** simulate a season with 10,000 made-up players (skill, streaks, quitters) before switching anything on; watch for tiers that empty or fill up.
 
 **A better AI** (engine release, only with proof from the arena):
 
@@ -139,4 +140,6 @@ rule twists, not deeper thinking, so phones stay cool.
 
 ## Log
 
+- 2026-12-31 (Claude): the ranked model for section 5 (docs/RANKED_MODEL.md). The simulator speaks against choosing each AI for the one player and against extra pay for beating a
+  favourite; it speaks for a weekly retune, an easier AI after two losses, placements of their own, and an underdog pip that stops at Gold. Migration waits in `supabase/pending`, switches off.
 - 2026-12-31 (Claude): research on rivals, AI, ranking, news and the engine pipeline; layout study from real screens; art fix (PR 311); draft shelf rules; both cloud workflows; six looks started.
