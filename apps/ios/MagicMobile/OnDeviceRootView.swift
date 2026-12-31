@@ -439,7 +439,7 @@ struct OnDeviceRootView: View {
             } else {
                 BrandTheme.canvas.ignoresSafeArea()
                 // A new look draws every page again.
-                arenaMenu.id(LookSkin.look)
+                arenaMenu.id(LookSkin.look).environment(\.lookTint, LookTint(colors: Set(selectedDeckColors)))
             }
         }
         // The roll's own answer to "Select a starting player" stays quiet while it is on its way.

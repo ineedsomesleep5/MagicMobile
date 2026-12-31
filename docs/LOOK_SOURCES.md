@@ -11,4 +11,8 @@ and ships in the app. Only the file names of the variable fonts are shorter. Fre
 | Tavern | Caprasimo, Alegreya Sans |
 | Observatory | Marcellus, Alegreya Sans |
 | The Gate | Marcellus, Figtree |
-| Arcana | Elsie, Elsie Swash Caps, Gloock, Hanken Grotesk, Alegreya Sans |
+| Arcana | Arcana Swash and Arcana Text (below), Gloock, Hanken Grotesk, Alegreya Sans |
+
+**Arcana Swash and Arcana Text** (`Looks/Arcana/Fonts/`, registered by `ArcanaStyle`) are Elsie Swash Caps and Elsie with Gloock's digits and apostrophe in one
+file, because Elsie has only old-style digits. Both sources are under the SIL Open Font License; "Elsie" is a reserved name there, so the merged files have
+names of their own. `OFL-arcana.txt` beside them names both authors.

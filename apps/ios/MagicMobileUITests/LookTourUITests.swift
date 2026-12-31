@@ -56,7 +56,41 @@ final class LookTourUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 2)
             XCTAssertEqual(app.state, .runningForeground, page)
             capture("\(look) page \(page.replacingOccurrences(of: ":", with: "-"))")
+            use(page, look: look)
             app.terminate()
+        }
+    }
+
+    /// A page is laid out by its look (LookPages.swift), so its touches are checked in every look too.
+    private func use(_ page: String, look: String) {
+        switch page {
+        case "decks":
+            XCTAssertTrue(app.buttons["deckStudio.library.play"].isHittable, "\(look): the open deck's Play is in view without scrolling")
+            XCTAssertTrue(app.buttons["deckStudio.edit"].isHittable, "\(look): Edit is in view")
+            app.swipeUp(velocity: .slow); Thread.sleep(forTimeInterval: 3)
+            capture("\(look) page decks scrolled")
+            let decks = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'deckStudio.deck.'")).allElementsBoundByIndex
+            guard let other = decks.first(where: { $0.isHittable && !$0.isSelected }) else { return XCTFail("\(look): no other deck can be touched") }
+            other.tap(); Thread.sleep(forTimeInterval: 2)
+            capture("\(look) page decks another open")
+        case "play":
+            let change = app.buttons["play.changeDeck"]
+            guard change.waitForExistence(timeout: 4), change.isHittable else { return XCTFail("\(look): no way to change the deck") }
+            change.tap(); Thread.sleep(forTimeInterval: 3)
+            capture("\(look) page deck chooser")
+            let decks = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'play.deck.'")).allElementsBoundByIndex
+            guard let other = decks.first(where: { $0.isHittable && !$0.isSelected && $0.identifier != "play.deck.bracket" }) else { return XCTFail("\(look): no deck to take") }
+            other.tap(); Thread.sleep(forTimeInterval: 2)
+            XCTAssertTrue(change.waitForExistence(timeout: 4), "\(look): a tap takes the deck and closes the chooser")
+            let hard = app.buttons["quick.level.hard"]
+            XCTAssertTrue(hard.isHittable, "\(look): the levels are in view")
+            hard.tap(); Thread.sleep(forTimeInterval: 1)
+            XCTAssertTrue(hard.isSelected, "\(look): the level is chosen")
+            capture("\(look) page play after choosing")
+        case "rankedHall", "profile":
+            app.swipeUp(velocity: .slow); Thread.sleep(forTimeInterval: 2)
+            capture("\(look) page \(page) scrolled")
+        default: break
         }
     }
 

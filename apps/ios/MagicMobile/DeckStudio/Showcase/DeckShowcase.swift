@@ -164,8 +164,11 @@ struct GlassRound<Label: View>: View {
     var body: some View {
         label().labelStyle(.iconOnly).font(ArenaMenuStyle.label(17, .semibold)).foregroundStyle(ArenaMenuStyle.text)
             .frame(width: 44, height: 44)
-            .background(Circle().fill((LookSkin.current.light ? ArenaGlass.ground : Color(red: 0.05, green: 0.06, blue: 0.08)).opacity(pressed ? 0.95 : LookSkin.current.light ? 0.85 : 0.6)))
-            .overlay(Circle().strokeBorder(ArenaMenuStyle.veil(0.2), lineWidth: 1))
+            .background {
+                if LookSkin.look == .today {
+                    Circle().fill(Color(red: 0.05, green: 0.06, blue: 0.08).opacity(pressed ? 0.95 : 0.6)).overlay(Circle().strokeBorder(ArenaMenuStyle.veil(0.2), lineWidth: 1))
+                } else { LookWell(round: true, pressed: pressed) }
+            }
             .contentShape(Circle())
     }
 }

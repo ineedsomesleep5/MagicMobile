@@ -287,7 +287,7 @@ struct BinderSearchField: View {
         // The whole field is the place to write, not only the line of text in it.
         .contentShape(Rectangle())
         .onTapGesture { focus.wrappedValue = true }
-        .background(Capsule().fill(Color.white.opacity(0.08)))
+        .background { if LookSkin.look == .today { Capsule().fill(Color.white.opacity(0.08)) } else { LookWell() } }
     }
 }
 
