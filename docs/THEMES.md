@@ -1,0 +1,45 @@
+# Seven looks in one app
+
+Caleb, 2026-12-31: all six new looks go into the real game, "the entire game and menu and everything", to swap between in the menu and test on a phone, and today's look
+stays as the seventh ("what we have now isn't bad, and maybe after testing I want to take some of that stuff into it"). Ink is his favourite so far; Ink, Arcana and Modern are
+"pretty much ready". First every look is finished as a design, then it is built.
+
+Design page (private): six looks and today's, with Home, a second deck, deck building, a normal and a full board, every button. Sources and pictures:
+`~/Documents/MagicMobile-looks` (not in git: it holds card pictures). Rules he gave: BRIEF4 to BRIEF7 there.
+
+## What the app has today
+- 169 Swift files, 89,000 lines. The menus take their colours from `BrandTheme` in only 67 places in 12 files; much of the rest names its colours where it draws.
+- The Arena board has its own kit (`ArenaBoardViews`, `ArenaBoardPresentation`) and five table worlds (`ArenaTableTheme`). None of it changes for the look "Today".
+
+## How it is built
+1. **`AppLook`**: today, modern, ink, arcana, tavern, observatory, gate. Stored on the phone (`magicmobile.look`), today by default, switched in Settings at once, without a restart.
+2. **`LookKit`**, in the environment: colours by job, type, spacing, and the parts as views: buttons, icon button, tab bar, field, chip, switch, row, sheet, card tile, permanent, land,
+   portrait, pile, phase line, table, backdrop. A look is one folder, `Looks/<Name>/`, that fills this list. A part it leaves out comes from Modern, so nothing is ever missing.
+3. **One new layout, shared by all six**: where things stand on the board and how large they are is plain code without a look in it (`BoardField`): cards as large as fit, three rows a side,
+   rows that slide beyond six, the two button places. Tested once with numbers. A fix here reaches every look. Home and the head of the deck page are the only pages each look
+   lays out itself; they share their data (`HomeModel`, `DeckPageModel`).
+4. **Today** keeps its own views, untouched, behind the same switch.
+5. Because every part has one name in every look, a piece of one look can be put into another by changing one line. That is how pieces of today's look can move over later.
+
+## Order
+| Step | What | Done when |
+|---|---|---|
+| 0 | Designs finished: missing controls, twelve more moments and pages, a kit with numbers and cut images for each look | the lead signs each look off against the list below |
+| 1 | `AppLook`, `LookKit`, the switcher, `BoardField` with tests; Modern as the first look on the board | a full game against the AI in Modern on a simulator in the cloud |
+| 2 | Modern on every menu page | the picture tour shows no page of the old look by accident |
+| 3 | Ink and Arcana, one builder each, only in their folder | the same tour, seven times |
+| 4 | Tavern, Observatory, The Gate | the same |
+| 5 | TestFlight, internal first, "Look" on Home for testers | Caleb swaps them on his phone |
+
+Builders work only in `Looks/<Name>/`; one lead owns the shared parts and joins the work. Heavy builds and the picture tours run on GitHub (`ios-screens.yml`, one run a look).
+
+## A look is ready when
+- every state in BRIEF5 section 4 and every page in BRIEF7 exists in it; nothing covers a card, a name or a number on a full board;
+- text on cards is 11.5 pt or more and 13 pt elsewhere, contrast 4.5 to 1, and Larger Text, Reduce Motion and VoiceOver work;
+- its images stay under 6 MB, its fonts may ship in an app, and an untouched board rests as today's does (heat);
+- the same UI tests pass in it as in Today.
+
+Android and the web follow once Caleb has chosen: the kit's numbers and images are the same.
+
+## Log
+- 2026-12-31: six looks designed through eight rounds with Caleb; approved layout on Ink and Modern; plan written.
