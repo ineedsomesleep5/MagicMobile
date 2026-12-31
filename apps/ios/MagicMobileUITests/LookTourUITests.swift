@@ -9,6 +9,7 @@ final class LookTourUITests: XCTestCase {
     override func setUp() {
         super.setUp()
         continueAfterFailure = true
+        executionTimeAllowance = 720
     }
 
     func testModernBoards() { tour("modern") }

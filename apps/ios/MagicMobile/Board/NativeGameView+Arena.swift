@@ -479,7 +479,7 @@ extension NativeGameView {
     private func arenaOpponentSeat(snapshot: GameSnapshot, opponent: PlayerGameState, canvas: ArenaCanvas) -> some View {
         let layout = canvas.layout
         ArenaOpponentHandFan(count: opponent.zones.visibleHandCount, card: canvas.size(layout.opponentHandCard),
-                             pitch: canvas.length(layout.opponentHandPitch))
+                             pitch: canvas.length(layout.opponentHandPitch), spreads: !layout.controlsInline)
             .position(canvas.point(layout.opponentHand))
         ArenaDeckPile(count: opponent.zones.visibleLibraryCount, size: canvas.size(layout.opponentPile), lean: layout.pileLean(at: layout.opponentLibrary),
                       label: "\(snapshot.playerLabel(opponent.playerId))'s library, \(opponent.zones.visibleLibraryCount) cards", viewer: false)
@@ -799,7 +799,13 @@ extension NativeGameView {
         let y = canvas.y(canvas.layout.captionY)
         let band = arenaCaptionBand(snapshot: snapshot, canvas: canvas)
         VStack(spacing: 6) {
-            if let text = arenaNotice ?? arenaCaptionText(snapshot: snapshot) {
+            if canvas.layout.controlsInline {
+                // The looks say what the table wants in the middle row; only a short notice floats, on a plate, over the cards.
+                if let arenaNotice {
+                    ArenaPromptCaption(text: arenaNotice).padding(.horizontal, 14).padding(.vertical, 7)
+                        .background(Capsule().fill(Color(red: 0.05, green: 0.05, blue: 0.07).opacity(0.88)))
+                }
+            } else if let text = arenaNotice ?? arenaCaptionText(snapshot: snapshot) {
                 ArenaPromptCaption(text: text)
             }
             if let lastActionRejection {
@@ -929,19 +935,29 @@ extension NativeGameView {
         let plan = arenaButtonPlan(snapshot: snapshot)
         let phase = LookPhaseModel.describe(step: snapshot.step ?? snapshot.phase)
         let width = canvas.length(layout.phaseStripX.upperBound - layout.phaseStripX.lowerBound)
-        LookPhase(model: LookPhaseModel(title: phase.title, turn: snapshot.turn, progress: phase.progress,
-                                        yours: snapshot.isViewer(snapshot.activePlayerId), width: width))
-            .frame(width: width, height: canvas.primary.height)
-            .contentShape(Rectangle())
-            .onTapGesture { arenaShowPhaseStops = true }
-            .position(x: canvas.x((layout.phaseStripX.lowerBound + layout.phaseStripX.upperBound) / 2), y: canvas.primary.midY)
+        // What the table wants from you ("Pay {2}{W}", "Choose a target.") takes the phase's place while it wants it, so it never
+        // lies over a card. Attacking and blocking are already the phase's own word.
+        let asks = lookAsks(snapshot)
+        if let asks {
+            let room = (plan.secondary == nil ? canvas.secondary.maxX : canvas.secondary.minX - canvas.length(5)) - canvas.x(layout.phaseStripX.lowerBound)
+            LookCaption(text: asks)
+                .frame(width: room, height: canvas.primary.height, alignment: .leading)
+                .position(x: canvas.x(layout.phaseStripX.lowerBound) + room / 2, y: canvas.primary.midY)
+        } else {
+            LookPhase(model: LookPhaseModel(title: phase.title, turn: snapshot.turn, progress: phase.progress,
+                                            yours: snapshot.isViewer(snapshot.activePlayerId), width: width))
+                .frame(width: width, height: canvas.primary.height)
+                .contentShape(Rectangle())
+                .onTapGesture { arenaShowPhaseStops = true }
+                .position(x: canvas.x((layout.phaseStripX.lowerBound + layout.phaseStripX.upperBound) / 2), y: canvas.primary.midY)
+        }
         TavernTableHints(dayNight: snapshot.dayNight, stormCount: snapshot.stormCount, column: true)
             .fixedSize()
             .position(canvas.point(CGPoint(x: 372, y: 340)))
             .allowsHitTesting(false)
         if let second = plan.secondary {
             lookButton(second, role: .second, rect: canvas.secondary)
-        } else {
+        } else if asks == nil {
             let paying = ManaPaymentTray.manaUndoActions(in: snapshot).contains { $0.type == "undo_mana" }
             if !paying, let last = nativeTurnControl?.undoSteps.first {
                 Button { arenaCornerMenu = "undo" } label: { Image(systemName: "arrow.uturn.backward") }
@@ -961,6 +977,12 @@ extension NativeGameView {
                 .modifier(FullControlHold(control: nativeTurnControl, swallowNextPass: $arenaSwallowNextPass, tavern: false))
                 .accessibilityIdentifier("board.action.primary")
         }
+    }
+
+    private func lookAsks(_ snapshot: GameSnapshot) -> String? {
+        if arenaCombatPhase(snapshot) == .attackers, combatSelection.selectedAttackerIds.isEmpty { return nil }
+        if arenaCombatPhase(snapshot) == .blockers, combatSelection.selectedBlockerId == nil { return nil }
+        return arenaCaptionText(snapshot: snapshot)
     }
 
     private func lookButton(_ button: ArenaButtonPlan.Choice, role: LookBoardButtonStyle.Role, rect: CGRect) -> some View {

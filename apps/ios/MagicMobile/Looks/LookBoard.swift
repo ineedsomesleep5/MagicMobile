@@ -81,3 +81,21 @@ struct LookTints: ViewModifier {
         return LookTint(colors: Set(commanders.flatMap { catalogue.card(named: $0)?.colorIdentity ?? [] }))
     }
 }
+
+/// What the table wants from you, in the middle row where the phase stands.
+struct LookCaption: View {
+    @Environment(\.look) private var look
+    let text: String
+
+    var body: some View {
+        // Only The Gate's table is pale enough for dark words.
+        let dark = look == .gate
+        GameRulesText(source: text, symbolSize: 20)
+            .font(ArenaMenuStyle.font(16, .bold))
+            .foregroundStyle(dark ? Color(red: 0.07, green: 0.125, blue: 0.235) : .white)
+            .shadow(color: (dark ? Color.white : .black).opacity(0.85), radius: 2, y: dark ? 0 : 1)
+            .lineLimit(3).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
+            .allowsHitTesting(false)
+            .accessibilityIdentifier("board.arena.caption")
+    }
+}

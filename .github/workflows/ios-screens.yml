@@ -71,7 +71,7 @@ jobs:
         env:
           TESTS: ${{ matrix.shard.tests }}
         run: |
-          set -uo pipefail
+          set +e -uo pipefail  # a clean pass finds no errors to print, and that must not stop the step
           mkdir -p "$RUNNER_TEMP/dd/Build" && tar -C "$RUNNER_TEMP/dd/Build" -xzf "$RUNNER_TEMP/products.tgz"
           device=$(xcrun simctl list devices available -j | python3 -c "
           import json,sys
