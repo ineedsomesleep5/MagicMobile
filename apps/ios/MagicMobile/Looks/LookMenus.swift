@@ -348,3 +348,30 @@ struct LookResultWord: View {
         }
     }
 }
+
+// MARK: The deck's own cards
+
+/// Six of the chosen deck's cards for a fan or a spread on Home: its dearest spells and creatures, never lands. Empty for a moment
+/// after launch and for a deck whose cards aren't known, so draw card backs until then.
+struct LookDeckCards<Cards: View>: View {
+    let deck: DeckList?
+    @ViewBuilder let cards: ([String]) -> Cards
+    @State private var names: [String] = []
+
+    var body: some View {
+        cards(names).task(id: deck) {
+            guard let deck else { names = []; return }
+            names = await Task.detached(priority: .utility) { lookBestCards(deck) }.value
+        }
+    }
+}
+
+private func lookBestCards(_ deck: DeckList) -> [String] {
+    guard let catalogue = try? NativeDeckMetadataCatalogue.bundled() else { return [] }
+    return deck.entries.compactMap { entry -> (name: String, value: Double)? in
+        guard let card = catalogue.card(named: entry.cardName), let types = card.types, !types.contains("LAND"), let value = card.manaValue else { return nil }
+        return (entry.cardName, value)
+    }
+    .sorted { $0.value == $1.value ? $0.name < $1.name : $0.value > $1.value }
+    .prefix(6).map(\.name)
+}

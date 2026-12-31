@@ -1747,7 +1747,7 @@ struct OnDeviceRootView: View {
                 draftReady ? ArenaHomeTile(id: "draft", title: String(localized: "Draft"), art: ArenaPlayMode.draft.art, action: openDraft)
                     : ArenaHomeTile(id: "friends", title: String(localized: "Friends"), art: ArenaPlayMode.friends.art, action: { openPlay(.friends) }),
             ],
-            deck: selectedDeckBox, bracket: selectedDeckBracket, sections: deckBoxSections, selectDeck: { selectedDeckID = $0 }, newDeck: { openDecks() },
+            deck: selectedDeckBox, bracket: selectedDeckBracket, deckList: LookSkin.look == .today ? nil : selectedDeck, sections: deckBoxSections, selectDeck: { selectedDeckID = $0 }, newDeck: { openDecks() },
             pass: next.map { (left: $0.left, title: $0.title) }, passShare: SeasonPass.share(pass.points),
             rank: rank.shownPosition, rankTitle: rank.isPlacing ? rank.shownTitle : nil,
             friendsOnline: account.onlineFriendCount, unread: account.incomingCount + account.unreadMessages > 0,

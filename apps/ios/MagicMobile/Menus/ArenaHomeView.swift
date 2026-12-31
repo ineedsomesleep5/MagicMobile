@@ -39,6 +39,8 @@ struct ArenaHomeContent {
     /// The deck Play starts with, and every deck to change it to.
     var deck: ArenaDeckBoxModel?
     var bracket: CommanderBracket?
+    /// The deck's list, for a look that shows some of its cards (`LookDeckCards`).
+    var deckList: DeckList? = nil
     var sections: [ArenaDeckSection]
     let selectDeck: (String) -> Void
     let newDeck: () -> Void
