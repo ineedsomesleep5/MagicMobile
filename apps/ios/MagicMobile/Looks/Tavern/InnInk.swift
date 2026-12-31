@@ -132,14 +132,31 @@ struct InnLight: View {
     let size: CGSize
     let kind: Kind
     let color: Color
+    /// For a rectangle of any size: one picture for all, its middle stretched to the frame it is given.
+    var stretch = false
 
     /// A glow starts a little outside the outline, or half of it would hide under the card.
     private static let spread: CGFloat = 1.5
     private var reach: CGFloat { switch kind { case .glow(let blur): ceil(blur * 1.2) + Self.spread; case .rim(let line): ceil(line) + 1 } }
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        if stretch { stretched } else { exact }
+    }
+
+    private var stretched: some View {
+        let edge: CGFloat = if case .land(let corner) = outline { reach + corner + 2 } else { reach + 4 }, side = 2 * edge + 2 - 2 * reach
+        return Image(uiImage: InnPictures.kept("light|\(outline)|any|\(kind)") {
+            bake(CGSize(width: side, height: side))
+        })
+        .renderingMode(.template).resizable(capInsets: EdgeInsets(top: edge, leading: edge, bottom: edge, trailing: edge), resizingMode: .stretch)
+        .foregroundStyle(color)
+        .padding(-reach)
+        .allowsHitTesting(false).accessibilityHidden(true)
+    }
+
+    private var exact: some View {
         let w = (size.width * 2).rounded() / 2, h = (size.height * 2).rounded() / 2
-        Image(uiImage: InnPictures.kept("light|\(outline)|\(w)x\(h)|\(kind)") { bake(CGSize(width: w, height: h)) })
+        return Image(uiImage: InnPictures.kept("light|\(outline)|\(w)x\(h)|\(kind)") { bake(CGSize(width: w, height: h)) })
             .renderingMode(.template).resizable()
             .foregroundStyle(color)
             .frame(width: size.width + 2 * reach, height: size.height + 2 * reach)
