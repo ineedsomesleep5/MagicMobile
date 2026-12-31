@@ -93,22 +93,28 @@ struct ModernHome: View {
         }
     }
 
-    /// Your commander among the backs of an opening hand, behind Play.
+    /// Your commander with six of the deck's cards fanned round it, behind Play. A card not known yet shows its back.
     private var hand: some View {
-        ZStack(alignment: .top) {
-            ForEach([-3, 3, -2, 2, -1, 1, 0], id: \.self) { place in
-                let depth = abs(place)
-                Group {
-                    if place == 0, let commander = content.deck?.commander {
-                        NativeCardArtworkView(name: commander, variant: .board, contentMode: .fit) { _, _ in ArenaCardBack() }
-                    } else {
-                        ArenaCardBack()
+        LookDeckCards(deck: content.deckList) { names in
+            let commander = content.deck?.commander, others = names.filter { $0 != commander }
+            ZStack(alignment: .top) {
+                ForEach([-3, 3, -2, 2, -1, 1, 0], id: \.self) { place in
+                    let depth = abs(place)
+                    // Filled from the middle outwards, so any backs stand at the ends.
+                    let seat = depth * 2 - (place < 0 ? 2 : 1)
+                    Group {
+                        if let name = place == 0 ? commander : others.indices.contains(seat) ? others[seat] : nil {
+                            NativeCardArtworkView(name: name, variant: .board, contentMode: .fit) { _, _ in ArenaCardBack() }.id(name)
+                        } else {
+                            ArenaCardBack()
+                        }
                     }
+                    .transition(.identity)
+                    .frame(width: 76, height: 106).clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                    .background { ModernHalo(corner: 4, blur: 9, color: .black.opacity(0.75)).offset(y: 3) }
+                    .rotationEffect(.degrees(Double(place) * 6.2))
+                    .offset(x: CGFloat(place) * 23, y: [0, 10.5, 18, 30.5][depth])
                 }
-                .frame(width: 76, height: 106).clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
-                .background { ModernHalo(corner: 4, blur: 9, color: .black.opacity(0.75)).offset(y: 3) }
-                .rotationEffect(.degrees(Double(place) * 6.2))
-                .offset(x: CGFloat(place) * 23, y: [0, 10.5, 18, 30.5][depth])
             }
         }
         .allowsHitTesting(false).accessibilityHidden(true)
