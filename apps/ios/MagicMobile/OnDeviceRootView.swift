@@ -2617,7 +2617,11 @@ struct OnDeviceRootView: View {
             let mayChange = !setup.isBusy && (!setup.needsLeave || editableInRoom)
             ZStack {
                 PlayScaffold(compact: compact, art: PlayHeroArt(commander: box?.commander, colors: box?.colors ?? []),
-                             back: setup.isBusy || setup.needsLeave ? nil : { showSetup = false; playTab = playOnline ? .tables : .find; openPlayPanel() }) {
+                             back: setup.isBusy || setup.needsLeave ? nil : { showSetup = false; playTab = playOnline ? .tables : .find; openPlayPanel() },
+                             stage: LookStageModel(art: PlayHeroArt(commander: box?.commander, colors: box?.colors ?? []),
+                                                   deck: box.map { LookDeckTileModel(name: $0.name, commander: $0.commander, colors: $0.colors, bracket: selectedDeckBracket) },
+                                                   name: box?.name ?? String(localized: "Choose a deck"), explain: selectedDeckBracket == nil ? nil : { showBracketSheet = true },
+                                                   change: mayChange ? { roomChoosesDeck = true } : nil)) {
                     PlayDeckTitle(name: box?.name, colors: box?.colors ?? [], bracket: selectedDeckBracket, explain: { showBracketSheet = true },
                                   change: mayChange ? { roomChoosesDeck = true } : nil)
                 } words: { EmptyView() } options: {

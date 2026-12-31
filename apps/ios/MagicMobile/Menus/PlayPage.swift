@@ -14,6 +14,8 @@ struct PlayScaffold<Hero: View, Words: View, Options: View, Foot: View>: View {
     var backIdentifier = "lobby.back"
     /// The art takes most of an upright screen: a page with little to ask.
     var tall = false
+    /// What a new look puts at the top in place of the art with `hero` on it.
+    var stage: LookStageModel? = nil
     @ViewBuilder let hero: () -> Hero
     @ViewBuilder let words: () -> Words
     @ViewBuilder let options: () -> Options
@@ -29,7 +31,12 @@ struct PlayScaffold<Hero: View, Words: View, Options: View, Foot: View>: View {
                     // The art starts at the very top of the screen, under the clock.
                     let height = typing ? 96 : tall ? proxy.size.height * 0.60 : max(176, min(300, proxy.size.height * 0.32))
                     VStack(spacing: 0) {
-                        heroBand.frame(height: height + top)
+                        if LookSkin.look != .today, let stage, !typing {
+                            let room = CGSize(width: proxy.size.width, height: (tall ? height : max(236, min(360, proxy.size.height * 0.4))) + top)
+                            LookPlayStage(model: stage, size: room, top: top).frame(width: room.width, height: room.height)
+                        } else {
+                            heroBand.frame(height: height + top)
+                        }
                         if !typing { words().padding(.top, 8) }
                         scroller
                         footer
@@ -182,6 +189,10 @@ struct PlayModeCards: View {
         .accessibilityElement(children: .contain)
     }
 
+    fileprivate var options: [LookOption] {
+        modes.map { mode in LookOption(id: mode.rawValue, title: mode.title, on: mode == selection, identifier: "play.\(mode.rawValue)", art: mode.art) { selection = mode } }
+    }
+
     private func card(_ mode: ArenaPlayMode, width: CGFloat) -> some View {
         let on = mode == selection, shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         return Button {
@@ -286,7 +297,7 @@ struct PlayRowLabel: View {
             Image(systemName: symbol).font(.system(size: 12, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold.opacity(0.8))
         }
         .frame(maxWidth: .infinity, minHeight: 52)
-        .overlay(alignment: .bottom) { Rectangle().fill(ArenaMenuStyle.veil(0.08)).frame(height: 1) }
+        .overlay(alignment: .bottom) { RowRule(strength: 0.08) }
         .contentShape(Rectangle())
     }
 }
@@ -295,9 +306,15 @@ struct PlayRowLabel: View {
 struct PlayHead: View {
     let text: String
     var body: some View {
-        Text(text).font(ArenaMenuStyle.title(19)).foregroundStyle(ArenaMenuStyle.text)
+        Group { if LookSkin.look == .today { Text(text).font(ArenaMenuStyle.title(19)).foregroundStyle(ArenaMenuStyle.text) } else { LookHead(title: text) } }
             .padding(.top, 20).padding(.bottom, 10).accessibilityAddTraits(.isHeader)
     }
+}
+
+/// What parts a row from the next: a hairline, or the look's own.
+struct RowRule: View {
+    var strength = 0.08
+    var body: some View { if LookSkin.look == .today { Rectangle().fill(ArenaMenuStyle.veil(strength)).frame(height: 1) } else { LookRule() } }
 }
 
 // MARK: - Setting up a game
@@ -354,13 +371,22 @@ struct ArenaPlayPanel: View {
                       change: model.busy ? nil : { choosingDeck = true })
     }
 
+    private var stage: LookStageModel {
+        let drafting = model.tab.wrappedValue == .find && mode == .draft
+        let deck = model.selectedDeck.map { LookDeckTileModel(name: $0.name, commander: $0.commander, colors: $0.colors, bracket: model.deckBracket) }
+        return LookStageModel(art: heroArt, deck: drafting ? nil : deck,
+                              name: drafting ? String(localized: "Commander Draft") : model.deckName ?? String(localized: "Choose a deck"),
+                              explain: drafting || model.deckBracket == nil ? nil : model.explainBracket, change: drafting || model.busy ? nil : { choosingDeck = true })
+    }
+
     private var setup: some View {
-        PlayScaffold(compact: compact, art: heroArt, back: model.busy ? nil : model.close, tall: mode == .draft) {
+        PlayScaffold(compact: compact, art: heroArt, back: model.busy ? nil : model.close, tall: mode == .draft, stage: stage) {
             if mode == .draft {
                 Text(String(localized: "Commander Draft")).font(ArenaMenuStyle.title(29)).shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 5, y: 1)
             } else { deckTitle }
         } words: {
-            PlayModeCards(modes: ArenaPlayMode.allCases.filter { $0 != .draft || model.draftReady }, selection: model.mode, height: compact ? 118 : 84)
+            let ways = PlayModeCards(modes: ArenaPlayMode.allCases.filter { $0 != .draft || model.draftReady }, selection: model.mode, height: compact ? 118 : 84)
+            Group { if LookSkin.look != .today && compact { LookChoice(kind: .mode, options: ways.options).accessibilityElement(children: .contain) } else { ways } }
                 .disabled(model.busy).opacity(model.busy ? 0.4 : 1)
         } options: {
             if mode != .draft { model.deckCheck }
@@ -467,7 +493,7 @@ struct ArenaPlayPanel: View {
     // MARK: Hosting a table
 
     private var hosting: some View {
-        PlayScaffold(compact: compact, art: heroArt, back: { model.tab.wrappedValue = .tables }) { deckTitle } words: {
+        PlayScaffold(compact: compact, art: heroArt, back: { model.tab.wrappedValue = .tables }, stage: stage) { deckTitle } words: {
             Text(String(localized: "Host a table")).font(ArenaMenuStyle.title(23)).frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 20).padding(.top, 8).accessibilityAddTraits(.isHeader)
         } options: {
@@ -580,7 +606,14 @@ struct PlayQuickOptions: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(String(localized: "Opponent")).font(ArenaMenuStyle.title(19)).foregroundStyle(ArenaMenuStyle.text).accessibilityAddTraits(.isHeader)
-            HStack(spacing: 0) { ForEach(Self.levels, id: \.value) { level in word(level.name, level.value, level.pips) } }.padding(.top, 4).padding(.bottom, 6)
+            if LookSkin.look == .today {
+                HStack(spacing: 0) { ForEach(Self.levels, id: \.value) { level in word(level.name, level.value, level.pips) } }.padding(.top, 4).padding(.bottom, 6)
+            } else {
+                LookChoice(kind: .level, options: Self.levels.map { level in
+                    LookOption(id: level.value, title: level.name, on: model.quickLevel.wrappedValue == level.value, identifier: "quick.level.\(level.value)", level: level.pips) { model.quickLevel.wrappedValue = level.value }
+                })
+                .padding(.vertical, 6).accessibilityElement(children: .contain)
+            }
             first
             if tuned { tuning } else if !model.ownedTables.isEmpty { ArenaTableRow(tables: model.ownedTables) }
             PlayRow(title: String(localized: "Fine-tune the opponent"), value: tuned ? String(localized: "On") : "", symbol: tuned ? "xmark" : "slider.horizontal.3", identifier: "quick.level.advanced") {
@@ -711,7 +744,42 @@ struct PlayDeckChooser: View {
         self.sections = sections; self.selected = selected; self.compact = compact; self.newDeck = newDeck; self.close = close
     }
 
+    /// The chooser in a new look: a tap takes the deck.
+    private func lookDecks(_ newDeck: (() -> Void)?) -> LookDecksModel {
+        LookDecksModel(
+            place: .chooser, title: String(localized: "Your decks"),
+            groups: sections.map { section in
+                LookDecksModel.Group(title: section.title, decks: section.decks.map { deck in
+                    LookDeck(id: deck.id, tile: LookDeckTileModel(name: deck.name, commander: deck.commander, colors: deck.colors, tag: deck.tag,
+                                                                  bracket: deck.bracket.flatMap(CommanderBracket.init(rawValue:)), chosen: deck.id == selected.wrappedValue),
+                             playing: deck.id == selected.wrappedValue, open: deck.id == selected.wrappedValue)
+                })
+            },
+            touch: { deck, face in
+                AnyView(Button { GameAudio.shared.play(.uiConfirm); GameHaptics.selection(); selected.wrappedValue = deck.id; close() } label: { face }
+                    .buttonStyle(BrandPressStyle()).accessibilityElement(children: .ignore)
+                    .accessibilityLabel(deck.tile.commander.map { "\(deck.tile.name), \($0)" } ?? deck.tile.name)
+                    .accessibilityAddTraits(deck.tile.chosen ? [.isButton, .isSelected] : .isButton).accessibilityIdentifier("play.deck.\(deck.id)"))
+            },
+            newDeck: newDeck.map { action in
+                AnyView(Button(action: action) { Label(String(localized: "New deck"), systemImage: "plus") }
+                    .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true, fontSize: 16)).accessibilityIdentifier("play.newDeck"))
+            },
+            close: AnyView(PlayBackButton(symbol: "xmark", identifier: "play.decks.close", action: close)))
+    }
+
     var body: some View {
+        Group {
+            if LookSkin.look != .today && compact {
+                GeometryReader { proxy in LookDecksPage(model: lookDecks(newDeck), size: proxy.size) }.background { LookGround(page: .decks) }
+            } else {
+                grid
+            }
+        }
+        .accessibilityElement(children: .contain).accessibilityAddTraits(.isModal).accessibilityIdentifier("play.decks")
+    }
+
+    private var grid: some View {
         VStack(spacing: 0) {
             HStack {
                 Text(String(localized: "Your decks")).font(ArenaMenuStyle.title(27)).foregroundStyle(ArenaMenuStyle.text).accessibilityAddTraits(.isHeader)
@@ -746,7 +814,6 @@ struct PlayDeckChooser: View {
             }
         }
         .background(ArenaGlass.ground.ignoresSafeArea())
-        .accessibilityElement(children: .contain).accessibilityAddTraits(.isModal).accessibilityIdentifier("play.decks")
     }
 }
 

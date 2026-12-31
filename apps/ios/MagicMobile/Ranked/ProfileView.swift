@@ -70,7 +70,13 @@ struct PlayerProfileView: View {
             } else {
                 scroller {
                     // The art runs to the page's edges and up under the bar.
-                    hero(wide: false).frame(height: 400).padding(.horizontal, -16).padding(.top, -8)
+                    Group {
+                        if LookSkin.look == .today { hero(wide: false) } else {
+                            LookProfileStage(model: LookProfileModel(name: playerName.isEmpty ? String(localized: "Player") : playerName, title: record.title?.title,
+                                                                     commander: portrait, choosePortrait: { choose(.picture) }, chooseTitle: { choose(.title) }))
+                        }
+                    }
+                    .frame(height: 400).padding(.horizontal, -16).padding(.top, -8)
                     page(scoped)
                 }
             }

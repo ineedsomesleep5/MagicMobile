@@ -52,11 +52,32 @@ struct RankedHallView: View {
             .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize).mask(ArenaScrollFade()).padding(.horizontal, -16).accessibilityIdentifier("lobby.scroll")
     }
 
-    private func hero(dial: CGFloat) -> some View {
+    @ViewBuilder private func hero(dial: CGFloat) -> some View {
+        if LookSkin.look != .today && verticalSize != .compact { lookHero } else { ownHero(dial: dial) }
+    }
+
+    private var lookHero: some View {
+        LookRankStage(model: LookRankModel(
+            position: rank.shownPosition, placing: rank.isPlacing, title: rank.shownTitle, next: toGo, season: seasonEnds,
+            record: String(localized: "\(rank.wins) wins · \(rank.losses) losses"), share: share, play: AnyView(playButton)))
+            .modifier(HallEntrance(shown: shown, delay: 0))
+            .accessibilityElement(children: .contain).accessibilityIdentifier("ranked.hall.standing")
+    }
+
+    private var share: Double {
+        rank.isPlacing ? Double(RankLadder.placementMatches - rank.placementLeft) / Double(max(1, RankLadder.placementMatches)) : rank.shownPosition.tierShare
+    }
+
+    private var playButton: some View {
+        Button(String(localized: "Play Ranked")) { GameAudio.shared.play(.menuPlay); play() }
+            .buttonStyle(ArenaPlayButtonStyle(fontSize: 23)).accessibilityIdentifier("ranked.hall.play")
+    }
+
+    private func ownHero(dial: CGFloat) -> some View {
         let at = rank.shownPosition
         return VStack(spacing: 0) {
             Text(seasonEnds).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaMenuStyle.dim).padding(.bottom, 6)
-            RankDial(share: rank.isPlacing ? Double(RankLadder.placementMatches - rank.placementLeft) / Double(max(1, RankLadder.placementMatches)) : at.tierShare, tint: tier.tint)
+            RankDial(share: share, tint: tier.tint)
                 .frame(width: dial, height: dial).padding(.bottom, -dial * 0.14)
                 .overlay {
                     RankBadge(position: at, size: dial * 0.55, showsPips: false, spin: .init(start: appeared, turns: 1, duration: 1.2), unplaced: rank.isPlacing)
@@ -64,9 +85,7 @@ struct RankedHallView: View {
                 }
             Text(rank.shownTitle).font(ArenaMenuStyle.title(38)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
             Text(toGo).font(ArenaMenuStyle.font(16, .medium)).foregroundStyle(ArenaMenuStyle.dim).padding(.top, 2)
-            Button(String(localized: "Play Ranked")) { GameAudio.shared.play(.menuPlay); play() }
-                .buttonStyle(ArenaPlayButtonStyle(fontSize: 23)).frame(height: verticalSize == .compact ? 48 : 60).padding(.top, 18)
-                .accessibilityIdentifier("ranked.hall.play")
+            playButton.frame(height: verticalSize == .compact ? 48 : 60).padding(.top, 18)
             Text(String(localized: "\(rank.wins) wins · \(rank.losses) losses")).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.dim).padding(.top, 12)
         }
         .frame(maxWidth: .infinity)
@@ -113,7 +132,7 @@ struct RankedHallView: View {
             Spacer(minLength: 6)
             Text(entry.rank.title).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1)
         }
-        .frame(minHeight: 56).overlay(alignment: .bottom) { Rectangle().fill(ArenaMenuStyle.veil(0.07)).frame(height: 1) }
+        .frame(minHeight: 56).overlay(alignment: .bottom) { RowRule(strength: 0.07) }
     }
 
     @ViewBuilder private var passCard: some View {

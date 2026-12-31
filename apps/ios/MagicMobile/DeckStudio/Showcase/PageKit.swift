@@ -20,10 +20,16 @@ struct SectionTitle: View {
     var count: Int? = nil
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 9) {
-            Text(LocalizedStringKey(title)).font(ArenaMenuStyle.title(21)).foregroundStyle(ArenaMenuStyle.text)
-            if let count { Text("\(count)").font(ArenaMenuStyle.font(14)).monospacedDigit().foregroundStyle(ArenaMenuStyle.dim) }
-            Spacer(minLength: 0)
+        Group {
+            if LookSkin.look == .today {
+                HStack(alignment: .firstTextBaseline, spacing: 9) {
+                    Text(LocalizedStringKey(title)).font(ArenaMenuStyle.title(21)).foregroundStyle(ArenaMenuStyle.text)
+                    if let count { Text("\(count)").font(ArenaMenuStyle.font(14)).monospacedDigit().foregroundStyle(ArenaMenuStyle.dim) }
+                    Spacer(minLength: 0)
+                }
+            } else {
+                LookHead(title: String(localized: String.LocalizationValue(title)), count: count)
+            }
         }
         .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
     }
