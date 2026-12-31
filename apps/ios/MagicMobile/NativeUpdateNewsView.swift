@@ -223,7 +223,7 @@ enum UpdateNews {
                             String(localized: "Play goes straight to setting up the game with the deck you chose, with a picture for every way to play."),
                             String(localized: "Tables has a page of its own. Join one, enter a code or host yours."),
                             String(localized: "Ideas in Deck Studio takes a deck to another bracket: pick the bracket, then swap card by card or all at once."),
-                            String(localized: "The opening hand shows full cards. Swipe through them, and tap one to read it."),
+                            String(localized: "Your opening hand is spread out with every card's name and text. Hold one to see it whole."),
                             String(localized: "View Battlefield keeps the card on the stack in sight while you decide."),
                             String(localized: "The board draws less each moment, and the AI takes shorter turns outside Ranked."),
                           ]),

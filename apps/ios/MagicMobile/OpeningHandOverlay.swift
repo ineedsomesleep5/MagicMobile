@@ -32,8 +32,8 @@ struct OpeningHandChoice {
     }
 }
 
-/// The opening hand over a dimmed table, with Mulligan and Keep: on the Arena board the seven cards large, side by side; on the
-/// others fanned. Tap a card to read it full size.
+/// The opening hand over a dimmed table, with Mulligan and Keep: spread on the Arena board with each
+/// card's name and text, a small fan on the others. Hold or tap a card to read it full size.
 struct OpeningHandOverlay: View {
     let choice: OpeningHandChoice
     let cards: [ZoneCard]
@@ -45,8 +45,6 @@ struct OpeningHandOverlay: View {
     @Environment(\.magicReduceMotion) private var reduceMotion
     @State private var dealt = false
     @State private var focused: ZoneCard?
-    /// The card in the middle of the row (the Arena board's opening hand).
-    @State private var shown: String?
 
     var body: some View {
         Group { if arena { arenaHand } else { classic } }
@@ -60,35 +58,24 @@ struct OpeningHandOverlay: View {
 
     // MARK: The Arena board
 
-    /// Your seven cards large enough to read, one swipe apart, the whole hand under them, what it holds, and the two answers
-    /// (Caleb, 2026-12-30: "you can't inspect any cards in your opening hand"). A tap or a hold opens a card whole.
+    /// Your hand spread like cards on a table, each with its name and text (Caleb, 2026-12-30: "I liked it originally when it
+    /// looked like a card spread", after a version with one huge card at a time): two arcs upright, so nothing hides behind
+    /// its neighbour, one sideways. A hold or a tap opens a card whole.
     private var arenaHand: some View {
         GeometryReader { proxy in
             let landscape = proxy.size.width > proxy.size.height
             ZStack {
                 Color.black.opacity(0.84).ignoresSafeArea()
-                VStack(spacing: landscape ? 8 : 16) {
+                VStack(spacing: 0) {
                     VStack(spacing: 3) {
                         Text(String(localized: "Keep this hand?")).font(ArenaMenuStyle.title(landscape ? 25 : 33)).foregroundStyle(ArenaGlass.text).accessibilityAddTraits(.isHeader)
                         Text(heading ?? choice.message).font(ArenaMenuStyle.font(15, .medium)).foregroundStyle(ArenaGlass.text.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.7)
                             .accessibilityIdentifier("board.opening.message")
                     }
                     .shadow(color: .black, radius: 4).padding(.top, landscape ? 6 : 26)
-                    if landscape {
-                        let width = min(132, (proxy.size.width - 24 - 8 * CGFloat(max(0, cards.count - 1))) / CGFloat(max(1, cards.count)), (proxy.size.height - 150) / 1.4)
-                        HStack(spacing: 8) { ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in large(card, width: width, index: index) } }.frame(maxHeight: .infinity)
-                    } else {
-                        let width = min(268, proxy.size.width * 0.68, (proxy.size.height - 372) / 1.4)
-                        ScrollView(.horizontal) {
-                            HStack(spacing: 14) { ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in large(card, width: width, index: index).id(card.id) } }.scrollTargetLayout()
-                        }
-                        .contentMargins(.horizontal, (proxy.size.width - width) / 2, for: .scrollContent)
-                        .scrollTargetBehavior(.viewAligned).scrollPosition(id: $shown, anchor: .center).scrollIndicators(.hidden).scrollClipDisabled()
-                        .frame(height: width * 1.4)
-                        strip(width: min(48, (proxy.size.width - 40 - 6 * CGFloat(max(0, cards.count - 1))) / CGFloat(max(1, cards.count))))
-                        counts
-                        Spacer(minLength: 0)
-                    }
+                    Spacer(minLength: 0)
+                    spread(in: CGSize(width: proxy.size.width, height: proxy.size.height - (landscape ? 128 : 190)), landscape: landscape)
+                    Spacer(minLength: 0)
                     answers(landscape: landscape).padding(.bottom, landscape ? 10 : 18)
                 }
                 if let focused {
@@ -99,58 +86,44 @@ struct OpeningHandOverlay: View {
                 }
             }
         }
-        .onAppear { if shown == nil { shown = cards.first?.id } }
-        // A mulligan deals another seven: back to the first.
-        .onChange(of: cards.map(\.id)) { _, ids in shown = ids.first; focused = nil }
+        // A mulligan deals another seven.
+        .onChange(of: cards.map(\.id)) { _, _ in focused = nil }
     }
 
     private func open(_ card: ZoneCard) { GameHaptics.selection(); GameAudio.shared.play(.uiOpen); withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { focused = card } }
     private func close() { GameAudio.shared.play(.uiClose); withAnimation(.easeOut(duration: 0.18)) { focused = nil } }
 
-    private func large(_ card: ZoneCard, width: CGFloat, index: Int) -> some View {
-        CardTile(card: card, selected: false, zoneName: "Opening hand", width: width, height: width * 1.4, ignoreTappedRotation: true, imageVariant: .inspection)
-            .shadow(color: .black.opacity(0.6), radius: 12, y: 8)
-            .offset(y: dealt || reduceMotion ? 0 : 90).opacity(dealt ? 1 : 0)
-            .animation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.8).delay(Double(index) * 0.045), value: dealt)
-            .contentShape(Rectangle())
-            .onTapGesture { open(card) }
-            .onLongPressGesture(minimumDuration: 0.3) { open(card) }
-            .accessibilityLabel(card.card.name).accessibilityAddTraits(.isButton).accessibilityHint("Shows this card full size")
-            .accessibilityIdentifier("board.opening.card.\(index + 1)")
+    /// How far one card stands from the next, as a share of its width: they overlap by their edges, so no name, text or cost hides.
+    static let pitch: CGFloat = 0.95
+
+    private func spread(in room: CGSize, landscape: Bool) -> some View {
+        let first = landscape || cards.count <= 3 ? cards.count : (cards.count + 1) / 2
+        let rows = [Array(cards.prefix(first)), Array(cards.dropFirst(first))].filter { !$0.isEmpty }
+        let across = CGFloat(max(1, first)), tallest = (room.height - 24) / (CGFloat(rows.count) * 1.4 + 0.12)
+        let width = min(landscape ? 150 : 136, (room.width - 26) / (1 + (across - 1) * Self.pitch), tallest)
+        return VStack(spacing: width * 0.1) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { row, held in arc(held, width: width, from: row * first) }
+        }
     }
 
-    /// The whole hand at a glance; a tap brings that card to the middle.
-    private func strip(width: CGFloat) -> some View {
-        HStack(spacing: 6) {
-            ForEach(cards) { card in
-                let on = card.id == shown, land = card.card.typeLine.contains("Land"), shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
-                Button { GameAudio.shared.play(.uiTap); GameHaptics.selection(); withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) { shown = card.id } } label: {
-                    ArtWindow(focus: 0.3) { NativeCardArtworkView(card: card, variant: .board, contentMode: .fill, artOnly: true) { _, _ in ArenaColorGlass(colors: ArenaCardFace.colors(card)) } }
-                        .frame(width: width, height: width * 1.36).clipShape(shape)
-                        .overlay(shape.strokeBorder(on ? ArenaMenuStyle.gold : land ? Color(red: 0.3, green: 1, blue: 0.42).opacity(0.75) : .white.opacity(0.2), lineWidth: on ? 2.5 : 1.5))
-                        .shadow(color: on ? ArenaMenuStyle.gold.opacity(0.6) : .clear, radius: 7).scaleEffect(on ? 1.08 : 1).contentShape(Rectangle())
-                }
-                .buttonStyle(BrandPressStyle()).accessibilityLabel(String(localized: "Show \(card.card.name)")).accessibilityAddTraits(on ? .isSelected : [])
+    private func arc(_ held: [ZoneCard], width: CGFloat, from start: Int) -> some View {
+        ZStack {
+            ForEach(Array(held.enumerated()), id: \.element.id) { index, card in
+                let offset = CGFloat(index) - CGFloat(held.count - 1) / 2
+                CardTile(card: card, selected: false, zoneName: "Opening hand", width: width, height: width * 1.4, ignoreTappedRotation: true, imageVariant: .inspection)
+                    .shadow(color: .black.opacity(0.6), radius: 9, y: 6)
+                    .contentShape(Rectangle())
+                    .onTapGesture { open(card) }
+                    .onLongPressGesture(minimumDuration: 0.3) { open(card) }
+                    .rotationEffect(.degrees(dealt ? Double(offset) * 2.2 : 0))
+                    .offset(x: dealt ? offset * width * Self.pitch : 0, y: dealt ? offset * offset * width * 0.028 : 90)
+                    .opacity(dealt ? 1 : 0)
+                    .animation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.8).delay(Double(start + index) * 0.045), value: dealt)
+                    .accessibilityLabel(card.card.name).accessibilityAddTraits(.isButton).accessibilityHint("Shows this card full size")
+                    .accessibilityIdentifier("board.opening.card.\(start + index + 1)")
             }
         }
-    }
-
-    /// What the hand holds: its lands, what you can cast by turn three, and the rest.
-    private var counts: some View {
-        let lands = cards.filter { $0.card.typeLine.contains("Land") }.count
-        let early = cards.filter { !$0.card.typeLine.contains("Land") && ShowcaseText.manaValue($0.card.manaCost) <= 3 }.count
-        return HStack(spacing: 34) {
-            count(lands, String(localized: "lands"), Color(red: 0.5, green: 0.88, blue: 0.55))
-            count(early, String(localized: "early plays"), ArenaMenuStyle.gold)
-            count(cards.count - lands - early, String(localized: "later plays"), ArenaMenuStyle.ember)
-        }
-        .padding(.top, 4).accessibilityElement(children: .combine)
-    }
-    private func count(_ value: Int, _ label: String, _ color: Color) -> some View {
-        VStack(spacing: 3) {
-            Text("\(value)").font(ArenaMenuStyle.title(30)).monospacedDigit().foregroundStyle(color)
-            Text(label).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaGlass.text.opacity(0.8))
-        }
+        .frame(maxWidth: .infinity)
     }
 
     private func answers(landscape: Bool) -> some View {

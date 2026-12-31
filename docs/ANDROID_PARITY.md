@@ -361,7 +361,7 @@ How each one looks and works is in docs/ARENA_STYLE.md ("Menus" and "Game screen
   table browser at all (above).
 - **Versus** as leaning slabs (`SlantSlab`), and your commander's arrival (`ArenaCommanderArrival`). Android
   has two tilted card portraits round a VS medallion, and no arrival.
-- **Opening hand** as large cards one swipe apart, with a strip and counts, and the **result** over the card that won it.
+- **Opening hand** as a spread of whole cards (two arcs upright, one sideways), hold to inspect, and the **result** over the card that won it.
 - **Ranked** as one hero with the rank dial, and **Profile** with the art to the edges.
 - **The stack stays in view** while you look at the board from a choice (`arenaPeeking`, `ArenaPeekButton`). Android's
   `ArenaViewBattlefield` keeps a local flag, and `screenUp` in `NativeGameViewArena.kt` still hides the stack card.

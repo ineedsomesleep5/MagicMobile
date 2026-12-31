@@ -162,11 +162,9 @@ the text below, and a loyalty badge for planeswalker abilities.
   name is the large line, the player's name and rank emblem under it. About 2.4 s, 2.9 s in a pod; a tap skips it.
 - **Your commander arrives** (`ArenaCommanderArrival`): the first time in a game, with full board effects, its art crosses
   the table in the same leaning band and is gone in 1.4 s. Touches pass through.
-- **Opening hand** (`OpeningHandOverlay.arenaHand`): "Keep this hand?" over who goes first
-  (`GameSnapshot.startingPlayerHeading`). Upright, the cards are large enough to read, one swipe apart, over a strip of the
-  whole hand (lands edged green; a tap brings that card to the middle) and three counts: lands, early plays (mana value 3
-  or less), later plays. Sideways, all seven stand in a row, with no strip or counts. A tap or a hold opens a card whole.
-  Mulligan beside the ember Keep.
+- **Opening hand** (`OpeningHandOverlay.arenaHand`): "Keep this hand?" over who goes first, the cards as a spread (two arcs
+  upright, one sideways) that overlap only by their edges, so every name, cost and text shows, then Mulligan and Keep. A hold
+  or a tap opens a card. Caleb turned down one huge card at a time (2026-12-30).
 - **Result** (`ArenaGameResultView`): Victory, Defeat or Draw over the card that won it: your card with the most damage, its
   name and its damage. A loss shows the commander who beat you, greyed; otherwise your own. The art runs to the edges and
   sinks into the dark; after a moment or a tap come the rank, the season pass gain, three numbers (turns, biggest hit,
