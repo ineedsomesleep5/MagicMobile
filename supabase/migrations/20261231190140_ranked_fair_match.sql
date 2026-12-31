@@ -1,6 +1,5 @@
--- PROPOSAL, NOT APPLIED (docs/RANKED_MODEL.md). To use it, move it to supabase/migrations/ under a new timestamp, run
--- `npm run test:ranked-pending --prefix supabase/tests`, and apply it with Caleb's go-ahead. Applying it changes nothing by itself: each part waits
--- for its own switch in app_settings.switches, and a missing switch is off.
+-- Ranked fair match (docs/RANKED_MODEL.md), applied 2026-12-31 with Caleb's go-ahead; rankedFair and rankedWiden are on since then.
+-- Each part waits for its own switch in app_settings.switches, and a missing switch is off.
 --
 --   rankedFair            a ranked ticket's AI: placements have a row of their own, and after two straight losses the next deck is 1.3
 --                         Power weaker. The numbers live in ranked_fair_tuning, a copy of today's table, so ranked_ai_tuning stays as it is

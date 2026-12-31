@@ -5,7 +5,6 @@
   "scripts": {
     "test": "node verify-migration.mjs",
     "test:ranked": "node verify-ranked.mjs",
-    "test:ranked-pending": "node verify-ranked.mjs --pending",
     "test:feedback": "node verify-feedback.mjs",
     "test:news": "node --test news.test.mjs && node verify-news.mjs"
   },

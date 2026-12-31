@@ -13,7 +13,7 @@ Order of work: **never blank, never broken, then beautiful, then bigger.** Updat
 | 2 | Quality: the real app tested in the cloud | Finds bugs before players do | Running (`ios-screens.yml`) |
 | 3 | Drafts that live on, 3D packs | Caleb's pick; a reason to come back | Rules and tests built; screens next |
 | 4 | Home: the one-stop shop | First impression | After the look |
-| 5 | Ranked, AI and Power for a crowd | Must hold before promotion | Ranked: simulated, server change written and tested, off until Caleb says so. AI: data being collected |
+| 5 | Ranked, AI and Power for a crowd | Must hold before promotion | Ranked: simulated, fairer opponents live since 2026-12-31. AI: data being collected |
 | 6 | XMage pipeline | New sets the week they appear | Designed below |
 | 7 | More to do: Twist, daily puzzle, paper table | Reasons to open the app every day | Designed below |
 | 8 | Campaign | Caleb: later | Outline only |
@@ -88,8 +88,8 @@ draft, decks, ranked, profile, the rest. No release mixes old and new pages. Eve
 | Mythic | 50% | the AI cannot be hard enough: people must be the opponents | |
 
   Players who ever lose five in a row fall from 52% to 34%. The simulator's own win rates are too low against real games, so compare the rules, not the numbers.
-- **Switch on before promotion, no app update:** `rankedFair` and `rankedWiden` (person against person, wider the longer you wait). The server change is written and tested,
-  waiting in `supabase/pending/ranked_fair_match.sql`. **With the next season (February 1):** the extra pip for a weaker deck stops at Gold; it is the ladder's biggest leak.
+- **On since 2026-12-31:** `rankedFair` and `rankedWiden` (person against person, wider the longer you wait). **With the next app:** `rankedFastWins`, so a deck that wins by turn 5
+  every time can't live off the AI. **With the next season (February 1):** the extra pip for a weaker deck stops at Gold; it is the ladder's biggest leak.
 - **Honest:** an AI is always shown as an AI. Hidden bots cost Clash Royale trust, and Blizzard took its bots back out of ranked.
 
 **A better AI** (engine release, only with proof from the arena):

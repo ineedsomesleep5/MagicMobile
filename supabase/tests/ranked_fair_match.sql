@@ -1,4 +1,4 @@
--- The ranked proposal (supabase/pending/ranked_fair_match.sql, docs/RANKED_MODEL.md), run by `verify-ranked.mjs --pending`.
+-- Ranked fair match (supabase/migrations/*_ranked_fair_match.sql, docs/RANKED_MODEL.md).
 -- The expected numbers are the ones scripts/ranked/test_ranked_model.py checks in Python.
 insert into auth.users(id,aud,role,email) values
  ('da100000-0000-0000-0000-000000000001','authenticated','authenticated','fair1@example.invalid'),

@@ -1,7 +1,7 @@
 # The ranked model: does the ladder work for a crowd?
 
-2026-12-31, for section 5 of docs/LAUNCH_PLAN.md. Nothing here is live: the server change waits in `supabase/pending/ranked_fair_match.sql` behind
-switches that are off.
+2026-12-31, for section 5 of docs/LAUNCH_PLAN.md. **Live since 2026-12-31** (Caleb's go-ahead): `rankedFair` and `rankedWiden`. On the server and still off:
+`rankedUnderdogToGold` and `rankedFastWins`, which wait for an app that shows them.
 
 ## Findings
 
@@ -33,9 +33,9 @@ the proposal starts from today's numbers and lets real results move them.
 
 | Step | What | Who sees it | When |
 |---|---|---|---|
-| 1 | Apply the migration, switches off | nobody | after `npm run test:ranked-pending --prefix supabase/tests` passes (it has not been run, see Limits) |
-| 2 | `rankedFair` | placements against stronger decks; an easier AI after two losses. All apps, no update | before the promotion |
-| 3 | `rankedWiden` | people are found sooner and more often. All apps | the same day |
+| 1 | Apply the migration, switches off | nobody | done 2026-12-31: all 7 ranked players got the same ticket as before |
+| 2 | `rankedFair` | placements against stronger decks; an easier AI after two losses. All apps, no update | on since 2026-12-31 |
+| 3 | `rankedWiden` | people are found sooner and more often. All apps | on since 2026-12-31 |
 | 4 | The weekly retune, looked at first | win rates drift to the targets | every Monday, from the first tier with 200 games in a week |
 | 5 | `rankedUnderdogToGold` | the extra pip for weaker decks stops at Gold | with the next app release, best at the season change on February 1. It takes something away, so say it in the news banner. Until it is on, steps 2 to 4 make win rates fairer and rank no truer (0.74 against 0.77) |
 
@@ -78,6 +78,29 @@ The same arithmetic is in `scripts/ranked/ranked_model.py` and the migration. Lo
 - **Person against person:** within 2 steps and 1 bracket at once; 4 steps from 6 seconds; 6 steps and 2 brackets from 12; 8 steps (two tiers) and any
   bracket from 18. The longer of the two waits counts. Rank decides, never a rating from AI games.
 - **The win-chance model** (used by the fit and the simulator): `sigmoid(player + player's deck - AI deck - AI level ± 0.42)`, plus for who goes first.
+
+## Fast decks
+
+Caleb, 2026-12-31: should a player have to change commanders after three to five wins in a row, so nobody lives off a deck built to win on turn 4 or 5?
+
+**It is real, and rare.** Of 329 ranked wins, 25 came by the player's own turn 5. One deck made 16 of them: Fynn, the Fangbearer, 26 of 31 won, half of its
+wins by turn 5. All other decks together won that fast 9 times in 303. Long streaks are mostly slow decks played well (19 wins in a row at turn 8).
+
+`python3 scripts/ranked/fast_decks_sim.py`, share who end in Mythic:
+
+| Rule | One fast deck | Three fast decks, rotated | Honest, one commander | Rank follows the player |
+|---|---|---|---|---|
+| none | 44% | 40% | 16% | 0.62 |
+| change commander after 3 wins | 38% | 41% | 17% | 0.66 |
+| same commander pays less after 3 wins | 23% | 34% | 10% | 0.61 |
+| **the 4th fast win in 10 games pays nothing** | **11%** | **10%** | 14% | **0.66** |
+
+So the rule looks at the speed, not the streak or the commander: three wins against the AI by the player's own turn 5 in the last ten ranked games pay as
+always; the next such win pays no points. Slower wins, wins against people and placements always pay, and nothing is taken away. The turn comes from the game
+record the server checks, and it has been stored with each game since 2026-12-31 (`ranked_ai_games.turns`).
+
+**Switch it on** (`rankedFastWins`) with the app that shows "Fast win: no points" when the change carries `fast: true`; until then the app would show a pip the
+server then takes back. Guesses in the simulation: one player in ten brings a deck this fast, and it wins by turn 5 in 60% of its wins.
 
 ## In the apps
 
@@ -384,4 +407,4 @@ select p.label player, g.mode, coalesce(g.commanders[1], '?') human_commander, g
 | `scripts/ranked/season_sim.py` | the season; `--rules`, `--cases`, `--crowds`, `--queue` print the tables above |
 | `scripts/ranked/joint_fit.py` | the fit, what it is sure of, and the next arena order |
 | `scripts/ranked/test_ranked_model.py` | `python3 -m unittest scripts/ranked/test_ranked_model.py`, 10 seconds |
-| `supabase/pending/ranked_fair_match.sql`, `supabase/tests/ranked_fair_match.sql` | the migration, not applied, and its test |
+| `supabase/migrations/20261231190140_ranked_fair_match.sql`, `supabase/tests/ranked_fair_match.sql` | the migration and its test |
