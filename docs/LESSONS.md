@@ -7,6 +7,17 @@ lost time to a trap, or learned how a tool or service really behaves.
 Write an entry for what the next agent would otherwise rediscover. Skip what the code, a commit
 message or another doc already makes plain. Link to that doc instead.
 
+## An overlay does not get the environment set before it (2026-12-31)
+
+`board.environment(\.look, x).overlay { Hand() }`: `Hand` does not see `x`, because the overlay stands outside what the modifier wraps. The opening hand kept the
+old cards in every new look for that reason. In `NativeGameView` each layer over the table gets `arenaBoard` and `look` itself.
+
+## A contract that hands out one tile makes every theme look alike (2026-12-31)
+
+Six looks could draw a deck tile and page parts, but the app placed them; the result was one page with six frames. `Looks/LookPages.swift` hands over whole
+pages: the app gives data and its working buttons, a look decides what a deck is and where everything stands. With hundreds of rows, hand over data that is
+worked out when first read (`LookDeck.tile`), or a page that lays itself out loses the laziness of the list it replaced.
+
 ## A green test run can fail its GitHub job (2026-12-31)
 
 GitHub starts a step's shell with `bash -e`. `set -uo pipefail` does not turn that off, so a last `grep "failed"` that finds nothing (the good case) ends

@@ -63,6 +63,10 @@ its drawing never goes through the parts below.
 | `Looks/<Name>/` | one look's drawing of every part, and nothing else |
 
 - The app decides what is on a page and what a touch does; a look only draws. Sounds, accessibility and test names stay in the app.
+- `Looks/LookPages.swift`: what a look lays out itself (Decks and the deck chooser, the head of Play, mode and level, the tops of Ranked and Profile, headings,
+  rules). `Looks/<Name>/<Prefix>Pages.swift` draws them; `LookPlain.swift` stands in until it does. A deck is a different thing in each world: Tavern a leather
+  box with the art engraved in it, Observatory a world on an orbit, The Gate a gateway, Arcana a tarot card, Ink a comic panel, Modern a magazine cover.
+- Fonts and where they come from: `docs/LOOK_SOURCES.md`.
 - A new page needs no work per look if it uses `ArenaMenuStyle` colours and fonts, `ArenaMenuStyle.veil` for soft fills, `well` for dark hollows, `onArt`
   for words over a dark foot of art, and the kit's buttons and controls. Never write `Color.white.opacity` or `.system(size:)` for words on a page.
 - `LookSkin.use` runs before the root draws, and the menus carry the look as their identity, so a change redraws everything. A `static let` that
