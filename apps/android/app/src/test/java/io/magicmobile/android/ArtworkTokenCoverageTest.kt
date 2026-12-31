@@ -174,4 +174,14 @@ class ArtworkTokenCoverageTest {
         val ring=ArtworkCatalogue.decode(mapOf("id" to "11111111-1111-4111-8111-111111111111","name" to "Sol Ring","layout" to "normal","image_uris" to sizes))!!
         for(quality in ArtworkQuality.entries)assertEquals("https://cards.scryfall.io/${quality.imageVersion}/front/a.webp",ring.images[quality.imageVersion])
     }
+
+    /** A picture that failed is asked for again soon; one that doesn't exist is not. */
+    @Test fun aFailedPictureIsAskedForAgainSoon() {
+        val now=10_000_000L
+        fun waits(failure:Exception)=Artwork.fetchedAtAfterFailure(now,failure)?.let{it+Artwork.REFETCH_AFTER_MS-now}
+        assertNull(waits(kotlinx.coroutines.CancellationException("scrolled away")))
+        assertEquals(30_000L,waits(java.net.UnknownHostException("api.scryfall.com")))
+        assertEquals(30_000L,waits(IllegalStateException("Scryfall returned 503.")))
+        assertEquals(30*60_000L,waits(IllegalStateException("Scryfall returned 404.")))
+    }
 }
