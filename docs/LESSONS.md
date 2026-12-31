@@ -7,6 +7,11 @@ lost time to a trap, or learned how a tool or service really behaves.
 Write an entry for what the next agent would otherwise rediscover. Skip what the code, a commit
 message or another doc already makes plain. Link to that doc instead.
 
+## A green test run can fail its GitHub job (2026-12-31)
+
+GitHub starts a step's shell with `bash -e`. `set -uo pipefail` does not turn that off, so a last `grep "failed"` that finds nothing (the good case) ends
+the step with 1. Write `set +e -uo pipefail` when a step collects results and then decides its own exit code (`.github/workflows/ios-screens.yml`).
+
 ## Test card art on an emulator that is online (2026-12-31)
 
 The Android emulator starts with Wi-Fi and data off (`svc wifi enable; svc data enable`), so a build with broken picture addresses looks fine: built-in art shows

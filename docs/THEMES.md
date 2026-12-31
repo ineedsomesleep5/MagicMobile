@@ -67,6 +67,10 @@ its drawing never goes through the parts below.
   for words over a dark foot of art, and the kit's buttons and controls. Never write `Color.white.opacity` or `.system(size:)` for words on a page.
 - `LookSkin.use` runs before the root draws, and the menus carry the look as their identity, so a change redraws everything. A `static let` that
   copies a colour from `ArenaMenuStyle` keeps the old look's: make it computed.
+- A light look (`LookSkin.light`: The Gate, Arcana) turns to night while a game is played: light words on its own dark blue, because questions and
+  sheets stand over a dimmed table. A part that hard-codes dark ink must ask `LookSkin.night`. The result is a page again.
+- In a game the looks show the printed card wherever a card is read as one, with the cost down its left edge in the hand (`LookCostStrip`). What the
+  table wants from you stands in the phase's place (`LookCaption`), never over a card.
 - Sideways the board still draws today's table in every look.
 - Pictures of every look in the real app: push to `ci/screens/looks` (`LookTourUITests`).
 
