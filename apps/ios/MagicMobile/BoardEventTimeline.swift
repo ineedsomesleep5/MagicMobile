@@ -1076,11 +1076,15 @@ struct BoardFXDirector: Equatable {
             case let .leftBattlefield(id, _, _, _): subjects[id] = departedFaces[id]
             // The flip shows the old face turning over to the new one.
             case let .transformed(id, _): subjects[id] = departedFaces[id]
-            case let .combatStrike(id, _, _, _):
-                subjects[id] = departedFaces[id] ?? battlefield[id]
+            case let .combatStrike(id, _, _, _): subjects[id] = departedFaces[id] ?? battlefield[id]
             case let .controlChanged(id, _, _): subjects[id] = battlefield[id]
             case let .spellCast(id, _, _, _, _):
                 subjects[id] = snapshot.stackTopFirst.first { $0.id == id }?.displaySourceCard
+                if let source = fx.answers { subjects[source] = battlefield[source] }
+            // The Arena board's light follows each card's own edge.
+            case let .attackDeclared(id, _), let .blockDeclared(id, _), let .countersChanged(id, _, _), let .statsChanged(id, _, _):
+                if pace == .arena { subjects[id] = battlefield[id] }
+            case let .abilityLine(source?, _, _, _): subjects[source] = battlefield[source] ?? departedFaces[source]
             default: break
             }
         }

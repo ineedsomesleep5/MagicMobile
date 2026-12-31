@@ -1439,7 +1439,7 @@ struct BoardFXCardMotionModifier: ViewModifier {
         let kind = stance?.kind ?? .attacking, direction = stance?.direction ?? 0
         let forward: CGFloat = !moves ? 0 : CGFloat(direction) * (kind == .blocking ? 7 : 12)
         // Attackers lean into it: the edge toward the opponent goes down, the near one comes up.
-        let lean: Double = !moves ? 0 : -direction * (kind == .attacking ? 13 : kind == .chosen ? 9 : 0)
+        let lean: Double = !moves ? 0 : -direction * (kind == .attacking ? BoardFXStrikePath.stance : kind == .chosen ? 9 : 0)
         return content
             .background {
                 if let stance, stance.kind != .chosen {

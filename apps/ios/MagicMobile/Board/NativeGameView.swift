@@ -1344,7 +1344,8 @@ struct NativeGameView: View {
         content
             // Touches and game changes keep the breathing glows awake (ScreenActivity.board).
             .modifier(BoardTouchActivityBackground())
-            .modifier(BoardImpactShake(animatableData: boardShake, amplitude: boardShakeAmplitude))
+            // Ignored by layout: a moved board counted as clear of the screen's edges, got its safe area back and dropped 50 points while it shook.
+            .modifier(BoardImpactShake(animatableData: boardShake, amplitude: boardShakeAmplitude).ignoredByLayout())
             .modifier(BoardHitVignetteOverlay(strength: hitVignette))
             .environment(\.boardFXCardMotion, boardCardMotion(snapshot))
             .environment(\.boardFXClock, boardFXClock)

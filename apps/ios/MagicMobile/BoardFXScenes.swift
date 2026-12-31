@@ -33,7 +33,7 @@ struct BoardFXScene {
         var json: [String: Any] {
             var identity: [String: Any] = ["name": name, "typeLine": type, "oracleText": rules]
             if !cost.isEmpty { identity["manaCost"] = cost }
-            if token { identity["isToken"] = true }
+            if token { identity["isToken"] = true; identity["tokenColors"] = ["R"] }
             var card: [String: Any] = ["instanceId": id, "card": identity, "tapped": tapped, "summoningSickness": sick]
             if let power, let toughness { card.merge(["power": power, "toughness": toughness, "isCreaturePermanent": true]) { _, new in new } }
             if !icons.isEmpty { card["cardIcons"] = icons.map { ["iconType": $0, "category": "ABILITY"] } }

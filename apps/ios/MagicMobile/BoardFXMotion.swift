@@ -347,6 +347,8 @@ struct BoardFXStrikePath: Equatable {
     var force = BoardFXForce.hit
     var flying = false
     var duration: TimeInterval = 0.45
+    /// How its tile leans while it attacks: it leaves from that pose and lands in it.
+    static let stance: Double = 13
 
     static let home: TimeInterval = 0.24
     var impact: TimeInterval { BoardFXStrikeBeat.impact(duration) }
@@ -374,7 +376,7 @@ struct BoardFXStrikePath: Equatable {
         let windup = BoardFXStrikeBeat.windup(duration)
         if t < windup {
             let k = Self.easeOut(t / windup)
-            return Place(center: Self.mix(from, back, k), pose: BoardFXPose(scale: 1 + (high - 1) * k, turn: aim * 0.4 * k, lean: way * 16 * k), lift: k * (flying ? 1 : 0.5))
+            return Place(center: Self.mix(from, back, k), pose: BoardFXPose(scale: 1 + (high - 1) * k, turn: aim * 0.4 * k, lean: -way * Self.stance * (1 - k) + way * 16 * k), lift: k * (flying ? 1 : 0.5))
         }
         if t < impact {
             let p = (t - windup) / (impact - windup), k = p * p * (1.6 - 0.6 * p)
@@ -402,7 +404,7 @@ struct BoardFXStrikePath: Equatable {
         let p = (t - turnsBack) / Self.home, k = Self.easeOut(p)
         var center = Self.mix(end, from, k)
         center.y -= height * 0.12 * CGFloat(sin(.pi * p))
-        return Place(center: center, pose: BoardFXPose(scale: 1 + (stopped.scale - 1) * (1 - k), turn: aim * (1 - k), lean: -way * 24 * (1 - k)), lift: 0.6 * sin(.pi * p))
+        return Place(center: center, pose: BoardFXPose(scale: 1 + (stopped.scale - 1) * (1 - k), turn: aim * (1 - k), lean: -way * (24 * (1 - k) + Self.stance * k)), lift: 0.6 * sin(.pi * p))
     }
 
     static func easeOut(_ t: Double) -> Double { 1 - pow(1 - min(max(t, 0), 1), 3) }
