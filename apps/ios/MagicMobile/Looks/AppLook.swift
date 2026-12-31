@@ -22,7 +22,7 @@ enum AppLook: String, CaseIterable, Identifiable, Sendable {
     static let defaultValue = AppLook.today.rawValue
 
     /// The looks that are built. The picker shows only these, and a stored look that isn't built yet falls back to today's.
-    static let built: Set<AppLook> = [.today, .modern, .ink, .gate, .observatory, .tavern]
+    static let built: Set<AppLook> = [.today, .modern, .ink, .gate, .observatory, .tavern, .arcana]
 
     static func resolved(_ stored: String?, built: Set<AppLook> = AppLook.built) -> AppLook {
         guard let look = stored.flatMap(AppLook.init(rawValue:)), built.contains(look) else { return .today }
