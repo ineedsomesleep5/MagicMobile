@@ -93,6 +93,7 @@ struct LookPermanent: View {
     var body: some View {
         switch look {
         case .ink: InkPermanent(model: model)
+        case .gate: GatePermanent(model: model)
         default: ModernPermanent(model: model)
         }
     }
@@ -124,6 +125,7 @@ struct LookPortrait: View {
     var body: some View {
         switch look {
         case .ink: InkPortrait(model: model)
+        case .gate: GatePortrait(model: model)
         default: ModernPortrait(model: model)
         }
     }
@@ -149,6 +151,7 @@ struct LookPile: View {
     var body: some View {
         switch look {
         case .ink: InkPile(model: model)
+        case .gate: GatePile(model: model)
         default: ModernPile(model: model)
         }
     }
@@ -190,6 +193,7 @@ struct LookPhase: View {
     var body: some View {
         switch look {
         case .ink: InkPhase(model: model)
+        case .gate: GatePhase(model: model)
         default: ModernPhase(model: model)
         }
     }
@@ -219,6 +223,7 @@ struct LookBoardButton: View {
     var body: some View {
         switch look {
         case .ink: InkBoardButton(role: role, lit: lit, pressed: pressed, enabled: enabled, label: label)
+        case .gate: GateBoardButton(role: role, lit: lit, pressed: pressed, enabled: enabled, label: label)
         default: ModernBoardButton(role: role, lit: lit, pressed: pressed, enabled: enabled, label: label)
         }
     }
@@ -233,6 +238,7 @@ struct LookBoardButtonLabel: View {
     var body: some View {
         switch look {
         case .ink: InkBoardButtonLabel(title: title, subtitle: subtitle)
+        case .gate: GateBoardButtonLabel(title: title, subtitle: subtitle)
         default: ModernBoardButtonLabel(title: title, subtitle: subtitle)
         }
     }
@@ -256,6 +262,7 @@ struct LookTable: View {
     var body: some View {
         switch look {
         case .ink: InkTable(model: model)
+        case .gate: GateTable(model: model)
         default: ModernTable(model: model)
         }
     }
@@ -270,6 +277,7 @@ struct LookTableIcon: View {
     var body: some View {
         switch look {
         case .ink: InkTableIcon(symbol: symbol)
+        case .gate: GateTableIcon(symbol: symbol)
         default: ModernTableIcon(symbol: symbol)
         }
     }
