@@ -29,7 +29,8 @@ jobs:
           persist-credentials: false
       - id: plan
         env:
-          ONLY: ${{ inputs.only }}
+          # ci/screens/motion-tests runs the board's own class only.
+          ONLY: ${{ inputs.only || (github.ref_name == 'ci/screens/motion-tests' && 'BoardPolishUITests') || '' }}
         run: python3 scripts/ci/ui_shards.py --shards 5 --only "$ONLY" >> "$GITHUB_OUTPUT"
       - run: command -v xcodegen || brew install xcodegen
       - run: xcrun metal --version >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
