@@ -28,7 +28,7 @@ struct ObservatoryBoardButton: View {
             .padding(.horizontal, role == .round || role == .waiting ? 0 : 9)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: role == .waiting ? .trailing : .center)
             .background { ground }
-            .contentShape(Capsule())
+            .contentShape(Capsule(style: .circular))
             .scaleEffect(pressed && !reduceMotion ? 0.97 : 1)
             .animation(pressed ? ObservatoryStyle.press : ObservatoryStyle.release, value: pressed)
     }
@@ -44,18 +44,18 @@ struct ObservatoryBoardButton: View {
     @ViewBuilder private var ground: some View {
         switch role {
         case .main:
-            Capsule().fill(!enabled ? ObservatoryStyle.lampOff : pressed ? ObservatoryStyle.lampPressed : ObservatoryStyle.lamp)
+            Capsule(style: .circular).fill(!enabled ? ObservatoryStyle.lampOff : pressed ? ObservatoryStyle.lampPressed : ObservatoryStyle.lamp)
                 // White along the top, amber along the foot.
-                .overlay(Capsule().strokeBorder(LinearGradient(stops: [.init(color: .white.opacity(enabled && !pressed ? 0.95 : 0.15), location: 0), .init(color: .white.opacity(0), location: 0.35),
+                .overlay(Capsule(style: .circular).inset(by: 0.6).stroke(LinearGradient(stops: [.init(color: .white.opacity(enabled && !pressed ? 0.95 : 0.15), location: 0), .init(color: .white.opacity(0), location: 0.35),
                                                                        .init(color: Color(hex: 0xA05A0A, opacity: 0), location: 0.65), .init(color: Color(hex: 0xA05A0A, opacity: 0.4), location: 1)],
                                                                startPoint: .top, endPoint: .bottom), lineWidth: 1.2))
                 .shadow(color: Color(hex: 0x020412, opacity: enabled && !pressed ? 0.7 : 0.35), radius: 5, y: 4)
         case .second, .round:
-            Capsule().fill(!enabled ? AnyShapeStyle(Color(hex: 0x18265A)) : lit ? AnyShapeStyle(ObservatoryStyle.lamp) : AnyShapeStyle(ObservatoryStyle.glass))
-                .overlay(Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(enabled ? 0.34 : 0.1), .white.opacity(0)], startPoint: .top, endPoint: .center), lineWidth: 1))
-                .overlay { if pressed { Capsule().fill(Color(hex: 0x020412, opacity: 0.28)) } }
-                .background(Capsule().fill(Color(hex: ObservatoryStyle.night)).padding(-1))
-                .background(Capsule().fill(Color(hex: enabled ? 0xB8975A : 0x6D6048)).padding(-1.9))
+            Capsule(style: .circular).fill(!enabled ? AnyShapeStyle(Color(hex: 0x18265A)) : lit ? AnyShapeStyle(ObservatoryStyle.lamp) : AnyShapeStyle(ObservatoryStyle.glass))
+                .overlay(Capsule(style: .circular).inset(by: 0.6).stroke(LinearGradient(colors: [.white.opacity(enabled ? 0.34 : 0.1), .white.opacity(0)], startPoint: .top, endPoint: .center), lineWidth: 1))
+                .overlay { if pressed { Capsule(style: .circular).fill(Color(hex: 0x020412, opacity: 0.28)) } }
+                .background(Capsule(style: .circular).fill(Color(hex: ObservatoryStyle.night)).padding(-1))
+                .background(Capsule(style: .circular).fill(Color(hex: enabled ? 0xB8975A : 0x6D6048)).padding(-1.9))
                 .shadow(color: Color(hex: 0x020412, opacity: enabled && !pressed ? 0.6 : 0), radius: 4, y: 3)
         case .waiting:
             Color.clear

@@ -1,0 +1,77 @@
+import SwiftUI
+import UIKit
+
+extension LookSkin {
+    /// Observatory's pages: a night sky over blue lacquer, engraved brass, one lamp of a button. Gold words are what is chosen or yours.
+    static let observatory = LookSkin(
+        text: ObservatoryStyle.title, dimming: 0.78,
+        gold: Color(hex: 0xFFE2A0), ember: Color(hex: 0xFFD080), seam: Color(hex: 0xFFD98A),
+        win: Color(hex: 0xFFE3A3), loss: Color(hex: 0xFFA595),
+        metal: LinearGradient(colors: [Color(hex: 0xFFF6DC), Color(hex: 0xFFD98A), Color(hex: 0xB98F52)], startPoint: .top, endPoint: .bottom),
+        pewter: LinearGradient(colors: [Color(hex: 0xD3DCF8), Color(hex: 0x8D9ACB)], startPoint: .top, endPoint: .bottom),
+        goldFill: LinearGradient(colors: [Color(hex: 0xFFF0C8), Color(hex: 0xF6BF62)], startPoint: .top, endPoint: .bottom),
+        onGold: Color(hex: 0x131A45),
+        orange: ObservatoryStyle.lamp, orangeRim: Color(hex: 0xFFF6DC, opacity: 0.8),
+        ground: ObservatoryStyle.page, glassTop: Color(hex: 0x142353), glassBottom: Color(hex: 0x0B1436),
+        hairline: LinearGradient(colors: [ObservatoryStyle.brass.opacity(0.6), ObservatoryStyle.brass.opacity(0.35)], startPoint: .top, endPoint: .bottom),
+        title: { ObservatoryStyle.titleFont($0, $1) },
+        label: { ObservatoryStyle.label($0, $1) })
+}
+
+extension ObservatoryStyle {
+    /// The foot of every page.
+    static let page = Color(hex: 0x070D28)
+    /// A picked word and the open page; words not picked.
+    static let lit = Color(hex: 0xFFE2A0), rest = Color(hex: 0xC3CDF0), closed = Color(hex: 0xAEB9EA)
+    static let wire = Color(hex: 0xB98F52), casing = Color(hex: 0x3A2A12), wireLit = Color(hex: 0xFFD98A)
+    static let shade = Color(hex: 0x030618)
+
+    /// Marcellus has one weight, so a page's bold and plain titles are the same letters. The stand-in gets a little more weight.
+    static func titleFont(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        titleShips ? font(.title, size: size * 1.06) : .system(size: size, weight: [.semibold, .bold, .heavy, .black].contains(weight) ? .medium : .regular, design: .serif)
+    }
+    private static let titleShips = !UIFont.fontNames(forFamilyName: "Marcellus").isEmpty
+
+    /// Rows, captions and body. Alegreya Sans is drawn small for its size and has no semibold.
+    static func label(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        guard labelShips else { return .system(size: size, weight: weight) }
+        let heavy: UIFont.Weight = switch weight {
+        case .black: .black
+        case .heavy, .bold: .heavy
+        case .semibold: .bold
+        default: .medium
+        }
+        // Its own figures hang below the line; pages want them to stand on it.
+        let lining: [UIFontDescriptor.FeatureKey: Int] = [.type: kNumberCaseType, .selector: kUpperCaseNumbersSelector]
+        let descriptor = UIFontDescriptor(fontAttributes: [.family: "Alegreya Sans", .traits: [UIFontDescriptor.TraitKey.weight: heavy], .featureSettings: [lining]])
+        return Font(UIFont(descriptor: descriptor, size: size * 1.08) as CTFont)
+    }
+    private static let labelShips = !UIFont.fontNames(forFamilyName: "Alegreya Sans").isEmpty
+}
+
+/// What stands behind a page: the observatory's dome over the menu's pages, plain lacquer under sheets and choices.
+struct ObservatoryGround: View {
+    let page: LookPage
+
+    var body: some View {
+        switch page {
+        case .home:
+            // Home hangs its own scene over this.
+            ObservatoryStyle.page
+        case .decks, .play, .tables, .ranked, .profile:
+            GeometryReader { proxy in
+                ObservatoryStyle.page
+                    .overlay(alignment: .top) {
+                        Image("observatory-sky").resizable().frame(width: proxy.size.width, height: max(proxy.size.height, proxy.size.width * 844 / 390))
+                    }
+                    .clipped()
+            }
+        case .draft, .room:
+            LinearGradient(stops: [.init(color: Color(hex: 0x0A1540), location: 0), .init(color: Color(hex: 0x1D3468), location: 0.42), .init(color: Color(hex: 0x2C3154), location: 0.72),
+                                   .init(color: Color(hex: 0x0C1336), location: 1)], startPoint: .top, endPoint: .bottom)
+        case .sheet, .choice:
+            LinearGradient(stops: [.init(color: Color(hex: 0x142353), location: 0), .init(color: Color(hex: 0x0C163F), location: 0.46), .init(color: ObservatoryStyle.page, location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+        }
+    }
+}
