@@ -53,7 +53,7 @@ jobs:
     timeout-minutes: 340
     strategy:
       fail-fast: false
-      max-parallel: 18
+      max-parallel: 9 # of 20 machines, so checks on pull requests never wait for it
       matrix:
         shard: ${{ fromJson(needs.engine.outputs.shards) }}
     name: play ${{ matrix.shard.name }}

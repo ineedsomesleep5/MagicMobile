@@ -6,7 +6,7 @@ Both are free for this public repository and neither changes anything: they meas
 |---|---|---|
 | Workflow | `ai-arena.yml` | `ios-screens.yml` |
 | Start | push a branch `ci/arena/<name>` | push a branch `ci/screens/<name>` |
-| What runs | the games in `packages/ondevice-engine/tools/ai-calibration/arena.json`, on up to 18 Linux machines with 4 cores | every UI test in a simulator on 5 Macs, and `ScreenTourUITests`, which photographs each page and board |
+| What runs | the games in `packages/ondevice-engine/tools/ai-calibration/arena.json`, on up to 9 Linux machines with 4 cores (the account has 20, which pull request checks share) | every UI test in a simulator on 5 Macs, and `ScreenTourUITests`, which photographs each page and board |
 | Result | the run's summary, and `arena-report` (every game in one CSV) | the run's summary, and `screens-*` (pictures, passed and failed tests) |
 
 - A run in `arena.json` is the arguments of `ai_calibration.py run`, how many games, and over how many machines. `everyDeck`
