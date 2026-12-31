@@ -8,7 +8,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AIDeck } from "../../core/aiDeckPool";
-import { bracketReasons, type BracketRules, CommanderBracket } from "../../core/brackets";
+import { bracketReasons, type BracketRules, CommanderBracket, DeckBracketPreference } from "../../core/brackets";
 import { averageManaValue, cardGroups, manaCurve, RoleGroups, SampleHand, statistics } from "../../core/deckStudio/analysis";
 import type { DeckResolver } from "../../core/deckResolver";
 import { type Catalogue, type CatalogueCard, loadCatalogue } from "../../core/deckStudio/catalogue";
@@ -18,18 +18,22 @@ import {
   EditorOperations, emptyDraft,
 } from "../../core/deckStudio/draft";
 import { type DeckLibrary, DeckLibraryRecord } from "../../core/deckStudio/library";
-import { type CuratedList, deckNeeds, fillDeck, fillRoom, type NeedKey, suggestCards } from "../../core/deckStudio/fill";
-import { isCommanderCandidate } from "../../core/deckStudio/search";
+import { type CuratedList, fillDeck, fillRoom } from "../../core/deckStudio/fill";
+import type { DeckRecommender } from "../../core/deckStudio/recommend";
+import { commanderSearch, isCommanderCandidate } from "../../core/deckStudio/search";
 import { gameAudio } from "../audio";
 import { cardImageURL, manaSymbols } from "../cardArt";
 import { hasCustomArt, removeCustomArt, saveCustomArt } from "../customArt";
 import { ManaSymbol, RulesText } from "../arena/Symbols";
-import { DeckArt } from "./DeckBox";
 import { ImportPanel } from "./DeckImport";
-import { Btn, Caps, PlayButton, PopMenu, type PopItem, SearchField, Segmented } from "./kit";
+import { Btn, Caps, MenuPanel, PanelHeader, PlayButton, PopMenu, type PopItem, SearchField, Segmented } from "./kit";
+import { watchHold } from "../arena/inspectGesture";
+import { BracketPage, BracketSwell, bracketTone, deckPlan, Recommended, ShowcaseCard, useRecommender } from "./showcase";
 import { deckCurve, deckGroups, deckText, preflightOf, searchCards, type CardFilters } from "./studioAdapter";
 
 export type StudioRoute = { kind: "deck"; id: string } | { kind: "new" } | { kind: "import" };
+
+const bracketStore = { get: (key: string) => localStorage.getItem(key) ?? undefined, set: (key: string, value: string) => localStorage.setItem(key, value) };
 
 type Chapter = "Cards" | "Ideas" | "Analysis";
 const CHAPTERS: Chapter[] = ["Cards", "Ideas", "Analysis"];
@@ -172,14 +176,26 @@ function Workspace(props: Props & { catalogue?: Catalogue; loadError?: string; r
   ];
 
   const countHere = (name: string) => EditorOperations.cardCount(draft, name, "deck");
-  // Fill to 100: the rest of the deck from the commander's plan and the app's own decks, in one edit Undo takes back.
+  const engine = useRecommender(catalogue, combos);
+  // Fill to 100: the rest of the deck from its commander, plan and cards, inside its bracket, in one edit Undo takes back.
   const room = fillRoom(draft);
-  const mayFill = !readOnly && catalogue !== undefined && commanders.length > 0 && room > 0;
+  const mayFill = !readOnly && catalogue !== undefined && engine !== undefined && commanders.length > 0 && room > 0;
   const rules = props.bracketRules;
-  const excluded = useMemo(() => new Set([...rules.gameChangers, ...rules.massLandDenial, ...rules.extraTurns]), [rules]);
+  // The deck's bracket: its list's, or the player's own call for it, kept with the setup screen's once the deck is saved.
+  const report = useMemo(() => rules.evaluate(playing.map((row) => row.cardName)), [rules, playing]);
+  const [declared, setDeclared] = useState(() => (start.selection && !readOnly ? DeckBracketPreference.declared(start.selection, bracketStore) : undefined));
+  const bracket = DeckBracketPreference.effective(report.minimum, declared);
+  const [bracketOpen, setBracketOpen] = useState(false);
+  useEffect(() => {
+    if (readOnly || !recordID) return;
+    const saved = library.record(recordID);
+    if (saved && DeckBracketPreference.declared(DeckLibraryRecord.selectionID(saved), bracketStore) !== declared) {
+      DeckBracketPreference.setDeclared(declared, DeckLibraryRecord.selectionID(saved), bracketStore); props.changed();
+    }
+  }, [declared, recordID]); // eslint-disable-line react-hooks/exhaustive-deps
   const fill = () => {
-    if (!catalogue) return;
-    const adds = fillDeck(draft, catalogue, props.curated, excluded);
+    if (!catalogue || !engine) return;
+    const adds = fillDeck(draft, catalogue, engine, rules, bracket, deckPlan(commanders));
     if (adds.length === 0) return;
     edit((d) => adds.reduce((next, add) => EditorOperations.addCopies(next, add.name, "deck", add.quantity), d));
     setShelf("deck");
@@ -188,7 +204,7 @@ function Workspace(props: Props & { catalogue?: Catalogue; loadError?: string; r
 
   return (
     <div className="mbuilder">
-      <section className="mbuilderleft mcard">
+      <section className="mbuilderleft">
         {chapter === "Cards" ? (
           <>
             <div className="mfilterline">
@@ -252,29 +268,31 @@ function Workspace(props: Props & { catalogue?: Catalogue; loadError?: string; r
           <Analysis draft={draft} catalogue={catalogue} bracketRules={props.bracketRules} inspect={setInspect}
             combos={found?.complete} price={price} pricesAsOf={prices?.asOf} />
         ) : (
-          <Ideas commanders={commanders} near={found?.near ?? []} inspect={setInspect} draft={draft} catalogue={catalogue}
-            curated={props.curated} excluded={excluded} count={countHere}
+          <Ideas commanders={commanders} near={found?.near ?? []} inspect={setInspect} draft={draft} catalogue={catalogue} combos={combos} engine={engine}
+            curated={props.curated} rules={rules} bracket={bracket} count={countHere} remove={(name) => edit((d) => EditorOperations.removeOne(d, name, "deck"))}
+            swap={readOnly ? undefined : (old, next) => edit((d) => EditorOperations.addOne(EditorOperations.removeOne(d, old, "deck"), next))}
             add={readOnly ? undefined : (name) => edit((d) => EditorOperations.addOne(d, name))}
             choose={readOnly ? undefined : (name) => edit((d) => EditorOperations.startWithCommander(d, name))}
             searchAll={() => { setShelf("all"); setChapter("Cards"); }} />
         )}
       </section>
 
-      <section className="mbuildercol mcard" data-id="deckStudio.deckColumn">
+      <section className="mbuildercol" data-id="deckStudio.deckColumn">
         <header className="mbuilderhead">
-          {readOnly ? <Btn kind="secondary" compact className="pill" id="deckStudio.copy" onClick={editCopy}>Edit a copy</Btn>
-            : <Btn kind="secondary" compact className="pill" id="deckStudio.save" disabled={!history.isDirty && !!recordID} onClick={() => { save(); }}>Save</Btn>}
-          {mayFill && <Btn kind="primary" compact className="pill" id="deckStudio.fill" onClick={fill}>{`Fill ${room} ${room === 1 ? "card" : "cards"}`}</Btn>}
+          <button type="button" className="mbuilderback" data-id="deckStudio.close" onClick={done}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>Done</button>
           <span className="grow" />
+          {readOnly ? <Btn kind="secondary" compact className="pill" id="deckStudio.copy" onClick={editCopy}>Edit a copy</Btn>
+            : <button type="button" className="mbuilderword" data-id="deckStudio.save" disabled={!history.isDirty && !!recordID} onClick={() => { save(); }}>Save</button>}
+          {mayFill && <Btn kind="primary" compact className="pill" id="deckStudio.fill" onClick={fill}>{`Fill ${room} ${room === 1 ? "card" : "cards"}`}</Btn>}
           <PopMenu label="More" id="deckStudio.more" align="right" items={more}
             trigger={() => <span className="mtoolcoin"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg></span>} />
         </header>
         <div className="mbuildertabs"><Segmented options={CHAPTERS.map((c) => ({ value: c, label: c }))} value={chapter} onChange={setChapter} stretch label="Deck chapters" /></div>
         <div className="mbuilderdeck" data-id="deckStudio.deckHeader">
-          <span className="mcommanderart"><DeckArt name={commanders[0]} colors={colors ?? []} /></span>
           <span className="grow">
             <b>{draft.name || "Untitled draft"}</b>
-            <small>{commanders.join(" • ")}</small>
+            {commanders.length > 0 && commanders.join(" • ") !== draft.name && <small>{commanders.join(" • ")}</small>}
             {(price?.cents || found?.complete.length) ? (
               <span className="mdeckfacts">
                 {price && price.cents > 0 && <small title={prices ? `Scryfall prices from ${priceDate(prices.asOf)}` : undefined}>About {dollars(price.cents)}</small>}
@@ -286,11 +304,13 @@ function Workspace(props: Props & { catalogue?: Catalogue; loadError?: string; r
               </span>
             ) : null}
           </span>
-          <button type="button" className={`mcheckchip ${check.issueCount === 0 ? "" : "warn"} ${checkOpen ? "on" : ""}`} aria-expanded={checkOpen}
+          {(check.issueCount > 0 || checkOpen) && <button type="button" className={`mcheckchip ${check.issueCount === 0 ? "" : "warn"} ${checkOpen ? "on" : ""}`} aria-expanded={checkOpen}
             aria-label={`Quick check: ${check.summary}`} onClick={() => setCheckOpen(!checkOpen)}>
             {check.issueCount === 0 ? "No issues" : `${check.issueCount} to check`}
-          </button>
+          </button>}
         </div>
+        {commanders.length > 0 && <button type="button" className="shbracketchip" data-id="deckStudio.bracket" aria-label={CommanderBracket.title(bracket)} style={{ color: bracketTone(bracket) }}
+            onClick={() => { gameAudio.play("ui-open"); setBracketOpen(true); }}>{bracket} {CommanderBracket.name(bracket)}<BracketSwell bracket={bracket} width={64} /></button>}
         {checkOpen && (
           <div className="mcheckpanel">
             <p>{check.summary}</p>
@@ -323,11 +343,16 @@ function Workspace(props: Props & { catalogue?: Catalogue; loadError?: string; r
           </>}
         </div>
         <footer className="mbuilderfoot">
-          <Btn kind="secondary" compact className="mbuilderdone" id="deckStudio.close" onClick={done}>Done</Btn>
           <div className="mbuilderplay"><PlayButton size={17} id="deckStudio.play" onClick={playDeck} disabled={draft.rows.length === 0}>Play</PlayButton></div>
         </footer>
       </section>
 
+      <MenuPanel open={bracketOpen} onClose={() => setBracketOpen(false)} label="Bracket" maxWidth={820} fits>
+        <PanelHeader title={draft.name || "Untitled draft"} onClose={() => setBracketOpen(false)} />
+        <BracketPage key={String(bracketOpen)} rules={rules} report={report} fixed={readOnly ? bracket : undefined} declared={declared} declare={readOnly ? undefined : setDeclared}
+          commanders={commanders} card={(name) => catalogue?.card(name)} close={() => setBracketOpen(false)}
+          takeOut={readOnly ? undefined : (names) => edit((d) => names.reduce((next, name) => EditorOperations.removeOne(next, name, "deck"), d))} />
+      </MenuPanel>
       {inspect && <Inspect name={inspect} card={catalogue?.card(inspect)} close={() => setInspect(undefined)}
         makeCommander={!readOnly && !commanders.includes(inspect) && catalogue?.card(inspect) && isCommanderCandidate(catalogue.card(inspect)!)
           ? () => edit((d) => EditorOperations.replacePrimaryCommander(d, inspect, true)) : undefined} />}
@@ -466,12 +491,12 @@ function Inspect({ name, card, close, makeCommander }: { name: string; card?: Ca
   }, [close]);
   return (
     <div className="mquestionlayer" onPointerDown={(e) => { if (e.target === e.currentTarget) close(); }}>
-      <div className="minspect glass" role="dialog" aria-label={name}>
+      <div className="minspect" role="dialog" aria-label={name}>
         <img src={cardImageURL(name, "large")} alt={name} crossOrigin="anonymous" />
         <div>
           <b>{name}</b>
           {card?.typeLine && <small>{card.typeLine}</small>}
-          {card?.oracleText && <p><RulesText text={card.oracleText.replace(/<br>/g, "\n")} /></p>}
+          {card?.oracleText && <p><RulesText text={card.oracleText.replace(/<br>/g, "\n").replace(/&bull;?/g, "•")} /></p>}
           <OwnPicture name={name} />
           {makeCommander && <Btn kind="primary" compact id="deckStudio.makeCommander" onClick={() => { makeCommander(); close(); }}>Make commander</Btn>}
           <Btn kind="secondary" compact onClick={close}>Close</Btn>
@@ -580,10 +605,10 @@ function Analysis({ draft, catalogue, bracketRules, inspect, combos, price, pric
  * its combos on Commander Spellbook, each in a new tab. The phone shows them inside the app; this page is cross-origin
  * isolated, so it can't.
  */
-function Ideas({ commanders, near, inspect, add, choose, searchAll, draft, catalogue, curated, excluded, count }: {
+function Ideas({ commanders, near, inspect, add, choose, searchAll, draft, catalogue, combos, engine, curated, rules, bracket, count, remove, swap }: {
   commanders: string[]; near: NearCombo[]; inspect: (name: string) => void; add?: (name: string) => void; choose?: (name: string) => void;
-  searchAll: () => void; draft: DeckDraft; catalogue?: Catalogue; curated: readonly CuratedList[]; excluded: ReadonlySet<string>;
-  count: (name: string) => number;
+  searchAll: () => void; draft: DeckDraft; catalogue?: Catalogue; combos?: ComboIndex; engine?: DeckRecommender; curated: readonly CuratedList[]; rules: BracketRules; bracket: CommanderBracket;
+  count: (name: string) => number; remove: (name: string) => void; swap?: (old: string, next: string) => void;
 }) {
   const [busy, setBusy] = useState<string>();
   const [error, setError] = useState<string>();
@@ -621,8 +646,8 @@ function Ideas({ commanders, near, inspect, add, choose, searchAll, draft, catal
         </section>
       ))}
       {error && <p className="mnote warn" role="status">{error}</p>}
-      {catalogue && <Suggestions draft={draft} catalogue={catalogue} curated={curated} excluded={excluded} count={count} add={add} inspect={inspect} />}
-      {near.length > 0 && (
+      {catalogue && combos ? <Recommended draft={draft} catalogue={catalogue} engine={engine} near={near} rules={rules} bracket={bracket} count={count} add={add} remove={remove} swap={swap} inspect={inspect} />
+        : near.length > 0 && (
         <section className="mnearcombos" data-id="deckStudio.nearCombos">
           <Caps text="One card away" />
           <div className="mcombos">
@@ -634,42 +659,6 @@ function Ideas({ commanders, near, inspect, add, choose, searchAll, draft, catal
         </section>
       )}
     </div>
-  );
-}
-
-const NEED_LABEL: Record<NeedKey, string> = { lands: "Lands", ramp: "Ramp", cardFlow: "Card draw", interaction: "Removal", boardWipe: "Wipes" };
-
-/**
- * Suggested for the commander (fill.ts suggestCards: what the app's decks play, on the commander's plan): one row of
- * needs with the deck's count against the template, the cards for the chosen one, each added with one tap.
- */
-function Suggestions({ draft, catalogue, curated, excluded, count, add, inspect }: {
-  draft: DeckDraft; catalogue: Catalogue; curated: readonly CuratedList[]; excluded: ReadonlySet<string>;
-  count: (name: string) => number; add?: (name: string) => void; inspect: (name: string) => void;
-}) {
-  const [need, setNeed] = useState<NeedKey>();
-  const needs = useMemo(() => deckNeeds(draft, catalogue), [draft, catalogue]);
-  const cards = useMemo(() => suggestCards(draft, catalogue, curated, excluded, need, 24), [draft, catalogue, curated, excluded, need]);
-  return (
-    <section className="msuggest" data-id="deckStudio.suggestions">
-      <Caps text="Suggested" />
-      <div className="mneeds" role="radiogroup" aria-label="Suggest for">
-        <button type="button" role="radio" aria-checked={need === undefined} className={need === undefined ? "on" : ""} onClick={() => setNeed(undefined)}>Best</button>
-        {needs.map(({ key, have, target }) => (
-          <button key={key} type="button" role="radio" aria-checked={need === key} className={`${need === key ? "on" : ""} ${have >= target ? "met" : ""}`}
-            onClick={() => setNeed(key)} aria-label={`${NEED_LABEL[key]}, ${have} of ${target}`}>
-            {NEED_LABEL[key]} <b>{have}/{target}</b>
-          </button>
-        ))}
-      </div>
-      {cards.length === 0 ? <p className="mempty">Nothing more to suggest here</p> : (
-        <div className="msleeves">
-          {cards.map((card) => (
-            <Sleeve key={card.name} name={card.name} quantity={count(card.name)} add={add ? () => add(card.name) : undefined} inspect={() => inspect(card.name)} />
-          ))}
-        </div>
-      )}
-    </section>
   );
 }
 
@@ -687,7 +676,12 @@ function CommanderPicker({ curated, catalogue, choose, inspect, searchAll }: {
     }
     return [...seen.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name]) => name);
   }, [curated, catalogue]);
-  const shown = leaders.filter((name) => name.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 48);
+  // The commanders the app's decks lead with come first; a search finds every other one the engine plays.
+  const shown = useMemo(() => {
+    const text = query.trim(), first = leaders.filter((name) => name.toLowerCase().includes(text.toLowerCase())), known = new Set(first);
+    const more = text && catalogue ? commanderSearch(catalogue, text, 48).map((card) => card.name).filter((name) => !known.has(name)) : [];
+    return [...first, ...more].slice(0, 48);
+  }, [leaders, query, catalogue]);
   return (
     <div className="mbuilderpage mscroll mideas" data-id="deckStudio.commanderPicker">
       <div className="mpickerhead">
@@ -699,13 +693,12 @@ function CommanderPicker({ curated, catalogue, choose, inspect, searchAll }: {
       {shown.length === 0 && <p className="mempty">No matching commanders</p>}
       <div className="mleaders">
         {shown.map((name) => (
-          <div key={name} className="mleader">
-            <button type="button" className="mleaderart" onClick={() => inspect(name)} aria-label={`Inspect ${name}`}>
-              <img src={cardImageURL(name, "art_crop")} alt="" crossOrigin="anonymous" loading="lazy" draggable={false} />
-            </button>
-            <b>{name}</b>
-            <Btn kind="primary" compact className="pill" onClick={() => choose(name)}>Choose</Btn>
-          </div>
+          // The card is the button (Caleb, 2026-12-30: no Choose under each); held or right-clicked, it opens for reading.
+          <button key={name} type="button" className="mleader" aria-label={`Choose ${name} as commander`} onClick={() => { gameAudio.play("ui-confirm"); choose(name); }}
+            onPointerDown={(event) => { if (event.button === 0) watchHold(event, () => inspect(name), () => undefined); }}
+            onContextMenu={(event) => { event.preventDefault(); inspect(name); }}>
+            <ShowcaseCard name={name} card={catalogue?.card(name)} width={171} />
+          </button>
         ))}
       </div>
     </div>

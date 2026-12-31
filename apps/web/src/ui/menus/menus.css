@@ -7,6 +7,7 @@
   --hairline: linear-gradient(rgba(245,204,117,.85), rgba(140,97,36,.7));
   --hair: rgba(232,190,112,.6);
   --bar: 46px;
+  --ember-face: radial-gradient(75% 105% at 50% 112%, #ffe09a 0, #ff9a35 22%, #e2500f 48%, transparent 78%), linear-gradient(#4a150a, #8f2a08);
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   position: fixed; inset: 0; overflow: hidden; overflow: clip; color: var(--text); font: 500 14px/1.3 var(--sans); background: #1b120b;
   user-select: none; -webkit-user-select: none;
@@ -32,15 +33,16 @@
 .mpips .msym { display: block; }
 .mpip { display: block; width: 6.5px; height: 6.5px; transform: rotate(45deg); background: linear-gradient(#ffd180, var(--ember)); box-shadow: 0 0 3px var(--ember); }
 
-/* Arena's button face (option A): orange pill, dark glass pill, danger red, Arena blue */
+/* The button face. The main one is Ember (Caleb, 2026-12-30): fire glowing up through dark glass, brightest along the foot.
+   Then the dark glass pill, danger red and Arena blue. */
 .mbtn { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 96px; height: 44px; padding: 0 16px; border-radius: 999px;
   font: 700 16px/1 var(--serif) !important; color: #fff !important; white-space: nowrap; transition: transform .12s ease-out, filter .12s; isolation: isolate; }
 .mbtn::before { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; }
 .mbtn::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.55); }
-.mbtn.primary::before { background: linear-gradient(transparent 50%, rgba(110,20,0,.35)), linear-gradient(#ffb24a 0%, #f47a1c 48%, #c9420d 100%);
-  border: 1.5px solid rgba(255,214,150,.9); box-shadow: 0 0 14px rgba(255,120,31,.55); }
-.mbtn.primary { text-shadow: 0 1px 1.5px rgba(89,26,0,.75); }
+.mbtn.primary::before { background: var(--ember-face); box-shadow: 0 0 0 1px rgba(255,178,96,.55), inset 0 -2px 3px rgba(255,240,190,.85), 0 5px 24px rgba(255,100,20,.42); }
+.mbtn.primary::after { box-shadow: inset 0 1px 0 rgba(255,214,160,.5); }
+.mbtn.primary { color: #fff4de !important; text-shadow: 0 1px 2px rgba(80,10,0,.7), 0 0 14px rgba(255,190,110,.55); }
 .mbtn.secondary::before, .mbtn.quiet::before { background: linear-gradient(rgba(41,43,51,.92), rgba(20,22,26,.94)); border: 1px solid rgba(255,230,191,.5); }
 .mbtn.secondary, .mbtn.quiet { color: #f2e8d9 !important; font-weight: 600 !important; text-shadow: 0 1px 1.5px rgba(0,0,0,.6); }
 .mbtn.secondary::after { box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
@@ -152,7 +154,10 @@
 .mpanel { position: absolute; display: flex; flex-direction: column; overflow: hidden; color: var(--text);
   background: linear-gradient(rgba(26,28,36,.98), rgba(10,11,15,.98)); box-shadow: 0 6px 18px rgba(0,0,0,.6); }
 .mpanel.center { left: 50%; top: calc(var(--bar) + 4px + (100% - var(--bar) - 18px) / 2); transform: translate(-50%, -50%); width: calc(100% - 28px); height: calc(100% - var(--bar) - 18px);
-  border-radius: 20px; animation: mpopin .32s cubic-bezier(.2,.9,.3,1.05) both; }
+  background: none; border: 0; box-shadow: none; animation: mpopin .32s cubic-bezier(.2,.9,.3,1.05) both; }
+/* A centred page floats over the menu, blurred, with no box round it (Caleb, 2026-12-30); the edge drawers keep their glass. */
+.mpanelhost.center .mdim, .mquestionlayer { background: rgba(6,7,11,.68); -webkit-backdrop-filter: blur(22px) saturate(1.15); backdrop-filter: blur(22px) saturate(1.15); }
+.mpanel.center .mpanelhead::after { display: none; }
 .mpanel.center.fits { height: auto; max-height: calc(100% - var(--bar) - 18px); }
 .mpanel.leading { left: 0; top: var(--bar); bottom: 0; width: min(360px, 45%); border-radius: 0 20px 20px 0; border-left: 0; animation: mslidel .32s cubic-bezier(.2,.9,.3,1) both; }
 .mpanel.trailing { right: 0; top: var(--bar); bottom: 0; width: min(400px, 45%); border-radius: 20px 0 0 20px; border-right: 0; animation: mslider .32s cubic-bezier(.2,.9,.3,1) both; }
@@ -784,9 +789,6 @@ input.mfeedbackbox { height: 40px; padding: 0 12px; }
 .mnewsrows > a, .mnewsrows > button { justify-content: space-between; width: 100%; min-height: 44px; background: none; border: 0; cursor: pointer; text-align: left; }
 .mnewsrows > a i, .mnewsrows > button i { font-style: normal; color: var(--gold); font-weight: 700; }
 .mnewssection p { margin: 0; font: 500 11.5px/1.4 var(--sans); color: var(--dim); }
-.mbracketsheet { padding: 16px 18px 20px; display: flex; flex-direction: column; gap: 8px; }
-.mbracketsheet b { font: 700 16px/1.2 var(--serif); color: var(--gold); }
-.mbracketsheet p { margin: 0; font: 500 14px/1.45 var(--sans); color: var(--dim); }
 
 /* Loading and a friend's table */
 .mloading { display: grid; place-items: center; align-content: center; gap: 16px; }
@@ -850,8 +852,8 @@ button.mrulechip:hover { color: #fff; }
 .mpoplist > button.danger { color: #ff9c8a; }
 .mpoplist .mhead { display: block; padding: 8px 10px 4px; }
 .mpoplist hr { border: 0; border-top: 1px solid var(--hair); margin: 5px 4px; }
-.mquestionlayer { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(0,0,0,.45); }
-.mquestionlayer .mquestion { width: min(380px, 100% - 32px); padding: 18px; }
+.mquestionlayer { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; animation: mfadein .2s ease-out both; }
+.mquestionlayer .mquestion { width: min(380px, 100% - 32px); padding: 18px; background: none; border: 0; box-shadow: none; text-align: center; }
 
 /* Decks page strip (DeckStudioRootView.detail) */
 .mdecksfacts { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
@@ -864,9 +866,11 @@ button.mrulechip:hover { color: #fff; }
 
 /* Deck Studio (DeckStudioWorkspaceScreen.arenaBuilder): over the dimmed room, below the top bar */
 .mstudio { position: absolute; left: 0; right: 0; top: var(--bar); bottom: 0; z-index: 30; display: flex; }
-.mbuilder { flex: 1; min-width: 0; display: flex; gap: 8px; padding: 8px 10px 10px; }
+/* No boxes (Caleb, 2026-12-30: "the less boxes the more modern it looks"): only cards, art and buttons have edges; the rest
+   sits on the page and space keeps it apart. */
+.mbuilder { flex: 1; min-width: 0; display: flex; }
 .mbuilderleft { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
-.mbuildercol { position: relative; width: 330px; flex: none; display: flex; flex-direction: column; overflow: hidden; }
+.mbuildercol { position: relative; width: 340px; flex: none; display: flex; flex-direction: column; overflow: hidden; background: linear-gradient(90deg, transparent, rgba(8,9,13,.6) 36px); padding-left: 14px; }
 .mfilterline { display: flex; align-items: center; gap: 8px; padding: 10px 12px 6px; flex-wrap: wrap; }
 .mfiltersearch { width: 170px; }
 .mshelfswitch { display: flex; border: 1px solid var(--hair); border-radius: 999px; overflow: hidden; height: 32px; }
@@ -898,23 +902,25 @@ button.mtoolcoin:disabled { opacity: .35; }
 .msleevesteps button { width: 28px; height: 24px; border-radius: 999px; background: rgba(0,0,0,.6); border: 1px solid var(--hair); font: 800 13px/1 var(--sans); color: var(--gold); }
 .msleevesteps button:disabled { opacity: .3; }
 .mcentre { text-align: center; margin-top: 14px; }
-.mbuilderhead { display: flex; align-items: center; gap: 8px; padding: 10px 12px 2px; }
+.mbuilderhead { display: flex; align-items: center; gap: 14px; padding: 8px 12px 0; }
+.mbuilderback, .mbuilderword { min-height: 44px; display: flex; align-items: center; gap: 4px; font: 600 15px/1 var(--sans); color: var(--text); } .mbuilderword { color: var(--gold); } .mbuilderword:disabled { color: var(--dim); opacity: .6; }
+.mbuilderback svg { width: 20px; height: 20px; margin-left: -5px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .mbuildertabs { padding: 0 10px; }
-.mbuilderdeck { display: flex; align-items: center; gap: 10px; padding: 10px 12px 6px; }
+.mbuilderdeck { display: flex; align-items: flex-end; gap: 10px; padding: 14px 12px 2px; }
 .mcommanderart { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; flex: none; border: 1px solid var(--hair); display: block; }
-.mbuilderdeck b { display: block; font: 700 16px/1.2 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
+.mbuilderdeck b { display: block; font: 700 22px/1.15 var(--serif); overflow-wrap: anywhere; }
 .mbuilderdeck small { display: block; font: 400 11px/1.3 var(--sans); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
-.mcheckchip { height: 28px; padding: 0 10px; border-radius: 999px; font: 700 11px/1 var(--sans); background: rgba(120,200,140,.12); border: 1px solid rgba(160,220,170,.4); color: #cfeed6; white-space: nowrap; }
-.mcheckchip.warn { background: rgba(255,170,60,.12); border-color: rgba(255,190,110,.5); color: #ffd9a3; }
+.mcheckchip { min-height: 32px; padding: 0; font: 600 13px/1 var(--sans); color: #7fe08d; white-space: nowrap; }
+.mcheckchip.warn { color: #ffb86b; }
 .mcheckpanel { margin: 0 12px 6px; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.35); border: 1px solid var(--hair); }
 .mcheckpanel p { margin: 2px 0; font: 600 12px/1.35 var(--sans); }
 .mdecklist { flex: 1; min-height: 0; padding: 0 10px 20px; }
 .mdeckgroup { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 2px 3px; }
 .mdeckgroup b { font: 700 11px/1 var(--sans); color: var(--dim); }
-.mdeckline { display: flex; align-items: center; margin-bottom: 2px; border-radius: 5px; background: linear-gradient(90deg, rgba(255,255,255,.09), rgba(255,255,255,.02)); }
+.mdeckline { display: flex; align-items: center; border-radius: 6px; } .mdeckline:hover { background: rgba(255,255,255,.06); }
 .mdeckline > button.grow { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 2px 0 8px; min-width: 0; text-align: left; }
 .mdeckline > button.grow > b { width: 18px; text-align: right; font: 700 12px/1 var(--sans); color: var(--gold); flex: none; }
-.mdeckline > button.grow > span { flex: 1; min-width: 0; font: 600 12.5px/1 var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mdeckline > button.grow > span:not(.mcost) { flex: 1; min-width: 0; font: 600 12.5px/1 var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mcost { display: inline-flex; gap: 1px; flex: none; }
 .mstep { width: 26px; height: 32px; color: var(--gold); font: 800 14px/1 var(--sans); flex: none; }
 .mcurvehead { display: block; margin-top: 14px; }
@@ -923,18 +929,18 @@ button.mtoolcoin:disabled { opacity: .35; }
 .mcurve small { font: 700 8.5px/1 var(--sans); color: var(--dim); }
 .mcurve i { display: block; border-radius: 2px; background: linear-gradient(var(--gold), rgba(250,214,133,.45)); }
 .mcurve b { font: 800 9px/1 var(--sans); color: rgba(242,235,219,.8); }
-.mbuilderfoot { display: flex; gap: 10px; padding: 8px 12px; border-top: 1px solid rgba(232,190,112,.2); }
-.mbuilderdone { flex: 1; }
-.mbuilderplay { flex: 1.4; height: 42px; }
+.mbuilderfoot { display: flex; gap: 10px; padding: 8px 12px 14px; }
+
+.mbuilderplay { flex: 1; height: 46px; }
 .mbuilderpage { flex: 1; min-height: 0; padding: 16px; }
-.minspect { display: flex; gap: 18px; padding: 18px; border-radius: 16px; max-width: min(760px, 100% - 32px); max-height: calc(100% - 40px); }
-.minspect img { width: 300px; border-radius: 14px; flex: none; align-self: flex-start; }
+.minspect { display: flex; gap: 30px; padding: 18px; align-items: center; max-width: min(860px, 100% - 32px); max-height: calc(100% - 40px); }
+.minspect img { width: min(340px, 40vw); max-height: calc(100vh - 60px); object-fit: contain; border-radius: 16px; flex: none; }
 .minspect > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .mownpicture { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .mownpicture small { flex-basis: 100%; color: var(--warning, #ffbd66); }
-.minspect b { font: 700 20px/1.2 var(--serif); }
+.minspect b { font: 700 28px/1.1 var(--serif); }
 .minspect small { font: 600 12px/1.3 var(--sans); color: var(--gold); }
-.minspect p { margin: 4px 0 8px; white-space: pre-line; font: 500 13px/1.45 var(--sans); overflow-y: auto; }
+.minspect p { margin: 6px 0 14px; white-space: pre-line; font: 400 16px/1.45 var(--sans); overflow-y: auto; }
 .mfield { height: 36px; padding: 0 12px; border-radius: 8px; background: rgba(0,0,0,.45); border: 1px solid var(--hair); color: var(--text); font: 500 14px/1 var(--sans); }
 .mimport { flex: 1; margin: 10px; display: flex; flex-direction: column; overflow: hidden; }
 .mimport { max-width: 720px; margin: 10px auto; width: 100%; }
@@ -951,9 +957,10 @@ button.mtoolcoin:disabled { opacity: .35; }
 .mcandidates small { font: 500 11px/1.2 var(--sans); color: var(--dim); }
 .mimportnotes summary { cursor: pointer; font: 600 12px/1.4 var(--sans); color: var(--gold); }
 .mideas { display: flex; flex-direction: column; gap: 12px; }
-.mideacard { display: flex; gap: 14px; align-items: center; padding: 10px; border-radius: 12px; background: rgba(0,0,0,.3); border: 1px solid rgba(232,190,112,.25); }
-.mideacard img { width: 180px; aspect-ratio: 626 / 457; object-fit: cover; border-radius: 8px; }
-.mideacard b { display: block; font: 700 18px/1.2 var(--serif); margin-bottom: 10px; }
+.mideacard { position: relative; margin: -16px -16px 0; padding: 0 16px 14px; min-height: 210px; display: flex; align-items: flex-end; }
+.mideacard img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 26%; -webkit-mask: linear-gradient(#000 35%, transparent); mask: linear-gradient(#000 35%, transparent); }
+.mideacard > div { position: relative; }
+.mideacard b { display: block; font: 700 32px/1.05 var(--serif); margin-bottom: 12px; text-shadow: 0 2px 14px rgba(0,0,0,.9); }
 /* Combos (deckData.ts): a line per combo with its cards' art, what it does, and its page. */
 .mdeckfacts { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
 .mdeckfacts small { max-width: none; color: var(--gold); font-weight: 600; }
@@ -980,11 +987,8 @@ button.mtoolcoin:disabled { opacity: .35; }
 .mneeds button.on { background: rgba(232,190,112,.22); border-color: #e8be70; }
 .mpickerhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .mpickerhead .mfiltersearch { width: 180px; }
-.mleaders { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
-.mleader { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 12px; background: rgba(0,0,0,.3); border: 1px solid rgba(232,190,112,.22); }
-.mleaderart { padding: 0; border: 0; background: none; cursor: pointer; }
-.mleaderart img { width: 100%; aspect-ratio: 626 / 457; object-fit: cover; border-radius: 8px; display: block; }
-.mleader b { font: 700 13.5px/1.25 var(--serif); min-height: 2.5em; }
+.mleaders { display: grid; grid-template-columns: repeat(auto-fill, 171px); justify-content: space-between; gap: 18px 14px; }
+.mleader { padding: 0; border: 0; background: none; border-radius: 11px; cursor: pointer; transition: transform .16s ease-out; touch-action: manipulation; -webkit-touch-callout: none; user-select: none; } .mleader:hover { transform: translateY(-4px); } .mleader:hover .shcard { filter: brightness(1.08); } .mleader:active { transform: scale(.98); }
 .mnearcombos { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
 @media (max-width: 700px) { .mcomborow { flex-wrap: wrap; } .mcombocards { flex-basis: 100%; } }
 .mideabuttons { display: flex; gap: 8px; }
@@ -999,7 +1003,7 @@ button.mtoolcoin:disabled { opacity: .35; }
 .msymbols { display: flex; gap: 14px; }
 .msymbols span { display: flex; align-items: center; gap: 5px; font: 700 13px/1 var(--sans); }
 .mroles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 14px; }
-.mroles summary { display: flex; justify-content: space-between; cursor: pointer; padding: 7px 10px; border-radius: 6px; background: linear-gradient(90deg, rgba(255,255,255,.09), rgba(255,255,255,.02)); font: 600 13px/1.2 var(--sans); list-style: none; }
+.mroles summary { display: flex; justify-content: space-between; cursor: pointer; padding: 7px 0; font: 600 13px/1.2 var(--sans); list-style: none; }
 .mroles summary b { color: var(--gold); }
 .mroles details > div { display: flex; flex-direction: column; padding: 4px 10px 6px; }
 .mroles details > div button { text-align: left; font: 500 12px/1.6 var(--sans); color: var(--dim); }
@@ -1299,6 +1303,12 @@ button.mtoolcoin:disabled { opacity: .35; }
 .mlobbyrules { display: flex; flex-wrap: wrap; gap: 5px; }
 .mlobbyrules .mrulechip { font-size: 10.5px; padding: 5px 8px; }
 .mlobbyjoin { display: flex; justify-content: flex-end; margin-top: auto; padding-top: 2px; }
+.mlobbyjoin small { margin-right: auto; align-self: center; font: 600 11.5px/1.2 var(--sans); color: #ffe2aa; }
+.mhostbrackets { display: flex; gap: 6px; }
+.mhostbrackets button { flex: 1; min-height: 40px; border: 0; border-radius: 999px; font: 700 15px/1 var(--sans); color: #fff; background: rgba(255,255,255,.07); cursor: pointer; }
+.mhostbrackets button.on { color: #1c0f08; background: linear-gradient(#ffe08f, #cc8f38); }
+.mhosttitle { display: block; margin-top: 6px; font: 600 12px/1.2 var(--sans); color: var(--dim); }
+.mhosttitle.on { color: #ffe2aa; }
 .mlobbyjoin .mbtn.play { width: 112px; height: 38px; min-height: 38px; }
 .mhostrules { margin: 2px 0 10px; }
 @media (max-width: 760px) {
@@ -1315,3 +1325,5 @@ button.mtoolcoin:disabled { opacity: .35; }
 .mbladedeckchange:hover, .mbladedeckchange.on { color: #1c0f08; background: linear-gradient(#ffe08f, #cc8f38); border-color: transparent; }
 button.monline { cursor: pointer; border-radius: 999px; }
 button.monline:hover { color: #fff; }
+
+@media (max-height: 520px) { .mideacard { min-height: 130px; } .mideacard b { font-size: 24px; } .mbuilderdeck { padding-top: 8px; } .mbuilderdeck b { font-size: 18px; } }

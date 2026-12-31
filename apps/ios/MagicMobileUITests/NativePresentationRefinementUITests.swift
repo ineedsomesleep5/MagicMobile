@@ -23,13 +23,9 @@ final class NativePresentationRefinementUITests: XCTestCase {
         add(menu)
         app.buttons["menu.play"].tap()
         UITestHarness.chooseCustomTable(app)
-        XCTAssertTrue(app.buttons["Main menu"].waitForExistence(timeout: 5))
         app.swipeUp()
         XCTAssertFalse(app.buttons["ondevice.diagnostics"].exists)
         app.swipeDown()
-        // Back from the custom table is the Play panel; its close returns home.
-        app.buttons["Main menu"].tap()
-        XCTAssertTrue(app.buttons["play.start"].waitForExistence(timeout: 5))
         app.buttons["lobby.back"].tap()
         XCTAssertTrue(app.buttons["menu.play"].waitForExistence(timeout: 5))
     }
@@ -43,7 +39,6 @@ final class NativePresentationRefinementUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [expired], timeout: 10), .completed)
         app.buttons["menu.play"].tap()
         UITestHarness.chooseCustomTable(app)
-        XCTAssertTrue(app.buttons["Main menu"].waitForExistence(timeout: 5))
         let report = app.buttons["ondevice.diagnostics"]
         for _ in 0..<4 where !report.isHittable { app.swipeUp() }
         XCTAssertTrue(report.isHittable)
@@ -51,8 +46,6 @@ final class NativePresentationRefinementUITests: XCTestCase {
         XCTAssertTrue(app.buttons["ondevice.shareReport"].waitForExistence(timeout: 5))
         app.buttons["diagnostics.close"].tap()
         app.swipeDown()
-        app.buttons["Main menu"].tap()
-        XCTAssertTrue(app.buttons["play.start"].waitForExistence(timeout: 5))
         app.buttons["lobby.back"].tap()
         XCTAssertTrue(app.buttons["menu.play"].waitForExistence(timeout: 5))
     }

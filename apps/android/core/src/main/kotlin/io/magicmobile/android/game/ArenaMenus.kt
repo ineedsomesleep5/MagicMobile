@@ -97,9 +97,9 @@ object ArenaPlayRules {
         return null
     }
 
-    /** The opponents' bracket Quick Match resolves to (0 is "match my deck", at most Optimized). */
+    /** The opponents' bracket Quick Match resolves to (0 is "match my deck"). */
     fun quickResolvedBracket(quickBracket: Int, deckBracket: CommanderBracket?): Int =
-        if (quickBracket == 0) minOf(4, deckBracket?.level ?: 2) else quickBracket
+        if (quickBracket == 0) deckBracket?.level ?: 2 else quickBracket
 
     /** Ranked allows the deck at this tier. */
     fun rankedEligible(deckBracket: CommanderBracket?, tier: RankTier): Boolean = (deckBracket?.level ?: 99) <= tier.maxDeckBracket
@@ -120,7 +120,7 @@ object ArenaPlayRules {
 
     /** Quick Match's bracket heading word for "match my deck". */
     fun matchedLabel(deckBracket: CommanderBracket?): String =
-        deckBracket?.let { "Match my deck · B${minOf(4, it.level)}" } ?: "Match my deck"
+        deckBracket?.let { "Match my deck · B${it.level}" } ?: "Match my deck"
 
     /** The plaque for the tab, way and mode (ArenaPlayBlade.primary). */
     fun primary(tab: ArenaPlayTab, friendWay: ArenaFriendWay, mode: ArenaPlayMode, recentEmpty: Boolean, mayStart: Boolean,

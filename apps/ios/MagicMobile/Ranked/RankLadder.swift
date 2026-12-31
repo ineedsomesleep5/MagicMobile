@@ -23,7 +23,7 @@ enum RankTier: Int, CaseIterable, Codable, Comparable, Sendable {
     var assetName: String { "tavern-rank-\(String(describing: self))" }
 
     /// Brackets your opponents' decks come from at this tier. Bracket 1 is never asked for: the
-    /// Exhibition AI decks are tribal lists no weaker than Core, so Bronze plays precons instead.
+    /// Exhibition AI decks are tribal lists no weaker than Battlecruiser, so Bronze plays precons instead.
     var opponentBrackets: ClosedRange<Int> {
         switch self {
         case .bronze: return 2...2
@@ -35,8 +35,8 @@ enum RankTier: Int, CaseIterable, Codable, Comparable, Sendable {
         }
     }
 
-    /// The strongest deck you may queue with here. A weaker deck is allowed and earns an extra pip per win.
-    var maxDeckBracket: Int { opponentBrackets.upperBound }
+    /// The strongest deck you may queue with here; Diamond and Mythic take any. A weaker deck is allowed and earns an extra pip per win.
+    var maxDeckBracket: Int { self >= .diamond ? CommanderBracket.unlimited.rawValue : opponentBrackets.upperBound }
 
     /// Pips a ranked win earns here (Arena's Bo1 steps; ladder option B, Caleb 2026-10-15): two up to Gold, one from Platinum.
     var winPips: Int { self <= .gold ? 2 : 1 }
@@ -77,6 +77,9 @@ struct RankPosition: Codable, Equatable, Comparable, Hashable, Sendable {
 
     /// 0 (Bronze IV) to 20 (Mythic).
     var step: Int { tier == .mythic ? Self.mythicStep : tier.rawValue * Self.divisions + (Self.divisions - division) }
+
+    /// How far through its tier this is, 0 to 1 (Mythic has no top).
+    var tierShare: Double { tier == .mythic ? 1 : Double((Self.divisions - division) * Self.pipsPerDivision + pips) / Double(Self.divisions * Self.pipsPerDivision) }
 
     /// Every pip ever earned, as one number: losing below 0 pips steps down a division.
     var points: Int { step * Self.pipsPerDivision + pips }

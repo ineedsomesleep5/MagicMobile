@@ -38,7 +38,7 @@ struct DeckStudioBinderCatalogue: View {
                                 message: "Try another name, or tap a lit mana coin to turn it off.")
             }
             if let error { Text(error).font(.caption).foregroundStyle(DeckStudioPalette.danger) }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: dynamicType.isAccessibilitySize ? 150 : 100), spacing: 10, alignment: .top)],
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10, alignment: .top)],
                       alignment: .leading, spacing: 12) {
                 ForEach(results) { card in sleeve(card) }
             }
@@ -57,7 +57,7 @@ struct DeckStudioBinderCatalogue: View {
         let warning = model.needsSingletonReview(card.name, metadata: card, destination: "deck")
         return BinderSleeve(name: card.name, quantity: here, card: card,
                             notes: warning ? ["Already in playing deck, check the copy limit"] : [],
-                            canEdit: !model.readOnly,
+                            canEdit: !model.readOnly, picker: true,
                             addLabel: "Add \(card.name) to deck", removeLabel: "Remove one \(card.name) from deck",
                             tapLabel: "Inspect \(card.name)",
                             add: { if !model.add(card.name, section: "deck", card: card) { error = "Could not add \(card.name). Check the draft's quantity or section limits." } else { error = nil } },

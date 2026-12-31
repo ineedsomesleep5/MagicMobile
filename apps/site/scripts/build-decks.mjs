@@ -21,7 +21,7 @@ const out = join(site, "decks");
 const artFile = join(here, "deck-art.json");
 const WEB = "https://magicmobile-web.vercel.app";
 const SITE = "https://magicmobile-downloads.vercel.app";
-const BRACKETS = { 1: "Exhibition", 2: "Core", 3: "Upgraded", 4: "Optimized", 5: "cEDH" };
+const BRACKETS = { 1: "Exhibition", 2: "Battlecruiser", 3: "Clash", 4: "High-Power", 5: "Unlimited" };
 const COLOUR_NAMES = { W: "white", U: "blue", B: "black", R: "red", G: "green" };
 
 const read = (file) => JSON.parse(readFileSync(join(generated, file), "utf8"));

@@ -8,22 +8,20 @@ struct SoundLabView: View {
     @AppStorage(GameMusic.menu.choiceKey, store: MagicMobilePreferences.current) private var menuChoice = "shuffle"
     @AppStorage(GameMusic.game.choiceKey, store: MagicMobilePreferences.current) private var gameChoice = "shuffle"
     @State private var previewing: String?
-    @Environment(\.arenaPanelClose) private var panelClose
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(spacing: 0) {
-            header
+            ArenaPanelHeader(title: String(localized: "Sound Lab"), back: back, closeIdentifier: "soundlab.done")
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    ArenaCaps(text: String(localized: "Music"))
+                    heading(String(localized: "Music"))
                     musicPanel(.menu, choice: $menuChoice)
                     musicPanel(.game, choice: $gameChoice)
-                    ArenaCaps(text: String(localized: "World sounds")).padding(.top, 6)
+                    heading(String(localized: "World sounds")).padding(.top, 6)
                     worldPanel
-                    ArenaCaps(text: String(localized: "Sound effects")).padding(.top, 6)
+                    heading(String(localized: "Sound effects")).padding(.top, 6)
                     ForEach(GameSoundCategory.allCases) { SoundLabCategory(category: $0) }
-                    ArenaCaps(text: String(localized: "Credits")).padding(.top, 6)
+                    heading(String(localized: "Credits")).padding(.top, 6)
                     credits
                 }
                 .padding(16)
@@ -39,35 +37,8 @@ struct SoundLabView: View {
         .onDisappear { GameAudio.shared.endPreview() }
     }
 
-    /// The Options pages' head: the back chevron on the left, the title centred in serif, the close button on the right.
-    private var header: some View {
-        ZStack {
-            Text(String(localized: "Sound Lab"))
-                .font(ArenaMenuStyle.font(26, .bold)).foregroundStyle(ArenaMenuStyle.text)
-                .lineLimit(1).minimumScaleFactor(0.7)
-                .padding(.horizontal, 56)
-                .accessibilityAddTraits(.isHeader)
-            HStack(spacing: 0) {
-                if let back {
-                    Button {
-                        GameAudio.shared.play(.uiBack)
-                        back()
-                    } label: {
-                        Image(systemName: "chevron.left").font(.system(size: 17, weight: .heavy)).foregroundStyle(ArenaMenuStyle.text)
-                            .frame(width: 44, height: 44).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(String(localized: "Back"))
-                    .accessibilityIdentifier("panel.back")
-                }
-                Spacer(minLength: 0)
-                ArenaCloseButton(identifier: "soundlab.done") { if let panelClose { panelClose() } else { dismiss() } }
-            }
-        }
-        .padding(.horizontal, 8)
-        .padding(.top, 6)
-        .padding(.bottom, 2)
-        .overlay(alignment: .bottom) { Rectangle().fill(ArenaGlass.hairline).frame(height: 1).opacity(0.45) }
+    private func heading(_ text: String) -> some View {
+        Text(text).font(ArenaMenuStyle.title(20)).foregroundStyle(ArenaMenuStyle.text).accessibilityAddTraits(.isHeader)
     }
 
     /// Each world's air, over the music as it plays at the table.

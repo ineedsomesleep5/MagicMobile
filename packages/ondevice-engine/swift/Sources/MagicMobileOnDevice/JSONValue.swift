@@ -49,7 +49,8 @@ public enum JSONValue: Codable, Equatable, Sendable {
     }
     public static func decode(_ data: Data) throws -> JSONValue {
         guard !data.isEmpty, data.count <= WireLimits.maxJSONBytes else { throw EngineError.messageTooLarge }
-        let value = try JSONDecoder().decode(JSONValue.self, from: data)
+        // The fast reader answers for well-formed JSON; whatever it leaves, and every error, is JSONDecoder's.
+        let value = try JSONFastReader.read(data) ?? JSONDecoder().decode(JSONValue.self, from: data)
         try value.validated(); return value
     }
 }

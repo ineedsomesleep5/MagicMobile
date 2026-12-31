@@ -65,7 +65,7 @@ final class OnDeviceSetupUITests: XCTestCase {
     }
 
     func testUpdatesShowsInstalledBuildAndSeparatesUpstreamNews() {
-        app.buttons["menu.updates"].tap()
+        UITestHarness.openMenuItem(app, "menu.updates")
         XCTAssertTrue(app.buttons["updates.close"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["What's new"].exists)
         // The build, XMage news and the links are the inbox's last message, About & links: open it.
@@ -92,7 +92,7 @@ final class OnDeviceSetupUITests: XCTestCase {
     func testMenuPanelsOpenAndCloseFromTheirCloseButton() {
         for (control, close) in [("menu.updates", "updates.close"), ("menu.friends", "friends.done"),
                                  ("menu.downloads", "downloads.close"), ("menu.settings", "settings.close")] {
-            app.buttons[control].tap()
+            UITestHarness.openMenuItem(app, control)
             let done = app.buttons[close]
             XCTAssertTrue(done.waitForExistence(timeout: 8), "\(control) must open a panel")
             capture("Arena panel \(control)")
@@ -144,43 +144,37 @@ final class OnDeviceSetupUITests: XCTestCase {
             play.coordinate(withNormalizedOffset: CGVector(dx: horizontal, dy: 0.5)).tap()
             UITestHarness.chooseCustomTable(app)
             XCTAssertTrue(app.textFields["ondevice.playerName"].waitForExistence(timeout: 5))
-            // Back from the custom table is the Play panel; its close returns home.
-            app.buttons["Main menu"].tap()
-            XCTAssertTrue(app.buttons["play.start"].waitForExistence(timeout: 5))
             app.buttons["lobby.back"].tap()
         }
     }
 
-    /// The Play panel's Custom route: the player pill picks Game Center (it once couldn't be selected there), and Online
-    /// and AI again, each lit alone.
-    func testCustomRoutePlayerSwitchSelectsEachWay() {
+    /// Every way to play is a card on the Play page, one lit at a time, and Friends holds the ways to play with people.
+    func testPlayPageOffersEachWayAsACard() {
         let play = app.buttons["menu.play"]
         reveal(play)
         UITestHarness.settleFirstTouch(app)
         tapDiagnosed(play)
-        let custom = app.buttons["play.custom"]
-        XCTAssertTrue(custom.waitForExistence(timeout: 10))
-        custom.tap()
-        // The deck shelves' clipped content shares the pill's hit point, so XCUI never calls the pill hittable.
-        for id in ["custom.gameCenter", "custom.online", "custom.ai", "custom.gameCenter"] {
+        for id in ["play.ranked", "play.custom", "play.friends", "play.quick"] {
             let way = app.buttons[id]
+            XCTAssertTrue(way.waitForExistence(timeout: 10), id)
             UITestHarness.tapDrawn(way)
             waitFor(way, predicate: "selected == true")
-            for other in ["custom.ai", "custom.online", "custom.gameCenter"] where other != id {
+            for other in ["play.ranked", "play.custom", "play.friends", "play.quick"] where other != id {
                 XCTAssertFalse(app.buttons[other].isSelected, "\(other) stays unlit after \(id)")
             }
         }
-        // Set Up Table opens the Custom Table on the same choice.
-        UITestHarness.tapDrawn(app.buttons["play.start"])
-        XCTAssertTrue(app.buttons["custom.gameCenter"].waitForExistence(timeout: 5))
-        waitFor(app.buttons["custom.gameCenter"], predicate: "selected == true")
-        UITestHarness.tapDrawn(app.buttons["custom.ai"])
+        UITestHarness.tapDrawn(app.buttons["play.friends"])
+        for id in ["friends.challenge", "friends.host", "friends.join", "friends.gamecenter"] {
+            XCTAssertTrue(app.buttons[id].waitForExistence(timeout: 5), id)
+        }
+        capture("Play, Friends")
     }
 
     func testGameCenterSettingsAllowTwoThroughFourHumansWithoutSigningIn() {
         openSetup()
-        let gameCenter = app.buttons["custom.gameCenter"]
-        reveal(gameCenter)
+        UITestHarness.tapDrawn(app.buttons["play.friends"])
+        let gameCenter = app.buttons["friends.gamecenter"]
+        XCTAssertTrue(gameCenter.waitForExistence(timeout: 5))
         gameCenter.tap()
         let humans = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Human players")).firstMatch
         reveal(humans)
@@ -197,10 +191,8 @@ final class OnDeviceSetupUITests: XCTestCase {
         XCTAssertTrue(signIn.exists)
         XCTAssertFalse(app.buttons["Find players"].isEnabled)
         // Neither sign-in nor matchmaking is invoked by this test.
-        // The player-mode picker reads AI / Game Center / Online since the relay tables.
-        let ai = app.buttons["custom.ai"]
-        reveal(ai, scrollingUp: false)
-        ai.tap()
+        app.buttons["lobby.back"].tap()
+        UITestHarness.tapDrawn(app.buttons["play.custom"])
         XCTAssertTrue(app.buttons["Start game"].waitForExistence(timeout: 5))
     }
 
@@ -323,18 +315,12 @@ final class OnDeviceSetupUITests: XCTestCase {
         let edhrec = app.buttons["EDHREC"].firstMatch
         tapDiagnosed(edhrec)
         waitFor(edhrec, predicate: "selected == true")
-        let copy = app.buttons["Copy commander names"]
         // Ideas scrolls in one list with the deck header, below the pinned tabs.
         let panel = app.scrollViews["deckStudio.ideas.list"]
-        UITestHarness.reveal(copy, in: panel)
-        XCTAssertTrue(copy.isEnabled)
-        tapDiagnosed(copy)
-        let confirmation = app.buttons["Commander names copied"]
-        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
-        let website = app.buttons["Browse commanders on EDHREC"]
+        let website = app.buttons["All commanders"]
         UITestHarness.reveal(website, in: panel)
         XCTAssertTrue(website.isEnabled)
-        XCTAssertEqual(app.webViews.count, 0, "Copying must not open the website")
+        XCTAssertEqual(app.webViews.count, 0, "Choosing EDHREC opens nothing by itself")
         XCTAssertFalse(app.buttons["Reload EDHREC"].exists)
         capture("EDHREC explicit manual handoff")
         // No external browser is opened and no deck is submitted by this test.
@@ -378,25 +364,20 @@ final class OnDeviceSetupUITests: XCTestCase {
         XCTAssertTrue(deckCount(1).waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label == %@", "Atraxa, Praetors' Voice")).firstMatch.exists)
         XCTAssertFalse(app.buttons["Missing commander"].exists)
-        // Quick Add takes a count, ignores a tag with a note, and keeps going.
-        let quickAdd = app.textFields["deckStudio.quickAdd"]
-        reveal(quickAdd)
-        tapDiagnosed(quickAdd)
-        quickAdd.typeText("2x Sol Ring [Ramp]\n")
-        // The Undo toast lives four seconds (as on Android). Find it first and read the
-        // rest of the result from the same screen, so the checks do not outlast it.
-        let undo = app.buttons["deckStudio.quickAdd.undo"]
-        XCTAssertTrue(undo.waitForExistence(timeout: 3))
-        // With the keyboard up the new row lies further down the page than there is room for; the toast
-        // says what was added, and the count and the quick check confirm it.
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "Added 2", "Sol Ring")).firstMatch.exists)
-        XCTAssertTrue(deckCount(3).exists)
-        XCTAssertTrue(app.staticTexts["Ignored [Ramp] · sets and tags aren't saved"].exists)
-        // Two Sol Rings break singleton; the live check says so without blocking anything.
-        XCTAssertTrue(app.buttons["Duplicates, 1 card"].exists)
-        XCTAssertTrue(undo.isHittable)
-        undo.tap() // Exactly one tap, without the diagnostic capture that would outlast the toast.
-        waitFor(deckCount(1), predicate: "exists == true")
+        tapDiagnosed(app.buttons["deckStudio.addCards"])
+        let cardSearch = app.textFields["Card name or rules text"]
+        XCTAssertTrue(cardSearch.waitForExistence(timeout: 10))
+        replaceText(cardSearch, with: "Sol Ring\n")
+        let add = app.buttons["Add Sol Ring to deck"]
+        XCTAssertTrue(add.waitForExistence(timeout: 10))
+        reveal(add); tapDiagnosed(add)
+        tapDiagnosed(app.buttons["deckStudio.search.close"])
+        // Two Sol Rings break singleton; the live check says so without blocking anything, and Undo takes it back.
+        let increase = app.buttons["Add one Sol Ring"]
+        reveal(increase); tapDiagnosed(increase)
+        XCTAssertTrue(app.buttons["Duplicates, 1 card"].waitForExistence(timeout: 5))
+        tapDiagnosed(app.buttons["Undo deck edit"])
+        waitFor(deckCount(2), predicate: "exists == true")
         XCTAssertFalse(app.buttons["Duplicates, 1 card"].exists)
         tapDiagnosed(app.buttons["deckStudio.close"])
         let discard = app.buttons["Discard unsaved changes and close"]
@@ -713,7 +694,7 @@ final class OnDeviceSetupUITests: XCTestCase {
     }
 
     private func deckCount(_ cards: Int) -> XCUIElement {
-        app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "^\(cards) cards? · Commander$")).firstMatch
+        app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "^\(cards) cards?$")).firstMatch
     }
 
     private func assertSavedDeck(cards: Int, file: StaticString = #filePath, line: UInt = #line) {
@@ -795,7 +776,7 @@ final class OnDeviceSetupUITests: XCTestCase {
         tapDiagnosed(play)
         UITestHarness.chooseCustomTable(app)
         waitFor(app.textFields["ondevice.playerName"], predicate: "exists == true AND hittable == true")
-        XCTAssertTrue(app.staticTexts["Custom Table"].exists)
+        XCTAssertTrue(app.staticTexts["Opponents"].exists)
     }
 
     private func uniqueDeckName(_ suffix: String) -> String {

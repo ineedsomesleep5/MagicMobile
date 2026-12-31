@@ -42,19 +42,26 @@ enum UITestHarness {
         return create
     }
 
-    /// Play opens Arena's panel; Custom then Set Up Table opens the custom table, the setup screen the older tests
-    /// drive.
+    /// Play opens the Play page; Custom shows your own table there: its seats, skill, name and Start.
     static func chooseCustomTable(_ app: XCUIApplication) {
         let custom = app.buttons["play.custom"]
-        XCTAssertTrue(custom.waitForExistence(timeout: 10), "Play opens the panel")
+        XCTAssertTrue(custom.waitForExistence(timeout: 10), "Play opens the page")
         custom.tap()
-        let start = app.buttons["play.start"]
-        XCTAssertTrue(start.waitForExistence(timeout: 5), "Custom offers Set Up Table")
-        start.tap()
+        XCTAssertTrue(app.buttons["play.start"].waitForExistence(timeout: 5), "Custom starts from the same page")
     }
 
-    /// Opens a deck from Deck Studio's boxes, Arena's way: the first tap opens its box and shows it beside the
-    /// others, Edit Deck opens it (a deck already chosen opens on the first tap).
+    /// What's new, Downloads and How to play: on the bar when the phone is sideways, in Options when it is upright.
+    static func openMenuItem(_ app: XCUIApplication, _ identifier: String) {
+        let item = app.buttons[identifier]
+        if !item.waitForExistence(timeout: 2) {
+            app.buttons["menu.settings"].tap()
+            XCTAssertTrue(item.waitForExistence(timeout: 8), "\(identifier) is in Options")
+        }
+        item.tap()
+    }
+
+    /// Opens a deck from the Decks page: the first tap chooses it, and Edit under it opens it
+    /// (a deck already chosen opens on the first tap).
     static func openDeck(_ app: XCUIApplication, _ deck: XCUIElement) {
         deck.tap()
         let workspace = app.buttons["deckStudio.close"]
@@ -73,10 +80,14 @@ enum UITestHarness {
         // The menu's brand text; on a board fixture, the bare table edge beside the mat (the
         // development label sits over the opponent's medallion, which would open its zones).
         // The Arena menus' mark in the top bar (it has no action); older builds' brand text.
+        // (The home page upright shows the player's name there instead, inside a button: the empty middle of that row takes the touch.)
         let mark = app.images["menu.brand"].exists ? app.images["menu.brand"] : app.otherElements["menu.brand"]
         let brand = app.staticTexts["MAGICMOBILE"]
         if mark.waitForExistence(timeout: 2) {
             mark.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        } else if app.buttons["home.profile"].exists {
+            let row = app.buttons["home.profile"].frame
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: app.frame.width * 0.6, dy: row.midY)).tap()
         } else if brand.exists {
             brand.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         } else if app.staticTexts["DEVELOPMENT FIXTURE · NO ENGINE"].exists {

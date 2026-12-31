@@ -462,7 +462,7 @@ private fun ColumnScope.QuickOptions(model: ArenaPlayPanelModel) {
         quickLevels.forEach { (value, name) -> LevelGem(model, value, name, Modifier.weight(1f)) }
     }
     if (advanced) {
-        val brackets = CommanderBracket.entries.filter { it != CommanderBracket.CEDH }
+        val brackets = CommanderBracket.entries
         val chosen = brackets.firstOrNull { it.level == model.quickBracket }
         val matched = ArenaPlayRules.matchedLabel(model.deckBracket)
         ArenaCaps(chosen?.let { "Bracket · ${it.label}" } ?: "Bracket · Match my deck", 9.5f, Modifier.padding(top = 6.dp))

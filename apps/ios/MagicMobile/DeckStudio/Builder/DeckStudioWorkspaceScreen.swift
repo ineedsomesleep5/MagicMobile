@@ -24,7 +24,6 @@ struct DeckStudioWorkspaceScreen: View {
     @State private var wide = UIScreen.main.bounds.width > UIScreen.main.bounds.height
     private var spread: Bool { wide && !dynamicType.isAccessibilitySize }   // Grimoire.isSpread
     @State private var tab = "Cards"
-    @State private var headerExpanded = true
     /// The sideways title plate's quick check, folded into a chip until tapped.
     @State private var spreadQuickCheck = false
     /// An upright chapter change waiting to land on the chapter's top.
@@ -33,7 +32,10 @@ struct DeckStudioWorkspaceScreen: View {
     @State private var ideas = "Suggested"
     @State private var query = ""
     @State private var grouping = "Type"
-    @State private var sorting = "Name"
+    /// The kind of card the make-up chips show; nil shows every card.
+    @State private var makeup: DeckMakeup?
+    @State private var heroScroll = DeckHeroScroll()
+    @State private var sorting = "Mana value"
     @State private var sectionFilter = ""
     @State private var colorFilter = ""
     @State private var listFilter: DeckStudioListFilter?
@@ -53,6 +55,9 @@ struct DeckStudioWorkspaceScreen: View {
     @State private var showValidation = false
     @State private var showCommander = false
     @State private var showBasics = false
+    @State private var showBracket = false
+    /// The player's own call for this deck, kept with the setup screen's (DeckBracketPreference) once the deck is saved.
+    @State private var declaredBracket: CommanderBracket?
     @State private var replacement: NativeDeckRow?
     /// The row whose artwork is being chosen.
     @State private var artworkRow: NativeDeckRow?
@@ -73,7 +78,7 @@ struct DeckStudioWorkspaceScreen: View {
         _model = StateObject(wrappedValue: DeckStudioEditorModel(library: library, record: record, included: included, defaults: MagicMobilePreferences.current))
         self.metadata = metadata; self.resolver = resolver; self.play = play
     }
-    private struct InspectedCard: Identifiable { let name: String; var art: CardArtSelection = .active; var id: String { name } }
+    private struct InspectedCard: Identifiable { let name: String; var art: CardArtSelection = .active; var row: UUID? = nil; var id: String { name } }
     /// Inside the book, leaving turns the page back to the library.
     private func leave() { if let grimoireClose { grimoireClose() } else { dismiss() } }
     /// The deck's chapters. There is no Playtest chapter (Caleb, 2026-10-06): a game against the AI is the
@@ -104,24 +109,24 @@ struct DeckStudioWorkspaceScreen: View {
             if spread {
                 spreadWorkspace(size: geometry.size)
             } else {
-                // Upright: one page with the binder's head (Done, Save) written at its top, and the chapters as
-                // index tabs down the binder's outer edge (Caleb chose concept B, 2026-10-06; the head is part of
-                // the paper so it turns with the page).
-                HStack(alignment: .top, spacing: 0) {
+                // Upright: the commander's art behind the top of the page, the head on it as glass, and the chapters.
+                if verticalSizeClass != .compact && !split {
+                    VStack(spacing: 0) {
+                        heroBar.zIndex(1)
+                        portraitScrollingWorkspace(height: geometry.size.height - 70)
+                            .overlay(alignment: .top) { DeckPinnedChapters(scroll: heroScroll, showsSection: tab == "Cards") { chapterStrip } }
+                    }
+                    .background { heroArt.ignoresSafeArea() }
+                } else {
                     BinderPage(gutter: .leading) {
                         VStack(spacing: 0) {
-                            binderBar(done: !(verticalSizeClass != .compact && !split))
+                            binderBar()
                             chapterStrip
-                            if verticalSizeClass != .compact && !split {
-                                portraitScrollingWorkspace(height: geometry.size.height - 70)
-                            } else {
-                                compactWorkspace(split: split, size: geometry.size)
-                            }
+                            compactWorkspace(split: split, size: geometry.size)
                         }
                     }
+                    .padding(.horizontal, 4).padding(.vertical, 2)
                 }
-                // The tabs keep clear of the screen's edge (the judge, 2026-10-22).
-                .padding(.leading, 4).padding(.trailing, 6).padding(.top, 4).padding(.bottom, 2)
             }
             }
             .binderScreen()
@@ -132,7 +137,9 @@ struct DeckStudioWorkspaceScreen: View {
             }
             .sheet(item: $inspection) { item in
                 DeckStudioCardInspector(name: item.name, metadata: metadata?.card(named: item.name), art: item.art,
-                                        makeCommander: model.commanderOffer(metadata?.card(named: item.name)))
+                                        makeCommander: model.commanderOffer(metadata?.card(named: item.name)),
+                                        copies: model.readOnly ? nil : item.row.map { id in model.draft.rows.first { $0.id == id }?.quantity ?? 0 },
+                                        change: item.row.map { id in { model.quantity(id: id, delta: $0) } })
             }
             .sheet(item: $artworkRow) { row in
                 DeckStudioArtworkPicker(name: row.cardName, current: row.printing) { model.setPrinting(id: row.id, $0) }
@@ -177,6 +184,18 @@ struct DeckStudioWorkspaceScreen: View {
             .sheet(item: $replacement) { row in
                 DeckStudioReplacementPicker(metadata: metadata, commander: false, colors: DeckStudioDraftPresentation.colors(model.draft, metadata: metadata)) { name, _ in model.replace(rowID: row.id, name: name) }
             }
+            .fullScreenCover(isPresented: $showBracket) {
+                DeckBracketSheet(deckName: model.draft.name.isEmpty ? "Untitled draft" : model.draft.name, report: report,
+                                 declared: model.readOnly ? nil : Binding(get: { declaredBracket }, set: { declaredBracket = $0; keepBracket() }),
+                                 fixedBracket: model.readOnly ? bracket : nil, commanders: Set(DeckStudioDraftPresentation.commanders(model.draft)),
+                                 card: { metadata?.card(named: $0) }, takeOut: model.readOnly ? nil : { names in
+                                     model.change { draft in draft.rows.removeAll { names.contains($0.cardName) && DeckStudioDraftPresentation.section($0) == "deck" } }
+                                 })
+                    // Over the deck, blurred: no sheet and no box.
+                    .presentationBackground { Rectangle().fill(.ultraThinMaterial).overlay(Color.black.opacity(0.5)).ignoresSafeArea() }
+            }
+            .onAppear { declaredBracket = model.playDeckID.flatMap { DeckBracketPreference.declared($0, in: MagicMobilePreferences.current) } }
+            .onChange(of: model.record?.id) { _, _ in keepBracket() }
             .sheet(isPresented: $showBasics) { DeckStudioBasicLandsSheet(draft: model.draft) { model.basics($0, expected: $1) } }
             .sheet(isPresented: $showValidation) {
                 NavigationStack {
@@ -233,10 +252,35 @@ struct DeckStudioWorkspaceScreen: View {
                 }
             }
             DeckStudioOrganizationButton(recordID: model.record?.id, title: model.draft.name, binder: true).id(model.record?.id ?? "new")
-            moreMenu
+            moreMenu()
         }
         // Written at the top of the page, like BinderHead.
         .padding(.horizontal, 6).padding(.top, 8).padding(.bottom, 4)
+    }
+    private var heroArt: some View {
+        DeckHeroArt(commander: DeckStudioDraftPresentation.commanders(model.draft).first ?? "",
+                    colors: DeckStudioDraftPresentation.colors(model.draft, metadata: metadata) ?? [],
+                    art: .exact(DeckStudioDraftPresentation.commanderPrinting(model.draft)), scroll: heroScroll)
+    }
+    /// The upright head: back, Save while there is something to save, undo, and everything else.
+    private var heroBar: some View {
+        HStack(spacing: 8) {
+            Button { if model.isDirty { confirmClose = true } else { leave() } } label: { Label("Done", systemImage: "chevron.left") }
+                .buttonStyle(GlassRoundButtonStyle()).accessibilityIdentifier("deckStudio.close")
+            Spacer(minLength: 0)
+            if model.readOnly {
+                Button("Edit a copy") { model.makeEditableCopy() }.buttonStyle(BinderPlaqueButtonStyle())
+            } else {
+                if model.canSave {
+                    Button("Save") { model.save() }.buttonStyle(BinderPlaqueButtonStyle()).accessibilityIdentifier("deckStudio.save")
+                }
+                Button { model.undo() } label: { Label("Undo deck edit", systemImage: "arrow.uturn.backward") }
+                    .buttonStyle(GlassRoundButtonStyle()).disabled(!model.history.canUndo)
+            }
+            DeckStudioOrganizationButton(recordID: model.record?.id, title: model.draft.name, glass: true).id(model.record?.id ?? "new")
+            moreMenu(glass: true)
+        }
+        .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 2)
     }
     /// Fill to 100: shown while the deck has a commander and fewer than 100 cards.
     private var fillRoom: Int? {
@@ -245,9 +289,13 @@ struct DeckStudioWorkspaceScreen: View {
         return room
     }
     private func fill() {
-        guard let metadata, model.fill(metadata: metadata) else { return }
-        shelf = .deck
-        GameAudio.shared.play(.shuffle)
+        guard let metadata else { return }
+        let bracket = bracket
+        Task {
+            guard let recommender = await DeckDataStore.shared.recommender(metadata), model.fill(metadata: metadata, recommender: recommender, bracket: bracket) else { return }
+            shelf = .deck
+            GameAudio.shared.play(.shuffle)
+        }
     }
     private var doneButton: some View {
         Button("Done") { if model.isDirty { confirmClose = true } else { leave() } }
@@ -262,16 +310,17 @@ struct DeckStudioWorkspaceScreen: View {
                 .padding(.horizontal, 10)
         }
     }
-    private var moreMenu: some View {
+    private func moreMenu(glass: Bool = false) -> some View {
         BinderMenu(accessibilityLabel: "More", identifier: "deckStudio.more") {
             let action = DeckStudioPlayAction(selection: play, model: model)
-            BinderMenuButton(action.title, systemImage: action.kind == .playing ? "checkmark.circle" : "play.circle") {
+            BinderMenuButton(action.title, systemImage: "play.circle") {
                 DeckStudioPlayAction.perform(play, model: model)
             }.disabled(!action.enabled)
             BinderMenuButton("Validate deck", systemImage: "checkmark.shield") { showValidation = true }
             BinderMenuButton("Change primary commander", systemImage: "crown") { showCommander = true }.disabled(model.readOnly || metadata == nil)
             BinderMenuButton("Basic lands", systemImage: "leaf") { showBasics = true }.disabled(model.readOnly)
             BinderMenuButton("Rename deck", systemImage: "pencil") { showRename = true }.disabled(model.readOnly)
+            if glass && !model.readOnly { BinderMenuButton("Redo deck edit", systemImage: "arrow.uturn.forward") { model.redo() }.disabled(!model.history.canRedo) }
             BinderMenuButton("Artwork & privacy", systemImage: "photo") { showArtworkPreferences = true }
             BinderMenuDivider()
             if let deck, let text = try? DeckStudioTextExport.text(deck) { BinderMenuShare(title: "Export plain text", systemImage: "doc.plaintext", item: text) }
@@ -281,43 +330,92 @@ struct DeckStudioWorkspaceScreen: View {
             if let deck, let list = try? DeckStudioTextExport.text(deck) {
                 BinderMenuButton(DeckStudioPlayText.copyList, systemImage: "doc.on.doc") { copyList(list) }
             }
-        } label: { BinderPlaque(square: true) { Image(systemName: "ellipsis") } }
+        } label: {
+            if glass { GlassRound { Image(systemName: "ellipsis") } } else { BinderPlaque(square: true) { Image(systemName: "ellipsis") } }
+        }
     }
     @ViewBuilder private var workspaceTabs: some View {
         if dynamicType.isAccessibilitySize {
             BinderMenuPicker(title: "Deck workspace", selection: Binding(get: { tab }, set: chooseTab), options: Self.chapters.map { ($0, $0) })
         }
     }
-    /// The deck's title plate: its name (which folds the plate away), and under it who leads it, how
-    /// full it is, Play, and the quick check.
-    /// `play` false: the upright page has Play at its foot instead.
-    private func header(play: Bool = true) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Button {
-                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) { headerExpanded.toggle() }
-            } label: {
-                HStack(spacing: 8) {
-                    Text(model.draft.name.isEmpty ? "Untitled draft" : model.draft.name)
-                        .font(.system(size: 24, weight: .bold, design: .serif)).lineLimit(1).minimumScaleFactor(0.6)
-                    Spacer(minLength: 0)
-                    if !headerExpanded {
-                        Text(CardCountText.label(DeckStudioDraftPresentation.gameCount(model.draft)))
-                            .font(.caption).monospacedDigit()
-                    }
-                    Image(systemName: "chevron.down").font(.system(size: 11, weight: .heavy)).foregroundStyle(Binder.engraved)
-                        .frame(width: 26, height: 26)
-                        .background(Circle().fill(Binder.brass)).overlay(Circle().stroke(Binder.brassDeep, lineWidth: 0.8))
-                        .rotationEffect(.degrees(headerExpanded ? 180 : 0))
-                }.frame(minHeight: 44).contentShape(Rectangle())
-            }.buttonStyle(.plain).accessibilityLabel("Deck details")
-                .accessibilityValue(headerExpanded ? "Expanded" : "Collapsed")
-            if headerExpanded {
-                expandedHeader(play: play).transition(reduceMotion ? .identity : .opacity.combined(with: .move(edge: .top)))
-                preflightBar.padding(.top, 4).transition(reduceMotion ? .identity : .opacity)
+    /// The upright page's title on the commander's art: the name, how full it is, its bracket and combos, what it is made of.
+    /// `artRoom` leaves the commander's face clear above the name.
+    private func heroHeader(artRoom: CGFloat = 176) -> some View {
+        let check = preflight
+        return VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(model.draft.name.isEmpty ? "Untitled draft" : model.draft.name)
+                    .font(ArenaMenuStyle.title(31)).lineLimit(2).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
+                    .shadow(color: .black.opacity(0.9), radius: 5, y: 1)
+                ViewThatFits(in: .horizontal) { heroFacts(gauge: true); heroFacts(gauge: false) }
+                .shadow(color: .black.opacity(0.9), radius: 3, y: 1)
+            }
+            if let room = fillRoom {
+                Button(room == 1 ? "Fill the last card" : "Fill the other \(room) cards") { fill() }
+                    .buttonStyle(ArenaButtonStyle(kind: .primary, fullWidth: true)).accessibilityIdentifier("deckStudio.fill")
+            }
+            if check.issueCount > 0 && !model.draft.rows.isEmpty { preflightBar }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, artRoom)
+    }
+    /// "100 cards · 2 Battlecruiser · ✦ 3 combos"; the gauge gives way on a narrow phone.
+    private func heroFacts(gauge: Bool) -> some View {
+        HStack(spacing: 14) {
+            Text(CardCountText.label(DeckStudioDraftPresentation.gameCount(model.draft))).font(ArenaMenuStyle.font(15)).monospacedDigit().fixedSize()
+                .contentTransition(.numericText())
+            if !DeckStudioDraftPresentation.commanders(model.draft).isEmpty { bracketButton(gauge: gauge) }
+            Spacer(minLength: 0)
+            if !facts.complete.isEmpty {
+                Button { chooseTab("Analysis") } label: {
+                    Text("✦ \(facts.complete.count) \(facts.complete.count == 1 ? "combo" : "combos")").font(ArenaMenuStyle.font(14)).foregroundStyle(ArenaMenuStyle.gold)
+                        .fixedSize().frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).accessibilityIdentifier("deckStudio.combos")
             }
         }
-        .padding(.horizontal, 12).padding(.vertical, 8)
-        .binderPlate()
+    }
+    private func bracketButton(gauge: Bool = true) -> some View {
+        Button { GameAudio.shared.play(.uiOpen); showBracket = true } label: {
+            HStack(spacing: 9) {
+                Text("\(bracket.rawValue) \(bracket.name)").font(ArenaMenuStyle.font(15)).foregroundStyle(SwellStyle.bracket(Double(bracket.rawValue)))
+            }
+            .fixedSize().frame(minHeight: 30).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).accessibilityLabel(bracket.title).accessibilityHint("Opens the bracket")
+        .accessibilityIdentifier("deckStudio.bracket")
+    }
+    /// The upright Cards chapter's tools: the make-up, the search with its filter menu, and grid or list.
+    private var heroTools: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if !model.draft.rows.isEmpty { DeckMakeupBar(kinds: DeckMakeup.count(makeupRows), shown: $makeup) }
+            HStack(spacing: 8) {
+                BinderSearchField(placeholder: "Search this deck", text: $query, identifier: "deckStudio.cards.search",
+                                  clearLabel: "Clear deck search", focus: $deckSearchFocused)
+                filterMenu(compact: true) { on in GlassRound { Image(systemName: on ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease") } }
+                Button { toggleLayout() } label: { Image(systemName: cardLayout == "Grid" ? "list.bullet" : "square.grid.2x2") }
+                    .buttonStyle(GlassRoundButtonStyle())
+                    .accessibilityLabel(cardLayout == "Grid" ? DeckStudioPlayText.showAsList : DeckStudioPlayText.showAsGrid)
+                    .accessibilityIdentifier("deckStudio.cards.layout")
+            }
+            if let listFilter {
+                HStack {
+                    Label(listFilter.title, systemImage: "exclamationmark.triangle").font(ArenaMenuStyle.font(13)).foregroundStyle(DeckStudioPalette.warning)
+                    Spacer()
+                    Button(DeckStudioPlayText.showAll) { self.listFilter = nil }.font(ArenaMenuStyle.font(13, .bold)).foregroundStyle(ArenaMenuStyle.gold)
+                        .frame(minHeight: 44).accessibilityIdentifier("deckStudio.cards.showAll")
+                }.accessibilityElement(children: .contain)
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+    private func kind(_ row: NativeDeckRow) -> DeckMakeup {
+        let card = metadata?.card(named: row.cardName)
+        return DeckMakeup.of(types: card?.types, roles: card?.roles ?? [])
+    }
+    private var makeupRows: [(kind: DeckMakeup, quantity: Int)] {
+        model.draft.rows.filter { ["deck", "commanders"].contains(DeckStudioBoard.of($0)) }.map { (kind($0), $0.quantity) }
     }
     private var preflightBar: some View {
         DeckStudioPreflightBar(preflight: preflight, filter: Binding(get: { listFilter?.issue }, set: { value in
@@ -655,7 +753,9 @@ struct DeckStudioWorkspaceScreen: View {
     private func compactWorkspace(split: Bool, size: CGSize) -> some View {
         VStack(spacing: 0) {
             workspaceTabs.padding(.horizontal, 16).padding(.top, 8)
-            if size.height > 500 { header().padding(12) }
+            if size.height > 500 {
+                HStack(alignment: .bottom) { heroHeader(artRoom: 8); DeckStudioPlayDeckButton(selection: play, model: model).frame(width: 220).padding(.trailing, 16) }.padding(.vertical, 8)
+            }
             if let error = model.error { DeckStudioNotice(title: "Check this draft", message: error, icon: "exclamationmark.triangle").padding(.horizontal, 16).padding(.bottom, 10) }
             if tab == "Cards" {
                 HStack(spacing: 0) {
@@ -679,43 +779,6 @@ struct DeckStudioWorkspaceScreen: View {
                 .accessibilityIdentifier("deckStudio.analysis.list")
             }
         }
-    }
-    private func expandedHeader(play: Bool) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            if !dynamicType.isAccessibilitySize {
-                DeckStudioArtwork(name: DeckStudioDraftPresentation.commanders(model.draft).first ?? "", art: .exact(DeckStudioDraftPresentation.commanderPrinting(model.draft)))
-                    .frame(width: 72, height: 100).clipShape(RoundedRectangle(cornerRadius: 5))
-                    .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Binder.brass, lineWidth: 2.5))
-                    .overlay { BinderCorners(size: 14, style: .card).allowsHitTesting(false) }
-                    .shadow(color: .black.opacity(0.3), radius: 4, y: 3)
-            }
-            VStack(alignment: .leading, spacing: 6) {
-                Text(DeckStudioDraftPresentation.commanders(model.draft).joined(separator: " • ")).font(.caption).lineLimit(2).foregroundStyle(DeckStudioPalette.secondaryInk)
-                factsLine
-                ViewThatFits(in: .horizontal) {
-                    HStack {
-                        DeckStudioColorIdentity(colors: DeckStudioDraftPresentation.colors(model.draft, metadata: metadata))
-                        deckCount
-                    }
-                    VStack(alignment: .leading, spacing: 6) {
-                        DeckStudioColorIdentity(colors: DeckStudioDraftPresentation.colors(model.draft, metadata: metadata))
-                        deckCount
-                    }
-                }
-                // The quick check under the plate carries the count and its gauge (the judge, 2026-10-22: not twice).
-                if !model.readOnly {
-                    Text(model.saveLabel).font(.caption2).foregroundStyle(DeckStudioPalette.secondaryInk)
-                }
-                if play { DeckStudioPlayDeckButton(selection: self.play, model: model).padding(.top, 2) }
-            }
-            Spacer(minLength: 0)
-        }
-    }
-    private var deckCount: some View {
-        Text("\(CardCountText.label(DeckStudioDraftPresentation.gameCount(model.draft))) · Commander")
-            .font(.caption).monospacedDigit()
-            .contentTransition(.numericText())
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: DeckStudioDraftPresentation.gameCount(model.draft))
     }
     private func cardSearch(embedded: Bool) -> some View {
         DeckStudioCardSearch(metadata: metadata, colors: DeckStudioDraftPresentation.colors(model.draft, metadata: metadata), add: { model.add($0, section: $1, card: metadata?.card(named: $0)) }, resolver: resolver, model: model, embedded: embedded)
@@ -796,30 +859,37 @@ struct DeckStudioWorkspaceScreen: View {
             LazyVStack(alignment: .leading, spacing: 0) {
                 // A container keeps the header's own identifiers (deckStudio.play, the quick
                 // check); an identifier on a plain stack would replace every child's.
-                header(play: false).padding(.horizontal, 12).padding(.top, 12).padding(.bottom, 10)
+                heroHeader().padding(.bottom, 8)
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("deckStudio.deckHeader")
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { [heroScroll] in heroScroll.titleHeight = $0 }
                 if let error = model.error {
                     DeckStudioNotice(title: "Check this draft", message: error, icon: "exclamationmark.triangle")
                         .padding(.horizontal, 12).padding(.bottom, 10)
                 }
                 workspaceTabs.padding(.horizontal, 16).padding(.bottom, 8)
                 DeckStudioTabsLanding(tab: tab, landing: $landingTab, proxy: proxy)
+                chapterStrip.padding(.horizontal, 6).padding(.bottom, 16)
                 switch tab {
                 case "Cards":
-                    binderRail().padding(.top, 2).padding(.bottom, 12)
-                    shelfContent.padding(.horizontal, 12).padding(.bottom, 16)
+                    heroTools.padding(.bottom, 14)
+                    LazyVStack(alignment: .leading, spacing: 8) { cardSections }.padding(.horizontal, 16).padding(.bottom, 16)
+                        .onChange(of: cardGroups(filteredRows(preflight)).map { "\($0.title)|\($0.count)" }, initial: true) { [heroScroll] _, parts in
+                            heroScroll.holds(parts.map { part in let cut = part.split(separator: "|"); return (String(cut[0]), Int(cut[1]) ?? 0) })
+                        }
                 case "Ideas":
                     // The combo results keep their own lazy stack inside this plain one.
                     ideasTab(embedded: true, viewport: content).padding(.top, 4)
                         .frame(minHeight: content, alignment: .top)
                 default:
-                    VStack(spacing: 16) {
+                    VStack(spacing: 36) {
                         DeckStudioAnalysisContent(draft: model.draft, metadata: metadata, curveOnly: false, inspect: inspect, facts: facts)
                         DeckStudioRoleInsightsView(draft: model.draft, metadata: metadata, contextID: model.record?.id, inspect: inspect)
-                    }.padding(16).frame(minHeight: content, alignment: .top)
+                    }.padding(16).padding(.top, 6).frame(minHeight: content, alignment: .top)
                 }
             }
+            // The page itself is measured: the lazy stack lets the title go once it is off the screen.
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .scrollView).minY } action: { [heroScroll] in heroScroll.moved($0) }
         }
         .scrollDismissesKeyboard(.interactively)
         // The page fades at its foot rather than cutting a row of cards (the judge, 2026-10-22).
@@ -829,24 +899,33 @@ struct DeckStudioWorkspaceScreen: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageViewport = $0 }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
-                if tab == "Cards" && !model.readOnly {
-                    cardsBottomBar(showAdd: true).padding(.top, 18).background(pageFade)
-                }
-                // Done and Play at the foot, as Arena's builder puts them (the judge, 2026-10-22, deckbuilder-1.png).
-                HStack(spacing: 10) {
-                    doneButton
-                    DeckStudioPlayDeckButton(selection: play, model: model, compact: true)
-                }
-                .padding(.horizontal, 12).padding(.vertical, 8)
-                .background(Color.black.opacity(0.35))
-                .overlay(alignment: .top) { Rectangle().fill(ArenaGlass.hairline).frame(height: 1).opacity(0.35) }
+                if tab == "Cards" && selecting { cardsBottomBar(showAdd: false) }
+                // While you type, the cards have the room above the keyboard.
+                if !deckSearchFocused { heroFoot }
             }
         }
         }
         // The chapter's lazy stack is rebuilt when the chapter changes, so the previous chapter's rows
         // never linger; the reader is rebuilt with it, so a landing scrolls only this chapter's view.
         .id(tab)
-        .onChange(of: tab) { _, value in landingTab = value }
+        .onChange(of: tab) { _, value in landingTab = value; heroScroll.forgetHeadings() }
+    }
+    /// Add, Combos and Play along the foot.
+    private var heroFoot: some View {
+        let shape = UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24, style: .continuous)
+        return HStack(spacing: 9) {
+            if !model.readOnly {
+                Button { showSearch = true } label: { Label("Add", systemImage: "plus").frame(maxWidth: .infinity) }
+                    .buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 16, fullWidth: true))
+                    .accessibilityLabel(DeckStudioPlayText.addCards).accessibilityIdentifier("deckStudio.addCards")
+            }
+            Button { ideas = "Combos"; chooseTab("Ideas") } label: { Text("Combos").frame(maxWidth: .infinity) }
+                .buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 16, fullWidth: true))
+                .accessibilityIdentifier("deckStudio.foot.combos")
+            DeckStudioPlayDeckButton(selection: play, model: model, short: true)
+        }
+        .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 6)
+        .background { shape.fill(Color(red: 0.078, green: 0.09, blue: 0.122)).shadow(color: .black.opacity(0.6), radius: 16, y: -6).ignoresSafeArea(edges: .bottom) }
     }
     private static let listIdentifiers = ["Cards": "deckStudio.cards.list", "Ideas": "deckStudio.ideas.list",
                                           "Analysis": "deckStudio.analysis.list"]
@@ -918,23 +997,28 @@ struct DeckStudioWorkspaceScreen: View {
         .padding(.horizontal, 10)
     }
 
+    private func filterMenu<Face: View>(compact: Bool, @ViewBuilder face: @escaping (Bool) -> Face) -> some View {
+        let deckShelf = shelf == .deck || model.readOnly
+        let on = !colorFilter.isEmpty || !manaFilter.isEmpty || (deckShelf ? !sectionFilter.isEmpty : !catalogueType.isEmpty || !withinIdentity)
+        return BinderMenu(accessibilityLabel: compact ? "Filters, grouping and layout" : "Filter", identifier: "deckStudio.cards.filter") {
+            if deckShelf { deckFilterOptions } else { catalogueFilterOptions }
+            if compact && deckShelf {
+                BinderMenuDivider()
+                BinderMenuPick("Group cards", selection: $grouping, options: Self.groupings.map { ($0, $0) })
+                BinderMenuPick("Sort cards", selection: $sorting, options: Self.sortings.map { ($0, $0) })
+                BinderMenuDivider()
+                BinderMenuButton(cardLayout == "Grid" ? DeckStudioPlayText.showAsList : DeckStudioPlayText.showAsGrid, systemImage: cardLayout == "Grid" ? "list.bullet" : "square.grid.3x2") { toggleLayout() }
+                if !model.readOnly { BinderMenuButton(selecting ? DeckStudioPlayText.doneSelecting : DeckStudioPlayText.selectCards, systemImage: "checkmark.circle") { toggleSelecting() } }
+            }
+        } label: { face(on) }
+    }
+
     /// The rail's brass tools. Narrow, Group, Sort, the layout and Select move into Filter's menu.
     private func railTools(compact: Bool) -> some View {
         let deckShelf = shelf == .deck || model.readOnly
-        let filtersOn = !colorFilter.isEmpty || (deckShelf ? !sectionFilter.isEmpty : !catalogueType.isEmpty || !withinIdentity)
         return HStack(spacing: 0) {
-            BinderMenu(accessibilityLabel: compact ? "Filters, grouping and layout" : "Filter", identifier: "deckStudio.cards.filter") {
-                if deckShelf { deckFilterOptions } else { catalogueFilterOptions }
-                if compact && deckShelf {
-                    BinderMenuDivider()
-                    BinderMenuPick("Group cards", selection: $grouping, options: Self.groupings.map { ($0, $0) })
-                    BinderMenuPick("Sort cards", selection: $sorting, options: Self.sortings.map { ($0, $0) })
-                    BinderMenuDivider()
-                    BinderMenuButton(cardLayout == "Grid" ? DeckStudioPlayText.showAsList : DeckStudioPlayText.showAsGrid, systemImage: cardLayout == "Grid" ? "list.bullet" : "square.grid.3x2") { toggleLayout() }
-                    if !model.readOnly { BinderMenuButton(selecting ? DeckStudioPlayText.doneSelecting : DeckStudioPlayText.selectCards, systemImage: "checkmark.circle") { toggleSelecting() } }
-                }
-            } label: {
-                BinderPlaque(square: true, on: filtersOn) { Image(systemName: filtersOn ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease") }
+            filterMenu(compact: compact) { on in
+                BinderPlaque(square: true, on: on) { Image(systemName: on ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease") }
             }
             .frame(maxWidth: .infinity)
             if !compact {
@@ -988,24 +1072,26 @@ struct DeckStudioWorkspaceScreen: View {
                     if model.draft.rows.isEmpty { BinderEmptyLeaf(title: "A deck of possibilities", icon: "plus.rectangle.on.rectangle", message: "Add your commander and cards. Incomplete drafts are welcome.") }
                     else if rows.isEmpty {
                         BinderEmptyLeaf(title: "No matching cards", icon: "line.3.horizontal.decrease", message: "Clear the search or filters to see the full draft.")
-                        Button("Clear search and filters") { query = ""; sectionFilter = ""; colorFilter = ""; manaFilter = []; listFilter = nil }
+                        Button("Clear search and filters") { query = ""; sectionFilter = ""; colorFilter = ""; manaFilter = []; listFilter = nil; makeup = nil }
                             .buttonStyle(DeckStudioButtonStyle(primary: false))
                     }
-                    ForEach(cardGroups(rows)) { group in
+                    let groups = cardGroups(rows)
+                    ForEach(groups) { group in
                         Section {
-                            if cardLayout == "Grid" {
-                                // Just the cards, in sleeves, several to a row (Caleb, 2026-10-05 and 2026-10-06):
-                                // three across an upright phone.
-                                LazyVGrid(columns: [GridItem(.adaptive(minimum: dynamicType.isAccessibilitySize ? 150 : 100), spacing: 10, alignment: .top)],
-                                          alignment: .leading, spacing: 12) {
+                            // The commander is one line, not a card beside a hole.
+                            if cardLayout == "Grid", group.title != "Commander" {
+                                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 11, alignment: .top)], alignment: .leading, spacing: 11) {
                                     ForEach(group.rows) { gridTile($0, issues: check.issues(for: $0.id)) }
                                 }
                             } else {
                                 ForEach(group.rows) { cardRow($0, issues: check.issues(for: $0.id)) }
                             }
                         } header: {
-                            GrimoireSubheading(title: group.title, count: group.count)
-                                .padding(.vertical, compactLandscape ? 4 : 10).background(GrimoirePaper())
+                            SectionTitle(title: group.title, count: group.count).padding(.top, 14).padding(.bottom, 4)
+                                // Past the pinned chapters this part of the deck is the one named there.
+                                .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY < 64 } action: { [heroScroll] above in
+                                    heroScroll.heading(group.title, above: above)
+                                }
                         }
                     }
     }
@@ -1013,58 +1099,45 @@ struct DeckStudioWorkspaceScreen: View {
         BinderMenuPick("Section", selection: $sectionFilter,
                        options: [("", "All sections")] + Set(model.draft.rows.map(DeckStudioBoard.of)).sorted().map { ($0, $0.capitalized) })
         BinderMenuColorPick(selection: $colorFilter)
+        BinderMenuPick("Mana value", selection: Binding(get: { manaFilter.count == 1 ? manaFilter.first : nil }, set: { manaFilter = $0.map { [$0] } ?? [] }),
+                       options: [(Int?.none, "Any mana value")] + BinderManaFilter.values.map { (Optional($0), $0 == 7 ? "7 or more" : "\($0)") })
         BinderMenuDivider()
         BinderMenuButton("Clear filters", systemImage: "xmark.circle") { sectionFilter = ""; colorFilter = ""; manaFilter = []; listFilter = nil }
     }
+    /// A card as a line of its art: a tap shows it (or chooses it while selecting), minus and plus at its end.
     private func cardRow(_ row: NativeDeckRow, issues: [DeckStudioPreflight.Issue]) -> some View {
-        Group {
-            if selecting {
-                Button { toggleSelection(row.id) } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: selection.contains(row.id) ? "checkmark.circle.fill" : "circle").font(.title3)
-                            .foregroundStyle(selection.contains(row.id) ? DeckStudioPalette.accent : DeckStudioPalette.secondaryInk)
-                        identityContent(row, issues: issues)
-                        Text("\(row.quantity)").font(.subheadline.monospacedDigit()).frame(minWidth: 20)
-                    }.contentShape(Rectangle())
-                }.buttonStyle(.plain)
-                    .accessibilityLabel("\(row.cardName), quantity \(row.quantity)")
-                    .accessibilityAddTraits(selection.contains(row.id) ? [.isSelected] : [])
-            } else if dynamicType.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 6) {
-                cardIdentity(row, issues: issues)
-                HStack { Spacer(); cardControls(row) }
-            }
-            } else {
-                HStack(spacing: 8) {
-                    cardIdentity(row, issues: issues).frame(maxWidth: .infinity, alignment: .leading)
-                    cardControls(row)
+        let card = metadata?.card(named: row.cardName), chosen = selection.contains(row.id)
+        let note = issues.isEmpty ? (card == nil && metadata != nil ? "Unknown card" : nil) : issues.map(\.badge).joined(separator: ", ")
+        return ZStack(alignment: .trailing) {
+            BinderGuardedButton { if selecting { toggleSelection(row.id) } else { inspect(row) } } label: {
+                ShowcaseRow(name: row.cardName, card: card, quantity: row.quantity, note: note, art: .exact(row.printing)) {
+                    if selecting {
+                        Image(systemName: chosen ? "checkmark.circle.fill" : "circle").font(.system(size: 20)).foregroundStyle(chosen ? ArenaMenuStyle.gold : ArenaMenuStyle.text)
+                            .frame(width: 34)
+                    } else if !model.readOnly { Color.clear.frame(width: 72, height: 1) }
                 }
             }
-        }.padding(8).background(DeckStudioPalette.surface, in: RoundedRectangle(cornerRadius: 12))
-    }
-    private func cardIdentity(_ row: NativeDeckRow, issues: [DeckStudioPreflight.Issue]) -> some View {
-        BinderGuardedButton { inspect(row.cardName, art: .exact(row.printing)) } label: {
-            identityContent(row, issues: issues)
-        }.buttonStyle(.plain).accessibilityLabel("Inspect \(row.cardName), quantity \(row.quantity)")
-            .binderContextMenu { cardActions(row) }
-    }
-    private func identityContent(_ row: NativeDeckRow, issues: [DeckStudioPreflight.Issue]) -> some View {
-            HStack(spacing: 8) {
-                if !dynamicType.isAccessibilitySize { DeckStudioArtwork(name: row.cardName, art: .exact(row.printing)).frame(width: 38, height: 52).clipShape(RoundedRectangle(cornerRadius: 5)) }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(row.cardName).font(.subheadline.weight(.medium)).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                    if let card = metadata?.card(named: row.cardName) {
-                        if let cost = card.manaCost, !cost.isEmpty { NativeDeckManaCost(cost: cost) }
-                        else { Text(card.typeLine ?? "Card").font(.caption2).foregroundStyle(DeckStudioPalette.secondaryInk) }
-                    } else { Text("Unknown card · tap to review").font(.caption2).foregroundStyle(DeckStudioPalette.warning) }
-                    DeckStudioIssueBadges(issues: issues)
+            .buttonStyle(.plain)
+            .accessibilityLabel(selecting ? "\(row.cardName), quantity \(row.quantity)" : "Inspect \(row.cardName), quantity \(row.quantity)")
+            .accessibilityAddTraits(chosen ? [.isSelected] : [])
+            .binderContextMenu(enabled: !selecting) { cardActions(row) }
+            if !selecting && !model.readOnly {
+                HStack(spacing: 0) {
+                    rowStep("minus", label: "Remove one \(row.cardName)") { model.quantity(id: row.id, delta: -1) }
+                    rowStep("plus", label: "Add one \(row.cardName)") { model.quantity(id: row.id, delta: 1) }
                 }
-            }.frame(maxWidth: .infinity, alignment: .leading).frame(minHeight: 52).contentShape(Rectangle())
+                .padding(.trailing, 6)
+            }
+        }
     }
-    /// One card of the deck in its sleeve. While the deck is being edited, tapping the right half of a
-    /// card (or the plus under it) adds a copy and the left half (or the minus) takes one away; the last
-    /// copy removes the card, and Undo brings it back. A long press shows the card and everything else
-    /// that can be done with it. A read-only deck's cards open on a tap; while selecting, a tap selects.
+    private func rowStep(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.text).shadow(color: .black, radius: 2)
+                .frame(width: 38, height: 50).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).accessibilityLabel(label)
+    }
+    /// One card of the deck: a tap shows it, with taking it out there; a long press has everything else.
     private func gridTile(_ row: NativeDeckRow, issues: [DeckStudioPreflight.Issue]) -> some View {
         BinderSleeve(name: row.cardName, quantity: row.quantity, card: metadata?.card(named: row.cardName),
                      notes: issues.map(\.badge), selected: selecting ? selection.contains(row.id) : nil,
@@ -1073,7 +1146,7 @@ struct DeckStudioWorkspaceScreen: View {
                      art: .exact(row.printing),
                      add: { model.quantity(id: row.id, delta: 1) },
                      remove: { model.quantity(id: row.id, delta: -1) },
-                     tap: { if selecting { toggleSelection(row.id) } else { inspect(row.cardName, art: .exact(row.printing)) } })
+                     tap: { if selecting { toggleSelection(row.id) } else { inspect(row) } })
             .binderContextMenu(enabled: !selecting) { cardActions(row) }
     }
     /// Long-press actions shared by list rows and grid tiles.
@@ -1092,25 +1165,6 @@ struct DeckStudioWorkspaceScreen: View {
             BinderMenuButton(DeckStudioPlayText.removeRow, systemImage: "trash", role: .destructive) { model.remove(id: row.id) }
         }
     }
-    private func cardControls(_ row: NativeDeckRow) -> some View {
-        HStack(spacing: 0) {
-            if !model.readOnly {
-                    Button { model.quantity(id: row.id, delta: -1) } label: { Image(systemName: "minus").frame(width: 44, height: 44) }.accessibilityLabel("Remove one \(row.cardName)")
-            }
-            Text("\(row.quantity)").font(.subheadline.monospacedDigit()).frame(minWidth: 20)
-            if !model.readOnly {
-                    Button { model.quantity(id: row.id, delta: 1) } label: { Image(systemName: "plus").frame(width: 44, height: 44) }.accessibilityLabel("Add one \(row.cardName)")
-                    BinderMenu(accessibilityLabel: "More options for \(row.cardName)") {
-                        BinderMenuButton(DeckStudioPlayText.chooseArtwork, systemImage: "photo.on.rectangle") { artworkRow = row }
-                        BinderMenuButton("Replace card", systemImage: "arrow.triangle.2.circlepath") { replacement = row }
-                        BinderMenuSubmenu("Move to…", systemImage: "arrow.right.doc.on.clipboard") {
-                            ForEach(["deck", "commanders", "companions", "sideboard", "maybeboard"], id: \.self) { destination in BinderMenuButton(destination.capitalized) { model.move(id: row.id, to: destination) } }
-                        }
-                        BinderMenuButton("Remove row", systemImage: "trash", role: .destructive) { model.remove(id: row.id) }
-                    } label: { Image(systemName: "ellipsis").frame(width: 44, height: 44).contentShape(Rectangle()) }
-            }
-        }.fixedSize(horizontal: true, vertical: false)
-    }
     private var preflight: DeckStudioPreflight { DeckStudioPreflight(draft: model.draft, metadata: metadata, resolver: resolver) }
     private func listRows(_ filter: DeckStudioListFilter, _ check: DeckStudioPreflight? = nil) -> Set<UUID> {
         filter.rows(check ?? preflight, draft: model.draft) { resolver?.canonicalCardName($0) }
@@ -1123,8 +1177,11 @@ struct DeckStudioWorkspaceScreen: View {
                 (sectionFilter.isEmpty || DeckStudioBoard.of(row) == sectionFilter) &&
                 (colorFilter.isEmpty || (colorFilter == "C" ? card?.colors?.isEmpty == true : card?.colors?.contains(colorFilter) == true)) &&
                 BinderManaFilter.matches(card?.manaValue, manaFilter) &&
+                (makeup == nil || makeup == kind(row)) &&
                 (flagged == nil || flagged!.contains(row.id))
         }.sorted { a, b in
+            // Lands after the spells, as a decklist reads.
+            if sorting == "Mana value" { let left = kind(a) == .lands, right = kind(b) == .lands; if left != right { return right } }
             if sorting == "Quantity", a.quantity != b.quantity { return a.quantity > b.quantity }
             if sorting == "Mana value" { let left = metadata?.card(named: a.cardName)?.manaValue ?? .infinity, right = metadata?.card(named: b.cardName)?.manaValue ?? .infinity; if left != right { return left < right } }
             return a.cardName == b.cardName ? a.id.uuidString < b.id.uuidString : a.cardName < b.cardName
@@ -1159,7 +1216,7 @@ struct DeckStudioWorkspaceScreen: View {
     }
     private func groupKeys(_ row: NativeDeckRow, roles: [UUID: [String]]) -> [(String, Double)] {
         let section = DeckStudioBoard.of(row)
-        if section == "commanders" { return [("Commanders", -1)] }
+        if section == "commanders" { return [("Commander", -1)] }
         guard section == "deck" else { return [(section.capitalized, 2_000_000)] }
         let card = metadata?.card(named: row.cardName)
         switch grouping {
@@ -1174,7 +1231,10 @@ struct DeckStudioWorkspaceScreen: View {
         case "Color": return [(card?.colors.map { colors in colors.isEmpty ? "Colorless" : ["W", "U", "B", "R", "G"].filter(colors.contains).joined(separator: " / ") } ?? "Unknown color", 1_000_001)]
         default:
             guard let types = card?.types else { return [("Unclassified", 1_000_001)] }
-            return [(["LAND", "CREATURE", "PLANESWALKER", "INSTANT", "SORCERY", "ARTIFACT", "ENCHANTMENT", "BATTLE"].first(where: types.contains)?.capitalized ?? "Other types", 1_000_001)]
+            // The order a deck list reads in; a card of two types stands with the first that fits.
+            let kinds = [("LAND", "Lands", 7.0), ("CREATURE", "Creatures", 0), ("PLANESWALKER", "Planeswalkers", 1), ("ARTIFACT", "Artifacts", 2), ("ENCHANTMENT", "Enchantments", 3),
+                         ("INSTANT", "Instants", 4), ("SORCERY", "Sorceries", 5), ("BATTLE", "Battles", 6)]
+            return [kinds.first { types.contains($0.0) }.map { ($0.1, $0.2) } ?? ("Other cards", 1_000_001)]
         }
     }
     private var roleKey: String { "deckStudio.roles.v1." + (model.record?.id ?? "new") }
@@ -1231,14 +1291,25 @@ struct DeckStudioWorkspaceScreen: View {
             }
             else if ideas == "EDHREC" {
                 DeckStudioEDHRECPanel(model: browser, commanders: DeckStudioDraftPresentation.commanders(model.draft),
-                                      embedded: embedded, webHeight: max(320, viewport - 150))
+                                      embedded: embedded, webHeight: max(320, viewport - 176))
+                    .padding(.horizontal, embedded ? 16 : 0)
             }
-            else if ideas == "Combos" { combosPanel(embedded: embedded) }
+            else if ideas == "Combos" { combosPanel(embedded: embedded).padding(.horizontal, embedded ? 20 : 0).padding(.top, 6) }
         }
     }
     private struct FactsInput: Equatable { let draft: NativeDeckDraft; let combos: Bool; let prices: Bool }
     /// "About $X" and "✦ N combos" under the deck's name; the chip opens Analysis, where the combos are listed.
-    private var factsLine: some View { DeckStudioDeckFactsLine(facts: facts) { chooseTab("Analysis") } }
+    private var factsLine: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            DeckStudioDeckFactsLine(facts: facts) { chooseTab("Analysis") }
+            if !DeckStudioDraftPresentation.commanders(model.draft).isEmpty { bracketButton() }
+        }
+    }
+    private var report: BracketReport {
+        BracketRules.bundled.evaluate(cardNames: model.draft.rows.filter { ["deck", "commanders"].contains(DeckStudioDraftPresentation.section($0)) }.map(\.cardName))
+    }
+    /// The deck's bracket: its list's, or the player's own call for it.
+    private var bracket: CommanderBracket { DeckBracketPreference.effective(minimum: report.minimum, declared: declaredBracket) }
     /// The offline ideas (web DeckStudio Ideas): without a commander, the commanders to start from; with one, the cards
     /// suggested for it by need, and the combos one card away.
     private var offlineIdeas: some View {
@@ -1250,11 +1321,12 @@ struct DeckStudioWorkspaceScreen: View {
                     }, inspect: inspect)
                 }
             } else if let metadata {
-                DeckStudioSuggestions(draft: model.draft, metadata: metadata, count: { model.cardCount($0, section: "deck") },
-                                      add: model.readOnly ? nil : { model.add($0) }, remove: { model.removeOne($0, section: "deck") },
-                                      inspect: inspect)
-            }
-            if !facts.near.isEmpty {
+                DeckRecommendations(draft: model.draft, metadata: metadata, near: facts.near, bracket: bracket,
+                                    count: { model.cardCount($0, section: "deck") },
+                                    add: model.readOnly ? nil : { model.add($0) }, remove: { model.removeOne($0, section: "deck") },
+                                    swap: model.readOnly ? nil : { model.swap($0, for: $1) },
+                                    swapMany: model.readOnly ? nil : { model.swap($0.map { (old: $0.0, new: $0.1) }) }, inspect: inspect)
+            } else if !facts.near.isEmpty {
                 DeckStudioComboList(title: "One card away", rows: facts.near.map { ($0.combo, $0.missing) },
                                     add: model.readOnly ? nil : { model.add($0) }, inspect: inspect)
                     .accessibilityElement(children: .contain).accessibilityIdentifier("deckStudio.nearCombos")
@@ -1266,7 +1338,11 @@ struct DeckStudioWorkspaceScreen: View {
         DeckStudioComboPanel(model: combos, draft: model.draft, metadata: metadata, resolver: resolver, readOnly: model.readOnly, add: { name, section, approved in
             guard approved == DeckStudioSpellbookInput.make(model.draft, resolver: resolver), resolver?.canonicalCardName(name) == name else { return false }
             return model.add(name, section: section)
-        }, inspect: inspect, embedded: embedded)
+        }, inspect: inspect, embedded: embedded, facts: facts, addMissing: { model.add($0) })
+    }
+    private func keepBracket() {
+        guard let id = model.playDeckID, !model.readOnly else { return }
+        DeckBracketPreference.setDeclared(declaredBracket, for: id, in: MagicMobilePreferences.current)
     }
     /// The validation panel's Play runs the same flow as the header button. Its sheet
     /// closes first, so the flow's own sheet can present.
@@ -1278,11 +1354,12 @@ struct DeckStudioWorkspaceScreen: View {
     /// Fix deck: back to the Cards tab, showing only the rows XMage named ("Showing only:
     /// Needs fixes" with Show all). A card the list cannot find leaves the list whole.
     private func fixDeck(_ deckID: String?, _ cards: [String]) {
-        showValidation = false; tab = "Cards"; shelf = .deck; query = ""; sectionFilter = ""; colorFilter = ""; manaFilter = []
+        showValidation = false; tab = "Cards"; shelf = .deck; makeup = nil; query = ""; sectionFilter = ""; colorFilter = ""; manaFilter = []
         let filter = DeckStudioListFilter.needsFixes(cards)
         listFilter = cards.isEmpty || listRows(filter).isEmpty ? nil : filter
     }
     private func inspect(_ name: String) { inspect(name, art: .active) }
+    private func inspect(_ row: NativeDeckRow) { inspection = InspectedCard(name: row.cardName, art: .exact(row.printing), row: row.id) }
     /// A deck row passes its own chosen printing; other lists show the card with the art it has everywhere else.
     private func inspect(_ name: String, art: CardArtSelection) { inspection = InspectedCard(name: name, art: art) }
 }

@@ -602,6 +602,41 @@ enum BoardFXLevel: String, CaseIterable, Identifiable {
 /// 0.6 s and strikes land one after another, 0.45 s each.
 enum BoardFXPace: Equatable, Sendable { case hearth, arena }
 
+/// How long the board shows what the others do (Settings, Gameplay; the web's Game speed). Standard is the reference's pace:
+/// an opponent's spell is read for about 1.6 s. Fast halves that, Relaxed lets it stay longer. Your own plays never wait.
+enum GameSpeed: String, CaseIterable, Sendable {
+    case relaxed, standard, fast
+
+    static let key = "magicmobile.gameSpeed"
+    static func resolved(_ stored: String?) -> GameSpeed { stored.flatMap(GameSpeed.init(rawValue:)) ?? .standard }
+
+    var title: String {
+        switch self {
+        case .relaxed: return String(localized: "Relaxed")
+        case .standard: return String(localized: "Standard")
+        case .fast: return String(localized: "Fast")
+        }
+    }
+
+    var scale: Double {
+        switch self {
+        case .relaxed: return 1.5
+        case .standard: return 1
+        case .fast: return 0.5
+        }
+    }
+
+    /// What this speed stretches or shortens: everything the game waits on, except a spell of your own.
+    func scale(for event: BoardFXEvent, viewerID: String?) -> Double {
+        switch event {
+        case let .spellCast(_, _, controllerID, _, weight):
+            return weight == .ability || controllerID == nil || controllerID == viewerID ? 1 : scale
+        case .enteredBattlefield, .leftBattlefield, .combatStrike, .firstStrikeBeat: return scale
+        default: return 1
+        }
+    }
+}
+
 struct ScheduledBoardFX: Equatable, Identifiable {
     let id: Int
     let event: BoardFXEvent
@@ -707,7 +742,8 @@ enum BoardFXScheduler {
     static let arenaStrikeSpacing: TimeInterval = 0.38
 
     static func schedule(_ events: [BoardFXEvent], level: BoardFXLevel, firstID: Int = 0,
-                         hold: TimeInterval = 0, pace: BoardFXPace = .hearth, viewerID: String? = nil) -> [ScheduledBoardFX] {
+                         hold: TimeInterval = 0, pace: BoardFXPace = .hearth, viewerID: String? = nil,
+                         speed: GameSpeed = .standard) -> [ScheduledBoardFX] {
         guard level != .off else { return [] }
         let motion = level == .full
         var decorativeCount = 0
@@ -723,7 +759,7 @@ enum BoardFXScheduler {
         var result: [ScheduledBoardFX] = []
         let departures = kept.filter { if case .leftBattlefield = $0 { return true } else { return false } }.count
         let sweepGap = pace == .arena && motion && departures >= sweepMinimum
-            ? min(sweepStep, sweepSpread / Double(departures - 1)) : nil
+            ? min(sweepStep, sweepSpread / Double(departures - 1)) * speed.scale : nil
         var departureIndex = 0
         var groupStart = min(max(hold, 0), maximumHold)
         var sequentialCursor = groupStart
@@ -740,14 +776,14 @@ enum BoardFXScheduler {
                 indexInGroup = 0
             }
             previousOrder = event.order
-            let duration = duration(of: event, motion: motion, pace: pace, viewerID: viewerID)
+            let duration = duration(of: event, motion: motion, pace: pace, viewerID: viewerID) * speed.scale(for: event, viewerID: viewerID)
             let id = firstID + result.count
             let probe = ScheduledBoardFX(id: id, event: event, delay: 0, duration: duration, usesMotion: motion, pace: pace)
             let fx: ScheduledBoardFX
             if probe.isSequential {
                 fx = ScheduledBoardFX(id: id, event: event, delay: sequentialCursor, duration: duration, usesMotion: motion, pace: pace)
                 if pace == .arena, case .combatStrike = event {
-                    sequentialCursor = fx.delay + arenaStrikeSpacing
+                    sequentialCursor = fx.delay + arenaStrikeSpacing * speed.scale
                 } else {
                     sequentialCursor = fx.handoff + 0.1
                 }
@@ -881,6 +917,8 @@ struct ActiveBoardFX: Equatable, Identifiable {
 /// stores one of these and feeds it every accepted snapshot transition.
 struct BoardFXDirector: Equatable {
     private(set) var previous: BoardFXState?
+    /// The last snapshot's revision; only a rewound game's goes down.
+    private var revision: Int?
     private(set) var active: [ActiveBoardFX] = []
     /// Card faces for flights, keyed by event subject. Departed cards come from the
     /// previous snapshot, so a flight can show a card that is no longer on the board.
@@ -895,7 +933,7 @@ struct BoardFXDirector: Equatable {
     @discardableResult
     /// `holdUntil`: the centre of the board is taken (the turn banner) until then, so showcases wait.
     mutating func ingest(_ snapshot: GameSnapshot, level: BoardFXLevel, now: Date, holdUntil: Date? = nil,
-                         pace: BoardFXPace = .hearth) -> [ScheduledBoardFX] {
+                         pace: BoardFXPace = .hearth, speed: GameSpeed = .standard) -> [ScheduledBoardFX] {
         let state = BoardFXState(snapshot: snapshot)
         let battlefield = Dictionary(snapshot.players.flatMap(\.zones.battlefield).map { ($0.instanceId, $0) },
                                      uniquingKeysWith: { first, _ in first })
@@ -905,7 +943,10 @@ struct BoardFXDirector: Equatable {
         // Lenient: the overlay may start a batch late (first-frame clock) and prunes
         // precisely itself; this only drops effects that are surely finished.
         prune(now: now.addingTimeInterval(-BoardFXDirector.renderGrace))
-        guard let previous, previous.gameID == state.gameID else {
+        // A play taken back (GameUndo) starts the match's revisions over: the board simply shows how it was.
+        let rewound = revision.flatMap { was in snapshot.bridgeRevision.map { $0 < was } } ?? false
+        revision = snapshot.bridgeRevision
+        guard let previous, previous.gameID == state.gameID, !rewound else {
             active = []
             subjects = [:]
             commanderNames = state.commandNames
@@ -918,7 +959,7 @@ struct BoardFXDirector: Equatable {
             effect.scheduled.holdsLaterBatchesUntil.map { effect.start.addingTimeInterval($0) }
         }.max()
         let hold = max(showcaseEnd.map { $0.timeIntervalSince(now) } ?? 0, holdUntil?.timeIntervalSince(now) ?? 0)
-        let scheduled = BoardFXScheduler.schedule(events, level: level, firstID: nextID, hold: hold, pace: pace, viewerID: snapshot.viewerID)
+        let scheduled = BoardFXScheduler.schedule(events, level: level, firstID: nextID, hold: hold, pace: pace, viewerID: snapshot.viewerID, speed: speed)
         nextID += scheduled.count
         active += scheduled.map { ActiveBoardFX(scheduled: $0, start: now) }
         for fx in scheduled {

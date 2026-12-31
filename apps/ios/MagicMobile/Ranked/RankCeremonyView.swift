@@ -20,7 +20,7 @@ struct RankProgressPanel: View {
             RankBadge(position: .start, size: 64, showsPips: false, unplaced: true)
             VStack(alignment: .leading, spacing: 6) {
                 Text(String(localized: "Placement \(played) of \(RankLadder.placementMatches)"))
-                    .font(.system(size: 18, weight: .black, design: .serif))
+                    .font(ArenaMenuStyle.title(20))
                     .foregroundStyle(ArenaMenuStyle.text)
                 HStack(spacing: 5) {
                     ForEach(0..<RankLadder.placementMatches, id: \.self) { game in
@@ -45,8 +45,8 @@ struct RankProgressPanel: View {
                 .transition(.scale(scale: 0.6).combined(with: .opacity))
             VStack(alignment: .leading, spacing: 6) {
                 Text(shown.title)
-                    .font(.system(size: 18, weight: .black, design: .serif))
-                    .foregroundStyle(LinearGradient(colors: [Color(red: 1, green: 0.9, blue: 0.62), shown.tier.tint], startPoint: .top, endPoint: .bottom))
+                    .font(ArenaMenuStyle.title(20))
+                    .foregroundStyle(ArenaMenuStyle.text)
                 if shown.tier == .mythic {
                     Label("\(shown.pips)", systemImage: "flame.fill")
                         .font(ArenaMenuStyle.font(14, .heavy)).foregroundStyle(shown.tier.tint)
@@ -55,16 +55,11 @@ struct RankProgressPanel: View {
                              highlight: shownPoints == nil ? nil : (change.pipDelta >= 0 ? shown.pips - 1 : shown.pips))
                 }
                 Text(deltaText)
-                    .font(ArenaMenuStyle.font(12, .heavy))
-                    .foregroundStyle(change.pipDelta > 0 ? Color(red: 0.6, green: 0.95, blue: 0.55)
-                                     : change.pipDelta < 0 ? Color(red: 1, green: 0.55, blue: 0.45) : TavernPalette.parchment.opacity(0.7))
+                    .font(ArenaMenuStyle.font(14, .semibold))
+                    .foregroundStyle(change.pipDelta > 0 ? ArenaMenuStyle.win : change.pipDelta < 0 ? ArenaMenuStyle.loss : ArenaMenuStyle.dim)
                 if !change.bonuses.isEmpty {
-                    HStack(spacing: 6) {
-                        ForEach(change.bonuses, id: \.self) { bonus in
-                            TavernTag(text: bonus == .streak ? String(localized: "Win streak +1") : String(localized: "Underdog +1"),
-                                      leather: true, accent: TavernPalette.ember)
-                        }
-                    }
+                    Text(change.bonuses.map { $0 == .streak ? String(localized: "Win streak +1") : String(localized: "Underdog +1") }.joined(separator: " · "))
+                        .font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.ember)
                 }
             }
             Spacer(minLength: 0)
@@ -120,7 +115,7 @@ struct RankCeremonyOverlay: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(stage > 0 ? 0.9 : 0).ignoresSafeArea()
+            ArenaGlass.ground.opacity(stage > 0 ? 0.95 : 0).ignoresSafeArea()
             if promoted && stage >= 2 { RankLightRays(tint: change.after.tier.tint).transition(.opacity) }
             if let burstAt { RankEmberBurst(start: burstAt, tint: promoted ? change.after.tier.tint : Color(white: 0.55), upward: promoted) }
             VStack(spacing: 18) {
@@ -134,14 +129,14 @@ struct RankCeremonyOverlay: View {
                 Spacer(minLength: 0)
                 Group {
                     if finished {
-                        Button { close() } label: { Text(String(localized: "Continue")).frame(minWidth: 180) }
-                            .buttonStyle(ArenaButtonStyle(kind: .primary, fontSize: 18))
+                        Button(String(localized: "Continue"), action: close).buttonStyle(ArenaPlayButtonStyle(fontSize: 21))
                             .accessibilityIdentifier("rank.ceremony.continue")
                     } else {
-                        Color.clear.frame(height: 44)
+                        Color.clear
                     }
                 }
-                    .padding(.bottom, 28)
+                .frame(maxWidth: 440).frame(height: 56)
+                .padding(.bottom, 20)
             }
             .padding(.horizontal, 24)
         }
@@ -177,21 +172,15 @@ struct RankCeremonyOverlay: View {
     }
 
     private var titleBlock: some View {
-        VStack(spacing: 8) {
-            Text(placed ? String(localized: "PLACED")
-                 : promoted ? (tierChange ? String(localized: "NEW RANK") : String(localized: "RANKED UP"))
-                 : String(localized: "RANKED DOWN"))
-                .font(ArenaMenuStyle.font(15, .black)).tracking(4)
-                .foregroundStyle(promoted ? TavernPalette.brass : Color(red: 0.85, green: 0.4, blue: 0.35))
+        VStack(spacing: 4) {
             Text(change.after.title)
-                .font(.system(size: 40, weight: .black, design: .serif))
-                .foregroundStyle(LinearGradient(colors: [.white, change.after.tier.tint], startPoint: .top, endPoint: .bottom))
-                .shadow(color: (promoted ? change.after.tier.tint : .black).opacity(0.7), radius: 12)
+                .font(ArenaMenuStyle.title(44)).foregroundStyle(ArenaMenuStyle.text)
+                .shadow(color: (promoted ? change.after.tier.tint : .black).opacity(0.7), radius: 14)
                 .minimumScaleFactor(0.6).lineLimit(1)
-            Text(placed ? String(localized: "Your season starts here.")
-                 : promoted ? String(localized: "Your opponents grow stronger.") : String(localized: "Win your next games to climb back."))
-                .font(ArenaMenuStyle.font(14, .medium))
-                .foregroundStyle(TavernPalette.parchment.opacity(0.8))
+            Text(placed ? String(localized: "Placed")
+                 : promoted ? (tierChange ? String(localized: "New rank") : String(localized: "Ranked up"))
+                 : String(localized: "Ranked down"))
+                .font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(promoted ? ArenaMenuStyle.gold : ArenaMenuStyle.loss)
         }
         .multilineTextAlignment(.center)
     }

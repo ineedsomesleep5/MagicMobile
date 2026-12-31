@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Builds ai-decks.json: the AI opponents' decks for Quick Match and Ranked, one pool per bracket.
 
-Each deck starts from EDHREC's average deck for a commander at that bracket (Exhibition, Core,
-Upgraded, Optimized). Commanders were picked for what the XMage AI plays well: proactive creature
+Each deck starts from EDHREC's average deck for a commander at that bracket (Exhibition to High-Power). Commanders were picked for what the XMage AI plays well: proactive creature
 decks rather than stax, storm or stack tricks. Cards this XMage build doesn't have are dropped and
 the gap is refilled from the same commander's other brackets, then with basic lands. A deck is then
 checked against commander-brackets.json: a card that would push it above its bracket is swapped
@@ -89,34 +88,31 @@ def fetch(cache: Path, slug: str, variant: str, offline: bool):
 
 
 class Rules:
+    """commander-brackets.json's rules on a list of card names, as CommanderBrackets.swift applies them."""
     def __init__(self, data):
-        self.gc = set(data["gameChangers"]); self.mld = set(data["massLandDenial"])
-        self.turns = set(data["extraTurns"]); self.combos = data["combos"]; self.chain = data["chainedExtraTurns"]
-
-    def bracket(self, names):
-        names = set(names); level = 2
-        gc = len(names & self.gc)
-        if gc: level = max(level, 3 if gc <= 3 else 4)
-        if names & self.mld: level = 4
-        if len(names & self.turns) >= self.chain: level = 4
-        for combo in self.combos:
-            if set(combo["cards"]) <= names: level = max(level, 4 if combo["early"] else 3)
-        return level
+        self.rows = {row["level"]: row for row in data["brackets"]}
+        self.gc, self.fast, self.mld, self.turns = (set(data[k]) for k in ("gameChangers", "fastMana", "massLandDenial", "extraTurns"))
+        self.combos = [set(c) for c in data["combos"]]
 
     def offenders(self, names, bracket, commander=None):
-        """Cards to swap out so the deck's computed bracket is at most `bracket` (never the commander)."""
-        names = set(names); out = set()
-        if bracket < 4:
-            out |= names & self.mld
-            turns = sorted(names & self.turns)
-            if len(turns) >= self.chain: out |= set(turns[self.chain - 1:])
-        gcs = sorted(names & self.gc)
-        allowed = 0 if bracket <= 2 else 3 if bracket == 3 else len(gcs)
-        out |= set(gcs[allowed:])
-        for combo in self.combos:
-            if set(combo["cards"]) <= names and (bracket <= 2 or (bracket == 3 and combo["early"])):
-                out.add([c for c in combo["cards"] if c != commander][-1])
+        """Cards to swap out so the deck fits `bracket` (never the commander)."""
+        names = set(names) | {n.split(" // ")[0] for n in names}; row = self.rows[bracket]; out = set()
+        def trim(cards, most):
+            left = sorted(cards - out)
+            if most is not None and len(left) > most:
+                out.update([c for c in left if c != commander][most - len(left):])
+        if not row["massLandDenial"]: trim(names & self.mld, 0)
+        trim(names & self.fast, row["maxFastMana"])
+        if not row["combos"]:
+            for combo in self.combos:
+                if combo <= names and not combo & out: out.add([c for c in sorted(combo) if c != commander][-1])
+        trim(names & self.gc, row["maxGameChangers"])
+        trim(names & self.turns, row["maxExtraTurns"])
         return out
+
+    def bracket(self, names):
+        """The lowest bracket the list allows (Battlecruiser at least)."""
+        return next(level for level in (2, 3, 4, 5) if not self.offenders(names, level))
 
 
 def build(repo: Path, commanders, offline: bool):
@@ -205,16 +201,20 @@ def main():
     previous = json.loads(target.read_text()) if target.exists() else {}
     # Decks already shipped stay exactly as they are (EDHREC's averages drift); --rebuild builds every deck again.
     kept = [] if "--rebuild" in sys.argv else previous.get("decks", [])
+    # Except their bracket: new bracket rules can lift a list above its old one.
+    rules = Rules(json.loads((repo / "apps/ios/MagicMobile/Resources/commander-brackets.json").read_text()))
+    for deck in kept:
+        deck["computedBracket"] = rules.bracket([e["name"] for e in deck["entries"]])
+        deck["bracket"] = max(deck["bracket"], deck["computedBracket"]) if deck["computedBracket"] > 2 else deck["bracket"]
     have = {d["id"] for d in kept}
     missing = [c for c in COMMANDERS if any(f"ai-{c[0]}-{VARIANTS[b]}" not in have for b in c[3])]
     built, catalogue = build(repo, missing, offline)
     decks = kept + [d for d in built if d["id"] not in have]
-    out = {"schemaVersion": 1,
+    out = {"schemaVersion": 1, "revision": previous.get("revision", 1),  # publish_ai_decks.py owns the revision
            "source": "EDHREC average decks by bracket, fetched 2026-10-04 (first six commanders), 2026-10-24 and 2026-10-25, 2026-10-29 (the last thirteen commanders), limited to this XMage catalogue",
            "catalogueHash": catalogue["catalogueHash"], "decks": decks}
     if "power" in previous:
         out["power"] = previous["power"]  # deck_power.py rate --write owns it
-        out["revision"] = previous.get("revision", 1)  # publish_ai_decks.py owns it
     target.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
     print(f"wrote {target.relative_to(repo)}: {len(decks)} decks")
 

@@ -98,7 +98,7 @@ struct CommanderDraftScreen: View {
     static func aiDeck(_ deck: CommanderDraft.Deck, name: String, id: String, catalogue: NativeDeckMetadataCatalogue) -> AIDeck {
         AIDeck(id: id, name: name, subtitle: String(localized: "Commander Draft"),
                colors: (catalogue.card(named: deck.commander)?.colorIdentity ?? []).joined(), commander: deck.commander,
-               bracket: .core, deckList: CommanderDraft.deckList(deck, name: name))
+               bracket: .battlecruiser, deckList: CommanderDraft.deckList(deck, name: name))
     }
 }
 

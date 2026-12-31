@@ -68,62 +68,6 @@ struct DeckStudioDeckFactsLine: View {
     }
 }
 
-/// A combo as one panel: its cards as round art (the missing one dimmed in a dashed ring), what it does, its page with
-/// the steps, and Add for the missing card.
-struct DeckStudioComboRow: View {
-    let combo: DeckCombo
-    var missing: String? = nil
-    var add: (() -> Void)? = nil
-    let inspect: (String) -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 10) {
-                HStack(spacing: -8) { ForEach(combo.cards, id: \.self, content: chip) }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(combo.results.first ?? "").font(ArenaMenuStyle.font(13.5, .bold)).foregroundStyle(ArenaMenuStyle.text)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if combo.results.count > 1 {
-                        Text(combo.results.dropFirst().joined(separator: " · ")).font(ArenaMenuStyle.font(11, .regular))
-                            .foregroundStyle(ArenaMenuStyle.dim).fixedSize(horizontal: false, vertical: true)
-                    }
-                    Text(combo.cards.joined(separator: " + ")).font(ArenaMenuStyle.font(11, .medium)).italic()
-                        .foregroundStyle(ArenaMenuStyle.dim).lineLimit(2)
-                }
-                Spacer(minLength: 0)
-                if let link = combo.link {
-                    Link(destination: link) {
-                        Text("How").font(ArenaMenuStyle.font(12, .bold)).foregroundStyle(ArenaMenuStyle.gold)
-                            .frame(minWidth: 44, minHeight: 44)
-                    }
-                    .accessibilityLabel("How it works, on Commander Spellbook")
-                }
-            }
-            if let missing, let add {
-                Button("Add \(missing)", action: add)
-                    .buttonStyle(ArenaButtonStyle(kind: .primary, compact: true))
-                    .lineLimit(1).minimumScaleFactor(0.7)
-            }
-        }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .modifier(ArenaGlassPanel(cornerRadius: 12, opacity: 0.8))
-    }
-
-    private func chip(_ name: String) -> some View {
-        let absent = name == missing
-        return Button { inspect(name) } label: {
-            ArenaArt(name: name)
-                .frame(width: 42, height: 42).clipShape(Circle())
-                .opacity(absent ? 0.45 : 1)
-                .overlay(Circle().strokeBorder(absent ? ArenaMenuStyle.dim : ArenaMenuStyle.gold.opacity(0.8),
-                                               style: StrokeStyle(lineWidth: 1.5, dash: absent ? [3, 3] : [])))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Inspect \(name)")
-    }
-}
-
 /// A list of combos under a heading, with the source's credit.
 struct DeckStudioComboList: View {
     let title: String
@@ -132,10 +76,12 @@ struct DeckStudioComboList: View {
     let inspect: (String) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ArenaCaps(text: title)
-            ForEach(rows, id: \.combo.id) { row in
-                DeckStudioComboRow(combo: row.combo, missing: row.missing, add: adding(row.missing), inspect: inspect)
+        VStack(alignment: .leading, spacing: 24) {
+            SectionTitle(title: title, count: rows.count)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 24, alignment: .top)], alignment: .leading, spacing: 30) {
+                ForEach(rows, id: \.combo.id) { row in
+                    ComboTile(combo: row.combo, missing: row.missing, metadata: try? NativeDeckMetadataCatalogue.bundled(), add: adding(row.missing), inspect: inspect)
+                }
             }
             Link(destination: URL(string: "https://commanderspellbook.com")!) {
                 Text("From Commander Spellbook").font(ArenaMenuStyle.font(11, .medium)).foregroundStyle(ArenaMenuStyle.dim)
@@ -147,79 +93,6 @@ struct DeckStudioComboList: View {
     private func adding(_ missing: String?) -> (() -> Void)? {
         guard let missing, let add else { return nil }
         return { add(missing) }
-    }
-}
-
-/// Suggested for the commander (DeckFill.suggest: what the app's decks play, on the commander's plan): the needs with the
-/// deck's count against the template, then the cards for the chosen one, each added with one tap.
-struct DeckStudioSuggestions: View {
-    let draft: NativeDeckDraft
-    let metadata: NativeDeckMetadataCatalogue
-    let count: (String) -> Int
-    /// nil while the deck can't be edited.
-    let add: ((String) -> Void)?
-    let remove: (String) -> Void
-    let inspect: (String) -> Void
-    @State private var need: DeckFill.Need?
-    @State private var cards: [NativeDeckMetadataCatalogue.Card] = []
-    @Environment(\.dynamicTypeSize) private var dynamicType
-
-    private struct Input: Equatable { let draft: NativeDeckDraft; let need: DeckFill.Need? }
-    private static let labels: [DeckFill.Need: String] = [.lands: "Lands", .ramp: "Ramp", .cardFlow: "Card draw",
-                                                          .interaction: "Removal", .boardWipe: "Wipes"]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ArenaCaps(text: "Suggested").accessibilityIdentifier("deckStudio.suggestions")
-            needChips
-            if cards.isEmpty {
-                Text("Nothing more to suggest here").font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim)
-            } else {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: dynamicType.isAccessibilitySize ? 150 : 100), spacing: 10, alignment: .top)],
-                          alignment: .leading, spacing: 12) {
-                    ForEach(cards) { card in sleeve(card) }
-                }
-            }
-        }
-        .task(id: Input(draft: draft, need: need)) { await suggest() }
-    }
-
-    private var needChips: some View {
-        let needs = DeckFill.needs(draft, catalogue: metadata)
-        return ScrollView(.horizontal) {
-            HStack(spacing: 6) {
-                chip("Best", lit: need == nil) { need = nil }
-                ForEach(needs, id: \.need) { item in
-                    chip("\(Self.labels[item.need] ?? "") \(item.have)/\(item.target)", lit: need == item.need) { need = item.need }
-                        .opacity(item.have >= item.target && need != item.need ? 0.6 : 1)
-                }
-            }
-            .padding(.horizontal, 2)
-        }
-        .scrollIndicators(.hidden)
-    }
-
-    private func chip(_ title: String, lit: Bool, action: @escaping () -> Void) -> some View {
-        Button(title) { GameAudio.shared.play(.uiTap); action() }
-            .buttonStyle(ArenaPillButtonStyle(lit: lit))
-            .monospacedDigit()
-            .accessibilityAddTraits(lit ? [.isSelected] : [])
-    }
-
-    private func sleeve(_ card: NativeDeckMetadataCatalogue.Card) -> some View {
-        BinderSleeve(name: card.name, quantity: count(card.name), card: card, canEdit: add != nil,
-                     addLabel: "Add \(card.name) to deck", removeLabel: "Remove one \(card.name) from deck", tapLabel: "Inspect \(card.name)",
-                     add: { add?(card.name) }, remove: { remove(card.name) }, tap: { inspect(card.name) })
-    }
-
-    private func suggest() async {
-        let (draft, need, metadata) = (self.draft, self.need, self.metadata)
-        let found = await Task.detached(priority: .userInitiated) {
-            DeckFill.suggest(draft, catalogue: metadata, curated: AIDeckPool.all.map(\.deckList),
-                             excluded: DeckFill.excluded(.bundled), need: need, limit: 24)
-        }.value
-        guard !Task.isCancelled else { return }
-        cards = found
     }
 }
 
@@ -240,27 +113,23 @@ struct DeckStudioCommanderPicker: View {
             if shown.isEmpty && !query.isEmpty {
                 Text("No matching commanders").font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim)
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 10, alignment: .top)], alignment: .leading, spacing: 12) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12, alignment: .top)], spacing: 14) {
                 ForEach(shown, id: \.self, content: leader)
             }
         }
         .task(id: query) { await search() }
     }
 
+    /// The card is the button (Caleb, 2026-12-30: no Choose under each); held, it opens for reading.
     private func leader(_ name: String) -> some View {
-        VStack(spacing: 6) {
-            Button { inspect(name) } label: {
-                ArenaArt(name: name).frame(height: 76).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(ArenaGlass.hairline, lineWidth: 1))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Inspect \(name)")
-            Text(name).font(ArenaMenuStyle.font(11.5, .semibold)).foregroundStyle(ArenaMenuStyle.text)
-                .lineLimit(2).multilineTextAlignment(.center).frame(maxWidth: .infinity, minHeight: 30, alignment: .top)
-            Button("Choose") { choose(name) }
-                .buttonStyle(ArenaButtonStyle(kind: .primary, compact: true, fullWidth: true))
-                .accessibilityLabel("Choose \(name) as commander")
-        }
+        ShowcaseCard(name: name, card: metadata?.card(named: name), width: 150)
+            .contentShape(Rectangle())
+            .onTapGesture { GameAudio.shared.play(.uiConfirm); choose(name) }
+            .onLongPressGesture(minimumDuration: 0.45) { inspect(name) }
+            .accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
+            .accessibilityLabel("Choose \(name) as commander")
+            .accessibilityAction { choose(name) }
+            .accessibilityAction(named: "Read card") { inspect(name) }
     }
 
     private func search() async {

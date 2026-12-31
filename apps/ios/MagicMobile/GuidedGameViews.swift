@@ -47,45 +47,44 @@ struct GuidedGameWelcomeView: View {
     let skip: () -> Void
 
     var body: some View {
-        ZStack {
-            TavernSheetBackground()
-            ScrollView {
-                VStack(spacing: 18) {
-                    Image(systemName: "graduationcap.fill")
-                        .font(.system(size: 26, weight: .bold))
-                        .foregroundStyle(BrandTheme.brassGradient)
-                        .frame(width: 60, height: 60)
-                        .background(Circle().fill(Color.black.opacity(0.55)).overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 1)))
-                        .accessibilityHidden(true)
-                    TavernPanelTitle(text: GuidedGameText.welcomeTitle)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(GuidedGameText.welcomeBody)
-                        .font(.system(size: 16, weight: .medium, design: .serif))
-                        .foregroundStyle(TavernPalette.parchment)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                    VStack(spacing: 12) {
-                        Button(LessonText.start, action: playGuided)
-                            .buttonStyle(TavernButtonStyle(kind: .primary, fullWidth: true))
-                            .accessibilityIdentifier("guided.welcome.play")
-                        Button(GuidedGameText.readHowToPlay, action: readHowToPlay)
-                            .buttonStyle(TavernButtonStyle(kind: .secondary, fullWidth: true))
-                            .accessibilityIdentifier("guided.welcome.howToPlay")
-                        Button(GuidedGameText.skip, action: skip)
-                            .buttonStyle(TavernButtonStyle(kind: .secondary, fullWidth: true))
-                            .accessibilityIdentifier("guided.welcome.skip")
+        GeometryReader { proxy in
+            let wide = proxy.size.width > proxy.size.height
+            let page = wide ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
+            page {
+                // The first picture a new player sees, fading into the page where the words begin.
+                ArenaFocusedArt(art: ArenaHomeArt(asset: "home-art-giada", focus: UnitPoint(x: 0.6, y: 0.4)))
+                    .overlay {
+                        LinearGradient(colors: [.clear, ArenaGlass.ground], startPoint: UnitPoint(x: wide ? 0.6 : 0.5, y: wide ? 0.5 : 0.6),
+                                       endPoint: wide ? .trailing : .bottom)
                     }
-                    .padding(.top, 6)
-                }
-                .padding(24)
-                .frame(maxWidth: 460)
-                .frame(maxWidth: .infinity)
+                    .frame(width: wide ? proxy.size.width * 0.44 : nil).ignoresSafeArea()
+                words.padding(.horizontal, 24).padding(.bottom, wide ? 0 : 20).padding(.top, wide ? 0 : 4)
             }
-            .scrollBounceBehavior(.basedOnSize)
+            .frame(width: proxy.size.width, height: proxy.size.height)
         }
+        .background(ArenaGlass.ground.ignoresSafeArea())
         .environment(\.tavernBoard, true)
         .preferredColorScheme(.dark)
         .presentationDetents([.medium, .large])
         .interactiveDismissDisabled()
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(GuidedGameText.welcomeTitle).font(ArenaMenuStyle.title(34)).foregroundStyle(ArenaMenuStyle.text).accessibilityAddTraits(.isHeader)
+                Text(GuidedGameText.welcomeBody).font(.system(size: 17)).foregroundStyle(ArenaMenuStyle.dim)
+            }
+            .fixedSize(horizontal: false, vertical: true).padding(.bottom, 8)
+            Button(LessonText.start, action: playGuided).buttonStyle(ArenaPlayButtonStyle(fontSize: 22)).frame(height: 58)
+                .accessibilityIdentifier("guided.welcome.play")
+            HStack(spacing: 12) {
+                Button(GuidedGameText.readHowToPlay, action: readHowToPlay).buttonStyle(ArenaButtonStyle(kind: .secondary, fullWidth: true))
+                    .accessibilityIdentifier("guided.welcome.howToPlay")
+                Button(GuidedGameText.skip, action: skip).buttonStyle(ArenaButtonStyle(kind: .secondary, fullWidth: true))
+                    .accessibilityIdentifier("guided.welcome.skip")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

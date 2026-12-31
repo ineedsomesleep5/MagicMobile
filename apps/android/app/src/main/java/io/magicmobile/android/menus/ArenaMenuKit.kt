@@ -68,6 +68,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
@@ -372,8 +373,23 @@ fun ArenaButtonText(text: String, modifier: Modifier = Modifier) {
     FitText(text, LocalArenaButtonTextStyle.current, modifier, color = LocalContentColor.current, maxLines = 1, minimumScale = 0.6f)
 }
 
+/**
+ * The main button's face, Ember (Caleb, 2026-12-30; iOS `ArenaMenuStyle.emberFire`): fire glowing up through dark glass,
+ * brightest along the foot. The fire is a wide ellipse, which Compose has only as a circle drawn through a stretch.
+ */
+private fun Modifier.emberFire(): Modifier = drawBehind {
+    val fire = rgb(0.89, 0.31, 0.06); val centre = Offset(size.width / 2, size.height * 1.12f); val radius = size.height * 0.95f
+    scale(scaleX = size.width / size.height, scaleY = 1f, pivot = centre) {
+        drawCircle(Brush.radialGradient(0f to rgb(1.0, 0.88, 0.60), 0.22f to rgb(1.0, 0.60, 0.21), 0.48f to fire, 0.78f to fire.copy(alpha = 0f),
+            center = centre, radius = radius), radius, centre)
+    }
+    // The hot line along the foot.
+    drawRoundRect(Brush.verticalGradient(0.72f to Color.Transparent, 1f to rgb(1.0, 0.94, 0.75).copy(alpha = 0.9f)),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2), style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
+}
+
 private fun arenaFill(kind: ArenaButtonKind): Brush = when (kind) {
-    ArenaButtonKind.PRIMARY -> ArenaMenuStyle.orange
+    ArenaButtonKind.PRIMARY -> Brush.verticalGradient(listOf(rgb(0.29, 0.08, 0.04), rgb(0.56, 0.165, 0.03)))
     ArenaButtonKind.DANGER -> Brush.verticalGradient(listOf(rgb(0.78, 0.22, 0.18), rgb(0.49, 0.09, 0.07)))
     ArenaButtonKind.COOL -> Brush.verticalGradient(0f to rgb(0.55, 0.60, 1.0), 0.5f to rgb(0.31, 0.27, 0.86), 1f to rgb(0.19, 0.12, 0.58))
     ArenaButtonKind.SECONDARY, ArenaButtonKind.QUIET ->
@@ -381,7 +397,7 @@ private fun arenaFill(kind: ArenaButtonKind): Brush = when (kind) {
 }
 
 private fun arenaRim(kind: ArenaButtonKind): Color = when (kind) {
-    ArenaButtonKind.PRIMARY -> ArenaMenuStyle.orangeRim
+    ArenaButtonKind.PRIMARY -> rgb(1.0, 0.70, 0.38).copy(alpha = 0.6f)
     ArenaButtonKind.DANGER -> rgb(1.0, 0.66, 0.58).copy(alpha = 0.7f)
     ArenaButtonKind.COOL -> rgb(0.76, 0.80, 1.0).copy(alpha = 0.85f)
     else -> rgb(1.0, 0.9, 0.75).copy(alpha = 0.5f)
@@ -401,7 +417,7 @@ fun ArenaButtonFace(kind: ArenaButtonKind, style: TextStyle, pressed: Boolean, m
     val lit = kind == ArenaButtonKind.PRIMARY && enabled
     val edge = if (fills) inset else 0.dp
     val scale by animateFloatAsState(if (pressed && !reduce) 0.97f else 1f, tween(if (reduce) 0 else 120), label = "arenaPress")
-    val ink = if (kind == ArenaButtonKind.SECONDARY || kind == ArenaButtonKind.QUIET) rgb(0.95, 0.91, 0.85) else Color.White
+    val ink = if (kind == ArenaButtonKind.SECONDARY || kind == ArenaButtonKind.QUIET) rgb(0.95, 0.91, 0.85) else if (kind == ArenaButtonKind.PRIMARY) rgb(1.0, 0.96, 0.87) else Color.White
     val density = LocalDensity.current
     val shadow = Shadow(if (kind == ArenaButtonKind.PRIMARY) rgb(0.35, 0.1, 0.0).copy(alpha = 0.75f) else Color.Black.copy(alpha = 0.6f),
         Offset(0f, with(density) { 1.dp.toPx() }), with(density) { 3.dp.toPx() })
@@ -416,13 +432,12 @@ fun ArenaButtonFace(kind: ArenaButtonKind, style: TextStyle, pressed: Boolean, m
         }) {
         if (kind != ArenaButtonKind.QUIET) {
             Box(Modifier.matchParentSize().padding(vertical = edge).clip(CircleShape).background(arenaFill(kind))
-                .then(if (kind == ArenaButtonKind.PRIMARY) Modifier.background(Brush.verticalGradient(0.5f to Color.Transparent,
-                    1f to rgb(0.43, 0.08, 0.0).copy(alpha = 0.35f))) else Modifier)
+                .then(if (kind == ArenaButtonKind.PRIMARY) Modifier.emberFire() else Modifier)
                 .then(if (shine && lit && !reduce && ambient) Modifier.shineSweep() else Modifier)
-                .border(if (kind == ArenaButtonKind.SECONDARY) 1.dp else 1.5.dp, arenaRim(kind), CircleShape))
+                .border(if (kind == ArenaButtonKind.SECONDARY || kind == ArenaButtonKind.PRIMARY) 1.dp else 1.5.dp, arenaRim(kind), CircleShape))
             // The top edge catches the light.
             Box(Modifier.matchParentSize().padding(vertical = edge).padding(1.5.dp)
-                .border(1.dp, Brush.verticalGradient(0f to Color.White.copy(alpha = if (kind == ArenaButtonKind.SECONDARY) 0.14f else 0.55f), 0.5f to Color.Transparent), CircleShape))
+                .border(1.dp, Brush.verticalGradient(0f to Color.White.copy(alpha = if (kind == ArenaButtonKind.SECONDARY) 0.14f else if (kind == ArenaButtonKind.PRIMARY) 0.32f else 0.55f), 0.5f to Color.Transparent), CircleShape))
         }
         Row((if (fills) Modifier.matchParentSize() else Modifier).padding(horizontal = 16.dp, vertical = if (fills) 0.dp else inset),
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {

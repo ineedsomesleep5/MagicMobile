@@ -207,17 +207,18 @@ struct ArenaLayout: Equatable {
     /// in the top half, you in the bottom half, and every control on the walnut rail under the mat.
     static let portraitLayout = ArenaLayout(
         canvas: CGSize(width: 440, height: 956), landscape: false,
-        // The tucked hand at full size: card tops just below your lands, the rest behind the front rail (Caleb,
-        // 2026-10-20), clear of the exile pile on the left.
-        hand: Hand(card: CGSize(width: 104, height: 146), centerX: 220, upY: 784, upPitch: 58, upSpan: 336, upDrop: 2.2,
-                   tilt: 3, maxTilt: 10, downY: 779, downPitch: 46, downSpan: 230, downDrop: 1, downScale: 1,
-                   lift: 52, liftDown: 60, touchBottom: 825, spreadBottom: 808),
+        // The resting hand at full size: card tops just below your lands, the cards running over the front wall down to its
+        // lower line, with the floating mana and the buttons lying on them (Caleb, 2026-12-30).
+        hand: Hand(card: CGSize(width: 104, height: 146), centerX: 226, upY: 784, upPitch: 58, upSpan: 336, upDrop: 2.2,
+                   tilt: 3, maxTilt: 10, downY: 786, downPitch: 46, downSpan: 224, downDrop: 1, downScale: 1,
+                   lift: 52, liftDown: 72, touchBottom: 850, spreadBottom: 808),
         opponentHand: CGPoint(x: 340, y: 20), opponentHandCard: CGSize(width: 30, height: 42), opponentHandPitch: 14,
-        // Your medallion and piles sit low on the rail, level with the main button (Caleb, 2026-10-20).
-        viewerMedallion: CGPoint(x: 50, y: 890), viewerMedallionDiameter: 74,
+        // Under the hand's line, in a row with the main button: you, your library, graveyard and exile, skip, then the button
+        // (Caleb, 2026-12-30). testNothingUnderTheHandTouches keeps them apart.
+        viewerMedallion: CGPoint(x: 46, y: 890), viewerMedallionDiameter: 74,
         opponentMedallion: CGPoint(x: 42, y: 36), opponentMedallionDiameter: 54,
-        viewerLibrary: CGPoint(x: 118, y: 891), viewerGraveyard: CGPoint(x: 168, y: 891), viewerPile: CGSize(width: 38, height: 53),
-        viewerExile: CGPoint(x: 30, y: 795), opponentExile: CGPoint(x: 168, y: 33),
+        viewerLibrary: CGPoint(x: 107, y: 891), viewerGraveyard: CGPoint(x: 151, y: 891), viewerPile: CGSize(width: 40, height: 56),
+        viewerExile: CGPoint(x: 195, y: 891), opponentExile: CGPoint(x: 168, y: 33),
         opponentLibrary: CGPoint(x: 98, y: 33), opponentGraveyard: CGPoint(x: 133, y: 33), opponentPile: CGSize(width: 30, height: 42),
         opponentLands: CGRect(x: 14, y: 95, width: 412, height: 62),
         viewerLands: CGRect(x: 14, y: 637, width: 412, height: 62),
@@ -226,15 +227,15 @@ struct ArenaLayout: Equatable {
         stack: CGRect(x: 312, y: 363, width: 116, height: 166),
         draw: CGRect(x: 280, y: 530, width: 100, height: 140),
         primary: CGRect(x: 272, y: 882, width: 156, height: 40),
-        secondary: CGRect(x: 272, y: 840, width: 156, height: 36),
-        phaseStripX: 272...428, phaseStripY: 860, phaseStripRaisedY: 822,
-        passAhead: CGRect(x: 197, y: 887, width: 64, height: 30),
-        undo: CGRect(x: 197, y: 843, width: 64, height: 30),
+        secondary: CGRect(x: 272, y: 836, width: 156, height: 36),
+        phaseStripX: 272...428, phaseStripY: 869, phaseStripRaisedY: 816,
+        passAhead: CGRect(x: 221, y: 887, width: 44, height: 30),
+        undo: CGRect(x: 221, y: 839, width: 44, height: 30),
         menu: CGPoint(x: 412, y: 30),
         floatingMana: CGPoint(x: 112, y: 752),
         captionY: 446, bannerY: 446,
         dropArea: CGRect(x: 0, y: 0, width: 440, height: 700),
-        railTop: 815)
+        railTop: 857)
 
     /// Whether a card carried from `start` and let go at `point` (design points) plays: over the table, out of the
     /// controls corner, and carried up at least `dropLift` or `dropCarry` in any direction.
@@ -298,6 +299,45 @@ struct ArenaCanvas: Equatable {
         let size = size(rect.size)
         return CGRect(x: center.x - size.width / 2, y: center.y - size.height / 2, width: size.width, height: size.height)
     }
+    /// A button of the corner as drawn: at least 44 pt to touch, its pill 3 pt inside.
+    func pill(_ rect: CGRect) -> CGRect {
+        let height = max(44, rect.height + 8) - 6
+        return CGRect(x: rect.minX, y: rect.midY - height / 2, width: rect.width, height: height)
+    }
+    /// The upright corner under the hand's line, spaced from the line down so nothing touches on a short screen: the phases,
+    /// the main button, and over them the second button (Undo beside it) with the phases above that.
+    private var phaseHalf: CGFloat { length(18) * 0.6 }
+    var primary: CGRect {
+        let r = rect(layout.primary)
+        guard let line = layout.railTop else { return r }
+        return r.offsetBy(dx: 0, dy: max(0, y(line) + phaseHalf * 2 + 2 + pill(r).height / 2 - r.midY))
+    }
+    var secondary: CGRect {
+        let r = rect(layout.secondary)
+        guard !layout.landscape else { return r }
+        return r.offsetBy(dx: 0, dy: min(0, pill(primary).minY - 4 - pill(r).height / 2 - r.midY))
+    }
+    var undo: CGRect { layout.landscape ? rect(layout.undo) : rect(layout.undo).offsetBy(dx: 0, dy: secondary.midY - rect(layout.undo).midY) }
+    var passAhead: CGRect { layout.landscape ? rect(layout.passAhead) : rect(layout.passAhead).offsetBy(dx: 0, dy: primary.midY - rect(layout.passAhead).midY) }
+    /// The round pills beside the buttons: skip, and Undo while a play can be taken back (GameUndo). Upright with one button
+    /// up they share the space beside it, from the hand's line to the button's foot, so Undo never lies on the cards; with
+    /// two up each has its own button. Sideways Undo stands over skip, right of the buttons.
+    func corner(undo shown: Bool, raised: Bool) -> (skip: CGRect, undo: CGRect?) {
+        guard shown else { return (passAhead, nil) }
+        guard let line = layout.railTop else { return (passAhead, passAhead.offsetBy(dx: 0, dy: -passAhead.height - length(6))) }
+        guard !raised else { return (passAhead, undo) }
+        let top = y(line) + 2, foot = pill(primary).maxY, gap: CGFloat = 3, height = (foot - top - gap) / 2
+        let upper = CGRect(x: passAhead.minX, y: top, width: passAhead.width, height: height)
+        return (upper.offsetBy(dx: 0, dy: height + gap), upper)
+    }
+    /// The phase track's centre: just under the line, or over the second button.
+    func phaseY(raised: Bool) -> CGFloat {
+        guard let line = layout.railTop else { return y(raised ? layout.phaseStripRaisedY : layout.phaseStripY) }
+        return raised ? pill(secondary).minY - phaseHalf - 2 : y(line) + phaseHalf + 1
+    }
+    /// How low a card lifted out of the upright hand may reach: the top of the raised phases.
+    var liftFloor: CGFloat? { layout.railTop == nil ? nil : phaseY(raised: true) - phaseHalf }
+
     /// A design rectangle stretched with the screen on both axes (lanes and the play area).
     func area(_ rect: CGRect) -> CGRect {
         CGRect(x: rect.minX * scaleX, y: rect.minY * scaleY, width: rect.width * scaleX, height: rect.height * scaleY)
@@ -504,7 +544,7 @@ enum ArenaHandFanLayout {
         guard let bottom = hand.spreadBottom, count > 0 else { return nil }
         let scale: CGFloat = 0.96
         return Spread(count: count, scale: scale, cardWidth: hand.card.width * scale, cardHeight: hand.card.height * scale,
-                      gap: 8, costRoom: 20, bottom: bottom, centerX: hand.centerX)
+                      gap: 8, costRoom: 20, bottom: bottom, centerX: 220)
     }
 
     /// Card `index` of `count` in the given posture, in design points.

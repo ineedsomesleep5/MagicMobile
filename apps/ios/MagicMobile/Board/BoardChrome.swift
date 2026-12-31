@@ -2795,9 +2795,12 @@ struct TopOfLibraryCard: View {
 struct TavernTableHints: View {
     let dayNight: String?
     let stormCount: Int?
+    /// One under the other and narrow, for the strip beside an upright hand.
+    var column = false
 
     var body: some View {
-        HStack(spacing: 6) {
+        let layout = column ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 6))
+        layout {
             if let dayNight {
                 let night = dayNight == "night"
                 Image(systemName: night ? "moon.fill" : "sun.max.fill")
@@ -2809,7 +2812,7 @@ struct TavernTableHints: View {
                     .accessibilityLabel("It's \(dayNight)")
             }
             if let stormCount, stormCount > 0 {
-                TavernTag(text: "STORM \(stormCount)", leather: true, accent: Color(red: 0.6, green: 0.8, blue: 1))
+                TavernTag(text: column ? "⚡︎\(stormCount)" : "STORM \(stormCount)", leather: true, accent: Color(red: 0.6, green: 0.8, blue: 1))
                     .accessibilityLabel("Storm count \(stormCount)")
             }
         }

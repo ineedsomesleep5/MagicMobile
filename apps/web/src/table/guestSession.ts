@@ -444,7 +444,9 @@ export class GuestSession {
     void (async () => {
       try {
         while (!this.stopped && this.yieldGeneration === generation && this.state.autoPassing) {
-          await pause(300);
+          // Ending your own turn runs through your steps as fast as the engine takes them; the skips that let an opponent's
+          // plays go by keep the slower beat, so the board still shows them.
+          await pause(mode === "safeEndTurn" ? 60 : 300);
           if (this.yieldGeneration !== generation || !this.state.autoPassing) return;
           if (this.state.working || this.refreshing) continue;
           // A new poll, never just the rendered snapshot, authorizes each pass.

@@ -213,6 +213,8 @@ object ArenaPalette {
 /** The web board's colours (playable #7ff0ff, target #c6f8ff, selected #ffe08f, attacking #ff5a2e, blocking #ffd38a). */
 val ArenaGlowTone.color: Color get() = when (this) {
     ArenaGlowTone.PLAYABLE -> rgb(0.5, 0.94, 1.0)
+    // A land in hand you can play now (Caleb, 2026-12-29).
+    ArenaGlowTone.LAND -> rgb(0.3, 1.0, 0.42)
     // A permanent with an ability you can use now (Caleb, 2026-10-26: not the same white as a card to cast).
     ArenaGlowTone.ABILITY -> rgb(1.0, 0.88, 0.23)
     ArenaGlowTone.TARGET -> rgb(0.78, 0.97, 1.0)
@@ -359,8 +361,12 @@ object ArenaCardColor {
         "R" -> rgb(0.86, 0.22, 0.14); "G" -> rgb(0.22, 0.66, 0.30); else -> rgb(0.62, 0.62, 0.66)
     }
 
-    /** The plain tile's colour line (a little lighter white). */
-    fun edge(card: ZoneCard): Color = if (ArenaCardLook.colorKey(card) == "W") rgb(0.96, 0.92, 0.78) else frame(card)
+    /** The showcase look on the table (ArenaBattlefieldCard.tileInk): the ground the art sinks into, and the edge's colour. */
+    fun ink(card: ZoneCard): Pair<Color, Color> = when (ArenaCardLook.colorKey(card)) {
+        "M" -> Color(0xFF1F1809) to Color(0xFFFAD685); "W" -> Color(0xFF1F1B11) to Color(0xFFF0DFA8); "U" -> Color(0xFF0D1726) to Color(0xFF6FB2F5)
+        "B" -> Color(0xFF17121D) to Color(0xFFB795DD); "R" -> Color(0xFF240F0C) to Color(0xFFFF8064); "G" -> Color(0xFF0C1B12) to Color(0xFF6ED88A)
+        else -> if (card.card.typeLine.contains("land", ignoreCase = true)) Color(0xFF17140F) to Color(0xFFCBB58C) else Color(0xFF14171D) to Color(0xFFAAB4C4)
+    }
 }
 
 /** The Arena table's plate for the current orientation, decoded once and shared by the backdrop and the front rail (one at a time). */

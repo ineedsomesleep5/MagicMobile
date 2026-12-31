@@ -28,6 +28,9 @@ struct DeckStudioComboPanel: View {
     /// Inside the workspace's own scroll (portrait): no ScrollView here, and the results
     /// stay in this panel's lazy stack.
     var embedded = false
+    /// The combos the app knows without going online: the ones in the deck, and the ones a card away.
+    var facts = DeckStudioDeckFacts()
+    var addMissing: ((String) -> Void)? = nil
     @Environment(\.dynamicTypeSize) private var dynamicType
     @State private var approval: SpellbookDeck?
     @State private var selected: SpellbookVariant?
@@ -41,26 +44,22 @@ struct DeckStudioComboPanel: View {
 
     var body: some View {
         scroll {
-            LazyVStack(alignment: .leading, spacing: 16) {
-                DeckStudioPanel {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Find your combos").font(.title2.weight(.semibold))
-                        Text("Documented interactions from Commander Spellbook.")
-                            .font(.subheadline).foregroundStyle(DeckStudioPalette.secondaryInk)
-                        Text("Lookup shares your main-deck and commander names, quantities, and IP address with Commander Spellbook.")
-                            .font(.caption).foregroundStyle(DeckStudioPalette.secondaryInk)
-                        Button(snapshot == nil ? "Find combos" : "Refresh this deck’s combos", systemImage: "sparkles") { approval = input }
-                            .buttonStyle(DeckStudioButtonStyle()).disabled(input == nil || model.loading)
-                            .accessibilityIdentifier("deckStudio.combos.lookup")
-                        if input == nil {
-                            Text("Choose commander(s) and resolve main-deck card names before looking up combos. You can still edit and save your draft.")
-                                .font(.caption).foregroundStyle(DeckStudioPalette.warning)
-                        }
-                        DisclosureGroup("About these results") {
-                            Text("Other sections, deck title and private notes stay on this device. These are documented combos, not EDHREC recommendations or proof they will execute in your game.").font(.caption)
-                            Link("Commander Spellbook", destination: URL(string: "https://commanderspellbook.com/about/")!).font(.caption)
-                        }.font(.caption)
-                    }
+            LazyVStack(alignment: .leading, spacing: 30) {
+                if !facts.complete.isEmpty { DeckStudioComboList(title: "In your deck", rows: facts.complete.map { ($0, nil) }, inspect: inspect) }
+                if !facts.near.isEmpty {
+                    DeckStudioComboList(title: "One card away", rows: facts.near.map { ($0.combo, $0.missing) }, add: readOnly ? nil : addMissing, inspect: inspect)
+                        .accessibilityElement(children: .contain).accessibilityIdentifier("deckStudio.nearCombos")
+                }
+                if facts.complete.isEmpty && facts.near.isEmpty {
+                    Text("No combos yet").font(ArenaMenuStyle.title(21)).foregroundStyle(ArenaMenuStyle.text)
+                }
+                VStack(alignment: .leading, spacing: 12) {
+                    SectionTitle(title: "Search online for more")
+                    Button(snapshot == nil ? "Search Commander Spellbook" : "Search again", systemImage: "magnifyingglass") { approval = input }
+                        .buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 16, fullWidth: true)).disabled(input == nil || model.loading)
+                        .accessibilityIdentifier("deckStudio.combos.lookup")
+                    Text(input == nil ? "Needs a commander and known card names" : "Sends your card names and IP address to Commander Spellbook.")
+                        .font(.system(size: 13)).foregroundStyle(input == nil ? DeckStudioPalette.warning : ArenaMenuStyle.dim)
                 }
                 if model.loading {
                     HStack {
@@ -75,9 +74,8 @@ struct DeckStudioComboPanel: View {
                 if let feedback { Text(feedback).font(.caption).accessibilityAddTraits(.updatesFrequently) }
                 if let snapshot {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("\(snapshot.loadedCount) results loaded").font(.headline)
-                        Text("Commander Spellbook · \(snapshot.fetchedAt.formatted(date: .abbreviated, time: .shortened))")
-                            .font(.caption).foregroundStyle(DeckStudioPalette.secondaryInk)
+                        Text("\(snapshot.loadedCount) found · \(snapshot.fetchedAt.formatted(date: .abbreviated, time: .shortened))")
+                            .font(.system(size: 14)).foregroundStyle(DeckStudioPalette.secondaryInk)
                         if let note = model.cacheNote { Text(note).font(.caption2).foregroundStyle(DeckStudioPalette.secondaryInk) }
                         if snapshot.nextOffset != nil {
                             Text("More results exist. Counts below cover only the pages you have loaded.").font(.caption)
@@ -105,7 +103,7 @@ struct DeckStudioComboPanel: View {
                     Text("XMage remains the rules authority. Named pieces, color identity and provider legality alone do not establish mana, timing, zones or a winning line.")
                         .font(.caption2).foregroundStyle(DeckStudioPalette.secondaryInk)
                 }
-            }.padding(20)
+            }.padding(.horizontal, embedded ? 0 : 20).padding(.vertical, embedded ? 0 : 20)
         }
         .task(id: input) { feedback = nil; await model.setInput(input) }
         #if DEBUG
@@ -135,7 +133,7 @@ struct DeckStudioComboPanel: View {
     @ViewBuilder private func group(_ value: SpellbookGroup, snapshot: SpellbookSnapshot) -> some View {
         let variants = snapshot.groups[value, default: []]
         if !variants.isEmpty {
-            Text("\(value.title) · \(variants.count)").font(.headline)
+            SectionTitle(title: value.title, count: variants.count)
             ForEach(variants) { variant in
                 let assessment = SpellbookAssessment.make(variant: variant, group: value, deck: snapshot.deck,
                     commanderColors: DeckStudioDraftPresentation.colors(draft, metadata: metadata),
@@ -151,20 +149,17 @@ struct DeckStudioComboPanel: View {
                                         // Artwork uses the engine's name for this card, because a
                                         // provider spelling need not be an exact Scryfall name.
                                         if !dynamicType.isAccessibilitySize {
-                                            DeckStudioArtwork(name: canonical).frame(width: 100, height: 140)
-                                                .clipShape(RoundedRectangle(cornerRadius: 5))
-                                        }
-                                        Text(ingredient.card.name).multilineTextAlignment(.leading)
-                                            .fixedSize(horizontal: false, vertical: true)
-                                        Text("×\(ingredient.quantity)")
+                                            DeckStudioArtwork(name: canonical).frame(width: 120, height: 168)
+                                        } else { Text(ingredient.card.name).multilineTextAlignment(.leading) }
+                                        if ingredient.quantity > 1 { Text("×\(ingredient.quantity)") }
                                     }
-                                    .frame(width: dynamicType.isAccessibilitySize ? 160 : 100, alignment: .leading)
+                                    .frame(width: dynamicType.isAccessibilitySize ? 160 : 120, alignment: .leading)
                                 }.buttonStyle(DeckStudioArtworkButtonStyle()).font(.caption).frame(minHeight: 44)
                             }
                         }
                         }
                         ForEach(Array(variant.produces.enumerated()), id: \.offset) { _, effect in
-                            GameRulesText(source: effect.feature.name).font(.subheadline.weight(.semibold))
+                            GameRulesText(source: effect.feature.name).font(ArenaMenuStyle.title(16))
                         }
                         readiness(assessment)
                         DisclosureGroup("Deck requirements") {

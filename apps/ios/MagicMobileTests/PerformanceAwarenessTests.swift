@@ -187,9 +187,10 @@ final class PerformanceAwarenessTests: XCTestCase {
         let started = DispatchSemaphore(value: 0)
         let finish = DispatchSemaphore(value: 0)
         let search = Thread {
-            let until = Date() + 0.1
+            // A tenth of a second of this thread's own CPU time: by the clock on the wall, a busy CI Mac gave it a fraction of that.
+            let until = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) + 100_000_000
             var spin = 0
-            while Date() < until { spin &+= 1 }
+            while clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) < until { spin &+= 1 }
             started.signal()
             finish.wait()
             _ = spin

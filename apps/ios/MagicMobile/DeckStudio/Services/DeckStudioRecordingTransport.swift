@@ -42,6 +42,8 @@ actor DeckStudioRecordingTransport: EngineTransport {
         }
         return reply
     }
+    /// Undo put the game back to an earlier save: its revisions start over (GameUndo).
+    func rewound() { lastPoll = nil; accumulator.rewound() }
     func runtimeClosed() async {
         guard let admission, let value = accumulator.close(now: Date()) else { return }
         _ = await store.record(value, admission: admission)

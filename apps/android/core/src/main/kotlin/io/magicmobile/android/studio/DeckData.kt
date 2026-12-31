@@ -24,7 +24,7 @@ data class DeckCombo(val id: String, val cards: List<String>, val results: List<
 data class NearCombo(val combo: DeckCombo, val missing: String)
 
 /** "Prepare // Fight" and its front face both find a card. */
-private fun frontOf(name: String): String = name.substringBefore(" // ")
+internal fun frontOf(name: String): String = name.substringBefore(" // ")
 
 /** deck-combos.json: Commander Spellbook's combos of named cards only (2 to 4), legal in Commander, most played first. */
 class ComboIndex(text: String) {
@@ -44,6 +44,16 @@ class ComboIndex(text: String) {
                 row[2].jsonArray.map { results[it.jsonPrimitive.int] }, row[3].jsonPrimitive.double)
         }
         combos.forEachIndexed { index, combo -> for (card in combo.cards) byCard.getOrPut(frontOf(card)) { ArrayList() } += index }
+    }
+
+    /** Each card this one combos with, and how much: combos more decks play count for more (DeckRecommender). */
+    fun partners(name: String): Map<String, Double> {
+        val out = HashMap<String, Double>()
+        for (index in byCard[name].orEmpty()) for (card in combos[index].cards) {
+            val other = frontOf(card)
+            if (other != name) out[other] = (out[other] ?: 0.0) + 1 / (1 + index / 3000.0)
+        }
+        return out
     }
 
     /**

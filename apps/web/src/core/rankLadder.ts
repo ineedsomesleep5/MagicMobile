@@ -4,6 +4,8 @@
  * rank down too. Checked by test/rankLadder.test.ts against parity/ranked-cases.json.
  */
 
+import { CommanderBracket } from "./brackets";
+
 export type RankTier = "bronze" | "silver" | "gold" | "platinum" | "diamond" | "mythic";
 export const RankTier = {
   all: ["bronze", "silver", "gold", "platinum", "diamond", "mythic"] as RankTier[],
@@ -16,7 +18,7 @@ export const RankTier = {
   assetName: (tier: RankTier) => `tavern-rank-${tier}`,
   /**
    * Brackets your opponents' decks come from at this tier, as [lower, upper]. Bracket 1 is never asked for: the
-   * Exhibition AI decks are tribal lists no weaker than Core, so Bronze plays precons instead.
+   * Exhibition AI decks are tribal lists no weaker than Battlecruiser, so Bronze plays precons instead.
    */
   opponentBrackets(tier: RankTier): [number, number] {
     switch (tier) {
@@ -27,8 +29,8 @@ export const RankTier = {
       case "mythic": return [4, 4];
     }
   },
-  /** The strongest deck you may queue with here. A weaker deck is allowed and earns an extra pip per win. */
-  maxDeckBracket: (tier: RankTier) => RankTier.opponentBrackets(tier)[1],
+  /** The strongest deck you may queue with here; Diamond and Mythic take any. A weaker deck is allowed and earns an extra pip per win. */
+  maxDeckBracket: (tier: RankTier) => (RankTier.index(tier) >= RankTier.index("diamond") ? CommanderBracket.unlimited : RankTier.opponentBrackets(tier)[1]),
   /** Pips a ranked win earns here (Arena's Bo1 steps; ladder option B, Caleb 2026-10-15): two up to Gold, one from Platinum. */
   winPips: (tier: RankTier) => (RankTier.index(tier) <= RankTier.index("gold") ? 2 : 1),
   /** Pips a ranked loss costs here: none in Bronze. */

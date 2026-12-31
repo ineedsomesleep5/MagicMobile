@@ -175,8 +175,7 @@ struct TablesFan: View {
                 let offset = CGFloat(index) - CGFloat(worlds.count - 1) / 2
                 TablePlate(table: table)
                     .frame(width: width, height: width * 0.62)
-                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(ArenaMenuStyle.gold.opacity(0.7), lineWidth: 1.5))
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .shadow(color: .black.opacity(0.6), radius: 6, y: 4)
                     .rotationEffect(.degrees(Double(offset) * 9))
                     .offset(x: offset * width * 0.16, y: abs(offset) * 4)
@@ -204,8 +203,7 @@ struct TableCard: View {
     var body: some View {
         TablePlate(table: table)
             .frame(width: width * 1.3, height: width * 0.81)
-            .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(ArenaMenuStyle.gold.opacity(0.75), lineWidth: 1.5))
+            .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
             .shadow(color: .black.opacity(0.6), radius: 7, y: 5)
             .rotation3DEffect(.degrees(18), axis: (x: 1, y: 0, z: 0))
             .frame(width: width * 1.3, height: width * 1.395)
@@ -272,13 +270,12 @@ private struct PrizeSeal: View {
     var body: some View {
         ZStack {
             Circle().fill(earned ? AnyShapeStyle(LinearGradient(colors: [Color(hex: 0xFFE9A8), Color(hex: 0xD9A441)], startPoint: .top, endPoint: .bottom))
-                                 : AnyShapeStyle(Color(red: 0.04, green: 0.035, blue: 0.05).opacity(0.85)))
+                                 : AnyShapeStyle(ArenaGlass.ground.opacity(0.9)))
             Image(systemName: earned ? "checkmark" : "lock.fill")
                 .font(.system(size: earned ? 12 : 11, weight: .heavy))
                 .foregroundStyle(earned ? Color(hex: 0x2A1700) : ArenaMenuStyle.gold)
         }
         .frame(width: 26, height: 26)
-        .overlay(Circle().strokeBorder(ArenaMenuStyle.gold.opacity(earned ? 0 : 0.45), lineWidth: 1))
         .shadow(color: .black.opacity(0.6), radius: 3, y: 2)
         .accessibilityHidden(true)
     }
@@ -286,101 +283,86 @@ private struct PrizeSeal: View {
 
 // MARK: - The pass on the Ranked hall
 
-/// Seven prize cards over a gold XP track (Arena's mastery track): the prizes stand evenly apart and the XP between two
-/// fills the gap between them; reached prizes glow, the next one says how much XP is left. On a phone the row scrolls,
-/// opened at the next prize. Collection opens what you've earned.
+/// Seven prizes over a plain bar of XP: they stand evenly apart and the XP between two fills the gap between them; the ones
+/// reached glow, the others say how much XP is left. On a phone the row scrolls, opened at the next prize. Collection opens
+/// what you've earned.
 struct SeasonPassTrack: View {
     let progress: SeasonPass.Progress
     let doubleWeekends: Bool
     let commander: String?
     let openCollection: () -> Void
-    private static let card: CGFloat = 66
-    private static let column: CGFloat = 104
+    private static let card: CGFloat = 76
+    private static let column: CGFloat = 116
+    private typealias Step = (at: Int, reward: SeasonPass.Reward, title: String)
 
     var body: some View {
         let next = SeasonPass.nextReward(progress.points)
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .center, spacing: 10) {
-                VStack(alignment: .leading, spacing: 5) {
-                    ArenaCaps(text: String(localized: "Season pass"))
-                    Group {
-                        if let next {
-                            Text(String(localized: "\(next.left) XP to ")) + Text(next.title).foregroundColor(ArenaMenuStyle.gold).bold()
-                        } else {
-                            Text(String(localized: "Every reward this season is yours"))
-                        }
-                    }
-                    .font(ArenaMenuStyle.title(15, .semibold)).foregroundStyle(ArenaMenuStyle.text)
-                    .lineLimit(2).minimumScaleFactor(0.8)
-                }
-                Spacer(minLength: 4)
-                if doubleWeekends && SeasonPass.isWeekend(Date()) {
-                    Text(String(localized: "2× XP"))
-                        .font(ArenaMenuStyle.font(11, .heavy)).foregroundStyle(.white)
-                        .padding(.horizontal, 8).padding(.vertical, 5)
-                        .background(LinearGradient(colors: [Color(hex: 0xFFB24A), Color(hex: 0xE0601C)], startPoint: .top, endPoint: .bottom), in: Capsule())
-                        .fixedSize()
-                        .accessibilityIdentifier("ranked.hall.pass.double")
-                }
-                (Text("\(progress.points)").font(.system(size: 26, weight: .bold, design: .serif)).foregroundColor(ArenaMenuStyle.text)
-                 + Text(" XP").font(.system(size: 13, weight: .medium, design: .serif)).foregroundColor(ArenaMenuStyle.dim))
-                    .fixedSize()
-                    .accessibilityIdentifier("ranked.hall.pass.xp")
-            }
+            heading(next)
             ScrollViewReader { reader in
                 ScrollView(.horizontal) {
                     VStack(spacing: 14) {
-                        HStack(alignment: .bottom, spacing: 0) {
-                            ForEach(SeasonPass.rewards, id: \.at) { step in prize(step, next: next).id(step.reward) }
-                        }
+                        HStack(alignment: .bottom, spacing: 0) { ForEach(SeasonPass.rewards, id: \.at) { step in prize(step).id(step.reward) } }
                         track
                     }
                     .frame(width: Self.column * CGFloat(SeasonPass.rewards.count))
-                    .padding(.top, 16).padding(.bottom, 4)
+                    .padding(.top, 20).padding(.bottom, 6)
                 }
-                .scrollIndicators(.hidden)
+                .scrollIndicators(.hidden).scrollClipDisabled()
                 .scrollBounceBehavior(.basedOnSize)
                 .onAppear { if let next { reader.scrollTo(next.reward, anchor: .center) } }
             }
-            HStack {
-                Spacer()
-                Button(String(localized: "Collection")) { GameAudio.shared.play(.uiOpen); openCollection() }
-                    .buttonStyle(ArenaPillButtonStyle())
-                    .accessibilityIdentifier("ranked.hall.collection")
-            }
-            .padding(.top, 4)
+            Button(String(localized: "Collection")) { GameAudio.shared.play(.uiOpen); openCollection() }
+                .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true))
+                .accessibilityIdentifier("ranked.hall.collection")
+                .padding(.top, 10)
         }
-        .arenaCard(padding: 16, cornerRadius: 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(String(localized: "Season pass, \(progress.points) XP"))
         .accessibilityIdentifier("ranked.hall.pass")
     }
 
-    private func prize(_ step: (at: Int, reward: SeasonPass.Reward, title: String), next: (reward: SeasonPass.Reward, title: String, left: Int)?) -> some View {
+    /// The pass and your XP, then what is next; a double weekend says so beside the number.
+    private func heading(_ next: (reward: SeasonPass.Reward, title: String, left: Int)?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(String(localized: "Season pass")).font(ArenaMenuStyle.title(21)).foregroundStyle(ArenaMenuStyle.text).accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 4)
+                if doubleWeekends && SeasonPass.isWeekend(Date()) {
+                    Text(String(localized: "2× XP")).font(ArenaMenuStyle.font(15, .bold)).foregroundStyle(ArenaMenuStyle.ember)
+                        .accessibilityIdentifier("ranked.hall.pass.double")
+                }
+                (Text("\(progress.points)").font(ArenaMenuStyle.title(29)).foregroundColor(ArenaMenuStyle.text)
+                 + Text(" XP").font(ArenaMenuStyle.font(15, .medium)).foregroundColor(ArenaMenuStyle.dim))
+                    .accessibilityIdentifier("ranked.hall.pass.xp")
+            }
+            .lineLimit(1)
+            Group {
+                if let next {
+                    Text(String(localized: "\(next.left) XP to ")) + Text(next.title).foregroundColor(ArenaMenuStyle.gold)
+                } else {
+                    Text(String(localized: "Every reward this season is yours"))
+                }
+            }
+            .font(ArenaMenuStyle.font(15, .medium)).foregroundStyle(ArenaMenuStyle.dim)
+        }
+    }
+
+    private func prize(_ step: Step) -> some View {
         let reached = progress.points >= step.at
-        let isNext = next?.reward == step.reward
         return Button { GameAudio.shared.play(.uiOpen); openCollection() } label: {
-            VStack(spacing: 5) {
+            VStack(spacing: 2) {
                 PrizeArt(reward: step.reward, season: progress.season, commander: commander, width: Self.card)
                     .frame(height: Self.card * 1.395)
                     .overlay(alignment: .topTrailing) { PrizeSeal(earned: reached).offset(x: 6, y: -9) }
                     .shadow(color: reached ? ArenaMenuStyle.gold.opacity(0.5) : .clear, radius: 12)
-                    .background(alignment: .bottom) {
-                        Ellipse().fill(RadialGradient(colors: [ArenaMenuStyle.gold.opacity(isNext ? 0.32 : 0.16), .clear],
-                                                      center: .center, startRadius: 0, endRadius: Self.card * 0.8))
-                            .frame(width: Self.card * 1.6, height: 36).offset(y: 16)
-                    }
-                Text(step.title).font(ArenaMenuStyle.font(11.5, .bold)).lineLimit(1).minimumScaleFactor(0.8)
-                    .foregroundStyle(reached ? ArenaMenuStyle.gold : ArenaMenuStyle.text)
-                    .padding(.top, 4)
+                    .padding(.bottom, 8)
+                Text(step.title).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(reached ? ArenaMenuStyle.gold : ArenaMenuStyle.text)
                 Text(reached ? String(localized: "Earned") : String(localized: "\(step.at - progress.points) XP to go"))
-                    .font(ArenaMenuStyle.font(10, .bold)).lineLimit(1).fixedSize()
-                    .foregroundStyle(reached ? Color(hex: 0x2A1700) : ArenaMenuStyle.dim)
-                    .padding(.horizontal, 7).padding(.vertical, 3)
-                    .background(Capsule().fill(reached ? AnyShapeStyle(LinearGradient(colors: [Color(hex: 0xFFE08F), Color(hex: 0xD9A441)], startPoint: .top, endPoint: .bottom))
-                                                       : AnyShapeStyle(Color.black.opacity(0.45))))
-                    .overlay(Capsule().strokeBorder(Color(red: 1, green: 0.89, blue: 0.67).opacity(reached ? 0 : 0.14), lineWidth: 1))
+                    .font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim)
             }
+            .lineLimit(1).minimumScaleFactor(0.8)
             .frame(width: Self.column)
         }
         .buttonStyle(BrandPressStyle())
@@ -388,41 +370,21 @@ struct SeasonPassTrack: View {
         .accessibilityIdentifier("ranked.hall.pass.\(step.reward.rawValue)")
     }
 
-    /// The track: a dark groove, the gold fill with a bead where you stand, and a diamond under each prize.
+    /// The XP as a plain bar, with a mark under each prize that turns gold once it is reached.
     private var track: some View {
         GeometryReader { geometry in
-            let width = geometry.size.width
-            let fill = width * CGFloat(SeasonPass.trackFill(progress.points))
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.07)).frame(height: 12)
-                    .overlay(Capsule().stroke(Color.black.opacity(0.6), lineWidth: 1))
-                Capsule().fill(LinearGradient(colors: [Color(hex: 0xBA7A1F), Color(hex: 0xF5C45C), Color(hex: 0xFFE8A6)], startPoint: .leading, endPoint: .trailing))
-                    .frame(width: max(12, fill), height: 12)
-                    .shadow(color: ArenaMenuStyle.gold.opacity(0.55), radius: 5)
-                    .opacity(progress.points > 0 ? 1 : 0)
-                Circle().fill(Color(hex: 0xFFF3CF)).frame(width: 16, height: 16)
-                    .overlay(Circle().strokeBorder(Color(hex: 0xD9A441), lineWidth: 2))
-                    .shadow(color: ArenaMenuStyle.gold.opacity(0.9), radius: 6)
-                    .position(x: max(8, fill), y: 6)
-                    .opacity(progress.points > 0 && progress.points < SeasonPass.length ? 1 : 0)
+                PlainBar(share: SeasonPass.trackFill(progress.points))
                 ForEach(Array(SeasonPass.rewards.enumerated()), id: \.element.at) { index, step in
                     let reached = progress.points >= step.at
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(reached ? AnyShapeStyle(LinearGradient(colors: [Color(hex: 0xFFE08F), Color(hex: 0xD9A441)], startPoint: .top, endPoint: .bottom))
-                                          : AnyShapeStyle(Color(red: 0.11, green: 0.1, blue: 0.12)))
-                            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(reached ? Color(hex: 0xFFE8A6) : ArenaMenuStyle.gold.opacity(0.4), lineWidth: 1.5))
-                            .frame(width: 24, height: 24).rotationEffect(.degrees(45))
-                            .shadow(color: reached ? ArenaMenuStyle.gold.opacity(0.8) : .clear, radius: 5)
-                        Text(reached ? "✓" : "\(step.at)").font(ArenaMenuStyle.font(9.5, .heavy))
-                            .foregroundStyle(reached ? Color(hex: 0x2A1700) : ArenaMenuStyle.dim)
-                    }
-                    .position(x: width * CGFloat(SeasonPass.prizeSpot(index)), y: 6)
+                    Circle().fill(reached ? ArenaMenuStyle.gold : Color(red: 0.30, green: 0.30, blue: 0.33))
+                        .overlay(Circle().strokeBorder(ArenaGlass.ground, lineWidth: 3))
+                        .frame(width: 18, height: 18)
+                        .position(x: geometry.size.width * CGFloat(SeasonPass.prizeSpot(index)), y: 9)
                 }
             }
         }
-        .frame(height: 12)
-        .padding(.vertical, 6)
+        .frame(height: 18)
         .accessibilityHidden(true)
     }
 }
@@ -458,12 +420,12 @@ struct SeasonCollectionView: View {
         TavernLobbyPage(title: String(localized: "Collection"), backTitle: String(localized: "Ranked"), back: back, contentWidth: wide ? 920 : nil) {
             if wide {
                 HStack(alignment: .top, spacing: 22) {
-                    VStack(alignment: .leading, spacing: 22) { choices(earned: earned, look: look, owned: owned) }
-                    preview(look).frame(width: 300)
+                    VStack(alignment: .leading, spacing: 26) { cards(earned: earned, look: look); tables(look, owned: owned) }
+                    preview(look, wide: true).frame(width: 300)
                 }
             } else {
-                preview(look)
-                choices(earned: earned, look: look, owned: owned)
+                preview(look, wide: false)
+                VStack(alignment: .leading, spacing: 26) { cards(earned: earned, look: look); tables(look, owned: owned) }.padding(.top, 10)
             }
         }
         .accessibilityIdentifier("collection")
@@ -472,7 +434,7 @@ struct SeasonCollectionView: View {
     private struct Look { let sleeve: String?; let living: Bool; let gilded: Bool; let gildedDeck: Bool; let table: ArenaTableTheme? }
 
     @ViewBuilder
-    private func choices(earned: [String], look: Look, owned: [String]) -> some View {
+    private func cards(earned: [String], look: Look) -> some View {
         section(String(localized: "Sleeves")) {
             CollectionItem(title: String(localized: "No sleeve"), on: look.sleeve == nil, id: "collection.sleeve.none") { wear("off") } art: {
                 SleeveCard(season: nil, width: 76)
@@ -522,8 +484,11 @@ struct SeasonCollectionView: View {
                 GildedDeck(commander: commander, width: 76)
             }
         }
-        VStack(alignment: .leading, spacing: 10) {
-            ArenaCaps(text: String(localized: "Table"))
+    }
+
+    private func tables(_ look: Look, owned: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            PassHeading(text: String(localized: "Table"))
             TableChoices(options: ([ArenaTableDraw.random] + ArenaTableTheme.allCases.map(\.rawValue)).map(Optional.some),
                          selection: look.table?.rawValue ?? ArenaTableDraw.random,
                          lockedAt: { option in
@@ -534,27 +499,28 @@ struct SeasonCollectionView: View {
     }
 
     private func section<Items: View>(_ title: String, @ViewBuilder items: () -> Items) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ArenaCaps(text: title)
-            ScrollView(.horizontal) {
-                HStack(spacing: 12) { items() }
-                    .padding(.vertical, 6).padding(.horizontal, 2)
-            }
-            .scrollIndicators(.hidden)
+        VStack(alignment: .leading, spacing: 12) {
+            PassHeading(text: title)
+            ScrollView(.horizontal) { HStack(alignment: .top, spacing: 18) { items() }.padding(.vertical, 6) }
+                .scrollIndicators(.hidden).scrollClipDisabled()
         }
     }
 
-    /// What you wear, on your table (Arena's cosmetics preview): the sleeved library beside your commander's finish.
-    private func preview(_ look: Look) -> some View {
-        VStack(spacing: 10) {
-            ArenaCaps(text: String(localized: "Wearing"))
+    /// What you wear, on your table and the table's name under it: the sleeved library beside your commander's finish. Upright
+    /// the table runs to the page's edges and sinks into it.
+    private func preview(_ look: Look, wide: Bool) -> some View {
+        let table = look.table?.title ?? String(localized: "Random table"), sleeve = look.sleeve.map(SeasonPass.sleeveName) ?? String(localized: "No sleeve")
+        let finish = look.gildedDeck ? String(localized: "Gilded deck") : look.gilded ? String(localized: "Gilded foil") : String(localized: "Foil")
+        return VStack(spacing: wide ? 10 : 0) {
             LookStage(table: look.table ?? .walnut, sleeve: look.sleeve, living: look.living, commander: commander,
                       gilded: look.gilded, gilt: look.gildedDeck,
-                      finishTitle: look.gildedDeck ? String(localized: "Gilded deck") : look.gilded ? String(localized: "Gilded foil") : String(localized: "Foil"), card: 92)
-            Text(look.table?.title ?? String(localized: "Random table")).font(ArenaMenuStyle.title(16)).foregroundStyle(ArenaMenuStyle.gold)
+                      finishTitle: finish, card: wide ? 92 : 112, bleeds: !wide)
+                .padding(.horizontal, wide ? 0 : -16)
+            Text(table).font(ArenaMenuStyle.title(17)).foregroundStyle(ArenaMenuStyle.gold)
         }
-        .arenaCard(padding: 14, cornerRadius: 14)
-        .accessibilityElement(children: .combine)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([String(localized: "Wearing"), sleeve, finish, table].joined(separator: ", "))
     }
 
     private func wear(_ value: String) {
@@ -569,6 +535,15 @@ struct SeasonCollectionView: View {
     }
 }
 
+/// A heading over a row of things to wear.
+private struct PassHeading: View {
+    let text: String
+
+    var body: some View {
+        Text(text).font(ArenaMenuStyle.title(20)).foregroundStyle(ArenaMenuStyle.text).accessibilityAddTraits(.isHeader)
+    }
+}
+
 /// A sleeve beside a commander on a table's plate.
 private struct LookStage: View {
     let table: ArenaTableTheme
@@ -579,29 +554,48 @@ private struct LookStage: View {
     var gilt = false
     let finishTitle: String
     let card: CGFloat
+    /// The table runs to the page's edges and sinks into the ground, rather than standing as a picture of its own.
+    var bleeds = false
 
     var body: some View {
-        HStack(spacing: card * 0.3) {
+        HStack(alignment: .top, spacing: card * 0.3) {
             labelled(sleeve.map(SeasonPass.sleeveName) ?? String(localized: "No sleeve")) { SleeveCard(season: sleeve, width: card, living: living) }
             labelled(finishTitle) { FoilCard(commander: commander, gilded: gilded, gilt: gilt, width: card) }
         }
-        .padding(.vertical, 18)
+        .padding(.vertical, bleeds ? 30 : 20)
         .frame(maxWidth: .infinity)
-        .background { TablePlate(table: table).overlay(Color.black.opacity(0.25)) }
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(ArenaMenuStyle.gold.opacity(0.2), lineWidth: 1))
+        .background {
+            TablePlate(table: table).overlay {
+                if bleeds {
+                    LinearGradient(stops: [.init(color: ArenaGlass.ground, location: 0), .init(color: ArenaGlass.ground.opacity(0.15), location: 0.3),
+                                           .init(color: ArenaGlass.ground.opacity(0.35), location: 0.62), .init(color: ArenaGlass.ground, location: 1)],
+                                   startPoint: .top, endPoint: .bottom)
+                } else { Color.black.opacity(0.3) }
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: bleeds ? 0 : 16, style: .continuous))
     }
 
     private func labelled<Art: View>(_ text: String, @ViewBuilder art: () -> Art) -> some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 10) {
             art()
-            Text(text).font(ArenaMenuStyle.font(11, .bold)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1)
-                .padding(.horizontal, 8).padding(.vertical, 4).background(Capsule().fill(Color.black.opacity(0.6)))
+            Text(text).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaMenuStyle.text)
+                .lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.8).shadow(color: .black, radius: 3).frame(width: card * 1.2)
         }
     }
 }
 
-/// One thing you can wear: its picture over its name, gold-edged when worn, dimmed with a padlock until earned.
+/// The short lit bar under what is chosen.
+private struct ChosenBar: View {
+    let on: Bool
+
+    var body: some View {
+        Capsule().fill(on ? ArenaMenuStyle.ember : .clear).frame(width: 30, height: 3).shadow(color: on ? ArenaMenuStyle.ember : .clear, radius: 5)
+            .accessibilityHidden(true)
+    }
+}
+
+/// One thing you can wear: its picture over its name, lit over a short bar when worn, dimmed with a padlock until earned.
 private struct CollectionItem<Art: View>: View {
     let title: String
     let on: Bool
@@ -612,33 +606,27 @@ private struct CollectionItem<Art: View>: View {
     @ViewBuilder let art: () -> Art
 
     var body: some View {
+        let worn = on && !locked
         Button(action: choose) {
-            VStack(spacing: 7) {
+            VStack(spacing: 5) {
                 art()
                     .brightness(locked ? -0.15 : 0)
+                    .shadow(color: worn ? ArenaMenuStyle.ember.opacity(0.55) : .clear, radius: 12)
                     .overlay(alignment: .topTrailing) { if locked { PrizeSeal(earned: false).offset(x: 6, y: -6) } }
-                Text(title).font(ArenaMenuStyle.font(11.5, .semibold)).foregroundStyle(ArenaMenuStyle.text)
-                    .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 100)
-                if on && !locked {
-                    Text(String(localized: "Wearing")).font(ArenaMenuStyle.font(9.5, .heavy)).tracking(0.8).textCase(.uppercase)
-                        .foregroundStyle(Color(hex: 0x2A1700)).padding(.horizontal, 7).padding(.vertical, 3)
-                        .background(Capsule().fill(LinearGradient(colors: [Color(hex: 0xFFE08F), Color(hex: 0xD9A441)], startPoint: .top, endPoint: .bottom)))
-                } else if let note {
-                    Text(note).font(ArenaMenuStyle.font(10.5, .semibold)).foregroundStyle(ArenaMenuStyle.dim)
-                }
+                    .padding(.bottom, 6)
+                Text(title).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(worn ? Color.white : locked ? ArenaMenuStyle.dim : ArenaMenuStyle.text)
+                    .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 108)
+                if let note { Text(note).font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim) } else { ChosenBar(on: worn) }
             }
-            .padding(.horizontal, 10).padding(.top, 12).padding(.bottom, 10)
-            .frame(minWidth: 108)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(red: 0.08, green: 0.07, blue: 0.09).opacity(0.85)))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(on && !locked ? Color(hex: 0xF5C45C) : ArenaMenuStyle.gold.opacity(0.16), lineWidth: on && !locked ? 1.5 : 1))
-            .shadow(color: on && !locked ? Color(hex: 0xF5C45C).opacity(0.35) : .clear, radius: 9)
+            .frame(minWidth: 76)
+            .contentShape(Rectangle())
         }
         .buttonStyle(BrandPressStyle())
         .disabled(locked)
         .accessibilityLabel(title)
-        .accessibilityValue(on && !locked ? String(localized: "Wearing") : note ?? "")
-        .accessibilityAddTraits(on && !locked ? [.isSelected] : [])
+        .accessibilityValue(worn ? String(localized: "Wearing") : note ?? "")
+        .accessibilityAddTraits(worn ? [.isSelected] : [])
         .accessibilityIdentifier(id)
     }
 }
@@ -660,48 +648,39 @@ private struct TableChoices: View {
     }
 
     var body: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 10) {
-                ForEach(options, id: \.self) { option in
-                    let table = option.flatMap(ArenaTableTheme.init(rawValue:))
-                    let on = isOn(option)
-                    let lock = lockedAt(option)
-                    Button { GameAudio.shared.play(.uiTap); choose(option) } label: {
-                        VStack(spacing: 6) {
-                            Group {
-                                if let table { TablePlate(table: table) }
-                                else {
-                                    ZStack {
-                                        RadialGradient(colors: [Color(hex: 0x3A2C1D), Color(hex: 0x15110D)], center: .center, startRadius: 0, endRadius: 60)
-                                        Text(option == nil ? "★" : "?").font(.system(size: 28, weight: .heavy, design: .serif)).foregroundStyle(ArenaMenuStyle.gold)
-                                    }
-                                }
-                            }
-                            .frame(width: 120, height: 68)
-                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                            .overlay(alignment: .topTrailing) { if lock != nil { PrizeSeal(earned: false).offset(x: 6, y: -6) } }
-                            Text(option == nil ? String(localized: "Default") : table?.title ?? String(localized: "Random"))
-                                .font(ArenaMenuStyle.font(11.5, .semibold)).foregroundStyle(ArenaMenuStyle.text)
-                            if let lock {
-                                Text(String(localized: "At \(lock) XP")).font(ArenaMenuStyle.font(10.5, .semibold)).foregroundStyle(ArenaMenuStyle.dim)
-                            }
-                        }
-                        .padding(7)
-                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(red: 0.08, green: 0.07, blue: 0.09).opacity(0.85)))
-                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .strokeBorder(on ? Color(hex: 0xF5C45C) : ArenaMenuStyle.gold.opacity(0.16), lineWidth: on ? 1.5 : 1))
-                        .brightness(lock != nil ? -0.25 : 0)
-                    }
-                    .buttonStyle(BrandPressStyle())
-                    .disabled(lock != nil)
-                    .accessibilityLabel(option == nil ? String(localized: "Default table") : table?.title ?? String(localized: "Random table"))
-                    .accessibilityAddTraits(on ? [.isSelected] : [])
-                    .accessibilityIdentifier("\(idPrefix).\(option ?? "default")")
-                }
+        ScrollView(.horizontal) { HStack(alignment: .top, spacing: 14) { ForEach(options, id: \.self) { choice($0) } }.padding(.vertical, 4) }
+            .scrollIndicators(.hidden).scrollClipDisabled()
+    }
+
+    private func choice(_ option: String?) -> some View {
+        let table = option.flatMap(ArenaTableTheme.init(rawValue:)), on = isOn(option), lock = lockedAt(option)
+        return Button { GameAudio.shared.play(.uiTap); choose(option) } label: {
+            VStack(spacing: 5) {
+                plate(table, mark: option == nil ? "★" : "?")
+                    .frame(width: 140, height: 82)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .brightness(lock != nil ? -0.25 : 0)
+                    .shadow(color: on ? ArenaMenuStyle.ember.opacity(0.55) : .clear, radius: 12)
+                    .overlay(alignment: .topTrailing) { if lock != nil { PrizeSeal(earned: false).offset(x: 6, y: -6) } }
+                    .padding(.bottom, 6)
+                Text(option == nil ? String(localized: "Default") : table?.title ?? String(localized: "Random"))
+                    .font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(on ? Color.white : lock != nil ? ArenaMenuStyle.dim : ArenaMenuStyle.text)
+                if let lock { Text(String(localized: "At \(lock) XP")).font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim) }
+                else { ChosenBar(on: on) }
             }
-            .padding(.vertical, 4).padding(.horizontal, 2)
+            .contentShape(Rectangle())
         }
-        .scrollIndicators(.hidden)
+        .buttonStyle(BrandPressStyle())
+        .disabled(lock != nil)
+        .accessibilityLabel(option == nil ? String(localized: "Default table") : table?.title ?? String(localized: "Random table"))
+        .accessibilityAddTraits(on ? [.isSelected] : [])
+        .accessibilityIdentifier("\(idPrefix).\(option ?? "default")")
+    }
+
+    @ViewBuilder private func plate(_ table: ArenaTableTheme?, mark: String) -> some View {
+        if let table { TablePlate(table: table) } else {
+            Color.white.opacity(0.07).overlay { Text(mark).font(ArenaMenuStyle.title(32)).foregroundStyle(ArenaMenuStyle.gold) }
+        }
     }
 }
 
@@ -716,6 +695,8 @@ struct PassCeremony: View {
     let openCollection: () -> Void
     @State private var shown = false
     @Environment(\.magicReduceMotion) private var reduceMotion
+    /// Compact height: the phone held sideways.
+    @Environment(\.verticalSizeClass) private var verticalSize
 
     var body: some View {
         let title = reward == .sleeve ? SeasonPass.sleeveName(season) : SeasonPass.title(reward)
@@ -728,31 +709,32 @@ struct PassCeremony: View {
         case .gildedDeck: String(localized: "Gold on every card you play, and the season's trophy on your profile.")
         }
         ZStack {
-            Color.black.opacity(0.82).ignoresSafeArea()
+            ArenaGlass.ground.opacity(0.95).ignoresSafeArea()
             RadialGradient(colors: [ArenaMenuStyle.gold.opacity(0.32), Color(red: 1, green: 0.5, blue: 0.2).opacity(0.08), .clear],
                            center: UnitPoint(x: 0.5, y: 0.42), startRadius: 0, endRadius: 360)
                 .ignoresSafeArea()
                 .opacity(shown ? 1 : 0)
-            VStack(spacing: 14) {
-                ArenaCaps(text: String(localized: "Season pass reward"))
-                PrizeArt(reward: reward, season: season, commander: commander, width: 140)
+            VStack(spacing: 8) {
+                Text(String(localized: "Season pass reward")).font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
+                PrizeArt(reward: reward, season: season, commander: commander, width: verticalSize == .compact ? 104 : 170)
                     .scaleEffect(shown ? 1 : 0.6)
                     .rotation3DEffect(.degrees(shown ? 0 : 70), axis: (x: 0, y: 1, z: 0))
                     .opacity(shown ? 1 : 0)
-                    .padding(.vertical, 6)
-                Text(title).font(ArenaMenuStyle.title(30)).foregroundStyle(ArenaMenuStyle.gold)
+                    .padding(.vertical, 18)
+                Text(title).font(ArenaMenuStyle.title(36)).foregroundStyle(ArenaMenuStyle.text)
                     .shadow(color: Color(red: 0.98, green: 0.78, blue: 0.35).opacity(0.45), radius: 12)
                     .multilineTextAlignment(.center)
-                Text(note).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.text).multilineTextAlignment(.center)
-                HStack(spacing: 10) {
+                Text(note).font(ArenaMenuStyle.font(16, .medium)).foregroundStyle(ArenaMenuStyle.dim).multilineTextAlignment(.center)
+                HStack(spacing: 12) {
                     Button(String(localized: "Continue")) { close() }
-                        .buttonStyle(ArenaButtonStyle(kind: .secondary))
+                        .buttonStyle(ArenaPlayButtonStyle(cancel: true, fontSize: 17)).frame(maxWidth: 148)
                         .accessibilityIdentifier("pass.ceremony.close")
                     Button(String(localized: "Open Collection")) { close(); openCollection() }
-                        .buttonStyle(ArenaButtonStyle())
+                        .buttonStyle(ArenaPlayButtonStyle(fontSize: 19))
                         .accessibilityIdentifier("pass.ceremony.collection")
                 }
-                .padding(.top, 6)
+                .frame(maxWidth: 440).frame(height: 54)
+                .padding(.top, 22)
             }
             .padding(24)
         }
@@ -787,33 +769,18 @@ struct DeckLookSheet: View {
         let shownTable = look.table.flatMap { owned.contains($0) ? ArenaTableTheme(rawValue: $0) : nil } ?? .walnut
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    ArenaCaps(text: String(localized: "Deck look"))
-                    Text(deckName).font(ArenaMenuStyle.title(22)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.7)
-                }
+                Text(deckName).font(ArenaMenuStyle.title(27)).foregroundStyle(ArenaMenuStyle.text).lineLimit(2).minimumScaleFactor(0.7)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
                 ArenaCloseButton(identifier: "decklook.close", action: close)
             }
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    LookStage(table: shownTable, sleeve: wearing, commander: commander, gilded: false, finishTitle: String(localized: "Commander"), card: 76)
-                    ArenaCaps(text: String(localized: "Sleeve"))
-                    ScrollView(.horizontal) {
-                        HStack(spacing: 10) {
-                            sleeveItem(nil, String(localized: "Default"), face: SeasonPass.chosenSleeve(earned, choice: collection))
-                            sleeveItem("off", String(localized: "No sleeve"), face: nil)
-                            ForEach(earned, id: \.self) { season in sleeveItem(season, SeasonPass.sleeveName(season), face: season) }
-                            if !earned.contains(progress.season) {
-                                CollectionItem(title: SeasonPass.sleeveName(progress.season), on: false, locked: true,
-                                               note: String(localized: "At \(SeasonPass.rewardAt(.sleeve)) XP"), id: "decklook.sleeve.locked") {} art: {
-                                    SleeveCard(season: progress.season, width: 58, moving: false)
-                                }
-                            }
-                        }
-                        .padding(.vertical, 6).padding(.horizontal, 2)
-                    }
-                    .scrollIndicators(.hidden)
-                    ArenaCaps(text: String(localized: "Table"))
+                VStack(alignment: .leading, spacing: 12) {
+                    LookStage(table: shownTable, sleeve: wearing, commander: commander, gilded: false, finishTitle: String(localized: "Commander"), card: 96)
+                    PassHeading(text: String(localized: "Sleeve")).padding(.top, 14)
+                    ScrollView(.horizontal) { sleeveItems(earned: earned, collection: collection) }
+                        .scrollIndicators(.hidden).scrollClipDisabled()
+                    PassHeading(text: String(localized: "Table")).padding(.top, 14)
                     TableChoices(options: [nil, ArenaTableDraw.random] + ArenaTableTheme.allCases.map(\.rawValue), selection: look.table,
                                  lockedAt: { option in
                                      guard let option else { return nil }
@@ -821,23 +788,45 @@ struct DeckLookSheet: View {
                                      return owned.contains(option) ? nil : SeasonPass.tableUnlockAt(option)
                                  }, idPrefix: "decklook.table") { table in change(table: .some(table)) }
                 }
-                .padding(.bottom, 8)
+                .padding(.horizontal, 20).padding(.bottom, 24)
             }
             .scrollIndicators(.hidden)
+            .mask(ArenaScrollFade(depth: 24))
+            // To the sheet's edges with its margin inside, so a row that runs on is never cut at the margin.
+            .padding(.horizontal, -20)
         }
-        .padding(18)
-        .frame(maxWidth: 560)
-        .modifier(ArenaGlassPanel(cornerRadius: 18, opacity: 0.96))
-        .padding(16)
+        .padding(.horizontal, 20).padding(.vertical, 14)
+        .frame(maxWidth: 600)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // The decks stand behind it, blurred and dark, with no box round it (`arenaPanel`); a tap beside it closes it.
+        .background {
+            Rectangle().fill(.ultraThinMaterial).overlay(Color.black.opacity(0.5)).ignoresSafeArea()
+                .onTapGesture(perform: close).accessibilityHidden(true)
+        }
         .onAppear { look = looks.get(deckID) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(String(localized: "\(deckName): sleeve and table"))
         .accessibilityIdentifier("decklook")
     }
 
+    private func sleeveItems(earned: [String], collection: String?) -> some View {
+        HStack(alignment: .top, spacing: 18) {
+            sleeveItem(nil, String(localized: "Default"), face: SeasonPass.chosenSleeve(earned, choice: collection))
+            sleeveItem("off", String(localized: "No sleeve"), face: nil)
+            ForEach(earned, id: \.self) { season in sleeveItem(season, SeasonPass.sleeveName(season), face: season) }
+            if !earned.contains(progress.season) {
+                CollectionItem(title: SeasonPass.sleeveName(progress.season), on: false, locked: true,
+                               note: String(localized: "At \(SeasonPass.rewardAt(.sleeve)) XP"), id: "decklook.sleeve.locked") {} art: {
+                    SleeveCard(season: progress.season, width: 76, moving: false)
+                }
+            }
+        }
+        .padding(.vertical, 6)
+    }
+
     private func sleeveItem(_ value: String?, _ title: String, face: String?) -> some View {
         CollectionItem(title: title, on: look.sleeve == value, id: "decklook.sleeve.\(value ?? "default")") { change(sleeve: .some(value)) } art: {
-            SleeveCard(season: face, width: 58, moving: false)
+            SleeveCard(season: face, width: 76, moving: false)
         }
     }
 
@@ -849,40 +838,7 @@ struct DeckLookSheet: View {
     }
 }
 
-// MARK: - Options
-
-/// The season pass's looks as switches in Options (web Options.tsx), each shown once earned: the sleeve, the gilded foil,
-/// the living sleeve and the gilded deck. The Collection keeps the same choices.
-struct SeasonPassToggles: View {
-    @State private var sleeve = SeasonPass.sleeveChoice() != "off"
-    @State private var gilded = MagicMobilePreferences.current.object(forKey: SeasonPass.gildedKey) as? Bool != false
-    @State private var living = MagicMobilePreferences.current.object(forKey: SeasonPass.livingKey) as? Bool != false
-    @State private var gildedDeck = MagicMobilePreferences.current.object(forKey: SeasonPass.gildedDeckKey) as? Bool != false
-
-    var body: some View {
-        let earnedSleeve = !SeasonPass.sleeves().isEmpty
-        if earnedSleeve || SeasonPass.has(.gilded) || SeasonPass.has(.livingSleeve) || SeasonPass.has(.gildedDeck) {
-            VStack(alignment: .leading, spacing: 2) {
-                if earnedSleeve {
-                    ArenaCheckbox(title: String(localized: "Season Sleeve"), isOn: Binding(get: { sleeve }, set: { on in
-                        sleeve = on
-                        SeasonPass.setSleeveChoice(on ? SeasonPass.sleeves().first ?? "off" : "off")
-                    }), identifier: "settings.passSleeve")
-                }
-                if SeasonPass.has(.gilded) { toggle(String(localized: "Gilded Foil"), $gilded, key: SeasonPass.gildedKey, id: "settings.passGilded") }
-                if SeasonPass.has(.livingSleeve) { toggle(String(localized: "Living Sleeve"), $living, key: SeasonPass.livingKey, id: "settings.passLiving") }
-                if SeasonPass.has(.gildedDeck) { toggle(String(localized: "Gilded Deck"), $gildedDeck, key: SeasonPass.gildedDeckKey, id: "settings.passGildedDeck") }
-            }
-        }
-    }
-
-    private func toggle(_ title: String, _ state: Binding<Bool>, key: String, id: String) -> some View {
-        ArenaCheckbox(title: title, isOn: Binding(get: { state.wrappedValue }, set: { on in
-            state.wrappedValue = on
-            MagicMobilePreferences.current.set(on, forKey: key)
-        }), identifier: id)
-    }
-}
+// MARK: - A game's XP
 
 /// The XP a game earned, on its result (Caleb, 2026-12-03: "make sure the XP actually gains something"; web GameResult
 /// PassGain): the number, doubled on a weekend, and the pass's bar filling from before to after toward the reward it
@@ -895,10 +851,10 @@ struct SeasonPassGain: View {
 
     private var line: Text {
         if let reached = gain.reached {
-            return Text(String(localized: "Unlocked: ")) + Text(reached.title).foregroundColor(Color(hex: 0xFFD98A))
+            return Text(String(localized: "Unlocked: ")) + Text(reached.title).foregroundColor(ArenaMenuStyle.gold)
         }
         if let next = SeasonPass.nextReward(gain.after) {
-            return Text(String(localized: "\(next.left) XP to ")) + Text(next.title).foregroundColor(Color(hex: 0xFFD98A))
+            return Text(String(localized: "\(next.left) XP to ")) + Text(next.title).foregroundColor(ArenaMenuStyle.gold)
         }
         return Text(String(localized: "Every reward is yours"))
     }
@@ -906,23 +862,18 @@ struct SeasonPassGain: View {
     var body: some View {
         HStack(spacing: 14) {
             HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(verbatim: "+\(gain.gained)").font(ArenaMenuStyle.title(32, .bold)).monospacedDigit()
-                Text(verbatim: "XP").font(ArenaMenuStyle.font(11, .heavy)).tracking(1.1).foregroundStyle(Color(hex: 0xE8B955))
+                Text(verbatim: "+\(gain.gained)").font(ArenaMenuStyle.title(32)).monospacedDigit()
+                Text(verbatim: "XP").font(ArenaMenuStyle.font(15, .semibold))
             }
-            .foregroundStyle(Color(hex: 0xFFD98A))
+            .foregroundStyle(ArenaMenuStyle.gold)
             .shadow(color: Color(red: 1, green: 0.78, blue: 0.35).opacity(0.6), radius: 10)
             .scaleEffect(popped || reduceMotion ? 1 : 0.4)
             .opacity(popped || reduceMotion ? 1 : 0)
             VStack(alignment: .leading, spacing: 7) {
                 HStack(spacing: 8) {
-                    line.font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaGlass.text.opacity(0.85)).lineLimit(1)
+                    line.font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1)
                         .minimumScaleFactor(0.8)
-                    if gain.doubled {
-                        Text(verbatim: "2×").font(ArenaMenuStyle.font(10, .heavy)).foregroundStyle(.white)
-                            .padding(.horizontal, 6).padding(.vertical, 3)
-                            .background(Capsule().fill(LinearGradient(colors: [Color(hex: 0xFFB24A), Color(hex: 0xE0601C)],
-                                                                      startPoint: .top, endPoint: .bottom)))
-                    }
+                    if gain.doubled { Text(verbatim: "2×").font(ArenaMenuStyle.font(14, .bold)).foregroundStyle(ArenaMenuStyle.ember) }
                 }
                 if let span = gain.span {
                     GeometryReader { proxy in
@@ -930,28 +881,16 @@ struct SeasonPassGain: View {
                             proxy.size.width * min(1, max(0, CGFloat(points - span.from) / CGFloat(max(1, span.to - span.from))))
                         }
                         ZStack(alignment: .leading) {
-                            Capsule().fill(Color.white.opacity(0.08))
-                            Capsule().fill(Color(red: 0.66, green: 0.42, blue: 0.09).opacity(0.85)).frame(width: width(gain.before))
-                            Capsule()
-                                .fill(LinearGradient(colors: [Color(hex: 0xA96C17), Color(hex: 0xF2BF55), Color(hex: 0xFFE7A3)],
-                                                     startPoint: .leading, endPoint: .trailing))
-                                .shadow(color: Color(hex: 0xFAD685).opacity(0.6), radius: 5)
-                                .frame(width: width(filled ? gain.after : gain.before))
+                            Capsule().fill(Color.white.opacity(0.12))
+                            Capsule().fill(ArenaMenuStyle.gold).frame(width: width(filled ? gain.after : gain.before))
                         }
                     }
-                    .frame(height: 8)
+                    .frame(height: 6)
                     .accessibilityHidden(true)
                 }
             }
             .frame(minWidth: 180)
         }
-        .padding(.leading, 14).padding(.trailing, 18).padding(.vertical, 10)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
-            .fill(LinearGradient(colors: [Color(red: 0.14, green: 0.10, blue: 0.055).opacity(0.82), Color(red: 0.063, green: 0.047, blue: 0.031).opacity(0.86)],
-                                 startPoint: .top, endPoint: .bottom)))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-            .strokeBorder(Color(red: 0.98, green: 0.84, blue: 0.52).opacity(gain.reached == nil ? 0.35 : 0.8), lineWidth: 1))
-        .shadow(color: Color(red: 0.98, green: 0.78, blue: 0.35).opacity(gain.reached == nil ? 0.18 : 0.45), radius: 12)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(String(localized: "\(gain.gained) XP earned"))
         .accessibilityIdentifier("board.result.xp")

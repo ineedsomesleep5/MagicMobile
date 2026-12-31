@@ -6,6 +6,8 @@
  * - card-prices.json: one USD price per card from Scryfall, in cents, dated.
  */
 
+import type { RecommendationsFile } from "./recommend";
+
 /** A combo the deck can put together: its cards, what it does (best first) and its page on Commander Spellbook. */
 export interface DeckCombo {
   id: string;
@@ -27,6 +29,7 @@ const frontOf = (name: string) => name.split(" // ")[0];
 export class ComboIndex {
   private readonly byCard = new Map<string, number[]>();
   private readonly combos: DeckCombo[];
+  private readonly partnersOf = new Map<string, Map<string, number>>();
 
   constructor(wire: CombosWire) {
     if (wire.schemaVersion !== 1 || !Array.isArray(wire.combos)) throw new Error("Invalid deck-combos.json");
@@ -40,6 +43,21 @@ export class ComboIndex {
         this.byCard.get(key)!.push(index);
       }
     });
+  }
+
+  /** Each card this one combos with, and how much: combos more decks play count for more (recommend.ts). */
+  partners(name: string): Map<string, number> {
+    const known = this.partnersOf.get(name);
+    if (known) return known;
+    const out = new Map<string, number>();
+    for (const index of this.byCard.get(name) ?? []) {
+      for (const card of this.combos[index].cards) {
+        const other = frontOf(card);
+        if (other !== name) out.set(other, (out.get(other) ?? 0) + 1 / (1 + index / 3000));
+      }
+    }
+    this.partnersOf.set(name, out);
+    return out;
   }
 
   /**
@@ -111,4 +129,13 @@ function loader<W, T>(path: string, decode: (raw: W) => T): () => Promise<T> {
 }
 
 export const loadCombos = loader("/generated/deck-combos.json", (raw: CombosWire) => new ComboIndex(raw));
+interface FacesWire { schemaVersion: number; artists: string[]; cards: Record<string, [artist: number, stats: string]> }
+/** card-faces.json (scripts/decks/build_card_faces.py): power and toughness (or loyalty) and the artist, for the showcase card look. */
+export class CardFaces {
+  constructor(private readonly wire: FacesWire) { if (wire.schemaVersion !== 1) throw new Error("Invalid card-faces.json"); }
+  stats(name: string): string | undefined { return this.wire.cards[name]?.[1] || undefined; }
+  artist(name: string): string | undefined { const row = this.wire.cards[name]; return row && (this.wire.artists[row[0]] || undefined); }
+}
+export const loadFaces = loader("/generated/card-faces.json", (raw: FacesWire) => new CardFaces(raw));
+export const loadRecommendations = loader("/generated/deck-recommendations.json", (raw: RecommendationsFile) => raw);
 export const loadPrices = loader("/generated/card-prices.json", (raw: PricesWire) => new CardPrices(raw));

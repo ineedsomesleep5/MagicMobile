@@ -125,6 +125,9 @@ struct DeckStudioPlaytestAccumulator {
     private var timelineRecorder = DeckStudioPublicTimelineRecorder()
     private var detailRevoked = false
 
+    /// The game went back to an earlier save (GameUndo): polls count up from the start again.
+    mutating func rewound() { game?.lastRevision = 0 }
+
     /// All that observing a repeated poll would change: detail switched off during a game still ends its timeline.
     mutating func revokeDetail() {
         if game?.end == .inProgress { detailRevoked = true }

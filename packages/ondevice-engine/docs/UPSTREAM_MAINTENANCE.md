@@ -75,6 +75,8 @@ python3 scripts/export_ios_catalogue.py
 python3 scripts/export_ios_catalogue.py --check
 ```
 
+Then rebuild the deck builder's lists from the new catalogue (combos, prices, card looks, recommendations) with `python3 scripts/decks/refresh.py`; docs/DECK_DATA.md names its three downloads, which Caleb approves with the update. `scripts/decks/test_recommendations.py` fails until this is done, so new cards can't ship unrecommended.
+
 The export writes `apps/ios/MagicMobile/Resources/ondevice-catalogue.json`. It retains exact printing identities, rejects ambiguous collector addresses and filters to Commander-eligible sets. Review unavailable names and deck regressions. The registry fingerprint describes inventory, not every byte of rules code.
 
 ## 3. Rebuild with the reviewed native compiler

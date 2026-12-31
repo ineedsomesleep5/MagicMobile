@@ -92,8 +92,8 @@ final class DeckStudioPinnedTabsUITests: XCTestCase {
         app.buttons["Ideas"].press(forDuration: 0.15)
         let ideas = app.scrollViews["deckStudio.ideas.list"]
         XCTAssertTrue(ideas.waitForExistence(timeout: 10))
-        // Ideas opens on Suggested (the offline cards for the commander, DeckStudioSuggestions).
-        let suggested = app.staticTexts["deckStudio.suggestions"]
+        // Ideas opens on Suggested (the offline cards for the commander, DeckRecommendations).
+        let suggested = app.buttons["deckStudio.recommended.all"]
         assertLandsAtTop(suggested, header: header, "Ideas")
         assertTabsPinned(app, at: pinnedTabY)
         ideas.swipeDown()

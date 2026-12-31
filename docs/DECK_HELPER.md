@@ -142,6 +142,69 @@ signal needs the rank baked into the catalogue at build time (Scryfall's `edhrec
 - Table Power's bands and the cut weights are first guesses. The plan is to run the AI decks and a few of Caleb's
   own decks through the test bed and tune until the ordering feels right, then port.
 
+## Recommendations (2026-12-30, Caleb: "as close to EDHREC as possible")
+
+The deck builder's Ideas page (iOS `DeckRecommendations.swift`, web `showcase.tsx`) ranks every card the deck may play:
+
+    score = popularity among the decks that could play it
+          + shared themes and tags + what the commander asks for + its combos      (these three fade as the deck fills)
+          + the deck's own combos + what the deck so far does more than most
+
+`scripts/decks/build_recommendations.py` reads the cards once and writes `deck-recommendations.json` (2.8 MB, 0.7 MB
+gzipped); the apps only add numbers (`DeckRecommender.swift`, `DeckRecommender.kt`, `recommend.ts`), and
+`parity/recommend-cases.json` holds them to the script's own answers.
+
+- **What the commander asks for** (`stat_asks`, `commander`): kinds, creature types, keywords, and since 2026-12-30 the
+  card's numbers and colours: power, toughness, mana value, colour, legendary, historic, party, outlaw, X costs, odd and
+  even, and **no abilities at all**. A card without text is found by what it is (Ruxa gets Gigantosaurus). Each ask weighs
+  by how rare it is, and the cards that reward the same thing (`PAYOFFS`) come with it. A commander with no text but a
+  huge body (Yargle and Multani) asks for cards that use its size.
+- **Popularity** is Scryfall's order plus `reach`: a card is judged among the decks that could run it, which is the idea
+  behind EDHREC's lift ("potential decks").
+- **The deck leads more the fuller it gets** (`handover`), so Goblins under Magnus the Red get Goblins.
+- **Combos in the deck**: each card has one vote to share among its partners; a card in hundreds of combos used to pull
+  every pick towards itself.
+- **Upgrades** (`upgrades`): for a card in the deck, up to three that do the same first job, are as much a creature, cost
+  at most one more, and are alike (`swapAlike`) but suit the deck clearly better (`swapGain`).
+- **Fill to 100** (`fill`, on all three apps since 2026-12-30; before that only the cards in the app's own decks): the cards
+  are ranked once from the commander, the plan and what the player chose, then taken best first inside `FILL`: 37 lands with
+  6 to 26 special ones by number of colours, 10 to 14 of ramp and card draw, 10 to 13 removal, 2 or 3 wipes, few cards at five
+  mana and up, and nothing past the deck's bracket. Below High-Power it doesn't chase combos (Krenko went from 43 to 4).
+  Against the AI decks, with each commander's own decks hidden: spells 23% to 41% right, special lands 36% to 58%. Ranking
+  again after every few picks looked clever and was far worse (28%): Fill learns from itself and runs to 40 ramp cards.
+- **Filters** (`allows`): words, mana value, colour, what it does, new cards (first printed within six months) and hidden
+  gems (past place 1,500).
+
+**New cards need no hand work.** Run `scripts/decks/refresh.py` after every engine update with the newest Scryfall
+Oracle Cards and Oracle Tags files and Commander Spellbook's export; `scripts/decks/test_recommendations.py` (in CI) fails
+while any list is older than the catalogue. Until a card is six months old its popularity is partly guessed from the 40
+cards it most resembles (`settle`): on 1,200 cards held out, the guess ranks them with a correlation of .70 (.56 when
+Tagger has not reached the card yet).
+
+**Why not EDHREC's own numbers.** EDHREC's terms allow personal, noncommercial use, and forbid automated requests and
+using the site to build a similar one; Archidekt's say the same, and Moxfield forbids robots without written approval.
+Caleb decided on 2026-12-30 not to ask EDHREC and to do without. What was checked for free data that day: MTGJSON (MIT) has
+Wizards' precons only, which the app already ships; the GitHub archives of MTGO and MTGTop8 results have no licence or the
+GPL; the MIT cEDH projects hold decks taken from Moxfield; Kaggle's MTGTop8 set (CC0 by its uploader) is a 2021 scrape of
+mostly other formats; TopDeck.gg's API is free with a visible credit but holds tournament lists and needs an account key.
+
+**How close it is** (`--measure`; the AI decks came from EDHREC averages, the precons are Wizards' own):
+
+| | Popularity alone | Tags, 2026-12-30 | Now |
+|---|---|---|---|
+| AI decks: the deck in the top 200 | 39% | 61% | 62% |
+| AI decks: Top picks that are in it | | 42% | 46% |
+| AI decks: the rest, 30 cards in | | 69% | 72% |
+| AI decks: the same under another commander of its colours | | 54% | 64% |
+| Precons: the deck in the top 200 | 20% | 31% | 32% |
+
+Averages hide the point of the stat asks: only 1 commander in 7 has one, and for those the change is from none to right.
+Published yardstick: a matrix factorisation trained on 220,000 Moxfield decks (DeNichilo, Ramapo College, 2025) had 58%
+of its top 10 right with 40% of the deck given; the measures are not the same, so compare with care.
+
+- Tried and dropped: "gives and wants" pairs (tokens want sacrifice outlets), a point or less and worse Top picks; lift
+  learned from Wizards' precons; tags on lands (cost two points).
+
 ## Screens (redesign of 2026-10-26, Caleb: "super user friendly and intuitive, with images of the cards")
 
 Paste once, then five screens under a sticky bar that shows the commander's art, the read in one line, and the running
@@ -184,3 +247,10 @@ Power, EDHREC weights, land ranking), rebuild with `build.py --out <dir> --bulk 
 <cache>` (after `fetch-edhrec.py fetch --cache <cache>`, about an hour the first time, cached after), and republish
 `deck-helper.html` with the `cards/` and `edhrec/` files beside it. The bulk file, the cache and the shards stay out
 of the repo.
+
+## Stepping up a bracket (iOS, 2026-12-30)
+
+When the player's bracket has room for more Game Changers than the deck holds, Upgrades starts with swaps that fill it
+(`DeckRecommender.stepUp`): the Game Changers this commander wants most, each for the deck's weakest card with the same job. The
+400 most played cards go last, so a Craterhoof Behemoth isn't cut for scoring low. Upgrades alone never did this: at Bracket 3 a
+Bracket 2 deck got the same swaps as before. Web and Android don't have it yet.

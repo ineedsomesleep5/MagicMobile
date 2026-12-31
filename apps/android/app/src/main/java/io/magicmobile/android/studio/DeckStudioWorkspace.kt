@@ -98,6 +98,7 @@ import io.magicmobile.android.ui.SfDesign
 import io.magicmobile.android.ui.SfImage
 import io.magicmobile.android.ui.SfWeight
 import java.util.UUID
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -115,7 +116,9 @@ private val workspaceLists = mapOf("Cards" to "deckStudio.cards.list", "Ideas" t
 fun DeckStudioWorkspaceScreen(library: DeckLibraryStore, record: DeckLibraryRecord?, included: Boolean, metadata: NativeDeckMetadataCatalogue?,
                               resolver: OnDeviceDeckResolver?, play: DeckStudioPlaySelection, close: () -> Unit,
                               fix: DeckStudioOpen? = null, consumeFix: () -> Unit = {},
-                              curated: List<io.magicmobile.android.core.Deck> = emptyList(), excluded: Set<String> = emptySet()) {
+                              curated: List<io.magicmobile.android.core.Deck> = emptyList(),
+                              rules: io.magicmobile.android.game.BracketRules = io.magicmobile.android.game.BracketRules.EMPTY,
+                              declaredBracket: io.magicmobile.android.game.CommanderBracket? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val model = remember(record?.id, included) { DeckStudioEditorModel(library, record, included) }
@@ -198,6 +201,30 @@ fun DeckStudioWorkspaceScreen(library: DeckLibraryStore, record: DeckLibraryReco
     val preflight = remember(draft, metadata, resolver) { DeckStudioPreflight(draft, metadata, resolver) }
     // The combos, one card away and the price, from the files the app ships (deck-combos.json, card-prices.json).
     val deckData = rememberDeckStudioData()
+    val recommender = rememberDeckRecommender(deckData, metadata)
+    val bracket = remember(draft, rules, declaredBracket) {
+        val played = draft.rows.filter { DeckStudioDraftPresentation.section(it) in setOf("deck", "commanders") }.map { it.cardName }
+        io.magicmobile.android.game.DeckBracketPreference.effective(rules.evaluate(played).minimum, declaredBracket)
+    }
+    // Ideas' picks for the chosen need, ranked off the main thread as the deck changes; the last ones stay up meanwhile.
+    val suggested by androidx.compose.runtime.produceState<List<io.magicmobile.android.core.CardInfo>?>(null, draft, recommender, suggestNeed, bracket) {
+        val engine = recommender ?: return@produceState
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { DeckFill.suggest(draft, { metadata?.card(it) }, engine, rules, bracket, suggestNeed, 24) }
+    }
+    val fillRoom = DeckFill.room(draft).takeIf { it > 0 && !model.readOnly && recommender != null && DeckStudioDraftPresentation.commanders(draft).isNotEmpty() }
+    /** Fill to 100 from the commander and the cards already here, inside the deck's bracket, as one edit Undo takes back. */
+    fun fill() {
+        val engine = recommender ?: return
+        scope.launch {
+            val adds = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { DeckFill.fill(draft, { metadata?.card(it) }, engine, rules, bracket) }
+            // Only onto the deck it was worked out for.
+            if (adds.isEmpty() || model.draft != draft) return@launch
+            if (model.change { start -> adds.fold(start) { next, add -> DeckStudioEditorOperations.addCopies(next, add.name, "deck", add.quantity) } }) {
+                shelf = BinderShelf.DECK
+                io.magicmobile.android.ui.GameAudio.play(io.magicmobile.android.ui.GameSound.SHUFFLE)
+            }
+        }
+    }
     val facts = remember(draft, metadata, deckData) {
         DeckStudioDeckFacts.make(draft, { metadata?.card(it) }, DeckStudioDraftPresentation.colors(draft, metadata), deckData.combos, deckData.prices)
     }
@@ -422,6 +449,7 @@ fun DeckStudioWorkspaceScreen(library: DeckLibraryStore, record: DeckLibraryReco
             Spacer(Modifier.weight(1f))
             if (model.readOnly) BinderPlaque(title = "Edit a copy") { model.makeEditableCopy() }
             else BinderPlaque(Modifier.testTag("deckStudio.save"), title = "Save", icon = "square.and.arrow.down", enabled = model.canSave) { model.save() }
+            fillRoom?.let { room -> BinderPlaque(Modifier.testTag("deckStudio.fill"), title = if (room == 1) "Fill 1 card" else "Fill $room cards") { fill() } }
             BinderPlaque(icon = "tag.fill", square = true, enabled = model.record != null, label = "Deck tags, notes and import receipt") { showOrganization = true }
             StudioMenu({
                 buildList {
@@ -553,7 +581,7 @@ fun DeckStudioWorkspaceScreen(library: DeckLibraryStore, record: DeckLibraryReco
     }
     val shelfItems: LazyListScope.() -> Unit = { if (deckShelf) deckItems() else catalogueItems() }
     val suggestedItems: LazyListScope.(Dp, @Composable () -> Unit) -> Unit = { minHeight, top ->
-        deckStudioSuggestedItems(draft, metadata, curated, excluded, facts.near, ideaColumns, model.readOnly, suggestNeed, { suggestNeed = it },
+        deckStudioSuggestedItems(draft, metadata, curated, suggested, facts.near, ideaColumns, model.readOnly, suggestNeed, { suggestNeed = it },
             leaderQuery, { leaderQuery = it }, count = { model.cardCount(it, "deck") }, add = { model.add(it, "deck") },
             remove = { model.removeOne(it, "deck") }, inspect = { inspect(it) },
             choose = { name -> model.change { DeckStudioEditorOperations.startWithCommander(it, name) } },

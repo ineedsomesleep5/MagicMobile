@@ -59,7 +59,7 @@ struct DeckStudioImportScreen: View {
                         BinderPage(gutter: .trailing) {
                             VStack(spacing: 0) {
                                 importHead
-                                ScrollView { VStack(alignment: .leading, spacing: 20) { entry }.padding(16) }
+                                ScrollView { VStack(alignment: .leading, spacing: 20) { entry; reviewButton }.padding(16) }
                                     .mask(ArenaScrollFade())
                             }
                         }
@@ -80,13 +80,12 @@ struct DeckStudioImportScreen: View {
                         VStack(spacing: 0) {
                             importHead
                             ScrollView {
-                                VStack(alignment: .leading, spacing: 20) {
+                                VStack(alignment: .leading, spacing: 26) {
                                     entry
                                     reviewed
-                                }.padding(16).frame(maxWidth: 720).frame(maxWidth: .infinity)
+                                }.padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 24).frame(maxWidth: 720).frame(maxWidth: .infinity)
                             }
-                            .mask(ArenaScrollFade())
-                            .safeAreaInset(edge: .bottom) { confirmButton }
+                            .safeAreaInset(edge: .bottom, spacing: 0) { VStack(spacing: 0) { if preview == nil { reviewButton.padding(.horizontal, 16).padding(.vertical, 12) }; confirmButton }.background(ArenaGlass.ground) }
                         }
                     }
                 }
@@ -125,10 +124,15 @@ struct DeckStudioImportScreen: View {
         }.foregroundStyle(DeckStudioPalette.ink).tint(DeckStudioPalette.accent).preferredColorScheme(.dark)
         .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { wide = $0 }
     }
-    /// The binder's head: Cancel as the strap, the page's name stamped beside it.
+    /// The page's head: back, and its name.
     private var importHead: some View {
-        BinderHead(strap: "Cancel", strapIdentifier: "deckStudio.import.cancel", title: "Import deck", strapDisabled: saving,
-                   action: { task?.cancel(); validation.cancelPending(); leave() }) { Color.clear.frame(width: 44, height: 1) }
+        HStack(spacing: 12) {
+            Button { task?.cancel(); validation.cancelPending(); leave() } label: { Label("Cancel", systemImage: "chevron.left") }
+                .buttonStyle(GlassRoundButtonStyle()).disabled(saving).accessibilityIdentifier("deckStudio.import.cancel")
+            Text("Import deck").font(ArenaMenuStyle.title(27)).accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 10)
     }
     /// Sideways the book lies open as a spread: two pages, each with its own content.
     @State private var wide = UIScreen.main.bounds.width > UIScreen.main.bounds.height
@@ -139,22 +143,26 @@ struct DeckStudioImportScreen: View {
     @ViewBuilder private var entry: some View {
         GrimoireChoice(title: "Import method", options: [("Paste", "Paste"), ("Link", "Link"), ("Account", "Archidekt")], selection: $method)
             .disabled(busy || saved != nil || !batch.isEmpty)
-        if !isBatch && batch.isEmpty { commanderPanel }
         inputPanel
+        if !isBatch && batch.isEmpty { commanderPanel }
         if !batch.isEmpty { batchPanel }
         if let error { DeckStudioNotice(title: "Import needs attention", message: error, icon: "exclamationmark.triangle") }
         if busy { ProgressView(saving ? "Saving deck and import details…" : "Preparing review…") }
+    }
+
+    /// The one thing to press next.
+    @ViewBuilder private var reviewButton: some View {
         if method == "Account" {
             if batchDone {
-                Button("Done", action: leave).buttonStyle(DeckStudioButtonStyle()).accessibilityIdentifier("deckStudio.import.batchDone")
+                Button("Done", action: leave).buttonStyle(ArenaButtonStyle(kind: .primary, fontSize: 17, fullWidth: true)).accessibilityIdentifier("deckStudio.import.batchDone")
             } else if !picked.isEmpty {
                 Button(isBatch ? "Import \(picked.count) decks" : "Review deck", action: isBatch ? importPicked : beginPreview)
-                    .buttonStyle(DeckStudioButtonStyle())
+                    .buttonStyle(ArenaButtonStyle(kind: .primary, fontSize: 17, fullWidth: true))
                     .disabled(busy || resolver == nil || saved != nil || !batch.isEmpty)
                     .accessibilityIdentifier("deckStudio.import.review")
             }
         } else {
-            Button("Review decklist", action: beginPreview).buttonStyle(DeckStudioButtonStyle())
+            Button("Review decklist", action: beginPreview).buttonStyle(ArenaButtonStyle(kind: .primary, fontSize: 17, fullWidth: true))
                 .disabled(busy || resolver == nil || saved != nil || (method == "Link" ? link : text).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .accessibilityIdentifier("deckStudio.import.review")
         }
@@ -171,8 +179,8 @@ struct DeckStudioImportScreen: View {
     @ViewBuilder private var confirmButton: some View {
         if let preview {
             Button(saved == nil ? "Save reviewed draft" : "Finish import") { save(preview) }
-                .buttonStyle(DeckStudioButtonStyle()).padding(16).frame(maxWidth: .infinity)
-                .background(GrimoirePaper()).disabled(busy)
+                .buttonStyle(ArenaButtonStyle(kind: .primary, fontSize: 17, fullWidth: true)).padding(.horizontal, 16).padding(.vertical, 12)
+                .disabled(busy)
                 .accessibilityIdentifier("deckStudio.import.confirm")
         }
     }
@@ -180,22 +188,19 @@ struct DeckStudioImportScreen: View {
     private var commanderPanel: some View {
         DeckStudioPanel {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Commander").font(.headline)
+                Text("Commander").font(ArenaMenuStyle.title(19))
                 if let commander {
                     HStack(spacing: 12) {
-                        if !dynamicType.isAccessibilitySize {
-                            DeckStudioArtwork(name: commander).frame(width: 40, height: 56).clipShape(RoundedRectangle(cornerRadius: 5))
-                        }
+                        if !dynamicType.isAccessibilitySize { DeckStudioArtwork(name: commander).frame(width: 46, height: 62) }
                         VStack(alignment: .leading, spacing: 3) {
                             Text(commander).font(.subheadline.weight(.semibold))
-                            Text("Leads the deck, even if the list marks another card or none.").font(.caption).foregroundStyle(DeckStudioPalette.secondaryInk)
                         }
                         Spacer(minLength: 0)
                         Button("Change") { self.commander = nil; commanderQuery = "" }
                             .frame(minWidth: 44, minHeight: 44).accessibilityIdentifier("deckStudio.import.commander.change")
                     }.accessibilityElement(children: .combine)
                 } else {
-                    TextField("Type a commander's name", text: $commanderQuery).textFieldStyle(GrimoireFieldStyle())
+                    TextField("Optional: search for one", text: $commanderQuery).textFieldStyle(GrimoireFieldStyle())
                         .autocorrectionDisabled().textInputAutocapitalization(.never).submitLabel(.done)
                         .onSubmit { if let first = commanderSuggestions.first { chooseCommander(first.name) } }
                         .accessibilityIdentifier("deckStudio.import.commander.search")
@@ -236,9 +241,9 @@ struct DeckStudioImportScreen: View {
                 .disabled(busy || listing || archidektUser.trimmingCharacters(in: .whitespaces).isEmpty)
                 .accessibilityIdentifier("deckStudio.import.archidekt.find")
         }
-        Toggle("Exclude sideboard / maybeboard", isOn: $excludeSideboards)
-        Text("Lists the public decks on that Archidekt account. No sign-in: private and unlisted decks don't appear, so make them public or paste their text export. This contacts Archidekt.")
-            .font(.caption).foregroundStyle(DeckStudioPalette.secondaryInk)
+        Toggle("Leave out the sideboard and maybeboard", isOn: $excludeSideboards).font(.system(size: 15))
+        Text("Shows that account's public decks. This contacts Archidekt.")
+            .font(.system(size: 13)).foregroundStyle(DeckStudioPalette.secondaryInk)
         if listing { ProgressView("Asking Archidekt…") }
         if archidektSearched && archidektDecks.isEmpty && !listing {
             Text("No public decks found for \"\(archidektUser.trimmingCharacters(in: .whitespaces))\".").font(.callout)
@@ -348,50 +353,58 @@ struct DeckStudioImportScreen: View {
         commanderSuggestions = found
     }
     private var inputPanel: some View {
-        DeckStudioPanel {
-            VStack(alignment: .leading, spacing: 14) {
-                if method == "Paste" {
-                    TextField("Deck name", text: $name).textFieldStyle(GrimoireFieldStyle())
-                    TextEditor(text: $text).font(.body.monospaced()).frame(minHeight: 220)
-                        .scrollContentBackground(.hidden).padding(10).grimoireField(cornerRadius: 12)
-                        .textInputAutocapitalization(.never).autocorrectionDisabled().accessibilityLabel("Decklist text")
-                    Text("Commander\n1 Your Commander\n\nDeck\n1 Sol Ring").font(.caption.monospaced()).foregroundStyle(DeckStudioPalette.secondaryInk)
-                    Button("Open text or native JSON file", systemImage: "doc") { filePicker = true }.frame(minHeight: 44)
-                } else if method == "Link" {
-                    TextField("Public Archidekt or Moxfield deck URL", text: $link)
-                        .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().textFieldStyle(GrimoireFieldStyle())
-                    Toggle("Exclude sideboard / maybeboard", isOn: $excludeSideboards)
-                    Button("Switch to pasted export") { method = "Paste" }.frame(minHeight: 44)
-                } else {
-                    archidektPicker
+        VStack(alignment: .leading, spacing: 12) {
+            if method == "Paste" {
+                TextEditor(text: $text).font(.system(size: 15, design: .monospaced)).frame(minHeight: 230)
+                    .scrollContentBackground(.hidden).padding(12).grimoireField(cornerRadius: 18)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled().accessibilityLabel("Decklist text")
+                    // What a list looks like, until there is one.
+                    .overlay(alignment: .topLeading) {
+                        if text.isEmpty {
+                            Text("1 Sol Ring\n1 Command Tower\n10 Forest").font(.system(size: 15, design: .monospaced)).foregroundStyle(ArenaMenuStyle.text.opacity(0.32))
+                                .padding(.horizontal, 17).padding(.vertical, 20).allowsHitTesting(false).accessibilityHidden(true)
+                        }
+                    }
+                HStack(spacing: 10) {
+                    Button("Paste", systemImage: "doc.on.clipboard") { if let copied = UIPasteboard.general.string { text = copied } }
+                        .buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 15, fullWidth: true)).accessibilityLabel("Paste from the clipboard")
+                    Button("Choose file", systemImage: "doc") { filePicker = true }.buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 15, fullWidth: true))
                 }
-            }.disabled(busy || saved != nil)
-        }
+                Text("Name").font(ArenaMenuStyle.title(19)).padding(.top, 12)
+                TextField("Deck name", text: $name).textFieldStyle(GrimoireFieldStyle())
+            } else if method == "Link" {
+                TextField("Archidekt or Moxfield link", text: $link)
+                    .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().textFieldStyle(GrimoireFieldStyle())
+                Toggle("Leave out the sideboard and maybeboard", isOn: $excludeSideboards).font(.system(size: 15))
+            } else {
+                archidektPicker
+            }
+        }.disabled(busy || saved != nil)
     }
     private func review(_ preview: OnDeviceDeckLinkImporter.Preview) -> some View {
         let draft = NativeDeckDraft(deck: preview.deck)
         return DeckStudioPanel {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(preview.deck.name).font(.title2.weight(.semibold))
-                Label("Parsed · syntax accepted", systemImage: "checkmark.circle")
-                Label(preview.unresolvedNames.isEmpty ? "Every card found"
-                      : "\(preview.unresolvedNames.count) not in MagicMobile yet: \(preview.unresolvedNames.prefix(4).joined(separator: ", "))\(preview.unresolvedNames.count > 4 ? "…" : "")",
-                      systemImage: preview.unresolvedNames.isEmpty ? "checkmark.circle" : "exclamationmark.triangle")
-                Text("\(DeckStudioDraftPresentation.gameCount(draft)) main + commander cards; \(preview.deck.totalCards) across all imported sections.")
-                    .font(.caption).foregroundStyle(DeckStudioPalette.secondaryInk)
-                Text("Parsing and name resolution do not certify Commander legality. Check with XMage below, or save an unfinished draft and continue editing. Validation never silently discards other boards.")
-                    .font(.caption).foregroundStyle(DeckStudioPalette.secondaryInk)
-                DisclosureGroup("Review cards and sections") {
+            VStack(alignment: .leading, spacing: 16) {
+                ShowcaseHeadline(name: preview.deck.commander?.cardName ?? "", title: preview.deck.name)
+                HStack(alignment: .top, spacing: 10) {
+                    BigNumber(value: "\(DeckStudioDraftPresentation.gameCount(draft))", label: "cards")
+                    BigNumber(value: "\(preview.deck.totalCards - DeckStudioDraftPresentation.gameCount(draft))", label: "in other sections")
+                    BigNumber(value: "\(preview.unresolvedNames.count)", label: "not found")
+                }
+                if !preview.unresolvedNames.isEmpty {
+                    Text("Not in MagicMobile yet: \(preview.unresolvedNames.prefix(4).joined(separator: ", "))\(preview.unresolvedNames.count > 4 ? "…" : "")")
+                        .font(.system(size: 14)).foregroundStyle(DeckStudioPalette.warning)
+                }
+                DisclosureGroup("All cards") {
                     ForEach(draft.rows) { row in
                         HStack { Text("\(row.quantity)× \(row.cardName)"); Spacer(); Text(DeckStudioDraftPresentation.section(row)).font(.caption) }
                         if preview.unresolvedNames.contains(row.cardName) { Text("Not in MagicMobile yet; kept in the draft").font(.caption).foregroundStyle(DeckStudioPalette.warning) }
                     }
                 }
                 if !preview.annotations.isEmpty {
-                    DisclosureGroup("\(preview.annotations.count) source annotations") {
+                    DisclosureGroup("\(preview.annotations.count) notes from the list") {
                         ForEach(Array(preview.annotations.enumerated()), id: \.offset) { _, note in Text("Line \(note.line): \(note.text)").font(.caption) }
                     }
-                    Text("An on-device import receipt preserves these annotations and the reviewed deck. A printing written as (SET) number is kept as that card's chosen artwork; it does not change the compiled gameplay identity.").font(.caption2)
                 }
             }
         }

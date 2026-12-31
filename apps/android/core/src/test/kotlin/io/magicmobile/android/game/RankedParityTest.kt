@@ -27,7 +27,7 @@ class RankedParityTest {
     private val bracketDecks = AIDeckPool.parse(File(repo, "apps/ios/MagicMobile/Resources/ai-decks.json").readText())
     /** The five precons are Core AI decks too (PreconCatalog.swift; the app reads them from precons.json). */
     private val pool = Regex("""id:\s*"([^"]+)"""").findAll(File(repo, "apps/ios/MagicMobile/PreconCatalog.swift").readText())
-        .map { AIDeck(it.groupValues[1], it.groupValues[1], "", "", "", CommanderBracket.CORE, Deck(it.groupValues[1], emptyList())) }.toList() + bracketDecks
+        .map { AIDeck(it.groupValues[1], it.groupValues[1], "", "", "", CommanderBracket.BATTLECRUISER, Deck(it.groupValues[1], emptyList())) }.toList() + bracketDecks
 
     private fun rows(key: String) = root[key]!!.jsonArray.map { it.jsonObject }
     private fun int(o: JsonObject, key: String) = o[key]!!.jsonPrimitive.int
@@ -192,7 +192,7 @@ class RankedParityTest {
     }
 
     @Test fun brackets() {
-        assertEquals("the February 2026 list", 53, rules.gameChangers.size)
+        assertEquals("the December 2026 list", 59, rules.gameChangers.size)
         for (item in rows("brackets")) {
             val name = str(item, "name")
             val report = rules.evaluate(item["cards"]!!.jsonArray.map { it.jsonPrimitive.content })
@@ -201,7 +201,12 @@ class RankedParityTest {
             assertEquals(name, item["massLandDenial"]!!.jsonArray.map { it.jsonPrimitive.content }, report.massLandDenial)
             assertEquals(name, item["extraTurns"]!!.jsonArray.map { it.jsonPrimitive.content }, report.extraTurns)
             assertEquals(name, int(item, "combos"), report.combos.size)
-            assertEquals(name, int(item, "earlyCombos"), report.earlyCombos.size)
+            assertEquals(name, item["fastMana"]!!.jsonArray.map { it.jsonPrimitive.content }, report.fastMana)
+            val keeping = item["keeping"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty().toSet()
+            for ((bracket, over) in item["over"]?.jsonObject.orEmpty()) {
+                assertEquals(name, over.jsonArray.map { it.jsonPrimitive.content },
+                    rules.cardsOver(CommanderBracket.of(bracket.toInt())!!, report, keeping))
+            }
         }
         for (item in rows("effective")) {
             val declared = item["declared"].takeIf { it != null && it !is JsonNull }?.jsonPrimitive?.int?.let(CommanderBracket::of)
@@ -246,7 +251,7 @@ class RankedParityTest {
         assertEquals(three[0].id, fresh.id)
     }
 
-    /** Bronze (and Quick Match at Core or below) meets only the official precons, whatever the bracket asked. */
+    /** Bronze (and Quick Match at Battlecruiser or below) meets only the official precons, whatever the bracket asked. */
     @Test fun preconsOnlyPicksAPrecon() {
         assertTrue(RankTier.BRONZE.preconOpponentsOnly)
         assertFalse(RankTier.SILVER.preconOpponentsOnly)

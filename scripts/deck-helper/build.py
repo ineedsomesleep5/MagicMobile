@@ -41,7 +41,7 @@ def main():
         sys.exit(f'{index_path} is missing: pass --bulk once to build the card shards')
     index = json.loads(index_path.read_text())
     brackets = json.loads(args.brackets.read_text())
-    rules = {k: brackets[k] for k in ('rulesDate', 'brackets', 'chainedExtraTurns', 'gameChangers', 'massLandDenial', 'extraTurns', 'combos')}
+    rules = {k: brackets[k] for k in ('rulesDate', 'brackets', 'gameChangers', 'fastMana', 'massLandDenial', 'extraTurns', 'combos')}
     weights = json.loads(args.weights.read_text())
     power = {k: weights[k] for k in ('weights', 'norms', 'penalties', 'ladder', 'scale')}
     samples = {'krenko': (HERE / 'sample-krenko-core.txt').read_text(), 'edgar': (HERE / 'sample-edgar-core.txt').read_text()}

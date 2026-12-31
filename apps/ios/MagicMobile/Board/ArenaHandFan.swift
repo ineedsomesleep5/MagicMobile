@@ -130,9 +130,9 @@ struct ArenaHandFan: View {
                  legal: playable.contains { $0.type == "play_land" }, castOffered: playable.contains { $0.type == "cast_spell" },
                  zoneName: "Hand", width: cardSize.width, height: cardSize.height)
             .overlay(alignment: .top) {
-                // A crowded fan shows the cost only on the card under the finger: fourteen badges piled into one row.
-                if !crowded || lifted || posture == .spread {
-                    HandManaCost(cost: card.card.manaCost ?? playable.first?.manaCost)
+                // The card shows its own cost; one that came without it (played from another zone) takes the action's.
+                if (card.card.manaCost ?? "").isEmpty, let cost = playable.first?.manaCost, !crowded || lifted || posture == .spread {
+                    HandManaCost(cost: cost)
                         .offset(y: -14).allowsHitTesting(false).accessibilityHidden(true)
                 }
             }
@@ -176,7 +176,8 @@ struct ArenaHandFan: View {
         // A spread card is already whole: it only rises a little.
         let rise = canvas.length(posture == .spread ? 14 : posture == .raised ? layout.hand.lift : layout.hand.liftDown)
         // Never below the point where the whole card clears the bottom edge.
-        let highest = canvas.screen.height - cardSize.height * liftedScale / 2 - canvas.length(8)
+        let floor = posture == .resting ? canvas.liftFloor : nil
+        let highest = (floor ?? canvas.screen.height - canvas.length(8)) - cardSize.height * liftedScale / 2
         return CGPoint(x: home.center.x, y: min(home.center.y - rise, highest))
     }
 

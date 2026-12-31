@@ -90,22 +90,22 @@ struct AwardMedal: View {
 /// A row of awards, best first. Tapping one opens it.
 struct AwardShelf: View {
     let awards: [Award]
-    var size: CGFloat = 60
+    var size: CGFloat = 64
     @State private var open: Award?
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(alignment: .top, spacing: 12) {
+            HStack(alignment: .top, spacing: 14) {
                 ForEach(awards) { award in
                     Button { GameAudio.shared.play(.uiOpen); open = award } label: {
-                        VStack(spacing: size * 0.08) {
+                        VStack(spacing: size * 0.14) {
                             AwardMedal(award: award, size: size)
-                            Text(award.name).font(ArenaMenuStyle.font(max(10, size * 0.18), .semibold)).multilineTextAlignment(.center)
-                                .lineLimit(2).minimumScaleFactor(0.8)
+                            Text(award.name).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.text)
+                                .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.85)
                         }
-                        .frame(width: size * 1.55)
+                        .frame(width: size * 1.5)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(BrandPressStyle())
                     .accessibilityLabel(award.name)
                     .accessibilityHint(award.detail)
                     .accessibilityIdentifier("award.\(award.id)")
@@ -131,26 +131,27 @@ struct AwardCeremony: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.9).ignoresSafeArea()
-            VStack(spacing: 12) {
+            ArenaGlass.ground.opacity(0.95).ignoresSafeArea()
+            RadialGradient(colors: [award.tint.opacity(0.3), .clear], center: UnitPoint(x: 0.5, y: 0.4), startRadius: 0, endRadius: 330)
+                .ignoresSafeArea().opacity(shown ? 1 : 0).accessibilityHidden(true)
+            VStack(spacing: 10) {
                 Spacer(minLength: 0)
-                if isNew { ArenaCaps(text: String(localized: "New award")) }
-                AwardMedal(award: award, size: 170).scaleEffect(shown ? 1 : 0.6).opacity(shown ? 1 : 0).padding(.vertical, 14)
-                Text(award.name).font(.system(size: 28, weight: .black, design: .serif)).multilineTextAlignment(.center)
-                    .foregroundStyle(LinearGradient(colors: [Color(red: 1, green: 0.9, blue: 0.62), award.tint], startPoint: .top, endPoint: .bottom))
+                if isNew { Text(String(localized: "New award")).font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(ArenaMenuStyle.gold) }
+                AwardMedal(award: award, size: 190).scaleEffect(shown ? 1 : 0.6).opacity(shown ? 1 : 0).padding(.vertical, 18)
+                Text(award.name).font(ArenaMenuStyle.title(36)).multilineTextAlignment(.center).foregroundStyle(ArenaMenuStyle.text)
                     .accessibilityAddTraits(.isHeader)
                 if !award.detail.isEmpty {
-                    Text(award.detail).font(ArenaMenuStyle.font(15, .medium)).foregroundStyle(ArenaGlass.text).multilineTextAlignment(.center)
+                    Text(award.detail).font(ArenaMenuStyle.font(16, .medium)).foregroundStyle(ArenaMenuStyle.text).multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if !award.caption.isEmpty {
-                    Text(award.caption).font(ArenaMenuStyle.font(12, .semibold)).foregroundStyle(ArenaMenuStyle.dim).multilineTextAlignment(.center)
+                    Text(award.caption).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.dim).multilineTextAlignment(.center)
                 }
                 Spacer(minLength: 0)
-                Button { GameAudio.shared.play(.uiClose); close() } label: { Text(String(localized: "Continue")).frame(minWidth: 180) }
-                    .buttonStyle(ArenaButtonStyle(kind: .primary, fontSize: 18))
+                Button(String(localized: "Continue")) { GameAudio.shared.play(.uiClose); close() }
+                    .buttonStyle(ArenaPlayButtonStyle(fontSize: 21)).frame(maxWidth: 440).frame(height: 56)
                     .accessibilityIdentifier("award.ceremony.continue")
-                    .padding(.bottom, 28)
+                    .padding(.bottom, 20)
             }
             .padding(.horizontal, 24)
         }

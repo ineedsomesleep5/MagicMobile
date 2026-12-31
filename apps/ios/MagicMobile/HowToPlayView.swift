@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// "How to play" (Caleb, 2026-10-03; Arena's look since 2026-10-22): a chooser of tutorial tiles over card art,
-/// each tutorial a run of glass pages with an animated scene built from the table's own pieces (frames, ribbons,
-/// medallions, gems, the hourglass). `HowToPlayView()` opens the chooser; `HowToPlayView(tutorialID:)`
-/// opens straight into one tutorial, which is how the first-launch walkthrough opens.
+/// "How to play" (Caleb, 2026-10-03; on the page itself since 2026-12-30): a chooser of tutorials as pictures, each a run
+/// of pages with an animated scene built from the table's own pieces (cards, players, gems, the hourglass) over a few
+/// words. `HowToPlayView()` opens the chooser; `HowToPlayView(tutorialID:)` opens straight into one tutorial, which is how
+/// the first-launch walkthrough opens.
 struct HowToPlayView: View {
     private let startID: String?
     /// Starts the guided first game (GuidedGame.swift); the chooser offers it when set.
@@ -61,8 +61,8 @@ struct HowToPlayView: View {
 
 // MARK: - Chooser
 
-/// Arena's Learn page: the tutorials as tiles over card art, side by side when the phone lies sideways (all one height,
-/// Begin on one line along their foot) and stacked when it stands; the guided first game first when the menu offers it.
+/// The tutorials as pictures with their name on them, side by side when the phone lies sideways and stacked when it stands.
+/// The lessons (or the guided first game) lead when the menu offers them.
 private struct HowToPlayChooser: View {
     let choose: (HowToPlayTutorial) -> Void
     let playGuided: (() -> Void)?
@@ -70,30 +70,19 @@ private struct HowToPlayChooser: View {
     let close: () -> Void
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
+    private var wide: Bool { verticalSizeClass == .compact }
+
     var body: some View {
         VStack(spacing: 0) {
             ArenaPanelHeader(title: HowToPlayText.title, closeIdentifier: "howToPlay.close")
-            if verticalSizeClass == .compact {
-                // Sideways the tiles share the panel's height, so nothing is left empty under them; at the largest text
-                // sizes they scroll instead.
-                ViewThatFits(in: .vertical) {
-                    HStack(alignment: .top, spacing: 14) { books }
-                        .frame(minHeight: 260, maxHeight: .infinity)
-                        .padding(16)
-                    ScrollView {
-                        HStack(alignment: .top, spacing: 14) { books }
-                            .padding(16)
-                    }
-                }
+            if wide {
+                HStack(spacing: 14) { books }.frame(minHeight: 180, idealHeight: 240, maxHeight: .infinity)
+                    .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 16)
             } else {
-                // Upright the three tiles fit the panel; shorter art keeps every Begin in view (the judge, 2026-10-22).
                 ScrollView {
-                    VStack(spacing: 12) { books }
-                        .padding(16)
-                        .frame(maxWidth: 560)
-                        .frame(maxWidth: .infinity)
+                    VStack(spacing: 14) { books }.padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 24).frame(maxWidth: 600).frame(maxWidth: .infinity)
                 }
-                .scrollBounceBehavior(.basedOnSize)
+                .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
                 .mask(ArenaScrollFade(depth: 20))
             }
         }
@@ -103,110 +92,44 @@ private struct HowToPlayChooser: View {
         if let openLessons {
             // The lessons first: short scripted games on the real board, the guided game as their last step.
             // Zoomed in so the printing's frame stays outside the tile, framed on the bears' faces.
-            book(id: "lessons", title: LessonText.title, subtitle: "", icon: "graduationcap.fill",
-                 art: "Grizzly Bears", colors: ["G"], action: HowToPlayText.begin, primary: true, artScale: 1.16, artFocus: 0, choose: openLessons)
+            book(id: "lessons", title: LessonText.title, art: "Grizzly Bears", colors: ["G"], leads: true, scale: 1.16, focus: 0, choose: openLessons)
         } else if let playGuided {
-            book(id: "guided", title: GuidedGameText.title, subtitle: GuidedGameText.subtitle, icon: "graduationcap.fill",
-                 art: "Emmara, Soul of the Accord", colors: ["G", "W"], action: GuidedGameText.start, primary: true, choose: playGuided)
+            book(id: "guided", title: GuidedGameText.title, subtitle: GuidedGameText.subtitle, art: "Emmara, Soul of the Accord", colors: ["G", "W"],
+                 leads: true, choose: playGuided)
         }
         ForEach(HowToPlayText.tutorials) { tutorial in
-            book(id: tutorial.id, title: tutorial.title, subtitle: tutorial.subtitle,
-                 icon: tutorial.id == "commander" ? "crown.fill" : "table.furniture",
-                 art: tutorial.id == "commander" ? "The Ur-Dragon" : "Teferi, Temporal Archmage",
-                 colors: tutorial.id == "commander" ? ["W", "U", "B", "R", "G"] : ["U"],
-                 action: HowToPlayText.begin) { choose(tutorial) }
+            let commander = tutorial.id == "commander"
+            book(id: tutorial.id, title: tutorial.title, subtitle: tutorial.subtitle, art: commander ? "The Ur-Dragon" : "Teferi, Temporal Archmage",
+                 colors: commander ? ["W", "U", "B", "R", "G"] : ["U"]) { choose(tutorial) }
         }
     }
 
-    /// Arena's Learn tiles: a card's art over the title, its plaque at the tile's foot. What it teaches is VoiceOver's
-    /// (the judge, 2026-10-22: no descriptions); the guided game is the one ember plaque, the tutorials leather, as Arena
-    /// keeps ember for the single primary action.
-    private func book(id: String, title: String, subtitle: String, icon: String, art: String, colors: [String], action: String,
-                      primary: Bool = false, artScale: CGFloat = 1.06, artFocus: CGFloat = 0.3, choose: @escaping () -> Void) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+    /// A tutorial as a picture. What it teaches is VoiceOver's (the judge, 2026-10-22: no descriptions).
+    private func book(id: String, title: String, subtitle: String = "", art: String, colors: [String], leads: Bool = false,
+                      scale: CGFloat = 1.06, focus: CGFloat = 0.3, choose: @escaping () -> Void) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         return Button(action: choose) {
-            if verticalSizeClass == .compact { sideways(title: title, icon: icon, art: art, colors: colors, action: action, primary: primary, artScale: artScale, artFocus: artFocus) }
-            else { upright(title: title, icon: icon, art: art, colors: colors, action: action, primary: primary, artScale: artScale, artFocus: artFocus) }
+            ZStack(alignment: .bottomLeading) {
+                ArenaArt(name: art, colors: colors, variant: .inspection, focus: focus).scaleEffect(scale)
+                LinearGradient(stops: [.init(color: .clear, location: 0.35), .init(color: ArenaGlass.ground.opacity(0.95), location: 0.98)], startPoint: .top, endPoint: .bottom)
+                Text(title).font(ArenaMenuStyle.title(leads && !wide ? 27 : 23)).foregroundStyle(ArenaMenuStyle.text)
+                    .multilineTextAlignment(.leading).lineLimit(3).minimumScaleFactor(0.8)
+                    .shadow(color: .black, radius: 4).padding(16)
+            }
+            .frame(maxWidth: .infinity, maxHeight: wide ? .infinity : nil)
+            .frame(height: wide ? nil : leads ? 262 : 200)
+            .clipShape(shape).contentShape(shape)
         }
-        .buttonStyle(.plain)
-        .background(shape.fill(Color.black.opacity(0.45)))
-        .clipShape(shape)
-        .overlay(shape.strokeBorder(ArenaGlass.hairline, lineWidth: 1))
-        .shadow(color: .black.opacity(0.5), radius: 8, y: 4)
-        .contentShape(Rectangle())
+        .buttonStyle(BrandPressStyle())
         .accessibilityLabel(subtitle.isEmpty ? title : "\(title). \(subtitle)")
         .accessibilityIdentifier("howToPlay.tutorial.\(id)")
-    }
-
-    private func emblem(_ icon: String) -> some View {
-        ArenaEmblem(symbol: icon, size: 16, lit: true)
-            .frame(width: 34, height: 34)
-            .background(Circle().fill(Color.black.opacity(0.7)))
-            .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 0.9))
-            .padding(10)
-    }
-
-    /// Upright, Arena's way (Caleb, 2026-10-26: the thin strips showed shoulders, not faces, under a gap): the art fills
-    /// the tile, sharp and framed on its upper part, with the title and plaque on a shade along its foot.
-    private func upright(title: String, icon: String, art: String, colors: [String], action: String, primary: Bool,
-                         artScale: CGFloat, artFocus: CGFloat) -> some View {
-        ZStack(alignment: .bottom) {
-            ArenaArt(name: art, colors: colors, variant: .inspection, focus: artFocus)
-                .scaleEffect(artScale)
-            LinearGradient(colors: [.clear, .black.opacity(0.55), .black.opacity(0.88)], startPoint: .top, endPoint: .bottom)
-                .frame(height: 96)
-            HStack(alignment: .bottom, spacing: 10) {
-                Text(title)
-                    .font(ArenaMenuStyle.font(19, .bold))
-                    .foregroundStyle(ArenaMenuStyle.text)
-                    .shadow(color: .black, radius: 3, y: 1)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                HowToPlayPlaque(text: action, icon: "chevron.right", primary: primary)
-            }
-            .padding(14)
-        }
-        .frame(height: 158)
-        .frame(maxWidth: .infinity)
-        .clipped()
-        .overlay(alignment: .topLeading) { emblem(icon) }
-        .multilineTextAlignment(.leading)
-    }
-
-    private func sideways(title: String, icon: String, art: String, colors: [String], action: String, primary: Bool,
-                          artScale: CGFloat, artFocus: CGFloat) -> some View {
-        Group {
-            VStack(alignment: .leading, spacing: 0) {
-                // Cropped in from every edge, so a printing's frame never shows along the art's border.
-                ArenaArt(name: art, colors: colors, variant: .inspection, focus: artFocus)
-                    .frame(height: 104)
-                    .scaleEffect(max(1.14, artScale))
-                    .clipped()
-                    .overlay(alignment: .topLeading) { emblem(icon) }
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(title)
-                        .font(ArenaMenuStyle.font(19, .bold))
-                        .foregroundStyle(ArenaMenuStyle.text)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 10)
-                    HStack {
-                        Spacer(minLength: 0)
-                        HowToPlayPlaque(text: action, icon: "chevron.right", primary: primary)
-                    }
-                }
-                .padding(14)
-                .frame(maxHeight: .infinity, alignment: .top)
-            }
-            .multilineTextAlignment(.leading)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        }
     }
 }
 
 // MARK: - Book
 
-/// One tutorial: its title, swipeable glass pages, gold progress diamonds and the Back, Next and Done plaques. The
-/// identifiers match the previous walkthrough's, so its UI tests hold.
+/// One tutorial: its title, swipeable pages, a dot a page, and Next (Done on the last) with Back beside it. The identifiers
+/// match the previous walkthrough's, so its UI tests hold.
 private struct HowToPlayBook: View {
     let tutorial: HowToPlayTutorial
     /// Returns to the chooser; nil when the book opened by itself.
@@ -236,52 +159,43 @@ private struct HowToPlayBook: View {
         .onChange(of: index) { _, _ in GameAudio.shared.play(.pageFlip) }
     }
 
-    /// The panel's head, as `ArenaPanelHeader` draws it: back to the tutorials, the title in large type, and Skip.
+    /// Back to the tutorials, the title in large type, and Skip, laid out as `ArenaPanelHeader` is.
     private var header: some View {
-        HStack(spacing: 4) {
-            if let backToChooser {
-                Button(action: backToChooser) {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 16, weight: .heavy))
-                        .foregroundStyle(ArenaMenuStyle.text)
-                        .frame(width: 40, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(HowToPlayText.title)
-                .accessibilityIdentifier("howToPlay.chooser")
-            }
+        HStack(spacing: 8) {
+            if let backToChooser { PlayBackButton(identifier: "howToPlay.chooser", action: backToChooser).accessibilityLabel(HowToPlayText.title) }
             Text(tutorial.title)
-                .font(ArenaMenuStyle.font(22, .bold))
+                .font(ArenaMenuStyle.title(verticalSizeClass == .compact ? 25 : 30))
                 .foregroundStyle(ArenaMenuStyle.text)
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
-            Button(HowToPlayText.skip, action: close)
-                .buttonStyle(ArenaPillButtonStyle())
-                .opacity(isLast ? 0 : 1)
-                .disabled(isLast)
-                .accessibilityHidden(isLast)
-                .accessibilityIdentifier("howToPlay.skip")
+            Button(action: close) {
+                Text(HowToPlayText.skip).font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
+                    .padding(.horizontal, 10).frame(minHeight: 48).contentShape(Rectangle())
+            }
+            .buttonStyle(BrandPressStyle())
+            .opacity(isLast ? 0 : 1)
+            .disabled(isLast)
+            .accessibilityHidden(isLast)
+            .accessibilityIdentifier("howToPlay.skip")
         }
-        .padding(.leading, backToChooser == nil ? 18 : 6)
+        .padding(.leading, backToChooser == nil ? 20 : 10)
         .padding(.trailing, 10)
         .padding(.top, 6)
-        .overlay(alignment: .bottom) { Rectangle().fill(ArenaGlass.hairline).frame(height: 1).opacity(0.45) }
     }
 
-    /// The gold diamonds, then Back as the leather plaque and Next (or Done) as the ember one. Sideways the diamonds
-    /// sit between the two plaques, so the whole page fits under the top bar (the judge, 2026-10-22: the plaques' rims
-    /// were cut by the panel's foot); the row keeps the pages' side insets.
+    /// The dots, then Back and the page's one main button. Sideways the dots sit between the two, so the whole page fits
+    /// under the top bar.
     private var footer: some View {
         let wide = verticalSizeClass == .compact
-        return VStack(spacing: 10) {
+        return VStack(spacing: 12) {
             if !wide { progress }
             HStack(spacing: 12) {
                 backButton
-                if wide { progress.fixedSize() }
-                forwardButton
+                if wide { Spacer(minLength: 0); progress.fixedSize(); Spacer(minLength: 0) }
+                forwardButton.frame(maxWidth: wide ? 260 : .infinity)
             }
+            .frame(height: wide ? 46 : 56)
         }
         .frame(maxWidth: wide ? .infinity : 560)
         .padding(.horizontal, 20)
@@ -292,37 +206,28 @@ private struct HowToPlayBook: View {
     private var backButton: some View {
         Button { go(-1) } label: { Text(HowToPlayText.back) }
             .buttonStyle(ArenaPlayButtonStyle(cancel: true, fontSize: 17))
-            .frame(height: 46)
+            .frame(width: 112)
             .disabled(index == 0)
-            .opacity(index == 0 ? 0.5 : 1)
             .accessibilityIdentifier("howToPlay.back")
     }
 
     @ViewBuilder private var forwardButton: some View {
         if isLast {
             Button(action: close) { Text(HowToPlayText.done) }
-                .buttonStyle(ArenaPlayButtonStyle(fontSize: 17))
-                .frame(height: 46)
+                .buttonStyle(ArenaPlayButtonStyle(fontSize: 21))
                 .accessibilityIdentifier("howToPlay.done")
         } else {
             Button { go(1) } label: { Text(HowToPlayText.next) }
-                .buttonStyle(ArenaPlayButtonStyle(fontSize: 17))
-                .frame(height: 46)
+                .buttonStyle(ArenaPlayButtonStyle(fontSize: 21))
                 .accessibilityIdentifier("howToPlay.next")
         }
     }
 
-    /// Gold diamonds, the current page's lit; VoiceOver hears "Page 3 of 12" and can swipe up or down.
+    /// A dot a page, the current one long and lit; VoiceOver hears "Page 3 of 12" and can swipe up or down.
     private var progress: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 6) {
             ForEach(pages.indices, id: \.self) { page in
-                // Gold diamonds, the current page's lit.
-                Rectangle()
-                    .fill(page == index ? AnyShapeStyle(ArenaMenuStyle.goldFill) : AnyShapeStyle(Color.white.opacity(0.18)))
-                    .frame(width: page == index ? 8 : 5.5, height: page == index ? 8 : 5.5)
-                    .rotationEffect(.degrees(45))
-                    .shadow(color: page == index ? ArenaMenuStyle.gold.opacity(0.7) : .clear, radius: 3)
-                    .frame(width: 11, height: 11)
+                Capsule().fill(page == index ? ArenaMenuStyle.ember : Color.white.opacity(0.22)).frame(width: page == index ? 20 : 6, height: 6)
             }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: index)
@@ -346,8 +251,8 @@ private struct HowToPlayBook: View {
     }
 }
 
-/// One page: the scene in its dark inset, then the title and words on glass. When the words fit, the picture grows into
-/// the page's height, so a tall panel is never half empty; at large text sizes the page scrolls, so nothing clips.
+/// One page: the scene, large, then its title and a few words on the page itself. When the words fit, the picture grows into
+/// the page's height, so a tall panel is never half empty; when they don't, the page scrolls, so nothing clips.
 private struct HowToPlayPageView: View {
     let tutorialID: String
     let page: HowToPlayPage
@@ -356,15 +261,15 @@ private struct HowToPlayPageView: View {
     var body: some View {
         ViewThatFits(in: .vertical) {
             layout(scene: HowToPlayScene(key: "\(tutorialID)/\(page.id)")
-                .frame(maxWidth: wide ? 320 : 400)
-                .frame(minHeight: wide ? 180 : 210, maxHeight: wide ? .infinity : 340), fills: wide)
+                .frame(maxWidth: wide ? 360 : 440)
+                .frame(minHeight: wide ? 170 : 220, maxHeight: wide ? .infinity : 420))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("howToPlay.page.\(page.id)")
             ScrollView {
                 layout(scene: HowToPlayScene(key: "\(tutorialID)/\(page.id)")
-                    .frame(maxWidth: wide ? 320 : 380)
-                    .frame(height: 210))
+                    .frame(maxWidth: wide ? 360 : 440)
+                    .frame(height: 220))
                     .frame(maxWidth: .infinity)
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -372,32 +277,27 @@ private struct HowToPlayPageView: View {
         }
     }
 
-    /// `fills`: sideways the words' pane runs the picture's full height, so the two boxes share their top and bottom
-    /// edges (the judge, 2026-10-22).
-    private func layout<Picture: View>(scene: Picture, fills: Bool = false) -> some View {
-        let stack = wide ? AnyLayout(HStackLayout(alignment: .center, spacing: 22))
-            : AnyLayout(VStackLayout(alignment: .center, spacing: 16))
+    private func layout<Picture: View>(scene: Picture) -> some View {
+        let stack = wide ? AnyLayout(HStackLayout(alignment: .center, spacing: 26))
+            : AnyLayout(VStackLayout(alignment: .center, spacing: 18))
         return stack {
             scene
-            VStack(alignment: wide ? .leading : .center, spacing: 8) {
+            VStack(alignment: wide ? .leading : .center, spacing: 10) {
                 Text(page.title)
-                    .font(ArenaMenuStyle.font(23, .bold))
+                    .font(ArenaMenuStyle.title(28))
                     .foregroundStyle(ArenaMenuStyle.text)
                     .accessibilityAddTraits(.isHeader)
                 Text(page.body)
-                    .font(ArenaMenuStyle.font(16, .medium))
+                    .font(ArenaMenuStyle.font(16, .regular))
                     .lineSpacing(3)
                     .foregroundStyle(ArenaMenuStyle.text.opacity(0.82))
             }
             .multilineTextAlignment(wide ? .leading : .center)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(16)
-            .frame(maxWidth: 480, maxHeight: fills ? .infinity : nil, alignment: wide ? .leading : .center)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.045)))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(ArenaGlass.hairline, lineWidth: 0.9).opacity(0.6))
+            .frame(maxWidth: 480, alignment: wide ? .leading : .center)
         }
         .padding(.horizontal, 20)
-        .padding(.vertical, wide ? 10 : 14)
+        .padding(.vertical, wide ? 6 : 10)
     }
 }
 
@@ -417,19 +317,24 @@ private struct HowToPlayClock<Content: View>: View {
     }
 }
 
-/// The lesson's picture in a leather inset. Decorative: the words say the same, so VoiceOver
-/// skips it, and its type stays fixed so it never grows out of its frame.
+/// The page's picture, standing on the page in a soft light and drawn to fill its room. Decorative: the words say the same,
+/// so VoiceOver skips it, and its type stays fixed so it never outgrows its room.
 private struct HowToPlayScene: View {
     let key: String
+    /// The scene's own size, so a small room shows all of it and a large one a little more than that.
+    @State private var natural = CGSize.zero
 
     var body: some View {
-        ZStack {
-            LinearGradient(colors: [Color(red: 0.13, green: 0.12, blue: 0.14), Color(red: 0.05, green: 0.05, blue: 0.06)], startPoint: .top, endPoint: .bottom)
-                .overlay(RadialGradient(colors: [.clear, .black.opacity(0.45)], center: .center, startRadius: 40, endRadius: 260))
-            drawing
+        GeometryReader { proxy in
+            let fit = natural.width > 0 && natural.height > 0 ? min(1.25, proxy.size.width / natural.width, proxy.size.height / natural.height) : 1
+            drawing.fixedSize()
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { natural = $0 }
+                .scaleEffect(fit)
+                .frame(width: proxy.size.width, height: proxy.size.height)
+                .background {
+                    EllipticalGradient(colors: [Color(red: 1, green: 0.62, blue: 0.3).opacity(0.13), .clear], center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5)
+                }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(ArenaGlass.hairline, lineWidth: 1))
         .environment(\.dynamicTypeSize, .large)
         .accessibilityHidden(true)
     }
@@ -464,98 +369,69 @@ private struct HowToPlayScene: View {
 
 // MARK: Pieces
 
-/// A framed battlefield tile as the lessons draw it: the real painted frame of its kind over a
-/// coloured art wash, a name on the parchment ribbon, so the lesson shows the real thing.
-struct HowToPlayTile: View {
-    var kind: TavernFrameKind = .creature
-    var name: String? = nil
-    var tint: Color = Color(red: 0.22, green: 0.40, blue: 0.30)
-    var width: CGFloat = 56
-    var symbol: String = "sparkle"
+/// The cards the lessons show, by name: their art is the real card's.
+private extension ShowcaseFacts {
+    static let emmara = ShowcaseFacts(name: "Emmara, Soul of the Accord", cost: "{G}{W}", colors: ["G", "W"], stats: "2/2")
+    static let angel = ShowcaseFacts(name: "Serra Angel", cost: "{3}{W}{W}", colors: ["W"], stats: "4/4")
+    static let hydra = ShowcaseFacts(name: "Kalonian Hydra", cost: "{3}{G}{G}", colors: ["G"], stats: "4/4")
+    static let strix = ShowcaseFacts(name: "Baleful Strix", cost: "{U}{B}", colors: ["U", "B"], stats: "1/1")
+    static let elves = ShowcaseFacts(name: "Llanowar Elves", cost: "{G}", colors: ["G"], stats: "1/1")
+    static let soldiers = ShowcaseFacts(name: "Raise the Alarm", colors: ["W"])
+    static let signet = ShowcaseFacts(name: "Arcane Signet", cost: "{2}")
+    static let spider = ShowcaseFacts(name: "Giant Spider", cost: "{3}{G}", colors: ["G"], stats: "2/4")
+    static let study = ShowcaseFacts(name: "Rhystic Study", cost: "{2}{U}", colors: ["U"])
+    static let growth = ShowcaseFacts(name: "Giant Growth", cost: "{G}", colors: ["G"])
+    static let bolt = ShowcaseFacts(name: "Lightning Bolt", cost: "{R}", colors: ["R"])
+    static let counter = ShowcaseFacts(name: "Counterspell", cost: "{U}{U}", colors: ["U"])
+    static let forest = ShowcaseFacts(name: "Forest", colors: ["G"])
+    static let plains = ShowcaseFacts(name: "Plains", colors: ["W"])
+}
+
+/// A card as the table draws it (`ShowcaseFace`), so a lesson shows the real thing.
+private struct HowToPlayCard: View {
+    let facts: ShowcaseFacts
+    var width: CGFloat = 96
+    /// Its light: green when you can play it, red for a target or an attacker.
+    var glow: Color = .clear
 
     var body: some View {
-        let height = width * 1.08
-        ZStack(alignment: .topLeading) {
-            if let frame = kind.image {
-                let window = kind.window
-                LinearGradient(colors: [tint, tint.opacity(0.5), .black.opacity(0.65)], startPoint: .top, endPoint: .bottom)
-                    .overlay {
-                        Image(systemName: symbol).font(.system(size: width * 0.24, weight: .light))
-                            .foregroundStyle(ArenaMenuStyle.gold).opacity(0.75)
-                    }
-                    .frame(width: width * window.width, height: height * window.height)
-                    .offset(x: width * window.minX, y: height * window.minY)
-                Image(uiImage: frame).resizable().interpolation(.high).frame(width: width, height: height)
-            } else {
-                RoundedRectangle(cornerRadius: 6).fill(tint)
-                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(ArenaGlass.hairline, lineWidth: 1))
-                    .frame(width: width, height: height)
-            }
-        }
-        .frame(width: width, height: height, alignment: .topLeading)
-        .overlay(alignment: .top) {
-            if let name, let ribbon = TavernCardParts.ribbon {
-                let ribbonHeight = width * TavernCardParts.ribbonAspect
-                ZStack {
-                    Image(uiImage: ribbon).resizable().interpolation(.high)
-                    Text(name)
-                        .font(.system(size: max(7, width * 0.105), weight: .bold, design: .serif))
-                        .foregroundStyle(ArenaGlass.text)
-                        .lineLimit(1).minimumScaleFactor(0.55)
-                        .frame(width: width * 0.62)
-                        .offset(y: -ribbonHeight * 0.06)
-                }
-                .frame(width: width, height: ribbonHeight)
-                .offset(y: height * TavernFrameKind.ribbonCenterY - ribbonHeight / 2)
-            }
-        }
-        .shadow(color: .black.opacity(0.5), radius: 3, y: 2)
+        ShowcaseFace(facts: facts, width: width, style: width >= 58 ? .compact : .art) { ArenaArt(name: facts.name, colors: facts.colors, focus: 0.3) }
+            .shadow(color: glow, radius: 7).shadow(color: glow, radius: 14)
+            .shadow(color: .black.opacity(0.5), radius: 5, y: 3)
     }
 }
 
-/// A player's medallion as the Arena board draws it: an initial on dark glass in a thin gold ring, life on a dark oval
-/// below.
-struct HowToPlayMedallion: View {
-    var label = "A"
+/// A player at the table: their commander's art, round, with their life under it.
+private struct HowToPlayPlayer: View {
+    var commander = "Lyra Dawnbringer"
     var life: Int? = 40
-    var size: CGFloat = 46
+    var size: CGFloat = 60
 
     var body: some View {
-        ZStack {
-            Circle().fill(RadialGradient(colors: [Color(red: 0.20, green: 0.21, blue: 0.25), Color(red: 0.06, green: 0.06, blue: 0.08)],
-                                         center: .init(x: 0.4, y: 0.3), startRadius: 0, endRadius: size / 2))
-            Text(label)
-                .font(ArenaMenuStyle.title(size * 0.42, .bold))
-                .foregroundStyle(ArenaGlass.text)
-            Circle().strokeBorder(ArenaMenuStyle.gold.opacity(0.8), lineWidth: max(1, size * 0.04))
-        }
-        .frame(width: size, height: size)
-        .overlay(alignment: .bottom) {
-            if let life { ArenaCountBadge(count: life, size: size * 0.42).offset(y: size * 0.2) }
-        }
-        .shadow(color: .black.opacity(0.5), radius: 3, y: 2)
+        ArenaArt(name: commander, focus: 0.15).frame(width: size, height: size).clipShape(Circle())
+            .overlay(alignment: .bottom) { if let life { ArenaCountBadge(count: life, size: size * 0.42).offset(y: size * 0.2) } }
+            .shadow(color: .black.opacity(0.5), radius: 5, y: 3)
     }
 }
 
 /// The hourglass pass button's painted face.
-struct HowToPlayHourglass: View {
+private struct HowToPlayHourglass: View {
     var size: CGFloat = 60
+
     var body: some View {
         Group {
             if let image = UIImage(named: "tavern-hourglass-button") {
                 Image(uiImage: image).resizable().scaledToFit()
             } else {
-                Circle().fill(BrandTheme.ember)
-                    .overlay(Image(systemName: "hourglass").font(.system(size: size * 0.4, weight: .bold)).foregroundStyle(.white))
-                    .overlay(Circle().strokeBorder(BrandTheme.brassGradient, lineWidth: 3))
+                Image(systemName: "hourglass").font(.system(size: size * 0.6, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
             }
         }
         .frame(width: size, height: size)
-        .shadow(color: .black.opacity(0.5), radius: 4, y: 2)
+        .shadow(color: .black.opacity(0.5), radius: 5, y: 3)
     }
 }
 
-/// A button as a label: Arena's orange pill, or its dark glass one.
+/// A button as a label: the lit pill, or the dark glass one.
 struct HowToPlayPlaque: View {
     let text: String
     var icon: String? = nil
@@ -563,62 +439,71 @@ struct HowToPlayPlaque: View {
 
     var body: some View {
         ArenaButtonFace(label: HStack(spacing: 5) {
-                            if let icon { Image(systemName: icon).font(.system(size: 10, weight: .black)) }
+                            if let icon { Image(systemName: icon).font(.system(size: 11, weight: .bold)) }
                             Text(text)
                         },
-                        kind: primary ? .primary : .secondary, font: ArenaMenuStyle.title(13, .bold), fills: false, inset: 8, glow: 0.5)
+                        kind: primary ? .primary : .secondary, font: ArenaMenuStyle.title(15), fills: false, inset: 9, glow: 0.5)
             .allowsHitTesting(false)
     }
 }
 
-/// A name plate on its own, the banner under a showcased spell: light serif on dark glass in a gold hairline.
-private struct HowToPlayRibbon: View {
+/// A word beside a scene's piece, gold when it names what is lit.
+private struct HowToPlayWord: View {
     let text: String
-    var width: CGFloat = 120
+    var lit = false
+
+    init(_ text: String, lit: Bool = false) { self.text = text; self.lit = lit }
+
     var body: some View {
-        Text(text)
-            .font(ArenaMenuStyle.title(width * 0.095, .bold))
-            .foregroundStyle(ArenaGlass.text)
-            .lineLimit(1).minimumScaleFactor(0.6)
-            .frame(width: width * 0.84, height: width * 0.2)
-            .background(Capsule().fill(Color.black.opacity(0.6)))
-            .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
-            .shadow(color: .black.opacity(0.5), radius: 3, y: 2)
+        Text(text).font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(lit ? ArenaMenuStyle.gold : ArenaMenuStyle.text)
+            .shadow(color: .black.opacity(0.6), radius: 2)
     }
 }
 
-/// A finger's touch: a brass ring that swells and fades.
+/// A finger's touch: a pale ring that swells and fades.
 private struct HowToPlayTouch: View {
     let phase: Double
+
     var body: some View {
         let p = max(0, min(1, phase))
-        Circle().strokeBorder(Color.white.opacity(0.85), lineWidth: 2)
-            .frame(width: 18 + 26 * p, height: 18 + 26 * p)
+        Circle().strokeBorder(Color.white.opacity(0.85), lineWidth: 2.5)
+            .frame(width: 24 + 34 * p, height: 24 + 34 * p)
             .opacity(1 - p)
+    }
+}
+
+/// The table in a lesson: the Arena board's own surface.
+private struct HowToPlayTable: View {
+    var body: some View {
+        Group {
+            if let table = UIImage(named: "tavern-arena-portrait") {
+                Image(uiImage: table).resizable().scaledToFill()
+            } else {
+                LinearGradient(colors: [Color(red: 0.22, green: 0.16, blue: 0.11), Color(red: 0.10, green: 0.07, blue: 0.05)],
+                               startPoint: .top, endPoint: .bottom)
+            }
+        }
+        .overlay(Color.black.opacity(0.15))
     }
 }
 
 private func loop(_ t: Double, _ period: Double) -> Double { t.truncatingRemainder(dividingBy: period) }
 private func breath(_ t: Double, _ speed: Double = 2.4) -> Double { 0.5 + 0.5 * sin(t * speed) }
+private let playGreen = Color(red: 0.3, green: 0.95, blue: 0.45)
+private let targetRed = Color(red: 1, green: 0.2, blue: 0.14)
 
 // MARK: Table scenes
 
 private struct HowToPlayWelcomeScene: View {
     var body: some View {
         HowToPlayClock { t in
-            VStack(spacing: 14) {
-                ZStack {
-                    Circle().fill(BrandTheme.ember.opacity(0.18 + 0.12 * breath(t, 1.6)))
-                        .frame(width: 130, height: 130).blur(radius: 16)
-                    if let mark = UIImage(named: "LaunchMark") {
-                        Image(uiImage: mark).resizable().scaledToFit().frame(width: 96, height: 96)
-                    } else {
-                        BrandMark(size: 84)
-                    }
-                }
-                HStack(spacing: 8) {
-                    TavernTag(text: "COMMANDER")
-                    TavernTag(text: "RULES BY XMAGE")
+            ZStack {
+                RadialGradient(colors: [ArenaMenuStyle.ember.opacity(0.34), .clear], center: .center, startRadius: 0, endRadius: 140)
+                    .frame(width: 280, height: 280).opacity(0.6 + 0.4 * breath(t, 1.6))
+                if let mark = UIImage(named: "LaunchMark") {
+                    Image(uiImage: mark).resizable().scaledToFit().frame(width: 170, height: 170)
+                } else {
+                    BrandMark(size: 150)
                 }
             }
         }
@@ -627,152 +512,145 @@ private struct HowToPlayWelcomeScene: View {
 
 private struct HowToPlayDecksScene: View {
     var body: some View {
-        HStack(spacing: 18) {
-            HowToPlayTile(kind: .creature, name: "Emmara", tint: Color(red: 0.2, green: 0.45, blue: 0.28), width: 78, symbol: "crown.fill")
-            VStack(alignment: .leading, spacing: 8) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("YOUR DECK").font(ArenaMenuStyle.font(9, .heavy)).tracking(2)
-                        .foregroundStyle(Color(red: 0.62, green: 0.16, blue: 0.08))
-                    Text("Token Triumph").font(.system(size: 17, weight: .black, design: .serif)).foregroundStyle(ArenaGlass.text)
-                }
-                .padding(.horizontal, 12).padding(.vertical, 8)
-                .modifier(HowToPlayGlass(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(ArenaGlass.hairline, lineWidth: 1))
-                TavernTag(text: "PLAYING", leather: true)
-                HowToPlayPlaque(text: DeckStudioPlayText.play, icon: "play.fill")
+        HStack(spacing: 24) {
+            HowToPlayCard(facts: .emmara, width: 150)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Token Triumph").font(ArenaMenuStyle.title(23)).foregroundStyle(ArenaMenuStyle.text)
+                HowToPlayWord("Playing", lit: true)
+                HowToPlayPlaque(text: DeckStudioPlayText.play, icon: "play.fill").padding(.top, 14)
             }
         }
     }
 }
 
 private struct HowToPlayStartScene: View {
+    private let hand: [ShowcaseFacts] = [.forest, .angel, .signet]
+
     var body: some View {
         HowToPlayClock { t in
             let roll = loop(t, 3.2)
-            HStack(spacing: 24) {
-                HowToPlayD20(size: 78)
-                    .rotationEffect(.degrees(roll < 1 ? sin(roll * 18) * 14 * (1 - roll) : 0))
-                VStack(spacing: 14) {
-                    ZStack {
-                        ForEach(0..<3, id: \.self) { card in
-                            HowToPlayTile(kind: [.creature, .land, .artifact][card],
-                                          tint: [Color(red: 0.2, green: 0.4, blue: 0.3), Color(red: 0.3, green: 0.3, blue: 0.3), Color(red: 0.45, green: 0.3, blue: 0.2)][card],
-                                          width: 40)
-                                .rotationEffect(.degrees(Double(card - 1) * 12), anchor: .bottom)
-                                .offset(x: CGFloat(card - 1) * 18)
-                        }
-                    }
-                    .frame(height: 60)
-                    HStack(spacing: 6) {
-                        HowToPlayPlaque(text: "Mulligan", primary: false)
-                        HowToPlayPlaque(text: "Keep")
-                    }
+            VStack(spacing: 26) {
+                HStack(spacing: 44) {
+                    HowToPlayD20(size: 104)
+                        .rotationEffect(.degrees(roll < 1 ? sin(roll * 18) * 14 * (1 - roll) : 0))
+                    fan
+                }
+                HStack(spacing: 12) {
+                    HowToPlayPlaque(text: "Mulligan", primary: false)
+                    HowToPlayPlaque(text: "Keep")
                 }
             }
         }
     }
+
+    private var fan: some View {
+        ZStack {
+            ForEach(0..<3, id: \.self) { card in
+                HowToPlayCard(facts: hand[card], width: 84)
+                    .rotationEffect(.degrees(Double(card - 1) * 12), anchor: .bottom)
+                    .offset(x: CGFloat(card - 1) * 32)
+            }
+        }
+        .frame(width: 170, height: 136)
+    }
 }
 
-/// The table in miniature, a brass ring pointing out each part in turn.
+/// The table in miniature, a pale ring pointing out each part in turn.
 private struct HowToPlayTableScene: View {
-    private let callouts = ["Opponent", "The mat", "Your hand", "Turn plate", "Hourglass"]
+    private let callouts = ["Opponent", "The mat", "Your hand", "Turn and step", "Hourglass"]
+    private static let rings: [CGRect] = [CGRect(x: 6, y: 6, width: 52, height: 58), CGRect(x: 14, y: 70, width: 162, height: 118),
+                                          CGRect(x: 54, y: 194, width: 84, height: 62), CGRect(x: 118, y: 8, width: 66, height: 34),
+                                          CGRect(x: 138, y: 202, width: 48, height: 48)]
 
     var body: some View {
         HowToPlayClock { t in
             let step = Int(loop(t, Double(callouts.count) * 1.5) / 1.5)
-            HStack(spacing: 14) {
-                ZStack {
-                    HowToPlayTable()
-                    VStack(spacing: 6) {
-                        HStack {
-                            HowToPlayMedallion(label: "A", life: 40, size: 30).padding(.leading, 4)
-                            Spacer()
-                            TavernTag(text: "TURN 3", leather: true)
-                        }
-                        HStack(spacing: 3) { ForEach(0..<3, id: \.self) { _ in HowToPlayTile(width: 22) } }
-                        HStack(spacing: 3) { ForEach(0..<3, id: \.self) { _ in HowToPlayTile(kind: .artifact, tint: Color(red: 0.4, green: 0.3, blue: 0.2), width: 22) } }
-                        Spacer(minLength: 0)
-                        HStack(alignment: .bottom) {
-                            HowToPlayMedallion(label: "Y", life: 37, size: 30).padding(.leading, 4)
-                            Spacer()
-                            ZStack {
-                                ForEach(0..<4, id: \.self) { card in
-                                    HowToPlayTile(kind: .land, tint: Color(red: 0.2, green: 0.3, blue: 0.4), width: 18)
-                                        .rotationEffect(.degrees(Double(card) * 8 - 12), anchor: .bottom)
-                                        .offset(x: CGFloat(card) * 9 - 14)
-                                }
-                            }
-                            Spacer()
-                            HowToPlayHourglass(size: 30).padding(.trailing, 4)
-                        }
-                        .padding(.bottom, 6)
-                    }
-                    .padding(6)
-                    calloutRing(step)
-                }
-                .frame(width: 150, height: 190)
-                VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 22) {
+                table.overlay(alignment: .topLeading) { ring(step) }
+                VStack(alignment: .leading, spacing: 12) {
                     ForEach(Array(callouts.enumerated()), id: \.offset) { offset, label in
-                        HStack(spacing: 6) {
-                            Circle().fill(offset == step ? AnyShapeStyle(ArenaMenuStyle.orange) : AnyShapeStyle(Color.black.opacity(0.4)))
-                                .frame(width: 8, height: 8)
-                            Text(label).font(.system(size: 12, weight: offset == step ? .black : .semibold, design: .serif))
-                                .foregroundStyle(ArenaGlass.text.opacity(offset == step ? 1 : 0.6))
-                        }
+                        Text(label).font(ArenaMenuStyle.title(18, .semibold)).foregroundStyle(offset == step ? Color.white : ArenaMenuStyle.dim)
                     }
                 }
             }
         }
     }
 
-    private func calloutRing(_ step: Int) -> some View {
-        let frames: [CGRect] = [CGRect(x: 4, y: 4, width: 40, height: 40), CGRect(x: 10, y: 48, width: 130, height: 76),
-                                CGRect(x: 48, y: 140, width: 56, height: 46), CGRect(x: 92, y: 8, width: 54, height: 26),
-                                CGRect(x: 106, y: 142, width: 40, height: 40)]
-        let frame = frames[min(step, frames.count - 1)]
-        return RoundedRectangle(cornerRadius: 8)
-            .strokeBorder(Color.white.opacity(0.85), lineWidth: 2)
-            .shadow(color: ArenaMenuStyle.gold.opacity(0.8), radius: 4)
+    private var table: some View {
+        VStack(spacing: 10) {
+            HStack(alignment: .top) {
+                HowToPlayPlayer(life: 40, size: 40)
+                Spacer()
+                HowToPlayWord("Turn 3")
+            }
+            .padding(.bottom, 8)
+            HStack(spacing: 6) { ForEach([ShowcaseFacts.angel, .strix, .study], id: \.name) { HowToPlayCard(facts: $0, width: 36) } }
+            HStack(spacing: 6) { ForEach([ShowcaseFacts.hydra, .elves, .signet, .forest], id: \.name) { HowToPlayCard(facts: $0, width: 36) } }
+            Spacer(minLength: 0)
+            HStack(alignment: .bottom) {
+                HowToPlayPlayer(commander: "Emmara, Soul of the Accord", life: 37, size: 40).padding(.bottom, 6)
+                Spacer()
+                hand
+                Spacer()
+                HowToPlayHourglass(size: 40)
+            }
+        }
+        .padding(10)
+        .frame(width: 190, height: 260)
+        .background { HowToPlayTable() }
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    private var hand: some View {
+        ZStack {
+            ForEach(Array([ShowcaseFacts.plains, .growth, .counter, .forest].enumerated()), id: \.offset) { card, facts in
+                HowToPlayCard(facts: facts, width: 30)
+                    .rotationEffect(.degrees(Double(card) * 8 - 12), anchor: .bottom)
+                    .offset(x: CGFloat(card) * 13 - 20)
+            }
+        }
+    }
+
+    private func ring(_ step: Int) -> some View {
+        let frame = Self.rings[min(step, Self.rings.count - 1)]
+        return RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .strokeBorder(Color.white.opacity(0.9), lineWidth: 2)
+            .shadow(color: ArenaMenuStyle.ember, radius: 6)
             .frame(width: frame.width, height: frame.height)
-            .position(x: frame.midX, y: frame.midY)
+            .offset(x: frame.minX, y: frame.minY)
             .animation(.easeInOut(duration: 0.35), value: step)
     }
 }
 
-/// A hand card rises to the centre, hangs in its colour's light with its ribbon, then goes.
+/// A hand card rises to the centre, hangs in its light while its cost is paid, then goes.
 private struct HowToPlayCastScene: View {
     var body: some View {
         HowToPlayClock { t in
             let p = loop(t, 3.4)
-            let rise = min(1, p / 0.7)
-            let lift = 1 - pow(1 - rise, 3)
+            let lift = 1 - pow(1 - min(1, p / 0.7), 3)
             let fade = p > 2.8 ? max(0, 1 - (p - 2.8) / 0.6) : 1
             let glow = p > 0.6 ? min(1, (p - 0.6) / 0.4) * fade : 0
-            HStack(spacing: 22) {
-                ZStack {
-                    HowToPlayTile(kind: .creature, name: "Serra Angel", tint: Color(red: 0.75, green: 0.7, blue: 0.5), width: 70, symbol: "sparkles")
-                        .background { TavernTileGlow(color: Color(red: 1, green: 0.95, blue: 0.78)).opacity(glow) }
-                        .scaleEffect(0.55 + 0.45 * lift)
-                        .offset(y: 70 - 90 * lift)
-                        .opacity(fade)
-                    HowToPlayRibbon(text: "Serra Angel", width: 110)
-                        .offset(y: 62)
-                        .opacity(glow)
-                }
-                .frame(width: 130, height: 190)
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 6) {
-                        TavernTag(text: "PAY COST")
-                        TavernManaGemFace(symbol: "W", count: 1, diameter: 22)
-                        TavernManaGemFace(symbol: "W", count: 0, diameter: 22)
-                        TavernGenericGem(value: 3)
+            HStack(spacing: 30) {
+                HowToPlayCard(facts: .angel, width: 140, glow: Color(red: 1, green: 0.95, blue: 0.78).opacity(0.7 * glow))
+                    .scaleEffect(0.55 + 0.45 * lift)
+                    .offset(y: 70 - 70 * lift)
+                    .opacity(fade)
+                    .frame(width: 150, height: 216)
+                VStack(alignment: .leading, spacing: 20) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HowToPlayWord("Pay cost")
+                        HStack(spacing: 7) {
+                            TavernManaGemFace(symbol: "W", count: 1, diameter: 30)
+                            TavernManaGemFace(symbol: "W", count: 0, diameter: 30)
+                            TavernGenericGem(value: 3)
+                        }
                     }
-                    HStack(spacing: 8) {
-                        HowToPlayTile(kind: .land, tint: Color(red: 0.35, green: 0.33, blue: 0.3), width: 34)
+                    HStack(spacing: 14) {
+                        HowToPlayCard(facts: .plains, width: 50)
                             .rotationEffect(.degrees(p > 1.2 ? 90 : 0))
                             .animation(.easeOut(duration: 0.3), value: p > 1.2)
-                        Image(systemName: "hand.tap.fill").font(.system(size: 16, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
-                        Text("tap a land").font(ArenaMenuStyle.font(11, .semibold)).foregroundStyle(ArenaGlass.text.opacity(0.8))
+                            .frame(width: 70, height: 70)
+                        HowToPlayWord("Tap a land")
                     }
                 }
             }
@@ -783,58 +661,46 @@ private struct HowToPlayCastScene: View {
 private struct HowToPlayGlowScene: View {
     var body: some View {
         HowToPlayClock { t in
-            let b = breath(t)
-            HStack(spacing: 18) {
-                VStack(spacing: 8) {
-                    HowToPlayTile(kind: .creature, width: 56)
-                        .background { TavernTileGlow(color: Color(red: 0.3, green: 0.95, blue: 0.45), strength: 0.7 + 0.3 * b) }
-                    TavernTag(text: "PLAY", leather: true)
-                }
-                VStack(spacing: 8) {
-                    HowToPlayTile(kind: .creature, tint: Color(red: 0.45, green: 0.2, blue: 0.2), width: 56)
-                        .background { TavernTileGlow(color: .red, strength: 0.7 + 0.3 * b) }
-                    TavernTag(text: "TARGET", leather: true)
-                }
-                VStack(spacing: 8) {
-                    HowToPlayTile(kind: .artifact, tint: Color(red: 0.4, green: 0.3, blue: 0.2), width: 56)
-                        .saturation(0.3).brightness(-0.12)
-                        .rotationEffect(.degrees(90))
-                        .frame(width: 60, height: 60)
-                    TavernTag(text: "TAPPED", leather: true)
+            let strength = 0.65 + 0.35 * breath(t)
+            HStack(alignment: .bottom, spacing: 26) {
+                piece("Play") { HowToPlayCard(facts: .elves, width: 94, glow: playGreen.opacity(strength)) }
+                piece("Target") { HowToPlayCard(facts: .strix, width: 94, glow: targetRed.opacity(strength)) }
+                piece("Tapped") {
+                    HowToPlayCard(facts: .signet, width: 70).saturation(0.3).brightness(-0.12).rotationEffect(.degrees(90)).frame(width: 98, height: 132)
                 }
             }
         }
     }
+
+    private func piece<Card: View>(_ word: String, @ViewBuilder _ card: () -> Card) -> some View {
+        VStack(spacing: 14) { card(); HowToPlayWord(word) }
+    }
 }
 
-/// The hourglass turns over on a tap; the skip ring waits beside it.
+/// The hourglass turns over on a tap; the spell it lets through waits beside it.
 private struct HowToPlayPriorityScene: View {
     var body: some View {
         HowToPlayClock { t in
             let p = loop(t, 3)
             let turn = p < 0.6 ? 0.0 : min(1, (p - 0.6) / 0.6)
-            HStack(spacing: 26) {
-                ZStack {
-                    HowToPlayHourglass(size: 84)
-                        .rotation3DEffect(.degrees(180 * (1 - pow(1 - turn, 2))), axis: (x: 0, y: 1, z: 0))
-                    if p < 0.6 { HowToPlayTouch(phase: p / 0.6) }
-                }
-                VStack(alignment: .leading, spacing: 12) {
-                    TavernTag(text: "PASS PRIORITY")
-                    HStack(spacing: 8) {
-                        Image(systemName: "forward.end.fill").modifier(TavernRingLabel())
-                        Text("Skip").font(ArenaMenuStyle.font(13, .bold)).foregroundStyle(ArenaGlass.text)
+            HStack(spacing: 40) {
+                VStack(spacing: 12) {
+                    ZStack {
+                        HowToPlayHourglass(size: 126).rotation3DEffect(.degrees(180 * (1 - pow(1 - turn, 2))), axis: (x: 0, y: 1, z: 0))
+                        if p < 0.6 { HowToPlayTouch(phase: p / 0.6) }
                     }
-                    TavernStackTray(count: 1, topName: "Counterspell", open: {}, width: 124)
-                        .allowsHitTesting(false)
+                    HStack(spacing: 8) {
+                        Image(systemName: "forward.end.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
+                        HowToPlayWord("Skip")
+                    }
                 }
+                HowToPlayCard(facts: .counter, width: 120)
             }
         }
     }
 }
 
-/// An attacker lunges in its red light; a blocker steps into its way. The format's lesson
-/// adds the flying and reach badges.
+/// An attacker lunges in its red light; a blocker steps into its way. The format's lesson names flying and reach.
 private struct HowToPlayCombatScene: View {
     let keywords: Bool
 
@@ -842,21 +708,18 @@ private struct HowToPlayCombatScene: View {
         HowToPlayClock { t in
             let p = loop(t, 3)
             let lunge = p < 1 ? 0.0 : p < 1.5 ? (p - 1) / 0.5 : p < 2.4 ? 1 : max(0, 1 - (p - 2.4) / 0.6)
-            VStack(spacing: 10) {
-                HStack(spacing: 40) {
-                    VStack(spacing: 6) {
-                        if keywords { TavernTag(text: "FLYING", leather: true) }
-                        HowToPlayTile(kind: .creature, name: "Attacker", tint: Color(red: 0.5, green: 0.18, blue: 0.15), width: 58, symbol: "bolt.fill")
-                            .background { TavernTileGlow(color: .red).opacity(lunge) }
-                            .offset(y: 16 * lunge)
+            VStack(spacing: 28) {
+                HStack(spacing: 52) {
+                    VStack(spacing: 12) {
+                        if keywords { HowToPlayWord("Flying") }
+                        HowToPlayCard(facts: .angel, width: 104, glow: targetRed.opacity(0.8 * lunge)).offset(x: 14 * lunge)
                     }
-                    VStack(spacing: 6) {
-                        if keywords { TavernTag(text: "REACH", leather: true) }
-                        HowToPlayTile(kind: .creature, name: "Blocker", tint: Color(red: 0.2, green: 0.35, blue: 0.5), width: 58, symbol: "shield.fill")
-                            .offset(y: -10 * lunge)
+                    VStack(spacing: 12) {
+                        if keywords { HowToPlayWord("Reach") }
+                        HowToPlayCard(facts: keywords ? .spider : .hydra, width: 104).offset(x: -14 * lunge)
                     }
                 }
-                HStack(spacing: 8) {
+                HStack(spacing: 12) {
                     HowToPlayPlaque(text: HowToPlayText.back, primary: false)
                     HowToPlayPlaque(text: keywords ? "Done Blocking" : "Done Attacking")
                 }
@@ -870,21 +733,19 @@ private struct HowToPlayPileScene: View {
         HowToPlayClock { t in
             let p = loop(t, 2.6)
             let spread = p < 1.2 ? 0.0 : min(1, (p - 1.2) / 0.5)
-            HStack(spacing: 30) {
-                ZStack(alignment: .bottomTrailing) {
-                    ZStack {
-                        ForEach(0..<4, id: \.self) { card in
-                            HowToPlayTile(kind: .token, name: "Soldier", tint: Color(red: 0.75, green: 0.68, blue: 0.5), width: 54)
-                                .offset(x: CGFloat(card) * (4 + 18 * spread), y: CGFloat(-card) * (3 - 3 * spread))
-                        }
+            VStack(spacing: 26) {
+                ZStack {
+                    ForEach(0..<4, id: \.self) { card in
+                        HowToPlayCard(facts: .soldiers, width: 88)
+                            .offset(x: (CGFloat(card) - 1.5) * (7 + 53 * spread), y: (CGFloat(card) - 1.5) * -5 * (1 - spread))
                     }
-                    ArenaCountBadge(count: 9, size: 24).offset(x: 10, y: 8).opacity(1 - spread)
-                    if p < 1.2 { HowToPlayTouch(phase: p / 1.2).offset(x: -20, y: -20) }
+                    ArenaCountBadge(count: 9, size: 32).offset(x: 42, y: 58).opacity(1 - spread)
+                    if p < 1.2 { HowToPlayTouch(phase: p / 1.2) }
                 }
-                .frame(width: 120, height: 80)
-                VStack(alignment: .leading, spacing: 8) {
-                    TavernTag(text: "TAP · NEXT", leather: true)
-                    TavernTag(text: "HOLD · SPREAD", leather: true)
+                .frame(width: 280, height: 140)
+                HStack(spacing: 30) {
+                    HowToPlayWord("Tap for the next", lit: spread == 0)
+                    HowToPlayWord("Hold to spread", lit: spread > 0)
                 }
             }
         }
@@ -895,30 +756,22 @@ private struct HowToPlayReadingScene: View {
     var body: some View {
         HowToPlayClock { t in
             let p = loop(t, 2.4)
-            HStack(spacing: 18) {
+            HStack(spacing: 34) {
                 ZStack {
-                    HowToPlayTile(kind: .enchantment, name: "Rhystic Study", tint: Color(red: 0.2, green: 0.3, blue: 0.5), width: 84, symbol: "eye.fill")
-                        .scaleEffect(p > 1 ? 1.08 : 1)
+                    HowToPlayCard(facts: .study, width: 130)
+                        .scaleEffect(p > 1 ? 1.12 : 1)
                         .animation(.easeOut(duration: 0.25), value: p > 1)
                     if p < 1 { HowToPlayTouch(phase: p) }
                 }
-                VStack(alignment: .leading, spacing: 7) {
-                    HStack(spacing: 5) {
-                        Image(systemName: "text.book.closed")
-                        Text("GAME LOG").tracking(1.6)
-                    }
-                    .font(ArenaMenuStyle.font(9, .heavy))
-                    .foregroundStyle(Color(red: 0.62, green: 0.16, blue: 0.08))
-                    ForEach([96, 70, 84, 58], id: \.self) { width in
-                        HStack(spacing: 5) {
-                            Circle().fill(ArenaMenuStyle.gold).frame(width: 5, height: 5)
-                            Capsule().fill(ArenaGlass.text.opacity(0.35)).frame(width: CGFloat(width), height: 5)
+                VStack(alignment: .leading, spacing: 13) {
+                    Text("Game log").font(ArenaMenuStyle.title(20)).foregroundStyle(ArenaMenuStyle.text)
+                    ForEach([132, 96, 118, 80], id: \.self) { width in
+                        HStack(spacing: 8) {
+                            Circle().fill(ArenaMenuStyle.gold).frame(width: 6, height: 6)
+                            Capsule().fill(ArenaMenuStyle.text.opacity(0.28)).frame(width: CGFloat(width), height: 7)
                         }
                     }
                 }
-                .padding(10)
-                .modifier(HowToPlayGlass(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(ArenaGlass.hairline, lineWidth: 1))
             }
         }
     }
@@ -926,47 +779,31 @@ private struct HowToPlayReadingScene: View {
 
 private struct HowToPlayResumeScene: View {
     var body: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 10) {
-                HowToPlayHourglass(size: 44)
-                Text("10 min").font(.system(size: 26, weight: .black, design: .serif)).foregroundStyle(ArenaGlass.text)
+        VStack(spacing: 16) {
+            HStack(spacing: 14) {
+                HowToPlayHourglass(size: 84)
+                Text("10 min").font(ArenaMenuStyle.title(46)).foregroundStyle(ArenaMenuStyle.text)
             }
-            VStack(alignment: .leading, spacing: 8) {
-                Text(GameResumeText.promptTitle).font(ArenaMenuStyle.font(13, .heavy)).foregroundStyle(ArenaGlass.text)
-                HStack(spacing: 6) {
-                    HowToPlayPlaque(text: GameResumeText.resume, icon: "play.fill")
-                    HowToPlayPlaque(text: GameResumeText.abandon, primary: false)
-                }
+            Text(GameResumeText.promptTitle).font(ArenaMenuStyle.title(20, .semibold)).foregroundStyle(ArenaMenuStyle.text)
+            HStack(spacing: 12) {
+                HowToPlayPlaque(text: GameResumeText.abandon, primary: false)
+                HowToPlayPlaque(text: GameResumeText.resume, icon: "play.fill")
             }
-            .padding(12)
-            .modifier(HowToPlayGlass(cornerRadius: 12))
         }
     }
 }
 
 private struct HowToPlayFriendsScene: View {
     var body: some View {
-        HStack(spacing: 14) {
-            phone("Y")
+        HStack(spacing: 22) {
+            HowToPlayPlayer(commander: "Emmara, Soul of the Accord", life: nil, size: 88)
             VStack(spacing: 6) {
-                Text("TABLE CODE").font(ArenaMenuStyle.font(8, .heavy)).tracking(1.4)
-                    .foregroundStyle(Color(red: 0.62, green: 0.16, blue: 0.08))
-                Text("K7Q 2MX").font(.system(size: 19, weight: .black, design: .monospaced)).foregroundStyle(ArenaGlass.text)
+                HowToPlayWord("Table code")
+                Text("K7Q2MX").font(ArenaMenuStyle.title(34)).foregroundStyle(ArenaMenuStyle.gold)
+                    .overlay(alignment: .bottom) { Capsule().fill(ArenaMenuStyle.ember).frame(height: 2).offset(y: 5) }
             }
-            .padding(.horizontal, 12).padding(.vertical, 8)
-            .modifier(HowToPlayGlass(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(ArenaGlass.hairline, lineWidth: 1))
-            .overlay(alignment: .bottom) { TavernTag(text: "ONLINE", leather: true).offset(y: 16) }
-            phone("A")
+            HowToPlayPlayer(life: nil, size: 88)
         }
-    }
-
-    private func phone(_ label: String) -> some View {
-        RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .fill(Color.black.opacity(0.55))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(ArenaGlass.hairline, lineWidth: 1))
-            .overlay { HowToPlayMedallion(label: label, life: nil, size: 30) }
-            .frame(width: 48, height: 86)
     }
 }
 
@@ -974,21 +811,33 @@ private struct HowToPlayFriendsScene: View {
 
 private struct HowToPlayFormatScene: View {
     var body: some View {
-        HStack(spacing: 24) {
+        HStack(spacing: 34) {
             ZStack {
-                HowToPlayTable()
-                    .frame(width: 96, height: 96)
-                HowToPlayMedallion(label: "A", life: nil, size: 30).offset(y: -58)
-                HowToPlayMedallion(label: "B", life: nil, size: 30).offset(x: 62)
-                HowToPlayMedallion(label: "C", life: nil, size: 30).offset(y: 58)
-                HowToPlayMedallion(label: "Y", life: nil, size: 30).offset(x: -62)
+                HowToPlayTable().frame(width: 130, height: 130).clipShape(Circle())
+                HowToPlayPlayer(life: nil, size: 54).offset(y: -72)
+                HowToPlayPlayer(commander: "Vito, Thorn of the Dusk Rose", life: nil, size: 54).offset(x: 72)
+                HowToPlayPlayer(commander: "Emmara, Soul of the Accord", life: nil, size: 54).offset(y: 72)
+                HowToPlayPlayer(commander: "Kalonian Hydra", life: nil, size: 54).offset(x: -72)
             }
-            .frame(width: 150, height: 150)
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) { ArenaCountBadge(count: 100, size: 30); Text("cards, one of each").serifNote() }
-                HStack(spacing: 8) { ArenaCountBadge(count: 40, size: 30); Text("life each").serifNote() }
-                HStack(spacing: 8) { Image(systemName: "crown.fill").font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold).frame(width: 30); Text("a legendary leader").serifNote() }
+            .frame(width: 200, height: 200)
+            VStack(alignment: .leading, spacing: 14) {
+                HowToPlayFigure(value: "100", note: "cards, one of each")
+                HowToPlayFigure(value: "40", note: "life each")
+                HowToPlayFigure(value: "1", note: "legendary leader")
             }
+        }
+    }
+}
+
+/// A number that matters, large, over what it counts.
+private struct HowToPlayFigure: View {
+    let value: String
+    let note: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(value).font(ArenaMenuStyle.title(30)).monospacedDigit().foregroundStyle(ArenaMenuStyle.text)
+            Text(note).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.dim)
         }
     }
 }
@@ -1001,27 +850,28 @@ private struct HowToPlayCommanderScene: View {
             let rise = min(1, p / 0.8)
             let lift = 1 - pow(1 - rise, 3)
             let casts = min(2, Int(p / 1.5))
-            HStack(spacing: 26) {
-                ZStack {
-                    TavernCommanderReadyGlow(diameter: 50).opacity(p < 0.5 ? 1 : 0)
-                    HowToPlayMedallion(label: "Y", life: nil, size: 50)
-                    HowToPlayTile(kind: .creature, name: "Commander", tint: Color(red: 0.55, green: 0.42, blue: 0.2), width: 60, symbol: "crown.fill")
-                        .scaleEffect(0.4 + 0.6 * lift)
-                        .offset(y: -8 - 74 * lift)
+            HStack(spacing: 36) {
+                ZStack(alignment: .bottom) {
+                    HowToPlayPlayer(commander: "Emmara, Soul of the Accord", life: nil, size: 70)
+                        .shadow(color: ArenaMenuStyle.gold.opacity(p < 0.5 ? 0.9 : 0.25), radius: 14)
+                    HowToPlayCard(facts: .emmara, width: 108)
+                        .scaleEffect(0.4 + 0.6 * lift, anchor: .bottom)
+                        .offset(y: -82 * lift)
                         .opacity(min(1, rise * 3))
                 }
-                .frame(width: 90, height: 190)
-                VStack(alignment: .leading, spacing: 10) {
-                    TavernTag(text: "COMMAND ZONE")
-                    HStack(spacing: 6) {
-                        TavernGenericGem(value: 3)
+                .frame(width: 120, height: 236, alignment: .bottom)
+                VStack(alignment: .leading, spacing: 14) {
+                    HowToPlayWord("Command zone")
+                    HStack(spacing: 8) {
+                        TavernManaGemFace(symbol: "G", count: 1, diameter: 32)
+                        TavernManaGemFace(symbol: "W", count: 1, diameter: 32)
                         ForEach(0..<casts, id: \.self) { _ in
-                            Text("+2").font(ArenaMenuStyle.font(13, .black)).foregroundStyle(ArenaGlass.text)
-                                .transition(.scale.combined(with: .opacity))
+                            Text("+2").font(ArenaMenuStyle.title(22)).foregroundStyle(ArenaMenuStyle.gold).transition(.scale.combined(with: .opacity))
                         }
                     }
+                    .frame(width: 150, alignment: .leading)
                     .animation(.spring(response: 0.3), value: casts)
-                    Text("the commander tax").serifNote()
+                    Text("the commander tax").font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.dim)
                 }
             }
         }
@@ -1030,41 +880,48 @@ private struct HowToPlayCommanderScene: View {
 
 private struct HowToPlayColorsScene: View {
     var body: some View {
-        VStack(spacing: 16) {
-            HowToPlayTile(kind: .creature, name: "Emmara", tint: Color(red: 0.2, green: 0.45, blue: 0.28), width: 64, symbol: "crown.fill")
-            HStack(spacing: 10) {
-                ForEach(["W", "U", "B", "R", "G"], id: \.self) { symbol in
-                    let lit = symbol == "G" || symbol == "W"
-                    TavernManaGemFace(symbol: symbol, count: lit ? 1 : 0, diameter: 28)
-                        .opacity(lit ? 1 : 0.4)
+        HStack(spacing: 34) {
+            HowToPlayCard(facts: .emmara, width: 140)
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach([["G", "W"], ["U", "B", "R"]], id: \.self) { row in
+                    let lit = row.contains("G")
+                    HStack(spacing: 10) {
+                        ForEach(row, id: \.self) { TavernManaGemFace(symbol: $0, count: lit ? 1 : 0, diameter: lit ? 44 : 34) }
+                    }
+                    .opacity(lit ? 1 : 0.35)
                 }
+                HowToPlayWord("Green and white only")
             }
-            TavernTag(text: "GREEN AND WHITE ONLY", leather: true)
         }
     }
 }
 
 private struct HowToPlayTurnScene: View {
-    private let steps = ["UNTAP", "DRAW", "MAIN 1", "COMBAT", "MAIN 2", "END"]
+    private let steps = ["Untap", "Draw", "Main 1", "Combat", "Main 2", "End"]
 
     var body: some View {
         HowToPlayClock { t in
             let current = Int(loop(t, Double(steps.count) * 1.1) / 1.1)
-            VStack(spacing: 14) {
-                TavernPhasePlate(step: ["untap", "draw", "precombat-main", "combat", "postcombat-main", "end"][current], turn: 3, width: 140)
-                HStack(spacing: 6) {
-                    ForEach(Array(steps.enumerated()), id: \.offset) { offset, step in
-                        TavernTag(text: step, leather: offset != current)
-                            .scaleEffect(offset == current ? 1.08 : 0.92)
-                            .animation(.easeOut(duration: 0.25), value: current)
-                    }
+            VStack(spacing: 22) {
+                ForEach([0, 3], id: \.self) { first in
+                    HStack(spacing: 14) { ForEach(first..<first + 3, id: \.self) { step(steps[$0], on: $0 == current) } }
                 }
-                HStack(spacing: 8) {
-                    Image(systemName: "arrow.turn.down.right").font(.system(size: 12, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
-                    Text("then the player on your left").serifNote()
+                HStack(spacing: 12) {
+                    HowToPlayPlayer(commander: "Emmara, Soul of the Accord", life: nil, size: 44)
+                    Image(systemName: "arrow.right").font(.system(size: 16, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
+                    HowToPlayPlayer(life: nil, size: 44)
                 }
+                .padding(.top, 8)
             }
+            .animation(.easeOut(duration: 0.25), value: current)
         }
+    }
+
+    private func step(_ name: String, on: Bool) -> some View {
+        Text(name).font(ArenaMenuStyle.title(24)).foregroundStyle(on ? Color.white : ArenaMenuStyle.dim)
+            .padding(.bottom, 7)
+            .overlay(alignment: .bottom) { Capsule().fill(on ? ArenaMenuStyle.ember : .clear).frame(height: 3).shadow(color: on ? ArenaMenuStyle.ember : .clear, radius: 5) }
+            .frame(width: 98)
     }
 }
 
@@ -1074,21 +931,19 @@ private struct HowToPlayManaScene: View {
         HowToPlayClock { t in
             let p = loop(t, 3.6)
             let tapped = min(3, Int(p / 0.7))
-            VStack(spacing: 18) {
-                HStack(spacing: 14) {
+            VStack(spacing: 24) {
+                HStack(spacing: 18) {
                     ForEach(0..<3, id: \.self) { index in
-                        HowToPlayTile(kind: .land, name: index == 2 ? "Plains" : "Forest",
-                                      tint: index == 2 ? Color(red: 0.6, green: 0.55, blue: 0.4) : Color(red: 0.2, green: 0.4, blue: 0.25), width: 46)
+                        HowToPlayCard(facts: index == 2 ? .plains : .forest, width: 72)
                             .rotationEffect(.degrees(index < tapped ? 90 : 0))
                             .animation(.easeOut(duration: 0.3), value: tapped)
-                            .frame(width: 54, height: 54)
+                            .frame(width: 102, height: 102)
                     }
                 }
-                HStack(spacing: 8) {
-                    TavernManaGemFace(symbol: "G", count: min(2, tapped), diameter: 26)
-                    TavernManaGemFace(symbol: "W", count: tapped > 2 ? 1 : 0, diameter: 26)
-                    TavernGenericGem(value: 2)
-                    Text("= a 3-mana spell").serifNote()
+                HStack(spacing: 12) {
+                    TavernManaGemFace(symbol: "G", count: min(2, tapped), diameter: 38)
+                    TavernManaGemFace(symbol: "W", count: tapped > 2 ? 1 : 0, diameter: 38)
+                    HowToPlayWord("A three-mana spell", lit: tapped > 2)
                 }
             }
         }
@@ -1097,28 +952,28 @@ private struct HowToPlayManaScene: View {
 
 /// Spells pile onto the stack and the last one in resolves first.
 private struct HowToPlayStackScene: View {
-    private let names = ["Giant Growth", "Lightning Bolt", "Counterspell"]
+    private let spells: [ShowcaseFacts] = [.growth, .bolt, .counter]
 
     var body: some View {
         HowToPlayClock { t in
             let p = loop(t, 4.2)
             let shown = min(3, Int(p / 0.8) + 1)
-            let resolving = p > 2.8
-            HStack(spacing: 24) {
-                ZStack(alignment: .bottom) {
+            let resolving = p > 2.8 ? max(0, 1 - (p - 2.8) / 0.6) : 1
+            HStack(spacing: 34) {
+                ZStack(alignment: .topLeading) {
                     ForEach(0..<shown, id: \.self) { index in
-                        HowToPlayRibbon(text: names[index], width: 128)
-                            .offset(y: CGFloat(-index) * 30)
-                            .opacity(resolving && index == shown - 1 ? max(0, 1 - (p - 2.8) / 0.6) : 1)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                        HowToPlayCard(facts: spells[index], width: 116)
+                            .offset(x: CGFloat(index) * 34, y: CGFloat(index) * 30)
+                            .opacity(index == 2 ? resolving : 1)
+                            .transition(.move(edge: .trailing).combined(with: .opacity))
                     }
                 }
                 .animation(.easeOut(duration: 0.3), value: shown)
-                .frame(width: 130, height: 120, alignment: .bottom)
-                VStack(alignment: .leading, spacing: 10) {
-                    TavernTag(text: "LAST IN", leather: true)
-                    Image(systemName: "arrow.down").font(.system(size: 12, weight: .black)).foregroundStyle(ArenaMenuStyle.gold)
-                    TavernTag(text: "FIRST OUT", leather: true)
+                .frame(width: 184, height: 224, alignment: .topLeading)
+                VStack(alignment: .leading, spacing: 12) {
+                    HowToPlayWord("Last in", lit: p <= 2.8)
+                    Image(systemName: "arrow.down").font(.system(size: 15, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
+                    HowToPlayWord("First out", lit: p > 2.8)
                 }
             }
         }
@@ -1127,24 +982,24 @@ private struct HowToPlayStackScene: View {
 
 private struct HowToPlayPermanentsScene: View {
     var body: some View {
-        VStack(spacing: 14) {
-            HStack(spacing: 10) {
-                HowToPlayTile(kind: .creature, width: 50)
-                    .overlay(alignment: .bottom) {
-                        Image(systemName: "hourglass").font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(Color(red: 1, green: 0.86, blue: 0.56)).shadow(color: .black, radius: 1).offset(y: 4)
-                    }
-                HowToPlayTile(kind: .artifact, tint: Color(red: 0.4, green: 0.3, blue: 0.2), width: 50)
-                HowToPlayTile(kind: .enchantment, tint: Color(red: 0.4, green: 0.25, blue: 0.4), width: 50)
-                HowToPlayTile(kind: .land, tint: Color(red: 0.3, green: 0.32, blue: 0.3), width: 50)
+        VStack(spacing: 22) {
+            HStack(alignment: .top, spacing: 14) {
+                piece(.elves, "Creature")
+                piece(.signet, "Artifact")
+                piece(.study, "Enchantment")
+                piece(.forest, "Land")
             }
-            HStack(spacing: 6) {
-                ForEach(["CREATURE", "ARTIFACT", "ENCHANTMENT", "LAND"], id: \.self) { TavernTag(text: $0, leather: true) }
+            HStack(spacing: 9) {
+                Image(systemName: "hourglass").font(.system(size: 15, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
+                HowToPlayWord("Creatures wait a turn to attack")
             }
-            HStack(spacing: 6) {
-                Image(systemName: "hourglass").font(.system(size: 11, weight: .bold)).foregroundStyle(Color(red: 1, green: 0.86, blue: 0.56))
-                Text("summoning sick this turn").serifNote()
-            }
+        }
+    }
+
+    private func piece(_ facts: ShowcaseFacts, _ kind: String) -> some View {
+        VStack(spacing: 10) {
+            HowToPlayCard(facts: facts, width: 78)
+            Text(kind).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1).fixedSize()
         }
     }
 }
@@ -1154,31 +1009,17 @@ private struct HowToPlayWinningScene: View {
         HowToPlayClock { t in
             let p = loop(t, 3)
             let life = max(0, 40 - Int(p / 2.2 * 40))
-            HStack(spacing: 22) {
-                HowToPlayMedallion(label: "A", life: life, size: 56)
+            HStack(spacing: 44) {
+                HowToPlayPlayer(commander: "Vito, Thorn of the Dusk Rose", life: life, size: 124)
                     .opacity(life == 0 ? 0.45 : 1)
                     .saturation(life == 0 ? 0.2 : 1)
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 8) { ArenaCountBadge(count: 0, size: 26); Text("life").serifNote() }
-                    HStack(spacing: 8) {
-                        Image(systemName: "drop.triangle.fill").font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(Color(red: 0.45, green: 0.85, blue: 0.4)).frame(width: 26)
-                        Text("10 poison").serifNote()
-                    }
-                    HStack(spacing: 8) {
-                        Image(systemName: "crown.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold).frame(width: 26)
-                        Text("21 from one commander").serifNote()
-                    }
+                VStack(alignment: .leading, spacing: 12) {
+                    HowToPlayFigure(value: "0", note: "life")
+                    HowToPlayFigure(value: "10", note: "poison counters")
+                    HowToPlayFigure(value: "21", note: "from one commander")
                 }
             }
         }
-    }
-}
-
-private extension Text {
-    /// A short note beside a scene's piece, in parchment serif.
-    func serifNote() -> some View {
-        font(ArenaMenuStyle.font(12, .semibold)).foregroundStyle(ArenaGlass.text.opacity(0.9))
     }
 }
 
@@ -1188,14 +1029,13 @@ struct HowToPlayD20: View {
 
     var body: some View {
         ZStack {
-            HowToPlayD20Shape(facets: false).fill(BrandTheme.brassGradient)
+            HowToPlayD20Shape(facets: false).fill(ArenaMenuStyle.metal)
             HowToPlayD20Shape(facets: true).stroke(Color(red: 0.35, green: 0.2, blue: 0.06).opacity(0.6), lineWidth: 1.5)
-            HowToPlayD20Shape(facets: false).stroke(Color.white.opacity(0.3), lineWidth: 1)
-            Text("20").font(.system(size: size * 0.24, weight: .black, design: .serif)).foregroundStyle(Color(red: 0.3, green: 0.16, blue: 0.05))
+            Text("20").font(ArenaMenuStyle.title(size * 0.24)).foregroundStyle(Color(red: 0.3, green: 0.16, blue: 0.05))
                 .offset(y: size * 0.04)
         }
         .frame(width: size, height: size)
-        .shadow(color: TavernPalette.brass.opacity(0.4), radius: 10)
+        .shadow(color: ArenaMenuStyle.gold.opacity(0.35), radius: 12)
     }
 }
 
@@ -1236,31 +1076,3 @@ struct HowToPlayD20Shape: Shape {
     HowToPlayView()
 }
 #endif
-
-/// A note or a card in a lesson: dark glass in the gold hairline (the Arena menus' look), where the tavern had parchment.
-private struct HowToPlayGlass: ViewModifier {
-    var cornerRadius: CGFloat = 10
-
-    func body(content: Content) -> some View {
-        content
-            .background(RoundedRectangle(cornerRadius: cornerRadius).fill(Color.black.opacity(0.55)))
-            .overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(ArenaGlass.hairline, lineWidth: 1))
-    }
-}
-
-/// The table in a lesson: the Arena board's own surface, in its glass edge.
-private struct HowToPlayTable: View {
-    var body: some View {
-        Group {
-            if let table = UIImage(named: "tavern-arena-portrait") {
-                Image(uiImage: table).resizable().scaledToFill()
-            } else {
-                LinearGradient(colors: [Color(red: 0.22, green: 0.16, blue: 0.11), Color(red: 0.10, green: 0.07, blue: 0.05)],
-                               startPoint: .top, endPoint: .bottom)
-            }
-        }
-        .overlay(Color.black.opacity(0.2))
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(ArenaGlass.hairline, lineWidth: 1))
-    }
-}

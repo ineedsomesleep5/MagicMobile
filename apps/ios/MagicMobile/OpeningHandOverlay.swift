@@ -32,8 +32,8 @@ struct OpeningHandChoice {
     }
 }
 
-/// Arena-style opening hand: the seven cards fanned large over a dimmed table, with
-/// Mulligan and Keep. Tap a card to read it full size.
+/// The opening hand over a dimmed table, with Mulligan and Keep: spread on the Arena board with each
+/// card's name and text, a small fan on the others. Hold or tap a card to read it full size.
 struct OpeningHandOverlay: View {
     let choice: OpeningHandChoice
     let cards: [ZoneCard]
@@ -41,50 +41,127 @@ struct OpeningHandOverlay: View {
     /// Who goes first, as Arena titles this screen ("You Go First"); nil when the table doesn't say yet.
     var heading: String? = nil
     let answer: (GameCommand, String, String) -> Void
-    /// On the Arena board: Arena's mulligan screen (build_output/arena-game-reference/mulligan-*.jpg): who goes first as
-    /// the title over a thin rule, XMage's question under it, the hand fanned across the board, the blue Mulligan pill
-    /// beside the orange Keep.
     @Environment(\.arenaBoard) private var arena
     @Environment(\.magicReduceMotion) private var reduceMotion
     @State private var dealt = false
     @State private var focused: ZoneCard?
 
     var body: some View {
+        Group { if arena { arenaHand } else { classic } }
+            .onAppear {
+                if reduceMotion { dealt = true } else { withAnimation(.spring(response: 0.55, dampingFraction: 0.78)) { dealt = true } }
+                GameAudio.shared.play(.cardDraw)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("board.opening")
+    }
+
+    // MARK: The Arena board
+
+    /// Your hand spread like cards on a table, each with its name and text (Caleb, 2026-12-30: "I liked it originally when it
+    /// looked like a card spread", after a version with one huge card at a time): two arcs upright, so nothing hides behind
+    /// its neighbour, one sideways. A hold or a tap opens a card whole.
+    private var arenaHand: some View {
+        GeometryReader { proxy in
+            let landscape = proxy.size.width > proxy.size.height
+            ZStack {
+                Color.black.opacity(0.84).ignoresSafeArea()
+                VStack(spacing: 0) {
+                    VStack(spacing: 3) {
+                        Text(String(localized: "Keep this hand?")).font(ArenaMenuStyle.title(landscape ? 25 : 33)).foregroundStyle(ArenaGlass.text).accessibilityAddTraits(.isHeader)
+                        Text(heading ?? choice.message).font(ArenaMenuStyle.font(15, .medium)).foregroundStyle(ArenaGlass.text.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.7)
+                            .accessibilityIdentifier("board.opening.message")
+                    }
+                    .shadow(color: .black, radius: 4).padding(.top, landscape ? 6 : 26)
+                    Spacer(minLength: 0)
+                    spread(in: CGSize(width: proxy.size.width, height: proxy.size.height - (landscape ? 128 : 190)), landscape: landscape)
+                    Spacer(minLength: 0)
+                    answers(landscape: landscape).padding(.bottom, landscape ? 10 : 18)
+                }
+                if let focused {
+                    Color.black.opacity(0.75).ignoresSafeArea().onTapGesture { close() }
+                    CardInspector(card: focused).padding(.horizontal, landscape ? 20 : 18).padding(.vertical, landscape ? 12 : 60)
+                        .onTapGesture { close() }.transition(.scale(scale: 0.9).combined(with: .opacity))
+                        .accessibilityHint("Tap to return to your hand")
+                }
+            }
+        }
+        // A mulligan deals another seven.
+        .onChange(of: cards.map(\.id)) { _, _ in focused = nil }
+    }
+
+    private func open(_ card: ZoneCard) { GameHaptics.selection(); GameAudio.shared.play(.uiOpen); withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { focused = card } }
+    private func close() { GameAudio.shared.play(.uiClose); withAnimation(.easeOut(duration: 0.18)) { focused = nil } }
+
+    /// How far one card stands from the next, as a share of its width: they overlap by their edges, so no name, text or cost hides.
+    static let pitch: CGFloat = 0.95
+
+    private func spread(in room: CGSize, landscape: Bool) -> some View {
+        let first = landscape || cards.count <= 3 ? cards.count : (cards.count + 1) / 2
+        let rows = [Array(cards.prefix(first)), Array(cards.dropFirst(first))].filter { !$0.isEmpty }
+        let across = CGFloat(max(1, first)), tallest = (room.height - 24) / (CGFloat(rows.count) * 1.4 + 0.12)
+        let width = min(landscape ? 150 : 136, (room.width - 26) / (1 + (across - 1) * Self.pitch), tallest)
+        return VStack(spacing: width * 0.1) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { row, held in arc(held, width: width, from: row * first) }
+        }
+    }
+
+    private func arc(_ held: [ZoneCard], width: CGFloat, from start: Int) -> some View {
+        ZStack {
+            ForEach(Array(held.enumerated()), id: \.element.id) { index, card in
+                let offset = CGFloat(index) - CGFloat(held.count - 1) / 2
+                CardTile(card: card, selected: false, zoneName: "Opening hand", width: width, height: width * 1.4, ignoreTappedRotation: true, imageVariant: .inspection)
+                    .shadow(color: .black.opacity(0.6), radius: 9, y: 6)
+                    .contentShape(Rectangle())
+                    .onTapGesture { open(card) }
+                    .onLongPressGesture(minimumDuration: 0.3) { open(card) }
+                    .rotationEffect(.degrees(dealt ? Double(offset) * 2.2 : 0))
+                    .offset(x: dealt ? offset * width * Self.pitch : 0, y: dealt ? offset * offset * width * 0.028 : 90)
+                    .opacity(dealt ? 1 : 0)
+                    .animation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.8).delay(Double(start + index) * 0.045), value: dealt)
+                    .accessibilityLabel(card.card.name).accessibilityAddTraits(.isButton).accessibilityHint("Shows this card full size")
+                    .accessibilityIdentifier("board.opening.card.\(start + index + 1)")
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func answers(landscape: Bool) -> some View {
+        HStack(spacing: 12) {
+            Button(choice.mulliganLabel) { GameAudio.shared.play(.shuffle); answer(choice.mulligan, choice.mulliganLabel, "opening-mulligan-\(choice.promptID)") }
+                .buttonStyle(ArenaPlayButtonStyle(cancel: true, fontSize: 19)).accessibilityIdentifier("board.opening.mulligan")
+            Button(choice.keepLabel) { answer(choice.keep, choice.keepLabel, "opening-keep-\(choice.promptID)") }
+                .buttonStyle(ArenaPlayButtonStyle(fontSize: 22)).accessibilityIdentifier("board.opening.keep")
+        }
+        .frame(maxWidth: 460).frame(height: landscape ? 48 : 60).padding(.horizontal, 18).disabled(pending)
+    }
+
+    // MARK: The other boards
+
+    private var classic: some View {
         GeometryReader { proxy in
             let count = max(cards.count, 1)
-            let landscape = proxy.size.width > proxy.size.height
-            // In landscape the hand keeps clear of the camera cutout's side (ArenaSafeArea).
-            let side = max(proxy.safeAreaInsets.leading, proxy.safeAreaInsets.trailing)
-            let available = proxy.size.width - (landscape && arena ? side * 2 : 0)
-            let cap: CGFloat = arena ? (landscape ? min(150, proxy.size.height * 0.42 / BattlefieldLayoutMetrics.magicCardHeightToWidth) : 128) : 116
-            let width = min(cap, (available - 72) / (CGFloat(count) * 0.5 + 0.62))
+            let available = proxy.size.width
+            let width = min(116, (available - 72) / (CGFloat(count) * 0.5 + 0.62))
             let height = width * BattlefieldLayoutMetrics.magicCardHeightToWidth
             ZStack {
                 Color.black.opacity(0.78).ignoresSafeArea()
-                if !arena {
-                    RadialGradient(colors: [MagicPalette.antiqueGold.opacity(0.16), .clear], center: .center,
-                                   startRadius: 10, endRadius: proxy.size.width * 0.7)
-                        .ignoresSafeArea()
-                        .allowsHitTesting(false)
-                }
+                RadialGradient(colors: [MagicPalette.antiqueGold.opacity(0.16), .clear], center: .center,
+                               startRadius: 10, endRadius: proxy.size.width * 0.7)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
                 VStack(spacing: 14) {
                     Spacer(minLength: 0)
-                    if arena {
-                        // Under the opponent's medallion in landscape, clear of the camera cutout upright.
-                        arenaTitle(landscape: landscape)
-                            .padding(.top, landscape ? 44 : 0)
-                    } else {
-                        VStack(spacing: 4) {
-                            Text("OPENING HAND")
-                                .font(.system(size: 13, weight: .black)).tracking(3)
-                                .foregroundStyle(MagicPalette.antiqueGold)
-                            Text(choice.message)
-                                .font(.system(size: 20, weight: .black, design: .serif))
-                                .foregroundStyle(.white)
-                                .multilineTextAlignment(.center)
-                                .padding(.horizontal, 24)
-                                .accessibilityIdentifier("board.opening.message")
-                        }
+                    VStack(spacing: 4) {
+                        Text("OPENING HAND")
+                            .font(.system(size: 13, weight: .black)).tracking(3)
+                            .foregroundStyle(MagicPalette.antiqueGold)
+                        Text(choice.message)
+                            .font(.system(size: 20, weight: .black, design: .serif))
+                            .foregroundStyle(.white)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 24)
+                            .accessibilityIdentifier("board.opening.message")
                     }
                     fan(width: width, height: height, available: available)
                         .frame(height: height * 1.2)
@@ -98,7 +175,6 @@ struct OpeningHandOverlay: View {
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(OpeningHandButtonStyle(primary: false))
-                        .labelStyle(OpeningHandLabelStyle(arena: arena))
                         .accessibilityIdentifier("board.opening.mulligan")
                         Button {
                             answer(choice.keep, choice.keepLabel, "opening-keep-\(choice.promptID)")
@@ -107,7 +183,6 @@ struct OpeningHandOverlay: View {
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(OpeningHandButtonStyle(primary: true))
-                        .labelStyle(OpeningHandLabelStyle(arena: arena))
                         .accessibilityIdentifier("board.opening.keep")
                     }
                     .disabled(pending)
@@ -129,32 +204,6 @@ struct OpeningHandOverlay: View {
                         .accessibilityHint("Tap to return to your hand")
                 }
             }
-        }
-        .onAppear {
-            if reduceMotion { dealt = true } else { withAnimation(.spring(response: 0.55, dampingFraction: 0.78)) { dealt = true } }
-            GameAudio.shared.play(.cardDraw)
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("board.opening")
-    }
-
-    /// Who goes first in Arena's large serif over a thin rule, XMage's question under it in a quiet line.
-    private func arenaTitle(landscape: Bool) -> some View {
-        VStack(spacing: 6) {
-            Text(heading ?? String(localized: "Opening Hand"))
-                .font(ArenaMenuStyle.title(landscape ? 30 : 34, .bold))
-                .foregroundStyle(ArenaGlass.text)
-                .shadow(color: .black.opacity(0.8), radius: 4)
-                .accessibilityAddTraits(.isHeader)
-            Rectangle()
-                .fill(LinearGradient(colors: [.clear, ArenaGlass.text.opacity(0.55), .clear], startPoint: .leading, endPoint: .trailing))
-                .frame(width: 320, height: 1)
-            Text(choice.message)
-                .font(ArenaMenuStyle.font(14, .medium))
-                .foregroundStyle(ArenaGlass.text.opacity(0.75))
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 24)
-                .accessibilityIdentifier("board.opening.message")
         }
     }
 
@@ -188,17 +237,9 @@ private struct OpeningHandButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.tavernBoard) private var tavern
 
-    @Environment(\.arenaBoard) private var arena
-
     @ViewBuilder
     func makeBody(configuration: Configuration) -> some View {
-        if arena {
-            // Arena's pair: the blue Mulligan pill beside the orange Keep.
-            ArenaButtonFace(label: configuration.label, kind: primary ? .primary : .cool, font: ArenaMenuStyle.title(19, .bold),
-                            pressed: configuration.isPressed, inset: 2, glow: 0.8)
-                .frame(height: 50)
-                .pressSound(primary ? .uiConfirm : nil, isPressed: configuration.isPressed)
-        } else if tavern && TavernUIKit.available {
+        if tavern && TavernUIKit.available {
             // Keep is the ember plaque, Mulligan the leather one.
             TavernButtonStyle(kind: primary ? .primary : .secondary, fontSize: 17)
                 .makeBody(configuration: configuration)
@@ -225,18 +266,5 @@ private struct OpeningHandButtonStyle: ButtonStyle {
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .opacity(isEnabled ? 1 : 0.5)
             .pressSound(primary ? .uiConfirm : nil, isPressed: configuration.isPressed)
-    }
-}
-
-/// On the Arena board the pills carry words only, as Arena's do; elsewhere the symbol leads.
-private struct OpeningHandLabelStyle: LabelStyle {
-    let arena: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        if arena {
-            configuration.title
-        } else {
-            HStack(spacing: 8) { configuration.icon; configuration.title }
-        }
     }
 }

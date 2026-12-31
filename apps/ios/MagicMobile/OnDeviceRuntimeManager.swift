@@ -91,6 +91,28 @@ final class OnDeviceRuntimeManager {
             throw error
         }
     }
+    /// Puts the live solo game back to a save of itself (GameUndo): the match goes and the save starts in its place, in the
+    /// same engine. A second call after a failed restore finds no match to stop, which is fine.
+    func rewind(client: EngineClient, matchID: String, checkpointPath: String) async throws -> EngineRestoredMatch {
+        guard !changing, let transport else { throw EngineError.invalidMessage("Native runtime is still processing an operation") }
+        changing = true; defer { changing = false }
+        // Straight to the engine: the playtest recorder would write this down as leaving the game.
+        try await Self.stopMatch(EngineClient(transport: transport), matchID: matchID)
+        destroyedMatchID = matchID
+        let restored = try await client.restore(checkpointPath: checkpointPath, capabilities: capabilities)
+        destroyedMatchID = nil
+        await recording?.rewound()
+        return restored
+    }
+    static func stopMatch(_ client: EngineClient, matchID: String, tries: Int = 3) async throws {
+        for attempt in 1...tries {
+            do { return try await client.destroy(matchID: matchID) }
+            catch EngineError.rejected(let code, _) where code == "unknown_match" { return }
+            catch EngineError.rejected(let code, _) where code == "engine_busy_shutdown" && attempt < tries {
+                try await Task.sleep(for: .milliseconds(250))
+            }
+        }
+    }
     func close() async throws {
         guard !changing else { throw EngineError.invalidMessage("Native runtime is still processing an operation") }
         changing = true; defer { changing = false }

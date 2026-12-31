@@ -5,10 +5,14 @@ struct DeckStudioOrganizationButton: View {
     let title: String
     /// On the binder's head: a square brass plaque.
     var binder = false
+    /// Over the deck page's art: a round glass button.
+    var glass = false
     @State private var presented = false
     var body: some View {
         Group {
-            if binder {
+            if glass {
+                Button { presented = true } label: { Image(systemName: "tag") }.buttonStyle(GlassRoundButtonStyle())
+            } else if binder {
                 Button { presented = true } label: { Image(systemName: "tag.fill") }.buttonStyle(BinderPlaqueButtonStyle(square: true))
             } else {
                 Button { presented = true } label: { Image(systemName: "tag").frame(width: 44, height: 44) }

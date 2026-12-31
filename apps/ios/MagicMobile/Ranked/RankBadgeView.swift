@@ -165,15 +165,15 @@ extension CommanderBracket {
     var tint: Color {
         switch self {
         case .exhibition: return Color(red: 0.55, green: 0.80, blue: 0.55)
-        case .core: return Color(red: 0.45, green: 0.70, blue: 0.95)
-        case .upgraded: return Color(red: 0.95, green: 0.75, blue: 0.30)
-        case .optimized: return Color(red: 0.95, green: 0.42, blue: 0.25)
-        case .cedh: return Color(red: 0.75, green: 0.35, blue: 0.95)
+        case .battlecruiser: return Color(red: 0.45, green: 0.70, blue: 0.95)
+        case .clash: return Color(red: 0.95, green: 0.75, blue: 0.30)
+        case .highPower: return Color(red: 0.95, green: 0.42, blue: 0.25)
+        case .unlimited: return Color(red: 0.75, green: 0.35, blue: 0.95)
         }
     }
 }
 
-/// A deck's bracket as a small tavern tag with the bracket's jewel: "Bracket 3 · Upgraded".
+/// A deck's bracket as a small tavern tag with the bracket's jewel: "Bracket 3 · Clash".
 struct BracketTag: View {
     let bracket: CommanderBracket
     var short = false

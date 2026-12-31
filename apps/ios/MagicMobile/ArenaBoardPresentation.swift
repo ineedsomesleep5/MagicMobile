@@ -487,7 +487,8 @@ struct ArenaBattlefieldCard: View {
 
     /// The card's colours as a thin enamel line inside the frame: one colour, gold for
     /// several, grey for none. Lands without a cost take their basic land types.
-    private var colorEdge: Color {
+    /// The card's one colour, "M" for several, "L" for a land without one, "A" for none.
+    private var colorKey: String {
         var colors = Set<String>()
         let cost = card.card.manaCost?.uppercased() ?? ""
         for symbol in ["W", "U", "B", "R", "G"] where cost.contains(symbol) { colors.insert(symbol) }
@@ -505,44 +506,62 @@ struct ArenaBattlefieldCard: View {
             for (land, symbol) in [("Plains", "W"), ("Island", "U"), ("Swamp", "B"), ("Mountain", "R"), ("Forest", "G")]
             where card.card.typeLine.localizedCaseInsensitiveContains(land) { colors.insert(symbol) }
         }
-        if colors.count > 1 { return Color(red: 0.93, green: 0.74, blue: 0.32) }
-        switch colors.first {
-        case "W": return Color(red: 0.96, green: 0.92, blue: 0.78)
-        case "U": return Color(red: 0.25, green: 0.52, blue: 0.95)
-        case "B": return Color(red: 0.42, green: 0.30, blue: 0.48)
-        case "R": return Color(red: 0.86, green: 0.22, blue: 0.14)
-        case "G": return Color(red: 0.22, green: 0.66, blue: 0.30)
-        default: return Color(red: 0.62, green: 0.62, blue: 0.66)
+        if colors.count > 1 { return "M" }
+        return colors.first ?? (card.card.typeLine.localizedCaseInsensitiveContains("land") ? "L" : "A")
+    }
+
+    private var colorEdge: Color {
+        switch colorKey {
+        case "M": Color(red: 0.93, green: 0.74, blue: 0.32)
+        case "W": Color(red: 0.96, green: 0.92, blue: 0.78)
+        case "U": Color(red: 0.25, green: 0.52, blue: 0.95)
+        case "B": Color(red: 0.42, green: 0.30, blue: 0.48)
+        case "R": Color(red: 0.86, green: 0.22, blue: 0.14)
+        case "G": Color(red: 0.22, green: 0.66, blue: 0.30)
+        default: Color(red: 0.62, green: 0.62, blue: 0.66)
         }
     }
 
-    @ViewBuilder private var plainFace: some View {
-        let shape = ArenaTileShape(arched: isTokenCard, corner: width * 0.07)
-        let edge = max(1.6, width * 0.035)
-        ZStack {
-            shape.fill(Color(red: 0.07, green: 0.07, blue: 0.08))
-            shape.inset(by: edge * 0.45).strokeBorder(colorEdge.opacity(0.9), lineWidth: edge * 0.9)
-            VStack(spacing: 0) {
-                if !isTokenCard {
-                    Text(card.card.name)
-                        .font(.system(size: max(6.5, height * 0.105), weight: .semibold, design: .serif))
-                        .foregroundStyle(Color(red: 0.08, green: 0.07, blue: 0.06))
-                        .lineLimit(1).minimumScaleFactor(0.5)
-                        .padding(.horizontal, width * 0.05)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .frame(height: max(9, height * 0.17))
-                        .background(ZStack { Color(white: 0.93); colorEdge.opacity(0.32) })
-                        .overlay(alignment: .bottom) { Rectangle().fill(.black.opacity(0.5)).frame(height: 0.8) }
-                }
-                TavernArtCrop(card: card, zoneName: zoneName, tagReserve: BattlefieldCardFaceLayout.tagTrailingReserve(
-                    cardWidth: width, showsCounters: !card.counterBadges.isEmpty), copyTag: !arena)
-                    .clipShape(isTokenCard ? AnyShape(ArenaTileShape(arched: true, corner: 0)) : AnyShape(Rectangle()))
+    /// The showcase look on the table (Caleb, 2026-12-30: "can the cards on the battlefield also get an update to the look";
+    /// web `.acard .plain`): art to the edges, sinking into ink of the card's colour, live white type and a thin edge.
+    private var tileInk: (ground: Color, accent: Color) {
+        let (ground, accent): (UInt32, UInt32) = switch colorKey {
+        case "M": (0x1F1809, 0xFAD685)
+        case "W": (0x1F1B11, 0xF0DFA8)
+        case "U": (0x0D1726, 0x6FB2F5)
+        case "B": (0x17121D, 0xB795DD)
+        case "R": (0x240F0C, 0xFF8064)
+        case "G": (0x0C1B12, 0x6ED88A)
+        case "L": (0x17140F, 0xCBB58C)
+        default: (0x14171D, 0xAAB4C4)
+        }
+        return (Color(hex: ground), Color(hex: accent))
+    }
+
+    private var plainFace: some View {
+        let shape = ArenaTileShape(arched: isTokenCard, corner: width * 0.07), ink = tileInk
+        return ZStack(alignment: .topLeading) {
+            ink.ground
+            TavernArtCrop(card: card, zoneName: zoneName, tagReserve: BattlefieldCardFaceLayout.tagTrailingReserve(
+                cardWidth: width, showsCounters: !card.counterBadges.isEmpty), copyTag: !arena)
+                .frame(width: width, height: height * 0.92).clipped()
+            LinearGradient(stops: [.init(color: .black.opacity(isTokenCard ? 0 : 0.72), location: 0), .init(color: .black.opacity(isTokenCard ? 0 : 0.28), location: 0.2),
+                                   .init(color: .clear, location: 0.36), .init(color: ink.ground.opacity(0), location: 0.54), .init(color: ink.ground, location: 0.92)],
+                           startPoint: .top, endPoint: .bottom)
+            if !isTokenCard {
+                // On top, where a stack of lands or a card with an Aura over it still shows it.
+                Text(card.card.name)
+                    .font(.system(size: max(7, width * 0.1), weight: .bold, design: .serif))
+                    .foregroundStyle(Color(red: 0.98, green: 0.96, blue: 0.92))
+                    .shadow(color: .black, radius: 1.2, y: 0.5)
+                    .lineLimit(1).minimumScaleFactor(0.75)
+                    .padding(.horizontal, width * 0.05).padding(.top, width * 0.035)
             }
-            .padding(edge * 1.4)
-            .clipShape(shape)
-            shape.strokeBorder(.black.opacity(0.85), lineWidth: 1)
         }
         .frame(width: width, height: height)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(ink.accent, lineWidth: max(1, width * 0.014)))
+        .overlay(shape.inset(by: -0.6).stroke(.black.opacity(0.8), lineWidth: 0.8))
     }
 
     /// The plain card's power/toughness box, or loyalty or defense shield, hanging off its corner. Drawn after the
@@ -550,10 +569,10 @@ struct ArenaBattlefieldCard: View {
     @ViewBuilder private var plainStats: some View {
         if card.showsPowerToughness, let power = card.displayPower, let toughness = card.displayToughness {
             powerToughnessBox(power, toughness)
-                .offset(x: width * 0.03, y: height * 0.1)
+                .offset(x: width * 0.02, y: height * 0.05)
         } else if let shield = shieldCounter {
             counterShield(shield.value, battle: shield.battle)
-                .offset(x: width * 0.03, y: height * 0.12)
+                .offset(x: width * 0.03, y: height * 0.1)
         }
     }
 
@@ -576,7 +595,7 @@ struct ArenaBattlefieldCard: View {
 
     private func counterShield(_ value: Int, battle: Bool) -> some View {
         let fill = battle ? [Color(red: 0.78, green: 0.22, blue: 0.14), Color(red: 0.42, green: 0.08, blue: 0.05)]
-                          : [Color(white: 0.26), Color(white: 0.05)]
+                          : [tileInk.accent.opacity(0.45), .clear]
         return Text("\(value)")
             .font(.system(size: max(9, width * 0.17), weight: .heavy, design: .serif))
             .monospacedDigit()
@@ -584,30 +603,31 @@ struct ArenaBattlefieldCard: View {
             .foregroundStyle(.white)
             .padding(.bottom, width * 0.05)
             .frame(width: max(18, width * 0.3), height: max(20, width * 0.34))
-            .background(ArenaShieldShape().fill(LinearGradient(colors: fill, startPoint: .top, endPoint: .bottom)))
-            .overlay(ArenaShieldShape().stroke(Color(white: 0.86), lineWidth: 1.2))
+            .background(ArenaShieldShape().fill(LinearGradient(colors: fill, startPoint: .top, endPoint: .bottom)).background(ArenaShieldShape().fill(tileInk.ground)))
+            .overlay(ArenaShieldShape().stroke(battle ? Color(white: 0.86) : tileInk.accent, lineWidth: 1.2))
             .shadow(color: .black.opacity(0.6), radius: 2, y: 1)
             .accessibilityLabel(battle ? "\(value) defense" : "\(value) loyalty")
     }
 
-    /// The reference's power/toughness box: silver (gold for a legend), toughness red while damaged.
+    /// Power and toughness: large live type on a tab of the card's ink that hangs off the corner, so nothing hides it. Gold for
+    /// a legend; toughness turns red while damaged.
     private func powerToughnessBox(_ power: String, _ toughness: String) -> some View {
-        let powerColor = Color.black
-        let toughnessColor: Color = (card.damage ?? 0) > 0 ? Color(red: 0.75, green: 0.1, blue: 0.08) : .black
-        let fill = isLegendary ? [Color(red: 1, green: 0.93, blue: 0.68), Color(red: 0.86, green: 0.7, blue: 0.36)]
-                               : [Color(white: 0.98), Color(white: 0.76)]
+        let text = isLegendary ? Color(red: 1, green: 0.89, blue: 0.63) : .white, ink = tileInk
+        let shape = RoundedRectangle(cornerRadius: max(3, width * 0.065))
         return HStack(spacing: 0) {
-            Text(power).foregroundStyle(powerColor)
-            Text("/").foregroundStyle(.black.opacity(0.75))
-            Text(toughness).foregroundStyle(toughnessColor)
+            Text(power)
+            Text("/").opacity(0.6)
+            Text(toughness).foregroundStyle((card.damage ?? 0) > 0 ? Color(red: 1, green: 0.48, blue: 0.4) : text)
         }
-        .font(.system(size: max(9, width * 0.16), weight: .heavy, design: .serif))
+        .foregroundStyle(text)
+        .font(.system(size: max(10, width * 0.18), weight: .heavy, design: .serif))
         .monospacedDigit()
         .lineLimit(1).minimumScaleFactor(0.6)
-        .padding(.horizontal, width * 0.07)
-        .frame(minWidth: width * 0.42, minHeight: max(14, height * 0.21))
-        .background(RoundedRectangle(cornerRadius: max(3, width * 0.05)).fill(LinearGradient(colors: fill, startPoint: .top, endPoint: .bottom)))
-        .overlay(RoundedRectangle(cornerRadius: max(3, width * 0.05)).strokeBorder(Color(white: 0.2), lineWidth: 1))
+        .padding(.horizontal, width * 0.055)
+        .frame(minWidth: width * 0.4, minHeight: max(14, height * 0.21))
+        .background(shape.fill(LinearGradient(colors: [ink.accent.opacity(0.24), .clear], startPoint: .top, endPoint: .bottom)).background(shape.fill(ink.ground)))
+        .overlay(shape.strokeBorder(ink.accent, lineWidth: max(0.9, width * 0.013)))
+        .overlay(shape.inset(by: -0.6).stroke(.black.opacity(0.8), lineWidth: 0.8))
         .shadow(color: .black.opacity(0.6), radius: 2, y: 1)
     }
 
@@ -790,6 +810,9 @@ struct ArenaBattlefieldCard: View {
         return showsFooter ? max(17, width * 0.25) + 4 : 6
     }
 
+    /// Three or more icons would run under the stats, so they move up over the art.
+    private var crowdedBadges: Bool { card.showsPowerToughness && abilityIcons.count > 2 }
+
     /// Stats and summoning sickness need the footer. Tapped state is a badge over the art,
     /// so a tapped land keeps its art instead of trading it for an empty black strip.
     var showsFooter: Bool {
@@ -837,7 +860,7 @@ struct ArenaBattlefieldCard: View {
                 CardTile(card: card, selected: false, zoneName: zoneName,
                          width: width * 1.08, height: width * 1.51, ignoreTappedRotation: true,
                          tokenCopyTagTrailingReserve: BattlefieldCardFaceLayout.tagTrailingReserve(
-                            cardWidth: width, showsCounters: !card.counterBadges.isEmpty))
+                            cardWidth: width, showsCounters: !card.counterBadges.isEmpty), printed: true)
                     .offset(y: -width * 0.19)
                     .allowsHitTesting(false).accessibilityIdentifier("").accessibilityHidden(true)
             }
@@ -904,7 +927,7 @@ struct ArenaBattlefieldCard: View {
         .overlay(alignment: .bottomLeading) {
             BattlefieldAbilityBadges(icons: abilityIcons, cardWidth: width)
                 .padding(.leading, tavernFrame ? 5 : plainTile ? 3 : 2)
-                .padding(.bottom, tavernFrame ? tavernBadgeInset : plainTile ? 3 : (showsFooter ? 22 : 2))
+                .padding(.bottom, tavernFrame ? tavernBadgeInset : plainTile ? (crowdedBadges ? height * 0.2 : 3) : (showsFooter ? 22 : 2))
                 .allowsHitTesting(false)
         }
         .overlay(alignment: .topLeading) {
@@ -1254,15 +1277,32 @@ struct TavernArtCrop: View {
     /// The card image is missing: its stand-in prints the name large, so the crop would show
     /// stray letters. Show a quiet art stand-in instead (the nameplate still names it).
     @State private var artMissing = false
+    @Environment(\.arenaBoard) private var arena
+
+    /// The Arena tile takes the card's art itself. A token copy and a face-down card keep their own faces.
+    private var artAlone: Bool {
+        arena && card.tokenCopySourceName == nil && card.card.faceDown != true
+            && !NativeCardArtworkPolicy.showsBack(card: card) && NativeCardArtworkPolicy.permitsLookup(card: card)
+    }
 
     var body: some View {
+        if artAlone {
+            ArtWindow(focus: 0.3) {
+                NativeCardArtworkView(card: card, variant: .board, contentMode: .fill, artOnly: true) { _, _ in
+                    ArenaColorGlass(colors: ArenaCardFace.colors(card))
+                }
+            }
+        } else { crop }
+    }
+
+    private var crop: some View {
         GeometryReader { proxy in
             let window = proxy.size
             let ratio = BattlefieldLayoutMetrics.magicCardHeightToWidth
             let cardWidth = max(window.width / 0.85, window.height / (0.44 * ratio))
             let cardHeight = cardWidth * ratio
             CardTile(card: card, selected: false, zoneName: zoneName, width: cardWidth, height: cardHeight,
-                     ignoreTappedRotation: true, tokenCopyTagTrailingReserve: tagReserve, tokenCopyTag: copyTag)
+                     ignoreTappedRotation: true, tokenCopyTagTrailingReserve: tagReserve, tokenCopyTag: copyTag, printed: true)
                 .frame(width: cardWidth, height: cardHeight)
                 .position(x: window.width / 2, y: window.height / 2 + (0.5 - 0.335) * cardHeight)
                 .allowsHitTesting(false)

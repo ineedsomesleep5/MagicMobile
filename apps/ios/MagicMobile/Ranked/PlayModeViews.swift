@@ -21,24 +21,11 @@ struct TavernScreenHeader<Trailing: View>: View {
     private var arenaHeader: some View {
         HStack(spacing: 4) {
             if showsBack {
-                Button {
-                    GameAudio.shared.play(.uiBack)
-                    back()
-                } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 17, weight: .heavy))
-                        .foregroundStyle(ArenaMenuStyle.text)
-                        .frame(width: 40, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(backTitle)
-                .accessibilityIdentifier("lobby.back")
+                PlayBackButton(action: back).accessibilityLabel(backTitle).padding(.leading, -10)
             }
             Text(title)
-                .font(ArenaMenuStyle.font(24, .bold))
+                .font(ArenaMenuStyle.title(29))
                 .foregroundStyle(ArenaMenuStyle.text)
-                .shadow(color: .black, radius: 2)
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
@@ -179,13 +166,20 @@ struct TavernLobbyPage<Content: View>: View {
     }
 }
 
-/// Why a deck is in its bracket, and the player's own label for it.
+/// A deck's bracket on the dial, what that bracket allows, and what the list holds against it. The player may call the deck
+/// higher than its list shows (or a Battlecruiser list Exhibition); a bracket the list is too strong for says which cards
+/// stand in the way.
 struct DeckBracketSheet: View {
     let deckName: String
     let report: BracketReport
     /// nil for included decks, whose bracket is fixed.
     let declared: Binding<CommanderBracket?>?
     let fixedBracket: CommanderBracket?
+    var commanders: Set<String> = []
+    var card: (String) -> NativeDeckMetadataCatalogue.Card? = { _ in nil }
+    /// The deck builder's: takes these cards out of the deck.
+    var takeOut: (([String]) -> Void)? = nil
+    @State private var looking: CommanderBracket?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.arenaPanelClose) private var panelClose
     /// Closes the Arena menu panel this page is shown in, or the sheet elsewhere.
@@ -194,75 +188,120 @@ struct DeckBracketSheet: View {
     private var effective: CommanderBracket {
         fixedBracket ?? DeckBracketPreference.effective(minimum: report.minimum, declared: declared?.wrappedValue)
     }
+    private var bracket: CommanderBracket { looking ?? effective }
+    private var limits: BracketLimits? { BracketRules.bundled.limits(bracket) }
+    private var over: [String] {
+        bracket >= report.minimum ? [] : BracketRules.bundled.cardsOver(bracket, in: report, keeping: commanders)
+    }
+    private var fits: Bool { DeckBracketPreference.choices(minimum: report.minimum).contains(bracket) || bracket == effective }
+    private static let good = Color(red: 0.50, green: 0.88, blue: 0.55), bad = Color(red: 1, green: 0.62, blue: 0.48)
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                TavernPanelTitle(text: String(localized: "Bracket"))
+                Text(deckName).font(ArenaMenuStyle.title(19)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1)
                 Spacer(minLength: 8)
-                Button { closePanel() } label: { TavernSealLabel() }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(String(localized: "Done"))
-                    .accessibilityIdentifier("bracket.close")
+                ArenaCloseButton { closePanel() }.accessibilityIdentifier("bracket.close")
             }
-            .modifier(TavernTitleBar())
             .padding(.horizontal, 16).padding(.top, 12)
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(deckName).font(.system(size: 20, weight: .black, design: .serif))
-                        BracketTag(bracket: effective, leather: false)
-                        Text(effective.blurb).font(ArenaMenuStyle.font(14, .regular)).opacity(0.8)
+                VStack(spacing: 18) {
+                    VStack(spacing: 0) {
+                        BracketDial(bracket: Binding(get: { bracket }, set: { looking = $0 }))
+                        Text(bracket.blurb).font(ArenaMenuStyle.font(15, .regular)).foregroundStyle(ArenaMenuStyle.dim)
                     }
-                    .modifier(TavernParchmentCard())
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(String(localized: "WHAT THE LIST SHOWS")).font(ArenaMenuStyle.font(11, .heavy)).tracking(1.4)
-                            .foregroundStyle(BrandTheme.brassGradient)
-                        if report.reasons.isEmpty {
-                            Text(String(localized: "No Game Changers, mass land denial, chained extra turns or two-card combos: Bracket 2 at most."))
-                                .font(ArenaMenuStyle.font(14, .regular))
-                        } else {
-                            ForEach(report.reasons, id: \.self) { line in
-                                Label(line, systemImage: "diamond.fill").font(ArenaMenuStyle.font(14, .regular))
-                                    .labelStyle(BracketReasonLabelStyle())
-                            }
-                        }
-                        Text(String(localized: "Lowest bracket for this list: \(report.minimum.title)."))
-                            .font(ArenaMenuStyle.font(13, .semibold)).opacity(0.8)
-                    }
-                    .modifier(TavernLeatherCard())
-                    if let declared {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text(String(localized: "YOUR CALL")).font(ArenaMenuStyle.font(11, .heavy)).tracking(1.4)
-                                .foregroundStyle(BrandTheme.brassGradient)
-                            Text(String(localized: "Brackets are also about intent. Raise the bracket if the deck plays stronger than its list shows. A Core list may be called Exhibition."))
-                                .font(ArenaMenuStyle.font(13, .regular)).opacity(0.8)
-                            TavernPicker(title: String(localized: "Bracket"), selection: declared, sections: [
-                                .init(options: [(String(localized: "Use the list (\(report.minimum.title))"), nil)]
-                                      + DeckBracketPreference.choices(minimum: report.minimum)
-                                        .filter { $0 != report.minimum }
-                                        .map { ($0.title, Optional($0)) })
-                            ], identifier: "bracket.declare")
-                        }
-                        .modifier(TavernLeatherCard())
-                    }
+                    gameChangers
+                    rules
+                    footer
                 }
-                .padding(16)
-                .frame(maxWidth: 640)
-                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8).padding(.bottom, 12)
+                .frame(maxWidth: 560).frame(maxWidth: .infinity)
             }
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .background(TavernSheetBackground())
+        .background { RadialGradient(colors: [SwellStyle.bracket(Double(bracket.rawValue)).opacity(0.17), .clear], center: UnitPoint(x: 0.5, y: 0.28), startRadius: 10, endRadius: 280).ignoresSafeArea() }
+        .foregroundStyle(ArenaMenuStyle.text)
         .environment(\.tavernBoard, true)
         .preferredColorScheme(.dark)
     }
-}
 
-private struct BracketReasonLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            configuration.icon.font(.system(size: 8)).foregroundStyle(TavernPalette.brass)
-            configuration.title.fixedSize(horizontal: false, vertical: true)
+    private var gameChangers: some View {
+        let most = limits?.maxGameChangers, count = report.gameChangers.count, ok = count <= most ?? .max
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Text("Game Changers").font(ArenaMenuStyle.title(20))
+                Spacer(minLength: 0)
+                if let most, most > 0 || count > 0 {
+                    HStack(spacing: 6) {
+                        ForEach(0..<max(most, min(count, 8)), id: \.self) { index in
+                            Rectangle().fill(index < count ? (index < most ? Self.good : Self.bad) : .clear)
+                                .overlay(Rectangle().strokeBorder(index < most ? Self.good : Self.bad, lineWidth: 1.5))
+                                .frame(width: 8, height: 8).rotationEffect(.degrees(45))
+                        }
+                    }
+                }
+                Text(most.map { count > $0 ? String(localized: "\(count - $0) too many") : $0 == 0 ? String(localized: "None") : String(localized: "\(count) of \($0)") } ?? String(localized: "No limit"))
+                    .font(ArenaMenuStyle.font(15)).monospacedDigit().foregroundStyle(ok ? Self.good : Self.bad)
+            }
+            .padding(.horizontal, 16)
+            .accessibilityElement(children: .combine)
+            if !report.gameChangers.isEmpty {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 10) {
+                        ForEach(report.gameChangers, id: \.self) { name in
+                            ShowcaseCard(name: name, card: card(name), width: 96, style: .compact).opacity(over.contains(name) ? 0.5 : 1)
+                        }
+                    }
+                    .padding(.horizontal, 16).padding(.vertical, 2)
+                }
+                .scrollIndicators(.hidden)
+            }
         }
+    }
+
+    private var rules: some View {
+        let none = String(localized: "None"), allowed = String(localized: "Allowed")
+        func most(_ value: Int?) -> String { value.map { $0 == 0 ? none : String(localized: "Up to \($0)") } ?? allowed }
+        return LazyVGrid(columns: [GridItem(.flexible(), spacing: 9), GridItem(.flexible())], spacing: 9) {
+            rule("Fast mana", "bolt.fill", most(limits?.maxFastMana), held: report.fastMana.count, over: report.fastMana.count > limits?.maxFastMana ?? .max)
+            rule("Two-card combos", "link", limits?.combos == true ? allowed : none, held: report.combos.count, over: limits?.combos == false && !report.combos.isEmpty)
+            rule("Extra turns", "arrow.clockwise", most(limits?.maxExtraTurns), held: report.extraTurns.count, over: report.extraTurns.count > limits?.maxExtraTurns ?? .max)
+            rule("Mass land denial", "mountain.2.fill", limits?.massLandDenial == true ? allowed : none, held: report.massLandDenial.count,
+                 over: limits?.massLandDenial == false && !report.massLandDenial.isEmpty)
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private func rule(_ title: LocalizedStringKey, _ symbol: String, _ value: String, held: Int, over: Bool) -> some View {
+        let tone = over ? Self.bad : value == String(localized: "None") ? ArenaMenuStyle.dim : Self.good
+        return HStack(spacing: 10) {
+            Image(systemName: symbol).font(.system(size: 17, weight: .semibold)).foregroundStyle(tone).frame(width: 24)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(ArenaMenuStyle.font(14)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(held > 0 ? String(localized: "\(value) · you have \(held)") : value).font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(tone).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(minHeight: 50)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var footer: some View {
+        VStack(spacing: 11) {
+            Text(fits ? String(localized: "Your deck fits") : over.count == 1 ? String(localized: "\(over[0]) has to go") : String(localized: "\(over.count) cards have to go"))
+                .font(ArenaMenuStyle.font(15)).foregroundStyle(fits ? Self.good : Self.bad).multilineTextAlignment(.center)
+                .accessibilityIdentifier("bracket.fit")
+            if fits, let declared {
+                Button(String(localized: "Use \(bracket.name)")) {
+                    declared.wrappedValue = bracket == report.minimum ? nil : bracket
+                    closePanel()
+                }
+                .buttonStyle(ArenaButtonStyle(kind: .primary, fullWidth: true)).accessibilityIdentifier("bracket.use")
+            } else if !fits, let takeOut, !over.isEmpty {
+                Button(over.count == 1 ? String(localized: "Take it out") : String(localized: "Take them out")) { takeOut(over) }
+                    .buttonStyle(ArenaButtonStyle(kind: .primary, fullWidth: true)).accessibilityIdentifier("bracket.takeOut")
+            }
+        }
+        .padding(.horizontal, 16)
     }
 }

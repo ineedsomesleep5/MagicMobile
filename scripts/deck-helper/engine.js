@@ -19,7 +19,7 @@ const STAPLES = {
   tutor: ['Demonic Tutor','Vampiric Tutor','Enlightened Tutor','Mystical Tutor','Worldly Tutor','Green Sun\'s Zenith','Diabolic Tutor','Finale of Devastation','Idyllic Tutor','Gamble','Chord of Calling','Eladamri\'s Call','Grim Tutor','Fierce Empath','Sylvan Tutor','Imperial Seal','Profane Tutor','Wishclaw Talisman','Fabricate','Whir of Invention','Steelshaper\'s Gift','Open the Armory','Recruiter of the Guard'],
   protection: ['Heroic Intervention','Teferi\'s Protection','Swiftfoot Boots','Lightning Greaves','Flawless Maneuver','Deflecting Swat','Tamiyo\'s Safekeeping','Snakeskin Veil','Blossoming Defense','Boros Charm','Clever Concealment','Wrap in Vigor','Darksteel Plate','Malakir Rebirth // Malakir Mire','Loran\'s Escape','Akroma\'s Will'],
 };
-const BRACKET_NAMES = {1:'Exhibition',2:'Core',3:'Upgraded',4:'Optimized',5:'cEDH'};
+const BRACKET_NAMES = {1:'Exhibition',2:'Battlecruiser',3:'Clash',4:'High-Power',5:'Unlimited'};
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -183,14 +183,12 @@ function analyseDeck(deck, cards, commanderCard, mode, overrides, commanderStren
   }
   c.effectiveManaValue = weight ? total / weight : 0; c.manaValue = weight ? mvTotal / weight : 0; c.cheatShare = creatureShare;
   // Combos and bracket, as the app evaluates them (CommanderBrackets.swift).
-  const combos = RULES.combos.filter(cb => cb.cards.every(n => names.has(n)));
+  const combos = RULES.combos.filter(cards => cards.every(n => names.has(n)));
   c.combos = combos.length;
   const gcs = rows.filter(r => r.f.gc).map(r => r.card.name), mld = rows.filter(r => r.f.mld).map(r => r.card.name), turns = rows.filter(r => r.f.extraTurn).map(r => r.card.name);
-  let minimum = 2;
-  if (gcs.length) minimum = Math.max(minimum, gcs.length <= 3 ? 3 : 4);
-  if (mld.length) minimum = 4;
-  if (turns.length >= RULES.chainedExtraTurns) minimum = 4;
-  for (const cb of combos) minimum = Math.max(minimum, cb.early ? 4 : 3);
+  const fast = gcs.filter(n => RULES.fastMana.includes(n) || RULES.fastMana.includes(n.split(' // ')[0])).length, most = v => v ?? Infinity;
+  const minimum = RULES.brackets.find(b => b.level > 1 && gcs.length <= most(b.maxGameChangers) && fast <= most(b.maxFastMana)
+    && turns.length <= most(b.maxExtraTurns) && (b.combos || !combos.length) && (b.massLandDenial || !mld.length)).level;
   const bracket = { minimum, gcs, mld, turns, combos };
   const ai = aiPower(c, commanderStrength);
   const table = tablePower({ ramp: c.ramp, draw: c.draw, targeted: c.targeted, fastMana: c.fastMana, tutors: c.tutors, gcs: c.gameChangers, combos: c.combos, effMV: c.effectiveManaValue, tappedShare: c.lands ? c.tapped / c.lands : 0, removalMV: removalMV.length ? removalMV.reduce((a, b) => a + b, 0) / removalMV.length : 3, lands: c.lands }, mode);
@@ -241,7 +239,7 @@ function tablePower(i, mode) {
   const power = Math.max(1, Math.min(10, 4 + Object.values(d).reduce((a, b) => a + b, 0)));
   return { parts: d, power };
 }
-const bandOf = p => p < 2.5 ? 'Exhibition' : p < 4.5 ? 'Core' : p < 6.5 ? 'Upgraded' : p < 8.5 ? 'Optimized' : 'cEDH';
+const bandOf = p => p < 2.5 ? 'Exhibition' : p < 4.5 ? 'Battlecruiser' : p < 6.5 ? 'Clash' : p < 8.5 ? 'High-Power' : 'Unlimited';
 function tierOf(p) {
   for (const t of POWER.ladder.tiers) if (p >= t.power[0] && p < t.power[1]) return t.name;
   return p < 3 ? 'below Bronze' : 'above Mythic';

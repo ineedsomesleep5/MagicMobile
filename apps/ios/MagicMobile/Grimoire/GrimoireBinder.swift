@@ -27,31 +27,26 @@ enum Binder {
 
 // MARK: - The binder itself
 
-/// Under the whole screen: the tavern room, darkened as behind Arena's deck builder (the menu shell's own room when
-/// Deck Studio is its Decks tab).
+/// Under the whole screen: the flat dark ground (the menu shell draws it when Deck Studio is its Decks tab).
 struct BinderCover: View {
     @Environment(\.arenaMenuBackdrop) private var shell
 
     var body: some View {
-        if shell { Color.clear } else { ArenaRoomBackdrop(dim: 0.45) }
+        if shell { Color.clear } else { ArenaGlass.ground }
     }
 }
 
-/// A page of Deck Studio: a dark glass panel in the gold hairline. Its content keeps its own layout; the page only
-/// frames and clips it. (`gutter` was the binder's spine shadow; Arena's panels have none.)
+/// A page of Deck Studio: dark, edge to edge. Its content keeps its own layout. (`gutter` was the binder's spine shadow.)
 struct BinderPage<Content: View>: View {
     var gutter: Edge? = nil
     @ViewBuilder var content: Content
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        // No box round it (Caleb, 2026-12-30): the page is the screen, and only cards, art and buttons have edges.
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background(GrimoirePaper())
-            .clipShape(shape)
-            .overlay(shape.strokeBorder(ArenaGlass.hairline, lineWidth: 1).allowsHitTesting(false))
-            .shadow(color: .black.opacity(0.5), radius: 10, y: 4)
-            .padding(4)
+            // Past the workspace's own margins, so no strip of the room shows as a frame.
+            .background { GrimoirePaper().padding(-8).ignoresSafeArea(edges: [.horizontal, .bottom]) }
     }
 }
 
@@ -78,15 +73,11 @@ private struct BinderScreenModifier: ViewModifier {
     }
 }
 
-/// A panel set into the page (the deck's title plate): a lighter pane of glass in the gold hairline.
+/// What was a panel set into the page (the deck's title plate): it sits on the page now, with no pane or line.
 struct BinderPlate: ViewModifier {
     var corners: BinderCorners.Style = .leaf
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         content
-            .background(GrimoirePaper(tone: .plate))
-            .clipShape(shape)
-            .overlay(shape.strokeBorder(ArenaGlass.hairline, lineWidth: 0.9).opacity(0.8).allowsHitTesting(false))
     }
 }
 
@@ -255,18 +246,13 @@ struct BinderPlaqueButtonStyle: ButtonStyle {
     }
 }
 
-/// The tool bar: a strip of darker glass in the gold hairline.
+/// The tool bar, straight on the page (no box: Caleb, 2026-12-30).
 struct BinderRail<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
         content
-            .padding(.horizontal, 10).padding(.vertical, 8)
-            .background {
-                let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-                shape.fill(Color.black.opacity(0.42))
-                    .overlay(shape.strokeBorder(ArenaGlass.hairline, lineWidth: 0.9).opacity(0.7))
-            }
+            .padding(.vertical, 6)
     }
 }
 
@@ -297,12 +283,11 @@ struct BinderSearchField: View {
                 }.buttonStyle(.plain).accessibilityLabel(clearLabel)
             }
         }
-        .padding(.horizontal, 10).frame(height: 38)
+        .padding(.horizontal, 12).frame(height: 44)
         // The whole field is the place to write, not only the line of text in it.
         .contentShape(Rectangle())
         .onTapGesture { focus.wrappedValue = true }
-        .background(Capsule().fill(Color.black.opacity(0.55)))
-        .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 1).opacity(0.7))
+        .background(Capsule().fill(Color.white.opacity(0.08)))
     }
 }
 
@@ -321,8 +306,7 @@ struct BinderShelfSwitch: View {
             option(.all, title: "All cards", icon: "books.vertical.fill")
         }
         .padding(3)
-        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(.black.opacity(0.5)))
-        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(ArenaGlass.hairline, lineWidth: 0.9).opacity(0.7))
+        .background(Capsule().fill(Color.white.opacity(0.055)))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Show cards")
     }
@@ -334,11 +318,11 @@ struct BinderShelfSwitch: View {
                 .labelStyle(compact ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleAndIcon))
                 .font(ArenaMenuStyle.font(14, .bold))
                 .lineLimit(1).minimumScaleFactor(0.8)
-                .foregroundStyle(chosen ? Color(red: 0.11, green: 0.06, blue: 0.03) : ArenaMenuStyle.dim)
+                .foregroundStyle(chosen ? ArenaMenuStyle.gold : ArenaMenuStyle.dim)
                 .frame(maxWidth: compact ? nil : .infinity, minHeight: compact ? 34 : 36)
                 .frame(width: compact ? 42 : nil)
                 .background {
-                    if chosen { RoundedRectangle(cornerRadius: 7, style: .continuous).fill(ArenaMenuStyle.goldFill) }
+                    if chosen { Capsule().fill(Color.white.opacity(0.12)) }
                 }
                 .contentShape(Rectangle())
         }
@@ -426,10 +410,9 @@ struct BinderGauge: View {
 
 // MARK: - Sleeves
 
-/// A card in its sleeve: the card's art in a translucent pocket held by brass corner mounts, and under it
-/// a strip with a brass minus, the count and a brass plus. The strip's buttons are what VoiceOver and the
-/// UI tests press; tapping the card's own right or left half does the same. A card that cannot be
-/// changed here (a read-only deck, or while selecting) is one button, `tapLabel`.
+/// A card in a grid of the deck builder, as the showcase face. A tap shows the card (or chooses it while selecting).
+/// `picker` (every card there is to add) has a plus in the corner that becomes a check once the deck holds it. A card the
+/// deck holds several of, such as a basic land, has its count with minus and plus along the foot.
 struct BinderSleeve: View {
     let name: String
     let quantity: Int
@@ -438,6 +421,7 @@ struct BinderSleeve: View {
     /// Non-nil while selecting cards: whether this one is selected.
     var selected: Bool? = nil
     var canEdit = true
+    var picker = false
     var addLabel: String? = nil
     var removeLabel: String? = nil
     var tapLabel: String? = nil
@@ -449,88 +433,66 @@ struct BinderSleeve: View {
     @Environment(\.binderOverlayHost) private var host
 
     private var editing: Bool { canEdit && selected == nil }
-    /// A long press that opens the card's menu must not also add or take away a copy.
-    private func guarded(_ action: @escaping () -> Void) -> () -> Void { { if host?.tapAllowed ?? true { action() } } }
+    private var many: Bool { quantity > 1 || (quantity == 1 && NativeDeckDraft.basicLandNames.contains(name)) }
 
     var body: some View {
-        VStack(spacing: 5) {
-            // The card itself, as in Arena's collection (no sleeve).
+        // A long press that opens the card's menu must not also count as a tap.
+        Button { if host?.tapAllowed ?? true { tap() } } label: {
             DeckStudioCardImageTile(name: name, card: card, art: art)
-                .overlay(alignment: .topLeading) {
-                    if let selected {
-                        Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                            .font(.title3).foregroundStyle(selected ? DeckStudioPalette.accent : DeckStudioPalette.surfaceElevated)
-                            .background(Circle().fill(selected ? DeckStudioPalette.surfaceElevated : DeckStudioPalette.ink.opacity(0.35)))
-                            .padding(7).accessibilityHidden(true)
-                    } else if !notes.isEmpty {
-                        Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(DeckStudioPalette.surfaceElevated)
-                            .frame(width: 22, height: 22)
-                            .background(DeckStudioPalette.warning.opacity(0.92), in: Circle())
-                            .padding(7)
-                            .accessibilityLabel("Quick check: " + notes.joined(separator: ", "))
-                    }
-                }
                 .overlay {
                     if selected == true {
-                        RoundedRectangle(cornerRadius: 7, style: .continuous).stroke(DeckStudioPalette.accent, lineWidth: 3)
-                            .allowsHitTesting(false)
+                        RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(ArenaMenuStyle.gold, lineWidth: 3)
                     }
                 }
-                .overlay {
-                    if editing {
-                        // The card's halves: left takes a copy away, right adds one. The strip's buttons
-                        // say the same to VoiceOver, so these stay out of its way.
-                        HStack(spacing: 0) {
-                            Button(action: guarded { if quantity > 0 { remove() } }) { Color.clear.contentShape(Rectangle()) }
-                            Button(action: guarded(add)) { Color.clear.contentShape(Rectangle()) }
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityHidden(true)
-                    } else {
-                        Button(action: guarded(tap)) { Color.clear.contentShape(Rectangle()) }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(tapLabel ?? name)
-                            .accessibilityAddTraits(selected == true ? [.isSelected] : [])
-                    }
-                }
-                .shadow(color: .black.opacity(0.55), radius: 4, y: 3)
-            strip
+                .shadow(color: .black.opacity(0.45), radius: 5, y: 3)
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(tapLabel ?? name)
+        .accessibilityAddTraits(selected == true ? [.isSelected] : [])
+        .overlay(alignment: .topLeading) {
+            if let selected {
+                corner(selected ? "checkmark" : "circle", held: selected).accessibilityHidden(true).allowsHitTesting(false)
+            } else if editing && picker {
+                Button { GameAudio.shared.play(.uiTap); quantity > 0 ? remove() : add() } label: { corner(quantity > 0 ? "checkmark" : "plus", held: quantity > 0) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(quantity > 0 ? removeLabel ?? "Remove one \(name)" : addLabel ?? "Add one \(name)")
+            } else if !notes.isEmpty {
+                Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(.black)
+                    .frame(width: 28, height: 28).background(DeckStudioPalette.warning, in: Circle()).padding(8)
+                    .accessibilityLabel("Quick check: " + notes.joined(separator: ", "))
+            }
+        }
+        .overlay(alignment: .bottom) { if many { strip } }
         .sensoryFeedback(.selection, trigger: quantity)
     }
 
-    private var strip: some View {
-        HStack(spacing: 2) {
-            if editing {
-                // Nothing to take away from a card the deck does not hold yet: the minus keeps its place
-                // but is not there.
-                if quantity > 0 { coinButton("minus", label: removeLabel ?? "Remove one \(name)") { remove() } }
-                else { Color.clear.frame(width: 36, height: 34).accessibilityHidden(true) }
-            }
-            Text("\(quantity)")
-                .font(ArenaMenuStyle.font(14, .heavy)).monospacedDigit()
-                .contentTransition(.numericText())
-                .foregroundStyle(ArenaMenuStyle.text)
-                .frame(minWidth: 28, minHeight: 22)
-                .background(Capsule().fill(.black.opacity(0.62)))
-                .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 0.9))
-                .accessibilityLabel("\(name), quantity \(quantity)")
-            if editing {
-                coinButton("plus", label: addLabel ?? "Add one \(name)") { add() }
-            }
-        }
-        .frame(maxWidth: .infinity)
+    private func corner(_ symbol: String, held: Bool) -> some View {
+        Image(systemName: symbol).font(.system(size: 15, weight: .bold))
+            .foregroundStyle(held ? Color(red: 0.11, green: 0.07, blue: 0.03) : ArenaMenuStyle.text)
+            .frame(width: 34, height: 34)
+            .background(Circle().fill(held ? AnyShapeStyle(ArenaMenuStyle.gold) : AnyShapeStyle(Color.black.opacity(0.65))))
+            .overlay(Circle().strokeBorder(.white.opacity(held ? 0 : 0.3), lineWidth: 1))
+            .padding(5).frame(width: 46, height: 46).contentShape(Rectangle())
     }
 
-    private func coinButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
+    private var strip: some View {
+        HStack(spacing: 0) {
+            if editing { step("minus", label: removeLabel ?? "Remove one \(name)", action: remove) }
+            Text("\(quantity)").font(ArenaMenuStyle.title(17)).monospacedDigit().contentTransition(.numericText())
+                .foregroundStyle(ArenaMenuStyle.text).frame(minWidth: 30)
+                .accessibilityLabel("\(name), quantity \(quantity)")
+            if editing { step("plus", label: addLabel ?? "Add one \(name)", action: add) }
+        }
+        .padding(.horizontal, editing ? 0 : 6)
+        .background(Capsule().fill(Color.black.opacity(0.82)))
+        .overlay(Capsule().strokeBorder(.white.opacity(0.2), lineWidth: 1))
+        .padding(.bottom, 8)
+    }
+
+    private func step(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 10, weight: .black)).foregroundStyle(ArenaMenuStyle.text)
-                .frame(width: 24, height: 24)
-                .background(Circle().fill(Color.white.opacity(0.08)))
-                .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 0.9))
-                .frame(width: 36, height: 34)
-                .contentShape(Rectangle())
+            Image(systemName: symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
+                .frame(width: 42, height: 38).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)

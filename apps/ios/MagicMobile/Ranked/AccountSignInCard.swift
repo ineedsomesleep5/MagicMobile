@@ -121,7 +121,7 @@ final class AppleNativeSignIn: NSObject, ASAuthorizationControllerDelegate, ASAu
 }
 
 /// The profile's "Keep your profile" card: sign in with Apple or Google so the name, friends and rank follow the player
-/// to any phone; signed in, it shows the account and a sign-out. Walnut Tavern leather like the cards around it.
+/// to any phone; signed in, it shows the account and a sign-out. A part of the profile's page like the ones around it.
 struct AccountSignInCard: View {
     @ObservedObject var account: PlayerAccount
     @State private var google = GoogleNativeSignIn()
@@ -129,11 +129,11 @@ struct AccountSignInCard: View {
     @State private var confirmingSignOut = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
             ProfileSectionTitle(text: account.linkedIdentities.isEmpty ? String(localized: "Keep your profile") : String(localized: "Your account"))
             if account.linkedIdentities.isEmpty {
                 Text("Sign in to keep your name, friends and rank on every phone. Your profile on this phone comes with you.")
-                    .font(ArenaMenuStyle.font(13, .regular)).opacity(0.85).fixedSize(horizontal: false, vertical: true)
+                    .font(ArenaMenuStyle.font(15, .regular)).foregroundStyle(ArenaMenuStyle.dim).fixedSize(horizontal: false, vertical: true)
                 Button { run(provider: "apple") { try await apple.signIn() } } label: {
                     Label(String(localized: "Continue with Apple"), systemImage: "apple.logo")
                 }
@@ -148,16 +148,16 @@ struct AccountSignInCard: View {
                 ForEach(account.linkedIdentities) { identity in
                     Label(identity.email.map { "\(identity.title) · \($0)" } ?? identity.title,
                           systemImage: identity.provider == "apple" ? "apple.logo" : "g.circle.fill")
-                        .font(ArenaMenuStyle.font(14, .semibold))
+                        .font(ArenaMenuStyle.font(16, .medium)).foregroundStyle(ArenaMenuStyle.text)
                 }
                 Button(String(localized: "Sign Out")) { confirmingSignOut = true }
                     .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true))
                     .accessibilityIdentifier("profile.account.signOut")
             }
-            if account.isSigningIn { ProgressView().tint(TavernPalette.parchment) }
+            if account.isSigningIn { SocialWaiting(text: String(localized: "Signing in…")) }
         }
         .disabled(account.isSigningIn || account.phase == .loading)
-        .modifier(TavernLeatherCard())
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("profile.accountCard")
         .confirmationDialog(String(localized: "Sign out on this phone?"), isPresented: $confirmingSignOut, titleVisibility: .visible) {

@@ -162,7 +162,7 @@
     3,
     4
    ],
-   "maxDeckBracket": 4,
+   "maxDeckBracket": 5,
    "aiSkill": 5
   },
   {
@@ -171,7 +171,7 @@
     4,
     4
    ],
-   "maxDeckBracket": 4,
+   "maxDeckBracket": 5,
    "aiSkill": 6
   }
  ],
@@ -343,7 +343,7 @@
  "seasonEnds": [{"season": "2026-10", "millis": 1793491200000}, {"season": "2026-11", "millis": 1801440000000}, {"season": "2027-05", "millis": 1817078400000}],
  "brackets": [
   {
-   "name": "a plain list is Core",
+   "name": "a plain list is Battlecruiser",
    "cards": [
     "Sol Ring",
     "Llanowar Elves",
@@ -351,13 +351,13 @@
    ],
    "minimum": 2,
    "gameChangers": [],
+   "fastMana": [],
    "massLandDenial": [],
    "extraTurns": [],
-   "combos": 0,
-   "earlyCombos": 0
+   "combos": 0
   },
   {
-   "name": "one Game Changer is Upgraded",
+   "name": "one Game Changer is Clash",
    "cards": [
     "Rhystic Study",
     "Sol Ring"
@@ -366,122 +366,317 @@
    "gameChangers": [
     "Rhystic Study"
    ],
+   "fastMana": [],
    "massLandDenial": [],
    "extraTurns": [],
    "combos": 0,
-   "earlyCombos": 0
+   "keeping": [],
+   "over": {
+    "2": [
+     "Rhystic Study"
+    ],
+    "3": []
+   }
   },
   {
-   "name": "four Game Changers are Optimized",
+   "name": "three Game Changers still fit Clash",
+   "cards": [
+    "Rhystic Study",
+    "Smothering Tithe",
+    "Cyclonic Rift"
+   ],
+   "minimum": 3,
+   "gameChangers": [
+    "Cyclonic Rift",
+    "Rhystic Study",
+    "Smothering Tithe"
+   ],
+   "fastMana": [],
+   "massLandDenial": [],
+   "extraTurns": [],
+   "combos": 0
+  },
+  {
+   "name": "four Game Changers are High-Power",
    "cards": [
     "Rhystic Study",
     "Demonic Tutor",
-    "Mana Vault",
+    "Smothering Tithe",
     "Cyclonic Rift"
    ],
    "minimum": 4,
    "gameChangers": [
     "Cyclonic Rift",
     "Demonic Tutor",
+    "Rhystic Study",
+    "Smothering Tithe"
+   ],
+   "fastMana": [],
+   "massLandDenial": [],
+   "extraTurns": [],
+   "combos": 0,
+   "keeping": [],
+   "over": {
+    "3": [
+     "Smothering Tithe"
+    ]
+   }
+  },
+  {
+   "name": "one fast mana Game Changer is High-Power",
+   "cards": [
     "Mana Vault",
     "Rhystic Study"
+   ],
+   "minimum": 4,
+   "gameChangers": [
+    "Mana Vault",
+    "Rhystic Study"
+   ],
+   "fastMana": [
+    "Mana Vault"
    ],
    "massLandDenial": [],
    "extraTurns": [],
    "combos": 0,
-   "earlyCombos": 0
+   "keeping": [],
+   "over": {
+    "3": [
+     "Mana Vault"
+    ],
+    "2": [
+     "Mana Vault",
+     "Rhystic Study"
+    ]
+   }
   },
   {
-   "name": "mass land denial is Optimized",
+   "name": "seven Game Changers are Unlimited",
+   "cards": [
+    "Cyclonic Rift",
+    "Demonic Tutor",
+    "Enlightened Tutor",
+    "Farewell",
+    "Gamble",
+    "Humility",
+    "Intuition"
+   ],
+   "minimum": 5,
+   "gameChangers": [
+    "Cyclonic Rift",
+    "Demonic Tutor",
+    "Enlightened Tutor",
+    "Farewell",
+    "Gamble",
+    "Humility",
+    "Intuition"
+   ],
+   "fastMana": [],
+   "massLandDenial": [],
+   "extraTurns": [],
+   "combos": 0,
+   "keeping": [],
+   "over": {
+    "4": [
+     "Intuition"
+    ]
+   }
+  },
+  {
+   "name": "four fast mana Game Changers are Unlimited",
+   "cards": [
+    "Mana Vault",
+    "Chrome Mox",
+    "Mox Opal",
+    "Ancient Tomb"
+   ],
+   "minimum": 5,
+   "gameChangers": [
+    "Ancient Tomb",
+    "Chrome Mox",
+    "Mana Vault",
+    "Mox Opal"
+   ],
+   "fastMana": [
+    "Ancient Tomb",
+    "Chrome Mox",
+    "Mana Vault",
+    "Mox Opal"
+   ],
+   "massLandDenial": [],
+   "extraTurns": [],
+   "combos": 0,
+   "keeping": [],
+   "over": {
+    "4": [
+     "Mox Opal"
+    ]
+   }
+  },
+  {
+   "name": "mass land denial is Unlimited",
    "cards": [
     "Armageddon",
     "Forest"
    ],
-   "minimum": 4,
+   "minimum": 5,
    "gameChangers": [],
+   "fastMana": [],
    "massLandDenial": [
     "Armageddon"
    ],
    "extraTurns": [],
    "combos": 0,
-   "earlyCombos": 0
+   "keeping": [],
+   "over": {
+    "4": [
+     "Armageddon"
+    ]
+   }
   },
   {
    "name": "a split card counts",
    "cards": [
     "Boom // Bust"
    ],
-   "minimum": 4,
+   "minimum": 5,
    "gameChangers": [],
+   "fastMana": [],
    "massLandDenial": [
     "Boom // Bust"
    ],
    "extraTurns": [],
-   "combos": 0,
-   "earlyCombos": 0
+   "combos": 0
   },
   {
-   "name": "two extra-turn cards stay Core",
+   "name": "one extra-turn card stays Battlecruiser",
+   "cards": [
+    "Time Warp"
+   ],
+   "minimum": 2,
+   "gameChangers": [],
+   "fastMana": [],
+   "massLandDenial": [],
+   "extraTurns": [
+    "Time Warp"
+   ],
+   "combos": 0
+  },
+  {
+   "name": "two extra-turn cards are High-Power",
    "cards": [
     "Time Warp",
     "Temporal Manipulation"
    ],
-   "minimum": 2,
-   "gameChangers": [],
-   "massLandDenial": [],
-   "extraTurns": [
-    "Temporal Manipulation",
-    "Time Warp"
-   ],
-   "combos": 0,
-   "earlyCombos": 0
-  },
-  {
-   "name": "three extra-turn cards chain",
-   "cards": [
-    "Time Warp",
-    "Temporal Manipulation",
-    "Time Walk"
-   ],
    "minimum": 4,
    "gameChangers": [],
+   "fastMana": [],
    "massLandDenial": [],
    "extraTurns": [
     "Temporal Manipulation",
-    "Time Walk",
     "Time Warp"
    ],
    "combos": 0,
-   "earlyCombos": 0
+   "keeping": [],
+   "over": {
+    "3": [
+     "Time Warp"
+    ]
+   }
   },
   {
-   "name": "a late two-card combo is Upgraded",
+   "name": "a two-card combo is High-Power",
    "cards": [
     "Exquisite Blood",
     "Sanguine Bond",
     "Swamp"
    ],
-   "minimum": 3,
+   "minimum": 4,
    "gameChangers": [],
+   "fastMana": [],
    "massLandDenial": [],
    "extraTurns": [],
    "combos": 1,
-   "earlyCombos": 0
+   "keeping": [],
+   "over": {
+    "3": [
+     "Sanguine Bond"
+    ]
+   }
   },
   {
-   "name": "an early two-card combo is Optimized",
+   "name": "a commander stays when its combo goes",
+   "cards": [
+    "Basalt Monolith",
+    "Kinnan, Bonder Prodigy"
+   ],
+   "minimum": 4,
+   "gameChangers": [],
+   "fastMana": [],
+   "massLandDenial": [],
+   "extraTurns": [],
+   "combos": 1,
+   "keeping": [
+    "Kinnan, Bonder Prodigy"
+   ],
+   "over": {
+    "3": [
+     "Basalt Monolith"
+    ]
+   }
+  },
+  {
+   "name": "a combo of Game Changers goes once",
    "cards": [
     "Thassa's Oracle",
     "Demonic Consultation"
    ],
    "minimum": 4,
    "gameChangers": [
+    "Demonic Consultation",
     "Thassa's Oracle"
    ],
+   "fastMana": [],
    "massLandDenial": [],
    "extraTurns": [],
-   "combos": 0,
-   "earlyCombos": 1
+   "combos": 1,
+   "keeping": [],
+   "over": {
+    "3": [
+     "Thassa's Oracle"
+    ]
+   }
+  },
+  {
+   "name": "no longer Game Changers",
+   "cards": [
+    "Consecrated Sphinx",
+    "Biorhythm",
+    "Coalition Victory",
+    "Panoptic Mirror"
+   ],
+   "minimum": 2,
+   "gameChangers": [],
+   "fastMana": [],
+   "massLandDenial": [],
+   "extraTurns": [],
+   "combos": 0
+  },
+  {
+   "name": "unbanned, and Game Changers",
+   "cards": [
+    "Griselbrand",
+    "Sylvan Primordial"
+   ],
+   "minimum": 3,
+   "gameChangers": [
+    "Griselbrand",
+    "Sylvan Primordial"
+   ],
+   "fastMana": [],
+   "massLandDenial": [],
+   "extraTurns": [],
+   "combos": 0
   }
  ],
  "effective": [
@@ -547,7 +742,7 @@
   {
    "bracket": 1,
    "poolBracket": 1,
-   "count": 6
+   "count": 5
   },
   {
    "bracket": 2,
@@ -557,22 +752,22 @@
   {
    "bracket": 3,
    "poolBracket": 3,
-   "count": 11
+   "count": 10
   },
   {
    "bracket": 4,
    "poolBracket": 4,
-   "count": 13
+   "count": 7
   },
   {
    "bracket": 5,
-   "poolBracket": 4,
-   "count": 13
+   "poolBracket": 5,
+   "count": 8
   },
   {
    "bracket": 0,
    "poolBracket": 1,
-   "count": 6
+   "count": 5
   }
  ],
  "colors": [

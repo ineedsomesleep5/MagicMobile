@@ -187,7 +187,7 @@ class OnDeviceSetupModel(private val context: Context, val session: OnDeviceSess
         ?: localDecks.firstOrNull { "local:${it.id}" == id }?.deck
     val deckIDs: Set<String> get() = (precons.map { "precon:${it.id}" } + bracketDecks.map { it.playerDeckID }
         + officialDecks.map(io.magicmobile.android.game.AIDeckPool::officialDeckID) + localDecks.map { "local:${it.id}" }).toSet()
-    /** Every AI deck: the precons (Core) and the bracket decks. */
+    /** Every AI deck: the precons (Battlecruiser) and the bracket decks. */
     val aiPool: List<io.magicmobile.android.game.AIDeck> get() = io.magicmobile.android.ranked.aiPool(precons, bracketDecks, deckPower)
 
     fun prepare() {

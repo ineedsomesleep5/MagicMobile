@@ -36,10 +36,7 @@ final class HowToPlayUITests: XCTestCase {
         XCTAssertFalse(progress.waitForExistence(timeout: 2), "UI tests must not get the first-launch walkthrough")
         UITestHarness.settleFirstTouch(app)
 
-        let entry = app.buttons["menu.howToPlay"]
-        for _ in 0..<4 where !(entry.exists && entry.isHittable) { app.swipeUp() }
-        XCTAssertTrue(entry.isHittable)
-        entry.tap()
+        UITestHarness.openMenuItem(app, "menu.howToPlay")
         // The menu opens the chooser; the table's tutorial is the first book.
         let table = app.buttons["howToPlay.tutorial.table"]
         XCTAssertTrue(table.waitForExistence(timeout: 5))
@@ -76,9 +73,7 @@ final class HowToPlayUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["menu.play"].waitForExistence(timeout: 15))
         UITestHarness.settleFirstTouch(app)
-        let entry = app.buttons["menu.howToPlay"]
-        for _ in 0..<4 where !(entry.exists && entry.isHittable) { app.swipeUp() }
-        entry.tap()
+        UITestHarness.openMenuItem(app, "menu.howToPlay")
         let commander = app.buttons["howToPlay.tutorial.commander"]
         XCTAssertTrue(commander.waitForExistence(timeout: 5))
         commander.tap()
@@ -102,10 +97,7 @@ final class HowToPlayUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["menu.play"].waitForExistence(timeout: 15))
         UITestHarness.settleFirstTouch(app)
-        let entry = app.buttons["menu.howToPlay"]
-        for _ in 0..<8 where !(entry.exists && entry.isHittable) { app.swipeUp() }
-        XCTAssertTrue(entry.isHittable)
-        entry.tap()
+        UITestHarness.openMenuItem(app, "menu.howToPlay")
         let table = app.buttons["howToPlay.tutorial.table"]
         XCTAssertTrue(table.waitForExistence(timeout: 5))
         table.tap()

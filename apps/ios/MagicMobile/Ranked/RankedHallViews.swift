@@ -27,74 +27,93 @@ struct RankedHallView: View {
 
     private var tier: RankTier { rank.shownPosition.tier }
 
-    /// One hero (Caleb, 2026-12-02 on the web: "how can the UI look better"): your rank, lit, with Play Ranked under it;
-    /// beside it (under it upright) the season pass, the ladder as one row of six emblems, and past seasons. The
-    /// leaderboard and your profile are quiet links in the head. The Ranked tab's page, so no back chevron. Web: RankedPage.
+    /// One hero (Caleb, 2026-12-30, from the mocked page they liked): the season's end, your emblem inside an arc of
+    /// how far through the tier you are, what is left to the next rank, and Play Ranked. Under it the ladder, the top of the table
+    /// with your own place, the season pass and past seasons. The Ranked tab's page, so no back chevron.
     var body: some View {
         let wide = verticalSize == .compact
         TavernLobbyPage(title: "", back: back, showsBack: false, contentWidth: wide ? 920 : nil, scrolls: false) {
-            VStack(alignment: .leading, spacing: 12) {
-                header.modifier(HallEntrance(shown: shown, delay: 0))
-                if wide {
-                    HStack(alignment: .top, spacing: 18) {
-                        ScrollView {
-                            VStack(alignment: .leading, spacing: 16) {
-                                passCard
-                                tierRow
-                                seasonStrip
-                            }
-                            .padding(.bottom, 28)
-                        }
-                        .scrollIndicators(.hidden)
-                        .scrollBounceBehavior(.basedOnSize)
-                        .mask(ArenaScrollFade())
-                        .accessibilityIdentifier("lobby.scroll")
-                        currentRank(badge: 96)
-                            .frame(width: 260)
-                            .modifier(HallEntrance(shown: shown, delay: 0.08))
-                    }
-                } else {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 16) {
-                            currentRank(badge: 112).modifier(HallEntrance(shown: shown, delay: 0.08))
-                            passCard
-                            tierRow
-                            seasonStrip
-                        }
-                        .padding(.bottom, 28)
-                    }
-                    .scrollIndicators(.hidden)
-                    .scrollBounceBehavior(.basedOnSize)
-                    .mask(ArenaScrollFade())
-                    .accessibilityIdentifier("lobby.scroll")
+            if wide {
+                HStack(alignment: .top, spacing: 26) {
+                    VStack(spacing: 0) { hero(dial: 168) }.frame(width: 270)
+                    pageScroll { tierRow; standings; passCard; seasonStrip }
                 }
+            } else {
+                pageScroll { hero(dial: 252); tierRow; standings; passCard; seasonStrip }
             }
         }
         .onAppear { shown = true }
         .task { teaser = await account.rankedLeaderboard(.everyone, limit: 3) }
     }
 
-    /// The page's head: "Ranked" in serif with the season's end in orange under it, the leaderboard and your profile
-    /// as quiet links beside it.
-    private var header: some View {
-        HStack(alignment: .center, spacing: 8) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(String(localized: "Ranked")).font(.system(size: 30, weight: .bold, design: .serif)).foregroundStyle(ArenaMenuStyle.text)
-                    .accessibilityAddTraits(.isHeader)
-                Text(seasonEnds).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.ember)
-            }
-            Spacer(minLength: 8)
-            Button { GameAudio.shared.play(.uiOpen); leaderboard() } label: {
-                HStack(spacing: 6) {
-                    if let teaser, teaser.online > 0 { LeaderboardOnlineDot(size: 7) }
-                    Text(String(localized: "Leaderboard")).fixedSize()
+    private func pageScroll<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        // To the page's edges with the margin inside, so the prizes and Play's glow are never cut at it.
+        ScrollView { VStack(alignment: .leading, spacing: 26) { content() }.padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 34) }
+            .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize).mask(ArenaScrollFade()).padding(.horizontal, -16).accessibilityIdentifier("lobby.scroll")
+    }
+
+    private func hero(dial: CGFloat) -> some View {
+        let at = rank.shownPosition
+        return VStack(spacing: 0) {
+            Text(seasonEnds).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaMenuStyle.dim).padding(.bottom, 6)
+            RankDial(share: rank.isPlacing ? Double(RankLadder.placementMatches - rank.placementLeft) / Double(max(1, RankLadder.placementMatches)) : at.tierShare, tint: tier.tint)
+                .frame(width: dial, height: dial).padding(.bottom, -dial * 0.14)
+                .overlay {
+                    RankBadge(position: at, size: dial * 0.55, showsPips: false, spin: .init(start: appeared, turns: 1, duration: 1.2), unplaced: rank.isPlacing)
+                        .background { RankGlow(tier: tier, size: dial * 0.95) }.offset(y: -dial * 0.07)
                 }
-            }
-            .buttonStyle(ArenaPillButtonStyle())
-            .accessibilityIdentifier("ranked.hall.leaderboard")
-            profileButton
+            Text(rank.shownTitle).font(ArenaMenuStyle.title(38)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
+            Text(toGo).font(ArenaMenuStyle.font(16, .medium)).foregroundStyle(ArenaMenuStyle.dim).padding(.top, 2)
+            Button(String(localized: "Play Ranked")) { GameAudio.shared.play(.menuPlay); play() }
+                .buttonStyle(ArenaPlayButtonStyle(fontSize: 23)).frame(height: verticalSize == .compact ? 48 : 60).padding(.top, 18)
+                .accessibilityIdentifier("ranked.hall.play")
+            Text(String(localized: "\(rank.wins) wins · \(rank.losses) losses")).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.dim).padding(.top, 12)
         }
-        .padding(.top, 6)
+        .frame(maxWidth: .infinity)
+        .modifier(HallEntrance(shown: shown, delay: 0))
+        .accessibilityElement(children: .contain).accessibilityIdentifier("ranked.hall.standing")
+    }
+
+    /// "3 pips to Platinum III", or the placement match you're on.
+    private var toGo: String {
+        if rank.isPlacing { return String(localized: "Placement \(RankLadder.placementMatches - rank.placementLeft + 1) of \(RankLadder.placementMatches)") }
+        let at = rank.shownPosition
+        guard at.tier != .mythic else { return String(localized: "\(at.pips) pips past the summit") }
+        let left = RankPosition.pipsPerDivision - at.pips, next = RankPosition(points: at.points + left).title
+        return left == 1 ? String(localized: "One pip to \(next)") : String(localized: "\(left) pips to \(next)")
+    }
+
+    /// The table's top three and your own place, each a line; all of it opens the leaderboard.
+    @ViewBuilder private var standings: some View {
+        let top = teaser?.entries.prefix(3) ?? [], me = teaser?.me
+        Button { GameAudio.shared.play(.uiOpen); leaderboard() } label: {
+            VStack(spacing: 0) {
+                HStack {
+                    Text(String(localized: "Leaderboard")).font(ArenaMenuStyle.title(21)).foregroundStyle(ArenaMenuStyle.text)
+                    Spacer()
+                    if let teaser, teaser.online > 0 { LeaderboardOnlineDot(size: 7) }
+                    Text(String(localized: "See all")).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
+                }
+                .frame(minHeight: 44)
+                ForEach(top) { standing($0) }
+                if let me, !top.contains(where: { $0.username == me.username }) { standing(me) }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(BrandPressStyle())
+        .modifier(HallEntrance(shown: shown, delay: 0.12))
+        .accessibilityElement(children: .combine).accessibilityIdentifier("ranked.hall.leaderboard")
+    }
+
+    private func standing(_ entry: RankedLeaderboard.Entry) -> some View {
+        HStack(spacing: 14) {
+            Text("\(entry.position)").font(ArenaMenuStyle.title(19)).monospacedDigit().foregroundStyle(entry.you ? ArenaMenuStyle.gold : ArenaMenuStyle.text).frame(width: 34, alignment: .leading)
+            ArenaArt(name: entry.commander ?? "", focus: 0.15).frame(width: 40, height: 40).clipShape(Circle())
+            Text(entry.username).font(ArenaMenuStyle.title(17, .semibold)).foregroundStyle(entry.you ? ArenaMenuStyle.gold : ArenaMenuStyle.text).lineLimit(1)
+            Spacer(minLength: 6)
+            Text(entry.rank.title).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1)
+        }
+        .frame(minHeight: 56).overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1) }
     }
 
     @ViewBuilder private var passCard: some View {
@@ -119,17 +138,12 @@ struct RankedHallView: View {
                 let reached = !rank.isPlacing && step <= tier
                 let current = !rank.isPlacing && step == tier
                 VStack(spacing: 4) {
-                    if current {
-                        Text(String(localized: "You")).font(ArenaMenuStyle.font(9, .heavy)).tracking(1).textCase(.uppercase)
-                            .foregroundStyle(Color(hex: 0x2A1700)).padding(.horizontal, 6).padding(.vertical, 2)
-                            .background(Capsule().fill(ArenaMenuStyle.goldFill))
-                    }
                     RankEmblem(tier: step, size: current ? 50 : 38)
                         .saturation(reached ? 1 : 0.2)
                         .shadow(color: current ? step.tint.opacity(0.7) : .clear, radius: 8)
-                    Text(step.name).font(ArenaMenuStyle.font(11.5, .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(step.name).font(ArenaMenuStyle.font(13, .semibold)).lineLimit(1).minimumScaleFactor(0.7)
                         .foregroundStyle(current ? ArenaMenuStyle.gold : ArenaMenuStyle.text)
-                    Text(String(localized: "Bracket \(step.maxDeckBracket)")).font(ArenaMenuStyle.font(9.5, .semibold)).lineLimit(1)
+                    Text(String(localized: "Bracket \(step.maxDeckBracket)")).font(ArenaMenuStyle.font(11.5, .medium)).lineLimit(1)
                         .minimumScaleFactor(0.7).foregroundStyle(ArenaMenuStyle.dim)
                 }
                 .frame(maxWidth: .infinity)
@@ -139,66 +153,19 @@ struct RankedHallView: View {
                 .accessibilityAddTraits(current ? [.isSelected] : [])
             }
         }
-        .arenaCard(padding: 12, cornerRadius: 14)
-        .modifier(HallEntrance(shown: shown, delay: 0.18))
+        .modifier(HallEntrance(shown: shown, delay: 0.08))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("ranked.hall.tiers")
     }
 
-    /// The hero: the badge turning in its glow with its pips and title, the season's record, and Play Ranked under it.
-    private func currentRank(badge size: CGFloat) -> some View {
-        VStack(spacing: 10) {
-            ArenaCaps(text: String(localized: "Current rank"))
-            badge(size: size, glow: size * 1.7)
-            HStack(spacing: 18) { stats }
-            Button(String(localized: "Play Ranked")) { GameAudio.shared.play(.menuPlay); play() }
-                .buttonStyle(ArenaPlayButtonStyle(fontSize: 18))
-                .frame(maxWidth: 240).frame(height: 46)
-                .padding(.top, 4)
-                .accessibilityIdentifier("ranked.hall.play")
-        }
-        .frame(maxWidth: .infinity)
-        .arenaCard(padding: 16, cornerRadius: 16)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("ranked.hall.standing")
-    }
-
-    /// The glow is centred on the emblem, not the whole badge (its pips and title hang below), so the medallion sits in
-    /// the middle of its light (web .mrankglowwrap, 2026-12-02).
-    private func badge(size: CGFloat, glow: CGFloat) -> some View {
-        let top: CGFloat = 14
-        return RankBadge(position: rank.shownPosition, size: size, showsPips: true, showsTitle: true,
-                         spin: .init(start: appeared, turns: 1, duration: 1.2), unplaced: rank.isPlacing)
-            .padding(.top, top)
-            .background(alignment: .top) { RankGlow(tier: tier, size: glow).offset(y: top + size / 2 - glow / 2) }
-    }
-
-    @ViewBuilder private var stats: some View {
-        stat(String(localized: "Wins"), "\(rank.wins)")
-        stat(String(localized: "Losses"), "\(rank.losses)")
-        if rank.isPlacing { stat(String(localized: "Placement"), "\(RankLadder.placementMatches - rank.placementLeft + 1)/\(RankLadder.placementMatches)") }
-        else { stat(String(localized: "Peak"), rank.peak.title) }
-        if let teaser, let me = teaser.me { stat(String(localized: "Place"), "#\(me.position)") }
-    }
-
-    private var profileButton: some View {
-        Button(action: profile) { Text(String(localized: "Profile")).fixedSize() }
-            .buttonStyle(ArenaPillButtonStyle())
-            .accessibilityIdentifier("ranked.hall.profile")
-    }
-
     private var seasonStrip: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ArenaCaps(text: String(localized: "Past seasons"))
+            Text(String(localized: "Past seasons")).font(ArenaMenuStyle.title(21)).foregroundStyle(ArenaMenuStyle.text)
             if rank.history.isEmpty {
-                Text(String(localized: "First season"))
-                    .font(ArenaMenuStyle.font(14, .regular)).opacity(0.8)
+                Text(String(localized: "First season")).font(ArenaMenuStyle.font(15, .medium)).foregroundStyle(ArenaMenuStyle.dim)
             } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
-                        ForEach(rank.history.prefix(6), id: \.season) { seasonChip($0) }
-                    }
-                }
+                ScrollView(.horizontal) { HStack(alignment: .top, spacing: 18) { ForEach(rank.history.prefix(6), id: \.season) { seasonChip($0) } } }
+                    .scrollIndicators(.hidden).scrollClipDisabled()
             }
         }
         .accessibilityElement(children: .contain)
@@ -206,24 +173,13 @@ struct RankedHallView: View {
     }
 
     private func seasonChip(_ record: SeasonRecord) -> some View {
-        VStack(spacing: 4) {
-            RankEmblem(tier: record.final.tier, size: 44)
-            Text(record.final.title).font(ArenaMenuStyle.font(12, .black)).lineLimit(1)
-            Text(RankLadder.seasonName(record.season)).font(ArenaMenuStyle.font(10, .semibold)).opacity(0.75)
-            Text("\(record.wins)–\(record.losses)").font(ArenaMenuStyle.font(11, .bold)).monospacedDigit().opacity(0.85)
-        }
-        .padding(.horizontal, 12).padding(.vertical, 8)
-        .frame(minWidth: 92)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.25)))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(ArenaGlass.hairline, lineWidth: 0.9).opacity(0.6))
-        .accessibilityElement(children: .combine)
-    }
-
-    private func stat(_ title: String, _ value: String) -> some View {
         VStack(spacing: 2) {
-            Text(value).font(.system(size: 18, weight: .black, design: .serif)).monospacedDigit()
-            Text(title.uppercased()).font(ArenaMenuStyle.font(9, .heavy)).tracking(1.2).opacity(0.7)
+            RankEmblem(tier: record.final.tier, size: 64).padding(.bottom, 6)
+            Text(record.final.title).font(ArenaMenuStyle.title(16)).foregroundStyle(ArenaMenuStyle.text)
+            Text(RankLadder.seasonName(record.season)).font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim)
+            Text("\(record.wins)–\(record.losses)").font(ArenaMenuStyle.font(14, .semibold)).monospacedDigit().foregroundStyle(ArenaMenuStyle.text.opacity(0.85))
         }
+        .lineLimit(1).frame(minWidth: 92)
         .accessibilityElement(children: .combine)
     }
 
@@ -274,11 +230,28 @@ private struct RankGlow: View {
     }
 }
 
+/// How far through the tier you are: a plain arc round the emblem in the tier's metal.
+struct RankDial: View {
+    let share: Double
+    let tint: Color
+
+    var body: some View {
+        let sweep = 0.66
+        ZStack {
+            Circle().trim(from: 0, to: sweep).stroke(Color.white.opacity(0.12), style: StrokeStyle(lineWidth: 7, lineCap: .round))
+            Circle().trim(from: 0, to: sweep * max(0.012, min(1, share))).stroke(tint, style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                .shadow(color: tint.opacity(0.6), radius: 7)
+        }
+        .rotationEffect(.degrees(90 + 180 * (1 - sweep))).padding(18)
+        .accessibilityHidden(true)
+    }
+}
+
 // MARK: - Leaderboard
 
-/// The season's standings from the server (mm_ranked_leaderboard): everyone or friends, a podium for the top three, rows
-/// that slide when places change, a pulsing dot for who's online, a shimmer on Mythic rows and your own row pinned when
-/// it's off the list. Refreshes every 20 seconds while open. Android's RankedLeaderboardScreen matches it.
+/// The season's standings from the server (mm_ranked_leaderboard): everyone or friends, the top three as their commanders'
+/// art, rows that slide when places change, a pulsing dot for who's online and your own row pinned when it's off the list.
+/// Refreshes every 20 seconds while open. Android's RankedLeaderboardScreen matches it.
 struct RankedLeaderboardView: View {
     @ObservedObject var account: PlayerAccount
     let back: () -> Void
@@ -313,8 +286,8 @@ struct RankedLeaderboardView: View {
     /// Compact height: the phone held sideways.
     @Environment(\.verticalSizeClass) private var verticalSize
 
-    /// Sideways the podium stands on its own glass on the left and the standings run down the right (Caleb, 2026-10-22),
-    /// with your own row at the head of the list when it's off it; upright the podium leads and your row is pinned below.
+    /// Sideways the podium stands on the left and the standings run down the right (Caleb, 2026-10-22), with your own row at
+    /// the head of the list when it's off it; upright the podium leads and your row is pinned below.
     var body: some View {
         let wide = verticalSize == .compact
         ZStack(alignment: .bottom) {
@@ -322,7 +295,7 @@ struct RankedLeaderboardView: View {
                             contentWidth: wide ? 900 : nil) {
                 if wide {
                     HStack(spacing: 16) {
-                        scopePicker.frame(width: 240)
+                        scopePicker.frame(width: 330)
                         if case .loaded(let board) = load { liveStrip(board) }
                     }
                 } else {
@@ -330,43 +303,17 @@ struct RankedLeaderboardView: View {
                 }
                 switch load {
                 case .loading:
-                    SocialWaiting(text: String(localized: "Gathering the standings…")).modifier(TavernLeatherCard())
+                    SocialWaiting(text: String(localized: "Gathering the standings…"))
                 case .offline:
                     note(String(localized: "The leaderboard needs your profile and a connection. Sign in from your profile, then come back."),
-                         icon: "wifi.exclamationmark", identifier: "leaderboard.offline")
+                         identifier: "leaderboard.offline")
                 case .loaded(let board):
                     if !wide { liveStrip(board) }
-                    if tab == .champions {
-                        champions(board, compact: wide)
-                    } else if board.entries.isEmpty {
-                        note(scope == .friends
-                             ? String(localized: "None of your friends has played ranked this season yet. Challenge one from Friends.")
-                             : String(localized: "Nobody has played ranked this season yet. Win a game to take the top spot."),
-                             icon: "trophy", identifier: "leaderboard.empty")
-                    } else if wide {
-                        HStack(alignment: .top, spacing: 16) {
-                            podium(Array(board.entries.prefix(3)), compact: true)
-                                .frame(width: 330)
-                            VStack(spacing: 8) {
-                                if let me = board.pinnedMe { row(me, pinned: true) }
-                                rows(Array(board.entries.dropFirst(3)))
-                            }
-                            .frame(maxWidth: .infinity)
-                        }
-                    } else {
-                        podium(Array(board.entries.prefix(3)), compact: false)
-                        rows(Array(board.entries.dropFirst(3)))
-                    }
+                    standings(board, wide: wide)
                     if board.pinnedMe != nil && !wide { Color.clear.frame(height: 72) }
                 }
             }
-            if !wide, tab != .champions, case .loaded(let board) = load, let me = board.pinnedMe {
-                row(me, pinned: true)
-                    .frame(maxWidth: 608)
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 8)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
+            if !wide, tab != .champions, case .loaded(let board) = load, let me = board.pinnedMe { pinnedRow(me) }
         }
         .onChange(of: scenePhase) { _, phase in active = phase == .active }
         .task(id: scope) {
@@ -411,11 +358,34 @@ struct RankedLeaderboardView: View {
 
     // MARK: Scope
 
-    /// Everyone, friends or last season's champions, as Arena's tab strip.
+    /// Everyone, friends or last season's champions, as words in line with the page (PlayWords keeps 20 pt of its own).
     private var scopePicker: some View {
-        ArenaSegmented(options: [(String(localized: "Everyone"), Tab.everyone), (String(localized: "Friends"), Tab.friends),
-                                 (String(localized: "Champions"), Tab.champions)],
-                       selection: $tab, identifier: "leaderboard.scope")
+        PlayWords(options: [(Tab.everyone, String(localized: "Everyone"), "leaderboard.scope.Everyone"),
+                            (Tab.friends, String(localized: "Friends"), "leaderboard.scope.Friends"),
+                            (Tab.champions, String(localized: "Champions"), "leaderboard.scope.Champions")], selection: $tab)
+            .padding(.horizontal, -20).padding(.vertical, -8)
+    }
+
+    @ViewBuilder private func standings(_ board: RankedLeaderboard, wide: Bool) -> some View {
+        if tab == .champions {
+            champions(board, compact: wide)
+        } else if board.entries.isEmpty {
+            note(scope == .friends
+                 ? String(localized: "None of your friends has played ranked this season yet. Challenge one from Friends.")
+                 : String(localized: "Nobody has played ranked this season yet. Win a game to take the top spot."), identifier: "leaderboard.empty")
+        } else if wide {
+            HStack(alignment: .top, spacing: 26) {
+                podium(Array(board.entries.prefix(3)), compact: true).frame(width: 330)
+                VStack(spacing: 0) {
+                    if let me = board.pinnedMe { row(me, pinned: true) }
+                    rows(Array(board.entries.dropFirst(3)))
+                }
+                .frame(maxWidth: .infinity)
+            }
+        } else {
+            podium(Array(board.entries.prefix(3)), compact: false)
+            rows(Array(board.entries.dropFirst(3)))
+        }
     }
 
     // MARK: Champions
@@ -423,195 +393,140 @@ struct RankedLeaderboardView: View {
     @ViewBuilder
     private func champions(_ board: RankedLeaderboard, compact: Bool) -> some View {
         if let champions = board.champions, !champions.entries.isEmpty {
-            VStack(spacing: 10) {
-                ArenaCaps(text: String(localized: "\(RankLadder.seasonName(champions.season)) champions"))
-                podium(champions.entries.map(\.row), compact: compact)
-                    .frame(maxWidth: compact ? 420 : nil)
+            VStack(alignment: .leading, spacing: 18) {
+                Text(String(localized: "\(RankLadder.seasonName(champions.season)) champions")).font(ArenaMenuStyle.title(21))
+                    .foregroundStyle(ArenaMenuStyle.text).accessibilityAddTraits(.isHeader)
+                podium(champions.entries.map(\.row), compact: compact).frame(maxWidth: compact ? 420 : nil)
             }
             .accessibilityIdentifier("leaderboard.champions")
         } else {
-            note(String(localized: "The first champions are crowned when \(RankLadder.seasonName(board.season)) ends."),
-                 icon: "crown", identifier: "leaderboard.champions.empty")
+            note(String(localized: "The first champions are crowned when \(RankLadder.seasonName(board.season)) ends."), identifier: "leaderboard.champions.empty")
         }
     }
 
     // MARK: Live strip
 
     private func liveStrip(_ board: RankedLeaderboard) -> some View {
-        HStack(spacing: 10) {
-            LeaderboardOnlineDot(size: 10)
+        HStack(spacing: 9) {
+            LeaderboardOnlineDot(size: 9)
             Text(board.online == 1 ? String(localized: "1 player online") : String(localized: "\(board.online) players online"))
-                .font(ArenaMenuStyle.font(14, .bold))
-                .lineLimit(1).minimumScaleFactor(0.8)
-            Spacer(minLength: 6)
+                .font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaMenuStyle.text)
+            Spacer(minLength: 8)
             Text([String(localized: "\(board.total) ranked"), RankLadder.seasonName(board.season), RankLadder.seasonCountdown(board.season)]
                     .compactMap { $0 }.joined(separator: " · "))
-                .font(ArenaMenuStyle.font(12, .semibold)).opacity(0.75)
-                .lineLimit(1).minimumScaleFactor(0.8)
+                .font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim)
         }
-        .padding(.horizontal, 16)
-        .frame(minHeight: 44)
-        .background(Capsule().fill(LinearGradient(colors: [ArenaGlass.top.opacity(0.92), ArenaGlass.bottom.opacity(0.92)],
-                                                  startPoint: .top, endPoint: .bottom)))
-        .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 0.9).opacity(0.7))
-        .foregroundStyle(ArenaMenuStyle.text)
+        .lineLimit(1).minimumScaleFactor(0.8)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("leaderboard.live")
     }
 
     // MARK: Podium
 
-    /// The top three on their steps, on a glass panel of their own. `compact` (sideways) makes the steps and emblems
-    /// shorter so the names always show.
+    /// The top three, first in the middle and highest, as their commanders' art. `compact` (sideways) makes them smaller so
+    /// the names always show.
     private func podium(_ top: [RankedLeaderboard.Entry], compact: Bool) -> some View {
         let order = top.count == 3 ? [top[1], top[0], top[2]] : (top.count == 2 ? [top[1], top[0]] : top)
-        return HStack(alignment: .bottom, spacing: compact ? 8 : 10) {
-            ForEach(order) { podiumStep($0, compact: compact) }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 6)
-        .arenaCard(padding: 12)
-        .onAppear { podiumUp = true }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("leaderboard.podium")
+        return HStack(alignment: .bottom, spacing: 8) { ForEach(order) { podiumStep($0, compact: compact) } }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 10)
+            .onAppear { podiumUp = true }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("leaderboard.podium")
     }
 
     private func podiumStep(_ entry: RankedLeaderboard.Entry, compact: Bool) -> some View {
-        let place = entry.position
-        let height: CGFloat = compact ? (place == 1 ? 72 : (place == 2 ? 56 : 44)) : (place == 1 ? 112 : (place == 2 ? 84 : 66))
-        let emblem: CGFloat = compact ? (place == 1 ? 58 : 46) : (place == 1 ? 74 : 58)
-        let slab = UnevenRoundedRectangle(topLeadingRadius: 10, topTrailingRadius: 10)
+        let place = entry.position, first = place == 1
+        let size: CGFloat = compact ? (first ? 90 : 66) : (first ? 128 : 92)
+        let up = podiumUp || reduceMotion
         return Button { open(entry) } label: {
-            VStack(spacing: compact ? 4 : 6) {
-                if place == 1 {
-                    Image(systemName: "crown.fill")
-                        .font(.system(size: compact ? 18 : 22, weight: .black))
-                        .foregroundStyle(BrandTheme.brassGradient)
-                        .shadow(color: TavernPalette.ember.opacity(0.7), radius: 6)
-                }
-                ZStack {
-                    if place == 1 { RankGlow(tier: entry.rank.tier, size: compact ? 86 : 110) }
-                    RankEmblem(tier: entry.rank.tier, size: emblem)
-                        .overlay(alignment: .bottomTrailing) {
-                            if entry.online { LeaderboardOnlineDot(size: 12).padding(4) }
-                        }
-                }
-                Text(entry.username)
-                    .font(.system(size: place == 1 ? (compact ? 14 : 15) : (compact ? 12 : 13), weight: .black, design: .serif))
-                    .lineLimit(1).minimumScaleFactor(0.6)
-                Text(entry.title ?? entry.rank.title)
-                    .font(.system(size: compact ? 10 : 11, design: .serif)).italic().opacity(0.8)
-                    .lineLimit(1).minimumScaleFactor(0.7)
-                // The step: dark glass lit with gold from its top edge, its place in gold.
-                ZStack(alignment: .top) {
-                    LinearGradient(colors: [ArenaGlass.top, ArenaGlass.bottom], startPoint: .top, endPoint: .bottom)
-                        .overlay(LinearGradient(colors: [ArenaMenuStyle.gold.opacity(place == 1 ? 0.24 : 0.13), .clear],
-                                                startPoint: .top, endPoint: .bottom))
-                    Text("\(place)")
-                        .font(.system(size: place == 1 ? (compact ? 28 : 34) : (compact ? 22 : 26), weight: .black, design: .serif))
-                        .foregroundStyle(BrandTheme.brassGradient)
-                        .shadow(color: .black.opacity(0.6), radius: 2, y: 1)
-                        .padding(.top, compact ? 6 : 8)
-                }
-                .frame(height: podiumUp || reduceMotion ? height : 14)
-                .clipShape(slab)
-                // The same even rim on every step (the judge, 2026-10-22: the Mythic sweep left a one-sided smear on #1).
-                .overlay(slab.stroke(entry.you ? AnyShapeStyle(ArenaMenuStyle.gold) : AnyShapeStyle(ArenaGlass.hairline),
-                                     lineWidth: entry.you ? 2.5 : 1.2))
-                .animation(reduceMotion ? nil : .spring(response: 0.7, dampingFraction: 0.72).delay(place == 1 ? 0.3 : (place == 2 ? 0.15 : 0)),
-                           value: podiumUp)
+            VStack(spacing: 1) {
+                picture(entry, size: size)
+                    .background { if first { RankGlow(tier: entry.rank.tier, size: size * 1.7) } }
+                    .padding(.bottom, 8)
+                Text("\(place)").font(ArenaMenuStyle.title(first ? 34 : 27)).monospacedDigit()
+                    .foregroundStyle(first ? ArenaMenuStyle.gold : ArenaMenuStyle.text)
+                Text(entry.username).font(ArenaMenuStyle.title(first ? 19 : 16)).foregroundStyle(entry.you ? ArenaMenuStyle.gold : ArenaMenuStyle.text)
+                    .minimumScaleFactor(0.6)
+                Text(entry.title ?? entry.rank.title).font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim).minimumScaleFactor(0.8)
             }
-            .foregroundStyle(ArenaMenuStyle.text)
+            .lineLimit(1)
+            .padding(.bottom, first ? (compact ? 12 : 28) : 0)
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
         .buttonStyle(BrandPressStyle())
+        // They rise into place, the first one last.
+        .offset(y: up ? 0 : 34).opacity(up ? 1 : 0)
+        .animation(reduceMotion ? nil : .spring(response: 0.6, dampingFraction: 0.76).delay(first ? 0.24 : place == 2 ? 0.12 : 0), value: podiumUp)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText(entry))
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("leaderboard.row.\(entry.username)")
     }
 
+    /// Their commander's art, round, with their rank's emblem on its rim (the emblem alone without a commander) and a dot while
+    /// they're online.
+    private func picture(_ entry: RankedLeaderboard.Entry, size: CGFloat) -> some View {
+        ZStack(alignment: .bottomTrailing) {
+            if let commander = entry.commander, !commander.isEmpty {
+                ArenaArt(name: commander, variant: size > 60 ? .inspection : .board, focus: 0.15).frame(width: size, height: size).clipShape(Circle())
+                RankEmblem(tier: entry.rank.tier, size: max(22, size * 0.34)).offset(x: 4, y: 3)
+            } else {
+                RankEmblem(tier: entry.rank.tier, size: size)
+            }
+        }
+        .frame(width: size, height: size)
+        .overlay(alignment: .topTrailing) { if entry.online { LeaderboardOnlineDot(size: size > 60 ? 12 : 9).padding(size * 0.05) } }
+    }
+
     // MARK: Rows
 
     /// The standings below the podium, a tier's name over its first row.
     private func rows(_ entries: [RankedLeaderboard.Entry]) -> some View {
-        VStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
-                if index == 0 || entries[index - 1].rank.tier != entry.rank.tier { tierHeader(entry.rank.tier) }
+                if index == 0 || entries[index - 1].rank.tier != entry.rank.tier {
+                    Text(entry.rank.tier.name).font(ArenaMenuStyle.title(19)).foregroundStyle(ArenaMenuStyle.text)
+                        .padding(.top, index == 0 ? 4 : 24).padding(.bottom, 4).accessibilityAddTraits(.isHeader)
+                }
                 row(entry, pinned: false)
                     .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity))
             }
         }
     }
 
-    private func tierHeader(_ tier: RankTier) -> some View {
-        HStack(spacing: 10) {
-            Rectangle().fill(ArenaMenuStyle.gold.opacity(0.35)).frame(height: 1)
-            Text(tier.name.uppercased()).font(ArenaMenuStyle.font(11, .heavy)).tracking(1.2).foregroundStyle(ArenaMenuStyle.gold)
-                .fixedSize()
-            Rectangle().fill(ArenaMenuStyle.gold.opacity(0.35)).frame(height: 1)
-        }
-        .padding(.top, 4)
-        .accessibilityAddTraits(.isHeader)
-    }
-
-    /// Three straight wins or more: a flame with the count.
-    private func streakMark(_ streak: Int) -> some View {
-        HStack(spacing: 2) {
-            Image(systemName: "flame.fill").font(.system(size: 10, weight: .black))
-            Text("\(streak)").font(ArenaMenuStyle.font(11, .heavy)).monospacedDigit()
-        }
-        .foregroundStyle(Color(red: 1, green: 0.62, blue: 0.25))
-        .accessibilityLabel(String(localized: "\(streak) wins in a row"))
+    /// Your row over the foot of the list: the page's own dark rises behind it.
+    private func pinnedRow(_ me: RankedLeaderboard.Entry) -> some View {
+        row(me, pinned: true)
+            .frame(maxWidth: 728)
+            .padding(.horizontal, 16).padding(.bottom, 4)
+            .frame(maxWidth: .infinity)
+            .background {
+                LinearGradient(stops: [.init(color: ArenaGlass.ground.opacity(0), location: 0), .init(color: ArenaGlass.ground.opacity(0.96), location: 0.3),
+                                       .init(color: ArenaGlass.ground, location: 1)], startPoint: .top, endPoint: .bottom)
+                    .padding(.top, -30).ignoresSafeArea(edges: [.bottom, .horizontal]).allowsHitTesting(false)
+            }
+            .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 
     private func row(_ entry: RankedLeaderboard.Entry, pinned: Bool) -> some View {
-        let rank = entry.rank
-        let mythic = rank.tier == .mythic
-        return Button { open(entry) } label: {
+        Button { open(entry) } label: {
             HStack(spacing: 12) {
-                Text("\(entry.position)")
-                    .font(.system(size: 17, weight: .black, design: .serif)).monospacedDigit()
-                    .foregroundStyle(BrandTheme.brassGradient)
-                    .frame(minWidth: 34)
-                // Their commander's art, their rank's emblem on its rim.
-                ZStack(alignment: .bottomTrailing) {
-                    CommanderArtMedallion(name: entry.commander, diameter: 40).frame(width: 44, height: 44)
-                    RankEmblem(tier: rank.tier, size: 20).offset(x: 4, y: 4)
-                }
-                .overlay(alignment: .topTrailing) { if entry.online { LeaderboardOnlineDot(size: 9) } }
+                Text("\(entry.position)").font(ArenaMenuStyle.title(19)).monospacedDigit().foregroundStyle(entry.you ? ArenaMenuStyle.gold : ArenaMenuStyle.text)
+                    .lineLimit(1).minimumScaleFactor(0.6).frame(width: 34, alignment: .leading)
+                picture(entry, size: 46)
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        Text(entry.username).font(ArenaMenuStyle.font(16, .black)).lineLimit(1)
-                        if entry.you { TavernTag(text: String(localized: "YOU"), leather: true) }
-                    }
-                    Text([rank.title, entry.title, entry.winRate.map { String(localized: "\($0)% wins") }].compactMap { $0 }.joined(separator: " · "))
-                        .font(ArenaMenuStyle.font(12, .regular)).opacity(0.75).lineLimit(1)
+                    Text(entry.username).font(ArenaMenuStyle.title(17, .semibold)).foregroundStyle(entry.you ? ArenaMenuStyle.gold : ArenaMenuStyle.text)
+                    Text([entry.rank.title, entry.title, entry.winRate.map { String(localized: "\($0)% wins") }].compactMap { $0 }.joined(separator: " · "))
+                        .font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim)
                 }
-                Spacer(minLength: 4)
-                VStack(alignment: .trailing, spacing: 4) {
-                    if let move = moves[entry.username] { moveMark(move) }
-                    else if let streak = entry.streak, streak >= 3 { streakMark(streak) }
-                    Text("\(entry.wins)–\(entry.losses)")
-                        .font(ArenaMenuStyle.font(13, .bold)).monospacedDigit().opacity(0.85)
-                    if !mythic { RankPips(filled: rank.pips, tier: rank.tier, size: 7) }
-                }
+                .lineLimit(1)
+                Spacer(minLength: 6)
+                form(entry)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .background {
-                LinearGradient(colors: [ArenaGlass.top.opacity(0.94), ArenaGlass.bottom.opacity(0.94)], startPoint: .top, endPoint: .bottom)
-                    .overlay(LinearGradient(colors: [ArenaMenuStyle.gold.opacity(entry.you ? 0.16 : 0.04), .clear], startPoint: .leading, endPoint: .trailing))
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: 10)
-                    .strokeBorder(entry.you ? ArenaMenuStyle.gold : Color.white.opacity(0.12), lineWidth: entry.you ? 2 : 1)
-            }
-            .modifier(MythicShimmer(active: mythic, cornerRadius: 10))
-            .shadow(color: mythic ? ArenaMenuStyle.gold.opacity(0.3) : .black.opacity(pinned ? 0.6 : 0.35), radius: pinned ? 10 : 5, y: 3)
-            .foregroundStyle(ArenaMenuStyle.text)
+            .frame(minHeight: 68)
+            .overlay(alignment: .bottom) { if !pinned { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1) } }
             .contentShape(Rectangle())
         }
         .buttonStyle(BrandPressStyle())
@@ -621,10 +536,32 @@ struct RankedLeaderboardView: View {
         .accessibilityIdentifier(pinned ? "leaderboard.me" : "leaderboard.row.\(entry.username)")
     }
 
+    /// The record with a move or a streak beside it, over the pips toward the next division.
+    private func form(_ entry: RankedLeaderboard.Entry) -> some View {
+        VStack(alignment: .trailing, spacing: 5) {
+            HStack(spacing: 8) {
+                if let move = moves[entry.username] { moveMark(move) }
+                else if let streak = entry.streak, streak >= 3 { streakMark(streak) }
+                Text("\(entry.wins)–\(entry.losses)").font(ArenaMenuStyle.font(15, .semibold)).monospacedDigit().foregroundStyle(ArenaMenuStyle.text)
+            }
+            if entry.rank.tier != .mythic { RankPips(filled: entry.rank.pips, tier: entry.rank.tier, size: 7) }
+        }
+        .fixedSize()
+    }
+
+    /// Three straight wins or more: a flame with the count.
+    private func streakMark(_ streak: Int) -> some View {
+        HStack(spacing: 2) {
+            Image(systemName: "flame.fill").font(.system(size: 12, weight: .bold))
+            Text("\(streak)").font(ArenaMenuStyle.font(13, .bold)).monospacedDigit()
+        }
+        .foregroundStyle(ArenaMenuStyle.ember)
+    }
+
     private func moveMark(_ move: Int) -> some View {
         HStack(spacing: 2) {
-            Image(systemName: move > 0 ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill").font(.system(size: 8, weight: .black))
-            Text("\(abs(move))").font(ArenaMenuStyle.font(11, .heavy)).monospacedDigit()
+            Image(systemName: move > 0 ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill").font(.system(size: 9, weight: .bold))
+            Text("\(abs(move))").font(ArenaMenuStyle.font(13, .bold)).monospacedDigit()
         }
         .foregroundStyle(move > 0 ? ArenaMenuStyle.win : ArenaMenuStyle.loss)
         .transition(.scale.combined(with: .opacity))
@@ -640,11 +577,10 @@ struct RankedLeaderboardView: View {
         return parts.joined(separator: ", ")
     }
 
-    private func note(_ text: String, icon: String, identifier: String) -> some View {
-        Label(text, systemImage: icon)
-            .font(ArenaMenuStyle.font(14, .semibold))
+    private func note(_ text: String, identifier: String) -> some View {
+        Text(text).font(ArenaMenuStyle.font(16, .medium)).foregroundStyle(ArenaMenuStyle.dim)
             .fixedSize(horizontal: false, vertical: true)
-            .modifier(TavernLeatherCard())
+            .padding(.top, 8)
             .accessibilityIdentifier(identifier)
     }
 }
@@ -676,36 +612,5 @@ struct LeaderboardOnlineDot: View {
         .frame(width: size, height: size)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-    }
-}
-
-/// A band of gold light that sweeps across Mythic rows every few seconds.
-private struct MythicShimmer: ViewModifier {
-    let active: Bool
-    var cornerRadius: CGFloat = 10
-    @Environment(\.magicReduceMotion) private var reduceMotion
-
-    func body(content: Content) -> some View {
-        if active && !reduceMotion {
-            content
-                .overlay {
-                    GeometryReader { geo in
-                        AmbientLoop(period: 2.8) { phase in
-                            // A 0.6 s rest, then 2.2 s across.
-                            let across = max(0, phase * 2.8 - 0.6) / 2.2
-                            let sweep = 0.5 - 0.5 * cos(.pi * across)
-                            LinearGradient(colors: [.clear, ArenaMenuStyle.gold.opacity(0.22), .white.opacity(0.22), .clear],
-                                           startPoint: .leading, endPoint: .trailing)
-                                .frame(width: geo.size.width * 0.4)
-                                .offset(x: geo.size.width * (1.6 * sweep - 0.5))
-                                .blendMode(.screen)
-                        }
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
-                    .allowsHitTesting(false)
-                }
-        } else {
-            content
-        }
     }
 }

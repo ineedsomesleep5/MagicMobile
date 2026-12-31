@@ -1,6 +1,5 @@
 import SwiftUI
 import WebKit
-import UniformTypeIdentifiers
 
 /// One temporary browser per workspace. The site runs its own scripts; the app
 /// injects none and never reads recommendation content or submits the deck.
@@ -105,6 +104,9 @@ final class DeckStudioEDHRECModel: NSObject, ObservableObject, WKNavigationDeleg
     }
 }
 
+/// EDHREC inside the deck (Caleb, 2026-12-30: "inline", with "a full screen section", and going "back to your deck like
+/// flawlessly"): one browser, shown in the page or over the whole screen. It keeps its place when you leave it, so the deck
+/// and the website are one press apart.
 struct DeckStudioEDHRECPanel: View {
     @ObservedObject var model: DeckStudioEDHRECModel
     let commanders: [String]
@@ -113,68 +115,159 @@ struct DeckStudioEDHRECPanel: View {
     var embedded = false
     var webHeight: CGFloat = 480
     @Environment(\.openURL) private var openURL
-    @State private var copied = false
-    @ViewBuilder private func scroll(@ViewBuilder _ content: () -> some View) -> some View {
-        if embedded { content() } else { ScrollView(content: content) }
-    }
+    @State private var full = false
+
+    private var leaders: [String] { Array(Set(commanders)).sorted() }
+
     var body: some View {
-        VStack(spacing: 10) {
-            HStack {
-                Text("EDHREC — web").font(.subheadline.weight(.semibold))
-                Spacer()
-                BinderMenu(accessibilityLabel: "Commanders") {
-                    BinderMenuHeading("Open on EDHREC")
-                    ForEach(Array(Set(commanders)).sorted(), id: \.self) { name in BinderMenuButton(name, systemImage: "crown") { model.openCommander(name) } }
-                    BinderMenuDivider()
-                    BinderMenuButton("Browse on EDHREC", systemImage: "safari") { model.open(DeckStudioEDHRECPolicy.browseURL) }
-                } label: { BinderPlaque { Label("Commanders", systemImage: "crown") } }
-                Button { model.clear() } label: { Image(systemName: "trash") }
-                    .buttonStyle(BinderCoinButtonStyle()).accessibilityLabel("Clear temporary browser session")
-            }.padding(.horizontal, 20)
-            if model.resolving { HStack { ProgressView("Resolving public link via Scryfall…"); Button("Cancel") { model.pause() } }.padding(.horizontal, 20) }
-            if let error = model.error { Text(error).font(.caption).padding(.horizontal, 20) }
+        VStack(spacing: 12) {
+            if model.resolving {
+                HStack(spacing: 12) { ProgressView(); Text("Opening EDHREC").font(.system(size: 15)).foregroundStyle(ArenaMenuStyle.dim); Spacer(); Button("Cancel") { model.pause() }.foregroundStyle(ArenaMenuStyle.gold) }
+                    .frame(minHeight: 44)
+            }
+            if let error = model.error { Text(error).font(.system(size: 14)).foregroundStyle(DeckStudioPalette.warning).frame(maxWidth: .infinity, alignment: .leading) }
             if let webView = model.webView {
-                HStack {
-                    Button(action: model.back) { Image(systemName: "chevron.left").frame(width: 44, height: 44) }.disabled(!model.canBack).accessibilityLabel("Previous web page")
-                    Button(action: model.forward) { Image(systemName: "chevron.right").frame(width: 44, height: 44) }.disabled(!model.canForward).accessibilityLabel("Next web page")
-                    Button(action: model.reload) { Image(systemName: "arrow.clockwise").frame(width: 44, height: 44) }.accessibilityLabel("Reload EDHREC")
-                    Spacer()
-                    Button("Safari", systemImage: "arrow.up.right.square") { openURL(model.currentURL ?? DeckStudioEDHRECPolicy.browseURL) }.frame(minHeight: 44)
-                }.padding(.horizontal, 12)
-                if model.loading { ProgressView("Loading EDHREC…") }
-                DeckStudioWebSurface(webView: webView).frame(height: embedded ? webHeight : nil)
-            } else {
-                scroll {
-                    VStack(alignment: .leading, spacing: 16) {
-                        Text("Explore another perspective.").font(.title2.weight(.semibold))
-                        Text("Browse the actual EDHREC website, then return to Cards without losing your draft. MagicMobile does not read recommendations, fill forms, or submit your deck.")
-                        Text("Commander buttons use Scryfall's public card link: Scryfall receives that name, then EDHREC and its providers receive browser requests and your IP. Website cookies stay in this temporary session. Anything you choose to paste/submit on the website is handled by that website.")
-                            .font(.caption).foregroundStyle(DeckStudioPalette.secondaryInk)
-                        ForEach(Array(Set(commanders)).sorted(), id: \.self) { name in
-                            Button("Browse \(name)") { model.openCommander(name) }.buttonStyle(DeckStudioButtonStyle()).disabled(model.resolving)
-                        }
-                        if commanders.count > 1 { Text("These open individual card/commander pages. Use EDHREC's pairing controls for combined recommendations.").font(.caption) }
-                        if !commanders.isEmpty {
-                            Button(copied ? "Commander names copied" : "Copy commander names", systemImage: "doc.on.doc") {
-                                UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: commanders.joined(separator: "\n")]], options: [.localOnly: true]); copied = true
-                            }.frame(minHeight: 44)
-                        }
-                        Button("Browse commanders on EDHREC") { model.open(DeckStudioEDHRECPolicy.browseURL) }.buttonStyle(DeckStudioButtonStyle(primary: false))
-                        Button("Open EDHREC's Recs tool") { model.open(DeckStudioEDHRECPolicy.recsURL) }.buttonStyle(DeckStudioButtonStyle(primary: false))
-                    }.padding(20)
+                EDHRECControls(model: model, commanders: leaders, full: false, toggle: { GameAudio.shared.play(.uiOpen); full = true })
+                DeckStudioWebSurface(webView: webView, active: !full)
+                    .frame(height: embedded ? webHeight : nil)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .overlay(alignment: .top) { if model.loading { EDHRECProgress() } }
+            } else { start }
+        }
+        .padding(.horizontal, embedded ? 0 : 20)
+        .fullScreenCover(isPresented: $full) {
+            if let webView = model.webView {
+                VStack(spacing: 0) {
+                    DeckStudioWebSurface(webView: webView, active: full).overlay(alignment: .top) { if model.loading { EDHRECProgress() } }
+                    EDHRECControls(model: model, commanders: leaders, full: true, toggle: { GameAudio.shared.play(.uiBack); full = false })
+                        .padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 4)
                 }
+                .background(ArenaGlass.ground.ignoresSafeArea())
+                .binderOverlayHost()
+                .modifier(leaving(in: true))
             }
         }
-        .binderConfirm("Open external website?", isPresented: Binding(get: { model.externalURL != nil }, set: { if !$0 { model.externalURL = nil } }),
-                       message: "You're leaving EDHREC. MagicMobile does not automatically attach your deck to this request.") {
-            if let url = model.externalURL { Button("Open \(url.host ?? "website") in Safari") { model.externalURL = nil; openURL(url) } }
+        .modifier(leaving(in: false))
+        .onChange(of: commanders) { _, _ in model.pause() }
+        .onDisappear { if !full { model.pause() } }
+    }
+
+    private func leaving(in whole: Bool) -> EDHRECLeaving { EDHRECLeaving(model: model, shown: whole == full, open: { openURL($0) }) }
+
+    /// Before a page is open. Nothing is sent until one of these is pressed.
+    private var start: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if let first = leaders.first { ShowcaseHeadline(name: first) }
+            ForEach(leaders, id: \.self) { name in
+                Button("See \(ShowcaseText.short(name)) on EDHREC") { model.openCommander(name) }
+                    .buttonStyle(ArenaButtonStyle(kind: .primary, fontSize: 16, fullWidth: true)).disabled(model.resolving)
+                    .accessibilityLabel("Browse \(name)")
+            }
+            HStack(spacing: 10) {
+                Button("All commanders") { model.open(DeckStudioEDHRECPolicy.browseURL) }.buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 15, fullWidth: true))
+                Button("Deck recs") { model.open(DeckStudioEDHRECPolicy.recsURL) }.buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 15, fullWidth: true))
+            }
+            DisclosureGroup("What EDHREC sees") {
+                Text("Scryfall gets the commander's name to find its page, then EDHREC and its providers get your visit and IP address. MagicMobile sends no deck and reads nothing from the site. Its cookies are dropped when you close it.")
+                    .font(.system(size: 14)).foregroundStyle(ArenaMenuStyle.dim)
+            }
+            .font(.system(size: 15, weight: .medium))
         }
-        .onChange(of: commanders) { _, _ in copied = false; model.pause() }
-        .onDisappear { model.pause() }
     }
 }
+
+/// A commander's art, wide, with its name: the head of a page about it.
+struct ShowcaseHeadline: View {
+    let name: String
+    var title: String? = nil
+    var body: some View {
+        ArenaArt(name: name, variant: .inspection, focus: 0.2).frame(height: 170)
+            .overlay(alignment: .bottomLeading) {
+                Text(title ?? name).font(ArenaMenuStyle.title(23)).foregroundStyle(ArenaMenuStyle.text).shadow(color: .black, radius: 4, y: 1).padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(LinearGradient(colors: [.clear, ArenaGlass.ground.opacity(0.9)], startPoint: .top, endPoint: .bottom))
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+}
+
+private struct EDHRECProgress: View {
+    @State private var lit = false
+    var body: some View {
+        Rectangle().fill(ArenaMenuStyle.gold).frame(height: 3).opacity(lit ? 1 : 0.25)
+            .onAppear { withAnimation(.easeInOut(duration: 0.7).repeatForever()) { lit = true } }.accessibilityLabel("Loading")
+    }
+}
+
+/// Back, forward, reload, the commanders and Safari, and the way in and out of the whole screen.
+private struct EDHRECControls: View {
+    @ObservedObject var model: DeckStudioEDHRECModel
+    let commanders: [String]
+    let full: Bool
+    let toggle: () -> Void
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        HStack(spacing: 2) {
+            if full {
+                Button(action: toggle) { Label("Deck", systemImage: "chevron.down") }.buttonStyle(ArenaButtonStyle(kind: .primary, compact: true, fontSize: 16))
+                    .accessibilityLabel("Back to your deck").accessibilityIdentifier("deckStudio.edhrec.exitFull")
+                Spacer(minLength: 0)
+            }
+            symbol("chevron.left", "Previous web page", model.back).disabled(!model.canBack)
+            symbol("chevron.right", "Next web page", model.forward).disabled(!model.canForward)
+            symbol("arrow.clockwise", "Reload EDHREC", model.reload)
+            BinderMenu(accessibilityLabel: "More") {
+                BinderMenuHeading("Open on EDHREC")
+                ForEach(commanders, id: \.self) { name in BinderMenuButton(name, systemImage: "crown") { model.openCommander(name) } }
+                BinderMenuButton("All commanders", systemImage: "list.bullet") { model.open(DeckStudioEDHRECPolicy.browseURL) }
+                BinderMenuDivider()
+                BinderMenuButton("Open in Safari", systemImage: "safari") { openURL(model.currentURL ?? DeckStudioEDHRECPolicy.browseURL) }
+                if !full { BinderMenuButton("Close EDHREC", systemImage: "xmark") { model.clear() } }
+            } label: { face("ellipsis") }
+            if !full {
+                Spacer(minLength: 0)
+                Button(action: toggle) { Label("Full screen", systemImage: "arrow.up.left.and.arrow.down.right") }
+                    .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true, fontSize: 15)).accessibilityIdentifier("deckStudio.edhrec.full")
+            }
+        }
+    }
+
+    private func face(_ name: String) -> some View {
+        Image(systemName: name).font(.system(size: 17, weight: .semibold)).foregroundStyle(ArenaMenuStyle.text).frame(width: 44, height: 44).contentShape(Rectangle())
+    }
+    private func symbol(_ name: String, _ label: String, _ action: @escaping () -> Void) -> some View {
+        Button { GameAudio.shared.play(.uiTap); action() } label: { face(name) }.buttonStyle(FadedWhenOff()).accessibilityLabel(label)
+    }
+    private struct FadedWhenOff: ButtonStyle {
+        @Environment(\.isEnabled) private var on
+        func makeBody(configuration: Configuration) -> some View { configuration.label.opacity(on ? (configuration.isPressed ? 0.5 : 1) : 0.28) }
+    }
+}
+
+/// Asks before a link leaves EDHREC for Safari.
+private struct EDHRECLeaving: ViewModifier {
+    @ObservedObject var model: DeckStudioEDHRECModel
+    let shown: Bool
+    let open: (URL) -> Void
+    func body(content: Content) -> some View {
+        content.binderConfirm("Open external website?", isPresented: Binding(get: { shown && model.externalURL != nil }, set: { if !$0 { model.externalURL = nil } }),
+                              message: "This link leaves EDHREC.") {
+            if let url = model.externalURL { Button("Open \(url.host ?? "website") in Safari") { model.externalURL = nil; open(url) } }
+        }
+    }
+}
+
+/// Holds the one web view wherever it is showing: the page or the whole screen, whichever is `active`.
 private struct DeckStudioWebSurface: UIViewRepresentable {
     let webView: WKWebView
-    func makeUIView(context: Context) -> WKWebView { webView }
-    func updateUIView(_ uiView: WKWebView, context: Context) { }
+    let active: Bool
+    func makeUIView(context: Context) -> UIView { let view = UIView(); view.backgroundColor = UIColor(ArenaGlass.ground); return view }
+    func updateUIView(_ view: UIView, context: Context) {
+        guard active, webView.superview !== view else { return }
+        webView.removeFromSuperview()
+        webView.frame = view.bounds
+        webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(webView)
+    }
 }

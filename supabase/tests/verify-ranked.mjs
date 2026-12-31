@@ -77,6 +77,11 @@ try {
   await db.exec(await readFile(new URL('./season_pass_trophy.sql', import.meta.url), 'utf8'));
   await db.exec(await migration('20261203130000_table_browser.sql'));
   await db.exec(await readFile(new URL('./table_browser.sql', import.meta.url), 'utf8'));
+  await db.exec(await migration('20261230180000_table_tags.sql'));
+  await db.exec(await readFile(new URL('./table_tags.sql', import.meta.url), 'utf8'));
+  await db.exec(await migration('20261202130000_ranked_trust.sql'));
+  await db.exec(await migration('20261230120000_bracket_update.sql'));
+  await db.exec(await readFile(new URL('./bracket_update.sql', import.meta.url), 'utf8'));
   console.log('PASS PGlite: ranked queue pairing (rank, bracket, protocol, blocks), host/guest table hand-off, late cancel, reports');
   console.log('PASS PGlite: ranked cards for friends and profile cards, blocked players hidden, no direct table access, account deletion');
   console.log('PASS PGlite: friend challenges (friends only, same-tier ranked with season rollover, replace, accept/decline/expiry, ranked reports, blocks, no direct access)');
@@ -98,6 +103,7 @@ try {
   console.log('PASS PGlite: heat reports (stored once, unknown numbers dropped, no player can read them, bad reports refused, newest 500 kept, rate limit, summary filters, gone with the profile)');
   console.log('PASS PGlite: season pass trophy (100 XP in the season, 2 a win and 1 otherwise, Friday-noon-to-Monday-noon UTC weekends doubled while the switch is on, earlier games ignored, helper internal)');
   console.log('PASS PGlite: table browser (public tables listed while fresh with a seat open, your own left out, bad input refused, nameless players list nothing, no direct reads; online count; event card shown while it runs)');
+  console.log('PASS PGlite: bracket update (the December 2026 lists and limits read from a record\'s deck, the AI\'s deck ignored)');
   console.log('Scope: single-process PostgreSQL; auth.uid is a test stub; no live writes, no concurrent-session proof.');
 } catch (error) {
   console.error('FAIL', error.message, error.detail ?? '', error.where ?? '', error.hint ?? '', error.position ?? '', error.routine ?? '');

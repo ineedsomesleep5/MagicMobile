@@ -201,7 +201,7 @@ struct LessonListView: View {
         VStack(spacing: 0) {
             ArenaPanelHeader(title: LessonText.title, back: back, closeIdentifier: "lessons.close")
             ScrollView {
-                VStack(spacing: 10) {
+                VStack(spacing: 0) {
                     ForEach(Array(LessonCatalog.all.enumerated()), id: \.element.id) { index, lesson in
                         row(number: "\(index + 1)", title: lesson.title, done: completed.contains(lesson.id),
                             next: lesson.id == firstUnfinished) { play(lesson.id) }
@@ -213,7 +213,7 @@ struct LessonListView: View {
                             .accessibilityIdentifier("lessons.guided")
                     }
                 }
-                .padding(16)
+                .padding(.horizontal, 20).padding(.vertical, 8)
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity)
             }
@@ -224,29 +224,23 @@ struct LessonListView: View {
     private var firstUnfinished: String? { LessonCatalog.all.first { !completed.contains($0.id) }?.id }
 
     private func row(number: String, title: String, done: Bool, next: Bool, action: @escaping () -> Void) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        return Button(action: action) {
-            HStack(spacing: 14) {
-                ZStack {
-                    Circle().fill(Color.black.opacity(0.7))
-                    Circle().strokeBorder(next ? AnyShapeStyle(ArenaMenuStyle.gold) : AnyShapeStyle(ArenaGlass.hairline), lineWidth: next ? 1.5 : 0.9)
+        Button(action: action) {
+            HStack(spacing: 16) {
+                Group {
                     if done {
-                        Image(systemName: "checkmark").font(.system(size: 15, weight: .black)).foregroundStyle(ArenaMenuStyle.gold)
+                        Image(systemName: "checkmark").font(.system(size: 18, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
                     } else {
-                        Text(number).font(ArenaMenuStyle.font(17, .bold)).foregroundStyle(ArenaMenuStyle.text)
+                        Text(number).font(ArenaMenuStyle.title(24)).foregroundStyle(next ? ArenaMenuStyle.gold : ArenaMenuStyle.dim)
                     }
                 }
-                .frame(width: 38, height: 38)
-                Text(title)
-                    .font(ArenaMenuStyle.font(18, .bold))
-                    .foregroundStyle(ArenaMenuStyle.text)
+                .frame(width: 28)
+                Text(title).font(ArenaMenuStyle.title(19)).foregroundStyle(ArenaMenuStyle.text)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 HowToPlayPlaque(text: done ? "Replay" : "Play", icon: "chevron.right", primary: next)
             }
-            .padding(12)
-            .background(shape.fill(Color.black.opacity(0.45)))
-            .clipShape(shape)
-            .overlay(shape.strokeBorder(ArenaGlass.hairline, lineWidth: 1))
+            .frame(minHeight: 68)
+            .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1) }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(done ? "\(title), finished" : title)

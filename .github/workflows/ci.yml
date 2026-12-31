@@ -9,6 +9,18 @@ permissions:
   contents: read
 
 jobs:
+  deck-data:
+    name: Deck data matches the cards
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test
+        run: python3 scripts/decks/test_recommendations.py
+
   site:
     name: Download site build
     runs-on: ubuntu-latest

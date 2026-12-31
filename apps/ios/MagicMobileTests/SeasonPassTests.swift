@@ -155,4 +155,18 @@ final class SeasonPassTests: XCTestCase {
         XCTAssertEqual(SeasonPass.palette("2027-05").name, "Emberfall")
         XCTAssertEqual(SeasonPass.palette("2027-08").name, "Starfall")
     }
+
+    /// The home page's gauge: from the last reward to the next, full once every reward is yours; and the ranked dial's place in
+    /// its tier, which only fills at the next one.
+    func testGaugesShowHowFarToTheNextStep() {
+        XCTAssertEqual(SeasonPass.share(0), 0)
+        XCTAssertEqual(SeasonPass.share(5), 0.5, accuracy: 0.001)
+        XCTAssertEqual(SeasonPass.share(10), 0, "A reached reward starts the next stretch")
+        XCTAssertEqual(SeasonPass.share(SeasonPass.length + 40), 1)
+        XCTAssertEqual(RankPosition(tier: .gold, division: 4, pips: 0).tierShare, 0)
+        XCTAssertEqual(RankPosition(tier: .gold, division: 2, pips: 2).tierShare, 0.625, accuracy: 0.001)
+        XCTAssertEqual(RankPosition(tier: .mythic, division: 0, pips: 3).tierShare, 1)
+        XCTAssertEqual(ShowcaseText.manaValue("{X}{2}{G}{G/W}"), 4)
+        XCTAssertEqual(ShowcaseText.manaValue(nil), 0)
+    }
 }

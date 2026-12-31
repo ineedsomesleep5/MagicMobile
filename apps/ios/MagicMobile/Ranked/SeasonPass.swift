@@ -19,6 +19,12 @@ enum SeasonPass {
         (100, .gildedDeck, String(localized: "Gilded Deck")),
     ]
     static let length = 100
+    /// How far from the last reward to the next, 0 to 1; 1 once every reward is yours.
+    static func share(_ points: Int) -> Double {
+        guard let next = rewards.firstIndex(where: { points < $0.at }) else { return 1 }
+        let from = next == 0 ? 0 : rewards[next - 1].at
+        return Double(points - from) / Double(rewards[next].at - from)
+    }
     /// The tables single rewards give (ArenaTableTheme raw values); `tables` gives them all.
     static let rewardTables: [(reward: Reward, table: String)] = [(.tableVolcano, "volcano"), (.tableUtopia, "utopia")]
     /// The house table, which comes with the first table reward.

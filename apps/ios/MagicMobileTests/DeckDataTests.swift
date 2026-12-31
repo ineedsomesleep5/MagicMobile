@@ -1,8 +1,8 @@
 import XCTest
 @testable import MagicMobile
 
-/// The deck builder's combos, prices and suggestions (DeckStudio/Core/DeckData.swift, DeckFill.suggest), against the
-/// shipped files. Ports of the web's test/deckData.test.ts and test/deckSuggest.test.ts.
+/// The deck builder's combos, prices and needs (DeckStudio/Core/DeckData.swift, DeckFill.needs), against the shipped
+/// files. Ports of the web's test/deckData.test.ts and test/deckFill.test.ts.
 final class DeckDataTests: XCTestCase {
     private static let resources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("MagicMobile/Resources")
@@ -119,23 +119,6 @@ final class DeckDataTests: XCTestCase {
         return draft
     }
 
-    func testSuggestsNothingWithoutACommander() throws {
-        XCTAssertEqual(DeckFill.suggest(NativeDeckDraft(name: "", rows: []), catalogue: try catalogue(), curated: curated, excluded: []), [])
-    }
-
-    func testKeepsToTheCommandersColoursSkipsExcludedPicksAndRanksOnPlanPlayedCardsFirst() throws {
-        let names = DeckFill.suggest(try boss(), catalogue: try catalogue(), curated: curated, excluded: ["Mana Crypt"]).map(\.name)
-        XCTAssertEqual(names, ["Goblin Raider", "Arcane Signet", "Lightning Bolt"])
-    }
-
-    func testNarrowsToOneNeedAndLeavesOutCardsAlreadyInTheDeck() throws {
-        let catalogue = try catalogue()
-        var draft = try boss()
-        XCTAssertEqual(DeckFill.suggest(draft, catalogue: catalogue, curated: curated, excluded: ["Mana Crypt"], need: .ramp).map(\.name), ["Arcane Signet"])
-        try DeckStudioEditorOperations.add(in: &draft, name: "Arcane Signet", quantity: 1, section: "deck")
-        XCTAssertEqual(DeckFill.suggest(draft, catalogue: catalogue, curated: curated, excluded: ["Mana Crypt"], need: .ramp), [])
-    }
-
     func testCountsTheDecksNeedsAgainstTheTemplate() throws {
         var draft = try boss()
         try DeckStudioEditorOperations.add(in: &draft, name: "Arcane Signet", quantity: 1, section: "deck")
@@ -148,5 +131,46 @@ final class DeckDataTests: XCTestCase {
                      DeckList(name: "B", commander: DeckEntry(cardName: "Goblin Boss", quantity: 1, section: "commander"), entries: []),
                      DeckList(name: "C", commander: nil, entries: [DeckEntry(cardName: "Goblin Raider", quantity: 1, section: "commander")])]
         XCTAssertEqual(DeckFill.leaders(lists, catalogue: try catalogue()), ["Goblin Boss", "Goblin Raider"])
+    }
+
+    /// Each card counts once, under its main job, and the kinds add up to the deck.
+    func testDeckMakeupPutsEachCardUnderOneKind() {
+        XCTAssertEqual(DeckMakeup.of(types: ["LAND"], roles: ["ramp"]), .lands)
+        XCTAssertEqual(DeckMakeup.of(types: ["SORCERY"], roles: ["cardFlow", "boardWipe"]), .removal)
+        XCTAssertEqual(DeckMakeup.of(types: ["ARTIFACT"], roles: ["ramp", "cardFlow"]), .ramp)
+        XCTAssertEqual(DeckMakeup.of(types: ["CREATURE"], roles: ["tutor"]), .plan)
+        XCTAssertEqual(DeckMakeup.of(types: nil, roles: []), .plan)
+        let kinds = DeckMakeup.count([(.lands, 37), (.plan, 1), (.ramp, 10), (.plan, 52)])
+        XCTAssertEqual(kinds.map(\.kind), [.plan, .lands, .ramp])
+        XCTAssertEqual(kinds.map(\.count), [53, 37, 10])
+    }
+
+    /// A legend's text says its name, as printed; another card's says "This" to open a sentence and "this" inside one.
+    func testRulesTextNamesItsCard() {
+        XCTAssertEqual(ShowcaseText.named("Put a counter on {this}, then draw.", "Jadzia Dax, Living Legacy", legendary: true), "Put a counter on Jadzia Dax, then draw.")
+        XCTAssertEqual(ShowcaseText.named("{this} enters with X counters. {this} can't block.", "Walking Ballista", legendary: false), "This enters with X counters. This can't block.")
+        XCTAssertEqual(ShowcaseText.named("Converge — {this} enters with a counter on {this}.", "Crystalline Crawler", legendary: false), "Converge — This enters with a counter on this.")
+        XCTAssertEqual(ShowcaseText.named("Draw a card.", "Opt", legendary: false), "Draw a card.")
+    }
+
+    /// A line break in the engine's text is a line here, never two sentences run together.
+    func testLineBreaksKeepSentencesApart() {
+        XCTAssertEqual(ShowcaseText.lines("Counter target spell.<br>Draw a card."), ["Counter target spell.", "Draw a card."])
+    }
+
+    /// A name never breaks inside a word: its longest word fits the line (TestFlight 87 showed "Crystallin e Crawler").
+    func testNamesShrinkToTheirLongestWord() {
+        XCTAssertEqual(ShowcaseText.size("Opt", 14, width: 80), 14)
+        let size = ShowcaseText.size("Crystalline Crawler", 13.5, width: 50)
+        XCTAssertLessThan(size, 13.5)
+        XCTAssertLessThanOrEqual(size * 0.6 * 11, 50.001)
+        XCTAssertGreaterThanOrEqual(ShowcaseText.size("Asmoranomardicadaistinaculdacar", 14, width: 40), 6)
+    }
+
+    /// The kept lines are the same as fresh ones, with and without reminder text.
+    func testRulesLinesAreKeptPerCard() {
+        let rules = "Flying (It can fly.)\nVigilance\nDraw a card."
+        XCTAssertEqual(ShowcaseText.lines(rules), ShowcaseText.lines(rules))
+        XCTAssertNotEqual(ShowcaseText.lines(rules), ShowcaseText.lines(rules, reminders: true))
     }
 }

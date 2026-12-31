@@ -1,27 +1,25 @@
 import XCTest
 @testable import MagicMobile
 
-/// Fill to 100, the deck wizard (DeckStudio/Core/DeckFill.swift), on the real catalogue and the app's own curated decks.
+/// Fill to 100, the deck wizard (DeckStudio/Core/DeckFill.swift), on the real catalogue.
 /// A port of the web's test/deckFill.test.ts.
 final class DeckFillTests: XCTestCase {
     private static let resources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("MagicMobile/Resources")
-    private static var shared: (catalogue: NativeDeckMetadataCatalogue, curated: [DeckList], excluded: Set<String>)?
+    private static var shared: (catalogue: NativeDeckMetadataCatalogue, recommender: DeckRecommender, rules: BracketRules)?
 
     private var catalogue: NativeDeckMetadataCatalogue!
-    private var curated: [DeckList] = []
-    private var excluded: Set<String> = []
+    private var recommender: DeckRecommender!
+    private var rules: BracketRules!
 
     override func setUpWithError() throws {
         if Self.shared == nil {
-            let rules = try BracketRules(data: Data(contentsOf: Self.resources.appendingPathComponent("commander-brackets.json")))
-            let aiDecks = try AIDeckPool.decode(Data(contentsOf: Self.resources.appendingPathComponent("ai-decks.json")))
-            Self.shared = (try NativeDeckMetadataCatalogue.bundled(), PreconCatalog.all.map(\.deckList) + aiDecks.map(\.deckList),
-                           DeckFill.excluded(rules))
+            func data(_ name: String) throws -> Data { try Data(contentsOf: Self.resources.appendingPathComponent(name)) }
+            let catalogue = try NativeDeckMetadataCatalogue.bundled()
+            Self.shared = (catalogue, try DeckRecommender(data: data("deck-recommendations.json"), catalogue: catalogue, combos: ComboIndex(data: data("deck-combos.json"))),
+                           try JSONDecoder().decode(BracketRules.self, from: data("commander-brackets.json")))
         }
-        (catalogue, curated, excluded) = Self.shared!
-        XCTAssertGreaterThan(curated.count, 10)
-        XCTAssertFalse(excluded.isEmpty)
+        (catalogue, recommender, rules) = Self.shared!
     }
 
     private func withCommander(_ name: String) throws -> NativeDeckDraft {
@@ -29,8 +27,8 @@ final class DeckFillTests: XCTestCase {
         try DeckStudioEditorOperations.replacePrimaryCommander(in: &draft, name: name, keepOld: false)
         return draft
     }
-    private func fill(_ draft: NativeDeckDraft) -> [DeckFill.Add] {
-        DeckFill.fill(draft, catalogue: catalogue, curated: curated, excluded: excluded)
+    private func fill(_ draft: NativeDeckDraft, _ bracket: CommanderBracket = .battlecruiser) -> [DeckFill.Add] {
+        DeckFill.fill(draft, catalogue: catalogue, recommender: recommender, rules: rules, bracket: bracket)
     }
     private func apply(_ draft: NativeDeckDraft) throws -> NativeDeckDraft {
         var next = draft
@@ -49,12 +47,10 @@ final class DeckFillTests: XCTestCase {
             for row in filled.rows {
                 let found = card(row.cardName)
                 XCTAssertTrue(found.colorIdentity!.allSatisfy(identity.contains), "\(commander): \(row.cardName)")
-                // Singleton but for basics, and nothing that would lift it past Core.
+                // Singleton but for basics, and nothing that would lift it past Battlecruiser.
                 if !found.typeLine!.hasPrefix("Basic") { XCTAssertEqual(row.quantity, 1, "\(commander): \(row.cardName)") }
-                XCTAssertFalse(excluded.contains(found.name), "\(commander): \(row.cardName)")
             }
-            XCTAssertEqual(BracketRules(gameChangers: excluded, massLandDenial: [], extraTurns: [], combos: [])
-                .evaluate(cardNames: filled.rows.map(\.cardName)).gameChangers, [], commander)
+            XCTAssertEqual(rules.evaluate(cardNames: filled.rows.map(\.cardName)).minimum, .battlecruiser, commander)
             let lands = filled.rows.filter { card($0.cardName).types!.contains("LAND") }.reduce(0) { $0 + $1.quantity }
             XCTAssertEqual(lands, DeckFill.targets.lands, commander)
             XCTAssertNoThrow(try filled.deck(), commander)
@@ -67,7 +63,11 @@ final class DeckFillTests: XCTestCase {
         func role(_ key: String) -> Int { cards.filter { $0.roles.contains(key) }.count }
         XCTAssertGreaterThanOrEqual(role("ramp"), 8)
         XCTAssertGreaterThanOrEqual(role("interaction"), 8)
-        XCTAssertGreaterThanOrEqual(cards.filter { $0.typeLine?.contains("Goblin") == true }.count, 15)
+        XCTAssertGreaterThanOrEqual(cards.filter { $0.typeLine?.contains("Goblin") == true }.count, 25)
+        XCTAssertFalse(cards.contains { $0.typeLine?.contains("Dragon") == true })
+        let high = fill(try withCommander("Krenko, Mob Boss"), .highPower).map(\.name), report = rules.evaluate(cardNames: high + ["Krenko, Mob Boss"])
+        XCTAssertFalse(report.gameChangers.isEmpty)
+        XCTAssertLessThanOrEqual(report.minimum.rawValue, 4)
     }
 
     func testKeepsWhatThePlayerChoseAndAddsNothingToAFullDeck() throws {

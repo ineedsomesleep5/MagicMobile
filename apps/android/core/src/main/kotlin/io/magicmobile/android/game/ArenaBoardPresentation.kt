@@ -12,7 +12,7 @@ import kotlin.math.min
  */
 
 /** The glow border's tones (ArenaOutlineGlow.Tone): the web board's colours, the prototype's orange and gold, a shadow. */
-enum class ArenaGlowTone { PLAYABLE, ABILITY, PAYABLE, TARGET, SELECTED, ATTACKING, BLOCKING, SOURCE, SHADOW }
+enum class ArenaGlowTone { PLAYABLE, LAND, ABILITY, PAYABLE, TARGET, SELECTED, ATTACKING, BLOCKING, SOURCE, SHADOW }
 
 object ArenaCardLook {
     /** The Arena board's glow on a battlefield card: what you're choosing, attackers and blockers, then what you can use,

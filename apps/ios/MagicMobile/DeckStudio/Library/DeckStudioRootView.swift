@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The collection and editor share a quiet, artwork-led workshop.
+/// The Decks page: every deck as its commander's art, and the way into the editor.
 @MainActor
 struct DeckStudioRootView: View {
     @ObservedObject var library: DeckLibraryStore
@@ -71,7 +71,7 @@ struct DeckStudioRootView: View {
     }
     private func bracket(of entry: Entry) -> CommanderBracket {
         if let official = entry.official { return official.bracket }
-        return entry.included ? .core : DeckBracketPreference.effective(minimum: BracketRules.bundled.evaluate(entry.record.deckList).minimum,
+        return entry.included ? .battlecruiser : DeckBracketPreference.effective(minimum: BracketRules.bundled.evaluate(entry.record.deckList).minimum,
                                                                         declared: DeckBracketPreference.declared(entry.id, in: MagicMobilePreferences.current))
     }
     private func colors(of entry: Entry) -> [String] {
@@ -92,9 +92,9 @@ struct DeckStudioRootView: View {
         return query.apply(to: items, favorites: favorites).compactMap { item in indices[item.id].map { all[$0] } }
     }
 
-    /// The deck whose details show beside the boxes (the playing deck until another is chosen).
+    /// The deck that stands open (the playing deck until another is chosen).
     @State private var focused: String?
-    private var focusedEntry: Entry? { records.first { $0.id == (focused ?? selectedDeckID) } ?? visible.first }
+    @State private var played: [String: String] = [:]
 
     /// Anything to tell the player: the library's notices and the artwork invitation.
     @ViewBuilder private var notices: some View {
@@ -114,14 +114,11 @@ struct DeckStudioRootView: View {
         Group {
             GeometryReader { proxy in
                 let wide = proxy.size.width > proxy.size.height && !dynamicType.isAccessibilitySize
-                // Arena's Decks page: the filters along the top, the boxes across the whole page, and the chosen deck on
-                // a bar along the foot with Edit Deck and Play.
                 VStack(alignment: .leading, spacing: 6) {
                     libraryBar(wide: wide)
-                    shelf
-                    detail(wide: wide)
+                    shelf(wide: wide)
                 }
-                .padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 6)
+                .padding(.top, 8)
             }
             .binderScreen()
             .toolbar(.hidden, for: .navigationBar)
@@ -177,278 +174,204 @@ struct DeckStudioRootView: View {
         .onChange(of: library.decks.map(\.id)) { _, _ in Task { await reloadTags() } }
         .onChange(of: library.decks) { _, _ in refreshCheckKeys() }
         .task(id: library.decks) { await loadPrices() }
+        .onAppear { played = Self.played(PlayerRecordStore.shared.matches) }
         .onChange(of: selectedDeckID) { _, value in play.selectedDeckID = value }
     }
 
-    /// The bar over the boxes: search, which decks, their order, Import and the artwork settings.
+    /// The page's head: its name with Import and New deck, the search with everything that narrows it, and which decks.
     private func libraryBar(wide: Bool) -> some View {
-        let artwork = Button { showPreferences = true } label: { Image(systemName: "photo.on.rectangle.angled") }
-            .buttonStyle(BinderPlaqueButtonStyle(square: true))
-            .accessibilityLabel("Deck artwork and privacy")
-        let pills = HStack(spacing: 8) {
-            BinderMenu { BinderMenuPick("Sort decks", selection: $query.sort, options: DeckStudioLibraryQuery.Sort.allCases.map { ($0, $0.rawValue) }) }
-                label: { BinderPlaque { HStack(spacing: 5) { Text(query.sort.rawValue); Image(systemName: "chevron.down").font(.system(size: 9, weight: .heavy)) } } }
-            Button { turn(to: .importer) } label: { Label("Import", systemImage: "square.and.arrow.down") }
-                .buttonStyle(BinderPlaqueButtonStyle()).accessibilityIdentifier("deckStudio.import")
-                .disabled(resolver == nil)
-        }
-        return VStack(alignment: .leading, spacing: 4) {
-            if wide {
-                HStack(spacing: 8) {
-                    BinderSearchField(placeholder: "Search decks", text: $query.text,
-                                      identifier: "deckStudio.library.search", focus: $searchFocused)
-                        .frame(minWidth: 210, maxWidth: 300)
-                    pills.fixedSize()
-                    Spacer(minLength: 0)
-                    artwork
-                }
-            } else {
-                HStack(spacing: 8) {
-                    BinderSearchField(placeholder: "Search decks, commanders or tags", text: $query.text,
-                                      identifier: "deckStudio.library.search", focus: $searchFocused)
-                    artwork
-                }
-                pills.fixedSize()
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Text("Decks").font(ArenaMenuStyle.title(32)).foregroundStyle(ArenaMenuStyle.text).accessibilityAddTraits(.isHeader)
+                if wide { search.frame(maxWidth: 320) }
+                Spacer(minLength: 0)
+                if wide { narrowMenu }
+                Button { turn(to: .importer) } label: { Label("Import", systemImage: "square.and.arrow.down") }
+                    .buttonStyle(GlassRoundButtonStyle()).accessibilityIdentifier("deckStudio.import").disabled(resolver == nil)
+                Button { turn(to: .deck(nil, false)) } label: { Label("New deck", systemImage: "plus") }
+                    .buttonStyle(ArenaButtonStyle(kind: .primary, compact: true, fontSize: 16))
+                    .accessibilityLabel("Create deck").accessibilityIdentifier("deckStudio.create")
             }
-            filterChips
-            notices
-        }
-    }
-
-    /// Which decks, as chips (Arena's deck filters; web DecksPage): the source, the colours it plays, its bracket, and an
-    /// official deck's year.
-    private var filterChips: some View {
-        let years = OfficialPrecons.years
-        return ScrollView(.horizontal) {
-            HStack(spacing: 6) {
-                ForEach(DeckStudioLibraryQuery.Filter.allCases) { filter in
-                    Button(filter.rawValue) {
-                        GameAudio.shared.play(.uiTap)
-                        query.filter = filter
-                        if filter != .official && filter != .all { query.year = nil }
-                    }
-                    .buttonStyle(ArenaPillButtonStyle(lit: query.filter == filter))
-                    .accessibilityAddTraits(query.filter == filter ? [.isSelected] : [])
-                    .accessibilityIdentifier("deckStudio.filter.\(filter)")
+            if !wide { HStack(spacing: 8) { search; narrowMenu } }
+            HStack(spacing: 10) {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 22) { ForEach(DeckStudioLibraryQuery.Filter.allCases) { tab($0) } }
                 }
-                Rectangle().fill(ArenaGlass.hairline).frame(width: 1, height: 22).padding(.horizontal, 2)
-                ForEach(DeckStudioLibraryQuery.colorOrder, id: \.self) { color in
-                    let on = query.colors.contains(color)
-                    Button {
-                        GameAudio.shared.play(.uiTap)
-                        if on { query.colors.remove(color) } else { query.colors.insert(color) }
-                    } label: {
-                        ManaSymbolView(symbol: color, size: 18).opacity(on || query.colors.isEmpty ? 1 : 0.45)
-                            .frame(width: 34, height: 34)
-                            .background(Circle().fill(on ? ArenaMenuStyle.gold.opacity(0.28) : Color.black.opacity(0.3)))
-                            .overlay(Circle().strokeBorder(on ? AnyShapeStyle(ArenaMenuStyle.gold) : AnyShapeStyle(ArenaGlass.hairline), lineWidth: on ? 1.5 : 1))
-                            .frame(width: 40, height: 44)
-                    }
-                    .buttonStyle(BrandPressStyle())
-                    .accessibilityLabel("Plays \(color)")
-                    .accessibilityAddTraits(on ? [.isSelected] : [])
-                }
-                Rectangle().fill(ArenaGlass.hairline).frame(width: 1, height: 22).padding(.horizontal, 2)
-                BinderMenu {
-                    BinderMenuPick("Bracket", selection: $query.bracket,
-                                   options: [(String?.none, "Any bracket")] + CommanderBracket.allCases.map { (Optional($0.name), $0.name) })
-                } label: { chipLabel(query.bracket ?? "Bracket", lit: query.bracket != nil) }
-                    .accessibilityIdentifier("deckStudio.filter.bracket")
-                if !years.isEmpty && (query.filter == .official || query.filter == .all) {
-                    BinderMenu {
-                        BinderMenuPick("Year", selection: $query.year, options: [(String?.none, "Any year")] + years.map { (Optional($0), $0) })
-                    } label: { chipLabel(query.year ?? "Year", lit: query.year != nil) }
-                        .accessibilityIdentifier("deckStudio.filter.year")
-                }
-                if let pricesAsOf {
-                    BinderMenu {
-                        BinderMenuPick("Prices from \(DeckDataFormat.priceDate(pricesAsOf))", selection: $query.budget,
-                                       options: [(Int?.none, "Any budget")] + DeckDataFormat.budgets.map { (Optional($0), "Under \(DeckDataFormat.dollars($0))") })
-                    } label: { chipLabel(query.budget.map { "Under \(DeckDataFormat.dollars($0))" } ?? "Budget", lit: query.budget != nil) }
-                        .accessibilityIdentifier("deckStudio.filter.budget")
-                }
+                .scrollIndicators(.hidden)
                 if query.isRefined {
                     Button("Clear") { GameAudio.shared.play(.uiBack); query.colors = []; query.bracket = nil; query.year = nil; query.budget = nil }
-                        .buttonStyle(ArenaPillButtonStyle())
+                        .font(ArenaMenuStyle.font(14)).foregroundStyle(ArenaMenuStyle.gold).frame(minHeight: 44)
                 }
             }
-            .padding(.horizontal, 2)
+            notices
         }
-        .scrollIndicators(.hidden)
-        .accessibilityIdentifier("deckStudio.library.filter")
+        .padding(.horizontal, 16)
     }
 
-    private func chipLabel(_ text: String, lit: Bool) -> some View {
-        ArenaButtonFace(label: HStack(spacing: 5) { Text(text); Image(systemName: "chevron.down").font(.system(size: 9, weight: .heavy)) },
-                        kind: lit ? .primary : .secondary, font: ArenaMenuStyle.font(12.5, .bold), fills: false, inset: 6, glow: 0.4)
-            .frame(height: 44)
+    private var search: some View {
+        BinderSearchField(placeholder: "Search decks", text: $query.text, identifier: "deckStudio.library.search", focus: $searchFocused)
     }
 
-    /// Every deck as a deck box (the first box makes a new deck); the chosen one stands open.
-    private var shelf: some View {
-        GeometryReader { proxy in
-            let gap: CGFloat = 12
-            let usable = proxy.size.width - 8
-            let columns = max(2, Int((usable + gap) / (112 + gap)))
-            let width = floor((usable - gap * CGFloat(columns - 1)) / CGFloat(columns))
-            let rise = ArenaBoxGeometry(width: width).rise * 1.5
-            // Only a box open in the first row needs room above it.
-            let firstRowOpen = (visible.firstIndex { $0.id == (focused ?? selectedDeckID) } ?? .max) < columns - 1
-            ScrollViewReader { reader in
-            ScrollView {
-                HStack(alignment: .firstTextBaseline) {
-                    ArenaSectionHeader(title: query.filter == .all ? "All Decks" : query.filter.rawValue, count: visible.count)
-                    Spacer()
+    private func tab(_ filter: DeckStudioLibraryQuery.Filter) -> some View {
+        let on = query.filter == filter
+        return Button {
+            GameAudio.shared.play(.uiTap)
+            query.filter = filter
+            if filter != .official && filter != .all { query.year = nil }
+        } label: {
+            Text(filter.rawValue).font(ArenaMenuStyle.font(16)).foregroundStyle(on ? ArenaMenuStyle.gold : ArenaMenuStyle.dim)
+                .frame(height: 40)
+                .overlay(alignment: .bottom) { Rectangle().fill(ArenaMenuStyle.gold).frame(height: 3).opacity(on ? 1 : 0) }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? [.isSelected] : [])
+        .accessibilityIdentifier("deckStudio.filter.\(filter)")
+    }
+
+    /// Order, colours, bracket, an official deck's year, a budget, and the artwork settings, in one menu.
+    private var narrowMenu: some View {
+        BinderMenu(accessibilityLabel: "Sort and filter decks", identifier: "deckStudio.library.filter") {
+            BinderMenuPick("Sort decks", selection: $query.sort, options: DeckStudioLibraryQuery.Sort.allCases.map { ($0, $0.rawValue) })
+            BinderMenuHeading("Colors")
+            ForEach(DeckStudioLibraryQuery.colorOrder, id: \.self) { color in
+                BinderMenuButton(PlayerStats.colorName(color), mana: color, checked: query.colors.contains(color)) {
+                    if query.colors.contains(color) { query.colors.remove(color) } else { query.colors.insert(color) }
                 }
-                if visible.isEmpty {
+            }
+            BinderMenuPick("Bracket", selection: $query.bracket,
+                           options: [(String?.none, "Any bracket")] + CommanderBracket.allCases.map { (Optional($0.name), $0.name) })
+            if !OfficialPrecons.years.isEmpty && (query.filter == .official || query.filter == .all) {
+                BinderMenuPick("Year", selection: $query.year, options: [(String?.none, "Any year")] + OfficialPrecons.years.map { (Optional($0), $0) })
+            }
+            if let pricesAsOf {
+                BinderMenuPick("Prices from \(DeckDataFormat.priceDate(pricesAsOf))", selection: $query.budget,
+                               options: [(Int?.none, "Any budget")] + DeckDataFormat.budgets.map { (Optional($0), "Under \(DeckDataFormat.dollars($0))") })
+            }
+            BinderMenuDivider()
+            BinderMenuButton("Artwork & privacy", systemImage: "photo.on.rectangle.angled") { showPreferences = true }
+        } label: {
+            GlassRound { Image(systemName: query.isRefined ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease") }
+        }
+    }
+
+    private struct Shelf: Identifiable { let title: String?; let decks: [Entry]; var id: String { title ?? "all" } }
+    /// All decks in order of whose they are; one kind alone needs no heading.
+    private func sections(_ decks: [Entry]) -> [Shelf] {
+        guard query.filter == .all || query.filter == .favorites else { return [Shelf(title: nil, decks: decks)] }
+        let kinds = [Shelf(title: "My decks", decks: decks.filter { !$0.included }), Shelf(title: "Included", decks: decks.filter { $0.included && $0.official == nil }),
+                     Shelf(title: "Official", decks: decks.filter { $0.official != nil })].filter { !$0.decks.isEmpty }
+        return kinds.count > 1 ? kinds : [Shelf(title: nil, decks: decks)]
+    }
+
+    /// Every deck as its commander's art; the chosen one stands taller with Edit and Play under it.
+    private func shelf(wide: Bool) -> some View {
+        let decks = visible, chosen = focused ?? selectedDeckID
+        return ScrollViewReader { reader in
+            ScrollView {
+                if decks.isEmpty {
                     BinderEmptyLeaf(title: query.text.isEmpty ? "Your next deck starts here" : "No matching decks",
                                     icon: "rectangle.stack", message: "Create a deck, import a list, or change your filters.")
                 }
-                LazyVGrid(columns: Array(repeating: GridItem(.fixed(width), spacing: gap, alignment: .top), count: columns),
-                          alignment: .leading, spacing: rise + 10) {
-                    Button { turn(to: .deck(nil, false)) } label: { ArenaNewDeckBox(width: width) }
-                        .buttonStyle(BrandPressStyle())
-                        .accessibilityLabel("Create deck")
-                        .accessibilityIdentifier("deckStudio.create")
-                    ForEach(visible) { entry in deckBox(entry, width: width) }
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: wide ? 2 : 1), spacing: 12, pinnedViews: .sectionHeaders) {
+                    ForEach(sections(decks)) { section in
+                        Section {
+                            ForEach(section.decks) { entry in
+                                VStack(spacing: 10) {
+                                    banner(entry, chosen: entry.id == chosen)
+                                    if entry.id == chosen { detail(entry) }
+                                }
+                                .id(entry.id)
+                            }
+                        } header: {
+                            // It stays at the top until the next kind of deck takes its place (Caleb, 2026-12-30).
+                            if let title = section.title {
+                                SectionTitle(title: title, count: section.decks.count).padding(.vertical, 9)
+                                    .background { ArenaGlass.ground.padding(.horizontal, -16).mask(LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom)) }
+                            }
+                        }
+                    }
                 }
-                .padding(.top, firstRowOpen ? rise + 10 : 8)
-                .padding(.horizontal, 4)
-                .padding(.bottom, 16)
+                .padding(.horizontal, 16).padding(.bottom, 24)
             }
             .scrollIndicators(.hidden)
-            // The chosen box comes fully into view, lid and all, as Arena scrolls to it.
-            .onChange(of: focused) { _, id in
-                guard let id else { return }
-                withAnimation(.easeOut(duration: 0.3)) { reader.scrollTo(id, anchor: UnitPoint(x: 0.5, y: 0.62)) }
-            }
-            .task {
-                // The playing deck's box stands open on arrival: past the first row (the "+" tile takes its first place),
-                // scroll so the whole box rests just above the strip; in the first row the page opens at its top.
-                let index = visible.firstIndex { $0.id == (focused ?? selectedDeckID) } ?? 0
-                guard index + 1 >= columns else { return }
-                try? await Task.sleep(for: .milliseconds(300))
-                reader.scrollTo(focused ?? selectedDeckID, anchor: UnitPoint(x: 0.5, y: 0.94))
-            }
-            .mask(ArenaScrollFade(depth: 28, top: 14))
+            .scrollDismissesKeyboard(.immediately)
             .accessibilityIdentifier("deckStudio.library.grid")
+            .task {
+                // The playing deck comes into view when it stands below the first screen.
+                guard let index = decks.firstIndex(where: { $0.id == chosen }), index >= (wide ? 4 : 3) else { return }
+                try? await Task.sleep(for: .milliseconds(300))
+                reader.scrollTo(chosen, anchor: .center)
             }
         }
     }
 
-    private func deckBox(_ entry: Entry, width: CGFloat) -> some View {
-        let id = entry.id
-        let draft = NativeDeckDraft(deck: entry.record.deckList)
-        let chosen = id == (focused ?? selectedDeckID)
-        let bracket = bracket(of: entry)
-        // The newest year's official precons carry "NEW" (web DecksPage).
-        let tag: String? = resolver != nil && status(id) == .needsFixes ? "FIX" : id == selectedDeckID ? "PLAYING"
-            : entry.year != nil && entry.year == OfficialPrecons.years.first ? "NEW" : nil
-        let model = ArenaDeckBoxModel(id: id, name: entry.record.name, commander: entry.record.commander?.cardName,
-                                      colors: entry.official.map { $0.colors.map(String.init) } ?? DeckStudioDraftPresentation.colors(draft, metadata: metadata) ?? [],
-                                      subtitle: bracket.name, tag: tag)
+    private func banner(_ entry: Entry, chosen: Bool) -> some View {
+        let id = entry.id, name = entry.record.name, commander = entry.official?.commander ?? entry.record.commander?.cardName
+        // The newest year's official precons say so (web DecksPage).
+        let tag: String? = resolver != nil && status(id) == .needsFixes ? String(localized: "Needs fixes") : id == selectedDeckID ? String(localized: "Playing")
+            : entry.year != nil && entry.year == OfficialPrecons.years.first ? String(localized: "New") : nil
         return BinderGuardedButton {
-            // Arena's way: the first tap opens the box and shows the deck; a second opens it for editing.
-            if chosen { turn(to: .deck(entry.record, entry.included)) } else { focused = id }
+            // The first tap chooses the deck; a second opens it.
+            if chosen { turn(to: .deck(entry.record, entry.included)) }
+            else { GameAudio.shared.play(.uiTap); withAnimation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.86)) { focused = id } }
         } label: {
-            // The pencil only on the chosen box, so the others' names have the whole plate.
-            ArenaDeckBox(deck: model, selected: chosen, width: width, edit: chosen ? { turn(to: .deck(entry.record, entry.included)) } : nil)
+            DeckBanner(name: name, commander: commander, colors: colors(of: entry), bracket: bracket(of: entry),
+                       detail: played[id] ?? entry.year.map { String(localized: "Official \($0)") } ?? (commander == name ? nil : commander),
+                       tag: tag, chosen: chosen, art: .exact(DeckStudioDraftPresentation.commanderPrinting(NativeDeckDraft(deck: entry.record.deckList))))
         }
         .buttonStyle(BrandPressStyle())
-        .id(id)
         .accessibilityAddTraits(chosen ? [.isSelected] : [])
         .accessibilityIdentifier("deckStudio.deck.\(id)")
         .binderContextMenu { deckActions(entry.record, included: entry.included) }
     }
 
-    /// The chosen deck: its art, name, commander and colours, its bracket and check, and Edit Deck and Play.
-    @ViewBuilder private func detail(wide: Bool) -> some View {
-        if let entry = focusedEntry {
-            let record = entry.record, id = entry.id
-            let draft = NativeDeckDraft(deck: record.deckList)
-            let bracket = bracket(of: entry)
-            let facts = VStack(alignment: .leading, spacing: 3) {
-                Text(record.name).font(ArenaMenuStyle.font(16, .bold)).foregroundStyle(ArenaMenuStyle.text)
-                    .lineLimit(1).minimumScaleFactor(0.75)
-                Text(DeckStudioDraftPresentation.commanders(draft).joined(separator: " • "))
-                    .font(ArenaMenuStyle.font(11.5, .medium)).italic().foregroundStyle(ArenaMenuStyle.dim).lineLimit(1)
-                HStack(spacing: 8) {
-                    ArenaPips(colors: DeckStudioDraftPresentation.colors(draft, metadata: metadata) ?? [], size: 14)
-                    BracketTag(bracket: bracket, short: true)
-                        .accessibilityIdentifier("deckStudio.bracket.\(id)")
-                    Text("\(CardCountText.label(DeckStudioDraftPresentation.gameCount(draft))) · \(entry.year.map { "Official \($0)" } ?? (entry.included ? "Included" : "Your deck"))")
-                        .font(ArenaMenuStyle.font(11, .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1)
-                    priceTag(id)
-                    if resolver != nil && status(id) == .needsFixes { DeckStudioPlayStatusChip(status: .needsFixes) }
+    /// Under the chosen deck, on the page itself: favourite, more, its sleeve and table, Edit and Play.
+    private func detail(_ entry: Entry) -> some View {
+        let record = entry.record, id = entry.id
+        return HStack(spacing: 6) {
+            Button { toggleFavorite(id) } label: { Image(systemName: favorites.contains(id) ? "star.fill" : "star") }
+                .buttonStyle(BinderCoinButtonStyle(lit: favorites.contains(id)))
+                .accessibilityLabel(favorites.contains(id) ? "Unfavorite \(record.name)" : "Favorite \(record.name)")
+            BinderMenu { deckActions(record, included: entry.included) } label: { BinderCoin { Image(systemName: "ellipsis") } }
+                .accessibilityLabel("Options for \(record.name)")
+            if seasonPass != nil {
+                // The deck's own sleeve and table (web DecksPage "Sleeve & Table").
+                Button { GameAudio.shared.play(.uiOpen); looking = entry } label: {
+                    let _ = lookRevision
+                    SleeveCard(season: DeckLooks().sleeve(deckID: id, earned: SeasonPass.sleeves(), collectionChoice: SeasonPass.sleeveChoice()),
+                               width: 22, moving: false)
+                        .frame(width: 44, height: 44)
                 }
+                .buttonStyle(BrandPressStyle())
+                .accessibilityLabel("Sleeve and table for \(record.name)")
+                .accessibilityIdentifier("deckStudio.look")
             }
-            let tools = HStack(spacing: 0) {
-                Button { toggleFavorite(id) } label: { Image(systemName: favorites.contains(id) ? "star.fill" : "star") }
-                    .buttonStyle(BinderCoinButtonStyle(lit: favorites.contains(id)))
-                    .accessibilityLabel(favorites.contains(id) ? "Unfavorite \(record.name)" : "Favorite \(record.name)")
-                BinderMenu { deckActions(record, included: entry.included) } label: { BinderCoin { Image(systemName: "ellipsis") } }
-                    .accessibilityLabel("Options for \(record.name)")
-                if seasonPass != nil {
-                    // The deck's own sleeve and table (web DecksPage "Sleeve & Table").
-                    Button { GameAudio.shared.play(.uiOpen); looking = entry } label: {
-                        let _ = lookRevision
-                        SleeveCard(season: DeckLooks().sleeve(deckID: id, earned: SeasonPass.sleeves(), collectionChoice: SeasonPass.sleeveChoice()),
-                                   width: 22, moving: false)
-                            .frame(width: 44, height: 44)
-                    }
-                    .buttonStyle(BrandPressStyle())
-                    .accessibilityLabel("Sleeve and table for \(record.name)")
-                    .accessibilityIdentifier("deckStudio.look")
-                }
-            }
-            let edit = Button { turn(to: .deck(record, entry.included)) } label: {
-                Text("Edit Deck").lineLimit(1).fixedSize().frame(maxWidth: .infinity)
-            }
-                .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true))
-                .accessibilityIdentifier("deckStudio.edit")
-            let playButton = Button { playFromLibrary(entry) } label: { Text("Play").frame(maxWidth: .infinity) }
+            Button { turn(to: .deck(record, entry.included)) } label: { Text("Edit").frame(maxWidth: .infinity) }
+                .buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 16, fullWidth: true))
+                .accessibilityLabel("Edit Deck").accessibilityIdentifier("deckStudio.edit")
+            Button { playFromLibrary(entry) } label: { Text("Play").frame(maxWidth: .infinity) }
                 .buttonStyle(ArenaPlayButtonStyle(fontSize: 18))
-                .frame(height: 44)
+                .frame(height: 46)
                 .disabled(resolver == nil || play.isChecking)
                 .accessibilityIdentifier("deckStudio.library.play")
-            let art = ArenaArt(name: record.commander?.cardName ?? "", colors: DeckStudioDraftPresentation.colors(draft, metadata: metadata) ?? [])
-                .frame(width: wide ? 40 : 52, height: wide ? 40 : 64)
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(ArenaGlass.hairline, lineWidth: 0.9))
-            Group {
-                if wide {
-                    // Arena's strip along the foot of the Decks page: one row, Edit Deck and Play at the right (the judge,
-                    // 2026-10-22, decks-1.png), so the boxes keep the page.
-                    HStack(spacing: 10) {
-                        art
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(record.name).font(ArenaMenuStyle.font(15, .bold)).foregroundStyle(ArenaMenuStyle.text)
-                                .lineLimit(1).minimumScaleFactor(0.75)
-                            HStack(spacing: 6) {
-                                ArenaPips(colors: DeckStudioDraftPresentation.colors(draft, metadata: metadata) ?? [], size: 13)
-                                BracketTag(bracket: bracket, short: true)
-                                    .accessibilityIdentifier("deckStudio.bracket.\(id)")
-                                priceTag(id)
-                                if resolver != nil && status(id) == .needsFixes { DeckStudioPlayStatusChip(status: .needsFixes) }
-                            }
-                        }
-                        Spacer(minLength: 6)
-                        tools
-                        edit.frame(width: 120)
-                        playButton.frame(width: 150)
-                    }
-                } else {
-                    VStack(spacing: 8) {
-                        HStack(spacing: 10) { art; facts; Spacer(minLength: 0); tools }
-                        HStack(spacing: 10) { edit; playButton }
-                    }
-                }
-            }
-            .padding(.horizontal, 12).padding(.vertical, wide ? 4 : 8)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .modifier(ArenaGlassPanel(cornerRadius: 14, opacity: 0.92))
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("deckStudio.detail")
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("deckStudio.detail")
+        .transition(.opacity)
+    }
+
+    /// "12 wins, 5 losses" for each deck you have played, from the games kept on this phone.
+    private static func played(_ matches: [MatchRecord]) -> [String: String] {
+        var tally: [String: (wins: Int, losses: Int)] = [:]
+        for match in matches {
+            if match.outcome == .win { tally[match.deckID, default: (0, 0)].wins += 1 }
+            if match.outcome == .loss { tally[match.deckID, default: (0, 0)].losses += 1 }
+        }
+        return tally.mapValues { record in
+            [record.wins > 0 ? (record.wins == 1 ? String(localized: "1 win") : String(localized: "\(record.wins) wins")) : nil,
+             record.losses > 0 ? (record.losses == 1 ? String(localized: "1 loss") : String(localized: "\(record.losses) losses")) : nil]
+                .compactMap(\.self).joined(separator: ", ")
         }
     }
 
@@ -571,14 +494,6 @@ struct DeckStudioRootView: View {
         guard tagLoadToken == token, !Task.isCancelled else { return }
         tags = result
     }
-    /// "About $X" on the chosen deck's strip.
-    @ViewBuilder private func priceTag(_ id: String) -> some View {
-        if let cents = priceByID[id], cents > 0 {
-            Text("About \(DeckDataFormat.dollars(cents))").font(ArenaMenuStyle.font(11, .semibold)).monospacedDigit()
-                .foregroundStyle(ArenaMenuStyle.dim).lineLimit(1).fixedSize()
-                .accessibilityIdentifier("deckStudio.price.\(id)")
-        }
-    }
     private func loadPrices() async {
         guard let prices = await DeckDataStore.shared.cardPrices() else { return }
         let lists = records.map { ($0.id, $0.record.deckList) }
@@ -643,16 +558,18 @@ struct DeckStudioArtwork: View {
     /// A deck's own row passes its chosen printing here; anywhere else the player's choice for the name shows.
     var art: CardArtSelection = .active
     var body: some View {
-        NativeCardArtworkView(name: name, variant: .board, contentMode: hero ? .fill : .fit, artOnly: hero, art: art) { _, _ in
-            if hero {
+        if hero {
+            NativeCardArtworkView(name: name, variant: .board, contentMode: .fill, artOnly: true, art: art) { _, _ in
                 DeckCoverPlaceholder(commander: name, colors: colors)
-            } else {
-                ZStack {
-                    DeckStudioPalette.background
-                    Image(systemName: "sparkle").font(.body).foregroundStyle(DeckStudioPalette.secondaryInk)
-                }
-            }
-        }.accessibilityHidden(true)
+            }.accessibilityHidden(true)
+        } else {
+            // A row's small picture is the art alone; from a readable size it is the showcase card.
+            GeometryReader { proxy in
+                let card = (try? NativeDeckMetadataCatalogue.bundled())?.card(named: name)
+                ShowcaseCard(name: name, card: card, width: proxy.size.width, style: proxy.size.width < 78 ? .art : .compact, art: art)
+                    .frame(width: proxy.size.width, height: proxy.size.height).clipped()
+            }.accessibilityHidden(true)
+        }
     }
 }
 

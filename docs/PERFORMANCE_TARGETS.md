@@ -77,7 +77,10 @@ They were measured on the iPhone 17 Pro Max simulator and the API 35 emulator, n
 
 - **Engine polls.** A local game polls every 0.3 s while the engine works, 0.6 s after three unchanged
   answers, and every 2 s once the engine has waited on the player for eight (`OnDeviceLocalPollSchedule` on
-  both platforms). A tap returns to 0.3 s at once. Online tables keep their own schedule.
+  both platforms). For 0.9 s after an answer (a tap, smart pass, End Turn) it polls every 0.06 s until the engine
+  asks something, because the engine is usually done in under 0.1 s: a fixed 0.3 s showed each step of a turn about
+  0.33 s after the answer, now about 0.08 s, with the same number of polls (OnDeviceSessionTests, a 60 ms engine).
+  An answer also cuts a running pause short. Online tables keep their own schedule.
 - **No idle redraws.** A poll whose answer is unchanged publishes nothing: the iOS session sends
   `objectWillChange` only when the snapshot, status or error changed.
 - **Unchanged polls are not decoded.** A reply byte-for-byte equal to the previous one, for the same request, comes

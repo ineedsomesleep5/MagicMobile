@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -118,10 +119,11 @@ fun CardTile(card: ZoneCard, selected: Boolean, modifier: Modifier = Modifier, p
     val arenaHandTone = if (!arenaHand) null else when {
         pending || selected -> io.magicmobile.android.game.ArenaGlowTone.SELECTED
         targetable -> io.magicmobile.android.game.ArenaGlowTone.TARGET
-        legal || castOffered -> io.magicmobile.android.game.ArenaGlowTone.PLAYABLE
+        legal -> io.magicmobile.android.game.ArenaGlowTone.LAND
+        castOffered -> io.magicmobile.android.game.ArenaGlowTone.PLAYABLE
         else -> null
     }
-    val breathes = pulse || arenaHandTone == io.magicmobile.android.game.ArenaGlowTone.PLAYABLE
+    val breathes = pulse
     val pulseAlpha = if (breathes && BoardFXSettings.level == BoardFXLevel.FULL && !reduceMotion)
         rememberBoardBreath(if (arenaHand) 1100 else 1200, if (arenaHand) 0.55f else 0.5f, 1f) else null
     if (arenaHand) {
@@ -129,7 +131,7 @@ fun CardTile(card: ZoneCard, selected: Boolean, modifier: Modifier = Modifier, p
             .requiredSize(width, height)
             .rotate(rotation)
             .then(if (arenaHandTone != null) Modifier.arenaOutlineGlow(ArenaGlowOutline.Card, arenaHandTone,
-                breath = if (arenaHandTone == io.magicmobile.android.game.ArenaGlowTone.PLAYABLE) pulseAlpha else null) else Modifier)
+                breath = pulseAlpha) else Modifier)
             .glow(Color.Black.copy(alpha = 0.5f), 4.dp, 6.dp)
             .semantics { contentDescription = card.accessibilityLabel(zoneName, selected, legal, pending) }) {
             Box(Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp))) {
@@ -764,8 +766,8 @@ private fun androidx.compose.foundation.layout.BoxScope.ArenaCopyTag(card: ZoneC
 }
 
 /**
- * Card Frames off (ArenaBattlefieldCard.plainFace): the reference game's battlefield card. A card is cropped below its art: a
- * name bar tinted by its colour, the art, a silver power/toughness box (or a loyalty or defense shield) hanging off the
+ * Card Frames off (ArenaBattlefieldCard.plainFace): the showcase look on the table (Caleb, 2026-12-30). Art to the edges sinks
+ * into ink of the card's colour under its name, with power and toughness (or a loyalty or defense shield) hanging off the
  * corner. A token sits in an arched frame. On the Arena board it glows along its own outline and tilts and greys when tapped.
  */
 @Composable
@@ -781,8 +783,7 @@ private fun ArenaPlainCard(card: ZoneCard, zoneName: String, width: Dp, height: 
     val phasedAlpha by animateFloatAsState(if (card.isPhasedOut) 0.42f else 1f, if (reduceMotion) tween(0) else tween(200), label = "plainPhase")
     val w = width.value; val h = height.value
     val shape = arenaTileShape(token)
-    val edge = maxOf(1.6f, w * 0.035f)
-    val colorEdge = ArenaCardColor.edge(card)
+    val (ground, edgeColor) = ArenaCardColor.ink(card)
     val shield = io.magicmobile.android.game.ArenaCardLook.shieldCounter(card)
     val chips = io.magicmobile.android.game.ArenaCardLook.chipBadges(card, plainTile = true)
     val legendary = card.card.typeLine.contains("legendary", ignoreCase = true)
@@ -798,23 +799,23 @@ private fun ArenaPlainCard(card: ZoneCard, zoneName: String, width: Dp, height: 
         .colorAdjust(if (tapped && !arena) 0.15f else 1f, if (tapped && !arena) -0.16f else 0f)
         .semantics { contentDescription = card.accessibilityLabel(zoneName, selected, legal) + card.visibleXmageIcons.filter { it.displayText == null }
             .joinToString("") { ", " + BattlefieldAbilityBadgePlan.accessibleName(it) } }) {
-        Box(Modifier.fillMaxSize().background(rgb(0.07, 0.07, 0.08), shape))
-        Box(Modifier.fillMaxSize().padding((edge * 0.45f).dp).border((edge * 0.9f).dp, colorEdge.copy(alpha = 0.9f), shape))
-        Column(Modifier.fillMaxSize().padding((edge * 1.4f).dp).clip(shape)) {
-            if (!token) {
-                Box(Modifier.fillMaxWidth().height(maxOf(9f, h * 0.17f).dp).background(Color(0xFFEDEDED)).background(colorEdge.copy(alpha = 0.32f))
-                    .drawBehind { drawRect(Color.Black.copy(alpha = 0.5f), Offset(0f, size.height - 0.8.dp.toPx()), androidx.compose.ui.geometry.Size(size.width, 0.8.dp.toPx())) }
-                    .padding(horizontal = (w * 0.05f).dp), contentAlignment = Alignment.CenterStart) {
-                    FitText(card.card.name, sf(maxOf(6.5f, h * 0.105f), SfWeight.semibold, SfDesign.SERIF), color = rgb(0.08, 0.07, 0.06), minimumScale = 0.5f)
-                }
-            }
-            Box(Modifier.fillMaxWidth().weight(1f).then(if (token) Modifier.clip(arenaTileShape(true, 0f)) else Modifier)) {
+        // Art to the edges, sinking into ink of the card's colour, with live white type (ArenaBattlefieldCard.plainFace).
+        Box(Modifier.fillMaxSize().clip(shape).background(ground)) {
+            Box(Modifier.fillMaxWidth().fillMaxHeight(0.92f)) {
                 TavernArtCrop(card, zoneName, tagReserve = BattlefieldCardFaceLayout.tagTrailingReserve(w, card.counterBadges.isNotEmpty()).dp)
             }
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = if (token) 0f else 0.72f), 0.2f to Color.Black.copy(alpha = if (token) 0f else 0.28f),
+                0.36f to Color.Transparent, 0.54f to ground.copy(alpha = 0f), 0.92f to ground, 1f to ground)))
+            // On top, where a stack of lands or a card with an Aura over it still shows it.
+            if (!token) FitText(card.card.name, sf(maxOf(7f, w * 0.1f), SfWeight.bold, SfDesign.SERIF).copy(
+                shadow = androidx.compose.ui.graphics.Shadow(Color.Black, Offset(0f, 1f), 3f)),
+                Modifier.padding(start = (w * 0.05f).dp, end = (w * 0.05f).dp, top = (w * 0.035f).dp), color = rgb(0.98, 0.96, 0.92), minimumScale = 0.75f)
         }
-        Box(Modifier.fillMaxSize().border(1.dp, Color.Black.copy(alpha = 0.85f), shape))
+        Box(Modifier.fillMaxSize().border(maxOf(1f, w * 0.014f).dp, edgeColor, shape))
         if (!arena && (legal || targetable || selected)) Box(Modifier.fillMaxSize().border(2.dp, accent, shape))
-        BattlefieldAbilityBadges(card.visibleXmageIcons, width, Modifier.align(Alignment.BottomStart).padding(start = 3.dp, bottom = 3.dp))
+        // Three or more icons would run under the stats, so they move up over the art.
+        val crowded = card.showsPowerToughness && card.visibleXmageIcons.size > 2
+        BattlefieldAbilityBadges(card.visibleXmageIcons, width, Modifier.align(Alignment.BottomStart).padding(start = 3.dp, bottom = if (crowded) (h * 0.2f).dp else 3.dp))
         if (chips.isNotEmpty()) {
             val column = if (card.tokenCopySourceName == null) Modifier else Modifier.widthIn(max = BattlefieldCardFaceLayout.counterColumnWidth(w).dp)
             CardCounterBadgeStrip(chips.take(2), width, Modifier.align(Alignment.TopEnd).padding(top = BattlefieldCardFaceLayout.COUNTER_TOP.dp).then(column))
@@ -826,24 +827,25 @@ private fun ArenaPlainCard(card: ZoneCard, zoneName: String, width: Dp, height: 
                 contentAlignment = Alignment.Center) { SfImage("arrow.turn.down.right", MagicPalette.parchment, maxOf(8.dp, width * 0.12f)) }
         }
         // The power/toughness box, or the loyalty or defense shield, hanging off the corner (drawn after the outline).
-        Box(Modifier.align(Alignment.BottomEnd).offset((w * 0.03f).dp, (h * 0.1f).dp).wrapContentSize(unbounded = true)) {
+        Box(Modifier.align(Alignment.BottomEnd).offset((w * 0.02f).dp, (h * 0.05f).dp).wrapContentSize(unbounded = true)) {
             val power = card.displayPower; val toughness = card.displayToughness
             if (card.showsPowerToughness && power != null && toughness != null) {
-                val fill = if (legendary) listOf(rgb(1.0, 0.93, 0.68), rgb(0.86, 0.7, 0.36)) else listOf(rgb(0.98, 0.98, 0.98), rgb(0.76, 0.76, 0.76))
-                val corner = RoundedCornerShape(maxOf(3f, w * 0.05f).dp)
-                Row(Modifier.widthIn(min = (w * 0.42f).dp).heightIn(min = maxOf(14f, h * 0.21f).dp).glow(Color.Black.copy(alpha = 0.6f), 2.dp, 4.dp)
-                    .background(Brush.verticalGradient(fill), corner).border(1.dp, rgb(0.2, 0.2, 0.2), corner).padding(horizontal = (w * 0.07f).dp),
+                val text = if (legendary) rgb(1.0, 0.89, 0.63) else Color.White
+                val fill = listOf(androidx.compose.ui.graphics.lerp(ground, edgeColor, 0.24f), ground)
+                val corner = RoundedCornerShape(maxOf(3f, w * 0.065f).dp)
+                Row(Modifier.widthIn(min = (w * 0.4f).dp).heightIn(min = maxOf(14f, h * 0.21f).dp).glow(Color.Black.copy(alpha = 0.6f), 2.dp, 4.dp)
+                    .background(Brush.verticalGradient(fill), corner).border(maxOf(0.9f, w * 0.013f).dp, edgeColor, corner).padding(horizontal = (w * 0.055f).dp),
                     horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    val style = sf(maxOf(9f, w * 0.16f), SfWeight.heavy, SfDesign.SERIF).copy(fontFeatureSettings = "tnum")
-                    Text(power, color = Color.Black, style = style, maxLines = 1)
-                    Text("/", color = Color.Black.copy(alpha = 0.75f), style = style, maxLines = 1)
-                    Text(toughness, color = if ((card.damage ?: 0) > 0) rgb(0.75, 0.1, 0.08) else Color.Black, style = style, maxLines = 1)
+                    val style = sf(maxOf(10f, w * 0.18f), SfWeight.heavy, SfDesign.SERIF).copy(fontFeatureSettings = "tnum")
+                    Text(power, color = text, style = style, maxLines = 1)
+                    Text("/", color = text.copy(alpha = 0.6f), style = style, maxLines = 1)
+                    Text(toughness, color = if ((card.damage ?: 0) > 0) rgb(1.0, 0.48, 0.4) else text, style = style, maxLines = 1)
                 }
             } else if (shield != null) {
                 val (value, battle) = shield
-                val fill = if (battle) listOf(rgb(0.78, 0.22, 0.14), rgb(0.42, 0.08, 0.05)) else listOf(rgb(0.26, 0.26, 0.26), rgb(0.05, 0.05, 0.05))
+                val fill = if (battle) listOf(rgb(0.78, 0.22, 0.14), rgb(0.42, 0.08, 0.05)) else listOf(androidx.compose.ui.graphics.lerp(ground, edgeColor, 0.45f), ground)
                 Box(Modifier.offset(y = (h * 0.02f).dp).requiredSize(maxOf(18f, w * 0.3f).dp, maxOf(20f, w * 0.34f).dp)
-                    .background(Brush.verticalGradient(fill), ArenaShieldShape).border(1.2.dp, rgb(0.86, 0.86, 0.86), ArenaShieldShape)
+                    .background(Brush.verticalGradient(fill), ArenaShieldShape).border(1.2.dp, if (battle) rgb(0.86, 0.86, 0.86) else edgeColor, ArenaShieldShape)
                     .semantics { contentDescription = if (battle) "$value defense" else "$value loyalty" }
                     .padding(bottom = (w * 0.05f).dp), contentAlignment = Alignment.Center) {
                     FitText("$value", sf(maxOf(9f, w * 0.17f), SfWeight.heavy, SfDesign.SERIF).copy(fontFeatureSettings = "tnum"), color = Color.White, minimumScale = 0.6f)

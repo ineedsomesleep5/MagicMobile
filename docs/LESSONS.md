@@ -21,6 +21,26 @@ contradicting one.
 
 ## Style and Android parity
 
+- 2026-12-30 (Claude, art to the top edge): `.padding(.top, -inset)` together with `.ignoresSafeArea(edges: .top)` moves the
+  art up twice: ignoring the safe area already starts it under the clock, and the negative padding lifts it by the same
+  amount again. **Rule:** one container ignores the safe area, and you add the inset yourself: to the art's height, and as
+  padding above whatever must stay clear of the clock. Read the inset from the `GeometryReader` outside that container.
+  Where: `PlayScaffold` (`Menus/PlayPage.swift`), `ArenaHomeView.portrait`.
+
+- 2026-12-30 (Claude, combo tiles): combos ran into each other in the sideways row because each tile stood in a fixed 276 pt
+  slot while three cards and their plus signs took 326 pt; SwiftUI draws the overflow over the next tile without a word.
+  **Rule:** a tile's width comes from its content (`ComboTile.width(cards)`), and the row or grid asks the tile for it. A
+  number typed at the call site goes stale the first time the card size changes. Where: `DeckStudio/Showcase/PageKit.swift`,
+  `DeckRecommendations.swift`.
+
+- 2026-12-30 (Claude, brackets and recommendations): (1) Regenerate the iOS project with `--spec native-engine.yml` (below);
+  the plain `xcodegen generate` drops the native engine's settings without a word. (2) The catalogue has no power, toughness
+  or artist: `card-faces.json` does, for the picture Scryfall's `cards/named` picks. The web's usual art is the engine's own
+  printing, a different picture by a different artist, so the showcase look asks for `cards/named` (`showcaseArtURL`) and a
+  card with a chosen printing shows as printed. (3) `oracleText` still holds XMage markup, `&bull` without its semicolon
+  included. (4) A new `Resources/*.json` needs a line in `apps/web/scripts/prepare_data.py`, `scripts/android/prepare_assets.py`
+  and the `inputs.file` list in `apps/android/app/build.gradle.kts`. (5) The simulator tool refuses when nobody is at the Mac.
+
 - 2026-11-01 (Claude, trophies on Android and web): the same scroller clips differently on each platform. iOS cuts all
   four sides. CSS `overflow-x: auto` makes `overflow-y` clip too, at the padding box. Compose's `horizontalScroll` cuts only
   left and right and leaves 30 dp above and below (`clipScrollableContainer`, read from foundation 1.7.6), so the season
@@ -169,6 +189,14 @@ contradicting one.
 
 ## Gameplay
 
+- 2026-12-30 (Claude, the stack while you choose): "View Battlefield" showed the table without the card on the stack, the very
+  card the choice was about. The board hides its stack card, caption and corner whenever a choice screen is up
+  (`browserOpen`), and each screen kept "stepped aside" in a `@State` of its own, so the board never knew. **Fix / rule:** the
+  board owns `arenaPeeking` and hands it down as an environment binding; while it is true the stack card shows, opens and
+  doesn't tuck itself, and the table isn't dimmed for choices that aren't on it. Any new choice screen must use
+  `ArenaPeekButton`, which sets it and clears it when the screen goes; never a button with only a local flag. Android still
+  has the bug. Where: `Menus/ArenaMenuKit.swift`, `Board/NativeGameView+Arena.swift`.
+
 - 2026-10-28 (Claude, "won't let me tap mana to pay propaganda cost", TestFlight feedback): a mana payment asked
   while someone else holds priority (Propaganda or Ghostly Prison's attack tax, paid while attackers are declared and
   before anyone has priority in that step; Rhystic Study; ward) came with an empty `canPlayObjects`, so the apps let
@@ -302,7 +330,43 @@ contradicting one.
   JUnit task, so a new core JUnit class only compiles there. **Rule:** call new core checks from
   `ContractChecks.kt`'s `main` so CI executes them.
 
+- 2026-12-30 (Claude, checking Swift quickly): a whole-app type-check against the real iPhone SDK, with no build, takes seconds
+  for a few files: `swiftc -frontend -typecheck` with every source, `-primary-file` for the changed ones, `-I/-F` at an earlier
+  `Build/Products/Debug-iphoneos`, the `CMagicEngine.modulemap` from `GeneratedModuleMaps-iphoneos`, both plugin paths, and
+  `-warn-long-expression-type-checking=120`. **Rule:** use it between edits and while other work edits files (a full build then
+  fails at linking); it proves the types, not the app.
+- 2026-12-30 (Claude, art and glows cut short of the edge): a ScrollView inside a padded page clips whatever reaches past the
+  margin. **Rule:** put the margin on the content inside the scroll, not round the ScrollView.
+- 2026-12-30 (Claude, half-width text in rows): `Text(...)` beside a `Spacer()` in an `HStack` is offered half the free width, so
+  long names are cut with room to spare. **Rule:** `.frame(maxWidth: .infinity, alignment: .leading)` on the text, no Spacer.
+
 ## Performance
+
+- 2026-12-30 (Claude, build 88 slower and hotter): one game on build 88 reported 8.1% slow frames, 1185 MB and 33.6% CPU,
+  against 1.0%, 761 MB and 25.4% on build 85 (the same iPhone 16 Pro Max, the Volcano table). A Time Profiler trace of a
+  dev-signed build on that phone (`iphone-instruments-profiling`) said what it was: 43 to 47 stalls of 50 ms or more in 75 s,
+  the longest 252 ms, nearly all the whole board's SwiftUI bodies worked out again. Inside them: the showcase card faces drawn
+  live, button gradients painted by the CPU on every pass (about 7% of the main thread), and the breathing glow asking for 30
+  passes a second. **Undo was not it:** a save takes about 25 ms. **Fix:** a game card is drawn once into a picture
+  (`ArenaFaceCache`: one a frame, 40 MB at most, only faces up to 200 pt wide and not tokens), a button once into a stretchable
+  one (`ArenaButtonArt`), the board's glow and foil run outside the app (next entry), and the AI thinks half as long in unranked games on
+  the phone. The build with only the card pictures measured 4.4% slow frames; **the buttons, the glow and the shorter thinking
+  are not measured on a phone yet.** Compare the next heat report from the same phone and table before calling it fixed.
+  **Rule:** a new look on the board needs a heat report before release.
+- 2026-12-30 (Claude, where a game's CPU goes): 75 s of the same trace, by thread: screen 46%, background tasks 27%, AI search
+  21%, game thread 5%. (1) **Any SwiftUI step on the board costs the whole board:** a third of the main thread was the display
+  link walking the view graph for the breathing hand glow and the commanders' foil, though neither view did any work itself.
+  They now run on Core Animation (`Board/SystemBreath.swift`). **Rule:** nothing on the board loops through `TimelineView`,
+  `repeatForever` or a state change; give it to a layer. (2) `JSONValue` through `JSONDecoder` was a quarter of the background
+  work, 10 ms a snapshot on a Mac: `JSONFastReader` does it in 0.5 ms and leaves anything unusual to `JSONDecoder`; the
+  adapter re-encodes with `looseData()`. (3) **Engine, not done, needs a native build:** `Json.append` calls `object(v)` for
+  every key, which checks every key again (quadratic); of the AI's time about 44% is copying the game, 17% clearing those
+  copies away, 3.5% random UUIDs from the secure generator, and only 16% rules. Speeding those up lets the same search see
+  more in the same time. The new version is not measured on a phone.
+- 2026-12-30 (Claude, 2.6 GB peak): that same game peaked at 2608 MB with two memory warnings, and build 79 did it too, so it
+  isn't the menus or card art. The likely cause is the engine's heap growing while the AI searches (it usually lives at 150 to
+  400 MB). A heap cap in `mm_graal_backend.c` could end a search with an out-of-memory error, so it needs its own phone test
+  and wasn't tried.
 
 - 2026-12-02 (Claude, iOS web parity pass): (1) To look at season-pass screens on a simulator without playing 50 games, seed the
   test store: launch once with `--ondevice-setup-ui-test` and `MAGICMOBILE_UI_TEST_PREFERENCES=<uuid>`, then write
@@ -1448,3 +1512,40 @@ contradicting one.
   `@MainActor`. (8) When one agent commits a large port in pieces, the project-file change that adds the new files
   lands in one commit, so the commits before it may not build alone. Stage partial files with
   `git apply --cached --recount`.
+- 2026-12-30 (Claude, undo): (1) Undo against the AI needed no engine work: the save/resume checkpoint of each priority
+  decision, hard-linked before the next save renames over it, restores in the same engine right after `destroy`. On the
+  real engine (JVM), 57 undos of one to four plays put every hand, library order and board back exactly, about 20 ms each. (2) `NativeEngineTransport` is an actor whose calls run one after another, so a `checkpoint` op that
+  waits holds up the player's next tap. **Rule:** ask with `waitMillis: 0` and look again. (3) A restored match keeps its
+  ID but counts prompts and revisions from the start: anything keyed on "revision only goes up" (the effects director, the
+  playtest recorder, log IDs) has to be told. (4) The engine saves only the first question of a `priority()` call, so a
+  spell cast after tapping lands by hand shares the step before it. Multiplayer undo does need the engine: `create`
+  refuses a checkpoint path with more than one human seat, and guests would need a "rewound" packet.
+- 2026-12-30 (Claude, Fill to 100): a greedy fill that re-ranks from its own picks feeds on itself (40 ramp cards, matches fell
+  from 42% to 28%). Rank once from what the player chose. And look at the finished deck, not only its score: the match was
+  fine while a Bracket 2 Krenko deck held 43 combos.
+- 2026-12-30 (Claude, TestFlight 87 feedback): (1) A `LazyVStack` lets a view go once it is off the screen, so its
+  `onGeometryChange` stops just before the value that matters: the deck page's chapters never pinned. **Rule:** measure the
+  stack itself for the scroll offset and keep the row's height from while it was there. (2) `minimumScaleFactor` does not stop
+  Text from breaking inside a word on a narrow card; size the type to the longest word first (`ShowcaseText.size`). (3) One
+  `WKWebView` can move between the page and a full-screen cover if a plain `UIView` holds it and only the active holder takes it.
+- 2026-12-30 (Claude, TestFlight 86 crash and look): (1) The Ideas page crashed on every open: `used.formUnion(cover)` with
+  a `cover` still lazy over a filter that reads `used`. Swift's exclusivity check stops the app, and it compiles without a
+  word. **Rule:** finish a lazy sequence with `Array(…)` before changing anything its closures read, and keep such work
+  in Core, where a package test runs it; inside a view nothing did. (2) A screen that has only been compiled is not
+  done. When the simulator is out of reach, the views that need only SwiftUI render on the Mac: compile them with
+  `swiftc` beside small stand-ins for the art and data, host them in an `NSHostingView`, and look at the picture. It showed
+  tabs across the commander's face and a cut-off bracket name in minutes. (3) `TavernArtCrop` drew a battlefield tile's art
+  by cropping a whole `CardTile`: whatever changes the card's face changes the table too.
+- 2026-12-30 (Claude, card recommendations): (1) An average over real decks hides a whole kind of failure: Ruxa's first
+  card without abilities stood at place 1,283 while the score looked fine, because few commanders ask for such a thing.
+  **Rule:** besides `--measure`, read the picks of a dozen odd commanders (no text, stats, colours, small types), and
+  read them again after adding a dozen cards: that is how one card in hundreds of combos was seen to pull every pick
+  towards itself. (2) Tagger's tags have no display name; anything that lists features to the player must drop features
+  without a label (they showed as nameless plans). (3) `xcodebuild … | grep` ends 0 when xcodebuild fails. Look for
+  `** BUILD SUCCEEDED **`; the project is `apps/ios/MagicMobileiOS.xcodeproj`.
+- 2026-12-29 (Claude, game speed): "the game is slow" was waiting, not work: frames were on time, the AI search was 1% of a
+  core and the native engine plays a whole turn in under half a second. The delay was the app asking the engine too rarely
+  (a poll right after an answer comes back empty, then a 0.3 s pause that the answer didn't wake). **Rule:** before
+  optimizing drawing or the engine, time answer → next decision from the FreezeLog breadcrumbs or
+  `testTheNextDecisionShowsSoonAfterAnAnswerAndEndTurnDoesNotIdle`. The rest of an opponent's turn is
+  `BoardPresentationHold`, which Caleb asked for: don't shorten it without asking.

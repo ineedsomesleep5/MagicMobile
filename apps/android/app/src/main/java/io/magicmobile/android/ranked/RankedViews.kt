@@ -170,8 +170,8 @@ val RankTier.shade: Color get() = when (this) {
     RankTier.PLATINUM -> rgb(0.10, 0.34, 0.36); RankTier.DIAMOND -> rgb(0.08, 0.20, 0.48); RankTier.MYTHIC -> rgb(0.45, 0.07, 0.03)
 }
 val CommanderBracket.tint: Color get() = when (this) {
-    CommanderBracket.EXHIBITION -> rgb(0.55, 0.80, 0.55); CommanderBracket.CORE -> rgb(0.45, 0.70, 0.95)
-    CommanderBracket.UPGRADED -> rgb(0.95, 0.75, 0.30); CommanderBracket.OPTIMIZED -> rgb(0.95, 0.42, 0.25); CommanderBracket.CEDH -> rgb(0.75, 0.35, 0.95)
+    CommanderBracket.EXHIBITION -> rgb(0.55, 0.80, 0.55); CommanderBracket.BATTLECRUISER -> rgb(0.45, 0.70, 0.95)
+    CommanderBracket.CLASH -> rgb(0.95, 0.75, 0.30); CommanderBracket.HIGH_POWER -> rgb(0.95, 0.42, 0.25); CommanderBracket.UNLIMITED -> rgb(0.75, 0.35, 0.95)
 }
 
 private val brassLabel = rgb(0.74, 0.46, 0.16)

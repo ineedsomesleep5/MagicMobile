@@ -126,6 +126,11 @@ struct NativeGameView: View {
     @State var isLogOpen = false
     @State var isGameMenuOpen = false
     @State var isTavernStackOpen = false
+    /// A choice screen has stepped aside so the player can look at the table.
+    @State var arenaPeeking = false
+    /// Your commander coming down for the first time this game, and the ones already shown.
+    @State var arenaArrival: ZoneCard?
+    @State var arenaArrived: Set<String> = []
     @AppStorage(ArenaTableTheme.key) var pinnedTable = ArenaTableTheme.defaultValue
     @AppStorage(ArenaTableDraw.pinnedMatchKey) var pinnedTableMatch = ""
     @AppStorage(BoardAppearancePreference.key) var boardAppearance = BoardAppearancePreference.defaultValue
@@ -169,6 +174,8 @@ struct NativeGameView: View {
     @State var arenaPlayerCardID: String?
     /// The Arena board's open corner menu ("game" for the gear's, "pass" for the skip pill's), drawn on the table.
     @State var arenaCornerMenu: String?
+    @AppStorage(GameSpeed.key) var gameSpeed = GameSpeed.standard.rawValue
+    @Environment(\.cardReport) var cardReport
     /// Portrait: the hand spread out whole with its tab (ArenaHandPosture.spread), until it is tucked again.
     @State var arenaHandSpread = false
     /// The top of the stack at the last board update, to name a board wipe when it resolves (ArenaSweepRecap).
@@ -1132,6 +1139,7 @@ struct NativeGameView: View {
                 .environment(\.cardFrames, isArenaBoard ? arenaCardFrames : hearthCardFrames)
                 // The Arena board's sheets, menus, dialogs and pop-ups wear its glass, not the Hearth board's leather.
                 .environment(\.arenaBoard, isArenaBoard)
+                .environment(\.arenaPeeking, $arenaPeeking)
                 // The tavern's candle sits under the clock: the status bar leaves during a game. On a
                 // hidden background, so the board itself never becomes one big accessibility element.
                 .background { Color.clear.statusBarHidden(isTavernBoard).accessibilityHidden(true).allowsHitTesting(false) }
@@ -1146,6 +1154,9 @@ struct NativeGameView: View {
                             .environment(\.arenaBoard, isArenaBoard)
                             .transition(.opacity)
                     }
+                }
+                .overlay {
+                    if let card = arenaArrival { ArenaCommanderArrival(card: card) { arenaArrival = nil }.id(card.instanceId) }
                 }
                 .overlay(alignment: .bottom) {
                     if snapshot.isSpectating {
@@ -1194,7 +1205,8 @@ struct NativeGameView: View {
 
     func ingestBoardFX(_ snapshot: GameSnapshot) {
         let level = BoardFXLevel.resolved(stored: boardFXLevel, reduceMotion: GameBoardMotion.reduced(accessibilityReduceMotion))
-        let scheduled = boardFX.ingest(snapshot, level: level, now: Date(), holdUntil: turnBannerEndsAt, pace: isArenaBoard ? .arena : .hearth)
+        let scheduled = boardFX.ingest(snapshot, level: level, now: Date(), holdUntil: turnBannerEndsAt, pace: isArenaBoard ? .arena : .hearth,
+                                       speed: GameSpeed.resolved(gameSpeed))
         BoardPresentationHold.shared.record(BoardFXRevisionKey(snapshot: snapshot), until: boardFX.smartPassHoldUntil)
         if isArenaBoard {
             // A spell that just left the stack and took three or more permanents with it is named in the caption.
@@ -1221,6 +1233,11 @@ struct NativeGameView: View {
         }
         arenaWorldReactions(scheduled, viewerID: snapshot.viewerID)
         guard level == .full else { return }
+        if isArenaBoard, let id = scheduled.lazy.compactMap({ fx -> String? in
+            if case let .enteredBattlefield(id, player, _, _, .commander) = fx.event, player == snapshot.viewerID { return id }; return nil
+        }).first, let card = snapshot.human?.zones.battlefield.first(where: { $0.instanceId == id }), arenaArrived.insert(card.card.name).inserted {
+            arenaArrival = card
+        }
         // Shake when the hit lands, scaled to it: the viewer losing life, a big hit on an
         // opponent, or a commander touching down. Five or more to you also flares red.
         var shakes: [(at: TimeInterval, amplitude: CGFloat, flare: Bool)] = []

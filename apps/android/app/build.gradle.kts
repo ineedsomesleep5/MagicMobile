@@ -57,6 +57,8 @@ val prepareAssets by tasks.registering(Exec::class) {
     inputs.file(rootProject.file("../ios/MagicMobile/Resources/ai-decks.json"))
     // The deck builder's combos and prices (scripts/decks/build_deck_data.py).
     inputs.file(rootProject.file("../ios/MagicMobile/Resources/deck-combos.json"))
+    inputs.file(rootProject.file("../ios/MagicMobile/Resources/deck-recommendations.json"))
+    inputs.file(rootProject.file("../ios/MagicMobile/Resources/card-faces.json"))
     inputs.file(rootProject.file("../ios/MagicMobile/Resources/card-prices.json"))
     inputs.files(rootProject.file("../ios/MagicMobile/Resources/tavern-room.json")).optional()
     inputs.dir(rootProject.file("../ios/MagicMobile/Resources/Lessons"))

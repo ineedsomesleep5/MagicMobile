@@ -23,7 +23,7 @@ export interface GlowContext {
 /**
  * The card's classes: tapped, attacking or blocking, then one light. A target or combat choice wins; while paying, mana
  * sources glow orange; a permanent with a non-mana activated ability you can use now glows yellow (`ability`, Caleb
- * 2026-10-26); anything else you can play glows cyan (`playable`). Lands keep a softer light (`landish`). A phased-out
+ * 2026-10-26); anything else you can play glows cyan (`playable`), a land you can play green (`landplay`, Caleb 2026-12-29). Lands keep a softer light (`landish`). A phased-out
  * permanent lights for nothing.
  */
 export function glowClasses(card: ZoneCard, actions: readonly LegalAction[], context: GlowContext): string[] {
@@ -40,7 +40,10 @@ export function glowClasses(card: ZoneCard, actions: readonly LegalAction[], con
     const own = cardActions(actions, card.instanceId);
     if (paying) { if (own.some((a) => a.type === "make_mana")) list.push("payable"); }
     else if (onBattlefield && own.some((a) => a.type === "activate_ability")) list.push("ability");
-    else if (own.some((a) => a.type !== "make_mana")) list.push("playable");
+    else if (own.some((a) => a.type !== "make_mana")) {
+      list.push("playable");
+      if (!onBattlefield && own.some((a) => a.type === "play_land")) list.push("landplay");
+    }
   }
   // Lands you could use glow softer, so a full mana row doesn't shout (ArenaOutlineGlow strength 0.65).
   if (onBattlefield && /\bland\b/i.test(card.card.typeLine)) list.push("landish");

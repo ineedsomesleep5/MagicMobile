@@ -29,7 +29,7 @@ struct NearCombo: Equatable, Identifiable, Sendable {
 }
 
 /// "Prepare // Fight" and its front face both find a card.
-private func frontOf(_ name: String) -> String {
+func frontFace(_ name: String) -> String {
     name.range(of: " // ").map { String(name[..<$0.lowerBound]) } ?? name
 }
 
@@ -68,18 +68,27 @@ final class ComboIndex: Sendable {
             }
             let combo = DeckCombo(id: row.id, cards: row.cards.map { wire.cards[$0] }, results: row.results.map { wire.results[$0] },
                                   manaValue: row.manaValue)
-            for card in combo.cards { byCard[frontOf(card), default: []].append(combos.count) }
+            for card in combo.cards { byCard[frontFace(card), default: []].append(combos.count) }
             combos.append(combo)
         }
         self.combos = combos
         self.byCard = byCard
     }
 
+    /// Each card this one combos with, and how much: combos more decks play count for more (DeckRecommender).
+    func partners(_ name: String) -> [String: Double] {
+        var out: [String: Double] = [:]
+        for index in byCard[name] ?? [] {
+            for card in combos[index].cards.map(frontFace) where card != name { out[card, default: 0] += 1 / (1 + Double(index) / 3000) }
+        }
+        return out
+    }
+
     /// The combos in a deck (every card present) and the ones one card short, most played first. `allowed` keeps the
     /// missing card to ones the deck may add (its commander's colours); `limit` caps the near list.
     func find(_ names: some Sequence<String>, allowed: (String) -> Bool = { _ in true }, limit: Int = 12)
         -> (complete: [DeckCombo], near: [NearCombo]) {
-        let have = Set(names.map(frontOf))
+        let have = Set(names.map(frontFace))
         var touched = Set<Int>()
         for name in have { touched.formUnion(byCard[name] ?? []) }
         var complete: [DeckCombo] = []
@@ -87,7 +96,7 @@ final class ComboIndex: Sendable {
         // Indexes are in popularity order, so sorting them keeps the most played first.
         for index in touched.sorted() {
             let combo = combos[index]
-            let missing = combo.cards.filter { !have.contains(frontOf($0)) }
+            let missing = combo.cards.filter { !have.contains(frontFace($0)) }
             if missing.isEmpty { complete.append(combo) }
             else if missing.count == 1, near.count < limit, allowed(missing[0]) { near.append(NearCombo(combo: combo, missing: missing[0])) }
         }
@@ -119,7 +128,7 @@ struct CardPrices: Sendable {
         "Snow-Covered Plains", "Snow-Covered Island", "Snow-Covered Swamp", "Snow-Covered Mountain", "Snow-Covered Forest", "Snow-Covered Wastes"]
 
     /// One copy's price in cents, or nil when Scryfall had none. Basic lands count as free.
-    func card(_ name: String) -> Int? { cents[name] ?? cents[frontOf(name)] }
+    func card(_ name: String) -> Int? { cents[name] ?? cents[frontFace(name)] }
 
     /// A deck's estimate: the cards with a price, and how many copies had none.
     func deck(_ entries: some Sequence<(name: String, quantity: Int)>) -> (cents: Int, unpriced: Int) {
@@ -158,12 +167,14 @@ enum DeckDataFormat {
     }
 }
 
-/// Loads both files once, off the main thread; a missing or broken file leaves its feature off (the builder works
+/// Loads each file once, off the main thread; a missing or broken file leaves its feature off (the builder works
 /// without them) and is tried again on the next request.
 actor DeckDataStore {
     static let shared = DeckDataStore()
     private var combos: Task<ComboIndex?, Never>?
     private var prices: Task<CardPrices?, Never>?
+    private var faces: Task<CardFaces?, Never>?
+    private var recommendations: Task<DeckRecommender?, Never>?
 
     private static func resource(_ name: String) -> Data? {
         #if SWIFT_PACKAGE
@@ -180,6 +191,28 @@ actor DeckDataStore {
         combos = task
         let value = await task.value
         if value == nil { combos = nil }
+        return value
+    }
+
+    /// Power, toughness and artists for the showcase card look.
+    func cardFaces() async -> CardFaces? {
+        let task = faces ?? Task.detached(priority: .utility) { Self.resource("card-faces").flatMap { try? CardFaces(data: $0) } }
+        faces = task
+        let value = await task.value
+        if value == nil { faces = nil }
+        return value
+    }
+
+    /// The deck builder's recommendations; they need the catalogue the builder has open.
+    func recommender(_ catalogue: NativeDeckMetadataCatalogue) async -> DeckRecommender? {
+        if let recommendations { return await recommendations.value }
+        guard let combos = await comboIndex() else { return nil }
+        let task = recommendations ?? Task.detached(priority: .userInitiated) {
+            Self.resource("deck-recommendations").flatMap { try? DeckRecommender(data: $0, catalogue: catalogue, combos: combos) }
+        }
+        recommendations = task
+        let value = await task.value
+        if value == nil { recommendations = nil }
         return value
     }
 

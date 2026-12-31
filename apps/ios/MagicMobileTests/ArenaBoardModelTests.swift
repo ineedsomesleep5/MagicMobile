@@ -518,19 +518,73 @@ final class ArenaBoardModelTests: XCTestCase {
         XCTAssertFalse(portrait.drops(at: CGPoint(x: 100, y: 760), from: CGPoint(x: 150, y: 600)), "the hand")
     }
 
-    /// Your piles leave room between them for their count badges, which hang 8 pt past a pile's right edge, and clear
-    /// your medallion (Caleb, 2026-10-21: the badges ran over the next pile).
-    func testViewerPilesLeaveRoomForTheirCounts() {
-        for layout in [ArenaLayout.landscapeLayout, ArenaLayout.portraitLayout] {
-            let half = layout.viewerPile.width / 2
-            let row = [layout.viewerGraveyard, layout.viewerLibrary] + (layout.landscape ? [layout.viewerExile] : [])
-            let piles = row.sorted { $0.x < $1.x }
-            for (left, right) in zip(piles, piles.dropFirst()) where abs(left.y - right.y) < 1 {
-                XCTAssertGreaterThanOrEqual((right.x - half) - (left.x + half), 10, "a count badge's room in \(layout.landscape ? "landscape" : "portrait")")
+    /// Nothing at the foot of the upright table touches anything else, on every iPhone's screen (Caleb, 2026-12-30: "make sure
+    /// nothing is conflicting or like hitting each other"). Only what lies on the hand's cards on purpose may cover them.
+    func testNothingUnderTheHandTouches() {
+        for screen in [CGSize(width: 375, height: 667), CGSize(width: 375, height: 812), CGSize(width: 390, height: 844), CGSize(width: 393, height: 852),
+                       CGSize(width: 402, height: 874), CGSize(width: 430, height: 932), CGSize(width: 440, height: 956)] {
+            let canvas = ArenaCanvas(screen: screen), layout = canvas.layout
+            func at(_ point: CGPoint, _ size: CGSize) -> CGRect { CGRect(x: canvas.point(point).x - size.width / 2, y: canvas.point(point).y - size.height / 2, width: size.width, height: size.height) }
+            let icon = canvas.length(18), track = canvas.length(layout.phaseStripX.upperBound - layout.phaseStripX.lowerBound), across = (layout.phaseStripX.lowerBound + layout.phaseStripX.upperBound) / 2
+            func phases(_ raised: Bool) -> CGRect { CGRect(x: canvas.x(across) - track / 2, y: canvas.phaseY(raised: raised) - icon * 0.6, width: track, height: icon * 1.2) }
+            let pile = canvas.size(layout.viewerPile), face = canvas.length(layout.viewerMedallionDiameter)
+            let you = at(layout.viewerMedallion, CGSize(width: face, height: face))
+            let mana = CGRect(x: 8, y: you.midY - face / 2 - 15 - 14, width: 156, height: 28)
+            /// A pile with its count, which hangs 3 pt past its right edge.
+            func stack(_ point: CGPoint) -> CGRect { let r = at(point, pile); return CGRect(x: r.minX, y: r.minY - 4, width: r.width + 3, height: r.height + 4) }
+            let row: [(String, CGRect)] = [("you", you), ("library", stack(layout.viewerLibrary)), ("graveyard", stack(layout.viewerGraveyard)), ("exile", stack(layout.viewerExile)),
+                                           ("skip", canvas.passAhead), ("next", canvas.pill(canvas.primary))]
+            let resting = row + [("phases", phases(false)), ("mana", mana)]
+            let choosing = row + [("undo", canvas.undo), ("second button", canvas.pill(canvas.secondary)), ("mana", mana),
+                                  ("raised phases", phases(true))]
+            // With Undo up beside one button, it and skip share the space under the hand's line.
+            let undoing = canvas.corner(undo: true, raised: false)
+            let stacked = resting.filter { $0.0 != "skip" } + [("skip", undoing.skip), ("undo", undoing.undo!)]
+            XCTAssertGreaterThanOrEqual(undoing.undo!.minY, canvas.y(layout.railTop!), "Undo lies on the hand")
+            XCTAssertGreaterThanOrEqual(undoing.undo!.height, 24)
+            XCTAssertEqual(canvas.corner(undo: true, raised: true).undo, canvas.undo)
+            for scene in [resting, choosing, stacked] {
+                for (index, one) in scene.enumerated() {
+                    XCTAssertTrue(one.1.minX >= 0 && one.1.maxX <= screen.width, "\(one.0) leaves a \(Int(screen.width))-wide screen")
+                    for other in scene.dropFirst(index + 1) { XCTAssertFalse(one.1.intersects(other.1), "\(one.0) hits \(other.0) at \(Int(screen.width))×\(Int(screen.height))") }
+                }
             }
-            XCTAssertLessThan(layout.viewerMedallion.x + layout.viewerMedallionDiameter / 2, piles[0].x - half,
-                              "the first pile clears your medallion")
+            // The hand ends above the row, and clears what stands beside it.
+            let line = canvas.y(layout.railTop!), hand = layout.hand, tall = canvas.length(hand.card.height), wide = canvas.length(hand.card.width)
+            for item in row where item.0 != "you" { XCTAssertGreaterThanOrEqual(item.1.minY, line - 1, "the cards reach the \(item.0)") }
+            XCTAssertGreaterThanOrEqual(resting[row.count].1.minY, line - 1, "the cards reach the phases")
+            for count in [5, 7, 14] {
+                for (index, edge) in [(0, canvas.x(22) + 17), (count - 1, canvas.x(420) - 14)] {
+                    let slot = ArenaHandFanLayout.slot(index: index, count: count, posture: .resting, hand: hand)
+                    let lean = sin(abs(slot.rotation) * .pi / 180) * tall
+                    if index == 0 { XCTAssertGreaterThan(canvas.x(slot.center.x) - wide / 2 - lean, edge, "the spread arrow, \(count) cards") }
+                    else { XCTAssertLessThan(canvas.x(slot.center.x) + wide / 2 + lean, edge, "the day and storm marks, \(count) cards") }
+                }
+            }
+            // A lifted card stops above the raised phases (ArenaHandFan.liftedPoint).
+            XCTAssertEqual(canvas.liftFloor!, choosing.last!.1.minY, accuracy: 0.01)
+            XCTAssertLessThan(canvas.primary.maxY, screen.height - 8, "the main button stays on the screen")
         }
+    }
+
+    /// Sideways, Undo stands over skip, clear of both buttons, the phases and the gear, on the screen.
+    func testLandscapeUndoStandsOverSkip() {
+        for screen in [CGSize(width: 667, height: 375), CGSize(width: 852, height: 393), CGSize(width: 956, height: 440)] {
+            let canvas = ArenaCanvas(screen: screen), corner = canvas.corner(undo: true, raised: true)
+            let others = [corner.skip, canvas.pill(canvas.primary), canvas.pill(canvas.secondary)]
+            for other in others { XCTAssertFalse(corner.undo!.intersects(other), "\(Int(screen.width))") }
+            XCTAssertLessThan(corner.undo!.maxX, screen.width)
+            XCTAssertGreaterThan(corner.undo!.minY, canvas.y(canvas.layout.menu.y) + 40)
+            XCTAssertNil(canvas.corner(undo: false, raised: false).undo)
+        }
+    }
+
+    /// Sideways, the piles keep room for their counts and clear your medallion (Caleb, 2026-10-21).
+    func testLandscapePilesLeaveRoomForTheirCounts() {
+        let layout = ArenaLayout.landscapeLayout, half = layout.viewerPile.width / 2
+        let piles = [layout.viewerGraveyard, layout.viewerLibrary, layout.viewerExile].sorted { $0.x < $1.x }
+        for (left, right) in zip(piles, piles.dropFirst()) { XCTAssertGreaterThanOrEqual((right.x - half) - (left.x + half), 10) }
+        XCTAssertLessThan(layout.viewerMedallion.x + layout.viewerMedallionDiameter / 2, piles[0].x - half)
     }
 
     /// Your commander on an opponent's battlefield is noticed, with who has it (Caleb, 2026-10-21: Necromantic Selection).
@@ -553,6 +607,18 @@ final class ArenaBoardModelTests: XCTestCase {
         XCTAssertEqual(taken, ["Chatterfang, Squirrel General|b"])
         let notice = ArenaCommanderSteal.notice(taken[0], snapshot: stolen)
         XCTAssertTrue(notice.hasPrefix("AI 1 took Chatterfang, Squirrel General."), notice)
+    }
+
+    /// The resting hand reaches the front wall's lower line, with no gap of wall under its middle cards (Caleb, 2026-12-30).
+    func testRestingHandReachesTheFrontLine() {
+        let layout = ArenaLayout.portraitLayout
+        for count in [1, 4, 7, 12] {
+            for index in 0..<count {
+                let slot = ArenaHandFanLayout.slot(index: index, count: count, posture: .resting, hand: layout.hand)
+                XCTAssertGreaterThanOrEqual(slot.center.y + layout.hand.card.height * slot.scale / 2, layout.railTop!)
+                XCTAssertGreaterThan(slot.center.y - layout.hand.card.height * slot.scale / 2, layout.viewerLands.maxY, "clear of your lands")
+            }
+        }
     }
 
     /// The spread hand: one flat row of whole cards over the rail, never overlapping; four fit, more swipe sideways and
