@@ -141,15 +141,14 @@ struct InnHome: View {
         ZStack(alignment: .topLeading) {
             LookHomeButton(role: .deck(chooseDeck), content: content) {
                 HStack(alignment: .top, spacing: 0) {
-                    InnDeckBox(commander: content.deck?.commander, height: plan.boxHeight)
-                        .overlay(alignment: .topLeading) {
-                            Circle().fill(Color(hex: 0xFFF1D6)).overlay { Image("inn-swap").resizable().foregroundStyle(Color(hex: 0x3A160A)).padding(5.5) }
-                                .frame(width: 28, height: 28).shadow(color: .black.opacity(0.5), radius: 2, y: 2).offset(x: 72 * plan.boxHeight / 163 - 14, y: 6)
-                        }
-                        .frame(width: plan.middle.lowerBound, alignment: .leading)
+                    InnCaseView(kind: .hero, commander: content.deck?.commander, colors: content.deck?.colors ?? [], width: plan.boxWidth)
+                        // The lock in the clasp's place opens your decks.
+                        .overlay(alignment: .top) { InnSwap().offset(y: plan.boxWidth * 0.13 - 6) }
+                        .padding(.leading, 11 * plan.zoom)
+                        .frame(width: plan.middle.lowerBound, height: plan.boxHeight, alignment: .bottomLeading)
                     VStack(spacing: 1) {
                         Text(content.deck?.name ?? String(localized: "Choose a deck")).font(InnStyle.font(.title, 20)).foregroundStyle(Color(hex: 0xFFEFD2))
-                            .lineLimit(plan.nameHeight > 48 ? 2 : 1).minimumScaleFactor(0.65).multilineTextAlignment(.center)
+                            .lineLimit(2).minimumScaleFactor(0.6).lineSpacing(-3).multilineTextAlignment(.center)
                         if let bracket = content.bracket { Text(bracket.name).font(InnStyle.label(16, .heavy)).foregroundStyle(InnStyle.picked).lineLimit(1).minimumScaleFactor(13 / 16) }
                     }
                     .innOnWood()
@@ -220,6 +219,8 @@ struct InnHomePlan: Equatable {
     let passTop: CGFloat, passWidth: CGFloat, mug: Bool
 
     var boxTop: CGFloat { base - boxHeight }
+    /// Clear of Play, which starts just left of the middle.
+    var boxWidth: CGFloat { min(boxHeight / InnCase.Kind.hero.tall, play.minX - 11 * zoom - 7) }
     var nameHeight: CGFloat { play.minY - 4 - boxTop }
     /// A height in the painting, on this page.
     func y(_ painted: CGFloat) -> CGFloat { painted * zoom - above - lift }
