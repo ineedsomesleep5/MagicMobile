@@ -36,23 +36,27 @@ struct InkPhase: View {
                     if !shown.title.isEmpty {
                         if writing { line(shown).mask(alignment: .leading) { wipe } } else { line(shown) }
                     }
-                    turn
                 }
                 .opacity(wet)
                 .frame(width: Self.length, height: 64)
                 .rotationEffect(InkStyle.tilt)
-                .scaleEffect(scale)
-                .offset(x: (Self.length / 2 - Self.start - Self.frame / 2) * scale)
+                // A little lower than painted and raised, so the feet of the letters stay inside the frame too.
+                .scaleEffect(x: scale, y: scale * 0.92)
+                .offset(x: (Self.length / 2 - Self.start - Self.frame / 2) * scale, y: -5 * scale)
             }
+            .overlay(alignment: .bottomTrailing) { turn.opacity(wet) }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
             .task(id: word) { await write(word) }
     }
 
-    /// Type, 13 under the stroke.
+    /// Type under the stroke's start, where the word has ended. It stays inside the frame: cards begin right below it. Its right
+    /// end reaches the edge of the first button.
     private var turn: some View {
-        InkOutlined(text: String(localized: "Turn \(model.turn)"), size: 16, face: .label, edge: 2, line: 16)
-            .position(x: 98, y: 53)
+        InkOutlined(text: String(localized: "Turn \(model.turn)"), size: 13.5 * scale, face: .label, edge: 1.75, line: 13 * scale)
+            .fixedSize()
+            .rotationEffect(InkStyle.tilt)
+            .offset(x: 9 * scale, y: -1)
     }
 
     private func line(_ word: Word) -> some View {
@@ -103,7 +107,7 @@ struct InkPhase: View {
 
     static let english = Bundle.main.preferredLocalizations.first?.hasPrefix("en") ?? true
 
-    private static func typeSize(_ title: String) -> CGFloat { min(27, 104 / max(InkStyle.unit(title, .display), 0.01)) }
+    private static func typeSize(_ title: String) -> CGFloat { min(27, 98 / max(InkStyle.unit(title, .display), 0.01)) }
     private static func end(of title: String) -> CGFloat {
         painted(title)?.end ?? 13 + InkStyle.unit(title, .display) * typeSize(title)
     }
