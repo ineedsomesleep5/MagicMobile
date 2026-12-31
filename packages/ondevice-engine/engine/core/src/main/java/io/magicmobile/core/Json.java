@@ -92,10 +92,11 @@ public final class Json {
         else if (v instanceof Boolean || v instanceof Integer || v instanceof Long || v instanceof BigDecimal) b.append(v);
         else if (v instanceof Map) {
             b.append('{'); boolean first = true;
+            Map<String,Object> map = object(v); // checks every key: once, not again for each value
             // Canonical key order makes command idempotency independent of input key order.
-            for (String k : new TreeSet<>(object(v).keySet())) {
+            for (String k : new TreeSet<>(map.keySet())) {
                 if (!first) b.append(','); first = false;
-                quote(b,k); b.append(':'); append(b,object(v).get(k),depth+1);
+                quote(b,k); b.append(':'); append(b,map.get(k),depth+1);
             }
             b.append('}');
         } else if (v instanceof List) {

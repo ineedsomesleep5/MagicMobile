@@ -33,6 +33,7 @@ import mage.target.Target;
 import mage.target.TargetAmount;
 import mage.target.TargetCard;
 import mage.util.MultiAmountMessage;
+import mage.util.RandomUtil;
 import org.apache.log4j.Logger;
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -435,8 +436,11 @@ final class MobileAICancellation {
                 return nodes;
             }
         }
+        /** A deliberate mistake picks among the first actions: skills 1-3 weigh them as calibrated, repeats included. */
+        @Override protected boolean mobileKeepsRepeats() { return mistakePercent>0; }
         @Override protected int addActions(SimulationNode2 node,int depth,int alpha,int beta) {
             cancellation.enterSimulation();
+            RandomUtil.useSearchIds(); // this thread's games are thrown away: no need of the secure generator
             AISearchMemory memory=null;
             try {
                 memory=AISearchMemory.enter(searchMemory,node);
