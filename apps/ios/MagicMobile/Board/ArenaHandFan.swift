@@ -28,6 +28,7 @@ struct ArenaHandFan: View {
     let runAction: (LegalAction) -> Void
     @Environment(\.magicReduceMotion) private var reduceMotion
     @Environment(\.holdCardInspection) private var inspection
+    @Environment(\.look) private var look
     @State private var dragging: (id: String, start: CGPoint, offset: CGSize)?
     /// Where the popped card was when it was picked up: its touch surface stays there until the carry ends.
     @State private var carrySurface: CGRect?
@@ -134,6 +135,12 @@ struct ArenaHandFan: View {
                 if (card.card.manaCost ?? "").isEmpty, let cost = playable.first?.manaCost, !crowded || lifted || posture == .spread {
                     HandManaCost(cost: cost)
                         .offset(y: -14).allowsHitTesting(false).accessibilityHidden(true)
+                }
+            }
+            .overlay(alignment: .topLeading) {
+                // The next card covers the printed cost, so it stands down the left edge too (Caleb, 2026-12-31).
+                if look != .today, !lifted, posture != .spread, !card.card.isLand {
+                    LookCostStrip(cost: card.card.manaCost, cardWidth: cardSize.width)
                 }
             }
             .overlay { if extra { ArenaExtraCardShimmer(zone: playable.first?.sourceZone ?? "") } }

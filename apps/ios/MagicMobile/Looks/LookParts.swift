@@ -9,7 +9,15 @@ import SwiftUI
 
 private struct LookKey: EnvironmentKey { static let defaultValue = AppLook.today }
 
+private struct LookSeenKey: EnvironmentKey { static let defaultValue = LookPermanentModel.Seen.whole }
+
 extension EnvironmentValues {
+    /// How much of a row's cards looks out from behind the row in front (BoardField.Lane.behind).
+    var lookSeen: LookPermanentModel.Seen {
+        get { self[LookSeenKey.self] }
+        set { self[LookSeenKey.self] = newValue }
+    }
+
     /// The look this view is drawn in. `.today` everywhere a new look has nothing to say (sideways, the Hearth board).
     var look: AppLook {
         get { self[LookKey.self] }
@@ -33,8 +41,10 @@ struct LookPermanentModel {
     var commander = false
     /// How many alike stand here. From 2 a pile shows cards behind it and the number.
     var count = 1
-    /// Lands of one pile peek out one by one instead, so the number waits until they no longer can.
-    var fanned = false
+    var seen: Seen = .whole
+    /// On a full side the lands stand behind the row in front: only their foot (your side) or their head (theirs) looks out, so
+    /// high. The number belongs there.
+    enum Seen: Equatable { case whole, foot(CGFloat), head(CGFloat) }
 
     var name: String { card.card.name }
     var isLand: Bool { card.card.isLand && !card.isCreature }

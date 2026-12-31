@@ -21,15 +21,17 @@ struct BoardField: Equatable {
         var spacing: CGFloat = BoardField.spacing
         var side: Side = .center
         var slides = false
+        /// How much of its height lies behind the row in front of it, at the seam's side (a full side's lands).
+        var behind: CGFloat = 0
     }
 
     struct Rules: Equatable {
         var largest: CGFloat = 118
         var smallest: CGFloat = 56
         var largestLand: CGFloat = 66
-        var smallestLand: CGFloat = 34
-        /// How far a full side's lands may cover the feet of the row above them.
-        var tuck: CGFloat = 24
+        var smallestLand: CGFloat = 40
+        /// On a full side the lands stand behind the row in front, and at least this much of each looks out.
+        var landShow: CGFloat = 26
         /// The least of an overlapped land that shows.
         var landPeek: CGFloat = 24
         var rowGap: CGFloat = 4
@@ -37,7 +39,7 @@ struct BoardField: Equatable {
 
         func scaled(_ factor: CGFloat) -> Rules {
             Rules(largest: largest * factor, smallest: smallest * factor, largestLand: largestLand * factor,
-                  smallestLand: smallestLand * factor, tuck: tuck * factor, landPeek: landPeek * factor,
+                  smallestLand: smallestLand * factor, landShow: landShow * factor, landPeek: landPeek * factor,
                   rowGap: rowGap * factor, widestGap: widestGap * factor)
         }
     }
@@ -70,7 +72,8 @@ struct BoardField: Equatable {
         /// The lands stand at the end of the others' row.
         var shared = false
         var land: Fit?
-        var tuck: CGFloat = 0
+        /// How much of the lands is behind the last row.
+        var behind: CGFloat = 0
         var score: CGFloat = 0
     }
 
@@ -80,8 +83,9 @@ struct BoardField: Equatable {
         var width: CGFloat
         var spacing = BoardField.spacing
         var slides = false
-        /// Cards in view.
+        /// Cards in view, of all of them.
         var seen: CGFloat
+        var all: CGFloat
         var height: CGFloat { CGFloat(rows) * card * ratio }
     }
 
@@ -111,27 +115,38 @@ struct BoardField: Equatable {
             if shared, plan.other?.slides == true { return nil }
         }
         if !lands.isEmpty, !shared { plan.land = strip(lands, card: rules.largestLand, width: size.width, rules: rules) }
-        let gaps = CGFloat(max(c + o - 1, 0) + (plan.land == nil || c + o == 0 ? 0 : 1)) * rules.rowGap
+        let gaps = CGFloat(max(c + o - 1, 0)) * rules.rowGap
         func rowsHeight() -> CGFloat { (plan.creature?.height ?? 0) + (plan.other?.height ?? 0) }
 
-        // Too high: the lands give way first, then they tuck under the last row, then every row shrinks alike.
+        // Too high: the lands give way a little, then they stand behind the last row, then the largest cards come down.
+        var landTakes = plan.land.map { $0.height + (c + o > 0 ? rules.rowGap : 0) } ?? 0
         if let land = plan.land {
-            let room = size.height - rowsHeight() - gaps
-            if land.height > room {
+            let room = size.height - rowsHeight() - gaps - (c + o > 0 ? rules.rowGap : 0)
+            if land.height > room, c + o == 0 || room >= rules.smallestLand * ratio {
                 plan.land = strip(lands, card: max(rules.smallestLand, room / ratio), width: size.width, rules: rules)
-                if c + o > 0 { plan.tuck = min(rules.tuck, max(0, (plan.land?.height ?? 0) - room)) }
+                landTakes = room + rules.rowGap
+            } else if land.height > room {
+                landTakes = max(rules.landShow, room + rules.rowGap)
+                plan.behind = 1
             }
         }
-        let room = size.height - gaps - (plan.land?.height ?? 0) + plan.tuck
+        let room = size.height - gaps - landTakes
         if rowsHeight() > room, rowsHeight() > 0 {
-            let factor = room / rowsHeight()
-            plan.creature = plan.creature.map { shrink($0, by: factor, units: creatures, width: size.width) }
-            plan.other = plan.other.map { shrink($0, by: factor, units: others, width: size.width) }
+            let most = cap([plan.creature, plan.other].compactMap { $0 }, height: room)
+            plan.creature = plan.creature.map { limit($0, to: most, units: creatures, width: size.width) }
+            plan.other = plan.other.map { limit($0, to: most, units: others, width: size.width) }
+        }
+        if plan.behind > 0, let front = plan.other ?? plan.creature {
+            let land = strip(lands, card: min(rules.largestLand, max(front.card, rules.smallestLand)), width: size.width, rules: rules)
+            plan.land = land
+            plan.behind = max(0, land.height - landTakes)
         }
         if shared, let other = plan.other {
             let card = min(rules.largestLand, other.card * 0.8)
             let left = size.width - other.width - sectionGap
-            guard let land = fan(lands, card: card, width: left, rules: rules) else { return nil }
+            // Smaller before they hide each other.
+            let most = (left - 2 * padding - CGFloat(lands.count - 1) * rules.landPeek) / max(lands.reduce(0, +) - CGFloat(lands.count - 1), 1)
+            guard most >= rules.smallestLand, let land = fan(lands, card: min(card, most), width: left, rules: rules) else { return nil }
             plan.land = land
         }
         plan.score = score(plan, rules: rules)
@@ -154,20 +169,22 @@ struct BoardField: Equatable {
         }
         card = min(card, (size.height - (plan.land.map { $0.height + rules.rowGap } ?? 0)) / ratio)
         guard card * small >= rules.smallest else { return nil }
-        plan.creature = Fit(card: card, width: rowWidth(creatures, card: card), seen: CGFloat(creatures.count))
-        plan.other = Fit(card: card * small, width: rowWidth(others, card: card * small), seen: CGFloat(others.count))
+        plan.creature = Fit(card: card, width: rowWidth(creatures, card: card), seen: CGFloat(creatures.count), all: CGFloat(creatures.count))
+        plan.other = Fit(card: card * small, width: rowWidth(others, card: card * small), seen: CGFloat(others.count), all: CGFloat(others.count))
         plan.score = score(plan, rules: rules)
         return plan
     }
 
-    /// What a player gets to see: the area of the cards in view, creatures first. Cards under the least size cost dearly.
+    /// What a player gets to see: the area of the cards in view, creatures first. A card that has to be slid into view and cards
+    /// under the least size cost dearly.
     private static func score(_ plan: Plan, rules: Rules) -> CGFloat {
         func area(_ fit: Fit?, _ weight: CGFloat) -> CGFloat {
             guard let fit else { return 0 }
-            return fit.seen * fit.card * fit.card * weight * (fit.card < rules.smallest * 0.985 ? 0.35 : 1)
+            return fit.seen * min(1, fit.seen / max(fit.all, 1)) * fit.card * fit.card * weight * (fit.card < rules.smallest * 0.96 ? 0.35 : 1)
         }
-        let land = plan.land.map { $0.seen * $0.card * $0.card * 0.25 } ?? 0
-        return (area(plan.creature, 1.3) + area(plan.other, 1) + land) / 100
+        let land = plan.land.map { $0.seen * $0.card * $0.card * 0.12 } ?? 0
+        // Lands behind a row are the last resort.
+        return (area(plan.creature, 1.3) + area(plan.other, 1) + land) / 100 * (plan.behind > 0 ? 0.94 : 1)
     }
 
     // MARK: Fitting
@@ -181,27 +198,48 @@ struct BoardField: Equatable {
         let card = split.map { (width - rowWidth($0, card: 0)) / max($0.reduce(0, +), 1) }.min() ?? largest
         if card >= rules.smallest {
             let card = min(card, largest)
-            return Fit(card: card, rows: rows, width: split.map { rowWidth($0, card: card) }.max() ?? 0, seen: CGFloat(units.count))
+            return Fit(card: card, rows: rows, width: split.map { rowWidth($0, card: card) }.max() ?? 0, seen: CGFloat(units.count),
+                       all: CGFloat(units.count))
         }
         // It slides: as many as stand whole at the least size, and a cut one that says there is more.
         let shown = sliding(width: width, least: rules.smallest)
-        return Fit(card: shown.card, rows: rows, width: width, slides: true, seen: CGFloat(rows) * shown.count)
+        return Fit(card: shown.card, rows: rows, width: width, slides: true, seen: CGFloat(rows) * shown.count, all: CGFloat(units.count))
     }
 
-    /// Whole cards plus 0.55 of the next.
+    /// Whole cards plus 0.55 of the next, no smaller than `least`.
     static func sliding(width: CGFloat, least: CGFloat) -> (card: CGFloat, count: CGFloat) {
-        let whole = max(1, ((width - padding) / (least + spacing) - 0.55).rounded(.down))
+        let whole = max(1, ((width - padding - 0.55 * least) / (least + spacing)).rounded(.down))
         return ((width - padding - whole * spacing) / (whole + 0.55), whole + 0.55)
     }
 
-    private static func shrink(_ fit: Fit, by factor: CGFloat, units: [CGFloat], width: CGFloat) -> Fit {
-        var fit = fit
-        fit.card *= factor
-        if fit.slides {
-            fit.seen = min(CGFloat(units.count), CGFloat(fit.rows) * (width - padding) / (fit.card + spacing))
-            fit.slides = ArenaRowFit.rows(units, count: fit.rows).contains { rowWidth($0, card: fit.card) > width }
+    /// The card size at which these rows together are `height` high: the largest come down to the next, then all together.
+    private static func cap(_ fits: [Fit], height: CGFloat) -> CGFloat {
+        var room = height / ratio, rows = fits.reduce(0) { $0 + $1.rows }
+        for fit in fits.sorted(by: { $0.card < $1.card }) {
+            if fit.card * CGFloat(rows) >= room { break }
+            room -= fit.card * CGFloat(fit.rows)
+            rows -= fit.rows
         }
-        fit.width = min(width, ArenaRowFit.rows(units, count: fit.rows).map { rowWidth($0, card: fit.card) }.max() ?? 0)
+        return room / CGFloat(max(rows, 1))
+    }
+
+    private static func limit(_ fit: Fit, to most: CGFloat, units: [CGFloat], width: CGFloat) -> Fit {
+        guard fit.card > most else { return fit }
+        var fit = fit
+        let split = ArenaRowFit.rows(units, count: fit.rows)
+        if fit.slides, split.contains(where: { rowWidth($0, card: most) > width }) {
+            // Still too long: one more card in view, so the last one is still cut.
+            var whole = max(1, fit.seen / CGFloat(fit.rows) - 0.55).rounded(.down)
+            while (width - padding - whole * spacing) / (whole + 0.55) > most { whole += 1 }
+            fit.card = (width - padding - whole * spacing) / (whole + 0.55)
+            fit.seen = min(CGFloat(units.count), CGFloat(fit.rows) * (whole + 0.55))
+            fit.slides = split.contains { rowWidth($0, card: fit.card) > width }
+        } else {
+            fit.card = most
+            fit.slides = false
+            fit.seen = CGFloat(units.count)
+        }
+        fit.width = min(width, split.map { rowWidth($0, card: fit.card) }.max() ?? 0)
         return fit
     }
 
@@ -209,16 +247,18 @@ struct BoardField: Equatable {
     private static func strip(_ units: [CGFloat], card: CGFloat, width: CGFloat, rules: Rules) -> Fit {
         if let fit = fan(units, card: card, width: width, rules: rules) { return fit }
         let peek = rules.landPeek + spacing
-        return Fit(card: card, width: width, spacing: rules.landPeek - card, slides: true, seen: max(1, (width - card) / peek))
+        return Fit(card: card, width: width, spacing: rules.landPeek - card, slides: true, seen: max(1, (width - card) / peek),
+                   all: CGFloat(units.count))
     }
 
     private static func fan(_ units: [CGFloat], card: CGFloat, width: CGFloat, rules: Rules) -> Fit? {
         let whole = rowWidth(units, card: card)
-        if whole <= width { return Fit(card: card, width: whole, seen: CGFloat(units.count)) }
+        if whole <= width { return Fit(card: card, width: whole, seen: CGFloat(units.count), all: CGFloat(units.count)) }
         guard units.count > 1 else { return nil }
         let gap = spacing - (whole - width) / CGFloat(units.count - 1)
         guard card + gap >= rules.landPeek else { return nil }
-        return Fit(card: card, width: width, spacing: gap, seen: CGFloat(units.count) * max(0.4, (card + gap) / card))
+        return Fit(card: card, width: width, spacing: gap, seen: CGFloat(units.count) * max(0.4, (card + gap) / card),
+                   all: CGFloat(units.count))
     }
 
     // MARK: Placing
@@ -228,8 +268,8 @@ struct BoardField: Equatable {
         if let creature = plan.creature { heights.append(creature.height + CGFloat(creature.rows - 1) * rules.rowGap) }
         if let other = plan.other, !plan.merged { heights.append(other.height + CGFloat(other.rows - 1) * rules.rowGap) }
         let ownLand = plan.shared ? nil : plan.land
-        let used = heights.reduce(0, +) + (ownLand?.height ?? 0) - plan.tuck
-        let gapCount = CGFloat(max(heights.count - 1, 0) + (ownLand == nil || heights.isEmpty ? 0 : 1))
+        let used = heights.reduce(0, +) + (ownLand?.height ?? 0) - plan.behind
+        let gapCount = CGFloat(max(heights.count - 1, 0) + (ownLand == nil || heights.isEmpty || plan.behind > 0 ? 0 : 1))
         let spare = max(0, region.height - used)
         let gap = gapCount > 0 ? min(rules.widestGap, spare / gapCount) : 0
         var lanes: [Lane] = []
@@ -239,7 +279,8 @@ struct BoardField: Equatable {
             return Lane(kind: kind, rect: CGRect(x: x, y: y, width: width, height: height), card: CGSize(width: fit.card, height: fit.card * ratio),
                         rows: fit.rows, spacing: fit.spacing, side: side, slides: fit.slides)
         }
-        var depth: CGFloat = 0
+        /// `depth` is where the next row starts, `edge` where the last one ended.
+        var depth: CGFloat = 0, edge: CGFloat = 0
         if let creature = plan.creature {
             let height = heights[0]
             if plan.merged, let other = plan.other {
@@ -250,6 +291,7 @@ struct BoardField: Equatable {
             } else {
                 lanes.append(lane(.creatures, creature, depth: 0, height: height, x: region.minX, width: region.width, side: .center))
             }
+            edge = height
             depth = height + gap
         }
         if let other = plan.other, !plan.merged {
@@ -262,13 +304,17 @@ struct BoardField: Equatable {
             } else {
                 lanes.append(lane(.others, other, depth: depth, height: height, x: region.minX, width: region.width, side: .center))
             }
+            edge = depth + height
             depth += height + gap
         }
         if let land = ownLand {
             // At the far edge, but no farther from the cards than the widest gap.
-            let start = max(0, (heights.isEmpty ? region.height - land.height : depth) - plan.tuck)
-            lanes.append(lane(.lands, land, depth: min(start, region.height - land.height), height: land.height, x: region.minX,
-                              width: region.width, side: .center))
+            let start = heights.isEmpty ? region.height - land.height : plan.behind > 0 ? edge - plan.behind : depth
+            var strip = lane(.lands, land, depth: min(start, region.height - land.height), height: land.height, x: region.minX,
+                             width: region.width, side: .center)
+            strip.behind = plan.behind
+            // First in the list: the rows in front are drawn over it.
+            lanes.insert(strip, at: 0)
         }
         return lanes
     }

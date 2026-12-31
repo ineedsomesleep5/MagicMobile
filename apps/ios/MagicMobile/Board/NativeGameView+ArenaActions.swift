@@ -489,8 +489,11 @@ extension NativeGameView {
                 arenaFinishCombat(phase, snapshot: snapshot)
             }
             if declared == 0, arenaAttackQueue == nil, let allAttack = arenaAllAttackTargets(snapshot), !allAttack.isEmpty {
-                return ArenaButtonPlan(primary: .init(title: "All Attack", enabled: pendingActionId == nil) { arenaStartAllAttack(allAttack, snapshot: snapshot) },
-                                       secondary: finish)
+                let all = { kind in
+                    ArenaButtonPlan.Choice(title: "All Attack", kind: kind, enabled: pendingActionId == nil) { arenaStartAllAttack(allAttack, snapshot: snapshot) }
+                }
+                // In the new looks the button under your thumb never attacks by itself: it stood for Next a moment ago.
+                return boardLook == .today ? ArenaButtonPlan(primary: all(.primary), secondary: finish) : ArenaButtonPlan(primary: finish, secondary: all(.secondary))
             }
             if arenaAttackQueue != nil {
                 return ArenaButtonPlan(primary: .init(title: "Attacking…", enabled: false) {},

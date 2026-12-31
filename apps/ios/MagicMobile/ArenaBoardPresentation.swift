@@ -298,6 +298,15 @@ struct ArenaPermanentLayout {
         cardHeight = cardWidth * ratio
         contentWidth = 16 + CGFloat(columns) * cardWidth + CGFloat(columns - 1) * 4
     }
+
+    /// A lane BoardField has already measured: exactly this card in exactly these rows.
+    init(card: CGSize, rowCounts: [Int], spacing: CGFloat) {
+        rows = rowCounts.count > 1 ? 2 : 1
+        columns = max(1, rowCounts.max() ?? 0)
+        cardWidth = card.width
+        cardHeight = card.height
+        contentWidth = 16 + CGFloat(columns) * cardWidth + CGFloat(columns - 1) * spacing
+    }
 }
 
 /// Presentation only. Printed costs never substitute for XMage's payment prompt.
@@ -436,6 +445,10 @@ struct ArenaBattlefieldCard: View {
     let zoneName: String
     let width: CGFloat
     let height: CGFloat
+    /// A pile's cards, for the new looks (today's board marks piles in BattlefieldRow).
+    var count = 1
+    @Environment(\.look) private var look
+    @Environment(\.lookSeen) private var seen
     @Environment(\.magicReduceMotion) private var reduceMotion
     /// Tavern table: parchment frame, ink banner and stat gems, like the board concept.
     @Environment(\.tavernBoard) private var tavern
@@ -843,6 +856,42 @@ struct ArenaBattlefieldCard: View {
 
     var body: some View {
         Group {
+            if look == .today { todayBody } else { lookBody }
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityDescription)
+        .accessibilityValue(((card.isPhasedOut ? ["Phased out; inspect only"] : []) +
+                             card.visibleXmageIcons.map(BattlefieldAbilityBadgePlan.accessibleName(for:))).joined(separator: ", "))
+        .accessibilityIdentifier(card.accessibilityIdentifier(zoneName: zoneName))
+        .accessibilityAddTraits(.isButton)
+    }
+
+    /// The new looks (docs/THEMES.md): the same facts, drawn by the look.
+    private var lookBody: some View {
+        LookPermanent(model: LookPermanentModel(card: card, zoneName: zoneName, size: CGSize(width: width, height: height), mark: lookMark,
+                                                tapped: showsTapped, sick: card.isCreature && card.summoningSickness == true,
+                                                commander: BattlefieldRow.isCommander(card), count: count, seen: seen))
+            .frame(width: width, height: height)
+            .opacity(card.isPhasedOut ? 0.42 : 1)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: card.tapped)
+    }
+
+    /// What today's glow says, in words. A land you may tap shows nothing until you pay: its border already speaks.
+    private var lookMark: LookPermanentModel.Mark {
+        guard !card.isPhasedOut else { return .none }
+        if selected { return .selected }
+        if card.isAttacking == true { return .attacking }
+        if !(card.blocking ?? []).isEmpty { return .blocking }
+        if targetable { return .target }
+        guard legal else { return .none }
+        if paying { return .payable }
+        if ability { return .ability }
+        return card.card.isLand && !card.isCreature ? .none : .playable
+    }
+
+    private var todayBody: some View {
+        Group {
         if plainTile {
             plainFace
         } else if tavernFrame {
@@ -1045,13 +1094,6 @@ struct ArenaBattlefieldCard: View {
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: card.tapped)
         // On the Arena table the tile lies on the table with the plate's own camera (ArenaTableLean).
         .modifier(ArenaTableLeanEffect())
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityDescription)
-        .accessibilityValue(((card.isPhasedOut ? ["Phased out; inspect only"] : []) +
-                             card.visibleXmageIcons.map(BattlefieldAbilityBadgePlan.accessibleName(for:))).joined(separator: ", "))
-        .accessibilityIdentifier(card.accessibilityIdentifier(zoneName: zoneName))
-        .accessibilityAddTraits(.isButton)
     }
 }
 

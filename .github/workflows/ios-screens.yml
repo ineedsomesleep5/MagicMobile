@@ -28,7 +28,8 @@ jobs:
           persist-credentials: false
       - id: plan
         env:
-          ONLY: ${{ inputs.only }}
+          # ci/screens/looks takes only the boards of the new looks (docs/THEMES.md).
+          ONLY: ${{ inputs.only || (github.ref_name == 'ci/screens/looks' && 'LookTourUITests') || '' }}
         run: python3 scripts/ci/ui_shards.py --shards 5 --only "$ONLY" >> "$GITHUB_OUTPUT"
       - run: command -v xcodegen || brew install xcodegen
       - run: xcrun metal --version >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain

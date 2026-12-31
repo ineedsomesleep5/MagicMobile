@@ -1,0 +1,49 @@
+import XCTest
+
+/// The board of every built look (docs/THEMES.md) with real card art, one picture each, for a person to look at. Pushing to
+/// ci/screens/looks runs only this on GitHub.
+@MainActor
+final class LookTourUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        super.setUp()
+        continueAfterFailure = true
+    }
+
+    func testModernBoards() { tour("modern") }
+
+    private func tour(_ look: String) {
+        for board in ["normal-battlefield", "crowded-battlefield", "attached-permanents", "combat-arrows", "stack-response-prompt",
+                      "mana-payment-prompt", "opening-hand"] {
+            open(board, look: look)
+            capture("\(look) \(board)")
+            app.terminate()
+        }
+        for hand in ["pop", "spread"] {
+            open("normal-battlefield", look: look, hand: hand)
+            capture("\(look) hand \(hand)")
+            app.terminate()
+        }
+    }
+
+    private func open(_ board: String, look: String, hand: String? = nil) {
+        app = XCUIApplication()
+        UITestHarness.configure(app, preview: board, extraArguments: [
+            "-magicmobile.boardMode", "arena", "-magicmobile.look", look, "-magicmobile.deckArtworkNetworkEnabled", "YES",
+        ])
+        app.launchEnvironment.removeValue(forKey: "MAGICMOBILE_FORCE_CARD_PLACEHOLDERS")
+        if let hand { app.launchEnvironment["MAGICMOBILE_ARENA_HAND"] = hand }
+        app.launch()
+        Thread.sleep(forTimeInterval: 6)
+        XCTAssertEqual(app.state, .runningForeground, board)
+        XCTAssertTrue(app.buttons["board.arena.menu"].exists || board == "opening-hand", "the board came up: \(board)")
+    }
+
+    private func capture(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}

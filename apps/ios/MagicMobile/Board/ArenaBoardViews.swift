@@ -376,8 +376,18 @@ struct ArenaDeckPile: View {
     var sleeve: String? = nil
     /// The season pass's living sleeve (75 XP): the cloth's light drifts on the table too.
     var living = false
+    var viewer = true
+    @Environment(\.look) private var look
 
     var body: some View {
+        Group {
+            if look == .today { pile } else { LookPile(model: LookPileModel(kind: .library, count: count, size: size, viewer: viewer, sleeve: sleeve)) }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+    }
+
+    private var pile: some View {
         ArenaPileStack(count: count, size: size, lean: lean) {
             if let sleeve {
                 SleeveFace(season: sleeve, moving: living, living: living)
@@ -387,8 +397,6 @@ struct ArenaDeckPile: View {
                 ArenaCardBack()
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
     }
 }
 
@@ -498,10 +506,28 @@ struct ArenaGraveyardPile: View {
     let label: String
     /// An exile pile: the same top card under a cool, ghostly veil with the exile mark.
     var exile = false
+    var viewer = true
     let open: () -> Void
+    @Environment(\.look) private var look
 
     var body: some View {
         Button(action: open) {
+            Group {
+                if look == .today {
+                    pile
+                } else {
+                    LookPile(model: LookPileModel(kind: exile ? .exile : .graveyard, count: cards.count, size: size, viewer: viewer, top: cards.last))
+                }
+            }
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(cards.isEmpty)
+        .accessibilityLabel(cards.isEmpty ? "\(label), empty" : "\(label), \(cards.count) cards")
+    }
+
+    private var pile: some View {
             ArenaPileStack(count: cards.count, size: size, lean: lean) {
                 if let top = cards.last {
                     CardTile(card: top, selected: false, zoneName: exile ? "Exile" : "Graveyard", width: size.width, height: size.height,
@@ -524,12 +550,6 @@ struct ArenaGraveyardPile: View {
                         }
                 }
             }
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(cards.isEmpty)
-        .accessibilityLabel(cards.isEmpty ? "\(label), empty" : "\(label), \(cards.count) cards")
     }
 }
 
@@ -826,11 +846,19 @@ struct ArenaPillStyle: ButtonStyle {
     }
 }
 
+extension View {
+    /// Today's glass pill, or the look's round button.
+    @ViewBuilder func arenaPill(_ look: AppLook, lit: Bool = false) -> some View {
+        if look == .today { buttonStyle(ArenaPillStyle(lit: lit)) } else { buttonStyle(LookBoardButtonStyle(role: .round, lit: lit)) }
+    }
+}
+
 /// Pass ahead: the skip options while you play, Stop while the table skips for you.
 struct ArenaPassAheadPill: View {
     /// Opens the skip choices on the table (ArenaMenuCard), not in a system pop-over.
     var openMenu: () -> Void = {}
     @Environment(\.nativeTurnControl) private var control
+    @Environment(\.look) private var look
 
     /// The skip choices in a few words each (Caleb, 2026-10-21: the long labels wrapped and covered the hand).
     static func items(_ control: NativeTurnControl) -> [ArenaMenuItem] {
@@ -848,12 +876,12 @@ struct ArenaPassAheadPill: View {
         if let control {
             if control.isAutoPassing {
                 Button(action: control.stop) { skipGlyph }
-                    .buttonStyle(ArenaPillStyle(lit: true))
+                    .arenaPill(look, lit: true)
                     .accessibilityLabel("Stop skipping")
                     .accessibilityHint(control.status ?? "Stops future automatic passes")
             } else {
                 Button(action: openMenu) { skipGlyph }
-                .buttonStyle(ArenaPillStyle())
+                .arenaPill(look)
                 .disabled(!control.canEndTurn && !control.canSkipResponses && !control.canSkipToMyTurn)
                 .accessibilityLabel("Skip options")
                 .accessibilityHint("Choose how long to skip responses. Required choices always stop skipping.")

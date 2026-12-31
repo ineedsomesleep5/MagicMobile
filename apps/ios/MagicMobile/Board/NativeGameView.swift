@@ -159,6 +159,9 @@ struct NativeGameView: View {
     /// The Arena board (BoardMode): a hand tucked by a tap on the table, the hand card a first tap lifted, a running Auto
     /// Pay and a short notice in the caption (Auto Pay stopping, say).
     @AppStorage(BoardMode.key) var boardMode = BoardMode.defaultValue
+    /// The look the player chose (docs/THEMES.md). Sideways, `arenaBoard` still draws today's.
+    @AppStorage(AppLook.key) var lookChoice = AppLook.today.rawValue
+    var boardLook: AppLook { AppLook.resolved(lookChoice) }
     @AppStorage(CardFramesPreference.hearthKey) var hearthCardFrames = CardFramesPreference.hearthDefault
     @AppStorage(CardFramesPreference.arenaKey) var arenaCardFrames = CardFramesPreference.arenaDefault
     /// The Arena hand opened by a touch (it rests tucked otherwise).

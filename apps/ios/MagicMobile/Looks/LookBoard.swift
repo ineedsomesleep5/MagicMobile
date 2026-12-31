@@ -1,0 +1,70 @@
+import SwiftUI
+
+// Where today's board and the new looks part ways: the same facts go to today's drawing or to the look's.
+
+/// A player on the table: today's medallion or the look's portrait.
+struct ArenaSeatPortrait: View {
+    let player: PlayerGameState
+    let name: String
+    let diameter: CGFloat
+    let viewer: Bool
+    let active: Bool
+    var mark: LookPortraitModel.Mark = .none
+    var commanderReady = false
+    @Environment(\.look) private var look
+
+    var body: some View {
+        if look == .today {
+            ArenaHeroMedallion(player: player, diameter: diameter, active: active,
+                               glow: mark == .attackable ? ArenaPalette.attackGlow : mark == .target ? ArenaPalette.targetGlow : nil,
+                               commanderReady: commanderReady)
+        } else {
+            LookPortrait(model: LookPortraitModel(player: player, name: name, diameter: diameter, viewer: viewer, active: active, mark: mark,
+                                                  commanderReady: commanderReady))
+                .frame(width: diameter, height: diameter)
+        }
+    }
+}
+
+/// The game menu's gear, today's on its glass disc or the look's own.
+struct ArenaGear: View {
+    @Environment(\.look) private var look
+
+    var body: some View {
+        if look == .today {
+            // Arena's gear: a light symbol on a dark glass disc, no brass coin.
+            Image(systemName: "gearshape.fill").font(.system(size: 14, weight: .bold))
+                .foregroundStyle(ArenaGlass.text)
+                .frame(width: 30, height: 30)
+                .background(Circle().fill(LinearGradient(colors: [ArenaGlass.top, ArenaGlass.bottom], startPoint: .top, endPoint: .bottom)))
+                .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
+                .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
+        } else {
+            LookTableIcon(symbol: .menu)
+        }
+    }
+}
+
+/// The look's table, lit by the two commanders' colours. They come from the card list once a game, not from the cards in view: a
+/// commander in a hidden zone must not change the light.
+struct LookTableHost: View {
+    let yours: [String]
+    let theirs: [String]
+    let yourTurn: Bool
+    let seam: CGFloat
+    @State private var tints: (yours: LookTint, theirs: LookTint) = (.none, .none)
+
+    var body: some View {
+        LookTable(model: LookTableModel(yours: tints.yours, theirs: tints.theirs, yourTurn: yourTurn, seam: seam))
+            .accessibilityHidden(true)
+            .task(id: yours + ["|"] + theirs) {
+                let (yours, theirs) = (yours, theirs)
+                tints = await Task.detached(priority: .userInitiated) { (Self.tint(yours), Self.tint(theirs)) }.value
+            }
+    }
+
+    nonisolated private static func tint(_ commanders: [String]) -> LookTint {
+        guard let catalogue = try? NativeDeckMetadataCatalogue.bundled() else { return .none }
+        return LookTint(colors: Set(commanders.flatMap { catalogue.card(named: $0)?.colorIdentity ?? [] }))
+    }
+}
