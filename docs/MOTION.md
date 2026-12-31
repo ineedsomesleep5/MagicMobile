@@ -63,8 +63,8 @@ sparks may fade a little longer (`ScheduledBoardFX.aftermath`), and nothing wait
 | Ability or spell does something | exactly one object left the stack in this update, or the object named that target | 0.17 to arrive, taken out of what follows | one soft chime, then the effect's own | new: bolt (harm) or bowed light (gift), all targets together |
 | Buff, counters | power, toughness or counters change | 0.8 | counter | new swell or shrink under the kept marks |
 | Tapped by something else | became tapped, reached by a line | 0.4 | card pickup | new shudder |
-| Cards drawn | hand up and library down together | 0.5 | the hand's own | new: one face-down card flies per player, only when something caused it or a turn draws |
-| Life change | life differs | 1.0 | life gain or loss | number kept, new shape |
+| Cards drawn | hand up and library down together | 0.5 | the hand's own | new for an opponent: a face-down card flies to their hand; yours comes in with your hand |
+| Life change | life differs | 1.0 | life gain or loss | new: the number stands beside the portrait, not on the life it counts |
 | Leaves (graveyard, exile, hand) | gone from the table | 0.8 | death, exile, pickup | kept burn; it now takes its hit before it burns |
 | Board wipe | six or more leave at once | about 1.6 in a cascade | death | kept |
 | Arrival, commander arrival | new on the table | 0.6 | by card type | kept |
@@ -102,3 +102,4 @@ Push to `ci/screens/motion/<scenes>`, for example `ci/screens/motion/attacks+abi
 
 ## Log
 - 2026-12-31: decided and briefed.
+- 2026-12-31: attacks (1) and abilities (2) built and filmed on `claude/shared-motion`; the table above says what is new. Stopped there for Caleb to look.

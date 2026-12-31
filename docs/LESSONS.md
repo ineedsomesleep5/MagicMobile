@@ -206,6 +206,16 @@ contradicting one.
   flip turns after 1.4 s); give opened inspectors a real button as well. Where: `Board/CardInspector.swift`,
   `board/InspectorViews.kt`.
 
+- 2026-12-31 (Claude): A `GeometryEffect` on a view that ignores the safe area moves it by more than its own offset: once the view no longer touches the screen's edge
+  SwiftUI gives its safe area back, so `BoardImpactShake` dropped the whole board about 50 points while it shook. Nobody saw it because it lasted half a second.
+  **Fix:** `.modifier(effect.ignoredByLayout())` for any motion that is only for the eye. Where: `NativeGameView.boardObservationChrome`.
+- 2026-12-31 (Claude): A shader's first use builds its program and drops frames, which falls on the first hit of a game. **Fix:** `Shader.compile(as:)` (iOS 18) as the
+  board opens (`BoardFXStage.warmUp`).
+- 2026-12-31 (Claude): `zIndex` counts among all children of a `ZStack`, so flying cards with a `zIndex` covered the hits and numbers drawn after them. **Fix:** give
+  things that order themselves a `ZStack` of their own.
+- 2026-12-31 (Claude): Judging an effect needs true speed and every frame, and a GitHub simulator draws about 6 frames a second. **Rule:** slow both the effects' clock and
+  the simulator's animations ten times (`BoardFXTime`, `SimulatorSlowMotionAnimationState`), film with `simctl recordVideo`, speed it up after. See "Filming" in `docs/MOTION.md`.
+
 ## Gameplay
 
 - 2026-12-30 (Claude, the stack while you choose): "View Battlefield" showed the table without the card on the stack, the very
