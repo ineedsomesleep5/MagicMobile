@@ -389,11 +389,11 @@ struct DraftLobby: View {
         } options: {
             if packs {
                 HStack(spacing: 10) {
-                    Text(String(localized: "Players")).font(.system(size: 16, weight: .medium)).foregroundStyle(ArenaMenuStyle.text)
+                    Text(String(localized: "Players")).font(ArenaMenuStyle.label(16, .medium)).foregroundStyle(ArenaMenuStyle.text)
                     Spacer(minLength: 8)
                     PlayNumbers(options: [2, 3, 4], selection: $options.players, identifier: "draft.players").padding(.trailing, -10)
                 }
-                .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1) }
+                .overlay(alignment: .bottom) { Rectangle().fill(ArenaMenuStyle.veil(0.08)).frame(height: 1) }
                 PlayRow(title: String(localized: "Leave out"), value: leftOut, identifier: "draft.rules") { choosingRules = true }
             }
             PlayRow(title: String(localized: "Format"), value: packs ? String(localized: "13 packs") : String(localized: "Classic"), symbol: "arrow.left.arrow.right",

@@ -134,6 +134,8 @@ struct OnDeviceRootView: View {
     @State private var deckColorsRevision = 0
     /// Development fixture: the Options page to open on (MAGICMOBILE_UI_TEST_OPEN=settings:board).
     @State private var optionsStartPage: ArenaOptionsView.Page?
+    /// The look the player chose (docs/THEMES.md): every page takes its colours and parts from it.
+    @AppStorage(AppLook.key) private var lookChoice = AppLook.defaultValue
     @AppStorage("magicmobile.quick.opponentBracket") private var quickBracket = 0
     @AppStorage("magicmobile.quick.opponentDeck") private var quickDeckID = ""
     @AppStorage("magicmobile.quick.aiSkill") private var quickSkill = 3
@@ -428,6 +430,7 @@ struct OnDeviceRootView: View {
     }
 
     private var presentedContent: some View {
+        LookSkin.use(AppLook.resolved(lookChoice))
         // Split in three so the compiler can type-check the long modifier chain in reasonable time.
         let menu = ZStack {
             if activeGame {
@@ -435,7 +438,8 @@ struct OnDeviceRootView: View {
                     .environment(\.arenaBoard, BoardMode.resolved(boardMode) == .arena)
             } else {
                 BrandTheme.canvas.ignoresSafeArea()
-                arenaMenu
+                // A new look draws every page again.
+                arenaMenu.id(LookSkin.look)
             }
         }
         // The roll's own answer to "Select a starting player" stays quiet while it is on its way.
@@ -458,7 +462,7 @@ struct OnDeviceRootView: View {
                              ], sendFeedback: { kind, message, contact in
                                  await account.sendFeedback(kind: kind, message: message, contact: contact)
                              })
-            .id(optionsStartPage?.rawValue ?? "root")
+            .id("\(LookSkin.look.rawValue).\(optionsStartPage?.rawValue ?? "root")")
         }
         .arenaPanel(isPresented: $showUpdates, placement: .trailing) {
             NativeUpdateNewsView(upstreamCommit: setup.identity?.upstreamCommit, onFeedback: {
@@ -940,6 +944,8 @@ struct OnDeviceRootView: View {
 
     var body: some View {
         lifecycleContent
+        // Changing the look draws Settings again too, so it opens where you were.
+        .onChange(of: lookChoice) { _, _ in if showAppearance { optionsStartPage = .look } }
         .onChange(of: setup.multiplayer?.isConnected) { _, _ in setup.updateSessionForeground() }
         .onChange(of: setup.multiplayer?.isSuspended) { _, _ in setup.updateSessionForeground() }
         .onChange(of: setup.multiplayer?.endpoint?.matchID) { _, matchID in
@@ -1542,7 +1548,7 @@ struct OnDeviceRootView: View {
             let compact = proxy.size.width < proxy.size.height
             ZStack(alignment: .top) {
                 // Every page stands on the flat dark ground, home and Play included (Caleb, 2026-12-30: art, not the room).
-                ArenaGlass.ground.ignoresSafeArea()
+                if LookSkin.look == .today { ArenaGlass.ground.ignoresSafeArea() } else { LookGround(page: lookPage) }
                 Group {
                     if showDraft {
                         DraftHub(compact: compact, youName: account.username ?? playerDisplayName,
@@ -1606,6 +1612,19 @@ struct OnDeviceRootView: View {
     /// The profile's art runs up behind the bar.
     private var isProfile: Bool { !isRoom && !showDraft && !showImport && lobby == .profile }
     private var isHome: Bool { !isRoom && !showDraft && !showImport && lobby == nil }
+
+    /// What a look draws behind the page.
+    private var lookPage: LookPage {
+        if showDraft { return .draft }
+        if playPanel { return playTab == .tables ? .tables : .play }
+        if showImport { return .decks }
+        if isRoom { return .room }
+        switch lobby {
+        case .profile: return .profile
+        case .rankedHall, .leaderboard, .collection: return .ranked
+        case nil: return .home
+        }
+    }
 
     /// The top bar's lit tab for what the menu shows.
     private var menuTab: ArenaMenuTab? {
@@ -2634,7 +2653,7 @@ struct OnDeviceRootView: View {
     private var setupSkill: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(String(localized: "AI skill")).font(.system(size: 16, weight: .medium)).foregroundStyle(ArenaMenuStyle.text)
+                Text(String(localized: "AI skill")).font(ArenaMenuStyle.label(16, .medium)).foregroundStyle(ArenaMenuStyle.text)
                 Spacer()
                 Text("\(aiSkill)").font(ArenaMenuStyle.title(20)).monospacedDigit().foregroundStyle(ArenaMenuStyle.gold)
             }
@@ -3626,7 +3645,7 @@ private struct RelayTablePanel: View {
                 TextField("Table code", text: $code)
                     .textInputAutocapitalization(.characters).autocorrectionDisabled()
                     .modifier(TavernFieldChrome(tavern: true))
-                    .font(.system(size: 17, weight: .bold, design: .serif)).tracking(2)
+                    .font(ArenaMenuStyle.title(17)).tracking(2)
                     .onChange(of: code) { _, value in
                         let clean = String(value.uppercased().filter { "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".contains($0) }.prefix(6))
                         if clean != value { code = clean }
@@ -3650,7 +3669,7 @@ private struct RelayTablePanel: View {
                     let from = tableCode.index(tableCode.startIndex, offsetBy: start)
                     return String(tableCode[from..<tableCode.index(from, offsetBy: min(3, tableCode.count - start))])
                 }.joined(separator: " "))
-                    .font(.system(size: 46, weight: .black, design: .serif)).tracking(4).foregroundStyle(ArenaMenuStyle.gold)
+                    .font(ArenaMenuStyle.title(46, .black)).tracking(4).foregroundStyle(ArenaMenuStyle.gold)
                     .shadow(color: ArenaMenuStyle.ember.opacity(0.5), radius: 12)
                     .accessibilityLabel("Table code \(tableCode)")
                     .accessibilityIdentifier("ondevice.relay.tableCode")

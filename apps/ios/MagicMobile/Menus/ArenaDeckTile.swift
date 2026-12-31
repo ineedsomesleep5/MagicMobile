@@ -28,8 +28,20 @@ struct ArenaDeckTile: View {
     static func height(_ width: CGFloat) -> CGFloat { (width * 1.08).rounded() }
 
     var body: some View {
+        Group {
+            if LookSkin.look == .today { today } else { LookDeckTile(deck: deck, selected: selected, width: width) }
+        }
+        .frame(width: width, height: Self.height(width))
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: selected)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(deck.commander.map { "\(deck.name), \($0)" } ?? deck.name)
+        .accessibilityValue(deck.subtitle)
+        .accessibilityAddTraits(selected ? [.isSelected] : [])
+    }
+
+    private var today: some View {
         let shape = RoundedRectangle(cornerRadius: width * 0.11, style: .continuous)
-        ZStack(alignment: .bottomLeading) {
+        return ZStack(alignment: .bottomLeading) {
             ArenaArt(name: deck.commander ?? "", colors: deck.colors, focus: 0.15)
             LinearGradient(stops: [.init(color: .black.opacity(0.25), location: 0), .init(color: .clear, location: 0.35),
                                    .init(color: Color(red: 0.04, green: 0.045, blue: 0.06).opacity(0.95), location: 0.95)], startPoint: .top, endPoint: .bottom)
@@ -51,11 +63,6 @@ struct ArenaDeckTile: View {
         .clipShape(shape)
         .overlay(shape.strokeBorder(selected ? ArenaMenuStyle.gold : .white.opacity(0.08), lineWidth: selected ? 2 : 1))
         .shadow(color: selected ? ArenaMenuStyle.gold.opacity(0.4) : .black.opacity(0.45), radius: selected ? 10 : 4, y: selected ? 0 : 3)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: selected)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(deck.commander.map { "\(deck.name), \($0)" } ?? deck.name)
-        .accessibilityValue(deck.subtitle)
-        .accessibilityAddTraits(selected ? [.isSelected] : [])
     }
 }
 
@@ -66,7 +73,7 @@ struct ArenaNewDeckTile: View {
     var body: some View {
         Image(systemName: "plus").font(.system(size: width * 0.26, weight: .semibold)).foregroundStyle(ArenaMenuStyle.gold)
             .frame(width: width, height: ArenaDeckTile.height(width))
-            .background(RoundedRectangle(cornerRadius: width * 0.11, style: .continuous).fill(Color.white.opacity(0.06)))
+            .background(RoundedRectangle(cornerRadius: width * 0.11, style: .continuous).fill(ArenaMenuStyle.veil(0.06)))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(String(localized: "New deck"))
     }

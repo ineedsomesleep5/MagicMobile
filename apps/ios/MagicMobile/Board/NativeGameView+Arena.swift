@@ -1039,7 +1039,7 @@ extension NativeGameView {
             VStack(spacing: 0) {
                 Text(button.title)
                 if let subtitle = button.subtitle {
-                    Text(subtitle.uppercased()).font(.system(size: fontSize * 0.42, weight: .heavy, design: .serif)).tracking(1).opacity(0.85)
+                    Text(subtitle.uppercased()).font(ArenaMenuStyle.title(fontSize * 0.42, .heavy)).tracking(1).opacity(0.85)
                 }
             }
         }

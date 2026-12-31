@@ -615,7 +615,7 @@ struct DeckCoverPlaceholder: View {
                 }
                 Spacer(minLength: 0)
                 Text(commander.isEmpty ? String(localized: "Choose a commander") : commander)
-                    .font(.system(size: 19, weight: .bold, design: .serif))
+                    .font(ArenaMenuStyle.title(19))
                     .foregroundStyle(.white)
                     .shadow(color: .black.opacity(0.5), radius: 4, y: 2)
                     .lineLimit(2).minimumScaleFactor(0.75)

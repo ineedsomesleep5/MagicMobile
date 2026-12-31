@@ -232,7 +232,7 @@ struct MoreTimePill: View {
 private struct MoreTimePillFace: View {
     var body: some View {
         Text("More time")
-            .font(.system(size: 12, weight: .bold))
+            .font(ArenaMenuStyle.label(12, .bold))
             .foregroundStyle(Color(red: 0.14, green: 0.09, blue: 0.04))
             .padding(.horizontal, 12).padding(.vertical, 6)
             .background(Capsule().fill(LinearGradient(colors: [Color(red: 1, green: 0.88, blue: 0.56), Color(red: 0.88, green: 0.64, blue: 0.28)],

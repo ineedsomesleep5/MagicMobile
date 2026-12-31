@@ -50,7 +50,7 @@ struct DeckStudioArtworkPicker: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(name).font(.system(size: 22, weight: .bold, design: .serif)).fixedSize(horizontal: false, vertical: true)
+            Text(name).font(ArenaMenuStyle.title(22)).fixedSize(horizontal: false, vertical: true)
             Text(custom != nil ? "Showing your picture" : current.map { "Showing \($0.label)" } ?? "Showing the default artwork")
                 .font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(DeckStudioPalette.secondaryInk)
                 .accessibilityIdentifier("deckStudio.artwork.current")

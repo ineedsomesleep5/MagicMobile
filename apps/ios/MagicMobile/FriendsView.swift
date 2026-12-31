@@ -300,7 +300,7 @@ struct FriendsView: View {
             TextField(title, text: $query, prompt: Text(title).foregroundStyle(ArenaMenuStyle.dim))
                 .focused($searchFocused)
                 .textFieldStyle(.plain)
-                .font(.system(size: 16, weight: .medium)).foregroundStyle(ArenaMenuStyle.text)
+                .font(ArenaMenuStyle.label(16, .medium)).foregroundStyle(ArenaMenuStyle.text)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .submitLabel(account.searchAvailable ? .search : .send)
@@ -768,6 +768,6 @@ struct FriendRowIcon: View {
 extension View {
     /// The faint line between one person and the next.
     func friendRowLine() -> some View {
-        overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1) }
+        overlay(alignment: .bottom) { Rectangle().fill(ArenaMenuStyle.veil(0.08)).frame(height: 1) }
     }
 }

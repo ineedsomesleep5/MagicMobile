@@ -113,7 +113,7 @@ struct DraftTimerRing: View {
         let urgent = left <= 10
         let red = Color(red: 1, green: 0.35, blue: 0.24)
         ZStack {
-            Circle().stroke(Color.white.opacity(0.14), lineWidth: 3)
+            Circle().stroke(ArenaMenuStyle.veil(0.14), lineWidth: 3)
             Circle().trim(from: 0, to: share)
                 .stroke(urgent ? red : ArenaMenuStyle.gold, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                 .rotationEffect(.degrees(-90))
@@ -180,7 +180,7 @@ struct DraftSeatPortrait: View {
         .frame(width: size, height: size)
         .overlay(alignment: .bottomTrailing) {
             if seat.kind == .ai {
-                Text(verbatim: "AI").font(.system(size: 8, weight: .heavy)).foregroundStyle(seat.color)
+                Text(verbatim: "AI").font(ArenaMenuStyle.label(8, .heavy)).foregroundStyle(seat.color)
                     .padding(.horizontal, 3).padding(.vertical, 1)
                     .background(RoundedRectangle(cornerRadius: 5).fill(Color(red: 0.05, green: 0.04, blue: 0.04)))
                     .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(seat.color, lineWidth: 1))
@@ -223,7 +223,7 @@ struct DraftPackDots: View {
             ForEach(1...max(1, total), id: \.self) { index in
                 Circle()
                     .fill(index < current ? AnyShapeStyle(ArenaMenuStyle.gold)
-                          : index == current ? AnyShapeStyle(ArenaMenuStyle.ember) : AnyShapeStyle(Color.white.opacity(0.16)))
+                          : index == current ? AnyShapeStyle(ArenaMenuStyle.ember) : AnyShapeStyle(ArenaMenuStyle.veil(0.16)))
                     .frame(width: 7, height: 7)
                     .shadow(color: index == current ? ArenaMenuStyle.ember : .clear, radius: 3.5)
             }

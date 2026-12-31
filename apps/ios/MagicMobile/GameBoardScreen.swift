@@ -60,7 +60,7 @@ struct GameBoardDesignPreviewLabel: View {
             Text("DESIGN PREVIEW")
             Text(state.title)
         }
-        .font(.system(size: 9, weight: .black))
+        .font(ArenaMenuStyle.label(9, .black))
         .foregroundStyle(.black)
         .padding(.horizontal, 10)
         .padding(.vertical, 6)

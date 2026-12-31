@@ -277,7 +277,7 @@ struct GrimoireForm<Content: View>: View {
 /// A text field: a soft fill, no line.
 struct GrimoireFieldStyle: TextFieldStyle {
     func _body(configuration: TextField<Self._Label>) -> some View {
-        configuration.font(.system(size: 16)).padding(.horizontal, 14).frame(minHeight: 46).grimoireField(cornerRadius: 14)
+        configuration.font(ArenaMenuStyle.label(16)).padding(.horizontal, 14).frame(minHeight: 46).grimoireField(cornerRadius: 14)
     }
 }
 
@@ -347,7 +347,7 @@ struct GrimoireHeading: View {
         VStack(alignment: .leading, spacing: 6) {
             ArenaCaps(text: kicker, size: 11)
             Text(title)
-                .font(.system(size: 30, weight: .bold, design: .serif))
+                .font(ArenaMenuStyle.title(30))
                 .foregroundStyle(ArenaMenuStyle.text)
                 .shadow(color: .black, radius: 2)
             if let subtitle {

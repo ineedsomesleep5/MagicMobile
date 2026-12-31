@@ -319,7 +319,7 @@ struct NativeDownloadsView: View {
             withAnimation(.easeOut(duration: 0.18)) { choosingDeck = false }
         } label: {
             HStack(spacing: 10) {
-                Text(deck.name).font(.system(size: 16, weight: on ? .semibold : .regular))
+                Text(deck.name).font(ArenaMenuStyle.label(16, on ? .semibold : .regular))
                     .foregroundStyle(on ? ArenaMenuStyle.gold : ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 8)
                 if on { Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold) }

@@ -157,11 +157,11 @@ struct FriendConversationView: View {
         let shape = RoundedRectangle(cornerRadius: 19, style: .continuous)
         return VStack(alignment: message.fromMe ? .trailing : .leading, spacing: 4) {
             Text(FriendMessageRules.shown(message))
-                .font(.system(size: 16))
+                .font(ArenaMenuStyle.label(16))
                 .foregroundStyle(message.fromMe ? Color(red: 1, green: 0.96, blue: 0.87) : ArenaMenuStyle.text)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 9)
-                .background(message.fromMe ? AnyShapeStyle(Self.warm) : AnyShapeStyle(Color.white.opacity(0.09)), in: shape)
+                .background(message.fromMe ? AnyShapeStyle(Self.warm) : AnyShapeStyle(ArenaMenuStyle.veil(0.09)), in: shape)
                 .textSelection(.enabled)
             if endsRun || isLastMine { sentLine(message, read: isLastMine && message.read) }
         }
@@ -206,7 +206,7 @@ struct FriendConversationView: View {
                     .submitLabel(.send)
                     .onSubmit { send(draft) }
                     .textFieldStyle(.plain)
-                    .font(.system(size: 16)).foregroundStyle(ArenaMenuStyle.text)
+                    .font(ArenaMenuStyle.label(16)).foregroundStyle(ArenaMenuStyle.text)
                     .padding(.horizontal, 16).padding(.vertical, 12)
                     .frame(minHeight: 48)
                     .grimoireField(cornerRadius: 24)
@@ -230,7 +230,7 @@ struct FriendConversationView: View {
                     Button { send(reply) } label: {
                         Text(reply).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaMenuStyle.text)
                             .padding(.horizontal, 14).frame(minHeight: 36)
-                            .background(Capsule().fill(Color.white.opacity(0.08)))
+                            .background(Capsule().fill(ArenaMenuStyle.veil(0.08)))
                             .frame(minHeight: 46).contentShape(Rectangle())
                     }
                     .buttonStyle(BrandPressStyle())
@@ -364,7 +364,7 @@ struct FriendMessagesList: View {
                 FriendRowLabel(name: name, line: line(conversation), online: online, rank: account.friendRanks[name],
                                lineTone: unread > 0 ? ArenaMenuStyle.text : ArenaMenuStyle.dim, lineWeight: unread > 0 ? .semibold : .medium)
                 if unread > 0 {
-                    Text("\(unread)").font(.system(size: 13, weight: .bold)).monospacedDigit().foregroundStyle(.black)
+                    Text("\(unread)").font(ArenaMenuStyle.label(13, .bold)).monospacedDigit().foregroundStyle(.black)
                         .padding(.horizontal, 7).frame(minWidth: 24, minHeight: 24)
                         .background(ArenaMenuStyle.ember, in: Capsule())
                 }

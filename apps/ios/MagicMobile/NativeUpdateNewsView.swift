@@ -100,7 +100,7 @@ struct NativeUpdateNewsView: View {
                           footer: String(localized: "Independent fan project. Not affiliated with Wizards of the Coast. Magic: The Gathering and card artwork belong to their respective owners."),
                           footerIdentifier: "updates.fanContentNotice") {
             PlayRow(title: String(localized: "Send feedback"), value: "", identifier: "updates.feedback", action: onFeedback)
-            Text(String(localized: "Card images from Scryfall")).font(.system(size: 16, weight: .medium))
+            Text(String(localized: "Card images from Scryfall")).font(ArenaMenuStyle.label(16, .medium))
                 .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading).settingRule()
             link(String(localized: "Privacy"), URL(string: "https://magicmobile-downloads.vercel.app/privacy/")!, identifier: "updates.privacy")
         }

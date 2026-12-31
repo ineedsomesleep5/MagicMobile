@@ -564,7 +564,7 @@ private struct BinderDialogCard: View {
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         VStack(spacing: 12) {
             Text(dialog.title)
-                .font(.system(size: 19, weight: .bold, design: .serif)).foregroundStyle(DeckStudioPalette.ink)
+                .font(ArenaMenuStyle.title(19)).foregroundStyle(DeckStudioPalette.ink)
                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             if let message = dialog.message {

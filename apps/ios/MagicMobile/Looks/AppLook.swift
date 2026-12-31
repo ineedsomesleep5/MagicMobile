@@ -29,6 +29,9 @@ enum AppLook: String, CaseIterable, Identifiable, Sendable {
         return look
     }
 
+    /// The chosen look as it is stored now.
+    static var stored: AppLook { resolved(UserDefaults.standard.string(forKey: key)) }
+
     static func offered(built: Set<AppLook> = AppLook.built) -> [AppLook] { allCases.filter(built.contains) }
 }
 

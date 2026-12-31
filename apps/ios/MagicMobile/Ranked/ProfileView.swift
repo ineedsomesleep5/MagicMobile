@@ -206,7 +206,7 @@ struct PlayerProfileView: View {
     private func nameBlock(size: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(playerName.isEmpty ? String(localized: "Player") : playerName)
-                .font(.system(size: size, weight: .bold, design: .serif))
+                .font(ArenaMenuStyle.title(size))
                 .foregroundStyle(ArenaMenuStyle.text)
                 .shadow(color: .black.opacity(0.8), radius: 4)
                 .lineLimit(1).minimumScaleFactor(0.6)
@@ -395,7 +395,7 @@ struct PlayerProfileView: View {
                 if on { Image(systemName: "checkmark").font(.system(size: 15, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold) }
             }
             .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
-            .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1) }
+            .overlay(alignment: .bottom) { Rectangle().fill(ArenaMenuStyle.veil(0.08)).frame(height: 1) }
             .contentShape(Rectangle())
         }
         .buttonStyle(BrandPressStyle())
@@ -478,7 +478,7 @@ struct PlayerProfileView: View {
             Text("\(past.wins)–\(past.losses)").font(ArenaMenuStyle.title(17)).monospacedDigit().foregroundStyle(ArenaMenuStyle.text)
         }
         .frame(minHeight: 60)
-        .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1) }
+        .overlay(alignment: .bottom) { Rectangle().fill(ArenaMenuStyle.veil(0.08)).frame(height: 1) }
         .accessibilityElement(children: .combine)
     }
 

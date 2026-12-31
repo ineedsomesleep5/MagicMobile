@@ -24,7 +24,7 @@ struct RankProgressPanel: View {
                     .foregroundStyle(ArenaMenuStyle.text)
                 HStack(spacing: 5) {
                     ForEach(0..<RankLadder.placementMatches, id: \.self) { game in
-                        Circle().fill(game < played ? AnyShapeStyle(ArenaMenuStyle.goldFill) : AnyShapeStyle(Color.white.opacity(0.14)))
+                        Circle().fill(game < played ? AnyShapeStyle(ArenaMenuStyle.goldFill) : AnyShapeStyle(ArenaMenuStyle.veil(0.14)))
                             .frame(width: 10, height: 10)
                     }
                 }

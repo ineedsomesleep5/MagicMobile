@@ -191,7 +191,7 @@ struct DraftDeckPage: View {
     private func step(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
         Button { GameAudio.shared.play(.uiTap); action() } label: {
             Image(systemName: symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
-                .frame(width: 34, height: 34).background(Circle().fill(Color.white.opacity(0.08)))
+                .frame(width: 34, height: 34).background(Circle().fill(ArenaMenuStyle.veil(0.08)))
                 .frame(width: 40, height: 48).contentShape(Rectangle())
         }
         .buttonStyle(BrandPressStyle()).accessibilityLabel(label)

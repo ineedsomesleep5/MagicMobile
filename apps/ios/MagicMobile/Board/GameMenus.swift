@@ -28,7 +28,7 @@ struct MagicPathPhaseRail: View {
                         }
                     } label: {
                         Text(GameplayActionPresentation.title(for: passAction, snapshot: snapshot))
-                            .font(.system(size: 12, weight: .black, design: .serif))
+                            .font(ArenaMenuStyle.title(12, .black))
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(CompactActionButtonStyle(isPrimary: true))
@@ -113,7 +113,7 @@ struct YieldActionsControl: View {
                 Image(systemName: "forward.end").font(.system(size: 16, weight: .semibold))
             } else {
             Text(title)
-                .font(.system(size: fontSize, weight: .black, design: .serif))
+                .font(ArenaMenuStyle.title(fontSize, .black))
                 .multilineTextAlignment(.center)
             if showsDisclosure {
                 Image(systemName: "chevron.up.chevron.down")
@@ -170,7 +170,7 @@ struct PromptDebugInspector: View {
 
                 HStack {
                     Text(isProtocolDebugLoading ? "Loading gateway protocol..." : "Gateway protocol")
-                        .font(.system(size: 10, weight: .black))
+                        .font(ArenaMenuStyle.label(10, .black))
                         .foregroundStyle(MagicPalette.antiqueGold)
                     Spacer()
                     Button(action: refreshProtocolDebug) {
@@ -183,7 +183,7 @@ struct PromptDebugInspector: View {
 
                 if let protocolDebugError {
                     Text(protocolDebugError)
-                        .font(.system(size: 10, weight: .bold))
+                        .font(ArenaMenuStyle.label(10, .bold))
                         .foregroundStyle(MagicPalette.warningAmber)
                 }
 
@@ -224,7 +224,7 @@ struct PromptDebugInspector: View {
                 if let lastActionRejection {
                     PromptPanelSection(title: "Last rejection", detail: lastActionRejection.category.rawValue, isHighlighted: true) {
                         Text(lastActionRejection.message)
-                            .font(.system(size: 11, weight: .bold))
+                            .font(ArenaMenuStyle.label(11, .bold))
                             .foregroundStyle(MagicPalette.warningAmber)
                     }
                 }
@@ -232,7 +232,7 @@ struct PromptDebugInspector: View {
                 if let actions = snapshot.legalActions, !actions.isEmpty {
                     PromptPanelSection(title: "Legal action types", detail: "\(actions.count)", isHighlighted: false) {
                         Text(Array(Set(actions.map(\.type))).sorted().joined(separator: ", "))
-                            .font(.system(size: 10, weight: .bold))
+                            .font(ArenaMenuStyle.label(10, .bold))
                             .foregroundStyle(.white.opacity(0.72))
                     }
                 }
@@ -247,11 +247,11 @@ struct PromptDebugInspector: View {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 HStack(spacing: 8) {
                     Text(row.0.uppercased())
-                        .font(.system(size: 8, weight: .black))
+                        .font(ArenaMenuStyle.label(8, .black))
                         .foregroundStyle(MagicPalette.antiqueGold)
                         .frame(width: 76, alignment: .leading)
                     Text(row.1)
-                        .font(.system(size: 10, weight: .bold))
+                        .font(ArenaMenuStyle.label(10, .bold))
                         .foregroundStyle(.white.opacity(0.82))
                         .lineLimit(2)
                         .minimumScaleFactor(0.7)
@@ -302,7 +302,7 @@ struct GameManagementMenu: View {
                     // The game itself first (Caleb, 2026-10-11): concede, start over or leave without scrolling.
                     if snapshot.isSpectating {
                         Label("You’re out of this game and watching the others play. Quit when you’re done.", systemImage: "eye.fill")
-                            .font(.system(size: 12, weight: .semibold, design: .serif))
+                            .font(ArenaMenuStyle.title(12, .semibold))
                             .foregroundStyle(TavernPalette.parchment.opacity(0.8))
                             .accessibilityIdentifier("board.menu.spectating")
                     }
@@ -355,7 +355,7 @@ struct GameManagementMenu: View {
                                 Label("Messages", systemImage: "bubble.left.and.bubble.right.fill")
                                 if friendMessages.unread > 0 {
                                     Text("\(friendMessages.unread)")
-                                        .font(.system(size: 11, weight: .black)).monospacedDigit().foregroundStyle(.white)
+                                        .font(ArenaMenuStyle.label(11, .black)).monospacedDigit().foregroundStyle(.white)
                                         .padding(.horizontal, 6).frame(minWidth: 20, minHeight: 20)
                                         .background(TavernPalette.ember, in: Capsule())
                                 }
@@ -433,7 +433,7 @@ private struct GameMenuSectionLabel: View {
 
     var body: some View {
         Text(text.uppercased())
-            .font(.system(size: 12, weight: .heavy, design: .serif))
+            .font(ArenaMenuStyle.title(12, .heavy))
             .tracking(1)
             .foregroundStyle(TavernPalette.label)
             .padding(.top, 6)
@@ -451,9 +451,9 @@ struct RememberedChoicesPanel: View {
         if answerActions.rememberedAnswers > 0 || answerActions.rememberedTriggerOrders > 0 {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Remembered this game")
-                    .font(.system(size: 15, weight: .bold, design: .serif))
+                    .font(ArenaMenuStyle.title(15))
                 Text("XMage answers these for you until you forget them.")
-                    .font(.system(size: 12, design: .serif).italic())
+                    .font(ArenaMenuStyle.title(12, .regular).italic())
                     .foregroundStyle(TavernPalette.parchment.opacity(0.75))
                 if answerActions.rememberedAnswers > 0 {
                     Button("Ask Again (\(answerActions.rememberedAnswers) answered)") { answerActions.forgetAnswers() }
@@ -480,10 +480,10 @@ struct PhaseChip: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(label.uppercased())
-                .font(.system(size: 6, weight: .black))
+                .font(ArenaMenuStyle.label(6, .black))
                 .foregroundStyle(active ? .black.opacity(0.7) : .white.opacity(0.55))
             Text(phase.compactPhaseTitle)
-                .font(.system(size: 9, weight: .black))
+                .font(ArenaMenuStyle.label(9, .black))
                 .foregroundStyle(active ? .black : .white)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)

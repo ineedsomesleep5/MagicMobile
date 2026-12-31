@@ -113,7 +113,7 @@ struct NativeDeckBuilderRow: View {
                 Button(action: increase) { Image(systemName: "plus").frame(width: 44, height: 44) }
                     .disabled(!canAdd).accessibilityLabel("Add one \(row.cardName)")
             }.buttonStyle(.borderless)
-        }.background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.white.opacity(0.1)))
+        }.background(ArenaMenuStyle.veil(0.07), in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(ArenaMenuStyle.veil(0.1)))
     }
 }

@@ -121,7 +121,7 @@ struct DeckHeroArt: View {
     let colors: [String]
     var art: CardArtSelection = .active
     @ObservedObject var scroll: DeckHeroScroll
-    static let ground = ArenaGlass.ground
+    static var ground: Color { ArenaGlass.ground }
     static let height: CGFloat = 400
 
     var body: some View {
@@ -151,10 +151,10 @@ struct GlassRound<Label: View>: View {
     var pressed = false
     @ViewBuilder let label: () -> Label
     var body: some View {
-        label().labelStyle(.iconOnly).font(.system(size: 17, weight: .semibold)).foregroundStyle(ArenaMenuStyle.text)
+        label().labelStyle(.iconOnly).font(ArenaMenuStyle.label(17, .semibold)).foregroundStyle(ArenaMenuStyle.text)
             .frame(width: 44, height: 44)
             .background(Circle().fill(Color(red: 0.05, green: 0.06, blue: 0.08).opacity(pressed ? 0.85 : 0.6)))
-            .overlay(Circle().strokeBorder(.white.opacity(0.2), lineWidth: 1))
+            .overlay(Circle().strokeBorder(ArenaMenuStyle.veil(0.2), lineWidth: 1))
             .contentShape(Circle())
     }
 }

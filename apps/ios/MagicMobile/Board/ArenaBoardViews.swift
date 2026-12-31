@@ -315,7 +315,7 @@ struct ArenaHeroMedallion: View {
     private var lifePlaque: some View {
         Group {
             if player.isOut {
-                Text("Out").font(.system(size: diameter * 0.17, weight: .bold)).foregroundStyle(Color.gray)
+                Text("Out").font(ArenaMenuStyle.label(diameter * 0.17, .bold)).foregroundStyle(Color.gray)
             } else {
                 Text("\(player.life)")
                     .font(ArenaMenuStyle.title(diameter * 0.26, .bold))
@@ -485,7 +485,7 @@ struct ArenaCountBadge: View {
 
     var body: some View {
         Text("\(count)")
-            .font(.system(size: max(11, size * 0.5), weight: .bold))
+            .font(ArenaMenuStyle.label(max(11, size * 0.5), .bold))
             .monospacedDigit()
             .foregroundStyle(Color.white)
             .padding(.horizontal, max(5, size * 0.18))
@@ -972,7 +972,7 @@ struct ArenaStackTab: View {
                 if tucked {
                     Image(systemName: "chevron.left").font(.system(size: 11, weight: .black))
                     if count > 1 {
-                        Text("\(count)").font(.system(size: 12, weight: .black, design: .serif)).monospacedDigit()
+                        Text("\(count)").font(ArenaMenuStyle.title(12, .black)).monospacedDigit()
                     }
                 }
             }
@@ -1194,14 +1194,13 @@ struct ArenaStackCard: View {
 /// leather and parchment: one flat dark tone with a faint pale edge. No gradients and no gold lines (Caleb, 2026-12-30: "we
 /// have that light gradient background, it doesn't look modern, there's too many boxes"); gold is for what is chosen.
 enum ArenaGlass {
-    static let top = Color(red: 0.078, green: 0.09, blue: 0.122)
-    static let bottom = Color(red: 0.071, green: 0.082, blue: 0.112)
-    static let hairline = LinearGradient(colors: [Color(red: 0.96, green: 0.94, blue: 0.88).opacity(0.2),
-                                                  Color(red: 0.96, green: 0.94, blue: 0.88).opacity(0.14)],
-                                         startPoint: .top, endPoint: .bottom)
+    // The chosen look's (LookSkin); today's values stand there.
+    static var top: Color { LookSkin.current.glassTop }
+    static var bottom: Color { LookSkin.current.glassBottom }
+    static var hairline: LinearGradient { LookSkin.current.hairline }
     /// The page itself, under everything.
-    static let ground = Color(red: 0.043, green: 0.051, blue: 0.067)
-    static let text = Color(red: 0.95, green: 0.92, blue: 0.86)
+    static var ground: Color { LookSkin.current.ground }
+    static var text: Color { LookSkin.current.text }
 }
 
 /// A filled glass surface (sheets, pop-overs, full-width backings).
@@ -1332,7 +1331,7 @@ struct ArenaCloseLabel: View {
             .font(.system(size: 13, weight: .black))
             .foregroundStyle(ArenaGlass.text)
             .frame(width: 32, height: 32)
-            .background(Circle().fill(Color.white.opacity(0.1)))
+            .background(Circle().fill(ArenaMenuStyle.veil(0.1)))
             .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
     }
 }
@@ -1391,7 +1390,7 @@ struct ArenaAbilityCard: View {
             shape.fill(LinearGradient(colors: [frame, frame.opacity(0.75)], startPoint: .top, endPoint: .bottom))
             VStack(spacing: 0) {
                 Text(source?.card.name ?? name ?? "Ability")
-                    .font(.system(size: max(10, size.width * 0.075), weight: .bold, design: .serif))
+                    .font(ArenaMenuStyle.title(max(10, size.width * 0.075)))
                     .foregroundStyle(Color(red: 0.08, green: 0.07, blue: 0.06))
                     .lineLimit(1).minimumScaleFactor(0.6)
                     .padding(.horizontal, size.width * 0.05)
@@ -1409,7 +1408,7 @@ struct ArenaAbilityCard: View {
                 .frame(height: size.height * 0.4)
                 .clipped()
                 Text(kind)
-                    .font(.system(size: max(9, size.width * 0.062), weight: .semibold, design: .serif))
+                    .font(ArenaMenuStyle.title(max(9, size.width * 0.062), .semibold))
                     .foregroundStyle(Color(red: 0.08, green: 0.07, blue: 0.06))
                     .padding(.horizontal, size.width * 0.05)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -1418,7 +1417,7 @@ struct ArenaAbilityCard: View {
                 ZStack(alignment: .topLeading) {
                     Color(red: 0.97, green: 0.95, blue: 0.9)
                     GameRulesText(source: PromptDisplayText.clean(text), symbolSize: max(9, size.width * 0.06))
-                        .font(.system(size: max(9, size.width * 0.062), weight: .regular, design: .serif))
+                        .font(ArenaMenuStyle.title(max(9, size.width * 0.062), .regular))
                         .foregroundStyle(Color(red: 0.1, green: 0.08, blue: 0.06))
                         .minimumScaleFactor(0.55)
                         .padding(size.width * 0.06)
@@ -1432,7 +1431,7 @@ struct ArenaAbilityCard: View {
         .overlay(alignment: .bottom) {
             if let loyalty {
                 Text(loyalty)
-                    .font(.system(size: max(12, size.width * 0.1), weight: .heavy, design: .serif))
+                    .font(ArenaMenuStyle.title(max(12, size.width * 0.1), .heavy))
                     .foregroundStyle(.white)
                     .frame(width: size.width * 0.32, height: size.width * 0.24)
                     .background(ArenaShieldShape().fill(Color(red: 0.08, green: 0.08, blue: 0.1)))
@@ -1490,7 +1489,7 @@ struct ArenaAbilityBrowser: View {
             Color.black.opacity(peeking ? 0 : 0.8).ignoresSafeArea().allowsHitTesting(!peeking).accessibilityHidden(true)
             VStack(spacing: 12) {
                 Text(ordering ? "Order your triggers" : "Choose an ability")
-                    .font(.system(size: 22, weight: .bold, design: .serif))
+                    .font(ArenaMenuStyle.title(22))
                     .foregroundStyle(ArenaGlass.text)
                     .shadow(color: .black, radius: 2)
                 Text(ordering ? "Tap them in the order they resolve: 1 resolves first." : PromptDisplayText.clean(prompt.message))
@@ -1655,7 +1654,7 @@ struct ArenaStackBrowser: View {
         VStack(spacing: 6) {
             HStack(spacing: 10) {
                 Text(choosing ? PromptDisplayText.clean(snapshot.promptEnvelopeV2?.message ?? "Choose one") : "The Stack")
-                    .font(.system(size: choosing ? 19 : 22, weight: .bold, design: .serif))
+                    .font(ArenaMenuStyle.title(choosing ? 19 : 22))
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
@@ -1824,7 +1823,7 @@ struct ArenaQuestionStage<Answers: View>: View {
             VStack(spacing: landscape ? 10 : 18) {
                 VStack(spacing: 4) {
                 GameRulesText(source: headline.title, cardName: object?.displaySourceName ?? card?.card.name, symbolSize: 18)
-                    .font(.system(size: landscape ? 20 : 22, weight: .bold, design: .serif))
+                    .font(ArenaMenuStyle.title(landscape ? 20 : 22))
                     .foregroundStyle(ArenaGlass.text)
                     .shadow(color: .black, radius: 2)
                     .multilineTextAlignment(.center)
@@ -2000,7 +1999,7 @@ struct ArenaBrowserFrame<Content: View, Footer: View>: View {
             VStack(spacing: landscape ? 8 : 12) {
                 VStack(spacing: 4) {
                     Text(title)
-                        .font(.system(size: landscape ? 22 : 24, weight: .bold, design: .serif))
+                        .font(ArenaMenuStyle.title(landscape ? 22 : 24))
                         .foregroundStyle(ArenaGlass.text)
                         .shadow(color: .black, radius: 2)
                         .multilineTextAlignment(.center)
@@ -2253,7 +2252,7 @@ struct ArenaPlayerCard: View {
                     .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(name)
-                        .font(.system(size: 17, weight: .bold, design: .serif))
+                        .font(ArenaMenuStyle.title(17))
                         .foregroundStyle(ArenaGlass.text)
                         .lineLimit(1).minimumScaleFactor(0.7)
                     Text(player.isOut ? "Out of the game" : "\(player.life) life")
@@ -2498,7 +2497,7 @@ struct ArenaPlayerChoice: View {
                             if let player = seat.player {
                                 ArenaHeroMedallion(player: player, diameter: diameter)
                             } else {
-                                Circle().fill(Color.white.opacity(0.08)).frame(width: diameter, height: diameter)
+                                Circle().fill(ArenaMenuStyle.veil(0.08)).frame(width: diameter, height: diameter)
                                     .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 2))
                             }
                             Text(seat.name)
@@ -2543,7 +2542,7 @@ struct ArenaAmountPill: View {
                     VStack(spacing: -1) {
                         Text(label).font(ArenaMenuStyle.font(12, .bold))
                         Text(label.hasSuffix("X") ? "X = \(current)" : "\(current)")
-                            .font(.system(size: 18, weight: .heavy, design: .serif)).monospacedDigit()
+                            .font(ArenaMenuStyle.title(18, .heavy)).monospacedDigit()
                             .contentTransition(.numericText(value: Double(current)))
                     }
                     .foregroundStyle(Color(red: 1, green: 0.93, blue: 0.75))
@@ -2585,7 +2584,7 @@ struct ArenaAmountPill: View {
             return true
         } label: {
             Text(title)
-                .font(.system(size: abs(places) == 1 ? 22 : 15, weight: .heavy, design: .serif))
+                .font(ArenaMenuStyle.title(abs(places) == 1 ? 22 : 15, .heavy))
                 .foregroundStyle(ArenaGlass.text.opacity(blocked ? 0.35 : 1))
                 .frame(width: abs(places) == 1 ? 48 : 42, height: 42)
                 .background(Capsule().fill(LinearGradient(colors: [ArenaGlass.top, ArenaGlass.bottom], startPoint: .top, endPoint: .bottom)))
@@ -2759,7 +2758,7 @@ struct ArenaSplitBrowser: View {
         let fill: Color = lethal ? Self.blood.opacity(0.92) : Color.black.opacity(0.6)
         let rim: AnyShapeStyle = lethal ? AnyShapeStyle(Color(red: 1, green: 0.45, blue: 0.3)) : AnyShapeStyle(ArenaGlass.hairline)
         return Text("\(value)")
-            .font(.system(size: 34, weight: .heavy, design: .serif))
+            .font(ArenaMenuStyle.title(34, .heavy))
             .monospacedDigit()
             .foregroundStyle(.white)
             .shadow(color: .black, radius: 3)
@@ -2794,7 +2793,7 @@ struct ArenaSplitBrowser: View {
             return true
         } label: {
             Text(title)
-                .font(.system(size: 22, weight: .heavy, design: .serif))
+                .font(ArenaMenuStyle.title(22, .heavy))
                 .foregroundStyle(ArenaGlass.text.opacity(blocked ? 0.35 : 1))
                 .frame(width: 50, height: 40)
                 .background(Capsule().fill(LinearGradient(colors: [ArenaGlass.top, ArenaGlass.bottom], startPoint: .top, endPoint: .bottom)))

@@ -122,10 +122,10 @@ struct DeckStudioEDHRECPanel: View {
     var body: some View {
         VStack(spacing: 12) {
             if model.resolving {
-                HStack(spacing: 12) { ProgressView(); Text("Opening EDHREC").font(.system(size: 15)).foregroundStyle(ArenaMenuStyle.dim); Spacer(); Button("Cancel") { model.pause() }.foregroundStyle(ArenaMenuStyle.gold) }
+                HStack(spacing: 12) { ProgressView(); Text("Opening EDHREC").font(ArenaMenuStyle.label(15)).foregroundStyle(ArenaMenuStyle.dim); Spacer(); Button("Cancel") { model.pause() }.foregroundStyle(ArenaMenuStyle.gold) }
                     .frame(minHeight: 44)
             }
-            if let error = model.error { Text(error).font(.system(size: 14)).foregroundStyle(DeckStudioPalette.warning).frame(maxWidth: .infinity, alignment: .leading) }
+            if let error = model.error { Text(error).font(ArenaMenuStyle.label(14)).foregroundStyle(DeckStudioPalette.warning).frame(maxWidth: .infinity, alignment: .leading) }
             if let webView = model.webView {
                 EDHRECControls(model: model, commanders: leaders, full: false, toggle: { GameAudio.shared.play(.uiOpen); full = true })
                 DeckStudioWebSurface(webView: webView, active: !full)
@@ -169,9 +169,9 @@ struct DeckStudioEDHRECPanel: View {
             }
             DisclosureGroup("What EDHREC sees") {
                 Text("Scryfall gets the commander's name to find its page, then EDHREC and its providers get your visit and IP address. MagicMobile sends no deck and reads nothing from the site. Its cookies are dropped when you close it.")
-                    .font(.system(size: 14)).foregroundStyle(ArenaMenuStyle.dim)
+                    .font(ArenaMenuStyle.label(14)).foregroundStyle(ArenaMenuStyle.dim)
             }
-            .font(.system(size: 15, weight: .medium))
+            .font(ArenaMenuStyle.label(15, .medium))
         }
     }
 }

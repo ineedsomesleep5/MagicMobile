@@ -102,7 +102,7 @@ private struct ArenaMenuPanelHost<Content: View>: View {
         shown
             .frame(maxWidth: ArenaPanelMetrics.column, maxHeight: .infinity, alignment: .top)
             .frame(maxWidth: .infinity)
-            .background(ArenaGlass.ground.ignoresSafeArea())
+            .background { if LookSkin.look == .today { ArenaGlass.ground.ignoresSafeArea() } else { LookGround(page: .sheet) } }
     }
 
     /// What you were doing, blurred and dark behind a question.
@@ -150,8 +150,14 @@ struct ArenaPanelHeader: View {
     var body: some View {
         HStack(spacing: 8) {
             if let back { PlayBackButton(identifier: "panel.back", action: back) }
-            Text(title).font(ArenaMenuStyle.title(verticalSizeClass == .compact ? 25 : 30)).foregroundStyle(ArenaMenuStyle.text)
-                .lineLimit(1).minimumScaleFactor(0.7)
+            Group {
+                if LookSkin.look == .today {
+                    Text(title).font(ArenaMenuStyle.title(verticalSizeClass == .compact ? 25 : 30)).foregroundStyle(ArenaMenuStyle.text)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                } else {
+                    LookTitle(text: title, size: verticalSizeClass == .compact ? 25 : 30)
+                }
+            }
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
             ArenaPanelCloseButton(identifier: closeIdentifier) { if let panelClose { panelClose() } else { dismiss() } }
@@ -200,14 +206,15 @@ struct ArenaOptionsView: View {
     }
 
     enum Page: String, CaseIterable, Identifiable {
-        case gameplay, board, audio, display, performance, support, about, feedback, soundLab, phaseStops
+        case look, gameplay, board, audio, display, performance, support, about, feedback, soundLab, phaseStops
         var id: String { rawValue }
         /// The settings, then what stands under them. The Sound Lab opens from Audio and Phase Stops from Gameplay.
-        static let listed: [Page] = [.gameplay, .board, .audio, .display, .performance]
+        static let listed: [Page] = (AppLook.offered().count > 1 ? [.look] : []) + [.gameplay, .board, .audio, .display, .performance]
         static let links: [Page] = [.support, .about, .feedback]
 
         var title: String {
             switch self {
+            case .look: return String(localized: "Look")
             case .gameplay: return String(localized: "Gameplay")
             case .board: return String(localized: "Board")
             case .audio: return String(localized: "Audio")
@@ -296,6 +303,8 @@ struct ArenaOptionsView: View {
 
     @ViewBuilder private func content(_ page: Page) -> some View {
         switch page {
+        case .look:
+            LookPicker()
         case .gameplay:
             GameplayOptions().environment(\.arenaOpenPhaseStops, { self.page = .phaseStops })
         case .phaseStops:

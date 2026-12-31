@@ -61,15 +61,15 @@ struct DeckStudioAnalysisContent: View {
                 }
                 if !statistics.unknownNames.isEmpty {
                     PageSection(title: "Unknown cards", count: statistics.unknownNames.count) {
-                        ForEach(statistics.unknownNames, id: \.self) { Text($0).font(.system(size: 16)).foregroundStyle(DeckStudioPalette.warning) }
+                        ForEach(statistics.unknownNames, id: \.self) { Text($0).font(ArenaMenuStyle.label(16)).foregroundStyle(DeckStudioPalette.warning) }
                     }
                 }
                 if !curveOnly {
                     DisclosureGroup("About these numbers") {
                         Text("They count the main deck; a card of two types or colors counts in both. Mana symbols are printed costs, not mana sources. The opening hand counts printed lands in \(statistics.cardCount) cards, with no mulligans, tutors or extra draws. Validate deck, in the ⋯ menu, checks the rules.")
-                            .font(.system(size: 14)).foregroundStyle(ArenaMenuStyle.dim)
+                            .font(ArenaMenuStyle.label(14)).foregroundStyle(ArenaMenuStyle.dim)
                     }
-                    .font(.system(size: 15, weight: .medium))
+                    .font(ArenaMenuStyle.label(15, .medium))
                 }
             } else { DeckStudioNotice(title: "Analysis unavailable", message: "Wait for the local metadata catalogue or fix malformed draft entries. Your saved deck is unchanged.") }
         }
@@ -98,7 +98,7 @@ struct DeckStudioAnalysisContent: View {
                     let on = selectedBin == bin
                     Button { GameAudio.shared.play(.uiTap); withAnimation(.easeOut(duration: 0.2)) { selectedBin = on ? nil : bin } } label: {
                         VStack(spacing: 7) {
-                            Text("\(bins[bin])").font(.system(size: 14, weight: .semibold)).monospacedDigit().foregroundStyle(on ? ArenaMenuStyle.gold : ArenaMenuStyle.dim)
+                            Text("\(bins[bin])").font(ArenaMenuStyle.label(14, .semibold)).monospacedDigit().foregroundStyle(on ? ArenaMenuStyle.gold : ArenaMenuStyle.dim)
                             UnevenRoundedRectangle(topLeadingRadius: 7, bottomLeadingRadius: 2, bottomTrailingRadius: 2, topTrailingRadius: 7, style: .continuous)
                                 .fill(LinearGradient(colors: on || selectedBin == nil ? [ArenaMenuStyle.gold, ArenaMenuStyle.gold.opacity(0.55)] : [Color.white.opacity(0.2), Color.white.opacity(0.1)],
                                                      startPoint: .top, endPoint: .bottom))
@@ -117,7 +117,7 @@ struct DeckStudioAnalysisContent: View {
                     .transition(.opacity)
             }
             if statistics.unknownTypeCount > 0 || statistics.unknownManaValueCount > 0 {
-                Text("\(max(statistics.unknownTypeCount, statistics.unknownManaValueCount)) cards aren't in the card list and are left out.").font(.system(size: 14)).foregroundStyle(DeckStudioPalette.warning)
+                Text("\(max(statistics.unknownTypeCount, statistics.unknownManaValueCount)) cards aren't in the card list and are left out.").font(ArenaMenuStyle.label(14)).foregroundStyle(DeckStudioPalette.warning)
             }
         }
     }
@@ -168,7 +168,7 @@ struct DeckStudioAnalysisContent: View {
                 Text(value, format: .percent.precision(.fractionLength(0))).font(ArenaMenuStyle.title(52)).monospacedDigit().foregroundStyle(ArenaMenuStyle.gold)
                     .contentTransition(.numericText()).animation(.easeOut(duration: 0.2), value: value)
                     .accessibilityLabel("\(value.formatted(.percent.precision(.fractionLength(0)))) chance of at least \(requiredLands) lands in \(cardsSeen) cards")
-            } else { Text("Needs \(cardsSeen) known cards").font(.system(size: 15)).foregroundStyle(ArenaMenuStyle.dim) }
+            } else { Text("Needs \(cardsSeen) known cards").font(ArenaMenuStyle.label(15)).foregroundStyle(ArenaMenuStyle.dim) }
             BinderStepper("At least \(requiredLands) \(requiredLands == 1 ? "land" : "lands")", value: $requiredLands, in: 1...7)
             BinderStepper("In \(cardsSeen) cards", value: $cardsSeen, in: 7...30)
         }

@@ -1,0 +1,62 @@
+import SwiftUI
+
+/// A look's colours and letters for every page, sheet and choice screen (docs/THEMES.md). `ArenaMenuStyle` and `ArenaGlass` answer
+/// with the chosen look's, so a page written with those names is drawn in every look. Today's values are the ones the app has had.
+struct LookSkin {
+    /// Words on the page, and quieter words.
+    var text = Color(red: 0.95, green: 0.92, blue: 0.86)
+    var dimming = 0.66
+    /// The accent: values, chosen words, small headings.
+    var gold = Color(red: 0.98, green: 0.84, blue: 0.52)
+    /// The warm light behind a chosen thing, and the Play panel's seam.
+    var ember = Color(red: 1, green: 0.50, blue: 0.30)
+    var seam = Color(red: 1, green: 0.52, blue: 0.20)
+    /// A win in gold, a loss in a muted rose (no web green and red).
+    var win = Color(red: 0.98, green: 0.84, blue: 0.52)
+    var loss = Color(red: 0.84, green: 0.56, blue: 0.53)
+    /// Engraved metal for the chosen emblem; a dull pewter for the rest.
+    var metal = LinearGradient(colors: [Color(red: 1, green: 0.95, blue: 0.78), Color(red: 0.94, green: 0.75, blue: 0.42), Color(red: 0.60, green: 0.39, blue: 0.14)],
+                               startPoint: .top, endPoint: .bottom)
+    var pewter = LinearGradient(colors: [Color(red: 0.90, green: 0.87, blue: 0.80), Color(red: 0.58, green: 0.54, blue: 0.48)], startPoint: .top, endPoint: .bottom)
+    /// The chosen segment, row diamond or tab fill, and the words on it.
+    var goldFill = LinearGradient(colors: [Color(red: 1, green: 0.88, blue: 0.56), Color(red: 0.80, green: 0.56, blue: 0.22)], startPoint: .top, endPoint: .bottom)
+    var onGold = Color(red: 0.11, green: 0.06, blue: 0.03)
+    /// The call to action's own colour where it is only a spot (a switch, a small round button), and the rim around it.
+    var orange = LinearGradient(stops: [.init(color: Color(red: 1, green: 0.70, blue: 0.29), location: 0),
+                                        .init(color: Color(red: 0.957, green: 0.478, blue: 0.11), location: 0.48),
+                                        .init(color: Color(red: 0.79, green: 0.26, blue: 0.05), location: 1)], startPoint: .top, endPoint: .bottom)
+    var orangeRim = Color(red: 1, green: 0.84, blue: 0.59).opacity(0.9)
+    /// The page itself, and a sheet over it from top to foot.
+    var ground = Color(red: 0.043, green: 0.051, blue: 0.067)
+    var glassTop = Color(red: 0.078, green: 0.09, blue: 0.122)
+    var glassBottom = Color(red: 0.071, green: 0.082, blue: 0.112)
+    var hairline = LinearGradient(colors: [Color(red: 0.96, green: 0.94, blue: 0.88).opacity(0.2), Color(red: 0.96, green: 0.94, blue: 0.88).opacity(0.14)],
+                                  startPoint: .top, endPoint: .bottom)
+    /// A light page with dark words. Fills that lighten a dark page then darken it (`ArenaMenuStyle.veil`), and the shadow behind
+    /// words becomes a light one (`shade`).
+    var light = false
+    /// Titles, names on plates and big numbers; and labels, rows, captions and body.
+    var title: (CGFloat, Font.Weight) -> Font = { .system(size: $0, weight: $1, design: .serif) }
+    var label: (CGFloat, Font.Weight) -> Font = { .system(size: $0, weight: $1) }
+
+    static let today = LookSkin()
+
+    /// The chosen look's. The root view sets it before it draws and gives its pages the look's name as identity, so a change
+    /// redraws everything at once.
+    private(set) static var current = of(.stored)
+    private(set) static var look = AppLook.stored
+
+    static func use(_ look: AppLook) {
+        guard look != self.look else { return }
+        self.look = look
+        current = of(look)
+    }
+
+    private static func of(_ look: AppLook) -> LookSkin {
+        switch look {
+        case .today: today
+        case .ink: .ink
+        default: .modern
+        }
+    }
+}

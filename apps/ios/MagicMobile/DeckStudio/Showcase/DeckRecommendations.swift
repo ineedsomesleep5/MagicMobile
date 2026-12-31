@@ -245,7 +245,7 @@ struct DeckRecommendations: View {
                             Text("\(item.rawValue)").font(ArenaMenuStyle.title(lit ? 32 : 24)).monospacedDigit()
                                 .foregroundStyle(lit ? SwellStyle.bracket(item.rawValue) : ArenaMenuStyle.dim)
                                 .shadow(color: lit ? SwellStyle.bracket(item.rawValue).opacity(0.6) : .clear, radius: 9).frame(height: 36)
-                            Text(item == bracket ? String(localized: "Now") : item.name).font(.system(size: 13, weight: .semibold))
+                            Text(item == bracket ? String(localized: "Now") : item.name).font(ArenaMenuStyle.label(13, .semibold))
                                 .foregroundStyle(lit ? ArenaMenuStyle.text : ArenaMenuStyle.dim).lineLimit(1).minimumScaleFactor(0.65)
                         }
                         .frame(minWidth: 40, minHeight: 60).contentShape(Rectangle())
@@ -283,7 +283,7 @@ struct DeckRecommendations: View {
                 .buttonStyle(.plain).accessibilityLabel(entry.card.name)
             VStack(alignment: .leading, spacing: 3) {
                 Text(entry.card.name).font(ArenaMenuStyle.title(16)).foregroundStyle(ArenaMenuStyle.text).lineLimit(2).minimumScaleFactor(0.85)
-                Text(entry.reason).font(.system(size: 13, weight: .medium)).foregroundStyle(ArenaMenuStyle.gold).lineLimit(2)
+                Text(entry.reason).font(ArenaMenuStyle.label(13, .medium)).foregroundStyle(ArenaMenuStyle.gold).lineLimit(2)
             }
             .padding(.leading, 6).frame(maxWidth: .infinity, alignment: .leading)
             Button("Swap") { GameAudio.shared.play(.uiConfirm); GameHaptics.selection(); swap?(item.old.name, entry.card.name) }

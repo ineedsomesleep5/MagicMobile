@@ -157,7 +157,7 @@ struct DeckStudioWorkspaceScreen: View {
             }
             .binderConfirm(DeckStudioPlayText.setQuantity, isPresented: $showBulkQuantity, message: DeckStudioPlayText.quantityMessage) {
                 TextField("Quantity", text: $bulkQuantity).keyboardType(.numberPad)
-                    .font(.system(size: 17, weight: .semibold, design: .serif)).multilineTextAlignment(.center)
+                    .font(ArenaMenuStyle.title(17, .semibold)).multilineTextAlignment(.center)
                     .padding(.vertical, 10).background(DeckStudioPalette.surfaceElevated, in: RoundedRectangle(cornerRadius: 8))
                     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Binder.brass, lineWidth: 1))
                 Button("Apply") { applyBulkQuantity() }
@@ -579,12 +579,12 @@ struct DeckStudioWorkspaceScreen: View {
         return HStack(alignment: .bottom, spacing: 5) {
             ForEach(0..<8, id: \.self) { bin in
                 VStack(spacing: 2) {
-                    Text("\(bins[bin])").font(.system(size: 8.5, weight: .bold)).monospacedDigit()
+                    Text("\(bins[bin])").font(ArenaMenuStyle.label(8.5, .bold)).monospacedDigit()
                         .foregroundStyle(ArenaMenuStyle.dim).opacity(bins[bin] == 0 ? 0 : 1)
                     RoundedRectangle(cornerRadius: 2)
                         .fill(LinearGradient(colors: [ArenaMenuStyle.gold, ArenaMenuStyle.gold.opacity(0.45)], startPoint: .top, endPoint: .bottom))
                         .frame(height: max(2, 30 * CGFloat(bins[bin]) / CGFloat(top)))
-                    Text(bin == 7 ? "7+" : "\(bin)").font(.system(size: 9, weight: .heavy)).foregroundStyle(ArenaMenuStyle.text.opacity(0.8))
+                    Text(bin == 7 ? "7+" : "\(bin)").font(ArenaMenuStyle.label(9, .heavy)).foregroundStyle(ArenaMenuStyle.text.opacity(0.8))
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -702,7 +702,7 @@ struct DeckStudioWorkspaceScreen: View {
                     .shadow(color: .black.opacity(0.3), radius: 3, y: 2)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(model.draft.name.isEmpty ? "Untitled draft" : model.draft.name)
-                        .font(.system(size: 20, weight: .bold, design: .serif)).lineLimit(1).minimumScaleFactor(0.6)
+                        .font(ArenaMenuStyle.title(20)).lineLimit(1).minimumScaleFactor(0.6)
                         .accessibilityAddTraits(.isHeader)
                     HStack(spacing: 6) {
                         DeckStudioColorIdentity(colors: DeckStudioDraftPresentation.colors(model.draft, metadata: metadata))

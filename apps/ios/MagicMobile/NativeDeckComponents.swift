@@ -22,7 +22,7 @@ struct NativeDeckCover: View {
             }.foregroundStyle(.white).padding(12)
         }
         .frame(height: 200)
-        .background(.white.opacity(0.06))
+        .background(ArenaMenuStyle.veil(0.06))
         .clipShape(RoundedRectangle(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(selected ? MagicPalette.antiqueGold : .white.opacity(0.12)))
         .contentShape(Rectangle())
@@ -85,7 +85,7 @@ struct NativeDeckCardRow: View {
                         Image(systemName: "rectangle.portrait")
                             .font(.title3).foregroundStyle(MagicPalette.parchment.opacity(0.7))
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .background(.white.opacity(0.06))
+                            .background(ArenaMenuStyle.veil(0.06))
                     }
                         .frame(width: 43, height: 60)
                         .clipShape(RoundedRectangle(cornerRadius: 4))
@@ -128,7 +128,7 @@ struct NativeDeckGroupHeader: View {
             Text(CardCountText.label(count)).font(.caption).foregroundStyle(.secondary)
         }
         .padding(.horizontal, 10).padding(.vertical, 9)
-        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 6))
+        .background(ArenaMenuStyle.veil(0.07), in: RoundedRectangle(cornerRadius: 6))
     }
 }
 
@@ -179,7 +179,7 @@ struct NativeDeckBasicLandTools: View {
                                 .disabled(!supported(name) || !canAdd).accessibilityLabel("Add one basic \(name)")
                                 .accessibilityIdentifier("nativeDeck.basic.add.\(name)")
                         }.buttonStyle(.borderless)
-                    }.padding(.top, 8).background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 8))
+                    }.padding(.top, 8).background(ArenaMenuStyle.veil(0.05), in: RoundedRectangle(cornerRadius: 8))
                 }
             }
         }.font(.subheadline.weight(.semibold))
@@ -233,7 +233,7 @@ struct NativeDeckStatsPanel: View {
             }
             Text("Counts include quantities. Multitype cards can appear in more than one type total. Unknown type: \(statistics.unknownTypeCount); unknown mana value: \(statistics.unknownManaValueCount); unknown mana cost: \(statistics.unknownManaCostCount). Unknown types are excluded from the curve. These statistics do not certify legality or predict mana production.")
                 .font(.caption).foregroundStyle(.secondary)
-        }.padding(16).background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 14))
+        }.padding(16).background(ArenaMenuStyle.veil(0.05), in: RoundedRectangle(cornerRadius: 14))
     }
 }
 
@@ -319,7 +319,7 @@ struct NativeDeckCardImage: View {
                 Text(failed ? "Artwork unavailable" : "Artwork downloads are optional").font(.caption2)
             }.padding(12).frame(maxWidth: .infinity, maxHeight: .infinity)
                 .foregroundStyle(MagicPalette.parchment)
-                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+                .background(ArenaMenuStyle.veil(0.06), in: RoundedRectangle(cornerRadius: 10))
         }.accessibilityElement(children: .ignore).accessibilityLabel(name.isEmpty ? "Deck cover" : name)
     }
 }

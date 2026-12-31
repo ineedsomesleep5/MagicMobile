@@ -252,7 +252,7 @@ struct BinderCoin<Label: View>: View {
     var body: some View {
         // A glass circle with a gold symbol; lit is an ember symbol (a favourite).
         label
-            .font(.system(size: 13, weight: .black))
+            .font(ArenaMenuStyle.label(13, .black))
             .foregroundStyle(lit ? ArenaMenuStyle.ember : ArenaMenuStyle.gold)
             .shadow(color: lit ? ArenaMenuStyle.ember.opacity(0.8) : .clear, radius: 3)
             .frame(width: 30, height: 30)
@@ -320,7 +320,7 @@ struct BinderEmptyLeaf: View {
     var body: some View {
         VStack(spacing: 10) {
             BinderStamp(icon: icon, size: 56)
-            Text(title).font(.system(size: 20, weight: .bold, design: .serif)).foregroundStyle(ArenaMenuStyle.text)
+            Text(title).font(ArenaMenuStyle.title(20)).foregroundStyle(ArenaMenuStyle.text)
                 .multilineTextAlignment(.center)
             if let message {
                 Text(message).font(ArenaMenuStyle.font(14, .regular)).foregroundStyle(ArenaMenuStyle.dim)

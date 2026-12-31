@@ -16,7 +16,7 @@ struct GuidedGameCoachCard: View {
                     .accessibilityAddTraits(.isHeader)
             }
             Text(GuidedGameText.body(tip))
-                .font(.system(size: 14, weight: .medium, design: .serif))
+                .font(ArenaMenuStyle.title(14, .medium))
                 .foregroundStyle(TavernPalette.parchment)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("guided.tip.body")
@@ -73,7 +73,7 @@ struct GuidedGameWelcomeView: View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 8) {
                 Text(GuidedGameText.welcomeTitle).font(ArenaMenuStyle.title(34)).foregroundStyle(ArenaMenuStyle.text).accessibilityAddTraits(.isHeader)
-                Text(GuidedGameText.welcomeBody).font(.system(size: 17)).foregroundStyle(ArenaMenuStyle.dim)
+                Text(GuidedGameText.welcomeBody).font(ArenaMenuStyle.label(17)).foregroundStyle(ArenaMenuStyle.dim)
             }
             .fixedSize(horizontal: false, vertical: true).padding(.bottom, 8)
             Button(LessonText.start, action: playGuided).buttonStyle(ArenaPlayButtonStyle(fontSize: 22)).frame(height: 58)

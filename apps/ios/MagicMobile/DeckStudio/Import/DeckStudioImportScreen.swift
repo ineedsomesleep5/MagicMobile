@@ -241,9 +241,9 @@ struct DeckStudioImportScreen: View {
                 .disabled(busy || listing || archidektUser.trimmingCharacters(in: .whitespaces).isEmpty)
                 .accessibilityIdentifier("deckStudio.import.archidekt.find")
         }
-        Toggle("Leave out the sideboard and maybeboard", isOn: $excludeSideboards).font(.system(size: 15))
+        Toggle("Leave out the sideboard and maybeboard", isOn: $excludeSideboards).font(ArenaMenuStyle.label(15))
         Text("Shows that account's public decks. This contacts Archidekt.")
-            .font(.system(size: 13)).foregroundStyle(DeckStudioPalette.secondaryInk)
+            .font(ArenaMenuStyle.label(13)).foregroundStyle(DeckStudioPalette.secondaryInk)
         if listing { ProgressView("Asking Archidekt…") }
         if archidektSearched && archidektDecks.isEmpty && !listing {
             Text("No public decks found for \"\(archidektUser.trimmingCharacters(in: .whitespaces))\".").font(.callout)
@@ -375,7 +375,7 @@ struct DeckStudioImportScreen: View {
             } else if method == "Link" {
                 TextField("Archidekt or Moxfield link", text: $link)
                     .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().textFieldStyle(GrimoireFieldStyle())
-                Toggle("Leave out the sideboard and maybeboard", isOn: $excludeSideboards).font(.system(size: 15))
+                Toggle("Leave out the sideboard and maybeboard", isOn: $excludeSideboards).font(ArenaMenuStyle.label(15))
             } else {
                 archidektPicker
             }
@@ -393,7 +393,7 @@ struct DeckStudioImportScreen: View {
                 }
                 if !preview.unresolvedNames.isEmpty {
                     Text("Not in MagicMobile yet: \(preview.unresolvedNames.prefix(4).joined(separator: ", "))\(preview.unresolvedNames.count > 4 ? "…" : "")")
-                        .font(.system(size: 14)).foregroundStyle(DeckStudioPalette.warning)
+                        .font(ArenaMenuStyle.label(14)).foregroundStyle(DeckStudioPalette.warning)
                 }
                 DisclosureGroup("All cards") {
                     ForEach(draft.rows) { row in

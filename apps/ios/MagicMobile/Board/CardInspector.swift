@@ -181,7 +181,7 @@ struct CardInspector: View {
             if !liveState.isEmpty {
                 note {
                     Text(liveState.joined(separator: "  •  "))
-                        .font(.system(size: 13, weight: .semibold, design: .serif))
+                        .font(ArenaMenuStyle.title(13, .semibold))
                         .foregroundStyle(ArenaGlass.text)
                         .lineLimit(3).minimumScaleFactor(0.8)
                 }
@@ -189,9 +189,9 @@ struct CardInspector: View {
             ForEach(Array(glossary.prefix(compact ? 3 : 4).enumerated()), id: \.offset) { _, entry in
                 note {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(entry.keyword).font(.system(size: 14, weight: .bold, design: .serif)).foregroundStyle(gold)
+                        Text(entry.keyword).font(ArenaMenuStyle.title(14)).foregroundStyle(gold)
                         GameRulesText(source: entry.meaning, symbolSize: 13)
-                            .font(.system(size: 13, design: .serif)).foregroundStyle(ArenaGlass.text.opacity(0.9))
+                            .font(ArenaMenuStyle.title(13, .regular)).foregroundStyle(ArenaGlass.text.opacity(0.9))
                             .lineLimit(3).minimumScaleFactor(0.8)
                     }
                 }
@@ -199,13 +199,13 @@ struct CardInspector: View {
             if !rules.isEmpty {
                 note {
                     GameRulesText(source: rules, cardName: card.card.name, isHidden: !NativeCardArtworkPolicy.permitsLookup(card: card), symbolSize: 14)
-                        .font(.system(size: 14, design: .serif)).foregroundStyle(ArenaGlass.text)
+                        .font(ArenaMenuStyle.title(14, .regular)).foregroundStyle(ArenaGlass.text)
                         .lineLimit(compact ? 5 : 9).minimumScaleFactor(0.75)
                 }
             }
             if let reminder {
                 note {
-                    Text(reminder).font(.system(size: 12, design: .serif).italic()).foregroundStyle(ArenaGlass.text.opacity(0.85))
+                    Text(reminder).font(ArenaMenuStyle.title(12, .regular).italic()).foregroundStyle(ArenaGlass.text.opacity(0.85))
                         .lineLimit(4).minimumScaleFactor(0.8)
                         .accessibilityIdentifier("inspector.rulesReminder")
                 }
@@ -213,9 +213,9 @@ struct CardInspector: View {
             if !attached.isEmpty {
                 note {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("ATTACHED").font(.system(size: 11, weight: .heavy, design: .serif)).tracking(1).foregroundStyle(gold)
+                        Text("ATTACHED").font(ArenaMenuStyle.title(11, .heavy)).tracking(1).foregroundStyle(gold)
                         Text(attached.map(\.card.name).joined(separator: ", "))
-                            .font(.system(size: 13, design: .serif)).foregroundStyle(ArenaGlass.text).lineLimit(2)
+                            .font(ArenaMenuStyle.title(13, .regular)).foregroundStyle(ArenaGlass.text).lineLimit(2)
                     }
                 }
             }
@@ -273,12 +273,12 @@ struct CardInspector: View {
             if let rules {
                 GameRulesText(source: rules, cardName: card.card.name,
                               isHidden: !NativeCardArtworkPolicy.permitsLookup(card: card), symbolSize: 16 * scale)
-                    .font(.system(size: bodySize * scale)).lineSpacing(3 * scale)
+                    .font(ArenaMenuStyle.label(bodySize * scale)).lineSpacing(3 * scale)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let reminder {
                 Label(reminder, systemImage: "info.circle")
-                    .font(.system(size: footnoteSize * scale, weight: .semibold))
+                    .font(ArenaMenuStyle.label(footnoteSize * scale, .semibold))
                     .foregroundStyle(MagicPalette.parchment.opacity(0.82))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("inspector.rulesReminder")
@@ -326,11 +326,11 @@ struct InspectorCardFace: View {
         NativeCardArtworkView(name: face.name, variant: .inspection, contentMode: .fit) { _, _ in
             VStack(spacing: 8) {
                 Image(systemName: "arrow.triangle.2.circlepath").font(.title2)
-                Text(face.name).font(.system(size: 17, weight: .bold, design: .serif)).multilineTextAlignment(.center)
+                Text(face.name).font(ArenaMenuStyle.title(17)).multilineTextAlignment(.center)
                 Text(face.isBack ? "Back face" : "Front face").font(.caption)
             }.padding(12).frame(width: width, height: height)
                 .foregroundStyle(MagicPalette.parchment)
-                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: width * 0.045))
+                .background(ArenaMenuStyle.veil(0.06), in: RoundedRectangle(cornerRadius: width * 0.045))
         }
         .frame(width: width, height: height)
         .clipShape(RoundedRectangle(cornerRadius: width * 0.045))
@@ -461,13 +461,13 @@ struct InspectorAttachmentList: View {
                             .foregroundStyle(tavern ? TavernPalette.parchment : .white)
                         if !attachment.card.typeLine.isEmpty {
                             Text(attachment.card.typeLine)
-                                .font(.system(size: captionSize * scale, weight: .semibold))
+                                .font(ArenaMenuStyle.label(captionSize * scale, .semibold))
                                 .foregroundStyle(MagicPalette.parchment.opacity(0.7))
                         }
                         if let text = attachment.card.oracleText?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty {
                             GameRulesText(source: text, cardName: attachment.card.name,
                                           isHidden: !NativeCardArtworkPolicy.permitsLookup(card: attachment), symbolSize: 16 * scale)
-                                .font(.system(size: rulesSize * scale)).lineSpacing(1)
+                                .font(ArenaMenuStyle.label(rulesSize * scale)).lineSpacing(1)
                                 .foregroundStyle(MagicPalette.parchment)
                                 .lineLimit(4)
                                 .minimumScaleFactor(0.8)
@@ -519,7 +519,7 @@ struct InspectorStateChips: View {
                 if tavern && TavernUIKit.available {
                     // Parchment tags in a thin brass rim.
                     Text(item)
-                        .font(.system(size: chipSize * scale, weight: .semibold, design: .serif))
+                        .font(ArenaMenuStyle.title(chipSize * scale, .semibold))
                         .foregroundStyle(TavernPalette.ink)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -528,7 +528,7 @@ struct InspectorStateChips: View {
                         .overlay { Capsule().strokeBorder(TavernPalette.brassLine, lineWidth: 1.4) }
                 } else {
                     Text(item)
-                        .font(.system(size: chipSize * scale, weight: .bold))
+                        .font(ArenaMenuStyle.label(chipSize * scale, .bold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                         .padding(.horizontal, 8 * scale).padding(.vertical, 3 * scale)

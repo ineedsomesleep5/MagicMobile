@@ -37,7 +37,7 @@ struct BigNumber: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(value).font(ArenaMenuStyle.title(29)).monospacedDigit().foregroundStyle(ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.6)
-            Text(LocalizedStringKey(label)).font(.system(size: 13, weight: .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1).minimumScaleFactor(0.8)
+            Text(LocalizedStringKey(label)).font(ArenaMenuStyle.label(13, .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -58,8 +58,8 @@ struct ShareRow<Mark: View>: View {
         VStack(spacing: 8) {
             HStack(spacing: 10) {
                 mark
-                Text(LocalizedStringKey(label)).font(.system(size: 16, weight: .medium)).foregroundStyle(ArenaMenuStyle.text)
-                if let note { Text(note).font(.system(size: 13)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1) }
+                Text(LocalizedStringKey(label)).font(ArenaMenuStyle.label(16, .medium)).foregroundStyle(ArenaMenuStyle.text)
+                if let note { Text(note).font(ArenaMenuStyle.label(13)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1) }
                 Spacer(minLength: 8)
                 Text("\(count)").font(ArenaMenuStyle.title(17)).monospacedDigit().foregroundStyle(ArenaMenuStyle.text)
                 if let open {
@@ -68,7 +68,7 @@ struct ShareRow<Mark: View>: View {
             }
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.07))
+                    Capsule().fill(ArenaMenuStyle.veil(0.07))
                     Capsule().fill(color).frame(width: count == 0 ? 0 : max(5, proxy.size.width * CGFloat(count) / CGFloat(max(1, most))))
                 }
             }
@@ -156,7 +156,7 @@ struct ComboTile: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(combo.results.prefix(2).joined(separator: ", ")).font(ArenaMenuStyle.title(16)).foregroundStyle(ArenaMenuStyle.text)
                     .lineLimit(2, reservesSpace: true)
-                Text(note ?? " ").font(.system(size: 13, weight: .medium)).foregroundStyle(SwellStyle.bracket(4)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(note ?? " ").font(ArenaMenuStyle.label(13, .medium)).foregroundStyle(SwellStyle.bracket(4)).lineLimit(1).minimumScaleFactor(0.8)
                     .accessibilityHidden(note == nil)
             }
             HStack(spacing: 14) {

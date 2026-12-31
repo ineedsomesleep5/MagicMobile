@@ -107,9 +107,15 @@ struct PlayBackButton: View {
 
     var body: some View {
         Button { GameAudio.shared.play(.uiBack); action() } label: {
-            Image(systemName: symbol).font(.system(size: 17, weight: .bold)).foregroundStyle(ArenaMenuStyle.text)
-                .frame(width: 40, height: 40).background(Circle().fill(Color(red: 0.12, green: 0.13, blue: 0.16).opacity(0.82)))
-                .frame(width: 48, height: 48).contentShape(Rectangle())
+            Group {
+                if LookSkin.look == .today {
+                    Image(systemName: symbol).font(.system(size: 17, weight: .bold)).foregroundStyle(ArenaMenuStyle.text)
+                        .frame(width: 40, height: 40).background(Circle().fill(Color(red: 0.12, green: 0.13, blue: 0.16).opacity(0.82)))
+                } else {
+                    LookIconFace(symbol: symbol)
+                }
+            }
+            .frame(width: 48, height: 48).contentShape(Rectangle())
         }
         .buttonStyle(BrandPressStyle())
         .accessibilityLabel(String(localized: "Back")).accessibilityIdentifier(identifier)
@@ -229,9 +235,15 @@ struct PlayWords<Value: Hashable>: View {
                             GameAudio.shared.play(.uiTap); GameHaptics.selection()
                             withAnimation(.easeOut(duration: 0.2)) { selection = option.value; reader.scrollTo(option.value) }
                         } label: {
-                            Text(option.title).font(ArenaMenuStyle.title(size, .semibold)).foregroundStyle(on ? Color.white : ArenaMenuStyle.dim)
-                                .lineLimit(1).fixedSize().padding(.bottom, 7)
-                                .overlay(alignment: .bottom) { Capsule().fill(on ? ArenaMenuStyle.ember : .clear).frame(height: 3).shadow(color: on ? ArenaMenuStyle.ember : .clear, radius: 5) }
+                            Group {
+                                if LookSkin.look == .today {
+                                    Text(option.title).font(ArenaMenuStyle.title(size, .semibold)).foregroundStyle(on ? Color.white : ArenaMenuStyle.dim)
+                                        .lineLimit(1).fixedSize().padding(.bottom, 7)
+                                        .overlay(alignment: .bottom) { Capsule().fill(on ? ArenaMenuStyle.ember : .clear).frame(height: 3).shadow(color: on ? ArenaMenuStyle.ember : .clear, radius: 5) }
+                                } else {
+                                    LookWord(title: option.title, on: on, size: size)
+                                }
+                            }
                                 .padding(.horizontal, 9).frame(minHeight: 48).contentShape(Rectangle())
                         }
                         .buttonStyle(BrandPressStyle()).id(option.value)
@@ -268,13 +280,13 @@ struct PlayRowLabel: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Text(title).font(.system(size: 16, weight: .medium)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).fixedSize()
+            Text(title).font(ArenaMenuStyle.label(16, .medium)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).fixedSize()
             Spacer(minLength: 8)
             Text(value).font(ArenaMenuStyle.title(16, .semibold)).foregroundStyle(ArenaMenuStyle.gold).lineLimit(1).minimumScaleFactor(0.75)
             Image(systemName: symbol).font(.system(size: 12, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold.opacity(0.8))
         }
         .frame(maxWidth: .infinity, minHeight: 52)
-        .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1) }
+        .overlay(alignment: .bottom) { Rectangle().fill(ArenaMenuStyle.veil(0.08)).frame(height: 1) }
         .contentShape(Rectangle())
     }
 }
@@ -461,11 +473,11 @@ struct ArenaPlayPanel: View {
         } options: {
             HStack(alignment: .top, spacing: 26) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(String(localized: "Players")).font(.system(size: 13, weight: .semibold)).foregroundStyle(ArenaMenuStyle.dim)
+                    Text(String(localized: "Players")).font(ArenaMenuStyle.label(13, .semibold)).foregroundStyle(ArenaMenuStyle.dim)
                     PlayNumbers(options: [2, 3, 4], selection: $host.seats, identifier: "tables.host.seats")
                 }
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(String(localized: "Who can join")).font(.system(size: 13, weight: .semibold)).foregroundStyle(ArenaMenuStyle.dim)
+                    Text(String(localized: "Who can join")).font(ArenaMenuStyle.label(13, .semibold)).foregroundStyle(ArenaMenuStyle.dim)
                     PlayWords(options: [(true, String(localized: "Anyone"), "tables.host.public"), (false, String(localized: "Code only"), "tables.host.code")], selection: $host.listed)
                         .padding(.leading, -20)
                 }
@@ -510,8 +522,15 @@ struct PlayNumbers: View {
             ForEach(options, id: \.self) { value in
                 let on = value == selection
                 Button { GameAudio.shared.play(.uiTap); GameHaptics.selection(); withAnimation(.easeOut(duration: 0.2)) { selection = value } } label: {
-                    Text("\(value)").font(ArenaMenuStyle.title(on ? 27 : 21)).monospacedDigit().foregroundStyle(on ? ArenaMenuStyle.gold : ArenaMenuStyle.dim)
-                        .shadow(color: on ? ArenaMenuStyle.gold.opacity(0.5) : .clear, radius: 8).frame(width: 42, height: 48).contentShape(Rectangle())
+                    Group {
+                        if LookSkin.look == .today {
+                            Text("\(value)").font(ArenaMenuStyle.title(on ? 27 : 21)).monospacedDigit().foregroundStyle(on ? ArenaMenuStyle.gold : ArenaMenuStyle.dim)
+                                .shadow(color: on ? ArenaMenuStyle.gold.opacity(0.5) : .clear, radius: 8)
+                        } else {
+                            LookWord(title: "\(value)", on: on, size: 21)
+                        }
+                    }
+                        .frame(width: 42, height: 48).contentShape(Rectangle())
                 }
                 .buttonStyle(BrandPressStyle()).accessibilityAddTraits(on ? [.isSelected] : []).accessibilityIdentifier("\(identifier).\(value)")
             }
@@ -538,7 +557,7 @@ struct PlayBracketPicker: View {
                     VStack(spacing: 3) {
                         Text("\(bracket.rawValue)").font(ArenaMenuStyle.title(on ? 30 : 23)).foregroundStyle(on ? tone : ArenaMenuStyle.dim)
                             .shadow(color: on ? tone.opacity(0.6) : .clear, radius: 8).frame(height: 34)
-                        Text(bracket.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(on ? ArenaMenuStyle.text : ArenaMenuStyle.dim).lineLimit(1).minimumScaleFactor(0.62)
+                        Text(bracket.name).font(ArenaMenuStyle.label(13, .semibold)).foregroundStyle(on ? ArenaMenuStyle.text : ArenaMenuStyle.dim).lineLimit(1).minimumScaleFactor(0.62)
                     }
                     .frame(minWidth: 40, minHeight: 56).contentShape(Rectangle())
                 }
@@ -610,7 +629,7 @@ struct PlayQuickOptions: View {
             VStack(spacing: 8) {
                 HStack(spacing: 6) {
                     ForEach(1...3, id: \.self) { index in
-                        RoundedRectangle(cornerRadius: 1.5).fill(index <= pips ? AnyShapeStyle(ArenaMenuStyle.goldFill) : AnyShapeStyle(Color.white.opacity(0.18)))
+                        RoundedRectangle(cornerRadius: 1.5).fill(index <= pips ? AnyShapeStyle(ArenaMenuStyle.goldFill) : AnyShapeStyle(ArenaMenuStyle.veil(0.18)))
                             .frame(width: 9, height: 9).rotationEffect(.degrees(45))
                     }
                 }
@@ -744,7 +763,7 @@ struct TableCodePanel: View {
             VStack(spacing: 22) {
                 Text(String(localized: "Table code")).font(ArenaMenuStyle.title(27)).foregroundStyle(ArenaMenuStyle.text)
                 TextField("", text: $code, prompt: Text("ABC234").foregroundStyle(ArenaMenuStyle.text.opacity(0.22)))
-                    .font(.system(size: 42, weight: .black, design: .serif)).tracking(6).multilineTextAlignment(.center).foregroundStyle(ArenaMenuStyle.gold)
+                    .font(ArenaMenuStyle.title(42, .black)).tracking(6).multilineTextAlignment(.center).foregroundStyle(ArenaMenuStyle.gold)
                     .textInputAutocapitalization(.characters).autocorrectionDisabled().focused($typing).submitLabel(.join)
                     .onSubmit { if code.count == 6 { join(code) } }
                     .onChange(of: code) { _, value in

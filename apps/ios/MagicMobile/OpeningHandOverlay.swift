@@ -154,10 +154,10 @@ struct OpeningHandOverlay: View {
                     Spacer(minLength: 0)
                     VStack(spacing: 4) {
                         Text("OPENING HAND")
-                            .font(.system(size: 13, weight: .black)).tracking(3)
+                            .font(ArenaMenuStyle.label(13, .black)).tracking(3)
                             .foregroundStyle(MagicPalette.antiqueGold)
                         Text(choice.message)
-                            .font(.system(size: 20, weight: .black, design: .serif))
+                            .font(ArenaMenuStyle.title(20, .black))
                             .foregroundStyle(.white)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 24)

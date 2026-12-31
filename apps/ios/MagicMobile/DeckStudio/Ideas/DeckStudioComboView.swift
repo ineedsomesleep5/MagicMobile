@@ -59,7 +59,7 @@ struct DeckStudioComboPanel: View {
                         .buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 16, fullWidth: true)).disabled(input == nil || model.loading)
                         .accessibilityIdentifier("deckStudio.combos.lookup")
                     Text(input == nil ? "Needs a commander and known card names" : "Sends your card names and IP address to Commander Spellbook.")
-                        .font(.system(size: 13)).foregroundStyle(input == nil ? DeckStudioPalette.warning : ArenaMenuStyle.dim)
+                        .font(ArenaMenuStyle.label(13)).foregroundStyle(input == nil ? DeckStudioPalette.warning : ArenaMenuStyle.dim)
                 }
                 if model.loading {
                     HStack {
@@ -75,7 +75,7 @@ struct DeckStudioComboPanel: View {
                 if let snapshot {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("\(snapshot.loadedCount) found · \(snapshot.fetchedAt.formatted(date: .abbreviated, time: .shortened))")
-                            .font(.system(size: 14)).foregroundStyle(DeckStudioPalette.secondaryInk)
+                            .font(ArenaMenuStyle.label(14)).foregroundStyle(DeckStudioPalette.secondaryInk)
                         if let note = model.cacheNote { Text(note).font(.caption2).foregroundStyle(DeckStudioPalette.secondaryInk) }
                         if snapshot.nextOffset != nil {
                             Text("More results exist. Counts below cover only the pages you have loaded.").font(.caption)

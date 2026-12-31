@@ -47,7 +47,7 @@ struct ComboLoopOverlay: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 16, weight: .bold)).foregroundStyle(BrandTheme.brassGradient)
-                Text(String(localized: "Loop spotted")).font(.system(size: 16, weight: .black, design: .serif))
+                Text(String(localized: "Loop spotted")).font(ArenaMenuStyle.title(16, .black))
                 Spacer(minLength: 4)
                 Button { GameAudio.shared.play(.uiBack); session.declineComboLoop() } label: {
                     Image(systemName: "xmark").font(.system(size: 12, weight: .black)).frame(width: 36, height: 36).contentShape(Rectangle())
@@ -57,7 +57,7 @@ struct ComboLoopOverlay: View {
                 .accessibilityIdentifier("comboLoop.decline")
             }
             VStack(alignment: .leading, spacing: 3) {
-                Text(String(localized: "EACH ROUND")).font(.system(size: 10, weight: .heavy, design: .serif)).tracking(1.2).foregroundStyle(BrandTheme.brassGradient)
+                Text(String(localized: "EACH ROUND")).font(ArenaMenuStyle.title(10, .heavy)).tracking(1.2).foregroundStyle(BrandTheme.brassGradient)
                 ForEach(Array(ComboLoop.preview(round).enumerated()), id: \.offset) { _, line in
                     Label(line, systemImage: "chevron.right").labelStyle(PreviewLineStyle())
                 }
@@ -65,7 +65,7 @@ struct ComboLoopOverlay: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("comboLoop.preview")
             Text(String(localized: "Every step is still checked by the rules. It waits for your own triggers, keeps the same target until it's gone, and stops if an opponent responds."))
-                .font(.system(size: 11, design: .serif)).opacity(0.7).fixedSize(horizontal: false, vertical: true)
+                .font(ArenaMenuStyle.title(11, .regular)).opacity(0.7).fixedSize(horizontal: false, vertical: true)
             picker
             HStack(spacing: 6) {
                 Button(String(localized: "Repeat \(count)×")) { start(.times(count)) }
@@ -88,7 +88,7 @@ struct ComboLoopOverlay: View {
                 Text(session.comboWinForecast == nil
                      ? String(localized: "Until they lose needs a round that takes the same life (or poison) from every opponent.")
                      : String(localized: "Until they lose waits while an opponent holds cards and an untapped land."))
-                    .font(.system(size: 11, design: .serif)).opacity(0.65).fixedSize(horizontal: false, vertical: true)
+                    .font(ArenaMenuStyle.title(11, .regular)).opacity(0.65).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("comboLoop.untilWin.reason")
             }
         }
@@ -106,7 +106,7 @@ struct ComboLoopOverlay: View {
             stepButton("minus", String(localized: "One fewer"), "comboLoop.minus") { count = max(1, count - 1) }
                 .disabled(count <= 1)
             Text("\(count)")
-                .font(.system(size: 22, weight: .black, design: .serif)).monospacedDigit()
+                .font(ArenaMenuStyle.title(22, .black)).monospacedDigit()
                 .frame(minWidth: 44)
                 .contentTransition(.numericText())
                 .accessibilityIdentifier("comboLoop.count")
@@ -127,7 +127,7 @@ struct ComboLoopOverlay: View {
         } label: {
             Image(systemName: symbol).font(.system(size: 14, weight: .black))
                 .frame(width: 40, height: 40)
-                .background(Circle().fill(arena ? AnyShapeStyle(Color.white.opacity(0.1)) : AnyShapeStyle(TavernPalette.leather)))
+                .background(Circle().fill(arena ? AnyShapeStyle(ArenaMenuStyle.veil(0.1)) : AnyShapeStyle(TavernPalette.leather)))
                 .overlay(Circle().strokeBorder(TavernPalette.brass.opacity(0.7), lineWidth: arena ? 1 : 1.5))
         }
         .buttonStyle(.plain)
@@ -148,14 +148,14 @@ struct ComboLoopOverlay: View {
                 Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 16, weight: .bold)).foregroundStyle(BrandTheme.brassGradient)
                     .rotationEffect(.degrees(reduceMotion ? 0 : Double(run.done) * 90))
                     .animation(.easeInOut(duration: 0.3), value: run.done)
-                Text(title(run)).font(.system(size: 16, weight: .black, design: .serif)).monospacedDigit()
+                Text(title(run)).font(ArenaMenuStyle.title(16, .black)).monospacedDigit()
             }
             if let target = run.mode.count {
                 ProgressView(value: Double(run.done), total: Double(max(target, 1))).tint(TavernPalette.ember)
             }
             VStack(alignment: .leading, spacing: 3) {
                 ForEach(Array(run.lines.enumerated()), id: \.offset) { index, line in
-                    Text(line).font(.system(size: 12, design: .serif)).lineLimit(1)
+                    Text(line).font(ArenaMenuStyle.title(12, .regular)).lineLimit(1)
                         .opacity(index == run.lines.count - 1 ? 0.95 : 0.55)
                 }
             }
@@ -183,9 +183,9 @@ struct ComboLoopOverlay: View {
                 .rotationEffect(.degrees(reduceMotion ? 0 : Double(run.done) * 90))
                 .animation(.easeInOut(duration: 0.3), value: run.done)
             VStack(alignment: .leading, spacing: 3) {
-                Text(title(run)).font(.system(size: 14, weight: .bold, design: .serif)).monospacedDigit().lineLimit(1)
+                Text(title(run)).font(ArenaMenuStyle.title(14)).monospacedDigit().lineLimit(1)
                 if let line = run.lines.last {
-                    Text(line).font(.system(size: 11, design: .serif)).lineLimit(1).opacity(0.7)
+                    Text(line).font(ArenaMenuStyle.title(11, .regular)).lineLimit(1).opacity(0.7)
                 }
                 if let target = run.mode.count {
                     ProgressView(value: Double(run.done), total: Double(max(target, 1))).tint(TavernPalette.ember)
@@ -211,9 +211,9 @@ struct ComboLoopOverlay: View {
             Color.black.opacity(0.72).ignoresSafeArea().contentShape(Rectangle()).onTapGesture {}.accessibilityHidden(true)
             VStack(spacing: 12) {
                 Image(systemName: "crown.fill").font(.system(size: 30, weight: .bold)).foregroundStyle(BrandTheme.brassGradient)
-                Text(String(localized: "Finishing the loop")).font(.system(size: 20, weight: .bold, design: .serif))
+                Text(String(localized: "Finishing the loop")).font(ArenaMenuStyle.title(20))
                 Text(String(localized: "Round \(min(run.done + 1, max(rounds, 1))) of \(max(rounds, 1))"))
-                    .font(.system(size: 14, design: .serif)).monospacedDigit().opacity(0.8)
+                    .font(ArenaMenuStyle.title(14, .regular)).monospacedDigit().opacity(0.8)
                 ProgressView(value: Double(min(run.done, max(rounds, 1))), total: Double(max(rounds, 1))).tint(TavernPalette.ember)
                     .frame(width: 220)
                 Button(String(localized: "Stop")) { GameAudio.shared.play(.uiBack); session.stopComboLoop() }
@@ -240,7 +240,7 @@ struct ComboLoopOverlay: View {
     private func resultLine(_ text: String) -> some View {
         HStack(spacing: 10) {
             Image(systemName: "checkmark.seal.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(BrandTheme.brassGradient)
-            Text(text).font(.system(size: 13, weight: .semibold, design: .serif)).fixedSize(horizontal: false, vertical: true)
+            Text(text).font(ArenaMenuStyle.title(13, .semibold)).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 4)
             Button { withAnimation { session.comboResult = nil } } label: {
                 Image(systemName: "xmark").font(.system(size: 11, weight: .black)).frame(width: 32, height: 32).contentShape(Rectangle())
@@ -265,8 +265,8 @@ struct ComboLoopOverlay: View {
 private struct PreviewLineStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            configuration.icon.font(.system(size: 8, weight: .black)).foregroundStyle(TavernPalette.brass)
-            configuration.title.font(.system(size: 13, design: .serif)).lineLimit(1)
+            configuration.icon.font(ArenaMenuStyle.label(8, .black)).foregroundStyle(TavernPalette.brass)
+            configuration.title.font(ArenaMenuStyle.title(13, .regular)).lineLimit(1)
         }
     }
 }

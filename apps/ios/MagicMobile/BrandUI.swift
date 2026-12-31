@@ -285,7 +285,7 @@ struct BrandDivider: View {
             BrandSparkle(size: 9, color: BrandTheme.brass)
             if let title {
                 Text(title.uppercased())
-                    .font(.system(size: 11, weight: .heavy, design: .serif)).tracking(2.4)
+                    .font(ArenaMenuStyle.title(11, .heavy)).tracking(2.4)
                     .foregroundStyle(BrandTheme.brassGradient)
                     .fixedSize()
                 BrandSparkle(size: 9, color: BrandTheme.brass)
@@ -377,7 +377,7 @@ private struct BrandButtonFace<Label: View>: View {
         let primary = kind == .primary
         return label
             .pressSound(primary ? .uiConfirm : nil, isPressed: pressed)
-            .font(.system(size: primary ? 19 : 16, weight: .bold, design: .serif))
+            .font(ArenaMenuStyle.title(primary ? 19 : 16))
             .foregroundStyle(primary ? Color(red: 1, green: 0.94, blue: 0.78)
                              : kind == .destructive ? Color(red: 1, green: 0.8, blue: 0.72) : TavernPalette.parchment)
             .shadow(color: .black.opacity(0.75), radius: 1, y: 1)
@@ -451,7 +451,7 @@ private struct BrandButtonFace<Label: View>: View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         return label
             .pressSound(primary ? .uiConfirm : nil, isPressed: pressed)
-            .font(.system(size: primary ? 19 : 17, weight: primary ? .heavy : .bold))
+            .font(ArenaMenuStyle.label(primary ? 19 : 17, primary ? .heavy : .bold))
             .foregroundStyle(primary ? BrandTheme.emberInk : kind == .destructive ? BrandTheme.danger : BrandTheme.ink)
             .padding(.horizontal, 18)
             .padding(.vertical, primary ? 16 : 13)
@@ -470,7 +470,7 @@ private struct BrandButtonFace<Label: View>: View {
                 if primary && isEnabled && !reduceMotion && ambient { ShineSweep().clipShape(shape).allowsHitTesting(false) }
             }
             .overlay {
-                shape.strokeBorder(primary ? AnyShapeStyle(Color.white.opacity(0.22))
+                shape.strokeBorder(primary ? AnyShapeStyle(ArenaMenuStyle.veil(0.22))
                                    : kind == .destructive ? AnyShapeStyle(BrandTheme.rust) : AnyShapeStyle(BrandTheme.border),
                                    lineWidth: 1)
             }
@@ -551,7 +551,7 @@ struct BrandIconButton: View {
                     .overlay(Circle().strokeBorder(.black.opacity(0.35), lineWidth: 1).padding(3))
                     .shadow(color: .black.opacity(0.5), radius: 6, y: 3)
                 Text(title)
-                    .font(.system(size: 12, weight: .semibold, design: .serif))
+                    .font(ArenaMenuStyle.title(12, .semibold))
                     .foregroundStyle(BrandTheme.inkSecondary)
             }
             .frame(minWidth: 72, minHeight: 44)
@@ -800,10 +800,10 @@ struct TavernToggle: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 16, weight: .semibold, design: .serif))
+                    .font(ArenaMenuStyle.title(16, .semibold))
                 if let subtitle {
                     Text(subtitle)
-                        .font(.system(size: 12, weight: .regular, design: .serif))
+                        .font(ArenaMenuStyle.title(12, .regular))
                         .opacity(0.65)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -924,7 +924,7 @@ struct TavernStepper: View {
     private var tavernStepper: some View {
         HStack(spacing: 12) {
             Text(title)
-                .font(.system(size: 16, weight: .semibold, design: .serif))
+                .font(ArenaMenuStyle.title(16, .semibold))
             Spacer(minLength: 8)
             HStack(spacing: 15) {
                 ring("minus", enabled: value > range.lowerBound)
@@ -1006,11 +1006,11 @@ struct TavernPicker<Value: Hashable>: View {
             VStack(alignment: .leading, spacing: 1) {
                 if showsTitle {
                     Text(title.uppercased())
-                        .font(.system(size: 10, weight: .heavy, design: .serif)).tracking(1.4)
+                        .font(ArenaMenuStyle.title(10, .heavy)).tracking(1.4)
                         .foregroundStyle(rust)
                 }
                 Text(current)
-                    .font(.system(size: 16, weight: .semibold, design: .serif))
+                    .font(ArenaMenuStyle.title(16, .semibold))
                     .foregroundStyle(TavernPalette.ink)
                     .lineLimit(1).minimumScaleFactor(0.75)
             }
@@ -1036,7 +1036,7 @@ struct TavernPicker<Value: Hashable>: View {
             ForEach(Array(sections.enumerated()), id: \.offset) { _, section in
                 if let heading = section.title {
                     Text(heading.uppercased())
-                        .font(.system(size: 10, weight: .heavy, design: .serif)).tracking(1.6)
+                        .font(ArenaMenuStyle.title(10, .heavy)).tracking(1.6)
                         .foregroundStyle(BrandTheme.brassGradient)
                         .padding(.top, 4)
                 }

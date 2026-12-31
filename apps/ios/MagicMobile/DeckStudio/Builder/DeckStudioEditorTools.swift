@@ -256,7 +256,7 @@ struct DeckStudioPreflightBar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("\(preflight.count)/\(DeckStudioPreflight.targetCount)").font(.system(size: 17, weight: .heavy, design: .serif).monospacedDigit())
+                Text("\(preflight.count)/\(DeckStudioPreflight.targetCount)").font(ArenaMenuStyle.title(17, .heavy).monospacedDigit())
                     .foregroundStyle(DeckStudioPalette.ink)
                     .accessibilityLabel("\(CardCountText.label(preflight.count)) of \(DeckStudioPreflight.targetCount)")
                 // One line, still honest: it is a quick check, and XMage decides (the judge, 2026-10-22: no separate caption).

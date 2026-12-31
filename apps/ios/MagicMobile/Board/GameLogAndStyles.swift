@@ -24,7 +24,7 @@ struct GameLogDrawer: View {
             HStack {
                 if arena {
                     Text("Game Log")
-                        .font(.system(size: 22, weight: .bold, design: .serif))
+                        .font(ArenaMenuStyle.title(22))
                         .foregroundStyle(Color(red: 0.98, green: 0.84, blue: 0.52))
                         .shadow(color: .black, radius: 2)
                 } else {
@@ -54,7 +54,7 @@ struct GameLogDrawer: View {
                                 ArenaLogTurnDivider(text: line.text).id(entry.id)
                             } else if arena && line.kind == .autoPass {
                                 Label(line.text, systemImage: "forward.fill")
-                                    .font(.system(size: 12, weight: .medium, design: .serif).italic())
+                                    .font(ArenaMenuStyle.title(12, .medium).italic())
                                     .foregroundStyle(.white.opacity(0.45))
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .id(entry.id)
@@ -153,7 +153,7 @@ struct GameLogDrawer: View {
         }
         .padding(10)
         .background(.black.opacity(0.72), in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(.white.opacity(0.16)))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(ArenaMenuStyle.veil(0.16)))
         .overlay {
             // The Arena board reads a logged card on the table, its Arena inspector over a dim; a tap closes it.
             if arena, let card = inspectedLogCard {
@@ -192,7 +192,7 @@ struct CompactActionButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         if arena {
             configuration.label
-                .font(.system(size: 15, weight: .semibold, design: .serif))
+                .font(ArenaMenuStyle.title(15, .semibold))
                 .foregroundStyle(isDanger ? Color(red: 1, green: 0.78, blue: 0.72) : ArenaGlass.text)
                 .lineLimit(1).minimumScaleFactor(0.75)
                 .padding(.horizontal, 12)
@@ -246,11 +246,11 @@ struct IconButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: small ? 12 : 16, weight: .black))
+            .font(ArenaMenuStyle.label(small ? 12 : 16, .black))
             .foregroundStyle(.white)
             .frame(width: small ? 28 : 42, height: small ? 28 : 42)
             .background(configuration.isPressed ? Color.white.opacity(0.18) : Color.black.opacity(0.45), in: Circle())
-            .overlay(Circle().stroke(.white.opacity(0.16)))
+            .overlay(Circle().stroke(ArenaMenuStyle.veil(0.16)))
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())
     }
@@ -304,7 +304,7 @@ struct ArenaLogTurnDivider: View {
         HStack(spacing: 10) {
             Rectangle().fill(ArenaGlass.hairline).frame(height: 1)
             Text(text.replacingOccurrences(of: "TURN ", with: "Turn ").uppercased())
-                .font(.system(size: 11, weight: .heavy, design: .serif)).tracking(1.2)
+                .font(ArenaMenuStyle.title(11, .heavy)).tracking(1.2)
                 .foregroundStyle(Color(red: 0.98, green: 0.84, blue: 0.52))
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .fixedSize(horizontal: false, vertical: true)

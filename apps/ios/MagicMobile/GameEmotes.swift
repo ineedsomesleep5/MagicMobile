@@ -248,7 +248,7 @@ struct EmotePicker: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("QUICK CHAT")
-                .font(.system(size: 11, weight: .black)).tracking(1.6)
+                .font(ArenaMenuStyle.label(11, .black)).tracking(1.6)
                 .foregroundStyle(MagicPalette.antiqueGold)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
                 ForEach(GameEmote.allCases) { emote in
@@ -287,7 +287,7 @@ struct TableChatButton: View {
                     .overlay(alignment: .topTrailing) {
                         if center.unread > 0 {
                             Text(center.unread > 99 ? "99+" : "\(center.unread)")
-                                .font(.system(size: 10, weight: .black)).monospacedDigit()
+                                .font(ArenaMenuStyle.label(10, .black)).monospacedDigit()
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 5).frame(minWidth: 18, minHeight: 18)
                                 .background(MagicPalette.oxblood, in: Capsule())

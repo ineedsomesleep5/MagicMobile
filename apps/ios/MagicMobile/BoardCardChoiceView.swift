@@ -401,7 +401,7 @@ struct BoardCardChoiceView: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding(5)
-                    .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
+                    .background(ArenaMenuStyle.veil(0.08), in: RoundedRectangle(cornerRadius: 6))
                     // Gold arrows in the Arena's hairline rows, not the system's blue.
                     .overlay { if arena { RoundedRectangle(cornerRadius: 6).strokeBorder(ArenaGlass.hairline, lineWidth: 0.8) } }
                     .tint(arena ? Color(red: 0.98, green: 0.84, blue: 0.52) : nil)
@@ -688,7 +688,7 @@ extension BoardCardChoiceView {
             VStack(spacing: landscape ? 6 : 10) {
                 VStack(spacing: 4) {
                     Text(arenaTitle)
-                        .font(.system(size: landscape ? 24 : 26, weight: .bold, design: .serif))
+                        .font(ArenaMenuStyle.title(landscape ? 24 : 26))
                         .foregroundStyle(ArenaGlass.text)
                         .shadow(color: .black, radius: 2)
                         .accessibilityIdentifier("board.choice.title")
@@ -854,7 +854,7 @@ extension BoardCardChoiceView {
                 .disabled(index == ids.count - 1 || pendingActionId != nil)
         }
         .labelStyle(.iconOnly)
-        .font(.system(size: 13, weight: .black))
+        .font(ArenaMenuStyle.label(13, .black))
         .tint(Color(red: 0.98, green: 0.84, blue: 0.52))
         .frame(height: 30)
         .buttonStyle(.borderless)
@@ -930,7 +930,7 @@ extension BoardCardChoiceView {
             Button(action: confirmSelection) {
                 VStack(spacing: 0) {
                     Text(draftActive || selected != nil ? "Done" : targets.isEmpty ? "Choose a card" : "Choose one")
-                    if let arenaCount { Text(arenaCount.uppercased()).font(.system(size: 8, weight: .heavy, design: .serif)).opacity(0.85) }
+                    if let arenaCount { Text(arenaCount.uppercased()).font(ArenaMenuStyle.title(8, .heavy)).opacity(0.85) }
                 }
             }
             .buttonStyle(ArenaPlaqueButtonStyle(kind: .primary, fontSize: 16))

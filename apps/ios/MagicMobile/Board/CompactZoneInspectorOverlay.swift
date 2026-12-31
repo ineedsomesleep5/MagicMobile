@@ -31,7 +31,7 @@ struct CompactZoneInspectorOverlay: View {
             // Title Bar
             HStack {
                 Text("\(title) · \(cards.count)")
-                    .font(.system(size: 14, weight: .bold, design: .serif))
+                    .font(ArenaMenuStyle.title(14))
                     .foregroundStyle(MagicPalette.antiqueGold)
                     .lineLimit(2).minimumScaleFactor(0.8)
                     .accessibilityAddTraits(.isHeader)
@@ -56,7 +56,7 @@ struct CompactZoneInspectorOverlay: View {
             ScrollView {
                 if cards.isEmpty {
                     Text(title.contains("Library") ? "The library is face down. Only a revealed top card shows here." : "No cards here.")
-                        .font(.system(size: 14, design: .serif).italic())
+                        .font(ArenaMenuStyle.title(14, .regular).italic())
                         .foregroundStyle(MagicPalette.parchment.opacity(0.8))
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 16)
@@ -81,7 +81,7 @@ struct CompactZoneInspectorOverlay: View {
                                         runTargetAction?(card)
                                     } label: {
                                         Label("Target", systemImage: "scope")
-                                            .font(.system(size: 13, weight: .bold, design: .serif))
+                                            .font(ArenaMenuStyle.title(13))
                                             .frame(maxWidth: .infinity, minHeight: 44)
                                             .contentShape(Rectangle())
                                     }
@@ -94,7 +94,7 @@ struct CompactZoneInspectorOverlay: View {
                                         perform(action)
                                     } label: {
                                         Text(action.displayLabel)
-                                            .font(.system(size: 13, weight: .bold, design: .serif))
+                                            .font(ArenaMenuStyle.title(13))
                                             .foregroundStyle(.white)
                                             .multilineTextAlignment(.center)
                                             .frame(maxWidth: .infinity, minHeight: 44)
@@ -110,7 +110,7 @@ struct CompactZoneInspectorOverlay: View {
                                         }
                                     } label: {
                                         Text("Actions")
-                                            .font(.system(size: 13, weight: .bold, design: .serif))
+                                            .font(ArenaMenuStyle.title(13))
                                             .foregroundStyle(MagicPalette.parchment)
                                             .frame(maxWidth: .infinity, minHeight: 44)
                                             .contentShape(Rectangle())
@@ -122,7 +122,7 @@ struct CompactZoneInspectorOverlay: View {
                                     inspectedCard = card
                                 } label: {
                                     Text("Inspect")
-                                        .font(.system(size: 13, weight: .semibold, design: .serif))
+                                        .font(ArenaMenuStyle.title(13, .semibold))
                                         .foregroundStyle(MagicPalette.parchment.opacity(0.85))
                                         .frame(maxWidth: .infinity, minHeight: 44)
                                         .contentShape(Rectangle())

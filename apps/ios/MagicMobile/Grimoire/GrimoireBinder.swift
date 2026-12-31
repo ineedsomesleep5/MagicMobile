@@ -214,7 +214,7 @@ struct BinderPlaque<Label: View>: View {
         Group {
             if square {
                 label
-                    .font(.system(size: 15, weight: .bold))
+                    .font(ArenaMenuStyle.label(15, .bold))
                     .labelStyle(.iconOnly)
                     .foregroundStyle(on ? Color.white : ArenaMenuStyle.gold)
                     .frame(width: 36, height: 36)

@@ -42,7 +42,7 @@ struct SettingToggle: View {
 
     private var row: some View {
         HStack(spacing: 12) {
-            Text(title).font(.system(size: 16, weight: .medium)).foregroundStyle(ArenaMenuStyle.text)
+            Text(title).font(ArenaMenuStyle.label(16, .medium)).foregroundStyle(ArenaMenuStyle.text)
                 .lineLimit(2).minimumScaleFactor(0.85)
             Spacer(minLength: 8)
             SettingSwitchFace(isOn: isOn)
@@ -69,7 +69,11 @@ struct SettingSwitchFace: View {
                                             startPoint: .top, endPoint: .bottom)
 
     var body: some View {
-        Capsule().fill(isOn ? AnyShapeStyle(Self.lit) : AnyShapeStyle(Color.white.opacity(0.14)))
+        if LookSkin.look == .today { today } else { LookSwitch(isOn: isOn).frame(width: 50, height: 30).accessibilityHidden(true) }
+    }
+
+    private var today: some View {
+        Capsule().fill(isOn ? AnyShapeStyle(Self.lit) : AnyShapeStyle(ArenaMenuStyle.veil(0.14)))
             .frame(width: 50, height: 30)
             .overlay(alignment: isOn ? .trailing : .leading) {
                 Circle().fill(isOn ? Color.white : ArenaMenuStyle.text.opacity(0.62)).frame(width: 24, height: 24)
@@ -113,9 +117,15 @@ private struct SettingWord<Value: Hashable>: View {
             GameAudio.shared.play(.uiTap); GameHaptics.selection()
             withAnimation(.easeOut(duration: 0.2)) { selection = option.value }
         } label: {
-            Text(option.title).font(ArenaMenuStyle.title(size, .semibold)).foregroundStyle(on ? Color.white : ArenaMenuStyle.dim)
-                .lineLimit(1).fixedSize().padding(.vertical, 6)
-                .overlay(alignment: .bottom) { line(on) }
+            Group {
+                if LookSkin.look == .today {
+                    Text(option.title).font(ArenaMenuStyle.title(size, .semibold)).foregroundStyle(on ? Color.white : ArenaMenuStyle.dim)
+                        .lineLimit(1).fixedSize().padding(.vertical, 6)
+                        .overlay(alignment: .bottom) { line(on) }
+                } else {
+                    LookWord(title: option.title, on: on, size: size)
+                }
+            }
                 .frame(minHeight: 48).contentShape(Rectangle().inset(by: -8))
         }
         .buttonStyle(BrandPressStyle())
@@ -155,7 +165,7 @@ struct SettingChoice<Value: Hashable>: View {
     }
 
     private var name: some View {
-        Text(title).font(.system(size: 16, weight: .medium)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1)
+        Text(title).font(ArenaMenuStyle.label(16, .medium)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1)
     }
 }
 
@@ -166,9 +176,9 @@ struct SettingValue: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Text(title).font(.system(size: 16, weight: .medium)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).fixedSize()
+            Text(title).font(ArenaMenuStyle.label(16, .medium)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).fixedSize()
             Spacer(minLength: 8)
-            Text(value).font(.system(size: 15, weight: .semibold)).monospacedDigit().foregroundStyle(ArenaMenuStyle.gold)
+            Text(value).font(ArenaMenuStyle.label(15, .semibold)).monospacedDigit().foregroundStyle(ArenaMenuStyle.gold)
                 .lineLimit(1).minimumScaleFactor(0.75)
         }
         .frame(maxWidth: .infinity, minHeight: 52)
@@ -217,18 +227,17 @@ struct BoardOptions: View {
 
     var body: some View {
         SettingColumns {
-            if AppLook.offered().count > 1 {
-                SettingChoice(title: String(localized: "Look"),
-                              options: AppLook.offered().map { ($0.rawValue, $0.title, "settings.look.\($0.rawValue)") }, selection: $look)
+            // Only today's look has two tables, and frames to turn on for its cards.
+            if AppLook.resolved(look) == .today {
+                SettingChoice(title: String(localized: "Table"),
+                              options: BoardMode.allCases.map { ($0.rawValue, $0.title, "settings.boardMode.\($0.title)") }, selection: $mode)
             }
-            SettingChoice(title: String(localized: "Table"),
-                          options: BoardMode.allCases.map { ($0.rawValue, $0.title, "settings.boardMode.\($0.title)") }, selection: $mode)
             SettingChoice(title: String(localized: "Effects"),
                           options: BoardFXLevel.allCases.map { ($0.rawValue, $0.title, "settings.boardEffects.\($0.title)") }, selection: $effects)
             SettingChoice(title: String(localized: "Reduce Motion"),
                           options: MagicMotion.Setting.allCases.map { ($0.rawValue, $0.title, "settings.reduceMotion.\($0.title)") }, selection: $motion)
         } second: {
-            CardFramesToggle()
+            if AppLook.resolved(look) == .today { CardFramesToggle() }
             SeasonPassLooks()
         }
     }
@@ -599,7 +608,7 @@ private struct PhaseStopColumnTitle: View {
             if arena {
                 Text(text).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.dim)
             } else {
-                Text(text.uppercased()).font(.system(size: 10, weight: .heavy, design: .serif)).tracking(0.8)
+                Text(text.uppercased()).font(ArenaMenuStyle.title(10, .heavy)).tracking(0.8)
                     .foregroundStyle(BrandTheme.brassGradient)
             }
         }
@@ -659,7 +668,7 @@ private struct PhaseStopButton: View {
     }
 
     private var disc: some View {
-        Circle().fill(isOn ? AnyShapeStyle(ArenaMenuStyle.orange) : AnyShapeStyle(Color.white.opacity(0.09)))
+        Circle().fill(isOn ? AnyShapeStyle(ArenaMenuStyle.orange) : AnyShapeStyle(ArenaMenuStyle.veil(0.09)))
             .frame(width: 34, height: 34)
             .overlay { if isOn { Image(systemName: "hand.raised.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(.white) } }
             .shadow(color: isOn ? ArenaMenuStyle.ember.opacity(0.35) : .clear, radius: 6)

@@ -906,7 +906,7 @@ struct SeasonPassGain: View {
                             proxy.size.width * min(1, max(0, CGFloat(points - span.from) / CGFloat(max(1, span.to - span.from))))
                         }
                         ZStack(alignment: .leading) {
-                            Capsule().fill(Color.white.opacity(0.12))
+                            Capsule().fill(ArenaMenuStyle.veil(0.12))
                             Capsule().fill(ArenaMenuStyle.gold).frame(width: width(filled ? gain.after : gain.before))
                         }
                     }

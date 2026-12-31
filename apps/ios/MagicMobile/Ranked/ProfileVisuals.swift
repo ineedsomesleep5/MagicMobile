@@ -3,9 +3,9 @@ import SwiftUI
 /// The pictures of a profile, drawn straight on the page in the menus' gold (docs/ARENA_STYLE.md, "No boxes in the menus").
 /// Your own profile and other players' share the charts; Android draws the same set (ProfileVisuals.kt).
 enum ProfilePalette {
-    static let win = ArenaMenuStyle.win
+    static var win: Color { ArenaMenuStyle.win }
     static let winDeep = Color(red: 0.93, green: 0.50, blue: 0.22)
-    static let loss = ArenaMenuStyle.loss
+    static var loss: Color { ArenaMenuStyle.loss }
     static let draw = Color.white.opacity(0.3)
 
     static func mana(_ symbol: String) -> Color {
@@ -201,11 +201,11 @@ struct WeeklyBars: View {
             Text(week.games == 0 ? " " : "\(week.games)").font(ArenaMenuStyle.title(15)).monospacedDigit().foregroundStyle(ArenaMenuStyle.text)
                 .padding(.bottom, 5)
             VStack(spacing: 0) {
-                Rectangle().fill(Color.white.opacity(0.22)).frame(height: CGFloat(week.games - week.wins) * unit)
+                Rectangle().fill(ArenaMenuStyle.veil(0.22)).frame(height: CGFloat(week.games - week.wins) * unit)
                 Rectangle().fill(ProfilePalette.win).frame(height: CGFloat(week.wins) * unit)
             }
             .clipShape(UnevenRoundedRectangle(topLeadingRadius: 5, topTrailingRadius: 5, style: .continuous))
-            Rectangle().fill(Color.white.opacity(0.14)).frame(height: 1).padding(.horizontal, -4).padding(.bottom, 7)
+            Rectangle().fill(ArenaMenuStyle.veil(0.14)).frame(height: 1).padding(.horizontal, -4).padding(.bottom, 7)
             Text(week.start.formatted(Date.FormatStyle(timeZone: Self.utc).month(.abbreviated).day()))
                 .font(ArenaMenuStyle.font(11, .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1).minimumScaleFactor(0.7)
         }
@@ -449,7 +449,7 @@ struct TrophyShelf: View {
     /// Stands in until the coin's art is on the phone.
     private func drawnCoin(_ achievement: Achievement, earned: Bool) -> some View {
         ZStack {
-            Circle().fill(earned ? AnyShapeStyle(ArenaMenuStyle.metal) : AnyShapeStyle(Color.white.opacity(0.07)))
+            Circle().fill(earned ? AnyShapeStyle(ArenaMenuStyle.metal) : AnyShapeStyle(ArenaMenuStyle.veil(0.07)))
                 .shadow(color: earned ? ProfilePalette.win.opacity(0.4) : .clear, radius: 6)
             Image(systemName: achievement.systemImage).font(.system(size: Self.coin * 0.4, weight: .bold))
                 .foregroundStyle(earned ? Color(red: 0.30, green: 0.15, blue: 0.04) : Color.white.opacity(0.28))
@@ -489,7 +489,7 @@ struct ProfileGameCard: View {
                 .accessibilityIdentifier(identifier)
             if expanded { details.transition(.opacity) }
         }
-        .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1) }
+        .overlay(alignment: .bottom) { Rectangle().fill(ArenaMenuStyle.veil(0.08)).frame(height: 1) }
     }
 
     private var summary: some View {

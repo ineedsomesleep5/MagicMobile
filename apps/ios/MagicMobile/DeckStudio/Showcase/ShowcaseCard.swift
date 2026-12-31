@@ -363,7 +363,7 @@ struct ShowcaseRules: View {
         lines.enumerated().reduce(Text(verbatim: "")) { text, line in
             text + Text(verbatim: line.offset == 0 ? "" : "\n") + Self.text(line.element, size: size)
         }
-        .font(.system(size: size)).lineSpacing(size * 0.12)
+        .font(ArenaMenuStyle.label(size)).lineSpacing(size * 0.12)
         .foregroundStyle(ArenaMenuStyle.text.opacity(0.94)).truncationMode(.tail).multilineTextAlignment(.leading)
     }
 

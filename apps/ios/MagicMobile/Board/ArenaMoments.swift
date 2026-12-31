@@ -27,7 +27,7 @@ struct ArenaCastPlate: View {
                 .font(ArenaMenuStyle.title(13.5, .bold))
                 .foregroundStyle(Color(red: 1, green: 0.95, blue: 0.84))
                 .lineLimit(1).minimumScaleFactor(0.8)
-            Rectangle().fill(.white.opacity(0.1)).frame(height: 1).padding(.vertical, 2)
+            Rectangle().fill(ArenaMenuStyle.veil(0.1)).frame(height: 1).padding(.vertical, 2)
             ForEach(plan.seats) { seat in
                 HStack(spacing: 8) {
                     Text(seat.name).lineLimit(1)

@@ -440,7 +440,7 @@ struct NativeGameView: View {
 
                 if !isTavernBoard {
                     Rectangle()
-                        .fill(.white.opacity(0.13))
+                        .fill(ArenaMenuStyle.veil(0.13))
                         .frame(width: max(metrics.centerStripRect.width - 28, 80), height: 1.5)
                         .position(x: metrics.centerStripRect.midX, y: metrics.centerStripRect.midY)
                 }
@@ -943,7 +943,7 @@ struct NativeGameView: View {
                             isLandscapeStackOpen = true
                         } label: {
                             Label("Stack · \(snapshot.stackTopFirst.count)", systemImage: "square.stack.3d.up")
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(ArenaMenuStyle.label(13, .semibold))
                                 .frame(maxWidth: .infinity, minHeight: 44)
                         }
                         .accessibilityLabel("Inspect stack")
@@ -1027,7 +1027,7 @@ struct NativeGameView: View {
                     #if DEBUG
                     if snapshot.source == "design-preview" {
                         Text("DEVELOPMENT FIXTURE · NO ENGINE")
-                            .font(.system(size: 8, weight: .bold)).foregroundStyle(.black)
+                            .font(ArenaMenuStyle.label(8, .bold)).foregroundStyle(.black)
                             .padding(.horizontal, 6).padding(.vertical, 1)
                             .background(Color.yellow, in: Capsule()).allowsHitTesting(false)
                     }
@@ -1545,7 +1545,7 @@ struct NativeGameView: View {
                             Text(cue.owner.uppercased()).font(.caption2.weight(.heavy)).tracking(1)
                                 .foregroundStyle(MagicPalette.antiqueGold)
                         }
-                        Text(cue.title).font(.system(size: 17, weight: .bold, design: .serif))
+                        Text(cue.title).font(ArenaMenuStyle.title(17))
                             .lineLimit(1).minimumScaleFactor(0.7)
                     }
                         .foregroundStyle(MagicPalette.parchment)
@@ -1670,7 +1670,7 @@ struct NativeGameView: View {
 
     /// The Arena board (BoardMode.arena): the reference game's board on the leaning tavern table, in both orientations.
     /// It dresses in the tavern kit, so the sheets and pop-overs keep their tavern look.
-    var isArenaBoard: Bool { BoardMode.resolved(boardMode) == .arena }
+    var isArenaBoard: Bool { BoardMode.resolved(boardMode, look: boardLook) == .arena }
 
     func portraitGameContent(
         snapshot: GameSnapshot,

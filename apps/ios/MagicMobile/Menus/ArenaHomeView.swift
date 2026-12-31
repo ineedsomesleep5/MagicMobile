@@ -71,7 +71,9 @@ struct ArenaHomeView: View {
     var body: some View {
         ZStack {
             GeometryReader { proxy in
-                if compact { portrait(proxy.size) } else { landscape(proxy.size) }
+                if !compact { landscape(proxy.size) }
+                else if LookSkin.look == .today { portrait(proxy.size) }
+                else { LookHome(content: content, size: proxy.size, chooseDeck: { choosingDeck = true }) }
             }
             if choosingDeck {
                 PlayDeckChooser(sections: content.sections, selected: Binding(get: { content.deck?.id ?? "" }, set: { content.selectDeck($0) }), compact: compact,
@@ -80,7 +82,7 @@ struct ArenaHomeView: View {
             }
         }
         .animation(.spring(response: 0.36, dampingFraction: 0.9), value: choosingDeck)
-        .background(ArenaGlass.ground.ignoresSafeArea())
+        .background { if LookSkin.look == .today { ArenaGlass.ground.ignoresSafeArea() } else { LookGround(page: .home) } }
         .foregroundStyle(ArenaMenuStyle.text)
         // The page steps away while a panel covers the menu, so nothing shows half under a panel's foot.
         .opacity(ambient ? 1 : 0)
@@ -199,7 +201,7 @@ struct ArenaHomeView: View {
 }
 
 /// The countdown's redraws: only when its words change (HomeEvent.nextCountdownChange), once a minute until its last hour.
-private struct CountdownSchedule: TimelineSchedule {
+struct CountdownSchedule: TimelineSchedule {
     let end: Date
 
     func entries(from startDate: Date, mode: TimelineScheduleMode) -> Entries { Entries(end: end, upcoming: startDate) }
@@ -285,13 +287,19 @@ struct PlainBar: View {
     var tint = ArenaMenuStyle.gold
 
     var body: some View {
+        Group {
+            if LookSkin.look == .today { today } else { LookBar(share: share, tint: tint) }
+        }
+        .frame(height: 6).accessibilityHidden(true)
+    }
+
+    private var today: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.12))
+                Capsule().fill(ArenaMenuStyle.veil(0.12))
                 Capsule().fill(tint).frame(width: max(share > 0 ? 6 : 0, proxy.size.width * min(1, share)))
             }
         }
-        .frame(height: 6).accessibilityHidden(true)
     }
 }
 

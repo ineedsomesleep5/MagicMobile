@@ -113,7 +113,7 @@ struct RankedHallView: View {
             Spacer(minLength: 6)
             Text(entry.rank.title).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1)
         }
-        .frame(minHeight: 56).overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1) }
+        .frame(minHeight: 56).overlay(alignment: .bottom) { Rectangle().fill(ArenaMenuStyle.veil(0.07)).frame(height: 1) }
     }
 
     @ViewBuilder private var passCard: some View {
@@ -238,7 +238,7 @@ struct RankDial: View {
     var body: some View {
         let sweep = 0.66
         ZStack {
-            Circle().trim(from: 0, to: sweep).stroke(Color.white.opacity(0.12), style: StrokeStyle(lineWidth: 7, lineCap: .round))
+            Circle().trim(from: 0, to: sweep).stroke(ArenaMenuStyle.veil(0.12), style: StrokeStyle(lineWidth: 7, lineCap: .round))
             Circle().trim(from: 0, to: sweep * max(0.012, min(1, share))).stroke(tint, style: StrokeStyle(lineWidth: 7, lineCap: .round))
                 .shadow(color: tint.opacity(0.6), radius: 7)
         }
@@ -526,7 +526,7 @@ struct RankedLeaderboardView: View {
                 form(entry)
             }
             .frame(minHeight: 68)
-            .overlay(alignment: .bottom) { if !pinned { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1) } }
+            .overlay(alignment: .bottom) { if !pinned { Rectangle().fill(ArenaMenuStyle.veil(0.08)).frame(height: 1) } }
             .contentShape(Rectangle())
         }
         .buttonStyle(BrandPressStyle())

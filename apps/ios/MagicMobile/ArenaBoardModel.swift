@@ -18,7 +18,8 @@ enum BoardMode: String, CaseIterable, Identifiable {
 
     static let key = "magicmobile.boardMode"
     static let defaultValue = BoardMode.arena.rawValue
-    static func resolved(_ value: String) -> BoardMode { BoardMode(rawValue: value) ?? .arena }
+    /// The new looks have one table, on the Arena board's code; only today's look has the Hearth table beside it.
+    static func resolved(_ value: String, look: AppLook = .stored) -> BoardMode { look == .today ? BoardMode(rawValue: value) ?? .arena : .arena }
 }
 
 /// Tavern frames on battlefield cards, kept per board mode (Caleb, 2026-10-20): on for Hearth, off for Arena, whose
