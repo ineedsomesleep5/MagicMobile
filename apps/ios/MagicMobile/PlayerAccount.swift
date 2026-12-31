@@ -719,6 +719,25 @@ final class PlayerAccount: ObservableObject {
         }
     }
 
+    /// Sends what one game says about how it plays (GameFacts), on the same terms as the game itself.
+    func recordFacts(_ match: MatchRecord) async -> GameUploadResult {
+        guard phase == .ready, username != nil else { return .unavailable }
+        guard let report = GameFacts.report(match) else { return .rejected }
+        #if DEBUG
+        if SocialFixtures.isActive { return .sent }
+        #endif
+        do {
+            _ = try await api.rpc("mm_game_facts", report)
+            return .sent
+        } catch {
+            switch SupabaseLite.code(of: error) {
+            case "feature_unavailable", "no_username": return .unavailable
+            case "invalid_report": return .rejected
+            default: return .retryLater
+            }
+        }
+    }
+
     func addFriend(_ name: String) async {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return }

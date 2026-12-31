@@ -90,6 +90,7 @@ export function harder(counter: DeckCounterData, deck: string, style: DeckStyle)
 /** ai-decks.json (iOS Resources). */
 export interface AIDecksFile {
   schemaVersion: number;
+  revision?: number;
   source?: string;
   catalogueHash?: string;
   power?: DeckPowerData;
@@ -145,6 +146,8 @@ export class AIDeckPool {
   readonly all: AIDeck[];
   /** Power picking's settings, when the file has them. */
   readonly power?: DeckPowerData;
+  /** Which edition of the deck file is in play. */
+  readonly revision?: number;
   /** A countered pick is one of this many decks, so it isn't the same one every time. */
   static readonly counterChoices = 3;
 
@@ -160,6 +163,7 @@ export class AIDeckPool {
       };
     });
     this.power = aiDecks.power;
+    this.revision = aiDecks.revision;
     this.all = [...preconDecks, ...this.bracketDecks].map((deck) => ({ ...deck, power: aiDecks.power?.decks[deck.id] }));
     this.bracketDecks = this.all.filter((deck) => !isPrecon(deck));
   }

@@ -1,0 +1,278 @@
+{
+ "comment": "A finished game's facts (docs/GAME_DATA.md): how it ended, who went first and mulligans. gameFacts.test.ts, RankedStandingTests.swift and RankedStandingTest.kt check this file.",
+ "endings": [
+  {
+   "name": "an attack finishes it",
+   "outcome": "win",
+   "left": false,
+   "conceded": false,
+   "inCombat": true,
+   "loser": {
+    "life": -3,
+    "poison": 0,
+    "commanderDamage": 0,
+    "library": 60,
+    "gone": false
+   },
+   "expect": "combat"
+  },
+  {
+   "name": "a drain or burn finishes it",
+   "outcome": "loss",
+   "left": false,
+   "conceded": false,
+   "inCombat": false,
+   "loser": {
+    "life": 0,
+    "poison": 0,
+    "commanderDamage": 0,
+    "library": 60,
+    "gone": false
+   },
+   "expect": "drain"
+  },
+  {
+   "name": "21 from a commander, life left",
+   "outcome": "loss",
+   "left": false,
+   "conceded": false,
+   "inCombat": true,
+   "loser": {
+    "life": 12,
+    "poison": 0,
+    "commanderDamage": 21,
+    "library": 60,
+    "gone": false
+   },
+   "expect": "commander"
+  },
+  {
+   "name": "poison comes before life",
+   "outcome": "win",
+   "left": false,
+   "conceded": false,
+   "inCombat": true,
+   "loser": {
+    "life": -1,
+    "poison": 10,
+    "commanderDamage": 0,
+    "library": 60,
+    "gone": false
+   },
+   "expect": "poison"
+  },
+  {
+   "name": "an empty library",
+   "outcome": "win",
+   "left": false,
+   "conceded": false,
+   "inCombat": false,
+   "loser": {
+    "life": 31,
+    "poison": 0,
+    "commanderDamage": 0,
+    "library": 0,
+    "gone": false
+   },
+   "expect": "decked"
+  },
+  {
+   "name": "you gave up",
+   "outcome": "loss",
+   "left": false,
+   "conceded": true,
+   "inCombat": false,
+   "loser": {
+    "life": 12,
+    "poison": 0,
+    "commanderDamage": 0,
+    "library": 60,
+    "gone": false
+   },
+   "expect": "conceded"
+  },
+  {
+   "name": "giving up counts even at no life",
+   "outcome": "loss",
+   "left": false,
+   "conceded": true,
+   "inCombat": false,
+   "loser": {
+    "life": 0,
+    "poison": 0,
+    "commanderDamage": 0,
+    "library": 60,
+    "gone": false
+   },
+   "expect": "conceded"
+  },
+  {
+   "name": "you left",
+   "outcome": "loss",
+   "left": true,
+   "conceded": false,
+   "inCombat": false,
+   "loser": {
+    "life": 12,
+    "poison": 0,
+    "commanderDamage": 0,
+    "library": 60,
+    "gone": false
+   },
+   "expect": "left"
+  },
+  {
+   "name": "the other person gave up",
+   "outcome": "win",
+   "left": false,
+   "conceded": false,
+   "inCombat": false,
+   "loser": {
+    "life": 20,
+    "poison": 0,
+    "commanderDamage": 0,
+    "library": 60,
+    "gone": true
+   },
+   "expect": "conceded"
+  },
+  {
+   "name": "a card says you lose",
+   "outcome": "loss",
+   "left": false,
+   "conceded": false,
+   "inCombat": false,
+   "loser": {
+    "life": 20,
+    "poison": 0,
+    "commanderDamage": 0,
+    "library": 60,
+    "gone": false
+   },
+   "expect": "effect"
+  },
+  {
+   "name": "winning after a concession that never went through",
+   "outcome": "win",
+   "left": false,
+   "conceded": true,
+   "inCombat": true,
+   "loser": {
+    "life": 0,
+    "poison": 0,
+    "commanderDamage": 0,
+    "library": 60,
+    "gone": false
+   },
+   "expect": "combat"
+  },
+  {
+   "name": "a draw has no loser",
+   "outcome": "draw",
+   "left": false,
+   "conceded": false,
+   "inCombat": false,
+   "loser": {
+    "life": 0,
+    "poison": 0,
+    "commanderDamage": 0,
+    "library": 60,
+    "gone": false
+   },
+   "expect": null
+  },
+  {
+   "name": "more than two players",
+   "outcome": "win",
+   "left": false,
+   "conceded": false,
+   "inCombat": false,
+   "expect": null
+  }
+ ],
+ "watch": [
+  {
+   "name": "keep seven, going second",
+   "notes": [
+    {
+     "game": "g",
+     "turn": 0
+    },
+    {
+     "game": "g",
+     "turn": 1,
+     "viewerActive": false,
+     "hand": "p1"
+    },
+    {
+     "game": "g",
+     "turn": 1,
+     "viewerActive": false,
+     "hand": "p1"
+    },
+    {
+     "game": "g",
+     "turn": 2,
+     "viewerActive": true
+    }
+   ],
+   "wentFirst": false,
+   "mulligans": 0
+  },
+  {
+   "name": "two mulligans, going first",
+   "notes": [
+    {
+     "game": "g",
+     "turn": 1,
+     "viewerActive": true,
+     "hand": "p1"
+    },
+    {
+     "game": "g",
+     "turn": 1,
+     "viewerActive": true,
+     "hand": "p2"
+    },
+    {
+     "game": "g",
+     "turn": 1,
+     "viewerActive": true,
+     "hand": "p3"
+    }
+   ],
+   "wentFirst": true,
+   "mulligans": 2
+  },
+  {
+   "name": "picked up on turn five",
+   "notes": [
+    {
+     "game": "g",
+     "turn": 5,
+     "viewerActive": true
+    }
+   ],
+   "wentFirst": null,
+   "mulligans": null
+  },
+  {
+   "name": "a new game starts over",
+   "notes": [
+    {
+     "game": "g",
+     "turn": 1,
+     "viewerActive": true,
+     "hand": "p1"
+    },
+    {
+     "game": "h",
+     "turn": 4,
+     "viewerActive": false
+    }
+   ],
+   "wentFirst": null,
+   "mulligans": null
+  }
+ ]
+}

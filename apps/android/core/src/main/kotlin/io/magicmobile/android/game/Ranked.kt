@@ -405,7 +405,9 @@ data class DeckPowerData(val closest: Int, val rankedTiers: List<Pair<Double, Do
                          /** How many decks each tier picks among, Bronze to Mythic; [closest] for a tier it leaves out. */
                          val rankedClosest: List<Int>? = null,
                          /** Which decks answer which style; null in files from before 2027. */
-                         val counter: DeckCounterData? = null) {
+                         val counter: DeckCounterData? = null,
+                         /** Which edition of the deck file this is. */
+                         val revision: Int? = null) {
     /** How many of the nearest decks a tier picks among. */
     fun closest(tier: Int): Int = rankedClosest?.getOrNull(tier) ?: closest
 }
@@ -437,6 +439,7 @@ data class DeckCounterData(val most: Double, val styles: Map<String, Style>,
  * What the player's deck leans on, for a ranked ticket that asks for a deck that answers it. Plain word searches, the same on
  * iOS (AIDeckPool.swift), web (aiDeckPool.ts) and in scripts/ranked/matchups.py; parity/counter-cases.json checks all four.
  */
+@Serializable
 data class DeckStyle(val creatures: Int = 0, val tokens: Int = 0, val gear: Int = 0, val cheap: Int = 0, val counterspells: Int = 0) {
     /** Always in this order, so every platform adds up the same numbers. */
     val counts: List<Pair<String, Int>> get() =
@@ -466,13 +469,14 @@ object AIDeckPool {
 
     /** The `power` block of ai-decks.json, or null when the file has none. */
     fun parsePower(text: String): DeckPowerData? {
-        val block = Json.parseToJsonElement(text).jsonObject["power"]?.jsonObject ?: return null
+        val root = Json.parseToJsonElement(text).jsonObject
+        val block = root["power"]?.jsonObject ?: return null
         return DeckPowerData(block["closest"]!!.jsonPrimitive.int,
             block["rankedTiers"]!!.jsonArray.map { val band = it.jsonArray; band[0].jsonPrimitive.double to band[1].jsonPrimitive.double },
             block["quickMatch"]!!.jsonObject.mapValues { (_, v) -> QuickLevel(v.jsonObject["power"]!!.jsonPrimitive.double, v.jsonObject["skill"]!!.jsonPrimitive.int) },
             block["decks"]!!.jsonObject.mapValues { (_, v) -> v.jsonPrimitive.double },
             block["rankedClosest"]?.jsonArray?.map { it.jsonPrimitive.int },
-            block["counter"]?.jsonObject?.let(::parseCounter))
+            block["counter"]?.jsonObject?.let(::parseCounter), root["revision"]?.jsonPrimitive?.int)
     }
 
     fun parseCounter(block: JsonObject): DeckCounterData = DeckCounterData(block["most"]!!.jsonPrimitive.double,
@@ -641,6 +645,8 @@ data class MatchRecord(
     val settlementCheck: String? = null,
     /** How long the game ran, in seconds; null for games from before 2026-10-26. */
     val durationSeconds: Int? = null,
+    /** What the game says about how it plays (GameFacts); null while the server doesn't collect them. */
+    val facts: GameFacts? = null,
 ) {
     val vsHuman: Boolean get() = opponents.any { !it.isAI }
     /** Why a ranked win left the ladder alone, as the player reads it; null when it counted. */
@@ -913,7 +919,7 @@ data class PlayerRecordFile(
     fun recording(now: Long, mode: PlayMode, outcome: RankOutcome, opponents: List<MatchOpponent>, opponentBracket: Int?, aiSkill: Int?,
                   deckID: String, deckName: String, commander: String?, colors: List<String>, deckBracket: Int, turns: Int,
                   aiDeckID: String? = null, engineMatchID: String? = null, gameRecordFile: String? = null,
-                  durationSeconds: Int? = null): Pair<PlayerRecordFile, RankChange?> {
+                  durationSeconds: Int? = null, facts: GameFacts? = null): Pair<PlayerRecordFile, RankChange?> {
         var rank = RankLadder.rollover(rank, RankLadder.season(now))
         var change: RankChange? = null
         if (mode == PlayMode.RANKED) { val (next, c) = RankLadder.apply(outcome, rank, deckBracket); rank = next; change = c }
@@ -921,7 +927,7 @@ data class PlayerRecordFile(
             deckID = deckID, deckName = deckName, commander = commander, colors = colors, deckBracket = deckBracket, outcome = outcome,
             turns = turns, rankChange = change, season = if (mode == PlayMode.RANKED) rank.season else null, engineMatchID = engineMatchID,
             rankedTicket = rankedTicket.takeIf { mode == PlayMode.RANKED && opponents.all { it.isAI } },
-            durationSeconds = durationSeconds?.coerceIn(0, 86_400))
+            durationSeconds = durationSeconds?.coerceIn(0, 86_400), facts = facts)
         val recent = if (aiDeckID == null) recentAIDecks else (listOf(aiDeckID) + recentAIDecks.filter { it != aiDeckID }).take(4)
         val ticket = rankedTicket.takeIf { mode == PlayMode.RANKED && opponents.all { it.isAI } }
         val pending = if (ticket == null) pendingRankedResults

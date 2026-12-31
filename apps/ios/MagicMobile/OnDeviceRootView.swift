@@ -74,6 +74,8 @@ struct OnDeviceRootView: View {
     @State private var confirmLeave = false
     /// When this game's engine match began, for the game's length on the profile.
     @State private var gameStartedAt: Date?
+    /// Who went first, mulligans and a concession, for the game's facts.
+    @State private var gameWatch = GameWatch()
     @StateObject private var emotes = EmoteCenter()
     /// Voice chat for this online game (VoiceRoom); nil in solo games and while the server's switch is off.
     @State private var voiceRoom: VoiceRoom?
@@ -176,6 +178,9 @@ struct OnDeviceRootView: View {
         /// A table for one particular person (a friend challenge): readied automatically, never shown to friends.
         var privateTable = false
         var recorded = false
+        /// For the game's facts (GameFacts): Quick Match's level and the AI's mistake chance.
+        var level: String?
+        var aiMistakes: Int?
 
         var isPersonTable: Bool { rankedMatchID != nil || privateTable }
     }
@@ -944,8 +949,10 @@ struct OnDeviceRootView: View {
         .onChange(of: session.snapshot?.bridgeRevision) { _, _ in
             refreshInspections()
             prepareAIRollIfNeeded()
+            if let snapshot = session.snapshot { gameWatch.note(snapshot) }
         }
         .onChange(of: session.snapshot?.promptEnvelopeV2?.id) { _, _ in
+            if let snapshot = session.snapshot { gameWatch.note(snapshot) }
             prepareAIRollIfNeeded()
             submitStartingChoiceIfNeeded()
         }
@@ -971,6 +978,11 @@ struct OnDeviceRootView: View {
             // Finished games go to the profile server too: now, and again whenever the app is open and online.
             let upload: () async -> Void = { [account, profileRecord] in
                 await GameUploader.shared.flush(matches: profileRecord.matches) { await account.recordGame($0) }
+                // A ranked game's facts wait for its result, which the server checks them against.
+                let waiting = Set(profileRecord.pendingRankedResults.map(\.ticket))
+                await GameUploader.facts.flush(matches: profileRecord.matches.filter { $0.facts != nil && !($0.rankedTicket.map(waiting.contains) ?? false) }) {
+                    await account.recordFacts($0)
+                }
             }
             // A ranked game goes up after its result counts on the server, which records its rank points then.
             profileRecord.didRecord = { match in if match.mode != .ranked { Task { await upload() } } }
@@ -1391,6 +1403,7 @@ struct OnDeviceRootView: View {
     private func concede() {
         Task {
             do {
+                gameWatch.conceded = true
                 try await session.concede()
                 resume.gameFinished()
             } catch let EngineError.rejected(code, _) where code == "unknown_operation" || code == "concede_unavailable" {
@@ -2000,10 +2013,11 @@ struct OnDeviceRootView: View {
     private func startQuickMatch() {
         guard let deck = selectedDeck, let bracket = selectedDeckBracket else { return }
         pendingTable = quickLevel == "advanced" ? tablePick : nil
-        if let level = AIDeckPool.power?.quickMatch[quickLevel],
+        let tuned = AppConfigStore.shared.current.quickMatch[quickLevel]
+        if let level = tuned.map({ DeckPowerData.Level(power: $0.power, skill: $0.skill) }) ?? AIDeckPool.power?.quickMatch[quickLevel],
            let opponent = AIDeckPool.pick(targetPower: level.power, maxBracket: nil, avoidingCommander: deck.commander?.cardName,
                                           recent: profileRecord.recentAIDecks) {
-            return startSolo(mode: .quick, deck: deck, deckBracket: bracket, opponent: opponent, skill: level.skill)
+            return startSolo(mode: .quick, deck: deck, deckBracket: bracket, opponent: opponent, skill: level.skill, level: quickLevel)
         }
         let opponentBracket = quickBracket == 0 ? min(4, bracket.rawValue) : quickBracket
         let chosen = quickDeckID.isEmpty ? nil : AIDeckPool.deck(id: quickDeckID)
@@ -2401,7 +2415,7 @@ struct OnDeviceRootView: View {
 
     /// `repick`: a ranked game's AI deck for the Power its server ticket names (ranked_ai_tuning), and for the player's own
     /// deck when the ticket asks for one that answers it.
-    private func startSolo(mode: PlayMode, deck: DeckList, deckBracket: CommanderBracket, opponent: AIDeck, skill: Int,
+    private func startSolo(mode: PlayMode, deck: DeckList, deckBracket: CommanderBracket, opponent: AIDeck, skill: Int, level: String? = nil,
                            repick: ((Double, DeckStyle?) -> AIDeck?)? = nil) {
         diagnostics.beginAttempt()
         do { playerDisplayName = try OnDeviceSetupModel.playerName(playerDisplayName) }
@@ -2409,7 +2423,7 @@ struct OnDeviceRootView: View {
         activeMatch = ActiveMatch(mode: mode, deckID: selectedDeckID, deckName: deck.name, commander: deck.commander?.cardName,
                                   colors: selectedDeckColors, deckBracket: deckBracket.rawValue,
                                   opponents: [.init(name: opponent.name, commander: opponent.commander, isAI: true)],
-                                  opponentBracket: opponent.bracket.rawValue, aiSkill: skill, aiDeckID: opponent.id)
+                                  opponentBracket: opponent.bracket.rawValue, aiSkill: skill, aiDeckID: opponent.id, level: level)
         rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
         // The season pass's third reward: you choose the table in Quick Match and Ranked, the deck's own first.
         if let own = deckOwnTable { pendingTable = own }
@@ -2426,19 +2440,16 @@ struct OnDeviceRootView: View {
                 seed = ticket?.seed
                 // The server tunes the AI without an app build: its skill, mistakes and the deck's Power.
                 if let tuned = ticket?.ai {
-                    var style: DeckStyle?
-                    if tuned.counter {
-                        let catalogue = await Task.detached(priority: .userInitiated) { try? NativeDeckMetadataCatalogue.bundled() }.value
-                        style = catalogue.map { catalogue in DeckStyle.of(deck, card: catalogue.card(named:)) }
-                    }
-                    foe = repick?(tuned.power, style) ?? opponent
+                    foe = repick?(tuned.power, tuned.counter ? await DeckStyleStore.style(of: deck) : nil) ?? opponent
                     aiSkill = tuned.skill; mistakes = tuned.mistakePercent
                     activeMatch = ActiveMatch(mode: mode, deckID: selectedDeckID, deckName: deck.name, commander: deck.commander?.cardName,
                                               colors: selectedDeckColors, deckBracket: deckBracket.rawValue,
                                               opponents: [.init(name: foe.name, commander: foe.commander, isAI: true)],
-                                              opponentBracket: foe.bracket.rawValue, aiSkill: aiSkill, aiDeckID: foe.id)
+                                              opponentBracket: foe.bracket.rawValue, aiSkill: aiSkill, aiDeckID: foe.id, aiMistakes: mistakes)
                 }
             }
+            // Before the engine takes its memory, and only for a deck that is new or changed.
+            if AppConfigStore.shared.current.isOn("gameFacts", default: false) { _ = await DeckStyleStore.style(of: deck) }
             await setup.startAI(name: playerDisplayName, deck: deck, aiDecks: [foe.deckList], aiSkill: aiSkill,
                                 deckID: selectedDeckID, aiDeckIDs: [foe.id],
                                 startingPlayerMode: mode.startingPlayerMode(preference: aiStartingPlayerMode),
@@ -2484,12 +2495,12 @@ struct OnDeviceRootView: View {
     /// Leaving a ranked game before it ends counts as a loss.
     private func recordAbandonedRankedGame() {
         guard var match = activeMatch, match.mode == .ranked, !match.recorded, session.matchID != nil else { return }
-        saveResult(match, outcome: .loss, turns: session.snapshot?.turn ?? 0, snapshot: session.snapshot)
+        saveResult(match, outcome: .loss, turns: session.snapshot?.turn ?? 0, snapshot: session.snapshot, left: true)
         match.recorded = true
         activeMatch = match
     }
 
-    private func saveResult(_ match: ActiveMatch, outcome: RankOutcome, turns: Int, snapshot: GameSnapshot?, gameRecordFile: String? = nil) {
+    private func saveResult(_ match: ActiveMatch, outcome: RankOutcome, turns: Int, snapshot: GameSnapshot?, gameRecordFile: String? = nil, left: Bool = false) {
         let colors = match.colors.isEmpty ? PlayerStats.colors(manaCost: snapshot?.human?.zones.command.first?.card.manaCost) : match.colors
         let doubleWeekends = AppConfigStore.shared.current.isOn("doubleWeekends")
         passGain = SeasonPass.gain(before: SeasonPass.progress(profileRecord.matches, doubleWeekends: doubleWeekends).points, outcome: outcome,
@@ -2498,7 +2509,7 @@ struct OnDeviceRootView: View {
                                    aiSkill: match.aiSkill, deckID: match.deckID, deckName: match.deckName, commander: match.commander,
                                    colors: colors, deckBracket: match.deckBracket, turns: turns,
                                    durationSeconds: gameStartedAt.map { Int(Date().timeIntervalSince($0)) }, aiDeckID: match.aiDeckID,
-                                   engineMatchID: session.matchID, gameRecordFile: gameRecordFile)
+                                   engineMatchID: session.matchID, gameRecordFile: gameRecordFile, facts: facts(match, outcome: outcome, snapshot: snapshot, left: left))
         rankChange = change
         rankNote = nil
         draftPrize = PackDraft.finishGame(deckID: match.deckID, won: outcome == .win, MagicMobilePreferences.current)
@@ -2519,6 +2530,19 @@ struct OnDeviceRootView: View {
             // After the result screen's own reveal.
             Task { try? await Task.sleep(for: .milliseconds(1500)); if rankChange == change { ceremony = change } }
         }
+    }
+
+    /// What this game says about how it plays; nothing while the server's switch is off.
+    private func facts(_ match: ActiveMatch, outcome: RankOutcome, snapshot: GameSnapshot?, left: Bool) -> GameFacts? {
+        guard AppConfigStore.shared.current.isOn("gameFacts", default: false) else { return nil }
+        var facts = gameWatch.facts(snapshot, outcome: outcome, left: left)
+        facts.build = Int(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "")
+        facts.level = match.level
+        if let id = match.aiDeckID {
+            facts.aiDeck = id; facts.deckFile = AIDeckPool.revision; facts.aiPower = AIDeckPool.power?.decks[id]; facts.aiMistakes = match.aiMistakes
+        }
+        if match.deckID == selectedDeckID, let deck = selectedDeck { facts.style = DeckStyleStore.kept(deck) }
+        return facts
     }
 
     /// A custom-table game, recorded for the profile only.

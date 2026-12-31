@@ -50,6 +50,8 @@ struct MatchRecord: Codable, Equatable, Identifiable, Sendable {
     /// How the server counted it (counted, too_soon, capped, unverified) and, for an unverified win, why.
     var settlement: String? = nil
     var settlementCheck: String? = nil
+    /// What the game says about how it plays (GameFacts); nil while the server doesn't collect them.
+    var facts: GameFacts? = nil
 
     /// Why a ranked win left the ladder alone, as the player reads it; nil when it counted.
     var rankNote: String? { RankSettlement.note(settlement, check: settlementCheck, deckBracket: deckBracket) }
@@ -321,7 +323,8 @@ final class PlayerRecordStore: ObservableObject {
     @discardableResult
     func record(mode: PlayMode, outcome: RankOutcome, opponents: [MatchRecord.Opponent], opponentBracket: Int?, aiSkill: Int?,
                 deckID: String, deckName: String, commander: String?, colors: [String], deckBracket: Int, turns: Int,
-                durationSeconds: Int? = nil, aiDeckID: String? = nil, engineMatchID: String? = nil, gameRecordFile: String? = nil) -> RankChange? {
+                durationSeconds: Int? = nil, aiDeckID: String? = nil, engineMatchID: String? = nil, gameRecordFile: String? = nil,
+                facts: GameFacts? = nil) -> RankChange? {
         refreshSeason()
         var change: RankChange?
         if mode == .ranked {
@@ -334,6 +337,7 @@ final class PlayerRecordStore: ObservableObject {
                                 outcome: outcome, turns: turns, rankChange: change, season: mode == .ranked ? rank.season : nil,
                                 engineMatchID: engineMatchID)
         match.durationSeconds = durationSeconds.map { min(86_400, max(0, $0)) }
+        match.facts = facts
         if mode == .ranked, opponents.allSatisfy(\.isAI) { match.rankedTicket = rankedTicket }
         matches.insert(match, at: 0)
         if matches.count > Self.maxMatches { matches.removeLast(matches.count - Self.maxMatches) }

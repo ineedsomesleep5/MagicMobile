@@ -66,7 +66,7 @@ struct DeckPowerData: Decodable, Sendable {
 
 /// What the player's deck leans on, for a ranked ticket that asks for a deck that answers it. Plain word searches, the same on
 /// Android (`DeckStyle` in Ranked.kt), web (aiDeckPool.ts) and in scripts/ranked/matchups.py; parity/counter-cases.json checks all four.
-struct DeckStyle: Equatable, Sendable {
+struct DeckStyle: Codable, Equatable, Sendable {
     var creatures = 0, tokens = 0, gear = 0, cheap = 0, counterspells = 0
 
     /// Always in this order, so every platform adds up the same numbers.
@@ -134,6 +134,10 @@ enum AIDeckPool {
 
     /// The `power` block of an ai-decks.json, or nil when it has none.
     static func decodePower(_ data: Data) -> DeckPowerData? { (try? JSONDecoder().decode(PowerFile.self, from: data))?.power }
+
+    /// Which edition of the deck file is in play.
+    static let revision: Int? = deckFile.flatMap { try? JSONDecoder().decode(Edition.self, from: $0) }?.revision
+    private struct Edition: Decodable { let revision: Int? }
 
     /// Power picking's settings from the bundled file.
     static let power: DeckPowerData? = deckFile.flatMap(decodePower)

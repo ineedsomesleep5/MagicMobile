@@ -204,8 +204,10 @@ export class SoloTable implements GameTable {
     return OnDeviceStartingPlayerChoice.commandForPlayerID(snapshot, progress.roll.winnerSeatID);
   }
 
+  conceded = false;
   async concede() {
     if (!this.session) throw EngineError.invalid("The game has not started.");
+    this.conceded = true;
     await this.session.concede();
   }
 
