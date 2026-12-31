@@ -27,6 +27,9 @@ struct AppConfig: Equatable, Sendable {
         var play: Play?
     }
 
+    /// A Quick Match level as the server tunes it (`quickFair`): the AI deck's Power and the AI's skill.
+    struct QuickLevel: Equatable, Sendable { let power: Double; let skill: Int }
+
     static let maxNameFixes = 500
 
     var notice: Notice?
@@ -36,6 +39,8 @@ struct AppConfig: Equatable, Sendable {
     var switches: [String: Bool] = [:]
     /// By card catalogue hash: a file only suits the catalogue it was built for.
     var deckFiles: [String: DeckFile] = [:]
+    /// "easy", "medium" and "hard"; empty while the app's own numbers count.
+    var quickMatch: [String: QuickLevel] = [:]
 
     /// A switch the server hasn't named is on, unless the feature says otherwise (voiceChat).
     func isOn(_ name: String, default fallback: Bool = true) -> Bool { switches[name] ?? fallback }
@@ -69,6 +74,13 @@ struct AppConfig: Equatable, Sendable {
                       let url = (file["url"] as? String).flatMap(URL.init(string:)), url.scheme == "https",
                       let sha256 = file["sha256"] as? String, sha256.count == 64 else { continue }
                 config.deckFiles[catalogue] = DeckFile(revision: revision, url: url, sha256: sha256)
+            }
+        }
+        if let levels = root["quickMatch"] as? [String: Any] {
+            for (name, value) in levels {
+                guard let level = value as? [String: Any], let power = level["power"] as? Double, (1...10).contains(power),
+                      let skill = level["skill"] as? Int, (1...10).contains(skill) else { continue }
+                config.quickMatch[name] = QuickLevel(power: power, skill: skill)
             }
         }
         return config

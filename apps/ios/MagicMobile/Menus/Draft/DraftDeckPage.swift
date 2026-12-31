@@ -21,6 +21,9 @@ struct DraftDeckPage: View {
     var commanders: [String] = []
     var tier: (String) -> PackDraft.Tier = { _ in .plain }
     var info: (String) -> NativeDeckMetadataCatalogue.Card? = { _ in nil }
+    /// Cards a booster just brought, above the deck until they are in it.
+    var fresh: [String] = []
+    var record: String?
     /// The other players; `rival` is the one you'll play when only one of them sits down.
     let seats: [DraftSeat]
     var rival: Int? = nil
@@ -109,6 +112,7 @@ struct DraftDeckPage: View {
                         Text(ShowcaseText.short(deck.commander)).font(ArenaMenuStyle.title(31)).lineLimit(2).minimumScaleFactor(0.7)
                             .shadow(color: .black.opacity(0.9), radius: 5, y: 1)
                             .accessibilityAddTraits(.isHeader).accessibilityIdentifier("draft.build.commander")
+                        if let record { Text(record).font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(ArenaMenuStyle.gold).shadow(color: .black, radius: 4).accessibilityIdentifier("draft.record") }
                     }
                     Spacer(minLength: 0)
                     if commanders.count > 1, !ready {
@@ -197,10 +201,15 @@ struct DraftDeckPage: View {
 
     private func cards(columns: Int) -> some View {
         let held = owned.filter { inDeck($0.name) > 0 }.sorted { (value($0.name), $0.name) < (value($1.name), $1.name) }
-        let out = owned.filter { inDeck($0.name) == 0 }.sorted { a, b in
+        let brought = owned.filter { fresh.contains($0.name) && inDeck($0.name) == 0 }
+        let out = owned.filter { inDeck($0.name) == 0 && !fresh.contains($0.name) }.sorted { a, b in
             fits(a.name) != fits(b.name) ? fits(a.name) : (value(a.name), a.name) < (value(b.name), b.name)
         }
         return VStack(alignment: .leading, spacing: 0) {
+            if !brought.isEmpty {
+                PlayHead(text: String(localized: "New from your booster"))
+                grid(brought, columns: columns, bright: true)
+            }
             HStack {
                 PlayHead(text: String(localized: "In your deck"))
                 Spacer()
@@ -219,12 +228,12 @@ struct DraftDeckPage: View {
         .accessibilityElement(children: .contain).accessibilityIdentifier("draft.pool")
     }
 
-    private func grid(_ cards: [Owned], columns: Int) -> some View {
+    private func grid(_ cards: [Owned], columns: Int, bright: Bool = false) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: columns), spacing: 14) {
             ForEach(cards) { card in
                 let count = inDeck(card.name), can = fits(card.name)
-                PremiumCard(name: card.name, info: info(card.name) ?? catalogue.card(named: card.name), tier: count > 0 ? tier(card.name) : .plain,
-                            dim: count == 0, still: still, identifier: "draft.build.\(card.name)",
+                PremiumCard(name: card.name, info: info(card.name) ?? catalogue.card(named: card.name), tier: count > 0 || bright ? tier(card.name) : .plain,
+                            dim: count == 0 && !bright, still: still, identifier: "draft.build.\(card.name)",
                             tap: { if can, !ready { toggle(card) } },
                             read: { reading = .init(name: card.name, held: $0) },
                             release: { if reading?.held == true { reading = nil } })

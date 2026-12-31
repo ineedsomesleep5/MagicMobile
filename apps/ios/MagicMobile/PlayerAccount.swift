@@ -367,6 +367,8 @@ final class PlayerAccount: ObservableObject {
         let skill: Int
         let mistakePercent: Int
         let power: Double
+        /// The player has been winning very fast: bring a deck that answers theirs (docs/RANKED_MODEL.md, "Fast decks").
+        var counter = false
     }
 
     /// Starts a ranked game against the AI on the server, so its result counts there. Nil offline or without a
@@ -396,7 +398,7 @@ final class PlayerAccount: ObservableObject {
         if let skill = object["aiSkill"] as? Int, (1...10).contains(skill),
            let mistakes = object["aiMistakePercent"] as? Int, (0...100).contains(mistakes),
            let power = object["aiPower"] as? Double, power.isFinite {
-            ticket.ai = RankedAITuning(skill: skill, mistakePercent: mistakes, power: power)
+            ticket.ai = RankedAITuning(skill: skill, mistakePercent: mistakes, power: power, counter: object["counter"] as? Bool ?? false)
         }
         return ticket
     }
@@ -647,6 +649,12 @@ final class PlayerAccount: ObservableObject {
         if let config = AppConfig.parse(data) { Task.detached(priority: .utility) { await AIDeckUpdates.refresh(config) } }
     }
 
+    /// The news (mm_news, docs/NEWS.md), asked for at most hourly however often this runs. The last copy stays when it fails.
+    func refreshNews() async {
+        guard phase == .ready else { return }
+        await NewsFeedStore.shared.refresh { try await api.rpc("mm_news") }
+    }
+
     /// Quiet about a server without awards: the profile just shows none.
     func refreshAwards() async {
         guard phase == .ready, let data = try? await api.rpc("mm_my_awards"),
@@ -701,6 +709,25 @@ final class PlayerAccount: ObservableObject {
         #endif
         do {
             _ = try await api.rpc("mm_game_heat", report)
+            return .sent
+        } catch {
+            switch SupabaseLite.code(of: error) {
+            case "feature_unavailable", "no_username": return .unavailable
+            case "invalid_report": return .rejected
+            default: return .retryLater
+            }
+        }
+    }
+
+    /// Sends what one game says about how it plays (GameFacts), on the same terms as the game itself.
+    func recordFacts(_ match: MatchRecord) async -> GameUploadResult {
+        guard phase == .ready, username != nil else { return .unavailable }
+        guard let report = GameFacts.report(match) else { return .rejected }
+        #if DEBUG
+        if SocialFixtures.isActive { return .sent }
+        #endif
+        do {
+            _ = try await api.rpc("mm_game_facts", report)
             return .sent
         } catch {
             switch SupabaseLite.code(of: error) {

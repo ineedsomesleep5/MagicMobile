@@ -5,7 +5,8 @@
   "scripts": {
     "test": "node verify-migration.mjs",
     "test:ranked": "node verify-ranked.mjs",
-    "test:feedback": "node verify-feedback.mjs"
+    "test:feedback": "node verify-feedback.mjs",
+    "test:news": "node --test news.test.mjs && node verify-news.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.8"

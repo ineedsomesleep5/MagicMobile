@@ -4,6 +4,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 
 /**
@@ -13,7 +14,9 @@ import kotlinx.serialization.json.intOrNull
  */
 data class AppConfig(val notice: Notice? = null, val nameFixes: Map<String, String> = emptyMap(), val switches: Map<String, Boolean> = emptyMap(),
                      /** By card catalogue hash: a file only suits the catalogue it was built for. */
-                     val deckFiles: Map<String, DeckFile> = emptyMap()) {
+                     val deckFiles: Map<String, DeckFile> = emptyMap(),
+                     /** Quick Match's levels as the server tunes them (`quickFair`); empty while the app's own numbers count. */
+                     val quickMatch: Map<String, QuickLevel> = emptyMap()) {
     data class Notice(val id: String, val text: String)
     /** An ai-decks.json the server offers ([AIDeckUpdates]). */
     data class DeckFile(val revision: Int, val url: String, val sha256: String)
@@ -47,7 +50,13 @@ data class AppConfig(val notice: Notice? = null, val nameFixes: Map<String, Stri
                 if (revision == null || revision <= 0 || url?.startsWith("https://") != true || sha256?.length != 64) null
                 else catalogue to DeckFile(revision, url, sha256)
             }.toMap()
-            AppConfig(notice, fixes, switches, files)
+            val levels = (root["quickMatch"] as? JsonObject).orEmpty().mapNotNull { (name, value) ->
+                val level = value as? JsonObject ?: return@mapNotNull null
+                val power = (level["power"] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull?.takeIf { it in 1.0..10.0 }
+                val skill = (level["skill"] as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull?.takeIf { it in 1..10 }
+                if (power == null || skill == null) null else name to QuickLevel(power, skill)
+            }.toMap()
+            AppConfig(notice, fixes, switches, files, levels)
         }.getOrNull()
     }
 }

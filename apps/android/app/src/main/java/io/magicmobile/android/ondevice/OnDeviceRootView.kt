@@ -326,6 +326,8 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
     var freezeOfferClosed by remember { mutableStateOf<String?>(null) }
     // When this game's engine match began, for the game's length on the profile.
     var gameStartedAt by remember { mutableStateOf<Long?>(null) }
+    // Who went first, mulligans and a concession, for the game's facts.
+    val gameWatch = remember { io.magicmobile.android.game.GameWatch() }
     LaunchedEffect(session.matchID) { gameStartedAt = if (session.matchID != null) System.currentTimeMillis() else null }
     // The launch question asks at most once in FreezeRules.ASK_INTERVAL_SECONDS (Unix seconds; -1 before it ever asked).
     var freezeAskedAt by AppPreferences.double("magicmobile.freeze.askedAt", -1.0)
@@ -397,7 +399,13 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
         record.publish = { rank, title, commander -> scope.launch { vm.account.publishRank(rank, title, commander) } }
         // Finished games go to the profile server too: now, and again whenever the app is open and online (GameUploader).
         val uploader = io.magicmobile.android.game.GameUploader(java.io.File(context.filesDir, "Profile/uploaded-games.json"))
-        val upload: suspend () -> Unit = { uploader.flush(record.file.matches) { vm.account.recordGame(it) } }
+        val factsUploader = io.magicmobile.android.game.GameUploader(java.io.File(context.filesDir, "Profile/uploaded-facts.json"))
+        val upload: suspend () -> Unit = {
+            uploader.flush(record.file.matches) { vm.account.recordGame(it) }
+            // A ranked game's facts wait for its result, which the server checks them against.
+            val waiting = record.file.pendingRankedResults.map { it.ticket }.toSet()
+            factsUploader.flush(record.file.matches.filter { it.facts != null && it.rankedTicket !in waiting }) { vm.account.recordFacts(it) }
+        }
         // A ranked game goes up after its result counts on the server, which records its rank points then.
         record.didRecord = { match -> if (match.mode != io.magicmobile.android.game.PlayMode.RANKED) scope.launch { upload() } }
         vm.account.afterRefresh = {
@@ -495,13 +503,14 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
     val mayStartSolo = validName && selectedDeck != null && selectedDeckBracket != null && setup.identity != null &&
         !setup.isBusy && !setup.needsLeave && matchPhase == io.magicmobile.android.game.RankedMatchmaker.Phase.Idle
 
-    /** `repick`: a ranked game's AI deck for the Power its server ticket names (ranked_ai_tuning). */
+    /** `repick`: a ranked game's AI deck for the Power its server ticket names (ranked_ai_tuning), and for the player's own deck when the ticket asks for one that answers it. */
     fun startSolo(mode: io.magicmobile.android.game.PlayMode, deck: Deck, deckBracket: io.magicmobile.android.game.CommanderBracket,
-                  opponent: io.magicmobile.android.game.AIDeck, skill: Int, repick: ((Double) -> io.magicmobile.android.game.AIDeck?)? = null) {
+                  opponent: io.magicmobile.android.game.AIDeck, skill: Int, level: String? = null,
+                  repick: ((Double, io.magicmobile.android.game.DeckStyle?) -> io.magicmobile.android.game.AIDeck?)? = null) {
         try { playerDisplayName = OnDeviceSetupModel.playerName(playerDisplayName) }
         catch (error: EngineError) { setup.errorMessage = error.message; return }
         activeMatch = ActiveMatch(mode, selectedDeckID, deck.name, deck.commanderName, selectedDeckColors, deckBracket.level,
-            listOf(io.magicmobile.android.game.MatchOpponent(opponent.name, opponent.commander, true)), opponent.bracket.level, skill, opponent.id)
+            listOf(io.magicmobile.android.game.MatchOpponent(opponent.name, opponent.commander, true)), opponent.bracket.level, skill, opponent.id, level = level)
         rankChange = null; rankNote = null
         if (mode == io.magicmobile.android.game.PlayMode.RANKED) record.beginRankedAIGame(null)
         val settings = GameResumeSettings(selectedDeckID, listOf(opponent.id), skill, mode.startingPlayerMode(aiStartingPlayerMode), mode.raw, deckBracket.level)
@@ -518,13 +527,16 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
                 seed = ticket?.seed
                 // The server tunes the AI without an app build: its skill, mistakes and the deck's Power.
                 ticket?.ai?.let { tuned ->
-                    foe = repick?.invoke(tuned.power) ?: opponent
+                    val style = if (tuned.counter) io.magicmobile.android.ui.AppConfigStore.style(deck) { setup.awaitCatalogue() } else null
+                    foe = repick?.invoke(tuned.power, style) ?: opponent
                     aiSkill = tuned.skill; mistakes = tuned.mistakePercent
                     resumeSettings = settings.copy(aiDeckIDs = listOf(foe.id), aiSkill = aiSkill)
                     activeMatch = activeMatch?.copy(opponents = listOf(io.magicmobile.android.game.MatchOpponent(foe.name, foe.commander, true)),
-                        opponentBracket = foe.bracket.level, aiSkill = aiSkill, aiDeckID = foe.id)
+                        opponentBracket = foe.bracket.level, aiSkill = aiSkill, aiDeckID = foe.id, aiMistakes = mistakes)
                 }
             }
+            // Before the engine takes its memory, and only for a deck that is new or changed.
+            if (io.magicmobile.android.game.AppConfigState.current.isOn("gameFacts", default = false)) io.magicmobile.android.ui.AppConfigStore.style(deck) { setup.awaitCatalogue() }
             setup.startAI(playerDisplayName, deck, listOf(foe.deck), aiSkill, resumeSettings, deckID = selectedDeckID, seed = seed,
                 aiMistakePercent = mistakes)
             if (session.matchID == null) activeMatch = null
@@ -631,10 +643,10 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
     fun startQuickMatch() {
         val deck = selectedDeck ?: return
         val bracket = selectedDeckBracket ?: return
-        val level = setup.deckPower?.quickMatch?.get(quickLevel)
+        val level = io.magicmobile.android.game.AppConfigState.current.quickMatch[quickLevel] ?: setup.deckPower?.quickMatch?.get(quickLevel)
         if (level != null) {
             io.magicmobile.android.game.AIDeckPool.pickByPower(level.power, null, deck.commanderName, record.file.recentAIDecks, aiPool,
-                setup.deckPower?.closest ?: 3)?.let { return startSolo(io.magicmobile.android.game.PlayMode.QUICK, deck, bracket, it, level.skill) }
+                setup.deckPower?.closest ?: 3)?.let { return startSolo(io.magicmobile.android.game.PlayMode.QUICK, deck, bracket, it, level.skill, level = quickLevel) }
         }
         val opponentBracket = if (quickBracket == 0) minOf(4, bracket.level) else quickBracket
         val opponent = quickDeckID.takeIf { it.isNotEmpty() }?.let { id -> aiPool.firstOrNull { it.id == id } }
@@ -649,10 +661,10 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
         // The deck nearest the division's Power from the tier's bracket or lower (docs/DECK_POWER.md); by bracket if unrated.
         // The server's ticket can name the Power instead (ranked_ai_tuning), when the game starts.
         val power = setup.deckPower
-        val byPower = { target: Double -> power?.let {
-            io.magicmobile.android.game.AIDeckPool.pickByPower(target, position.tier.maxDeckBracket, deck.commanderName, record.file.recentAIDecks, aiPool, it.closest(position.tier.ordinal))
+        val byPower = { target: Double, style: io.magicmobile.android.game.DeckStyle? -> power?.let {
+            io.magicmobile.android.game.AIDeckPool.pickByPower(target, position.tier.maxDeckBracket, deck.commanderName, record.file.recentAIDecks, aiPool, it.closest(position.tier.ordinal), style, it.counter)
         } }
-        val opponent = power?.let { byPower(io.magicmobile.android.game.AIDeckPool.rankedTarget(position.tier.ordinal, position.division, it.rankedTiers)) }
+        val opponent = power?.let { byPower(io.magicmobile.android.game.AIDeckPool.rankedTarget(position.tier.ordinal, position.division, it.rankedTiers), null) }
             ?: io.magicmobile.android.game.AIDeckPool.pick(position.opponentBracket, deck.commanderName, record.file.recentAIDecks, aiPool,
             preconsOnly = position.tier.preconOpponentsOnly,
             onlyPrecons = if (position.tier.preconOpponentsOnly) io.magicmobile.android.game.AIDeckPool.gentlestPrecons else null) ?: return
@@ -782,12 +794,21 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
         }
     }
 
+    /** What this game says about how it plays; nothing while the server's switch is off. */
+    fun facts(match: ActiveMatch, outcome: io.magicmobile.android.game.RankOutcome, snapshot: GameSnapshot?, left: Boolean): io.magicmobile.android.game.GameFacts? {
+        if (!io.magicmobile.android.game.AppConfigState.current.isOn("gameFacts", default = false)) return null
+        val power = setup.deckPower.takeIf { match.aiDeckID != null }
+        return gameWatch.facts(snapshot, outcome, left).copy(build = io.magicmobile.android.BuildConfig.VERSION_CODE, level = match.level, aiDeck = match.aiDeckID,
+            deckFile = power?.revision, aiPower = match.aiDeckID?.let { power?.decks?.get(it) }, aiMistakes = match.aiMistakes,
+            style = selectedDeck?.takeIf { match.deckID == selectedDeckID }?.let(io.magicmobile.android.ui.AppConfigStore::keptStyle))
+    }
+
     fun saveResult(match: ActiveMatch, outcome: io.magicmobile.android.game.RankOutcome, turns: Int, snapshot: GameSnapshot?,
-                   gameRecordFile: String? = null) {
+                   gameRecordFile: String? = null, left: Boolean = false) {
         val colors = match.colors.ifEmpty { io.magicmobile.android.game.PlayerStats.colors(snapshot?.human?.zones?.command?.firstOrNull()?.card?.manaCost) }
         val change = record.record(match.mode, outcome, match.opponents, match.opponentBracket, match.aiSkill, match.deckID, match.deckName,
             match.commander, colors, match.deckBracket, turns, match.aiDeckID, session.matchID, gameRecordFile,
-            gameStartedAt?.let { ((System.currentTimeMillis() - it) / 1000).toInt() })
+            gameStartedAt?.let { ((System.currentTimeMillis() - it) / 1000).toInt() }, facts(match, outcome, snapshot, left))
         rankChange = change
         rankNote = null
         val ranked = match.mode == io.magicmobile.android.game.PlayMode.RANKED
@@ -834,7 +855,7 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
     fun recordAbandonedRankedGame() {
         val match = activeMatch ?: return
         if (match.mode != io.magicmobile.android.game.PlayMode.RANKED || match.recorded || session.matchID == null) return
-        saveResult(match, io.magicmobile.android.game.RankOutcome.LOSS, session.snapshot?.turn ?: 0, session.snapshot)
+        saveResult(match, io.magicmobile.android.game.RankOutcome.LOSS, session.snapshot?.turn ?: 0, session.snapshot, left = true)
         activeMatch = match.copy(recorded = true)
     }
 
@@ -925,7 +946,7 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
     fun concede() {
         scope.launch {
             // A conceded game is never resumed.
-            try { session.concede(); setup.resume.discard() }
+            try { gameWatch.conceded = true; session.concede(); setup.resume.discard() }
             catch (error: EngineError.Rejected) {
                 if (error.code == "unknown_operation" || error.code == "concede_unavailable") { showSetup = false; closeGame() }
                 else setup.errorMessage = error.message
@@ -1050,6 +1071,7 @@ fun OnDeviceRoot(vm: OnDeviceViewModel) {
     }
     LaunchedEffect(portraitModeEnabled, activeGame) { OrientationController.apply(activity, portraitModeEnabled, activeGame) }
     LaunchedEffect(session.snapshot?.isCompleted, session.snapshot?.isSpectating) { recordFinishedGameIfNeeded() }
+    LaunchedEffect(session.snapshot?.id, session.snapshot?.activePlayerId, session.snapshot?.turn, session.snapshot?.promptEnvelopeV2?.id) { session.snapshot?.let { gameWatch.note(it) } }
     LaunchedEffect(session.snapshot?.turn) { io.magicmobile.android.ui.GamePerformanceRecorder.noteTurn(session.snapshot?.turn) }
     LaunchedEffect(session.snapshot?.id) {
         if (session.snapshot?.id != null) io.magicmobile.android.ui.GamePerformanceRecorder.noteBoard(
@@ -1841,6 +1863,8 @@ private data class ActiveMatch(
     val aiDeckID: String?, val rankedMatchID: String? = null,
     /** A table for one particular person (a friend challenge): readied automatically, never shown to friends. */
     val privateTable: Boolean = false, val recorded: Boolean = false,
+    /** For the game's facts (GameFacts): Quick Match's level and the AI's mistake chance. */
+    val level: String? = null, val aiMistakes: Int? = null,
 ) {
     val isPersonTable: Boolean get() = rankedMatchID != null || privateTable
 }

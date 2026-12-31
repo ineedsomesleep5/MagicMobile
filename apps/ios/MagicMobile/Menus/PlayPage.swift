@@ -567,6 +567,37 @@ struct PlayQuickOptions: View {
             PlayRow(title: String(localized: "Fine-tune the opponent"), value: tuned ? String(localized: "On") : "", symbol: tuned ? "xmark" : "slider.horizontal.3", identifier: "quick.level.advanced") {
                 withAnimation(.easeOut(duration: 0.2)) { model.quickLevel.wrappedValue = tuned ? "medium" : "advanced" }
             }
+            if !model.recent.isEmpty { again }
+        }
+    }
+
+    /// The last tables, your commander facing theirs; a tap deals the same two decks again.
+    private var again: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PlayHead(text: String(localized: "Play again"))
+            ScrollView(.horizontal) {
+                HStack(alignment: .top, spacing: 16) {
+                    ForEach(model.recent) { table in
+                        Button { GameAudio.shared.play(.uiConfirm); model.playAgain(table) } label: {
+                            VStack(spacing: 6) {
+                                HStack(spacing: -14) {
+                                    ArenaArt(name: table.commander ?? "", focus: 0.2).frame(width: 58, height: 58).clipShape(Circle())
+                                    ArenaArt(name: table.opponentCommander ?? "", focus: 0.2).frame(width: 58, height: 58).clipShape(Circle())
+                                        .overlay(Circle().strokeBorder(ArenaGlass.ground, lineWidth: 2)).zIndex(-1)
+                                }
+                                Text(table.opponentName).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1)
+                                Text(table.won == nil ? String(localized: "Draw") : table.won == true ? String(localized: "Won") : String(localized: "Lost"))
+                                    .font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(table.won == true ? ArenaMenuStyle.gold : ArenaMenuStyle.dim)
+                            }
+                            .frame(width: 112).contentShape(Rectangle())
+                        }
+                        .buttonStyle(BrandPressStyle())
+                        .accessibilityElement(children: .ignore).accessibilityLabel(String(localized: "Play \(table.deckName) against \(table.opponentName) again")).accessibilityAddTraits(.isButton)
+                        .accessibilityIdentifier("quick.again.\(table.opponentDeckID)")
+                    }
+                }
+            }
+            .scrollIndicators(.hidden).scrollClipDisabled()
         }
     }
 

@@ -141,6 +141,39 @@ class RankedStandingTest {
         assertEquals(RankedAITicket(id, 7L), RankedAITicket.parse("""{"id":"$id","seed":"7","aiSkill":3,"aiMistakePercent":101,"aiPower":5.63}"""))
         assertNull(RankedAITicket.parse("""{"id":"$id","seed":4.5}"""))
         assertNull(RankedAITicket.parse("\"$id\""))
+        assertEquals(RankedAITicket(id, 7L, RankedAITuning(3, 8, 5.63, counter = true)),
+            RankedAITicket.parse("""{"id":"$id","seed":"7","aiSkill":3,"aiMistakePercent":8,"aiPower":5.63,"counter":true}"""))
+        assertEquals(RankedAITicket(id, 7L, RankedAITuning(3, 8, 5.63)),
+            RankedAITicket.parse("""{"id":"$id","seed":"7","aiSkill":3,"aiMistakePercent":8,"aiPower":5.63,"counter":"true"}"""))
+    }
+
+    /** game-facts-cases.json: how a game ended, who went first and mulligans (RankedStandingTests.swift, gameFacts.test.ts). */
+    @Test fun gameFactsAsTheCasesSay() {
+        var root = java.io.File(System.getProperty("user.dir")!!)
+        while (!java.io.File(root, "apps/android/core/src/test/resources/parity").isDirectory) root = root.parentFile!!
+        val cases = Json.parseToJsonElement(java.io.File(root, "apps/android/core/src/test/resources/parity/game-facts-cases.json").readText()) as JsonObject
+        fun rows(key: String) = (cases[key] as kotlinx.serialization.json.JsonArray).map { it as JsonObject }
+        fun JsonObject.text(key: String) = (this[key] as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it.isString }?.content
+        fun JsonObject.number(key: String) = (this[key] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull()
+        fun JsonObject.flag(key: String) = (this[key] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toBooleanStrictOrNull()
+        for (item in rows("endings")) {
+            val loser = (item["loser"] as? JsonObject)?.let {
+                GameFacts.Loser(it.number("life")!!, it.number("poison")!!, it.number("commanderDamage")!!, it.number("library")!!, it.flag("gone")!!)
+            }
+            assertEquals(item.text("name"), item.text("expect"), GameFacts.ending(RankOutcome.entries.first { it.raw == item.text("outcome") }, item.flag("left")!!,
+                item.flag("conceded")!!, item.flag("inCombat")!!, loser))
+        }
+        for (item in rows("watch")) {
+            val watch = GameWatch()
+            for (note in (item["notes"] as kotlinx.serialization.json.JsonArray).map { it as JsonObject }) watch.note(note.text("game")!!, note.number("turn")!!, note.flag("viewerActive"), note.text("hand"))
+            assertEquals(item.text("name"), item.flag("wentFirst"), watch.wentFirst)
+            assertEquals(item.text("name"), item.number("mulligans"), watch.mulligans)
+        }
+    }
+
+    @Test fun quickMatchLevelsFromTheServer() {
+        val config = AppConfig.parse("""{"quickMatch":{"easy":{"power":3.5,"skill":2},"hard":{"power":40,"skill":5},"medium":"no"}}""")
+        assertEquals(mapOf("easy" to QuickLevel(3.5, 2)), config?.quickMatch)
     }
 
     /** mm_ranked_leaderboard's reply (RankedStandingTests.swift testLeaderboardParsesAndPinsYourRowOffTheList). */

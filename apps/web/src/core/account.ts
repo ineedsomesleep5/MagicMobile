@@ -11,6 +11,7 @@
  * PlayerAccount is framework-free (like GameTable): `state` is replaced on every change, `version` counts changes and
  * `subscribe(listener)` hears them, so React reads it with useSyncExternalStore.
  */
+import { factsReport } from "./gameFacts";
 import { appConfig } from "./appConfig";
 import { arr, bool, get, int, isObject, isUuid, type J, type JObject, str } from "./json";
 import { parseMyGames } from "./remoteGames";
@@ -752,7 +753,9 @@ export const RankedLeaderboard = {
  * server tuned for this game (ranked_ai_tuning): its skill, deliberate-mistake chance and the AI deck's Power target.
  * Absent from servers before that tuning, when the tier's bundled values apply.
  */
-export interface RankedAITicket { id: string; seed: bigint; ai?: { skill: number; mistakePercent: number; power: number };
+export interface RankedAITicket { id: string; seed: bigint; ai?: { skill: number; mistakePercent: number; power: number;
+    /** The player has been winning very fast: bring a deck that answers theirs (docs/RANKED_MODEL.md, "Fast decks"). */
+    counter?: true };
   /** Earlier ranked games this player left unfinished, counted as losses as this ticket was issued (ranked trust, 2026-12-01). */
   forfeited?: number }
 
@@ -770,7 +773,7 @@ export function rankedAITicket(json: J): RankedAITicket | undefined {
     && Number.isInteger(mistakePercent) && (mistakePercent as number) >= 0 && (mistakePercent as number) <= 100
     && typeof power === "number" && Number.isFinite(power);
   const forfeited = get(json, "forfeited");
-  return { id, seed: value, ...(tuned ? { ai: { skill: skill as number, mistakePercent: mistakePercent as number, power: power as number } } : {}),
+  return { id, seed: value, ...(tuned ? { ai: { skill: skill as number, mistakePercent: mistakePercent as number, power: power as number, ...(get(json, "counter") === true ? { counter: true as const } : {}) } } : {}),
     ...(Number.isInteger(forfeited) && (forfeited as number) > 0 ? { forfeited: forfeited as number } : {}) };
 }
 
@@ -1425,6 +1428,23 @@ export class PlayerAccount {
       switch (code(error)) {
         case "feature_unavailable": case "no_username": return "unavailable";
         case "invalid_game": return "rejected";
+        default: return "retryLater";
+      }
+    }
+  }
+
+  /** Sends what one game says about how it plays (gameFacts.ts), on the same terms as the game itself. */
+  async recordFacts(match: MatchRecord): Promise<GameUploadResult> {
+    if (!this.hasName) return "unavailable";
+    const report = factsReport(match);
+    if (!report) return "rejected";
+    try {
+      await this.api.rpc("mm_game_facts", report);
+      return "sent";
+    } catch (error) {
+      switch (code(error)) {
+        case "feature_unavailable": case "no_username": return "unavailable";
+        case "invalid_report": return "rejected";
         default: return "retryLater";
       }
     }

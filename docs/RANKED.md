@@ -1,5 +1,7 @@
 # Brackets, Quick Match, Ranked and profiles
 
+A simulated season on these rules, and the proposed changes (not live): docs/RANKED_MODEL.md.
+
 Caleb asked for this on 2026-10-04: Commander brackets for decks, a Quick Match against an AI at your
 deck's bracket, a 1v1 ranked ladder from Bronze to Mythic with quarterly seasons (wins and losses both
 count, AI wins count, you can rank down), a full player profile, rank-up and rank-down animations, and
@@ -89,6 +91,9 @@ life on Commander's 40-life scale (XMage's scores assume 20), and keeps a quick 
 full search runs out of time. Think time is unchanged. On the Core pool, skill 6 beat skill 3 in 62% of
 318 decided games (95% CI 57–67%) and skill 4 in 59% of 160 (52–67%); before, 53% and 50%. Skill 5
 against 4 is 53% (45–60%), not yet a measurable step (docs/cloud/reports/c4.md).
+
+Opponents (2026-12-31, docs/RANKED_MODEL.md): after two straight losses the next AI is easier; a player who keeps winning by their own turn 5 meets a stronger AI that
+answers their deck (switch `rankedCounter`). Every win pays its full points either way.
 
 ## Play modes
 

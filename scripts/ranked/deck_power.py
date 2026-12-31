@@ -484,6 +484,8 @@ def ship_power(rated: list[dict], config: dict):
         'rankedTiers': [t['power'] for t in lad['tiers']],
         'quickMatch': {q['name'].lower(): {'power': sum(q['power']) / 2, 'skill': q['skill']} for q in lad['quickMatch']},
         'decks': {d['id']: d['power'] for d in sorted(rated, key=lambda d: d['id'])},
+        # What each deck answers belongs to matchups.py --write.
+        **{key: data['power'][key] for key in ('counter',) if key in data.get('power', {})},
     }
     path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + '\n')
     print(f'wrote the power block of {path.relative_to(REPO)}')

@@ -1,0 +1,102 @@
+name: iOS screens
+# Runs the UI tests in a simulator on free GitHub Macs and keeps every screenshot, so nobody needs the 8 GB Mac for it. It is not
+# a required check. Start it by pushing to ci/screens/<name>, or by hand. The engine is not linked: pages and board fixtures only.
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'One test class (ScreenTourUITests) or class/test; empty runs everything'
+        default: ''
+  push:
+    branches: ['ci/screens/**']
+permissions:
+  contents: read
+concurrency:
+  group: ios-screens-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: plan
+        env:
+          ONLY: ${{ inputs.only }}
+        run: python3 scripts/ci/ui_shards.py --shards 5 --only "$ONLY" >> "$GITHUB_OUTPUT"
+      - run: command -v xcodegen || brew install xcodegen
+      - run: xcrun metal --version >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
+      - name: Build the app and its UI tests for the simulator
+        run: |
+          set -euo pipefail
+          xcodegen generate --spec apps/ios/project.yml
+          # Signed to run locally: the simulator refuses the voice library unsigned.
+          xcodebuild build-for-testing -project apps/ios/MagicMobileiOS.xcodeproj -scheme MagicMobile -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES > "$RUNNER_TEMP/build.log" 2>&1 \
+            || { grep -E 'error:' "$RUNNER_TEMP/build.log" | sort -u | head -40; tail -30 "$RUNNER_TEMP/build.log"; exit 1; }
+          tar -C "$RUNNER_TEMP/dd/Build" --exclude='*.dSYM' -czf "$RUNNER_TEMP/products.tgz" Products
+          ls -lh "$RUNNER_TEMP/products.tgz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ui-products
+          path: ${{ runner.temp }}/products.tgz
+          retention-days: 2
+          compression-level: 0
+  test:
+    needs: build
+    runs-on: xcode-27
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJson(needs.build.outputs.shards) }}
+    name: test ${{ matrix.shard.name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ui-products
+          path: ${{ runner.temp }}
+      - name: Run the tests
+        env:
+          TESTS: ${{ matrix.shard.tests }}
+        run: |
+          set -uo pipefail
+          mkdir -p "$RUNNER_TEMP/dd/Build" && tar -C "$RUNNER_TEMP/dd/Build" -xzf "$RUNNER_TEMP/products.tgz"
+          device=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          found=[(d['name'],d['udid']) for r,v in json.load(sys.stdin)['devices'].items() if 'iOS' in r for d in v]
+          best=[u for n,u in found if n.endswith('Pro Max')] or [u for n,u in found if 'iPhone' in n]
+          print(best[-1])")
+          xcrun simctl boot "$device"; xcrun simctl bootstatus "$device" -b
+          run=$(ls "$RUNNER_TEMP"/dd/Build/Products/*.xctestrun | head -1)
+          only=(); for t in $TESTS; do only+=("-only-testing:MagicMobileUITests/$t"); done
+          xcodebuild test-without-building -xctestrun "$run" -destination "id=$device" -resultBundlePath "$RUNNER_TEMP/result.xcresult" \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 1500 \
+            "${only[@]}" > "$RUNNER_TEMP/test.log" 2>&1
+          code=$?
+          grep -E "^Test Case .*(passed|failed)|: error: " "$RUNNER_TEMP/test.log" | sed "s#$GITHUB_WORKSPACE/##" | tee "$RUNNER_TEMP/summary.txt" | grep -E "failed|error" | head -80
+          { echo '### ${{ matrix.shard.name }}'; echo '```'; grep -cE "passed \(" "$RUNNER_TEMP/summary.txt" | sed 's/$/ passed/'; grep -E "failed \(" "$RUNNER_TEMP/summary.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+      - name: Take the pictures out
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/out/shots"
+          cp "$RUNNER_TEMP/summary.txt" "$RUNNER_TEMP/out/" || true
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/result.xcresult" --output-path "$RUNNER_TEMP/raw" || true
+          python3 scripts/ci/ui_shots.py "$RUNNER_TEMP/raw" "$RUNNER_TEMP/out/shots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens-${{ matrix.shard.name }}
+          path: ${{ runner.temp }}/out
+          retention-days: 7

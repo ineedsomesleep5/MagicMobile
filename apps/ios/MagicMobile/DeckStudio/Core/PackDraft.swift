@@ -287,12 +287,16 @@ enum PackDraft {
         /// Kept cards (the commander apart), in pick order.
         var picks: [String]
         var steps: [Step]
+        /// How many cards each booster your games earned keeps, opened after the thirteen (DraftShelf).
+        var earned: [Int] = []
 
-        var isOver: Bool { pack > PackDraft.packs }
+        var isOver: Bool { pack > PackDraft.packs + earned.count }
+        /// A booster a game earned, after the draft itself.
+        var isEarned: Bool { pack > PackDraft.packs && !isOver }
         /// What this pack asks for.
         var stage: Stage { isOver ? .done : pack == 1 ? .commander : opened != nil ? .keep : .booster }
         /// How many to keep from the open booster (fewer only when a booster came up short).
-        var keepCount: Int { min(PackDraft.keep, opened?.cards.count ?? 0) }
+        var keepCount: Int { min(isEarned ? earned[pack - PackDraft.packs - 1] : PackDraft.keep, opened?.cards.count ?? 0) }
         /// Your commander first, then everything kept: what buildDeck takes.
         var drafted: [String] { (commander.map { [$0] } ?? []) + picks }
     }
@@ -319,9 +323,9 @@ enum PackDraft {
         return out
     }
 
-    static func start(_ pool: Pool, catalogue: Catalogue, seed: Int, seat: Int) -> State {
+    static func start(_ pool: Pool, catalogue: Catalogue, seed: Int, seat: Int, earned: [Int] = []) -> State {
         State(seed: seed, seat: seat, commanderPack: commanderPack(pool, catalogue: catalogue, seed: seed, seat: seat), commander: nil,
-              pack: 1, offers: nil, opened: nil, picks: [], steps: [])
+              pack: 1, offers: nil, opened: nil, picks: [], steps: [], earned: earned)
     }
 
     private static func card(_ name: String, _ pool: Pool, _ catalogue: Catalogue) -> Card? {
@@ -441,8 +445,8 @@ enum PackDraft {
     }
 
     /// Plays saved steps back; nil when one no longer fits (the cards changed since).
-    static func replay(_ pool: Pool, catalogue: Catalogue, seed: Int, seat: Int, steps: [Step]) -> State? {
-        var state = start(pool, catalogue: catalogue, seed: seed, seat: seat)
+    static func replay(_ pool: Pool, catalogue: Catalogue, seed: Int, seat: Int, steps: [Step], earned: [Int] = []) -> State? {
+        var state = start(pool, catalogue: catalogue, seed: seed, seat: seat, earned: earned)
         for step in steps {
             guard let next = try? apply(step, to: state, pool, catalogue) else { return nil }
             state = next
@@ -474,8 +478,8 @@ enum PackDraft {
     }
 
     /// An AI drafter's whole draft for its seat.
-    static func aiDraft(_ pool: Pool, catalogue: Catalogue, seed: Int, seat: Int) throws -> State {
-        var state = start(pool, catalogue: catalogue, seed: seed, seat: seat)
+    static func aiDraft(_ pool: Pool, catalogue: Catalogue, seed: Int, seat: Int, earned: [Int] = []) throws -> State {
+        var state = start(pool, catalogue: catalogue, seed: seed, seat: seat, earned: earned)
         while !state.isOver { state = try autoStep(state, pool, catalogue) }
         return state
     }
@@ -525,6 +529,10 @@ enum PackDraft {
         var timer: Bool
         var steps: [Step] = []
         var deck: SavedDeck?
+        /// The deck's games and the boosters they earned (DraftShelf); absent in drafts from before 2026-12-31.
+        var earned: [Int]? = nil
+        var wins: Int? = nil
+        var losses: Int? = nil
     }
 
     static let storageKey = "magicmobile.draft.packs.v2"
@@ -551,7 +559,7 @@ enum PackDraft {
 
     /// A draft of either kind is under way: the Play panel's plaque reads Continue.
     static func anyDraftSaved(_ defaults: UserDefaults = .standard) -> Bool {
-        loadSaved(defaults) != nil || CommanderDraft.loadSaved(defaults) != nil
+        loadSaved(defaults) != nil || defaults.data(forKey: shelfKey) != nil || CommanderDraft.loadSaved(defaults) != nil
     }
 
     /// The AI drafters at a solo table: a persona each, drafting seats 1, 2, 3 from the same seed.
@@ -560,9 +568,9 @@ enum PackDraft {
         let state: State
     }
 
-    static func rivals(_ pool: Pool, catalogue: Catalogue, seed: Int, players: Int) -> [Rival] {
+    static func rivals(_ pool: Pool, catalogue: Catalogue, seed: Int, players: Int, earned: [Int] = []) -> [Rival] {
         AIPersonas.personasFor(seed: seed, count: players - 1).enumerated().compactMap { index, persona in
-            (try? aiDraft(pool, catalogue: catalogue, seed: seed, seat: index + 1)).map { Rival(persona: persona, state: $0) }
+            (try? aiDraft(pool, catalogue: catalogue, seed: seed, seat: index + 1, earned: earned)).map { Rival(persona: persona, state: $0) }
         }
     }
 }

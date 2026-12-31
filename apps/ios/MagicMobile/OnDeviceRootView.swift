@@ -74,6 +74,8 @@ struct OnDeviceRootView: View {
     @State private var confirmLeave = false
     /// When this game's engine match began, for the game's length on the profile.
     @State private var gameStartedAt: Date?
+    /// Who went first, mulligans and a concession, for the game's facts. A class, so noting a snapshot draws nothing again.
+    @State private var gameWatch = GameWatch()
     @StateObject private var emotes = EmoteCenter()
     /// Voice chat for this online game (VoiceRoom); nil in solo games and while the server's switch is off.
     @State private var voiceRoom: VoiceRoom?
@@ -125,6 +127,9 @@ struct OnDeviceRootView: View {
     @State private var playTab: ArenaPlayTab = .find
     /// Commander Draft over the menus (CommanderDraftScreen), from the Play panel's Draft.
     @State private var showDraft = false
+    /// The drafted deck whose booster to open when the draft page comes up.
+    @State private var openingDraft: String?
+    @State private var draftPrize: PackDraft.Prize?
     /// Bumped once your decks' colours are read from the card catalogue (their boxes' pips).
     @State private var deckColorsRevision = 0
     /// Development fixture: the Options page to open on (MAGICMOBILE_UI_TEST_OPEN=settings:board).
@@ -173,6 +178,9 @@ struct OnDeviceRootView: View {
         /// A table for one particular person (a friend challenge): readied automatically, never shown to friends.
         var privateTable = false
         var recorded = false
+        /// For the game's facts (GameFacts): Quick Match's level and the AI's mistake chance.
+        var level: String?
+        var aiMistakes: Int?
 
         var isPersonTable: Bool { rankedMatchID != nil || privateTable }
     }
@@ -272,7 +280,7 @@ struct OnDeviceRootView: View {
         guidedTip = nil
         if !guidedGame { applyResumeSetup(record.setup) }
         activeMatch = resumedMatch(record.setup, deckName: record.playerDeckName)
-        rankChange = nil; rankNote = nil; passGain = nil
+        rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
         showSetup = false
         skipNextVersusIntro = true
         Task {
@@ -941,8 +949,10 @@ struct OnDeviceRootView: View {
         .onChange(of: session.snapshot?.bridgeRevision) { _, _ in
             refreshInspections()
             prepareAIRollIfNeeded()
+            if let snapshot = session.snapshot { gameWatch.note(snapshot) }
         }
         .onChange(of: session.snapshot?.promptEnvelopeV2?.id) { _, _ in
+            if let snapshot = session.snapshot { gameWatch.note(snapshot) }
             prepareAIRollIfNeeded()
             submitStartingChoiceIfNeeded()
         }
@@ -968,6 +978,11 @@ struct OnDeviceRootView: View {
             // Finished games go to the profile server too: now, and again whenever the app is open and online.
             let upload: () async -> Void = { [account, profileRecord] in
                 await GameUploader.shared.flush(matches: profileRecord.matches) { await account.recordGame($0) }
+                // A ranked game's facts wait for its result, which the server checks them against.
+                let waiting = Set(profileRecord.pendingRankedResults.map(\.ticket))
+                await GameUploader.facts.flush(matches: profileRecord.matches.filter { $0.facts != nil && !($0.rankedTicket.map(waiting.contains) ?? false) }) {
+                    await account.recordFacts($0)
+                }
             }
             // A ranked game goes up after its result counts on the server, which records its rank points then.
             profileRecord.didRecord = { match in if match.mode != .ranked { Task { await upload() } } }
@@ -1275,11 +1290,14 @@ struct OnDeviceRootView: View {
         .disabled(setup.isBusy)
         .environment(\.gameRematchTitle, lessonRun.map { LessonCatalog.next(after: $0.script.id) == nil ? LessonText.guided : LessonText.next }
                      ?? (setup.usingMultiplayer ? nil
+                     : draftPrize != nil ? String(localized: "Open It")
+                     : activeMatch?.deckID.hasPrefix("draft-") == true ? String(localized: "Your Drafts")
                      : activeMatch?.mode == .quick ? String(localized: "Play Again")
                      : activeMatch?.mode == .ranked ? String(localized: "Next Match") : "Rematch"))
         .environment(\.gameRankChange, rankChange)
         .environment(\.gameRankNote, rankNote)
         .environment(\.gamePassGain, passGain)
+        .environment(\.gameDraftPrize, draftPrize)
         .environment(\.boardAnswerActions, BoardAnswerActions(
             supported: session.supportedAnswerActions, rememberedAnswers: session.rememberedAnswers,
             rememberedTriggerOrders: session.rememberedTriggerOrders,
@@ -1385,6 +1403,7 @@ struct OnDeviceRootView: View {
     private func concede() {
         Task {
             do {
+                gameWatch.conceded = true
                 try await session.concede()
                 resume.gameFinished()
             } catch let EngineError.rejected(code, _) where code == "unknown_operation" || code == "concede_unavailable" {
@@ -1404,11 +1423,20 @@ struct OnDeviceRootView: View {
         let mode = activeMatch?.mode
         let guided = guidedGame
         if lessonRun != nil { return nextLesson() }
+        let draft = activeMatch.flatMap { $0.deckID.hasPrefix("draft-") ? $0.deckID : nil }
         Task {
             guard await setup.close() else { return }
             if guided { return startGuidedGame() }
+            if let draft {
+                // A drafted deck's next stop is its booster, then its next table.
+                selectedCard = nil; inspectedCard = nil; zone = nil
+                activeMatch = nil; rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
+                openDraft()
+                openingDraft = draft
+                return
+            }
             selectedCard = nil; inspectedCard = nil; zone = nil
-            activeMatch = nil; rankChange = nil; rankNote = nil; passGain = nil
+            activeMatch = nil; rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
             // Quick Match deals a new opponent; Ranked looks for the next match.
             switch mode {
             case .quick: startQuickMatch()
@@ -1518,8 +1546,8 @@ struct OnDeviceRootView: View {
                 Group {
                     if showDraft {
                         DraftHub(compact: compact, youName: account.username ?? playerDisplayName,
-                                 close: { showDraft = false; pendingDraftJoin = nil }, play: startDraftGame,
-                                 canHost: setup.relayIdentity != nil, online: draftOnline, joinCode: pendingDraftJoin,
+                                 close: { showDraft = false; pendingDraftJoin = nil; openingDraft = nil }, play: startDraftGame,
+                                 canHost: setup.relayIdentity != nil, online: draftOnline, opening: openingDraft, joinCode: pendingDraftJoin,
                                  list: { account.setListing($0) })
                             .transition(.opacity)
                     } else if showImport {
@@ -1833,7 +1861,8 @@ struct OnDeviceRootView: View {
             lobby: account.lobby,
             refreshLobby: { [account] in await account.refreshLobby() },
             joinPublic: { table in joinPublicTable(table) },
-            hostTable: { choice in hostLobbyTable(choice) })
+            hostTable: { choice in hostLobbyTable(choice) },
+            recent: recentTables, playAgain: playAgain)
     }
 
     /// Hosts a casual table from the Tables tab with the chosen deck, for that many people and no AI; its room opens listed
@@ -1926,7 +1955,7 @@ struct OnDeviceRootView: View {
             }
             guard session.matchID == nil else { return }
             selectedCard = nil; inspectedCard = nil; zone = nil
-            activeMatch = nil; rankChange = nil; rankNote = nil; passGain = nil
+            activeMatch = nil; rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
             showSetup = true
         }
     }
@@ -1968,13 +1997,27 @@ struct OnDeviceRootView: View {
         pinnedTableMatch = match
     }
 
+    private var recentTables: [RecentTable] {
+        RecentTable.list(profileRecord.matches, decks: allDeckIDs) { foe in AIDeckPool.all.first { $0.name == foe.name && $0.commander == foe.commander }?.id }
+    }
+
+    /// The same two decks and the same skill, at once.
+    private func playAgain(_ table: RecentTable) {
+        guard let opponent = AIDeckPool.deck(id: table.opponentDeckID) else { return }
+        selectedDeckID = table.deckID
+        guard let deck = selectedDeck, let bracket = selectedDeckBracket else { return }
+        playPanel = false
+        startSolo(mode: .quick, deck: deck, deckBracket: bracket, opponent: opponent, skill: table.skill)
+    }
+
     private func startQuickMatch() {
         guard let deck = selectedDeck, let bracket = selectedDeckBracket else { return }
         pendingTable = quickLevel == "advanced" ? tablePick : nil
-        if let level = AIDeckPool.power?.quickMatch[quickLevel],
+        let tuned = AppConfigStore.shared.current.quickMatch[quickLevel]
+        if let level = tuned.map({ DeckPowerData.Level(power: $0.power, skill: $0.skill) }) ?? AIDeckPool.power?.quickMatch[quickLevel],
            let opponent = AIDeckPool.pick(targetPower: level.power, maxBracket: nil, avoidingCommander: deck.commander?.cardName,
                                           recent: profileRecord.recentAIDecks) {
-            return startSolo(mode: .quick, deck: deck, deckBracket: bracket, opponent: opponent, skill: level.skill)
+            return startSolo(mode: .quick, deck: deck, deckBracket: bracket, opponent: opponent, skill: level.skill, level: quickLevel)
         }
         let opponentBracket = quickBracket == 0 ? min(4, bracket.rawValue) : quickBracket
         let chosen = quickDeckID.isEmpty ? nil : AIDeckPool.deck(id: quickDeckID)
@@ -2006,9 +2049,10 @@ struct OnDeviceRootView: View {
                                   colors: mine.colors.map(String.init), deckBracket: mine.bracket.rawValue,
                                   opponents: opponents.map { .init(name: $0.name, commander: $0.commander, isAI: true) },
                                   opponentBracket: opponent.bracket.rawValue, aiSkill: skill, aiDeckID: nil)
-        rankChange = nil; rankNote = nil; passGain = nil
+        rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
         pendingTable = deckOwnTable ?? ownedPick
         showDraft = false
+        openingDraft = nil
         Task {
             await setup.startAI(name: playerDisplayName, deck: mine.deckList, aiDecks: opponents.map(\.deckList), aiSkill: skill,
                                 deckID: mine.id, aiDeckIDs: [], startingPlayerMode: PlayMode.casual.startingPlayerMode(preference: aiStartingPlayerMode),
@@ -2037,7 +2081,7 @@ struct OnDeviceRootView: View {
         do { playerDisplayName = try OnDeviceSetupModel.playerName(playerDisplayName) }
         catch { setup.errorMessage = error.localizedDescription; return nil }
         activeMatch = draftMatch(mine, ai: ai, others: others)
-        rankChange = nil; rankNote = nil; passGain = nil
+        rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
         diagnostics.beginAttempt()
         await setup.hostRelay(name: playerDisplayName, deck: mine.deckList, playerCount: others.count + 1, aiDecks: ai.map(\.deckList),
                               aiSkill: 6, deckFormat: "draft")
@@ -2057,7 +2101,7 @@ struct OnDeviceRootView: View {
         do { playerDisplayName = try OnDeviceSetupModel.playerName(playerDisplayName) }
         catch { setup.errorMessage = error.localizedDescription; return }
         activeMatch = draftMatch(mine, ai: [], others: others)
-        rankChange = nil; rankNote = nil; passGain = nil
+        rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
         diagnostics.beginAttempt()
         pendingTable = ownedPick
         showDraft = false
@@ -2100,14 +2144,14 @@ struct OnDeviceRootView: View {
         // The deck nearest the division's Power from the tier's bracket or lower (docs/DECK_POWER.md); by bracket if unrated.
         // The server's ticket can name the Power instead (ranked_ai_tuning), when the game starts.
         let recent = profileRecord.recentAIDecks
-        let pickByPower = { (target: Double) -> AIDeck? in
+        let pickByPower = { (target: Double, style: DeckStyle?) -> AIDeck? in
             AIDeckPool.power.flatMap { power in
                 AIDeckPool.pick(targetPower: target, maxBracket: position.tier.maxDeckBracket, avoidingCommander: deck.commander?.cardName,
-                                recent: recent, closest: power.closest(tier: position.tier.rawValue))
+                                recent: recent, closest: power.closest(tier: position.tier.rawValue), style: style)
             }
         }
         let byPower = AIDeckPool.power.flatMap { power in
-            pickByPower(AIDeckPool.rankedTarget(tier: position.tier.rawValue, division: position.division, tiers: power.rankedTiers))
+            pickByPower(AIDeckPool.rankedTarget(tier: position.tier.rawValue, division: position.division, tiers: power.rankedTiers), nil)
         }
         guard let opponent = byPower ?? AIDeckPool.pick(bracket: position.opponentBracket, avoidingCommander: deck.commander?.cardName,
                                              recent: profileRecord.recentAIDecks,
@@ -2124,7 +2168,7 @@ struct OnDeviceRootView: View {
                                   colors: selectedDeckColors, deckBracket: bracket.rawValue,
                                   opponents: [.init(name: ticket.opponent ?? String(localized: "Challenger"), commander: nil, isAI: false)],
                                   opponentBracket: nil, aiSkill: nil, aiDeckID: nil, rankedMatchID: matchID)
-        rankChange = nil; rankNote = nil; passGain = nil
+        rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
         diagnostics.beginAttempt()
         if ticket.isHost {
             await setup.hostRelay(name: playerDisplayName, deck: deck, playerCount: 2, aiDecks: [], aiSkill: 2)
@@ -2187,7 +2231,7 @@ struct OnDeviceRootView: View {
                                       colors: selectedDeckColors, deckBracket: bracket.rawValue,
                                       opponents: [.init(name: friend, commander: nil, isAI: false)],
                                       opponentBracket: nil, aiSkill: nil, aiDeckID: nil, privateTable: true)
-            rankChange = nil; rankNote = nil; passGain = nil
+            rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
             challengeTarget = (friend, mode)
             diagnostics.beginAttempt()
             await setup.hostRelay(name: playerDisplayName, deck: deck, playerCount: 2, aiDecks: [], aiSkill: 2)
@@ -2229,7 +2273,7 @@ struct OnDeviceRootView: View {
                                           opponents: [.init(name: friend, commander: nil, isAI: false)],
                                           opponentBracket: nil, aiSkill: nil, aiDeckID: nil, rankedMatchID: accepted.matchId,
                                           privateTable: true)
-                rankChange = nil; rankNote = nil; passGain = nil
+                rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
                 diagnostics.beginAttempt()
                 setup.joinRelay(code: code, name: playerDisplayName, deck: deck)
                 watchPersonTable(friend)
@@ -2273,7 +2317,7 @@ struct OnDeviceRootView: View {
                                   deckBracket: CommanderBracket.battlecruiser.rawValue,
                                   opponents: [.init(name: opponent.name, commander: opponent.commander, isAI: true)],
                                   opponentBracket: opponent.bracket.rawValue, aiSkill: GuidedGameSetup.aiSkill, aiDeckID: opponent.id)
-        rankChange = nil; rankNote = nil; passGain = nil
+        rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
         Task {
             await setup.startAI(name: name, deck: precon.deckList, aiDecks: [opponent.deckList], aiSkill: GuidedGameSetup.aiSkill,
                                 deckID: GuidedGameSetup.playerDeckID, aiDeckIDs: [opponent.id],
@@ -2296,7 +2340,7 @@ struct OnDeviceRootView: View {
         run.refresh = { [session] in Task { try? await session.refresh() } }
         lessonRun = run
         lobby = nil; showSetup = false
-        activeMatch = nil; rankChange = nil; rankNote = nil; passGain = nil
+        activeMatch = nil; rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
         Task {
             await setup.startLesson(script, run: run)
             if session.matchID == nil { lessonRun = nil }
@@ -2369,17 +2413,18 @@ struct OnDeviceRootView: View {
         }
     }
 
-    /// `repick`: a ranked game's AI deck for the Power its server ticket names (ranked_ai_tuning).
-    private func startSolo(mode: PlayMode, deck: DeckList, deckBracket: CommanderBracket, opponent: AIDeck, skill: Int,
-                           repick: ((Double) -> AIDeck?)? = nil) {
+    /// `repick`: a ranked game's AI deck for the Power its server ticket names (ranked_ai_tuning), and for the player's own
+    /// deck when the ticket asks for one that answers it.
+    private func startSolo(mode: PlayMode, deck: DeckList, deckBracket: CommanderBracket, opponent: AIDeck, skill: Int, level: String? = nil,
+                           repick: ((Double, DeckStyle?) -> AIDeck?)? = nil) {
         diagnostics.beginAttempt()
         do { playerDisplayName = try OnDeviceSetupModel.playerName(playerDisplayName) }
         catch { setup.errorMessage = error.localizedDescription; return }
         activeMatch = ActiveMatch(mode: mode, deckID: selectedDeckID, deckName: deck.name, commander: deck.commander?.cardName,
                                   colors: selectedDeckColors, deckBracket: deckBracket.rawValue,
                                   opponents: [.init(name: opponent.name, commander: opponent.commander, isAI: true)],
-                                  opponentBracket: opponent.bracket.rawValue, aiSkill: skill, aiDeckID: opponent.id)
-        rankChange = nil; rankNote = nil; passGain = nil
+                                  opponentBracket: opponent.bracket.rawValue, aiSkill: skill, aiDeckID: opponent.id, level: level)
+        rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
         // The season pass's third reward: you choose the table in Quick Match and Ranked, the deck's own first.
         if let own = deckOwnTable { pendingTable = own }
         else if pendingTable == nil, mode == .quick || mode == .ranked { pendingTable = ownedPick }
@@ -2395,14 +2440,18 @@ struct OnDeviceRootView: View {
                 seed = ticket?.seed
                 // The server tunes the AI without an app build: its skill, mistakes and the deck's Power.
                 if let tuned = ticket?.ai {
-                    foe = repick?(tuned.power) ?? opponent
+                    var style: DeckStyle?
+                    if tuned.counter { style = await DeckStyleStore.style(of: deck) }
+                    foe = repick?(tuned.power, style) ?? opponent
                     aiSkill = tuned.skill; mistakes = tuned.mistakePercent
                     activeMatch = ActiveMatch(mode: mode, deckID: selectedDeckID, deckName: deck.name, commander: deck.commander?.cardName,
                                               colors: selectedDeckColors, deckBracket: deckBracket.rawValue,
                                               opponents: [.init(name: foe.name, commander: foe.commander, isAI: true)],
-                                              opponentBracket: foe.bracket.rawValue, aiSkill: aiSkill, aiDeckID: foe.id)
+                                              opponentBracket: foe.bracket.rawValue, aiSkill: aiSkill, aiDeckID: foe.id, aiMistakes: mistakes)
                 }
             }
+            // Before the engine takes its memory, and only for a deck that is new or changed.
+            if AppConfigStore.shared.current.isOn("gameFacts", default: false) { _ = await DeckStyleStore.style(of: deck) }
             await setup.startAI(name: playerDisplayName, deck: deck, aiDecks: [foe.deckList], aiSkill: aiSkill,
                                 deckID: selectedDeckID, aiDeckIDs: [foe.id],
                                 startingPlayerMode: mode.startingPlayerMode(preference: aiStartingPlayerMode),
@@ -2448,12 +2497,12 @@ struct OnDeviceRootView: View {
     /// Leaving a ranked game before it ends counts as a loss.
     private func recordAbandonedRankedGame() {
         guard var match = activeMatch, match.mode == .ranked, !match.recorded, session.matchID != nil else { return }
-        saveResult(match, outcome: .loss, turns: session.snapshot?.turn ?? 0, snapshot: session.snapshot)
+        saveResult(match, outcome: .loss, turns: session.snapshot?.turn ?? 0, snapshot: session.snapshot, left: true)
         match.recorded = true
         activeMatch = match
     }
 
-    private func saveResult(_ match: ActiveMatch, outcome: RankOutcome, turns: Int, snapshot: GameSnapshot?, gameRecordFile: String? = nil) {
+    private func saveResult(_ match: ActiveMatch, outcome: RankOutcome, turns: Int, snapshot: GameSnapshot?, gameRecordFile: String? = nil, left: Bool = false) {
         let colors = match.colors.isEmpty ? PlayerStats.colors(manaCost: snapshot?.human?.zones.command.first?.card.manaCost) : match.colors
         let doubleWeekends = AppConfigStore.shared.current.isOn("doubleWeekends")
         passGain = SeasonPass.gain(before: SeasonPass.progress(profileRecord.matches, doubleWeekends: doubleWeekends).points, outcome: outcome,
@@ -2462,9 +2511,10 @@ struct OnDeviceRootView: View {
                                    aiSkill: match.aiSkill, deckID: match.deckID, deckName: match.deckName, commander: match.commander,
                                    colors: colors, deckBracket: match.deckBracket, turns: turns,
                                    durationSeconds: gameStartedAt.map { Int(Date().timeIntervalSince($0)) }, aiDeckID: match.aiDeckID,
-                                   engineMatchID: session.matchID, gameRecordFile: gameRecordFile)
+                                   engineMatchID: session.matchID, gameRecordFile: gameRecordFile, facts: facts(match, outcome: outcome, snapshot: snapshot, left: left))
         rankChange = change
         rankNote = nil
+        draftPrize = PackDraft.finishGame(deckID: match.deckID, won: outcome == .win, MagicMobilePreferences.current)
         let rankedMatchID = match.rankedMatchID, ranked = match.mode == .ranked
         let recordedID = ranked ? profileRecord.matches.first?.id : nil
         Task { [account] in
@@ -2482,6 +2532,19 @@ struct OnDeviceRootView: View {
             // After the result screen's own reveal.
             Task { try? await Task.sleep(for: .milliseconds(1500)); if rankChange == change { ceremony = change } }
         }
+    }
+
+    /// What this game says about how it plays; nothing while the server's switch is off.
+    private func facts(_ match: ActiveMatch, outcome: RankOutcome, snapshot: GameSnapshot?, left: Bool) -> GameFacts? {
+        guard AppConfigStore.shared.current.isOn("gameFacts", default: false) else { return nil }
+        var facts = gameWatch.facts(snapshot, outcome: outcome, left: left)
+        facts.build = Int(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "")
+        facts.level = match.level
+        if let id = match.aiDeckID {
+            facts.aiDeck = id; facts.deckFile = AIDeckPool.revision; facts.aiPower = AIDeckPool.power?.decks[id]; facts.aiMistakes = match.aiMistakes
+        }
+        if match.deckID == selectedDeckID, let deck = selectedDeck { facts.style = DeckStyleStore.kept(deck) }
+        return facts
     }
 
     /// A custom-table game, recorded for the profile only.
@@ -2858,7 +2921,7 @@ struct OnDeviceRootView: View {
     private func startAI() {
         diagnostics.beginAttempt()
         guard let deck = selectedDeck, aiPrecons.count == opponentCount else { return }
-        activeMatch = nil; rankChange = nil; rankNote = nil; passGain = nil
+        activeMatch = nil; rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
         pendingTable = deckOwnTable ?? tablePick
         let opponentDecks = aiPrecons.map(\.deckList)
         Task {

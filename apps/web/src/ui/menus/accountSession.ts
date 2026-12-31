@@ -27,6 +27,8 @@ const sessionStore: SessionStore = {
 // A work or school filter may block supabase.co; then the site's own `/sb` route (a Vercel rewrite) reaches it.
 export const account = new PlayerAccount({ api: new SupabaseLite({ store: sessionStore, fallbackBaseURL: `${location.origin}/sb` }) });
 const uploader = new GameUploader(storage);
+/** The same queue for the games' facts (mm_game_facts). */
+const factsUploader = new GameUploader(storage, "mm.web.uploadedFacts");
 /** How far this visitor gets (webFunnel.ts): sent only while the server's `webFunnel` switch is on. */
 export const funnel = new WebFunnel(
   async (step, entry) => (await account.api.rpc("mm_web_step", { p_step: step, p_entry: entry ?? null })) === true,
@@ -107,6 +109,9 @@ export function connectRecord(record: PlayerRecordStore, changed: () => void) {
   account.afterRefresh = async () => {
     await account.syncRank(ranked);
     await uploader.flush(record.matches.filter((m) => m.mode !== "ranked" || !record.pendingRankedResults.length), (match) => account.recordGame(match));
+    // A ranked game's facts wait for its result, which the server checks them against.
+    const waiting = new Set(record.pendingRankedResults.map((p) => p.ticket));
+    await factsUploader.flush(record.matches.filter((m) => m.facts && !(m.rankedTicket !== undefined && waiting.has(m.rankedTicket))), (match) => account.recordFacts(match));
   };
   return {
     /** A finished game: ranked results settle on the server first, then the games go up. */

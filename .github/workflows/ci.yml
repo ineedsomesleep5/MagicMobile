@@ -93,3 +93,5 @@ jobs:
         run: npm ci --prefix supabase/tests --ignore-scripts
       - name: Test the feedback migration
         run: npm run test:feedback --prefix supabase/tests
+      - name: Test the news migration and function
+        run: npm run test:news --prefix supabase/tests

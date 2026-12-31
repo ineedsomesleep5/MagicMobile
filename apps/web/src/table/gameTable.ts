@@ -17,6 +17,8 @@ export interface GameTable {
   /** The local seat rolls its D20 for the starting player. */
   rollStartingPlayer(): void;
   concede(): Promise<void>;
+  /** The player gave up through the menu, for the game's facts. */
+  conceded?: boolean;
   /** Leaves the game for good (a running solo game is conceded first). */
   leave(): void;
   /** Solo only: a new game with the same decks and settings. */

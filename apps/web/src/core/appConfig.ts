@@ -8,7 +8,9 @@ import { get, isObject, type J, str } from "./json";
 export interface AppNotice { id: string; text: string }
 /** The server's event card (app_settings 'event'): times in ms; `play` opens that way to play. */
 export interface AppEvent { id: string; title: string; kicker?: string; starts?: number; ends: number; play?: "quick" | "ranked" | "draft" | "custom" }
-export interface AppConfig { notice?: AppNotice; event?: AppEvent; nameFixes: Record<string, string>; switches: Record<string, boolean> }
+export interface AppConfig { notice?: AppNotice; event?: AppEvent; nameFixes: Record<string, string>; switches: Record<string, boolean>;
+  /** Quick Match's levels as the server tunes them (`quickFair`); missing while the app's own numbers count. */
+  quickMatch?: Record<string, { power: number; skill: number }> }
 
 const KEY = "mm.web.appConfig";
 const DISMISSED_KEY = "mm.web.appConfig.dismissedNotice";
@@ -38,6 +40,15 @@ export const AppConfig = {
     }
     const switches = get(json, "switches");
     if (isObject(switches)) for (const [name, value] of Object.entries(switches)) if (typeof value === "boolean") config.switches[name] = value;
+    const levels = get(json, "quickMatch");
+    if (isObject(levels)) {
+      for (const [name, level] of Object.entries(levels)) {
+        const power = get(level, "power"), skill = get(level, "skill");
+        if (typeof power === "number" && power >= 1 && power <= 10 && Number.isInteger(skill) && (skill as number) >= 1 && (skill as number) <= 10) {
+          config.quickMatch = { ...config.quickMatch, [name]: { power, skill: skill as number } };
+        }
+      }
+    }
     return config;
   },
   /** A switch the server hasn't named is on, unless the feature says otherwise (voiceChat). */

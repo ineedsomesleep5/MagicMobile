@@ -178,6 +178,7 @@ struct AIWaitFallbackControls: View {
 struct GameRematchTitleKey: EnvironmentKey { static let defaultValue: String? = nil }
 struct GameRankChangeKey: EnvironmentKey { static let defaultValue: RankChange? = nil }
 struct GameRankNoteKey: EnvironmentKey { static let defaultValue: String? = nil }
+struct GameDraftPrizeKey: EnvironmentKey { static let defaultValue: PackDraft.Prize? = nil }
 struct GamePassGainKey: EnvironmentKey { static let defaultValue: SeasonPass.Gain? = nil }
 
 /// On-device games concede through the engine. Hosted games keep XMage's own "concede" action.
@@ -221,6 +222,12 @@ extension EnvironmentValues {
         set { self[GameRankNoteKey.self] = newValue }
     }
 
+    /// The booster a drafted deck's game earned, on the result screen; its button opens it.
+    var gameDraftPrize: PackDraft.Prize? {
+        get { self[GameDraftPrizeKey.self] }
+        set { self[GameDraftPrizeKey.self] = newValue }
+    }
+
     /// The season pass XP the finished game earned, on the result screen.
     var gamePassGain: SeasonPass.Gain? {
         get { self[GamePassGainKey.self] }
@@ -245,6 +252,7 @@ struct GameCompletionOverlay: View {
     @Environment(\.gameRankChange) private var rankChange
     @Environment(\.gameRankNote) private var rankNote
     @Environment(\.gamePassGain) private var passGain
+    @Environment(\.gameDraftPrize) private var draftPrize
 
     private var title: String {
         guard let winners = snapshot.winnerPlayerIds, !winners.isEmpty else { return "Game Over" }
@@ -272,7 +280,7 @@ struct GameCompletionOverlay: View {
 
     @ViewBuilder var body: some View {
         if arena {
-            ArenaGameResultView(snapshot: snapshot, stats: stats, rankChange: rankChange, rankNote: rankNote, passGain: passGain,
+            ArenaGameResultView(snapshot: snapshot, stats: stats, rankChange: rankChange, rankNote: rankNote, passGain: passGain, draftPrize: draftPrize,
                                 rematchTitle: rematchTitle, newGame: newGame, quitGame: quitGame)
         } else {
             tavernResult
