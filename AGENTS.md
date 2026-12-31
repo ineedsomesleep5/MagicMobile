@@ -14,13 +14,13 @@
 
 - Use the smallest applicable workflow. Routine behavior fixes are not requests for visual redesign, a design interview, a PRD, issue-tracker setup or a new task.
 - For an approved implementation, skill planning steps may use the already-approved interface and behavior; do not ask for the same approval again. Ask about genuinely unresolved product decisions.
-- At the start of a task, read `docs/LESSONS.md`; before handing back, add an entry for any non-obvious fix or trap. Before building or porting a screen on either platform, read `docs/TAVERN_STYLE.md`.
+- At the start of a task, search `docs/LESSONS.md` for the area and files you will touch and read the matching entries; before handing back, add an entry for any non-obvious fix or trap. Before building or porting a screen on either platform, read `docs/ARENA_STYLE.md` for menus and the Arena board (the default), or `docs/TAVERN_STYLE.md` for the Hearth board.
 - Read domain/context docs when terminology matters, architecture/ADRs when changing component boundaries, and deployment docs when preparing a release. Do not load a document stack before every edit or reread unchanged references within the same task.
 - Prefer an available graph indexed for this checkout for semantic discovery. If unavailable, stale or insufficient, use rg immediately. Index repair is not a prerequisite for ordinary work.
 - Use systematic debugging for non-obvious failures. For straightforward errors, use a focused diagnosis/fix/regression loop. When reproduction is expensive or unavailable, investigate existing logs and source, label hypotheses, and keep runtime confirmation explicitly pending.
 - Delegate isolated work when useful, with a scoped objective and file ownership. Review outputs. Intervene when repeated attempts make no progress, not merely because the first build fails.
 - For release/build efficiency work, follow `docs/WORKFLOW_EFFICIENCY.md`. Keep one integration owner, disjoint delegate file ownership, and one heavy local build/simulator workload at a time. Freeze reviewed engine inputs before overlapping native CI with independent UI work.
-- Before an iOS release or expensive native dispatch, run `python3 scripts/release/preflight.py run --profile ios-fast` on the integrated source. For tooling-only edits use `--profile tooling`. Stop on failure or source drift. This is early feedback, not a substitute for required CI, native, signing or runtime gates. For UI changes run the `presentation-smoke` preset early, then the affected broader tests after integration. Before rebuilding an unchanged engine, inspect the existing native resolver; unknown or dirty evidence is not a reuse approval or a rebuild requirement.
+- Before an iOS release or expensive native dispatch, run `python3 scripts/release/preflight.py run --profile ios-fast` on the integrated source. For tooling-only edits use `--profile tooling`. Stop on failure or source drift. This is early feedback, not a substitute for required CI, native, signing or runtime gates. When simulator validation is requested for a UI change, run the `presentation-smoke` preset early, then the affected broader tests after integration; it needs a booted simulator. Before rebuilding an unchanged engine, inspect the existing native resolver; unknown or dirty evidence is not a reuse approval or a rebuild requirement.
 - For board animation, effects, shaders or 3D work, follow `docs/BOARD_FX_ROADMAP.md` and update its Status and Log before stopping, so another agent can continue.
 - Continue in the current task unless a separate task is requested. Do not depend on unavailable slash commands or mandatory session changes.
 
@@ -38,7 +38,7 @@
 
 ## Releases and permissions
 
-- Caleb resumed Android on September 24, 2026 (it had been paused since September 21). The goal is a native Compose app that matches the iOS app screen for screen and plays online games with iPhones. Keep marketing version 0.1.1 on both platforms. Increment the iOS visible build after checking Apple and the ledger. Increment the Android versionCode above the last published APK, and keep earlier Android downloads available.
+- Android is a native Compose app that matches the iOS app screen for screen and plays online games with iPhones. Keep marketing version 0.1.1 on both platforms. Increment the iOS visible build after checking Apple and the ledger. Increment the Android versionCode above the last published APK, and keep earlier Android downloads available.
 - Checking a build number or release status is read-only. Preparing a build number is a local mutation. Uploading, distributing and changing store/provider configuration require authorization for that action.
 - Before release, verify the selected source and artifact, existing com.calebfeliciano.magicmobile identity, build-number availability, and applicable native, signing, privacy and runtime gates. Keep real-engine evidence separate from toy probes and fixtures.
 - Preserve the user's chosen route: direct phone installation and TestFlight are different workflows. Lack of USB is not a blocker for a TestFlight request; it remains a blocker for an actual requested direct install.
@@ -47,5 +47,5 @@
 ## On-device package (when present and relevant)
 
 - Follow packages/ondevice-engine/AGENTS.md for native engine changes.
-- In packages/ondevice-engine/docs/, use LOCAL_CONTINUATION_STATUS.md and NATIVE_BLOCKERS.md for native continuation/release status; historical observations must be verified before acting.
-- In that same docs directory, use PORTRAIT_INTEGRATION.md for board integration and PROTOCOL.md for transport/prompt changes.
+- For native engine and release status, use docs/LIGHTER_ENGINE_PLAN.md, the newest docs/ENGINE_UPDATE_*.md and the newest record in release/. LOCAL_CONTINUATION_STATUS.md and NATIVE_BLOCKERS.md in packages/ondevice-engine/docs/ are September 2026 history; verify anything in them before acting.
+- In packages/ondevice-engine/docs/, use PORTRAIT_INTEGRATION.md for board integration and PROTOCOL.md for transport/prompt changes.

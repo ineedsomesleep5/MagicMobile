@@ -1,8 +1,8 @@
 # Lessons log
 
-Fixes and gotchas worth knowing before you start. Every agent (Claude, Codex) reads this at the start
-of a task and adds an entry before handing back whenever it fixed something non-obvious, lost time to
-a trap, or learned how a tool or service really behaves.
+Fixes and gotchas worth knowing before you start. Every agent (Claude, Codex) searches this for its
+area at the start of a task and adds an entry before handing back whenever it fixed something non-obvious,
+lost time to a trap, or learned how a tool or service really behaves.
 
 Write an entry for what the next agent would otherwise rediscover. Skip what the code, a commit
 message or another doc already makes plain. Link to that doc instead.

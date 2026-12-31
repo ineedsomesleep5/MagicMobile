@@ -7,25 +7,6 @@ native provenance, privacy, signing, runtime acceptance, or distribution gates.
 This work does not authorize a new release, engine update, paid runner, dependency,
 or deployment. Keep original release evidence and logs recoverable.
 
-## Implementation plan
-
-1. Classify changed inputs and fingerprint each check conservatively. Reuse only
-   matching successful evidence from a trusted workflow. Missing or uncertain
-   evidence means run the check, not assume success.
-2. Resolve existing native artifacts through the existing candidate verifier.
-   Record source, workflow/artifact IDs, checksums, toolchain, and verification
-   evidence. An expired or mismatched artifact is not a reusable candidate.
-3. Add a resumable release controller around the existing guarded scripts.
-   Preserve exact inputs and outputs; block ambiguous external mutations until
-   reconciled. Do not upload again just to finish tester distribution.
-4. Make UI fixtures and test invocation deterministic, with scoped accessibility
-   queries, bounded scrolling, and source/binary identity checks before reuse.
-5. Extract cohesive board layout code without changing rendering or rules.
-   Continue incremental extraction during relevant feature work, not a wholesale
-   rewrite of the app.
-6. Correct stale local release skill guidance and use repo-owned instructions for
-   release policy. Delegate independent scopes to Sol; Astra integrates and reviews.
-
 ## Agent execution contract
 
 - Start with the exact checkout, branch, relevant diff, and a measurable outcome.
@@ -64,9 +45,6 @@ zsh scripts/dev/heavy.sh --status   # "free" or "held by: <label> (pid, since, d
   so idle Gradle and Kotlin daemons do not sit on memory while Xcode builds next.
 - Simulator UI tests take the lock for the whole boot, test and shutdown.
   Never run the Android emulator and an iOS simulator together.
-- It replaces the per-session scratchpad `heavy.sh`, which used a different lock
-  path. Until every running session has switched, the two locks do not see each
-  other.
 
 ## Entry points
 
@@ -153,23 +131,6 @@ improvements target unnecessary builds and late failures, not a promised reducti
 in genuine compiler time. Measure comparable future updates before claiming an
 end-to-end speedup.
 
-Local follow-up verification (September 22, 2026 UTC): the integrated `ios-fast`
-preflight passed in 66.666 seconds on the existing checkout/caches. All 72 Python
-tooling tests, standalone Deck Studio assertions, 34 Swift protocol tests and
-413 presentation tests passed (five optional presentation checks skipped).
-The generated project comparison and shell syntax checks passed. Original logs
-and step timings: `build_output/preflight/ios-fast-f9itjtdm/`. Timing analysis was
-also exercised against build 9's actual saved GitHub response. The UI preset's
-five methods resolve and plan mode is read-only; no UI execution, app build,
-native compilation, signing, upload, Android change or hosted-CI acceptance is
-claimed for this tooling change. This is a measured preflight cost, not measured
-end-to-end time saved; cold caches and different machines will vary.
-
-The final safety review added a duplicate-run lock regression (73 tooling tests
-total), disabled inherited precon-export test output, and ensured distribution
-script changes trigger the tooling workflow. A tooling-only run took 2.658 seconds
-before the final safety adjustments; this is not an end-to-end release benchmark.
-
 The UI helper's `build` command compiles and fingerprints the app, actual test
 bundle, resources, sources and Xcode. Its `test` command requires an explicitly
 selected, already-booted simulator and a matching build stamp. Neither compilation
@@ -189,33 +150,6 @@ version gates. Website/server publication and device acceptance remain explicit
 release steps, not capabilities inferred from a successful controller command.
 See [controller usage and recovery](../scripts/release/README.md) for the explicit
 mutation commands. No automatic website or server publisher was introduced.
-
-## Implementation verification (2026-09-21)
-
-- Implemented in the `MagicMobile-board-polish` checkout, local branch
-  `codex/workflow-efficiency`; no push, merge, release or CI dispatch in this task.
-- 51 new tooling tests pass: 26 CI/native discovery, 14 release recovery,
-  8 UI-runner identity/selection, and 3 timing aggregation tests.
-- Existing checks pass: 32 native candidate tests, 20 TestFlight
-  distribution/version tests, and 10 build-number tests.
-- Integrated app and test compilation passes. A fresh dedicated compile through
-  the new helper also passes and writes the exact-source bundle stamp in
-  `build_output/ios-ui-harness/magicmobile-ui-build.json`. Independent live stamp
-  verification took 0.355 seconds. Logs: `/tmp/magicmobile-efficiency-integrated-build.log`
-  and `/tmp/magicmobile-efficiency-fresh-build.log`.
-- An initial helper run against old multi-architecture derived data compiled but
-  refused ambiguous test outputs. The final helper explicitly selects its ARM64
-  test run and has regression coverage; the fresh dedicated build passed.
-- The 562 extracted battlefield layout lines match their original declarations
-  byte-for-byte. No layout values, engine rules or gameplay behavior changed.
-- Existing Android staged native files and source equivalence were independently
-  verified. No engine package or Android source changes were needed.
-- YAML parses, shell syntax and diff checks pass. The local TestFlight skill was
-  corrected; its normal validator lacked PyYAML, so Ruby YAML parsing and a
-  direct placeholder/frontmatter check were used without installing dependencies.
-- No UI test execution, simulator boot, physical-device gameplay, live release
-  recovery, or hosted CI reuse is claimed. Those remain distinct future gates.
-  CI changes take effect only after review and publication to GitHub.
 
 ## Baseline and savings model
 
