@@ -342,6 +342,15 @@ contradicting one.
 
 ## Performance
 
+- 2026-12-30 (Claude, AI search twice to three times faster): (1) **Profile before trusting an old profile.** October's said game
+  copies; after they got cheaper, recalculating effects was 60%, and it was hidden in the same functions. (2) To prove a search
+  change harmless, make the search repeat exactly: seed XMage's random numbers and its ids, run with `-XX:hashCode=2` (sets of
+  abilities iterate by identity hash), and compare move, score and node count. Without that, unchanged code "differs" too.
+  (3) XMage tosses a coin between equal first actions, so tests compare the score, not the target. (4) An upstream default
+  field value (`= new ArrayList<>()`) runs in the copy constructor as well: every ability copy made five lists to throw away.
+  (5) The browser engine searches on the game's own thread: anything a search marks on its thread must be undone when it ends
+  (`RandomUtil.enterSearch`). Where: `prepare_upstream.py` (`FAST_PATCHES`), `tools/ai-calibration/SearchSpeed.java`.
+
 - 2026-12-30 (Claude, build 88 slower and hotter): one game on build 88 reported 8.1% slow frames, 1185 MB and 33.6% CPU,
   against 1.0%, 761 MB and 25.4% on build 85 (the same iPhone 16 Pro Max, the Volcano table). A Time Profiler trace of a
   dev-signed build on that phone (`iphone-instruments-profiling`) said what it was: 43 to 47 stalls of 50 ms or more in 75 s,

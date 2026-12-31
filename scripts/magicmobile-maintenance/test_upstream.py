@@ -20,7 +20,19 @@ class MaintenanceTests(unittest.TestCase):
         self.files = {
             'Mage/src/main/java/mage/cards/CardImpl.java':
                 'class CardImpl { public static Card createCard(String name, CardSetInfo setInfo) { return null; }\n'
-                'public static Card createCard(Class<?> clazz, CardSetInfo setInfo, List<String> errorList) { return null; }}',
+                'public static Card createCard(Class<?> clazz, CardSetInfo setInfo, List<String> errorList) { return null; }\n'
+                # The lines the fast AI search patch (prepare_upstream.py, fast_card) edits, as upstream has them.
+                '    public Abilities<Ability> getAbilities(Game game) {\n'
+                '        if (!this.getId().equals(this.getMainCard().getId())) {\n'
+                '            CardState mainCardState = game.getState().getCardState(this.getMainCard().getId());\n'
+                '        }\n'
+                '        return null;\n'
+                '    }\n\n'
+                '    @Override\n'
+                '    public boolean hasAbility(Ability ability, Game game) {\n'
+                '        // getAbilities(game) searches all abilities from base and dynamic lists (other)\n'
+                '        return this.getAbilities(game).contains(ability);\n'
+                '    }\n}',
             'Mage/src/main/java/mage/cards/Sets.java': 'class Sets { private Sets() { scan(); }}',
             'Mage.Server.Plugins/Mage.Player.Human/src/mage/player/human/HumanPlayer.java':
                 'class HumanPlayer { private final transient PlayerResponse response; }',
