@@ -21,6 +21,8 @@ Design page (private): six looks and today's, with Home, a second deck, deck bui
 4. **Today** keeps its own views, untouched, behind the same switch.
 5. Because every part has one name in every look, a piece of one look can be put into another by changing one line. That is how pieces of today's look can move over later.
 
+6. **Animations are shared by all seven looks** (Caleb, 2026-12-31): one motion system, `docs/MOTION.md`. A look only hands it the tile that flies and the outline that glows.
+
 ## Order
 | Step | What | Done when |
 |---|---|---|
@@ -42,4 +44,5 @@ Builders work only in `Looks/<Name>/`; one lead owns the shared parts and joins 
 Android and the web follow once Caleb has chosen: the kit's numbers and images are the same.
 
 ## Log
+- 2026-12-31: animations shared, with their own agent (branch `claude/shared-motion`).
 - 2026-12-31: six looks designed through eight rounds with Caleb; approved layout on Ink and Modern; plan written.
