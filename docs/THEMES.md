@@ -18,6 +18,7 @@ Design page (private): six looks and today's, with Home, a second deck, deck bui
 3. **One new layout, shared by all six**: where things stand on the board and how large they are is plain code without a look in it (`BoardField`): cards as large as fit, three rows a side,
    rows that slide beyond six, the two button places. Tested once with numbers. A fix here reaches every look. Home and the head of the deck page are the only pages each look
    lays out itself; they share their data (`HomeModel`, `DeckPageModel`).
+   The hand is shared too: real cards that overlap, each with its mana cost as a column of the original symbols down the left edge, under the name (Caleb, 2026-12-31).
 4. **Today** keeps its own views, untouched, behind the same switch.
 5. Because every part has one name in every look, a piece of one look can be put into another by changing one line. That is how pieces of today's look can move over later.
 
