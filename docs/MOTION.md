@@ -109,8 +109,57 @@ The moments of 3 and 4 are read in `BoardFXMoments.swift` (two snapshots in, `Bo
 What a tile does is in `BoardFXMotion.swift` (numbers only, tested), what is drawn over the board in `BoardFXStage.swift`, hits and bolts in `BoardFXShaders.metal` (`mmImpact`, `mmBolt`).
 Without a surface (Hearth) `BoardFXOverlay` paints as it always did.
 
+## Full-screen scenes (planned, not built)
+Caleb, 2027-01-01: "I love the full animations, I want more of them." One shared layer for all looks; a look gives its outlines, colours and one `strength` on `BoardFXSurface` (1, Ember more).
+Models: `MagicMobile-looks/night-tavern/engine.js` (staging, whirl) and `MagicMobile-looks/ember/motion/colours.js` (the colours; times in `K4`, shader kinds 9 to 13), both our own.
+
+**What the stage does.** Each is a function of time, like everything here.
+
+| Staging | When | Length |
+|---|---|---|
+| Dimming: all but the cards that matter at 35% brightness | every scene | 0.2 in, 0.25 out |
+| Camera: 1.12, 1.2 for the last hit, toward what happens; the hand and the buttons stay | commander, hit of 10 or more, last hit | 0.3 in, 0.5 out |
+| Freeze: both cards washed in warm white, then ring, number, burn | hit of 10 or more, last hit | 0.08, taken from the way home, so a strike is no longer |
+| Bent ring with a little colour fringe | commander landing, blue, power 7+, last hit | 0.4 |
+| Two colours of the look, held still; number; quiet; cracks | last hit | 0.2, then 0.6 |
+| Name in letters, one each 0.05 | commander cast | name by 0.9 at the latest |
+
+**Scenes, in the order they are built.** "Short" is what a card does after its first time in a game.
+
+| Scene | What the snapshot must show | Full | Short |
+|---|---|---|---|
+| White: a column of light | a white spell resolved and a permanent was exiled or returned | 1.0 | 0.5 |
+| Blue: the whirl that bends the board | a blue spell resolved and a permanent went to a hand, library or exile | 1.0 | 0.5 |
+| Black: smoke closes in, violet rim | a black spell resolved and two or more creatures are gone | 1.0 | 0.5 |
+| Red: a burst, sparks, a shake | a red spell resolved and marked damage, or something died | 1.0 | 0.5 |
+| Green: lit roots and leaves, one ribbon mesh per root | a green spell resolved and lands came, or a creature grew by 4 or more | 1.0 | 0.5 |
+| Commander arrives, its name in letters | `spellCast` with weight `commander`, then its landing | 1.4 | 0.6 |
+| Power 7 or more lands, the other cards rock | a creature entered with power 7+ | 0.7 | 0.4 |
+| Board wipe as one wave | three or more permanents left in one update (the wipe rule that exists) | 1.1 | same |
+| Swarm of tokens in a beat | four or more tokens entered in one update | 0.9 | 0.4 |
+| Ramp | three or more lands entered in one update, or ten mana in the pool | 0.8 | none |
+| Planeswalker arrives | its type, entering | 0.9 | 0.4 |
+| Extra turn | the turn number rises and the same player is active, with nobody else's turn between | 1.0 | same |
+| A combo that repeats | `ComboLoop` is repeating: one counter that runs up, no replay | while it runs | same |
+| Last hit | `knockedOut(last:)` | 1.6, as now | same |
+
+The five colours need a mana value of 4 or more, or several permanents changed; smaller spells keep their bolt. A spell of two colours takes the first colour whose deed it did; one that did none of these gets no scene.
+
+**Rules for scenes**
+- Beside the schedule, never in it: a scene starts while the card is leaving the stack, and no delay, hand-off or smart pass changes because of it (a test compares the schedule with and without).
+- One at a time, at least 4 s between two; what comes sooner gets its short form or none. The last hit always plays.
+- A tap anywhere ends the scene at once and still does what it was for. No camera while you choose a target, drag, or hold a card: what you reach for must not move.
+- Reduce Motion and Reduced: only the dimming, as a fade. Off: nothing. Hot phone or low power: no scene, the usual effects stay. `DeviceHeat.isLight`: no bent ring.
+- At most one full white flash a scene, three flashes a second in all, none with Reduce Motion. At rest nothing is mounted.
+- Outlines come from `surface.outline`, so a figure that stands above its frame is lit along its own edge.
+- Done when it is filmed on a dark and a bright look and its frame time is measured on a board of 18 permanents a side, on a phone.
+
+**To find out first.** SwiftUI's `distortionEffect` and `layerEffect` leave out views backed by UIKit, and the rows (`ScrollView`) and the living worlds are. So the ring and the two colours should bend a still picture of the board, taken once at the freeze, with the cards that fly drawn above it. What taking that picture costs on a phone decides whether the ring stays.
+
+**Outside the board (idea only).** Opening a pack, ranking up and the victory screen could use the same column, burst, whirl and ring if the scene layer takes plain rectangles and colours instead of board anchors, and a clock of its own instead of the director's. The pictures come from the caller, as `BoardFXSurface` gives them now. Most of the work is that split; each screen then needs only its own trigger and times.
+
 ## Filming
-Push to `ci/screens/motion/<scenes>`, for example `ci/screens/motion/attacks+abilities@utopia`: `board-motion.yml` films `BoardFXScene` at a tenth of the speed on a free GitHub Mac. Scenes: `attacks`, `abilities`, `moments`, `turns`, `full`. After the `@` comes a table or a look (`moments@gate`).
+Push to `ci/screens/motion/<scenes>`, for example `ci/screens/motion/attacks+abilities@utopia`: `board-motion.yml` films `BoardFXScene` at a tenth of the speed on a free GitHub Mac. Scenes: `attacks`, `abilities`, `moments`, `turns`, `full`, `opening`. After the `@` comes a table or a look (`moments@gate`).
 `scripts/ci/board_motion_clip.sh out.mp4 before/attacks-radio-night after/attacks-radio-night` makes the clip at true speed and its contact sheet.
 
 ## Log
@@ -118,3 +167,5 @@ Push to `ci/screens/motion/<scenes>`, for example `ci/screens/motion/attacks+abi
 - 2026-12-31: attacks (1) and abilities (2) built and filmed on `claude/shared-motion`; the table above says what is new. Stopped there for Caleb to look.
 - 2026-12-31: moments (3), the turn (4), full boards (5) and the dark start of flights (6) built on `claude/shared-motion` after the six looks were finished; scenes `moments`,
   `turns` and `full`. What cannot be told from a snapshot is not shown: a spell countered "unless" its caster pays, when it was no permanent; a card whose origin could be hand or library.
+- 2027-01-01: films of Radio Night, Observatory and The Gate looked through frame by frame. Fixed from them: a look's portrait lost its life before the hit; the result could cover the last hit
+  after an undo; a spell's target out of view came in only when it was gone; the counterspell flew over the card it cut. Those fixes are tested, not filmed yet. Full-screen scenes planned above.

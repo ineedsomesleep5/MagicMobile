@@ -32,7 +32,8 @@ times = [steps(f)[n:] for f, n in zip(films, first)]
 count = min([len(t) for t in times] + [int(os.environ.get("STEPS", 999)) + 1]) - 1
 lengths = [max((t[i + 1] - t[i]) / slow for t in times) for i in range(count)]
 for index, (film, t) in enumerate(zip(films, times)):
-    parts = [f"[0:v]split={count}" + "".join(f"[s{i}]" for i in range(count))]
+    # A picture that stands still has no frames in the recording: filled in first, or a step would begin at its first change.
+    parts = [f"[0:v]fps=60,split={count}" + "".join(f"[s{i}]" for i in range(count))]
     for i in range(count):
         parts.append(f"[s{i}]trim={t[i]:.3f}:{t[i + 1]:.3f},setpts=(PTS-STARTPTS)/{slow},fps=60,tpad=stop_mode=clone:stop_duration={lengths[i] + 1:.3f},trim=0:{lengths[i]:.3f},setpts=PTS-STARTPTS[p{i}]")
     parts.append("".join(f"[p{i}]" for i in range(count)) + f"concat=n={count},scale={width}:-2[v]")
