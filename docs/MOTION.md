@@ -116,3 +116,5 @@ Push to `ci/screens/motion/<scenes>`, for example `ci/screens/motion/attacks+abi
 ## Log
 - 2026-12-31: decided and briefed.
 - 2026-12-31: attacks (1) and abilities (2) built and filmed on `claude/shared-motion`; the table above says what is new. Stopped there for Caleb to look.
+- 2026-12-31: moments (3), the turn (4), full boards (5) and the dark start of flights (6) built on `claude/shared-motion` after the six looks were finished; scenes `moments`,
+  `turns` and `full`. What cannot be told from a snapshot is not shown: a spell countered "unless" its caster pays, when it was no permanent; a card whose origin could be hand or library.

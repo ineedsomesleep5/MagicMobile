@@ -1674,3 +1674,13 @@ contradicting one.
   (unsigned AgoraRtcKit).
   Where: `PerformanceAwareness.swift`, `AmbientMotion.swift`, `BrandUI.swift`, `TavernRoomBackdrop.swift`,
   `OnDeviceRootView.swift`, `Ranked/SeasonPassViews.swift`.
+- 2026-12-31 (Claude, board motion, moments): four traps seen only frame by frame. (1) Anchors (`geometry[anchor]`) resolved in
+  `overlayPreferenceValue` were off by up to the top safe area (62 pt) for single frames while a portrait moved in its own
+  `TimelineView`; every glow jumped down and back. The board's own corner is now among the anchors and everything is measured from it
+  (`arenaCorner`). (2) State set in `onChange` comes after the view's first frame: a drawn card stood in the hand, then flew from there,
+  so "off the library" has to be known while the body is made (`ArenaHeldCards.drawn(since:)`). (3) A cancelled `.task(id:)` runs its
+  `catch` after the next one began: a quick second turn lost its banner to the first one's clean-up; check the key before undoing.
+  (4) `NativeArtworkMemory` was emptied whenever any picture was stored, so flights went dark at random; it forgets by card now.
+- 2026-12-31 (Claude, filming): `simctl recordVideo` runs short on long films (22 s in five minutes), so cut by what the film shows,
+  not by the clock: scenes carry a speck of colour per step and `scripts/ci/board_motion_steps.py` reads it. Free Macs are scarce:
+  name scenes with "," to film them on one. zsh: `"$c:refs/…"` applies the `:r` modifier; write `"${c}:refs/…"`.
