@@ -99,7 +99,14 @@ struct ObservatoryDomeShape: InsettableShape {
 /// A ringed sun on night-blue lacquer, edged in brass: two planets pass on its orbit. MagicMobile's M is cast in the sun. It reads from 24
 /// points up; the finer lines come with size.
 struct ObservatoryCardBack: View {
+    /// Takes a frame that isn't quite a card's (a pile's slot), instead of standing in it.
+    var fills = false
+
     var body: some View {
+        if fills { drawing } else { drawing.aspectRatio(63 / 88, contentMode: .fit) }
+    }
+
+    private var drawing: some View {
         Canvas { context, size in
             let w = size.width, h = size.height, middle = CGPoint(x: w / 2, y: h / 2), fine = w > 48
             let card = Path(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: w * 0.07)
@@ -136,7 +143,6 @@ struct ObservatoryCardBack: View {
             }
             orbit(context, w: w, middle: middle, near: true)
         }
-        .aspectRatio(63 / 88, contentMode: .fit)
     }
 
     private func star(_ at: CGPoint, _ size: CGFloat) -> Path {

@@ -113,8 +113,15 @@ struct ObservatoryRow: View {
     let state: LookRow.State
 
     var body: some View {
-        // Round ends on one line; on several lines the same round corners.
-        let shape = RoundedRectangle(cornerRadius: 23, style: .circular)
+        GeometryReader { proxy in
+            // One line has round ends. An answer of several lines gets a plate that stands out a little above and below its words, with
+            // corners that keep clear of them.
+            let tall = proxy.size.height > 58
+            face(RoundedRectangle(cornerRadius: tall ? 17 : 23, style: .circular)).padding(.vertical, tall ? -3 : 0)
+        }
+    }
+
+    private func face(_ shape: RoundedRectangle) -> some View {
         ZStack {
             shape.fill(fill)
             if state == .chosen { shape.fill(RadialGradient(colors: [ObservatoryStyle.glow.opacity(0.42), ObservatoryStyle.glow.opacity(0.05)], center: .leading, startRadius: 0, endRadius: 210)) }
