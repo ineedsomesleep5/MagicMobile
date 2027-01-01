@@ -194,7 +194,7 @@ struct BoardFXScene {
         switch name {
         case "attacks": attacks
         case "abilities": abilities
-        case "moments": moments
+        case "events": moments
         case "turns": turns
         case "full": full
         case "opening": opening
@@ -379,7 +379,7 @@ struct BoardFXScene {
         let sword = Card(id: "sword", name: "Loxodon Warhammer", type: "Artifact — Equipment", cost: "{3}")
         let edgar = Card(id: "edgar", name: "Edgar Markov", type: "Legendary Creature — Vampire Knight", cost: "{3}{R}{W}{B}", power: 4, toughness: 4)
         let milled = ["Cultivate", "Forest", "Overrun", "Grizzly Bears", "Swords to Plowshares", "Plains", "Hill Giant"].enumerated().map { Card(id: "mill-\($0.offset)", name: $0.element, type: "Sorcery") }
-        return BoardFXScene("moments", [
+        return BoardFXScene("events", [
             // Three lands fill the pool, then one pays for a spell.
             (table([lions], [ogre]), 0.6, [
                 (0.9, { for id in ["my-land-2", "my-land-3", "my-land-4"] { $0.edit(id) { $0.tapped = true } }; $0.mana[0] = ["G": 2, "R": 1] }),

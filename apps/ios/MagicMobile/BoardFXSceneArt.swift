@@ -16,6 +16,8 @@ enum BoardFXSceneArt {
         var bright = false
         /// A comic's look: the star and the heat of a slam are only its own.
         var bursts = false
+        /// What the table sinks into: the look's own night.
+        var night = Color.black
         var library = ShaderLibrary.default
         var solid: Double { bright ? 1 : 0 }
     }
@@ -63,7 +65,7 @@ enum BoardFXSceneArt {
     static func whirl(_ spot: Spot, size: CGFloat, life: Double, dark: Double, still: Still?, light: Light) -> Piece {
         let side = max(spot.rect.width, spot.rect.height) * 3.2 * size
         let frame = CGRect(x: spot.rect.midX - side / 2, y: spot.rect.midY - side / 2, width: side, height: side)
-        return Piece(frame: frame, shader: light.library.mmWhirl(.float2(frame.size), .float2(frame.origin), .float2(still?.size ?? .zero), .float(spot.t), .float(life), .float(dark),
+        return Piece(frame: frame, shader: light.library.mmWhirl(.float2(frame.size), .float2(frame.origin), .float2(still?.size ?? .zero), .float(spot.t), .float(life), .float(dark), .color(light.night),
                                                                  .color(water), .color(deep), .float(spot.seed), .float(light.solid), .image(still?.image ?? blank)))
     }
 
@@ -303,7 +305,7 @@ enum BoardFXSceneArt {
             let q = spot.t / 0.3
             guard q >= 0, q < 1 else { continue }
             let r = wide * (0.5 + 0.75 * out(q))
-            ring(CGRect(x: to.x - r, y: to.y - r, width: r * 2, height: r * 2), width: wide * 0.12 * (1 - q), tint: tint, opacity: (1 - q) * life, light: light, round: true, in: &context)
+            answer(CGRect(x: to.x - r, y: to.y - r, width: r * 2, height: r * 2), width: wide * 0.12 * (1 - q), p: q, tint: tint, opacity: (1 - q) * life, light: light, in: &context)
             for s in 0..<9 {
                 let a = Double(s) / 9 * 2 * .pi + noise(spot.seed, s) * 0.7, far = Double(wide) * (0.45 + (0.7 + 0.8 * noise(spot.seed, s, 2)) * out(q))
                 spark(CGPoint(x: to.x + cos(a) * far, y: to.y + sin(a) * far), long: wide * 0.3 * (1 - q), angle: a, tint: tint, opacity: (1 - q) * life, light: light, in: &context)
@@ -312,11 +314,11 @@ enum BoardFXSceneArt {
         // All of them, once.
         guard let last = spots.map(\.t).min(), last >= 0, last < 0.4 else { return }
         let all = spots.map(\.rect).reduce(first.rect) { $0.union($1) }
-        for k in 0..<2 {
+        for k in 0..<(light.bursts ? 2 : 1) {
             let q = (last - Double(k) * 0.08) / 0.32
             guard q > 0, q < 1 else { continue }
             let grow = wide * (0.4 + 1.3 * out(q))
-            ring(all.insetBy(dx: -grow, dy: -grow), width: wide * 0.16 * (1 - q), tint: tint, opacity: (1 - q) * life, light: light, round: true, in: &context)
+            answer(all.insetBy(dx: -grow, dy: -grow), width: wide * 0.16 * (1 - q), p: q, tint: tint, opacity: (1 - q) * life, light: light, in: &context)
         }
     }
 
@@ -339,12 +341,25 @@ enum BoardFXSceneArt {
                    with: .radialGradient(Gradient(colors: [.white, tint, tint.opacity(0)]), center: end, startRadius: 0, endRadius: width * 3))
     }
 
-    private static func ring(_ rect: CGRect, width: CGFloat, tint: Color, opacity: Double, light: Light, round: Bool = false, in context: inout GraphicsContext) {
+    /// What runs out from a deed: a ring in a comic's look, a soft light that spreads and is gone in the others. `p` 0 to 1.
+    private static func answer(_ rect: CGRect, width: CGFloat, p: Double, tint: Color, opacity: Double, light: Light, in context: inout GraphicsContext) {
+        guard !light.bursts else { return ring(rect, width: width, tint: tint, opacity: opacity, light: light, in: &context) }
+        var layer = context
+        if !light.bright { layer.blendMode = .plusLighter }
+        layer.opacity = opacity * (1 - p * 0.4)
+        layer.translateBy(x: rect.midX, y: rect.midY)
+        layer.scaleBy(x: 1, y: rect.height / max(1, rect.width))
+        let r = rect.width * 0.62
+        layer.fill(Path(ellipseIn: CGRect(x: -r, y: -r, width: r * 2, height: r * 2)),
+                   with: .radialGradient(Gradient(stops: [.init(color: tint.opacity(0.75 * (1 - p)), location: 0), .init(color: tint.opacity(0.5), location: 0.35 + 0.3 * p), .init(color: tint.opacity(0), location: 1)]),
+                                         center: .zero, startRadius: 0, endRadius: r))
+    }
+
+    private static func ring(_ rect: CGRect, width: CGFloat, tint: Color, opacity: Double, light: Light, in context: inout GraphicsContext) {
         guard width > 0.2, opacity > 0.01 else { return }
         var layer = context
         layer.opacity = opacity
-        let path = round ? Path(ellipseIn: rect) : Path(roundedRect: rect, cornerRadius: min(rect.width, rect.height) * 0.2)
-        glow(path, width: width, tint: tint, light: light, in: &layer)
+        glow(Path(ellipseIn: rect), width: width, tint: tint, light: light, in: &layer)
     }
 
     /// A line of light: a soft edge, its colour, a white core. On a bright table it stands on its own dark.
@@ -401,11 +416,11 @@ enum BoardFXSceneArt {
         var layer = context
         layer.opacity = life
         glow(arc, width: wide * 0.09, tint: tint, light: light, in: &layer)
-        for k in 0..<2 {
+        for k in 0..<(light.bursts ? 2 : 1) {
             let q = (flare - Double(k) * 0.2) / 0.8
             guard q > 0, q < 1 else { continue }
             let r = crown * (1 + 1.5 * out(q))
-            ring(CGRect(x: to.x - r, y: to.y - r, width: r * 2, height: r * 2), width: wide * 0.17 * (1 - q), tint: tint, opacity: (1 - q) * life, light: light, round: true, in: &context)
+            answer(CGRect(x: to.x - r, y: to.y - r, width: r * 2, height: r * 2), width: wide * 0.17 * (1 - q), p: q, tint: tint, opacity: (1 - q) * life, light: light, in: &context)
         }
     }
 
@@ -431,11 +446,11 @@ enum BoardFXSceneArt {
     /// It stands: two rings from the card's own edge.
     static func stands(_ spot: Spot, after: TimeInterval, size: CGFloat, life: Double, tint: Color, light: Light, in context: inout GraphicsContext) {
         let h = spot.rect.height * size
-        for k in 0..<2 {
+        for k in 0..<(light.bursts ? 2 : 1) {
             let q = (spot.t - after - Double(k) * 0.09) / 0.36
             guard q > 0, q < 1 else { continue }
             let r = h * (0.55 + 1.5 * out(q))
-            ring(CGRect(x: spot.rect.midX - r, y: spot.rect.midY - r, width: r * 2, height: r * 2), width: h * 0.10 * (1 - q), tint: tint, opacity: (1 - q) * life, light: light, round: true, in: &context)
+            answer(CGRect(x: spot.rect.midX - r, y: spot.rect.midY - r, width: r * 2, height: r * 2), width: h * 0.10 * (1 - q), p: q, tint: tint, opacity: (1 - q) * life, light: light, in: &context)
         }
     }
 
@@ -445,7 +460,7 @@ enum BoardFXSceneArt {
     static func dial(at c: CGPoint, radius: CGFloat, t: TimeInterval, life: Double, tint: Color, light: Light) -> Piece {
         let side = radius * 2 * 1.75 * CGFloat(0.84 + 0.16 * out(t / 0.18))
         let frame = CGRect(x: c.x - side / 2, y: c.y - side / 2, width: side, height: side)
-        return Piece(frame: frame, shader: light.library.mmDial(.float2(frame.size), .float(smooth(t / hour) * 0.9999), .float(t - hour + 0.03), .float(life * smooth(t / 0.1)), .color(tint), .float(5.5),
+        return Piece(frame: frame, shader: light.library.mmDial(.float2(frame.size), .float(smooth(t / hour) * 0.9999), .float(t - hour + 0.03), .float(light.bursts ? 1 : 0), .float(life * smooth(t / 0.1)), .color(tint), .float(5.5),
                                                                 .float(light.solid)))
     }
 
@@ -477,7 +492,7 @@ enum BoardFXSceneArt {
         let q = t / 0.36
         if light.bursts, q > 0, q < 1 {
             let r = R * (1 + 0.8 * out(q))
-            ring(CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2), width: points * 0.12 * (1 - q), tint: tint, opacity: 1 - q, light: light, round: true, in: &context)
+            ring(CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2), width: points * 0.12 * (1 - q), tint: tint, opacity: 1 - q, light: light, in: &context)
         }
         let word = Text("×\(number)").font(font(points)), size = context.resolve(word).measure(in: CGSize(width: 4000, height: 400)), fit = min(1, R * 1.7 / max(1, size.width))
         let p = light.bursts ? out(t / 0.1) : 1, heat = light.bursts ? 1 - smooth((t - 0.07) / 0.34) : 0, big = fit * CGFloat(1 + 0.9 * (1 - p))
@@ -519,7 +534,7 @@ enum BoardFXSceneArt {
             let q = (t - start) / length
             guard q > 0, q < 1 else { continue }
             let r = from + (to - from) * CGFloat(out(q))
-            ring(CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2), width: to * (0.03 * (1 - q) + 0.004), tint: tint, opacity: 1 - q, light: light, round: true, in: &context)
+            ring(CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2), width: to * (0.03 * (1 - q) + 0.004), tint: tint, opacity: 1 - q, light: light, in: &context)
         }
     }
 

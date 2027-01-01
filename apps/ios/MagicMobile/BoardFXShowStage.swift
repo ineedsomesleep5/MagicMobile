@@ -45,7 +45,7 @@ extension BoardFXStage {
         }
     }
 
-    private var light: BoardFXSceneArt.Light { .init(bright: surface.brightTable, bursts: LookSkin.look.manner.bursts) }
+    private var light: BoardFXSceneArt.Light { .init(bright: surface.brightTable, bursts: LookSkin.look.manner.bursts, night: ArenaDim.color) }
     /// The look's own light. A pale look's is paper, which is no light on a pale table.
     private var warm: Color { surface.brightTable ? BoardFXPainter.gold : surface.flare }
 
@@ -143,7 +143,8 @@ extension BoardFXStage {
         }
         guard !under else { return }
         let t = scene.t + show.deed, from = show.kind == .extraTurn ? dial(show.controllerID == anchors.viewerID) : focus(show)
-        BoardFXSceneArt.flash(show.flash(at: t) * min(1, surface.strength), from: from, tint: show.tint?.color ?? warm, screen: screen, light: light, in: &context)
+        // Half as strong where nothing else bursts.
+        BoardFXSceneArt.flash(show.flash(at: t) * min(1, surface.strength) * (light.bursts ? 1 : 0.5), from: from, tint: show.tint?.color ?? warm, screen: screen, light: light, in: &context)
     }
 
     /// How long after it goes a card comes out of the whirl again, if one takes it.
@@ -335,7 +336,7 @@ struct BoardFXDimmer: View {
                     let dark = show.show.dim(at: t)
                     guard dark > 0 else { return }
                     context.drawLayer { layer in
-                        layer.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black.opacity(dark)))
+                        layer.fill(Path(CGRect(origin: .zero, size: size)), with: .color(ArenaDim.color.opacity(dark)))
                         layer.blendMode = .destinationOut
                         for mark in show.show.lights ? show.show.marks : [] {
                             guard let rect = places.rect(mark.target) else { continue }

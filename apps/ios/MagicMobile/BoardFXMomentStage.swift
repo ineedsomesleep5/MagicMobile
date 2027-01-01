@@ -162,7 +162,7 @@ extension BoardFXStage {
             // The table goes dark around them.
             var layer = context
             layer.opacity = fade * (last ? 0.62 : 0.4)
-            layer.fill(Path(CGRect(origin: .zero, size: size)), with: .radialGradient(Gradient(colors: [.black.opacity(0.1), .black]), center: seat, startRadius: 40, endRadius: size.height * (last ? 0.5 : 0.75)))
+            layer.fill(Path(CGRect(origin: .zero, size: size)), with: .radialGradient(Gradient(colors: [ArenaDim.color.opacity(0.1), ArenaDim.color]), center: seat, startRadius: 40, endRadius: size.height * (last ? 0.5 : 0.75)))
             // In the looks the table is quiet before the portrait breaks.
             let t = item.t - (last && surface.strength > 0 ? BoardFXShow.quiet : 0)
             if motion, t > 0 { cracks(from: seat, reach: last ? 150 : 96, t: t, fade: fade, seed: item.id, in: &context) }

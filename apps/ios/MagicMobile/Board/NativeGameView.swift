@@ -1277,7 +1277,8 @@ struct NativeGameView: View {
         if isArenaBoard { shakes = arenaShakes(scheduled, viewerID: snapshot.viewerID) }
         for shake in shakes.prefix(3) {
             DispatchQueue.main.asyncAfter(deadline: .now() + shake.at * BoardFXTime.slowdown) {
-                if shake.amplitude > 0 {
+                // A shaking page is a comic's: of the looks only Ink shakes, and Classic as it always did.
+                if shake.amplitude > 0, LookSkin.look == .today || LookSkin.look.manner.bursts {
                     boardShakeAmplitude = shake.amplitude
                     withAnimation(.linear(duration: shake.amplitude > 8 ? 0.5 : 0.36)) { boardShake += 1 }
                 }

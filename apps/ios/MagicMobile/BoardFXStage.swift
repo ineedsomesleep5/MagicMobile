@@ -74,14 +74,14 @@ struct BoardFXStage: View {
         guard scenes else { return }
         try? await ShaderLibrary.mmPillar(two, one, one, one, color, one, one).compile(as: .colorEffect)
         let picture = Shader.Argument.image(BoardFXSceneArt.blank)
-        try? await ShaderLibrary.mmWhirl(two, two, two, one, one, one, color, color, one, one, picture).compile(as: .colorEffect)
+        try? await ShaderLibrary.mmWhirl(two, two, two, one, one, one, color, color, color, one, one, picture).compile(as: .colorEffect)
         try? await ShaderLibrary.mmSmoke(two, one, one, one, one, color, one).compile(as: .colorEffect)
         try? await ShaderLibrary.mmBlaze(two, two, one, one, one, one, one).compile(as: .colorEffect)
         try? await ShaderLibrary.mmBark(.floatArray([0, 0, 1, 0, 1, 1, 1, 1]), one, one, color, one).compile(as: .shapeStyle)
         try? await ShaderLibrary.mmQuake(two, one, one, one, color, one, one).compile(as: .colorEffect)
         try? await ShaderLibrary.mmWave(two, one, one, one, one, one, color, one, one).compile(as: .colorEffect)
         try? await ShaderLibrary.mmGate(two, two, one, one, one, one, one, one, color, one, one).compile(as: .colorEffect)
-        try? await ShaderLibrary.mmDial(two, one, one, one, color, one, one).compile(as: .colorEffect)
+        try? await ShaderLibrary.mmDial(two, one, one, one, one, color, one, one).compile(as: .colorEffect)
     }
 
     // MARK: Time

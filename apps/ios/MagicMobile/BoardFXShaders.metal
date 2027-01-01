@@ -290,7 +290,7 @@ static float2 mmThrown(float2 p, float q, float count, float inner, float outer,
 /// Blue: a whirl that pulls the table into itself. `size` is a square around the tile, `origin` where that square lies in
 /// `picture`, a still of the board taken before (`whole` its size; 0 without one: then it is water alone). `dark` is how far
 /// the board around it is dimmed, so its edge can't be seen. When it closes a wet ring runs out and drops fly.
-[[ stitchable ]] half4 mmWhirl(float2 position, half4 color, float2 size, float2 origin, float2 whole, float t, float life, float dark, half4 tint, half4 deep,
+[[ stitchable ]] half4 mmWhirl(float2 position, half4 color, float2 size, float2 origin, float2 whole, float t, float life, float dark, half4 night, half4 tint, half4 deep,
                                float seed, float solid, texture2d<half> picture) {
     float R = size.x * 0.5;
     float2 p = (position - size * 0.5) / R;
@@ -320,7 +320,7 @@ static float2 mmThrown(float2 p, float q, float count, float inner, float outer,
             float from = r + pull * 0.58 * in1 * sqrt(in1), ripple = (arm - 0.5) * 0.05 * body;
             float2 way = float2(cos(angle + turn), sin(angle + turn)) * (from + ripple) * wide * R;
             base = float3(picture.sample(smooth, (origin + size * 0.5 + way) / whole).rgb);
-            base = mix(base * (1.0 - dark), base * mix(float3(1.0), float3(0.42, 0.72, 1.05), body * 0.75), body);
+            base = mix(mix(base, float3(night.rgb), dark), base * mix(float3(1.0), float3(0.42, 0.72, 1.05), body * 0.75), body);
         }
         // A funnel: the far wall is lit, the near one lies in its own dark.
         float wall = dot(p / max(far, 0.001), normalize(float2(0.45, 0.9))) * 0.5 + 0.5;
@@ -588,7 +588,7 @@ static float3 mmGlowRing(float d, float w, float3 hue) {
 
 /// An extra turn: a hand of light goes once round and the hours it has passed shine; then it strikes. `round` 0 to 1 is how far
 /// it has come, `strike` seconds since it closed.
-[[ stitchable ]] half4 mmDial(float2 position, half4 color, float2 size, float round1, float strike, float life, half4 tint, float seed, float solid) {
+[[ stitchable ]] half4 mmDial(float2 position, half4 color, float2 size, float round1, float strike, float bursts, float life, half4 tint, float seed, float solid) {
     float2 p = (position - size * 0.5) / (size.x * 0.5) * 1.75;
     float r = length(p);
     if (r >= 1.75) { return half4(0.0h); }
@@ -621,10 +621,11 @@ static float3 mmGlowRing(float d, float w, float3 hue) {
     float half1 = 0.034 * saturate(1.0 - along / 1.03) + 0.006;
     if (along > -0.16 && along < 1.03) { light += hot * (1.0 - smoothstep(half1 * 0.6, half1, abs(across))) * 1.2 + hue * exp(-abs(across) / 0.05) * 0.5; }
     float2 tip = p - way * 1.03;
-    float star = exp(-length(tip) * 9.0) + exp(-abs(tip.x) * 60.0 - abs(tip.y) * 5.0) + exp(-abs(tip.y) * 60.0 - abs(tip.x) * 5.0);
+    float star = exp(-length(tip) * 9.0) + bursts * (exp(-abs(tip.x) * 60.0 - abs(tip.y) * 5.0) + exp(-abs(tip.y) * 60.0 - abs(tip.x) * 5.0));
     light += mix(hue, hot, 0.7) * star * 0.9 * (1.0 - done * 0.75);
-    // It strikes: two rings, the second after the first.
-    for (float i = 0.0; i < 2.0; i += 1.0) {
+    // It strikes: in a comic's look two rings, the second after the first; in the others light that spreads.
+    light += hue * (1.0 - bursts) * exp(-max(0.0, r - 1.0) * 4.5) * exp(-max(0.0, strike) * 5.0) * step(0.0, strike) * 0.55;
+    for (float i = 0.0; i < 2.0 * bursts; i += 1.0) {
         float q = (strike - i * 0.09) / 0.34;
         if (q <= 0.0 || q >= 1.0) { continue; }
         float d = r - mix(1.03, 1.68, mmOut(q));
