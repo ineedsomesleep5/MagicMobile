@@ -316,15 +316,19 @@ struct EmberVersusPlan: Equatable {
     /// from what one would wish.
     private func lay(_ part: inout Part, _ sitter: EmberSitter, clear: [CGRect], over: Bool, _ edges: EdgeRoom, _ k: CGFloat) -> CGFloat {
         let face = sitter.face, art = sitter.size, box = part.box, known = sitter.head != nil
-        // Points of the page for one point of a 626 wide art. More is a blur, unless the head would be lost in the page or the figure small on it.
-        let one = k * 626 / max(art.width, 1), cover = max(box.width / art.width, box.height / art.height * 0.8)
-        let wish = (wide ? (theirs.count > 1 && over ? 0.33 : 0.37) : box.width < size.width * 0.6 ? 0.16 : 0.2) * size.height / max(face.height * art.height, 1)
-        let figure = sitter.mass.map { 0.7 * box.width / max($0.width * art.width, 1) } ?? 0, least = 0.09 * size.height / max(face.height * art.height, 1)
-        // Nobody knows where the head is: most of the art, from its top, in the middle.
-        let first = known ? max(cover, min(max(wish, figure), max(2.2 * one, min(2.6 * one, max(least, figure))))) : max(cover, 1.15 * one)
         // Free of the names, in the middle of what is free of VS too.
         let top = part.name.maxY < part.line.minY, x0 = max(box.minX, edges.left), x1 = min(box.maxX, size.width - edges.right)
         let y0 = top ? words(part)[0].maxY + 2 : over || wide ? edges.top : box.minY + 8, y1 = top ? box.maxY : part.line.minY - 4, foot = top ? clear[0].minY : y1
+        // The height one sees art in, and how far down it must reach: the letters and their shade hide the rest.
+        let seen = max(40 * k, (wide || part.name.minY > y0 ? part.line.minY : clear[0].minY) - (over || wide ? y0 : clear[0].maxY)), end = over || wide ? box.maxY : min(box.maxY, part.name.midY)
+        // Points of the page for one point of a 626 wide art: more than 1.7 is a blur. A head takes about a third of what one sees, and the
+        // picture round it stays a picture.
+        let one = k * 626 / max(art.width, 1), cover = max(box.width / art.width, (end - (over || wide ? y0 : cut(0.5).y)) * 0.96 / art.height)
+        let sure = sitter.maybe.isEmpty, wish = (!sure ? (wide ? 0.37 : 0.2) * size.height : wide ? (theirs.count > 1 && over ? 0.22 : 0.25) * size.height : 0.35 * seen) / max(face.height * art.height, 1)
+        // Only where nobody is sure of the head may the figure's width ask for more.
+        let figure = sure ? 0 : sitter.mass.map { 0.7 * box.width / max($0.width * art.width, 1) } ?? 0
+        // Nobody knows where the head is: most of the art, from its top, in the middle.
+        let first = known ? max(cover, min(max(wish, figure), 1.7 * one)) : max(cover, 1.0 * one)
         var best: (cost: CGFloat, art: CGRect, head: CGRect)?
         for scale in [1, 0.92, 0.84, 0.76, 0.68, 0.6, 0.52, 0.45, 0.37, 0.3, 0.24] as [CGFloat] {
             let zoom = first * scale, whole = CGSize(width: art.width * zoom, height: art.height * zoom), head = CGSize(width: face.width * whole.width, height: face.height * whole.height)
@@ -336,7 +340,7 @@ struct EmberVersusPlan: Equatable {
                 let place = CGRect(x: at.x - face.minX * whole.width, y: at.y - face.minY * whole.height, width: whole.width, height: whole.height)
                 // Without a head to go by the art stands in the middle and keeps its top.
                 if !known, abs(place.midX - (x0 + x1) / 2) > (x1 - x0) / 14 + 1 || place.minY < (wide || over && !top ? 0 : top ? y0 - 6 * k : clear[0].maxY - 12 * k) - 0.5 { continue }
-                let bare = max(0, place.minX - box.minX) / box.width + max(0, box.maxX - place.maxX) / box.width + 0.45 * max(0, place.minY - box.minY) / box.height + 2 * max(0, box.maxY - place.maxY) / box.height
+                let bare = max(0, place.minX - box.minX) / box.width + max(0, box.maxX - place.maxX) / box.width + 0.45 * max(0, place.minY - box.minY) / box.height + 2 * max(0, end - place.maxY) / box.height
                 let hidden = sitter.others.filter { other in let seen = EmberSitter.on(other, place); return box.intersects(seen) && clear.contains { $0.intersects(seen) } }.count
                 let lost = sitter.maybe.filter { other in
                     let seen = EmberSitter.on(other, place), middle = seen.insetBy(dx: seen.width * 0.2, dy: seen.height * 0.2)
