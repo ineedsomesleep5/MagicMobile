@@ -23,6 +23,9 @@ struct InkHeroArt {
     }()
 
     private actor Worker {
+        private nonisolated let queue = ArtQueue.make("ink")
+        nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
+
         func make(_ art: CGImage, accent: UInt32, key: NSString) -> InkHeroArt? {
             if let kept = cache.object(forKey: key) { return kept.value }
             guard let made = autoreleasepool(invoking: { InkHeroArt.make(art, accent: accent) }) else { return nil }

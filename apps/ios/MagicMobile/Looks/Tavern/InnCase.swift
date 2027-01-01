@@ -128,6 +128,9 @@ enum InnCase {
     /// The commander alone, and where in the art it stands. The open box and the deck's page share one.
     private final class Cut { let figure: CGImage?, focus: CGFloat; init(_ figure: CGImage?, _ focus: CGFloat) { self.figure = figure; self.focus = focus } }
     private actor Cutter {
+        private nonisolated let queue = ArtQueue.make("box")
+        nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
+
         private let cuts: NSCache<NSString, Cut> = { let cuts = NSCache<NSString, Cut>(); cuts.countLimit = 6; return cuts }()
 
         func cut(_ art: CGImage, key: NSString) -> Cut {

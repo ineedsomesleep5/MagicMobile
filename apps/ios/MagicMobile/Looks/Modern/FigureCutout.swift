@@ -24,6 +24,9 @@ struct FigureCutout {
 
     /// The one worker: two portraits never cut at the same time.
     private actor Worker {
+        private nonisolated let queue = ArtQueue.make("figure")
+        nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
+
         func cut(_ art: CGImage, key: NSString, shape: FigureFit.Shape) -> FigureCutout? {
             if let kept = cache.object(forKey: key) { return kept.value }
             let made = autoreleasepool { FigureCutout.make(art, shape: shape) }

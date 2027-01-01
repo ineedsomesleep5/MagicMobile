@@ -541,24 +541,26 @@ struct NativeCardArtworkView<Placeholder: View>: View {
 enum NativeArtworkDecoding {
     /// `picture` is the player's own art for the card (CustomCardArt), laid over the art box before any crop.
     static func image(_ data: Data, variant: NativeDeckArtwork.Variant, illustration: Bool, picture: CGImage? = nil) async -> UIImage? {
-        await Task.detached(priority: .userInitiated) { decoded(data, variant: variant, illustration: illustration, picture: picture) }.value
+        let image = await Task.detached(priority: .userInitiated) { decoded(data, variant: variant, illustration: illustration, picture: picture) }.value
+        if illustration, LookSkin.look != .today, let image { await ArtFocus.note(image) }
+        return image
     }
 
     /// Art an earlier build saved on this phone, with its bytes (for the quality check).
     static func localImage(at url: URL, variant: NativeDeckArtwork.Variant, illustration: Bool, picture: CGImage? = nil) async -> (Data, UIImage)? {
-        await Task.detached(priority: .userInitiated) { () -> (Data, UIImage)? in
+        let found = await Task.detached(priority: .userInitiated) { () -> (Data, UIImage)? in
             guard let data = NativeDeckArtwork.localImageData(at: url),
                   let image = decoded(data, variant: variant, illustration: illustration, picture: picture) else { return nil }
             return (data, image)
         }.value
+        if illustration, LookSkin.look != .today, let found { await ArtFocus.note(found.1) }
+        return found
     }
 
     private static func decoded(_ data: Data, variant: NativeDeckArtwork.Variant, illustration: Bool, picture: CGImage?) -> UIImage? {
         guard var image = NativeDeckArtwork.decodedImage(data, variant: variant) else { return nil }
         if let picture, let composed = CustomCardArt.compose(image, picture: picture) { image = composed }
-        let made = UIImage(cgImage: illustration ? (NativeDeckArtwork.illustrationImage(image) ?? image) : image)
-        if illustration, LookSkin.look != .today { ArtFocus.note(made) }
-        return made
+        return UIImage(cgImage: illustration ? (NativeDeckArtwork.illustrationImage(image) ?? image) : image)
     }
 }
 

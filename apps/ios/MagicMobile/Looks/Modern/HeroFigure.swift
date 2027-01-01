@@ -56,6 +56,9 @@ struct HeroFigure {
     }
 
     private actor Worker {
+        private nonisolated let queue = ArtQueue.make("hero")
+        nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
+
         func make(_ art: CGImage, key: NSString) -> HeroFigure {
             if let kept = cache.object(forKey: key) { return kept.value }
             let lifted = autoreleasepool { FigureCutout.lift(art) }
