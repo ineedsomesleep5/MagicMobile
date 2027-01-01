@@ -193,6 +193,7 @@ struct EmberHero: View {
     @Environment(\.magicReduceMotion) private var reduceMotion
     @State private var arrived: UIImage?
     @State private var found: (name: String, figure: EmberStanding?)?
+    @State private var waits = false
 
     private var name: String? { shipped.map { $0.card ?? $0.asset } ?? commander }
 
@@ -207,8 +208,22 @@ struct EmberHero: View {
                     .emberFly(x: from.width, y: from.height, at: 0.05, for: 0.42, pace: pace).id(name)
                 }
             } else if name == nil { panel }
+            // A picture that is late finds its plate there already; the page never has a hole.
+            if waits, found == nil {
+                let box = scene.panel
+                ZStack {
+                    EmberPlate(slant: 16, edge: EmberStyle.edge(!against), line: 3, drop: Color(hex: against ? EmberStyle.cyan : EmberStyle.magenta))
+                    EmberPlateShape(slant: 16, inset: 1).fill(EmberStyle.blend([0x3A1666, EmberStyle.night]))
+                }
+                .frame(width: box.width, height: box.height).offset(x: box.minX, y: box.minY).transition(.opacity)
+            }
         }
         .frame(width: scene.size.width, height: scene.size.height, alignment: .topLeading)
+        .task {
+            // One that is kept comes at once, and a plate before it would only flicker.
+            try? await Task.sleep(for: .milliseconds(90))
+            if !Task.isCancelled { waits = true }
+        }
         .background {
             if let card {
                 NativeCardArtworkView(card: card, variant: .inspection, contentMode: .fill, artOnly: true, settled: { arrived = $0 }) { _, _ in Color.clear }.frame(width: 1, height: 1).clipped().opacity(0)
@@ -221,7 +236,7 @@ struct EmberHero: View {
             guard let name, let picture else { return }
             let figure = await EmberStanding.of(picture, name: name)
             guard !Task.isCancelled else { return }
-            found = (name, figure)
+            withAnimation(.easeOut(duration: 0.14)) { found = (name, figure) }
         }
         .allowsHitTesting(false).accessibilityHidden(true)
     }

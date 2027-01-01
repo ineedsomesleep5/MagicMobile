@@ -25,6 +25,20 @@ seconds a picture, two or three looks side by side). It can't show touch, the Dy
 - `UIScreen.main` is the whole screen, in this window and in iPad split view: measure the window.
 - Words found in a picture are often teeth, folds or branches. `ArtFocus` leaves out only lettering that can be read (`FigureFit.isWord`), or the face goes with it.
 
+## Cut a page off, don't make it invisible (2027-01-01)
+
+Ember's page changes stood black for several frames. The sweep switched the old page's `opacity` from 1 to 0 at the moment it was covered, inside `.animation(nil)`, and SwiftUI
+faded it anyway over the transition's whole length: the old page was gone before the first stripe came. A `clipShape` whose path is empty or the whole page switches in one frame
+(`LookPageClip`, `.neon`). The `.slam` page change (Ink) still switches by opacity. Look at a film one frame at a time; at 5 frames a second it looked like a slow phone.
+
+## The whole app runs in a window of the Mac (2027-01-01)
+
+Where no simulator may run, `swiftc -target arm64-apple-ios17.0-macabi` builds every app file into a Mac Catalyst app in about three minutes: stub types for AgoraRtcKit, no engine
+(`-undefined dynamic_lookup`), actool for the pictures, and a small `@main` that shows `MagicMobileApp().rootContent` in a 402 x 874 window, walks `MAGICMOBILE_TOUR` and keeps a picture of
+each step. It draws real boards, pop-ups and pages, and Vision cuts figures out there, which it does not in a simulator. Compile a copy of the sources: an edit during the build ends it.
+Sheets and 3D views are missing from `drawHierarchy` of the window; draw the presented view by itself.
+Replace the addresses of our server in that copy first: the fixture account counts as signed in, and `refreshAppConfig` has no fixture guard, so the menus sign a guest up on the live server.
+
 ## What a finger moves must not be state of the whole board (2027-01-01)
 
 Sliding along the hand felt rough on a phone in every look. `liftedCardID` and `inspectedCard` were `@State` of `NativeGameView`, so every card the finger crossed redrew the board, its

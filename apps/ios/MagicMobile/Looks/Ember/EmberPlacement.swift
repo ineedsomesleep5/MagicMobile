@@ -151,6 +151,10 @@ struct EmberSitter: Equatable {
     var maybe: [CGRect] = []
     /// The whole figure, where a beast without a face was cut free.
     var mass: CGRect?
+    /// The cut-out figure, which stands before the page's own rays: its art need not fill the page then. Where the art's edge cuts it at a
+    /// side, that side must lie outside the page.
+    var free: CGRect?
+    var cutLeft = false, cutRight = false
     /// How wide each word of the name is, for letters of one point.
     var words: [CGFloat] = [3]
 
@@ -220,7 +224,7 @@ struct EmberVersusPlan: Equatable {
         wide = size.width > size.height
         let w = size.width, h = size.height, count = max(1, them.count), crowd = count > 1
         let k = wide ? min(h / 402, w / 874) : min(w / 402, h / 874)
-        unit = k; big = (crowd ? 132 : wide ? 150 : 168) * k
+        unit = k; big = (crowd ? 124 : wide ? 146 : 150) * k
         if wide {
             low = CGPoint(x: w * 0.44, y: h); high = CGPoint(x: w * 0.56, y: 0)
             let from = max(left, 16), to = w - max(right, 16), base = h - max(below, 14) - 4 * k, tall = 92 * k
@@ -272,7 +276,7 @@ struct EmberVersusPlan: Equatable {
             var mine = yours, foes = theirs, cost = abs(share - 0.5) * 260
             cost += lay(&mine, you, clear: clear, over: false, edges, k)
             for index in foes.indices { cost += lay(&foes[index], index < them.count ? them[index] : .unknown, clear: clear, over: true, edges, k) }
-            cost += CGFloat(([mine] + foes).flatMap(words).filter { box.insetBy(dx: big * 0.04, dy: big * 0.05).intersects($0) }.count) * 600
+            cost += CGFloat(([mine] + foes).flatMap(words).filter { (wide ? whole : box.insetBy(dx: big * 0.04, dy: big * 0.05)).intersects($0) }.count) * 600
             if best == nil || cost < best!.cost - 0.5 { best = (cost, box, mine, foes) }
         }
         if let best { vs = best.vs; yours = best.yours; theirs = best.theirs }
@@ -321,14 +325,14 @@ struct EmberVersusPlan: Equatable {
         let y0 = top ? words(part)[0].maxY + 2 : over || wide ? edges.top : box.minY + 8, y1 = top ? box.maxY : part.line.minY - 4, foot = top ? clear[0].minY : y1
         // The height one sees art in, and how far down it must reach: the letters and their shade hide the rest.
         let seen = max(40 * k, (wide || part.name.minY > y0 ? part.line.minY : clear[0].minY) - (over || wide ? y0 : clear[0].maxY)), end = over || wide ? box.maxY : min(box.maxY, part.name.midY)
-        // Points of the page for one point of a 626 wide art: more than 1.7 is a blur. A head takes about a third of what one sees, and the
-        // picture round it stays a picture.
+        // Points of the page for one point of a 626 wide art: more than 1.45 shows the print's grain. A head takes
+        // about half of what one sees.
         let one = k * 626 / max(art.width, 1), cover = max(box.width / art.width, (end - (over || wide ? y0 : cut(0.5).y)) * 0.96 / art.height)
-        let sure = sitter.maybe.isEmpty, wish = (!sure ? (wide ? 0.37 : 0.2) * size.height : wide ? (theirs.count > 1 && over ? 0.22 : 0.25) * size.height : 0.35 * seen) / max(face.height * art.height, 1)
+        let sure = sitter.maybe.isEmpty, wish = (!sure ? (wide ? 0.37 : 0.24) * size.height : wide ? (theirs.count > 1 && over ? 0.24 : 0.29) * size.height : (theirs.count > 1 && over ? 0.42 : 0.5) * seen) / max(face.height * art.height, 1)
         // Only where nobody is sure of the head may the figure's width ask for more.
-        let figure = sure ? 0 : sitter.mass.map { 0.7 * box.width / max($0.width * art.width, 1) } ?? 0
+        let figure = sure ? 0 : sitter.mass.map { 0.95 * box.width / max($0.width * art.width, 1) } ?? 0
         // Nobody knows where the head is: most of the art, from its top, in the middle.
-        let first = known ? max(cover, min(max(wish, figure), 1.7 * one)) : max(cover, 1.0 * one)
+        let first = known ? max(sitter.free == nil ? cover : 0.7 * one, min(max(wish, figure), 1.45 * one)) : max(cover, 1.0 * one)
         var best: (cost: CGFloat, art: CGRect, head: CGRect)?
         for scale in [1, 0.92, 0.84, 0.76, 0.68, 0.6, 0.52, 0.45, 0.37, 0.3, 0.24] as [CGFloat] {
             let zoom = first * scale, whole = CGSize(width: art.width * zoom, height: art.height * zoom), head = CGSize(width: face.width * whole.width, height: face.height * whole.height)
@@ -340,13 +344,16 @@ struct EmberVersusPlan: Equatable {
                 let place = CGRect(x: at.x - face.minX * whole.width, y: at.y - face.minY * whole.height, width: whole.width, height: whole.height)
                 // Without a head to go by the art stands in the middle and keeps its top.
                 if !known, abs(place.midX - (x0 + x1) / 2) > (x1 - x0) / 14 + 1 || place.minY < (wide || over && !top ? 0 : top ? y0 - 6 * k : clear[0].maxY - 12 * k) - 0.5 { continue }
-                let bare = max(0, place.minX - box.minX) / box.width + max(0, box.maxX - place.maxX) / box.width + 0.45 * max(0, place.minY - box.minY) / box.height + 2 * max(0, end - place.maxY) / box.height
+                // A figure that stands free needs no art round it: only its cut foot and its cut sides must lie outside what one sees.
+                let free = sitter.free.map { EmberSitter.on($0, place) }
+                let bare = free.map { 3 * max(0, end - $0.maxY) / box.height + (sitter.cutLeft ? max(0, $0.minX - box.minX) / box.width : 0) + (sitter.cutRight ? max(0, box.maxX - $0.maxX) / box.width : 0) }
+                    ?? max(0, place.minX - box.minX) / box.width + max(0, box.maxX - place.maxX) / box.width + 0.45 * max(0, place.minY - box.minY) / box.height + 2 * max(0, end - place.maxY) / box.height
                 let hidden = sitter.others.filter { other in let seen = EmberSitter.on(other, place); return box.intersects(seen) && clear.contains { $0.intersects(seen) } }.count
                 let lost = sitter.maybe.filter { other in
                     let seen = EmberSitter.on(other, place), middle = seen.insetBy(dx: seen.width * 0.2, dy: seen.height * 0.2)
                     return clear.contains { $0.intersects(middle) } || middle.minX < x0 || middle.maxX > x1 || !inside(middle, part, over: over)
                 }.count
-                let cost = (1 - scale) * 420 + hypot(spot.midX - aim.x, (spot.midY - aim.y) * 1.2) / k + bare * 700 + CGFloat(hidden) * (wide ? 160 : 600) + CGFloat(lost) * 300
+                let cost = (1 - scale) * 420 + hypot(spot.midX - aim.x, (spot.midY - aim.y) * 1.2) / k + bare * 700 + CGFloat(hidden) * (wide ? 420 : 600) + CGFloat(lost) * 300
                 if best == nil || cost < best!.cost { best = (cost, place, spot) }
             } }
         }

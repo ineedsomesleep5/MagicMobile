@@ -2400,7 +2400,7 @@ struct ArenaPlayerCard: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
                 PlayerPortrait(player: player, size: 44)
-                    .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
+                    .overlay(Circle().strokeBorder(LookSkin.look == .ember ? EmberStyle.edge(snapshot.isViewer(player.playerId)) : ArenaGlass.hairline, lineWidth: LookSkin.look == .ember ? 2.5 : 1))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(name)
                         .font(ArenaMenuStyle.title(17))
@@ -2412,8 +2412,10 @@ struct ArenaPlayerCard: View {
                 }
                 Spacer(minLength: 0)
                 Button(action: close) {
-                    Image(sign: "xmark").font(.system(size: 13, weight: .black)).foregroundStyle(ArenaGlass.text.opacity(0.8))
-                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                    Group {
+                        if LookSkin.look == .ember { LookIconFace(symbol: "xmark") } else { Image(sign: "xmark").font(.system(size: 13, weight: .black)).foregroundStyle(ArenaGlass.text.opacity(0.8)) }
+                    }
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Close \(name)'s card")
@@ -2508,7 +2510,7 @@ struct ArenaPlayerCard: View {
                     VStack(spacing: 3) {
                         Image(sign: icon.symbol).font(.system(size: 17, weight: .bold))
                         Text("\(icon.count)").font(ArenaMenuStyle.font(13, .heavy)).monospacedDigit()
-                        Text(icon.name.plated).font(ArenaMenuStyle.font(.plate(8), .heavy)).plated(0.8)
+                        Text(icon.name.plated).font(ArenaMenuStyle.font(.plate(8), LookSkin.look == .ember ? .semibold : .heavy)).plated(0.8)
                             .lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .foregroundStyle(icon.lit ? Color(red: 1, green: 0.9, blue: 0.7) : ArenaGlass.text)
@@ -2950,10 +2952,13 @@ struct ArenaSplitBrowser: View {
         let lethal = row.lethal.map { value >= $0 } ?? false
         let name = row.card?.card.name ?? ArenaSplit.name(of: row.label)
         let wordsOnly = LookSkin.look != .today && row.card == nil && row.player == nil && row.symbol == nil
+        // Ember's number stands at the foot of a card or a symbol and beside a player's head: never on a face.
+        let ember = LookSkin.look == .ember, foot = ember && !wordsOnly
         return VStack(spacing: 8) {
             face(row, size: size)
+                .padding(.bottom, foot && row.player == nil ? 18 : 0)
                 // On a card of words the number stands under them, never on them.
-                .overlay(alignment: wordsOnly ? .bottom : .center) { badge(value, lethal: lethal).padding(.bottom, wordsOnly ? size.height * 0.1 : 0) }
+                .overlay(alignment: foot && row.player != nil ? .topLeading : wordsOnly || foot ? .bottom : .center) { badge(value, lethal: lethal).padding(.bottom, wordsOnly ? size.height * 0.1 : 0) }
                 .overlay(alignment: .topTrailing) { if lethal { skull } }
                 .shadow(color: .black.opacity(0.6), radius: 8, y: 5)
                 .contentShape(Rectangle())
@@ -2992,16 +2997,17 @@ struct ArenaSplitBrowser: View {
     private func badge(_ value: Int, lethal: Bool) -> some View {
         let fill: Color = lethal ? Self.blood.opacity(0.92) : Color.black.opacity(0.6)
         let rim: AnyShapeStyle = lethal ? AnyShapeStyle(Color(red: 1, green: 0.45, blue: 0.3)) : AnyShapeStyle(ArenaGlass.hairline)
-        let look = LookSkin.look != .today
+        // Ember's zero is an empty plate, not a pale full one.
+        let look = LookSkin.look != .today, empty = LookSkin.look == .ember && value == 0
         return Text("\(value)")
             .font(ArenaMenuStyle.title(34, .heavy))
             .monospacedDigit()
-            .foregroundStyle(look && !lethal ? LookChip.words(on: true) : .white)
+            .foregroundStyle(look && !lethal ? LookChip.words(on: !empty) : .white)
             .shadow(color: look && !lethal ? .clear : .black, radius: 3)
             .frame(width: look ? 58 : 62, height: look ? 50 : 62)
-            .background { if !look { Circle().fill(fill) } else if lethal { LookRow(state: .danger) } else { LookChip(on: true) } }
+            .background { if !look { Circle().fill(fill) } else if lethal { LookRow(state: .danger) } else { LookChip(on: !empty) } }
             .overlay { if !look { Circle().strokeBorder(rim, lineWidth: 2) } }
-            .opacity(value == 0 && !lethal ? 0.75 : 1)
+            .opacity(value == 0 && !lethal && !empty ? 0.75 : 1)
     }
 
     private var skull: some View {
@@ -3381,7 +3387,8 @@ struct ArenaGameResultView: View {
                     }
                 }
                 .accessibilityIdentifier("board.result.viewBattlefield")
-                .padding(.top, landscape ? 6 : 50)
+                // Ember's word is as wide as the page: the eye stands over it, beside the island.
+                .padding(.top, landscape || LookSkin.look == .ember && !peeking ? 6 : 50)
                 .padding(.trailing, !landscape ? 16 : LookSkin.look == .today || peeking ? 120 : max(safeArea.side, 12))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             }

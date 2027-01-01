@@ -36,7 +36,6 @@ struct EmberSlab: View {
     let size: CGSize
     var pressed = false
     var enabled = true
-    var chevron = false
     /// A band of light crosses it once, when it has arrived.
     var sweeps = false
 
@@ -50,17 +49,54 @@ struct EmberSlab: View {
             ZStack {
                 shape.fill(Color(hex: enabled ? EmberStyle.yellow : 0x8C8568))
                 shape.inset(by: 3 * deep).fill(.white.opacity(enabled ? 0.38 : 0.12)).mask(alignment: .top) { Rectangle().frame(height: size.height * 0.42) }
-                if chevron {
-                    Path { $0.addLines([CGPoint(x: 0, y: 0), CGPoint(x: size.height * 0.17, y: size.height * 0.2), CGPoint(x: -size.height * 0.05, y: size.height * 0.4)]) }
-                        .stroke(Color(hex: EmberStyle.ink, opacity: enabled ? 1 : 0.6), style: StrokeStyle(lineWidth: size.height * 0.095, lineJoin: .miter))
-                        .frame(width: size.height * 0.17, height: size.height * 0.4).position(x: size.width - size.height * 0.62, y: size.height / 2)
-                }
                 if sweeps, enabled { Color.clear.overlay { EmberSlabLight(size: size, after: (0.66 + 0.42) * EmberTime.quick + 0.1) }.clipShape(shape) }
             }
             .offset(x: pressed ? 5 * deep : 0, y: pressed ? 6 * deep : 0)
         }
         .frame(width: size.width, height: size.height)
         .accessibilityHidden(true)
+    }
+}
+
+/// The words on a slab and the arrow at its end. The words stand in the middle while both have room, move over for the arrow where it gets
+/// tight, and have the slab to themselves where the arrow would touch them.
+struct EmberSlabWords: Layout {
+    /// What the slab leaves of its box for its hard shadow.
+    static let shadow = CGSize(width: 6, height: 7)
+    let pad: CGFloat
+
+    /// Where the words and the arrow lie in a slab of this size, from words of this width; no arrow where there is no room for it.
+    static func lay(_ words: CGFloat, in slab: CGSize, pad: CGFloat, low: Bool = false) -> (words: ClosedRange<CGFloat>, arrow: CGFloat?) {
+        let room = slab.height * 0.86, arrow = slab.width - slab.height * 0.56
+        guard !low, slab.width > 184, words + pad + room <= slab.width else {
+            let wide = min(words, max(10, slab.width - 2 * pad)), left = (slab.width - wide) / 2
+            return (left...left + wide, nil)
+        }
+        let left = min((slab.width - words) / 2, slab.width - room - words)
+        return (left...left + words, arrow)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let own = subviews[0].sizeThatFits(.unspecified)
+        func fill(_ wanted: CGFloat?, _ own: CGFloat) -> CGFloat { wanted.map { $0.isFinite ? max($0, 0) : own } ?? own }
+        return CGSize(width: fill(proposal.width, own.width + 2 * pad + Self.shadow.width), height: fill(proposal.height, own.height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        // A low one is the cyan plate, without a shadow.
+        let low = bounds.height < EmberMenuButton.least, slab = low ? bounds.size : CGSize(width: bounds.width - Self.shadow.width, height: bounds.height - Self.shadow.height), place = Self.lay(subviews[0].sizeThatFits(.unspecified).width, in: slab, pad: pad, low: low)
+        let y = bounds.minY + slab.height / 2
+        subviews[0].place(at: CGPoint(x: bounds.minX + (place.words.lowerBound + place.words.upperBound) / 2, y: y), anchor: .center, proposal: ProposedViewSize(width: place.words.upperBound - place.words.lowerBound + 0.5, height: bounds.height))
+        let tall = slab.height * 0.4
+        subviews[1].place(at: CGPoint(x: bounds.minX + (place.arrow ?? -9000), y: y), anchor: .center, proposal: ProposedViewSize(width: tall * 0.55, height: tall))
+    }
+}
+
+/// The arrow at a slab's end, in its ink.
+struct EmberArrow: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { $0.addLines([CGPoint(x: rect.minX + rect.height * 0.12, y: rect.minY), CGPoint(x: rect.maxX, y: rect.midY), CGPoint(x: rect.minX, y: rect.maxY)]) }
+            .strokedPath(StrokeStyle(lineWidth: rect.height * 0.24, lineJoin: .miter))
     }
 }
 

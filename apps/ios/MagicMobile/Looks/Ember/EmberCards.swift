@@ -26,12 +26,17 @@ struct EmberAbilityCard: View {
             .padding(.bottom, w * 0.07)
         }
         .frame(width: w, height: model.size.height)
+        // One thing to a light around it: the light must not stand around each letter too.
+        .compositingGroup()
     }
+
+    /// On a small card a title's second half goes, before the letters get too small to read.
+    private var short: String { w < 170 && model.name.count > 18 ? String(model.name.prefix { $0 != "," }) : model.name }
 
     private var name: some View {
         HStack(spacing: w * 0.03) {
             if let icon = model.icon { Image(uiImage: icon).resizable().renderingMode(.template).scaledToFit().frame(width: w * 0.1, height: w * 0.1).foregroundStyle(Color(hex: EmberStyle.cyan)) }
-            EmberLine(text: model.name, size: max(14, w * 0.115), edge: 0, align: .center)
+            EmberLine(text: short, size: max(14, w * 0.115), edge: 0, align: .center)
         }
         .padding(.horizontal, w * 0.07).frame(width: w * 1.02, height: max(22, w * 0.17))
         .background {

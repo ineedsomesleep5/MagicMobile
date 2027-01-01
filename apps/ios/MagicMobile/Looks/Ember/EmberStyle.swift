@@ -48,6 +48,19 @@ enum EmberStyle {
         }
     }
 
+    static func hex(_ color: UIColor) -> UInt32 {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0
+        color.getRed(&r, green: &g, blue: &b, alpha: nil)
+        func part(_ c: CGFloat) -> UInt32 { UInt32(min(1, max(0, c)) * 255 + 0.5) }
+        return part(r) << 16 | part(g) << 8 | part(b)
+    }
+    /// So much of the second in the first.
+    static func blend(_ a: UInt32, _ b: UInt32, _ share: CGFloat) -> UInt32 {
+        [16, 8, 0].reduce(0) { sum, at in
+            let x = CGFloat(a >> at & 255), y = CGFloat(b >> at & 255)
+            return sum | UInt32(x + (y - x) * share + 0.5) << at
+        }
+    }
     static func cg(_ hex: UInt32, _ alpha: CGFloat = 1) -> CGColor {
         CGColor(red: CGFloat((hex >> 16) & 255) / 255, green: CGFloat((hex >> 8) & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: alpha)
     }
