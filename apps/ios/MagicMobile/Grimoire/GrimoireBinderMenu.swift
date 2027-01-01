@@ -548,6 +548,10 @@ private struct BinderConfirmModifier<Actions: View>: ViewModifier {
                         host.dialog = nil
                     }
                 }
+        } else if LookSkin.look != .today {
+            content.lookFloat(isPresented: $isPresented, width: 340) {
+                BinderDialogCard(dialog: .init(title: title, message: message, actions: AnyView(actions()), cancel: cancel, dismissed: {})) { isPresented = false }
+            }
         } else {
             content.confirmationDialog(title, isPresented: $isPresented, titleVisibility: .visible) { actions() } message: {
                 if let message { Text(message) }

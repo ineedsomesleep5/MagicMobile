@@ -121,7 +121,7 @@ struct ArenaActionStrip: View {
         // One sleep per line, cancelled by the next line or by leaving the board: no timer runs while nothing shows.
         .task(id: shown?.serial) {
             guard let current = shown?.serial else { return }
-            try? await Task.sleep(for: .seconds(ArenaActionStripPlan.shownFor))
+            try? await BoardFXTime.sleep(ArenaActionStripPlan.shownFor)
             guard !Task.isCancelled, shown?.serial == current else { return }
             withAnimation(.easeIn(duration: 0.3)) { shown = nil }
         }
@@ -139,14 +139,16 @@ struct ArenaActionStrip: View {
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.leading, 10).padding(.trailing, 14).padding(.vertical, 5)
+        .padding(.leading, 10).padding(.trailing, 14).padding(.vertical, LookSkin.look == .today ? 5 : 7)
         .background {
-            RoundedRectangle(cornerRadius: 15, style: .continuous)
-                .fill(LinearGradient(colors: [ArenaGlass.top.opacity(0.9), ArenaGlass.bottom.opacity(0.86)], startPoint: .top, endPoint: .bottom))
-                .shadow(color: .black.opacity(0.5), radius: 6, y: 3)
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 15, style: .continuous).strokeBorder(ArenaGlass.hairline.opacity(0.5), lineWidth: 1)
+            if LookSkin.look == .today {
+                let strip = RoundedRectangle(cornerRadius: 15, style: .continuous)
+                strip.fill(LinearGradient(colors: [ArenaGlass.top.opacity(0.9), ArenaGlass.bottom.opacity(0.86)], startPoint: .top, endPoint: .bottom))
+                    .shadow(color: .black.opacity(0.5), radius: 6, y: 3)
+                    .overlay(strip.strokeBorder(ArenaGlass.hairline.opacity(0.5), lineWidth: 1))
+            } else {
+                LookPlate()
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(shown.text)

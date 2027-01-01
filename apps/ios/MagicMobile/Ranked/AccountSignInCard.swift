@@ -160,11 +160,10 @@ struct AccountSignInCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("profile.accountCard")
-        .confirmationDialog(String(localized: "Sign out on this phone?"), isPresented: $confirmingSignOut, titleVisibility: .visible) {
-            Button(String(localized: "Sign Out"), role: .destructive) { Task { await account.signOut() } }
-        } message: {
-            Text("Your profile stays on your account. This phone starts a new one until you sign in again.")
-        }
+        .tavernConfirmation(active: false, title: String(localized: "Sign out on this phone?"),
+                            message: String(localized: "Your profile stays on your account. This phone starts a new one until you sign in again."),
+                            isPresented: $confirmingSignOut,
+                            actions: [TavernDialogAction(title: String(localized: "Sign Out"), destructive: true) { Task { await account.signOut() } }])
     }
 
     private func run(provider: String, _ flow: @escaping () async throws -> (idToken: String, nonce: String)) {

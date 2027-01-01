@@ -614,12 +614,7 @@ struct PortraitBottomCommandBar: View {
                     .offset(y: -62)
             }
         }
-        .popover(isPresented: $isEmotePickerOpen) {
-            if let emoteCenter {
-                EmotePicker(center: emoteCenter, snapshot: snapshot) { isEmotePickerOpen = false }
-                    .presentationCompactAdaptation(.popover)
-            }
-        }
+        .emotePicker(isPresented: $isEmotePickerOpen, center: emoteCenter, snapshot: snapshot)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Your life: \(human.life)")
         .accessibilityHint(emoteCenter == nil ? "" : "Opens quick chat")

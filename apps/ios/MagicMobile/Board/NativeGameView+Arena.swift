@@ -81,6 +81,7 @@ extension NativeGameView {
         .modifier(LookTints(look: look, yours: human.commanders?.compactMap(\.name) ?? [], theirs: opponent.commanders?.compactMap(\.name) ?? []))
         .environment(\.look, look)
         .environment(\.arenaTableTheme, look == .today ? worldTable : .walnut)
+        .environment(\.boardFXSurface, look == .today ? .today(theme: worldTable) : .look(look))
         .environment(\.arenaWorldMotion, motion)
         // The new looks lie flat: every card one upright shape (Caleb, 2026-12-31).
         .environment(\.arenaTableLean, look == .today ? ArenaTableLean(canvas: canvas) : nil)
@@ -547,6 +548,7 @@ extension NativeGameView {
                 TurnClockRing(feed: turnClockFeed, playerName: playerName, diameter: diameter * 1.08)
             } }
             .overlay { arenaVoiceHalo(seat: voiceRoom?.seat(named: opponent.displayName), diameter: diameter, badge: true) }
+            .boardFXSeat(opponent.playerId)
             .anchorPreference(key: PortraitCardBoundsKey.self, value: .bounds) { [TavernSeatAnchor.top: $0] }
         let label = opponent.isOut ? "\(name), out of the game" : "\(name), \(opponent.life) life"
         return Group {
@@ -642,6 +644,7 @@ extension NativeGameView {
                                           commanderReady: !castable.isEmpty)
             .overlay { if let turnClockFeed { TurnClockRing(feed: turnClockFeed, diameter: diameter * 1.08) } }
             .overlay { arenaVoiceHalo(seat: voiceRoom?.account, diameter: diameter, badge: false) }
+            .boardFXSeat(human.playerId)
             .anchorPreference(key: PortraitCardBoundsKey.self, value: .bounds) { [TavernSeatAnchor.bottom: $0] }
         return Group {
             if let targetID {
@@ -790,7 +793,7 @@ extension NativeGameView {
               !snapshot.isViewer(controller) else { return }
         arenaRevealID = top.id
         Task { @MainActor in
-            try? await Task.sleep(for: .seconds(1.3))
+            try? await BoardFXTime.sleep(1.3)
             if arenaRevealID == top.id { arenaRevealID = nil }
         }
     }
@@ -834,15 +837,21 @@ extension NativeGameView {
             GameAudio.shared.play(.cardPickup)
             GameHaptics.selection()
         } label: {
-            Image(systemName: spread ? "chevron.down" : "chevron.up")
-                .font(.system(size: 14, weight: .black))
-                .foregroundStyle(ArenaMenuStyle.gold)
-                .frame(width: 34, height: 34)
-                .background(Circle().fill(LinearGradient(colors: [ArenaGlass.top, ArenaGlass.bottom], startPoint: .top, endPoint: .bottom)))
-                .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
-                .shadow(color: .black.opacity(0.55), radius: 3, y: 1)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+            Group {
+                if LookSkin.look == .today {
+                    Image(systemName: spread ? "chevron.down" : "chevron.up")
+                        .font(.system(size: 14, weight: .black))
+                        .foregroundStyle(ArenaMenuStyle.gold)
+                        .frame(width: 34, height: 34)
+                        .background(Circle().fill(LinearGradient(colors: [ArenaGlass.top, ArenaGlass.bottom], startPoint: .top, endPoint: .bottom)))
+                        .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
+                        .shadow(color: .black.opacity(0.55), radius: 3, y: 1)
+                } else {
+                    LookIconFace(symbol: spread ? "chevron.down" : "chevron.up")
+                }
+            }
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .position(center)
@@ -1356,6 +1365,9 @@ extension NativeGameView {
             // Nothing is drawn over a full-table screen (Caleb, 2026-10-21: combat arrows crossed the browsers).
             if inspectedCard == nil && arenaPlayerCardID == nil && !arenaScreenUp(snapshot) {
                 ArenaCombatArrows(snapshot: snapshot, previewArrows: combatPreviewArrows, bounds: bounds, opponentID: opponent.playerId)
+                    // They say who will hit whom. While the hits land and after, the hits have said it.
+                    .opacity(arenaHitsLanded(snapshot) ? 0 : 1)
+                    .animation(.easeOut(duration: 0.12), value: arenaHitsLanded(snapshot))
                 // The top of the stack points at its targets, a spell as well as an ability, with a reticle on each target
                 // while it waits; an ability without targets points back at its source, as in the reference.
                 if let top = snapshot.stackTopFirst.first, let from = bounds["arena.stack"], arenaRevealID != top.id {
@@ -1370,7 +1382,8 @@ extension NativeGameView {
                     }
                     // Yours in the playable cyan, the opponent's in red.
                     let theirs = top.controllerId.map { !snapshot.isViewer($0) } ?? false
-                    let color = theirs ? Color(red: 1, green: 0.38, blue: 0.27) : Color(red: 0.55, green: 0.85, blue: 1)
+                    let color = LookSkin.look != .today ? (theirs ? LookSignals.current.theirs : LookSignals.current.mine)
+                        : theirs ? Color(red: 1, green: 0.38, blue: 0.27) : Color(red: 0.55, green: 0.85, blue: 1)
                     ArenaStackArc(from: from, to: targets, color: color)
                         .id(top.id)
                     if !targetIds.isEmpty {
@@ -1389,10 +1402,16 @@ extension NativeGameView {
                            stackRect: stack,
                            handRect: CGRect(x: canvas.x(canvas.layout.hand.centerX) - 60, y: canvas.y(canvas.layout.hand.upY) - 40, width: 120, height: 80),
                            viewerLife: bounds[TavernSeatAnchor.bottom].map { CGPoint(x: $0.midX, y: $0.midY) },
-                           opponentLife: bounds[TavernSeatAnchor.top].map { CGPoint(x: $0.midX, y: $0.midY) })
+                           opponentLife: bounds[TavernSeatAnchor.top].map { CGPoint(x: $0.midX, y: $0.midY) },
+                           libraries: [human.playerId: canvas.point(canvas.layout.viewerLibrary), opponent.playerId: canvas.point(canvas.layout.opponentLibrary)])
         }
         .allowsHitTesting(false)
         .accessibilityRepresentation { EmptyView() }
+    }
+
+    private func arenaHitsLanded(_ snapshot: GameSnapshot) -> Bool {
+        guard BoardFXLevel(rawValue: boardFXLevel) != .off else { return false }
+        return snapshot.step?.lowercased() == "combat-damage" || boardFX.active.contains { $0.scheduled.strike != nil }
     }
 
     /// The lesson coach's rings: a card on the table or in hand, a player's medallion, or the corner button.

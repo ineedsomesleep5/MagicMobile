@@ -249,9 +249,10 @@ struct ArenaLayout: Equatable {
     /// piles (AppLook.table) but nothing else.
     static let lookPortrait = ArenaLayout(
         canvas: CGSize(width: 390, height: 844), landscape: false,
-        // Real cards that overlap, 63 of each showing, their feet under the screen's edge.
+        // Real cards that overlap, 59 of each showing, their feet under the screen's edge. The last one's upper right corner stays on
+        // the screen, leaning or not: its own printed cost is the one it shows (LookCostStrip).
         hand: Hand(card: CGSize(width: 122, height: 170.5), centerX: 195, upY: 800, upPitch: 63, upSpan: 300, upDrop: 2,
-                   tilt: 2.8, maxTilt: 9, downY: 838, downPitch: 63, downSpan: 268, downDrop: 2.2, downScale: 1,
+                   tilt: 2.8, maxTilt: 9, downY: 838, downPitch: 59, downSpan: 236, downDrop: 2.2, downScale: 1,
                    lift: 60, liftDown: 128, touchBottom: 826, spreadBottom: 806),
         opponentHand: CGPoint(x: 117, y: 80), opponentHandCard: CGSize(width: 32, height: 45), opponentHandPitch: 15,
         viewerMedallion: CGPoint(x: 195, y: 705), viewerMedallionDiameter: 60,

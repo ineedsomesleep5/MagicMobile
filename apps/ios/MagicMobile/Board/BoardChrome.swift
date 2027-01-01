@@ -761,12 +761,7 @@ struct LandscapePlayerSummary: View {
                     .offset(x: 12, y: -18)
             }
         }
-        .popover(isPresented: $chatOpen) {
-            if let emoteCenter, let chatSnapshot {
-                EmotePicker(center: emoteCenter, snapshot: chatSnapshot) { chatOpen = false }
-                    .presentationCompactAdaptation(.popover)
-            }
-        }
+        .emotePicker(isPresented: $chatOpen, center: emoteCenter, snapshot: chatSnapshot)
         .accessibilityActions {
             if chatSnapshot != nil, emoteCenter != nil {
                 Button("Quick chat") { chatOpen = true }
@@ -1861,7 +1856,16 @@ struct TavernFieldChrome: ViewModifier {
     @Environment(\.arenaBoard) private var arena
 
     func body(content: Content) -> some View {
-        if arena {
+        if arena && LookSkin.look != .today {
+            content
+                .textFieldStyle(.plain)
+                .font(ArenaMenuStyle.font(16, .medium))
+                .foregroundStyle(ArenaMenuStyle.text)
+                .tint(ArenaMenuStyle.gold)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 44)
+                .background(LookWell())
+        } else if arena {
             // On the Arena board: a darker pane in the glass's gold hairline, light text.
             content
                 .textFieldStyle(.plain)
@@ -2055,8 +2059,42 @@ struct TavernMenu<Label: View, Items: View>: View {
     private var compactHeight: Bool { verticalSizeClass == .compact }
     /// The button sits in the lower half of the screen: the pop-over opens upward, where there is room.
     @State private var opensUpward = false
+    /// Where the button stands on the screen, for a new look's own list (LookFloat).
+    @State private var place: CGRect = .zero
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        if LookSkin.look == .today { popover } else { float }
+    }
+
+    /// A new look: the same rows on the look's panel beside the button, with no system pop-over and no arrow.
+    private var float: some View {
+        Button { open = true } label: { label }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { place = $0 }
+            .lookFloat(isPresented: $open, anchor: place, onDismiss: runPending) {
+                ScrollViewReader { proxy in
+                    ViewThatFits(in: .vertical) {
+                        VStack(alignment: .leading, spacing: 6) { items }.padding(12)
+                        ScrollView { VStack(alignment: .leading, spacing: 6) { items }.padding(12) }
+                            .frame(height: scrollHeight ?? 420)
+                            .onAppear { if let scrollAnchor { proxy.scrollTo(scrollAnchor, anchor: .center) } }
+                    }
+                }
+                .environment(\.tavernBoard, true)
+                .environment(\.arenaBoard, true)
+                .environment(\.tavernMenuSelect) { action in
+                    pending = action
+                    open = false
+                }
+            }
+    }
+
+    private func runPending() {
+        guard let action = pending else { return }
+        pending = nil
+        action()
+    }
+
+    private var popover: some View {
         Button { open = true } label: { label }
             .background {
                 GeometryReader { geometry in
@@ -2128,12 +2166,12 @@ struct TavernMenuItem: View {
                     Image(systemName: systemImage).font(.system(size: 13, weight: .bold))
                 }
                 Text(title)
-                    .font(.system(size: 14, weight: .semibold, design: .serif))
+                    .font(LookSkin.look == .today ? .system(size: 14, weight: .semibold, design: .serif) : ArenaMenuStyle.font(16, .semibold))
                     .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
             }
         }
-        .buttonStyle(PanelActionButtonStyle(isDanger: destructive, isPrimary: true))
+        .buttonStyle(PanelActionButtonStyle(isDanger: destructive, isPrimary: LookSkin.look == .today || systemImage == "checkmark"))
     }
 }
 
@@ -2181,6 +2219,9 @@ private struct TavernConfirmationModifier: ViewModifier {
                     if isPresented { dialog.transition(.opacity) }
                 }
                 .animation(.easeOut(duration: 0.2), value: isPresented)
+        } else if LookSkin.look != .today {
+            // A look asks on its own panel over the whole screen, never on the system's alert.
+            content.lookFloat(isPresented: $isPresented, width: 340) { card.padding(22) }
         } else {
             content.confirmationDialog(title, isPresented: $isPresented, titleVisibility: .visible) {
                 ForEach(actions) { choice in
@@ -2200,6 +2241,17 @@ private struct TavernConfirmationModifier: ViewModifier {
                 .onTapGesture(perform: cancel)
                 .accessibilityHidden(true)
             // The menus' glass and pills (they wear Arena's look; the Hearth board has its own menus).
+            card
+            .padding(22)
+            .frame(maxWidth: 340)
+            .modifier(ArenaGlassPanel(cornerRadius: 18, opacity: 0.96))
+            .padding(.horizontal, 24)
+            .accessibilityElement(children: .contain)
+            .accessibilityAddTraits(.isModal)
+        }
+    }
+
+    private var card: some View {
             VStack(spacing: 14) {
                 Text(title)
                     .font(ArenaMenuStyle.title(19, .bold))
@@ -2226,13 +2278,6 @@ private struct TavernConfirmationModifier: ViewModifier {
                 }
                 .padding(.top, 2)
             }
-            .padding(22)
-            .frame(maxWidth: 340)
-            .modifier(ArenaGlassPanel(cornerRadius: 18, opacity: 0.96))
-            .padding(.horizontal, 24)
-            .accessibilityElement(children: .contain)
-            .accessibilityAddTraits(.isModal)
-        }
     }
 
     private func cancel() {

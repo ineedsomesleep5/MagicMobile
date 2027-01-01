@@ -92,8 +92,10 @@ struct ArenaOutlineGlow: View {
         case playable, land, ability, payable, target, selected, attacking, blocking, source, shadow
 
         /// The web board's colours (playable #7ff0ff, target #c6f8ff, selected #ffe08f, attacking #ff5a2e, blocking
-        /// #ffd38a), the duel prototype's orange for a source that can pay, its gold for a spell's source.
-        var color: Color {
+        /// #ffd38a), the duel prototype's orange for a source that can pay, its gold for a spell's source. A new look has its own.
+        var color: Color { LookSkin.look == .today ? classic : looked(.current) }
+
+        private var classic: Color {
             switch self {
             case .playable: Color(red: 0.5, green: 0.94, blue: 1)
             // A land in hand you can play now (Caleb, 2026-12-29).
@@ -107,6 +109,21 @@ struct ArenaOutlineGlow: View {
             case .blocking: Color(red: 1, green: 0.83, blue: 0.54)
             case .source: Color(red: 1, green: 0.84, blue: 0.5)
             case .shadow: .black
+            }
+        }
+
+        private func looked(_ signals: LookSignals) -> Color {
+            switch self {
+            case .playable: signals.playable
+            case .land: signals.land
+            case .ability: signals.ability
+            case .target: signals.target
+            case .payable: signals.payable
+            case .selected: signals.selected
+            case .attacking: signals.attacking
+            case .blocking: signals.blocking
+            case .source: signals.source
+            case .shadow: Color.black
             }
         }
     }
@@ -170,12 +187,12 @@ enum ArenaGlowImages {
         return image
     }
 
-    private struct Tinted: Hashable { let outline: ArenaOutlineGlow.Outline, tone: ArenaOutlineGlow.Tone }
+    private struct Tinted: Hashable { let outline: ArenaOutlineGlow.Outline, tone: ArenaOutlineGlow.Tone, look: AppLook }
     private static var tinted: [Tinted: UIImage] = [:]
 
     /// The same light already in its colour, for a layer that can't tint (BreathingImage).
     static func image(_ outline: ArenaOutlineGlow.Outline, tone: ArenaOutlineGlow.Tone) -> UIImage? {
-        let key = Tinted(outline: outline, tone: tone)
+        let key = Tinted(outline: outline, tone: tone, look: LookSkin.look)
         if let image = tinted[key] { return image }
         guard let light = image(outline) else { return nil }
         let format = UIGraphicsImageRendererFormat()
@@ -317,12 +334,14 @@ struct ArenaHeroMedallion: View {
             if player.isOut {
                 Text("Out").font(ArenaMenuStyle.label(diameter * 0.17, .bold)).foregroundStyle(Color.gray)
             } else {
-                Text("\(player.life)")
-                    .font(ArenaMenuStyle.title(diameter * 0.26, .bold))
-                    .monospacedDigit()
-                    .foregroundStyle(Color.white)
-                    .contentTransition(.numericText(value: Double(player.life)))
-                    .animation(.easeOut(duration: 0.3), value: player.life)
+                BoardFXLife(playerID: player.playerId, life: player.life) { life in
+                    Text("\(life)")
+                        .font(ArenaMenuStyle.title(diameter * 0.26, .bold))
+                        .monospacedDigit()
+                        .foregroundStyle(Color.white)
+                        .contentTransition(.numericText(value: Double(life)))
+                        .animation(.easeOut(duration: 0.3), value: life)
+                }
             }
         }
         .lineLimit(1)
@@ -981,11 +1000,15 @@ struct ArenaStackTab: View {
             .foregroundStyle(ArenaMenuStyle.gold)
             .frame(width: tucked ? Self.tuckedWidth : 26, height: tucked ? 84 : 40)
             .background {
-                let shape = UnevenRoundedRectangle(topLeadingRadius: 12, bottomLeadingRadius: 12, bottomTrailingRadius: tucked ? 4 : 0,
-                                                   topTrailingRadius: tucked ? 4 : 0)
-                shape.fill(LinearGradient(colors: [ArenaGlass.top.opacity(0.96), ArenaGlass.bottom.opacity(0.96)], startPoint: .top, endPoint: .bottom))
-                    .overlay(shape.strokeBorder(ArenaMenuStyle.gold.opacity(0.55), lineWidth: 1))
-                    .shadow(color: .black.opacity(0.5), radius: 6, y: 2)
+                if LookSkin.look == .today {
+                    let shape = UnevenRoundedRectangle(topLeadingRadius: 12, bottomLeadingRadius: 12, bottomTrailingRadius: tucked ? 4 : 0,
+                                                       topTrailingRadius: tucked ? 4 : 0)
+                    shape.fill(LinearGradient(colors: [ArenaGlass.top.opacity(0.96), ArenaGlass.bottom.opacity(0.96)], startPoint: .top, endPoint: .bottom))
+                        .overlay(shape.strokeBorder(ArenaMenuStyle.gold.opacity(0.55), lineWidth: 1))
+                        .shadow(color: .black.opacity(0.5), radius: 6, y: 2)
+                } else {
+                    LookTabFace()
+                }
             }
             // A 44 pt target around the slim tab, the tab at its right edge (against the card, or the table's edge).
             .frame(width: 44, height: tucked ? 92 : 44, alignment: .trailing)
@@ -1047,15 +1070,15 @@ struct ArenaStackCard: View {
             .scaleEffect(settled || !lands ? 1 : 1.07)
             .background {
                 if let landedAt {
-                    TimelineView(.animation(minimumInterval: DeviceHeat.shared.effectsFrameInterval)) { timeline in
-                        arrivalBloom(min(1, timeline.date.timeIntervalSince(landedAt) / Self.landing))
+                    TimelineView(.animation(minimumInterval: DeviceHeat.shared.effectsFrameInterval)) { _ in
+                        arrivalBloom(min(1, BoardFXTime.now.timeIntervalSince(landedAt) / Self.landing))
                     }
                 }
             }
             .overlay {
                 if let landedAt {
-                    TimelineView(.animation(minimumInterval: DeviceHeat.shared.effectsFrameInterval)) { timeline in
-                        arrivalShine(min(1, timeline.date.timeIntervalSince(landedAt) / Self.landing))
+                    TimelineView(.animation(minimumInterval: DeviceHeat.shared.effectsFrameInterval)) { _ in
+                        arrivalShine(min(1, BoardFXTime.now.timeIntervalSince(landedAt) / Self.landing))
                     }
                 }
             }
@@ -1064,10 +1087,10 @@ struct ArenaStackCard: View {
                 // runs across it and a few motes drift off (Caleb, 2026-10-21: no rays). About half a second, light only.
                 guard lands, !reduceMotion, BoardFXLevel(rawValue: fxLevel) != .off else { settled = true; return }
                 withAnimation(.spring(response: 0.42, dampingFraction: 0.6)) { settled = true }
-                let start = Date()
+                let start = BoardFXTime.now
                 landedAt = start
                 Task { @MainActor in
-                    try? await Task.sleep(for: .seconds(Self.landing + 0.05))
+                    try? await BoardFXTime.sleep(Self.landing + 0.05)
                     if landedAt == start { landedAt = nil }
                 }
             }
@@ -1170,11 +1193,16 @@ struct ArenaStackCard: View {
                         .foregroundStyle(ArenaGlass.text)
                 }
                 .frame(width: 26, height: count > 1 ? 58 : 44)
-                .background(UnevenRoundedRectangle(topLeadingRadius: 9, bottomLeadingRadius: 9)
-                    .fill(LinearGradient(colors: [ArenaGlass.top, ArenaGlass.bottom], startPoint: .top, endPoint: .bottom)))
-                .overlay(UnevenRoundedRectangle(topLeadingRadius: 9, bottomLeadingRadius: 9)
-                    .strokeBorder(ArenaGlass.hairline, lineWidth: 1))
-                .shadow(color: .black.opacity(0.5), radius: 3, x: -1, y: 2)
+                .background {
+                    if LookSkin.look == .today {
+                        let shape = UnevenRoundedRectangle(topLeadingRadius: 9, bottomLeadingRadius: 9)
+                        shape.fill(LinearGradient(colors: [ArenaGlass.top, ArenaGlass.bottom], startPoint: .top, endPoint: .bottom))
+                            .overlay(shape.strokeBorder(ArenaGlass.hairline, lineWidth: 1))
+                            .shadow(color: .black.opacity(0.5), radius: 3, x: -1, y: 2)
+                    } else {
+                        LookTabFace()
+                    }
+                }
                 .frame(width: 44, height: max(44, count > 1 ? 58 : 44), alignment: .trailing)
                 .contentShape(Rectangle())
             }
@@ -1205,23 +1233,31 @@ enum ArenaGlass {
     static var text: Color { LookSkin.current.text }
 }
 
-/// A filled glass surface (sheets, pop-overs, full-width backings).
+/// A filled glass surface (sheets, pop-overs, full-width backings). A new look lays its own ground.
 struct ArenaGlassBackground: View {
     var body: some View {
+        if LookSkin.look == .today { glass } else { LookGround(page: .sheet) }
+    }
+
+    private var glass: some View {
         LinearGradient(colors: [ArenaGlass.top.opacity(0.97), ArenaGlass.bottom.opacity(0.98)], startPoint: .top, endPoint: .bottom)
             .overlay(alignment: .top) { Rectangle().fill(ArenaGlass.hairline).frame(height: 1) }
             .ignoresSafeArea()
     }
 }
 
-/// A floating panel over a page or the table: flat, round-cornered, a faint edge.
+/// A floating panel over a page or the table: flat, round-cornered, a faint edge; in a new look, the look's own.
 struct ArenaGlassPanel: ViewModifier {
     var cornerRadius: CGFloat = 14
     var opacity: Double = 0.92
 
-    func body(content: Content) -> some View {
+    @ViewBuilder func body(content: Content) -> some View {
+        if LookSkin.look == .today { glass(content) } else { content.background { LookPanel(kind: cornerRadius >= 20 ? .table : .menu) } }
+    }
+
+    private func glass(_ content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        content
+        return content
             .background {
                 // The shadow is the panel shape's alone. On the whole panel it would be worked out from everything inside,
                 // again on every frame a scroll moves it, and a page of panels (the profile) dropped frames.
@@ -1287,7 +1323,7 @@ struct ArenaPanelOverlay<Content: View>: View {
                         .environment(\.arenaBoard, true)
                         .frame(maxWidth: min(proxy.size.width - 32, landscape ? 640 : 560),
                                maxHeight: proxy.size.height * (landscape ? 0.92 : 0.84))
-                        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                        .clipShape(LookSkin.look == .today ? AnyShape(RoundedRectangle(cornerRadius: 22, style: .continuous)) : LookPanel.outline(.table))
                         .modifier(ArenaGlassPanel(cornerRadius: 22, opacity: 0.96))
                         .transition(.scale(scale: 0.94).combined(with: .opacity))
                         .accessibilityAddTraits(.isModal)
@@ -1305,9 +1341,13 @@ struct ArenaGlassRow: ViewModifier {
     var danger = false
     var cornerRadius: CGFloat = 10
 
-    func body(content: Content) -> some View {
+    @ViewBuilder func body(content: Content) -> some View {
+        if LookSkin.look == .today { glass(content) } else { content.background { LookRow(state: danger ? .danger : primary ? .chosen : .plain) } }
+    }
+
+    private func glass(_ content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        content
+        return content
             .background {
                 shape.fill(danger ? Color(red: 0.42, green: 0.08, blue: 0.07).opacity(0.85)
                                   : Color.white.opacity(primary ? 0.11 : 0.06))
@@ -1329,6 +1369,10 @@ struct ArenaGlassRowIf: ViewModifier {
 /// The glass close button that stands in for the Hearth board's wax seal.
 struct ArenaCloseLabel: View {
     var body: some View {
+        if LookSkin.look == .today { glass } else { LookIconFace(symbol: "xmark") }
+    }
+
+    private var glass: some View {
         Image(systemName: "xmark")
             .font(.system(size: 13, weight: .black))
             .foregroundStyle(ArenaGlass.text)

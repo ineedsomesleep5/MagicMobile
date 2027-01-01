@@ -996,8 +996,14 @@ struct TavernPicker<Value: Hashable>: View {
         }
         .padding(.horizontal, 12)
         .frame(maxWidth: .infinity, minHeight: showsTitle ? 50 : 44, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.black.opacity(0.5)))
-        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(ArenaGlass.hairline, lineWidth: 1).opacity(0.75))
+        .background {
+            if LookSkin.look == .today {
+                let slot = RoundedRectangle(cornerRadius: 8, style: .continuous)
+                slot.fill(Color.black.opacity(0.5)).overlay(slot.strokeBorder(ArenaGlass.hairline, lineWidth: 1).opacity(0.75))
+            } else {
+                LookChip()
+            }
+        }
         .contentShape(Rectangle())
     }
 

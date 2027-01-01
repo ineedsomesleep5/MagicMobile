@@ -116,15 +116,16 @@ struct DeckStudioPlaytestInsightsView: View {
             if layoutFixture { games = fixtureGames() } else { await refresh() }
         }
         .onChange(of: signature) { _, value in if value == nil { allDecks = true } }
-        .confirmationDialog("Delete all local game history?", isPresented: $clearConfirmation, titleVisibility: .visible) {
-            Button("Delete history", role: .destructive) {
-                generation = UUID()
-                Task {
-                    do { try await DeckStudioPlaytestStore.shared.clear(); games = []; error = nil }
-                    catch { self.error = "Could not remove the saved history. Existing data is preserved." }
-                }
-            }
-        } message: { Text("Decks are not deleted. Games already in progress will not restore the cleared history.") }
+        .tavernConfirmation(active: false, title: "Delete all local game history?",
+                            message: "Decks are not deleted. Games already in progress will not restore the cleared history.",
+                            isPresented: $clearConfirmation,
+                            actions: [TavernDialogAction(title: "Delete history", destructive: true) {
+                                generation = UUID()
+                                Task {
+                                    do { try await DeckStudioPlaytestStore.shared.clear(); games = []; error = nil }
+                                    catch { self.error = "Could not remove the saved history. Existing data is preserved." }
+                                }
+                            }])
     }
     private var export: String? {
         let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]

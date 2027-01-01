@@ -229,6 +229,16 @@ contradicting one.
   flip turns after 1.4 s); give opened inspectors a real button as well. Where: `Board/CardInspector.swift`,
   `board/InspectorViews.kt`.
 
+- 2026-12-31 (Claude): A `GeometryEffect` on a view that ignores the safe area moves it by more than its own offset: once the view no longer touches the screen's edge
+  SwiftUI gives its safe area back, so `BoardImpactShake` dropped the whole board about 50 points while it shook. Nobody saw it because it lasted half a second.
+  **Fix:** `.modifier(effect.ignoredByLayout())` for any motion that is only for the eye. Where: `NativeGameView.boardObservationChrome`.
+- 2026-12-31 (Claude): A shader's first use builds its program and drops frames, which falls on the first hit of a game. **Fix:** `Shader.compile(as:)` (iOS 18) as the
+  board opens (`BoardFXStage.warmUp`).
+- 2026-12-31 (Claude): `zIndex` counts among all children of a `ZStack`, so flying cards with a `zIndex` covered the hits and numbers drawn after them. **Fix:** give
+  things that order themselves a `ZStack` of their own.
+- 2026-12-31 (Claude): Judging an effect needs true speed and every frame, and a GitHub simulator draws about 6 frames a second. **Rule:** slow both the effects' clock and
+  the simulator's animations ten times (`BoardFXTime`, `SimulatorSlowMotionAnimationState`), film with `simctl recordVideo`, speed it up after. See "Filming" in `docs/MOTION.md`.
+
 ## Gameplay
 
 - 2026-12-30 (Claude, the stack while you choose): "View Battlefield" showed the table without the card on the stack, the very
@@ -776,19 +786,16 @@ contradicting one.
 - 2026-12-31 (Claude, game data): a queue in the app (`GameUploader`) must hold back a ranked game's facts until its result has settled, or the server can't check them against the ticket. A new
   kind of data goes on the privacy page before its switch goes on.
 
-<<<<<<< HEAD
 - 2026-12-31 (Claude, news): (1) Scryfall marks every card `not_legal` in Commander until its release day, so a search for upcoming
   cards with `legal:commander` finds nothing. **Rule:** search `is:commander is:firstprinting date>=<today>` and leave out acorn, silver-bordered
   and joke sets yourself. A search with no match answers 404 with `code: not_found`: an answer, not an outage. (2) Compare card lists by
   `oracle_id`, not by name. (3) Node 22.18+ runs an edge function's `.ts` modules directly, so `node --test` can test them if `Deno` stays in `index.ts`.
   Where: `supabase/functions/news-refresh/`, `supabase/tests/news.test.mjs`.
-=======
 - 2026-12-31 (Claude, ranked model): (1) An AI chosen so that *this player* wins 55 to 65% makes rank measure games played, not strength (rank correlation 0.77 → 0.45 in
   `season_sim.py`), and people can lose on purpose to look weak. **Rule:** difficulty follows the ladder place; tune the tier's average. (2) A one-pip bonus is small where a win
   pays two and doubles the pay where a win pays one: check every bonus as "which win rate breaks even". (3) Raw records per deck or tier mislead, because strong players meet
   the hard decks: `joint_fit.py` allows for who was playing. (4) The record check forgives one AI skill step, so a ticket may not ask an old app for more than that. Where:
   docs/RANKED_MODEL.md, `supabase/pending/ranked_fair_match.sql`.
->>>>>>> origin/claude/ranked-model
 
 - 2026-11-17 (Cursor, send feedback): `grant execute ... to service_role` fails on a database that has no such role, and PGlite doesn't
   create it. **Rule:** grant inside `do` after `pg_roles` shows the role, and create `service_role` in the PGlite harness

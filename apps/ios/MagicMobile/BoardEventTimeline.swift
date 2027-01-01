@@ -4,6 +4,22 @@ import Foundation
 // XMage stays the source of truth. These events only decorate a transition the
 // client has already applied, and they never read beyond the viewer's snapshot.
 
+/// The clock every board effect keeps. In a debug build `MAGICMOBILE_BOARD_FX_SLOW=10` runs it ten times slower, together with the
+/// simulator's own Slow Animations: a slow simulator then draws every frame, and the recording is played ten times faster
+/// (`scripts/ci/board_motion_record.sh`). Everything that waits for an effect waits on this clock.
+enum BoardFXTime {
+    #if DEBUG
+    static let slowdown: Double = ProcessInfo.processInfo.environment["MAGICMOBILE_BOARD_FX_SLOW"].flatMap(Double.init).map { max(1, $0) } ?? 1
+    private static let launch = Date()
+    static var now: Date { slowdown == 1 ? Date() : launch.addingTimeInterval(Date().timeIntervalSince(launch) / slowdown) }
+    #else
+    static let slowdown: Double = 1
+    static var now: Date { Date() }
+    #endif
+
+    static func sleep(_ seconds: TimeInterval) async throws { try await Task.sleep(nanoseconds: UInt64(max(0, seconds) * slowdown * 1_000_000_000)) }
+}
+
 enum BoardFXZone: String, Equatable {
     case hand, library, battlefield, graveyard, exile, command, stack
 }
@@ -170,6 +186,7 @@ struct BoardFXState: Equatable {
         var power: Int?
         var toughness: Int?
         var phasedOut = false
+        var tapped = false
     }
 
     struct StackItem: Equatable {
@@ -179,6 +196,9 @@ struct BoardFXState: Equatable {
         let tint: BoardFXTint
         var isAbility = false
         var manaValue = 0
+        /// The permanent an ability belongs to, and what the object names as its targets (BoardFXContext).
+        var sourceID: String? = nil
+        var targets: [String] = []
     }
 
     let gameID: String
@@ -192,6 +212,9 @@ struct BoardFXState: Equatable {
     let commandNames: Set<String>
     /// Attackers whose combat group is blocked, even if every blocker has since left.
     let blockedAttackers: Set<String>
+    /// How many cards each player holds, and how many are left in their library.
+    var hands: [String: Int] = [:]
+    var libraries: [String: Int] = [:]
 
     init(gameID: String, step: String, lives: [String: Int], cards: [String: Card], stack: [StackItem] = [],
          defenders: [String: String] = [:], commandNames: Set<String> = [], blockedAttackers: Set<String> = []) {
@@ -232,7 +255,8 @@ struct BoardFXState: Equatable {
                         counterKinds: zone == .battlefield ? (card.counters ?? [:]) : [:],
                         power: zone == .battlefield ? card.power : nil,
                         toughness: zone == .battlefield ? card.toughness : nil,
-                        phasedOut: zone == .battlefield && card.isPhasedOut)
+                        phasedOut: zone == .battlefield && card.isPhasedOut,
+                        tapped: zone == .battlefield && card.tapped == true)
                 }
             }
             for card in player.zones.command where card.card.isToken != true {
@@ -247,7 +271,8 @@ struct BoardFXState: Equatable {
             let ability = object.objectType?.localizedCaseInsensitiveContains("ability") == true
                 || object.displayName.localizedCaseInsensitiveContains("ability")
             return StackItem(id: object.id, name: object.displayName, controllerID: object.controllerId, tint: tint,
-                             isAbility: ability, manaValue: BoardFXManaValue.of(source?.card.manaCost))
+                             isAbility: ability, manaValue: BoardFXManaValue.of(source?.card.manaCost),
+                             sourceID: object.sourceInstanceId, targets: object.targetIds ?? [])
         }
         var defenders: [String: String] = [:]
         var blocked = Set<String>()
@@ -259,6 +284,8 @@ struct BoardFXState: Equatable {
         }
         self.defenders = defenders
         blockedAttackers = blocked
+        hands = Dictionary(snapshot.players.map { ($0.playerId, $0.zones.visibleHandCount) }, uniquingKeysWith: { first, _ in first })
+        libraries = Dictionary(snapshot.players.map { ($0.playerId, $0.zones.visibleLibraryCount) }, uniquingKeysWith: { first, _ in first })
     }
 }
 
@@ -307,6 +334,8 @@ enum BoardFXEntrance: Equatable {
 
 enum BoardFXStrikeTarget: Equatable {
     case card(String), player(String)
+    /// A player's library, for a line to what was drawn.
+    case library(String)
 }
 
 enum BoardFXEvent: Equatable {
@@ -332,6 +361,13 @@ enum BoardFXEvent: Equatable {
     /// Another player gained control of the permanent.
     case controlChanged(cardID: String, from: String, to: String)
     case lifeChanged(playerID: String, delta: Int)
+    // Only on the Arena board (BoardFXContext):
+    /// From the permanent (nil: the stack card) that caused a change to what changed.
+    case abilityLine(from: String?, to: BoardFXStrikeTarget, tint: BoardFXTint, boon: Bool)
+    /// Cards went from a library to a hand. Never which ones.
+    case cardsDrawn(playerID: String, count: Int)
+    /// Something else tapped it.
+    case tappedDown(cardID: String)
 
     /// Presentation order inside one snapshot transition.
     var order: Int {
@@ -341,7 +377,8 @@ enum BoardFXEvent: Equatable {
         case .blockDeclared: return 2
         case .firstStrikeBeat: return 3
         case let .combatStrike(_, _, _, firstStrike): return firstStrike ? 4 : 5
-        case .damageMarked: return 6
+        case .abilityLine: return 5
+        case .damageMarked, .cardsDrawn, .tappedDown: return 6
         case .leftBattlefield: return 7
         case let .phased(_, out): return out ? 7 : 8
         case .enteredBattlefield, .transformed, .controlChanged: return 8
@@ -359,8 +396,11 @@ enum BoardFXEvent: Equatable {
         case let .spellCast(id, _, _, _, _), let .leftBattlefield(id, _, _, _), let .damageMarked(id, _),
              let .enteredBattlefield(id, _, _, _, _), let .countersChanged(id, _, _), let .attackDeclared(id, _),
              let .blockDeclared(id, _), let .combatStrike(id, _, _, _), let .lifeChanged(id, _),
-             let .statsChanged(id, _, _), let .phased(id, _), let .transformed(id, _), let .controlChanged(id, _, _):
+             let .statsChanged(id, _, _), let .phased(id, _), let .transformed(id, _), let .controlChanged(id, _, _),
+             let .cardsDrawn(id, _), let .tappedDown(id):
             return id
+        case let .abilityLine(_, target, _, _):
+            switch target { case let .card(id), let .player(id), let .library(id): return id }
         case .firstStrikeBeat:
             return Self.firstStrikeSubject
         }
@@ -370,6 +410,14 @@ enum BoardFXEvent: Equatable {
     var isEssential: Bool {
         switch self {
         case .lifeChanged, .firstStrikeBeat: return true
+        default: return false
+        }
+    }
+
+    /// Strikes and lines keep their own caps (BoardFXContext), so many attackers never use up the numbers and deaths.
+    var isCappedAlready: Bool {
+        switch self {
+        case .combatStrike, .abilityLine: return true
         default: return false
         }
     }
@@ -645,8 +693,23 @@ struct ScheduledBoardFX: Equatable, Identifiable {
     /// Particles, shake and large motion are omitted when false.
     let usesMotion: Bool
     var pace: BoardFXPace = .hearth
+    /// How a combat strike hits (Arena board).
+    var strike: BoardFXStrike? = nil
+    /// The permanent whose ability this is: it answers first.
+    var answers: String? = nil
 
     var end: TimeInterval { delay + duration }
+
+    /// Light, sparks and dust that settle after an effect is over. Only drawn: nothing waits for it.
+    var aftermath: TimeInterval {
+        guard pace == .arena, usesMotion else { return 0 }
+        switch event {
+        case .combatStrike: return 0.5
+        case .abilityLine: return 0.3
+        case .damageMarked: return 0.25
+        default: return 0
+        }
+    }
 
     /// When a card arriving with this effect lands in its slot (the tile appears): an arrival's flight,
     /// or a stolen card dragged home on the taker's chain.
@@ -671,6 +734,9 @@ struct ScheduledBoardFX: Equatable, Identifiable {
             return weight == .ability ? delay + 0.55 : end - 0.3
         case .combatStrike where usesMotion:
             return delay + duration * BoardFXScheduler.strikeImpactFraction
+        case .abilityLine:
+            // What it did shows as it arrives.
+            return delay + (usesMotion ? BoardFXScheduler.lineTravel : 0.06)
         case .firstStrikeBeat:
             // The label opens the beat; its strikes follow at once.
             return delay + (usesMotion ? 0.15 : 0.06)
@@ -741,15 +807,27 @@ enum BoardFXScheduler {
     /// The gap between the reference's strikes: 11–13 frames at 30 fps.
     static let arenaStrikeSpacing: TimeInterval = 0.38
 
+    /// However many attack, their strikes are over within this (first strike and regular damage each).
+    static let volley: TimeInterval = 1.6
+    /// Three flashes a second at most.
+    static let flashGap: TimeInterval = 0.335
+    static func strikeSpacing(_ count: Int) -> TimeInterval {
+        guard count > 2 else { return arenaStrikeSpacing }
+        return min(arenaStrikeSpacing, (volley - arenaDuration(of: .combatStrike(attackerID: "", target: .player(""), tint: .colorless), motion: true, viewerID: nil))
+                   / Double(count - 1))
+    }
+    /// A line from what caused a change reaches it this soon. What it did then takes that much less, so nothing is longer.
+    static let lineTravel: TimeInterval = 0.17
+
     static func schedule(_ events: [BoardFXEvent], level: BoardFXLevel, firstID: Int = 0,
                          hold: TimeInterval = 0, pace: BoardFXPace = .hearth, viewerID: String? = nil,
-                         speed: GameSpeed = .standard) -> [ScheduledBoardFX] {
+                         speed: GameSpeed = .standard, context: BoardFXContext = .none) -> [ScheduledBoardFX] {
         guard level != .off else { return [] }
         let motion = level == .full
         var decorativeCount = 0
         var kept: [BoardFXEvent] = []
         for event in events {
-            if event.isEssential {
+            if event.isEssential || (!context.isEmpty && event.isCappedAlready) {
                 kept.append(event)
             } else if decorativeCount < decorativeLimit {
                 decorativeCount += 1
@@ -760,6 +838,12 @@ enum BoardFXScheduler {
         let departures = kept.filter { if case .leftBattlefield = $0 { return true } else { return false } }.count
         let sweepGap = pace == .arena && motion && departures >= sweepMinimum
             ? min(sweepStep, sweepSpread / Double(departures - 1)) * speed.scale : nil
+        let lines = kept.contains { if case .abilityLine = $0 { return true } else { return false } }
+        func spacing(_ firstStrike: Bool) -> TimeInterval {
+            guard !context.isEmpty else { return arenaStrikeSpacing }
+            return strikeSpacing(kept.filter { if case .combatStrike(_, _, _, firstStrike) = $0 { return true } else { return false } }.count)
+        }
+        var lastFlash = -TimeInterval.infinity
         var departureIndex = 0
         var groupStart = min(max(hold, 0), maximumHold)
         var sequentialCursor = groupStart
@@ -776,14 +860,15 @@ enum BoardFXScheduler {
                 indexInGroup = 0
             }
             previousOrder = event.order
-            let duration = duration(of: event, motion: motion, pace: pace, viewerID: viewerID) * speed.scale(for: event, viewerID: viewerID)
+            var duration = duration(of: event, motion: motion, pace: pace, viewerID: viewerID) * speed.scale(for: event, viewerID: viewerID)
+            if lines, motion, event.order > 5 { duration = max(min(duration, 0.4), duration - lineTravel) }
             let id = firstID + result.count
             let probe = ScheduledBoardFX(id: id, event: event, delay: 0, duration: duration, usesMotion: motion, pace: pace)
             let fx: ScheduledBoardFX
             if probe.isSequential {
                 fx = ScheduledBoardFX(id: id, event: event, delay: sequentialCursor, duration: duration, usesMotion: motion, pace: pace)
                 if pace == .arena, case .combatStrike = event {
-                    sequentialCursor = fx.delay + arenaStrikeSpacing * speed.scale
+                    sequentialCursor = fx.delay + spacing(!event.isRegularStrike) * speed.scale
                 } else {
                     sequentialCursor = fx.handoff + 0.1
                 }
@@ -792,11 +877,22 @@ enum BoardFXScheduler {
                                       duration: duration, usesMotion: motion, pace: pace)
                 departureIndex += 1
             } else {
-                let delay = groupStart + Double(indexInGroup) * (motion ? stagger : 0.02)
+                // Lines leave together, and what they reach changes together.
+                let gap = event.order == 5 && lines ? 0 : lines ? 0.015 : motion ? stagger : 0.02
+                let delay = groupStart + Double(indexInGroup) * gap
                 fx = ScheduledBoardFX(id: id, event: event, delay: delay, duration: duration, usesMotion: motion, pace: pace)
                 indexInGroup += 1
             }
             result.append(fx)
+            switch event {
+            case let .combatStrike(id, _, _, _):
+                guard var strike = context.strikes[id] else { break }
+                strike.flashes = fx.handoff - lastFlash >= flashGap
+                if strike.flashes { lastFlash = fx.handoff }
+                result[result.count - 1].strike = strike
+            case let .spellCast(id, _, _, _, .ability): result[result.count - 1].answers = context.abilitySources[id]
+            default: break
+            }
         }
         // The label spans its beat, so a later snapshot's regular damage waits for it too.
         if let index = result.firstIndex(where: { $0.event == .firstStrikeBeat }) {
@@ -872,6 +968,7 @@ enum BoardFXScheduler {
         case .combatStrike: return motion ? 0.95 : 0.6
         case .firstStrikeBeat: return motion ? 1.2 : 1.0
         case .lifeChanged: return motion ? 1.3 : 0.9
+        case .abilityLine, .cardsDrawn, .tappedDown: return arenaDuration(of: event, motion: motion, viewerID: viewerID)
         }
     }
 
@@ -901,6 +998,9 @@ enum BoardFXScheduler {
         case .combatStrike: return motion ? 0.45 : 0.4
         case .firstStrikeBeat: return motion ? 1.0 : 0.8
         case .lifeChanged: return motion ? 1.0 : 0.8
+        case .abilityLine: return 0.4
+        case .cardsDrawn: return motion ? 0.5 : 0.4
+        case .tappedDown: return 0.4
         }
     }
 }
@@ -911,6 +1011,8 @@ struct ActiveBoardFX: Equatable, Identifiable {
 
     var id: Int { scheduled.id }
     var endDate: Date { start.addingTimeInterval(scheduled.end) }
+    /// When its last sparks are gone.
+    var drawnUntil: Date { endDate.addingTimeInterval(scheduled.aftermath) }
 }
 
 /// Owns the previous FX state and the effects currently playing. The board view
@@ -923,6 +1025,8 @@ struct BoardFXDirector: Equatable {
     /// Card faces for flights, keyed by event subject. Departed cards come from the
     /// previous snapshot, so a flight can show a card that is no longer on the board.
     private(set) var subjects: [String: ZoneCard] = [:]
+    /// For a card in a pile, the pile's cards: only its top one has a place on the board (Arena board).
+    private(set) var piles: [String: [String]] = [:]
     /// Every commander name seen in a command zone this game.
     private(set) var commanderNames = Set<String>()
     private(set) var level = BoardFXLevel.full
@@ -953,13 +1057,17 @@ struct BoardFXDirector: Equatable {
             return []
         }
         commanderNames.formUnion(state.commandNames)
-        let events = BoardEventDiffer.events(from: previous, to: state, commanders: commanderNames)
+        var events = BoardEventDiffer.events(from: previous, to: state, commanders: commanderNames)
+        // Who did what to whom, and how hard: the Arena board only.
+        let context = pace == .arena && level != .off ? BoardFXContext(from: previous, to: state, events: events) : .none
+        events = context.adding(to: events)
         // Let a showcase or first-strike beat from an earlier snapshot finish before this batch plays.
         let showcaseEnd = active.compactMap { effect in
             effect.scheduled.holdsLaterBatchesUntil.map { effect.start.addingTimeInterval($0) }
         }.max()
         let hold = max(showcaseEnd.map { $0.timeIntervalSince(now) } ?? 0, holdUntil?.timeIntervalSince(now) ?? 0)
-        let scheduled = BoardFXScheduler.schedule(events, level: level, firstID: nextID, hold: hold, pace: pace, viewerID: snapshot.viewerID, speed: speed)
+        let scheduled = BoardFXScheduler.schedule(events, level: level, firstID: nextID, hold: hold, pace: pace, viewerID: snapshot.viewerID, speed: speed,
+                                                  context: context)
         nextID += scheduled.count
         active += scheduled.map { ActiveBoardFX(scheduled: $0, start: now) }
         for fx in scheduled {
@@ -972,10 +1080,28 @@ struct BoardFXDirector: Equatable {
             case let .controlChanged(id, _, _): subjects[id] = battlefield[id]
             case let .spellCast(id, _, _, _, _):
                 subjects[id] = snapshot.stackTopFirst.first { $0.id == id }?.displaySourceCard
+                if let source = fx.answers { subjects[source] = battlefield[source] }
+            // The Arena board's light follows each card's own edge.
+            case let .attackDeclared(id, _), let .blockDeclared(id, _), let .countersChanged(id, _, _), let .statsChanged(id, _, _):
+                if pace == .arena { subjects[id] = battlefield[id] }
+            case let .abilityLine(source?, _, _, _): subjects[source] = battlefield[source] ?? departedFaces[source]
             default: break
             }
         }
+        if pace == .arena { notePiles(scheduled, old: previous, new: state) }
         return scheduled
+    }
+
+    private mutating func notePiles(_ scheduled: [ScheduledBoardFX], old: BoardFXState, new: BoardFXState) {
+        if active.count == scheduled.count { piles = [:] }
+        for fx in scheduled {
+            let id = fx.event.subjectID
+            guard piles[id] == nil, let card = new.cards[id] ?? old.cards[id], card.isToken || card.isLand else { continue }
+            let mates = (Array(new.cards.values) + Array(old.cards.values)).filter {
+                $0.id != id && $0.zone == .battlefield && $0.name == card.name && $0.playerID == card.playerID
+            }
+            if !mates.isEmpty { piles[id] = Set(mates.map(\.id)).sorted() }
+        }
     }
 
     static let renderGrace: TimeInterval = 2
@@ -992,7 +1118,7 @@ struct BoardFXDirector: Equatable {
     }
 
     mutating func prune(now: Date) {
-        active.removeAll { $0.endDate <= now }
+        active.removeAll { $0.drawnUntil <= now }
         let live = Set(active.map(\.scheduled.event.subjectID))
         subjects = subjects.filter { live.contains($0.key) }
     }
@@ -1009,7 +1135,9 @@ struct BoardFXDirector: Equatable {
                 motion.hidden[id, default: []].append(BoardFXCardMotion.Hidden(batch: effect.start, from: 0, until: fx.landing))
             case let .combatStrike(id, _, _, _) where subjects[id] != nil:
                 // A double striker flies twice; each strike hides its tile only while it flies.
-                motion.hidden[id, default: []].append(BoardFXCardMotion.Hidden(batch: effect.start, from: fx.delay, until: fx.end))
+                // On the Arena board its way home may outlast the strike; nothing waits for it.
+                let back = fx.strike.map { fx.delay + BoardFXStrikePath.length(of: $0, duration: fx.duration) } ?? fx.end
+                motion.hidden[id, default: []].append(BoardFXCardMotion.Hidden(batch: effect.start, from: fx.delay, until: back))
             case let .attackDeclared(id, _):
                 let owner = previous?.cards[id]?.playerID
                 motion.lunges[id] = BoardFXCardMotion.Lunge(token: effect.id, direction: owner == viewerID ? -1 : 1)
@@ -1020,7 +1148,9 @@ struct BoardFXDirector: Equatable {
                 motion.hidden[id, default: []].append(BoardFXCardMotion.Hidden(batch: effect.start, from: 0, until: fx.landing))
             default: break
             }
+            if fx.pace == .arena { motion.add(effect, viewerID: viewerID, board: previous) }
         }
+        motion.countLives(active, board: previous)
         for card in previous?.cards.values.sorted(by: { $0.id < $1.id }) ?? [] where card.zone == .battlefield {
             let direction: Double = card.playerID == viewerID ? -1 : 1
             if card.attacking {
@@ -1079,7 +1209,11 @@ struct BoardFXCardMotion: Equatable {
 
     /// Combat posture held for as long as the snapshot says so.
     struct Stance: Equatable {
-        enum Kind: Equatable { case attacking, blocking }
+        enum Kind: Equatable {
+            case attacking, blocking
+            /// Picked as an attacker, not sent yet (Arena board).
+            case chosen
+        }
         let kind: Kind
         let direction: Double
         /// Reduced level keeps the glow but not the offset.
@@ -1092,4 +1226,80 @@ struct BoardFXCardMotion: Equatable {
     var stances: [String: Stance] = [:]
     /// Cards turning over to a new face, keyed to the effect that turns them (one flip per token).
     var flips: [String: Int] = [:]
+    /// Movements of tiles and of portraits (by player) while effects play, on the Arena board.
+    var moves: [String: [BoardFXTileMove]] = [:]
+    var seats: [String: [BoardFXTileMove]] = [:]
+    /// The life each portrait shows while the hits of this update land.
+    var lives: [String: [BoardFXLifeCount]] = [:]
+
+    /// What one effect does to the tiles and portraits it touches.
+    mutating func add(_ effect: ActiveBoardFX, viewerID: String, board: BoardFXState?) {
+        let fx = effect.scheduled
+        func move(_ kind: BoardFXTileMove.Kind, at time: TimeInterval) -> BoardFXTileMove { BoardFXTileMove(batch: effect.start, from: time, kind: kind) }
+        /// Toward the opponent: up for yours.
+        func forward(_ id: String) -> Double { board?.cards[id]?.playerID == viewerID ? -1 : 1 }
+        func seat(_ player: String, _ force: BoardFXForce, at time: TimeInterval) {
+            seats[player, default: []].append(move(.knock(force: force, direction: player == viewerID ? 1 : -1), at: time))
+        }
+        switch fx.event {
+        case let .attackDeclared(id, _): moves[id, default: []].append(move(.lift(direction: forward(id)), at: fx.delay))
+        case let .blockDeclared(id, _): moves[id, default: []].append(move(.brace(direction: forward(id)), at: fx.delay))
+        case let .combatStrike(_, target, _, _):
+            let strike = fx.strike ?? BoardFXStrike(damage: 1)
+            switch target {
+            // A card is pushed away from who hits it; it may already be gone from the board (it stands until it burns).
+            case let .card(id): moves[id, default: []].append(move(.knock(force: strike.force, direction: fx.pushes(viewerID: viewerID, board: board)), at: fx.handoff))
+            case let .player(id): seat(id, strike.force, at: fx.handoff)
+            case .library: break
+            }
+            if let player = strike.carriesInto { seat(player, strike.force, at: fx.delay + BoardFXStrikeBeat.carry(fx.duration)) }
+        case let .spellCast(_, _, _, _, weight) where weight == .ability:
+            if let source = fx.answers { moves[source, default: []].append(move(.answer, at: fx.delay)) }
+        case let .abilityLine(source, target, _, boon):
+            if let source, moves[source]?.contains(where: { $0.kind == .answer && $0.batch == effect.start }) != true {
+                moves[source, default: []].append(move(.answer, at: fx.delay))
+            }
+            if case let .player(id) = target, boon { seats[id, default: []].append(move(.swell, at: fx.handoff)) }
+        case let .damageMarked(id, amount):
+            // A strike already knocked it.
+            guard moves[id]?.contains(where: { if case .knock = $0.kind { return $0.batch == effect.start }; return false }) != true else { return }
+            moves[id, default: []].append(move(.knock(force: BoardFXForce(damage: amount), direction: -forward(id)), at: fx.delay))
+        case let .countersChanged(id, kind, delta):
+            let good = kind == .minusOne ? delta < 0 : delta > 0
+            moves[id, default: []].append(move(good ? .swell : .shrink, at: fx.delay))
+        case let .statsChanged(id, power, toughness): moves[id, default: []].append(move(power + toughness >= 0 ? .swell : .shrink, at: fx.delay))
+        case let .tappedDown(id): moves[id, default: []].append(move(.shudder, at: fx.delay))
+        case let .lifeChanged(id, delta) where delta < 0:
+            if seats[id]?.contains(where: { $0.batch == effect.start }) != true { seat(id, BoardFXForce(damage: -delta), at: fx.delay) }
+        default: break
+        }
+    }
+
+    /// The life each portrait counts through: from before this update's first hit to the total it has now, oldest first.
+    mutating func countLives(_ active: [ActiveBoardFX], board: BoardFXState?) {
+        for effect in active.reversed() where effect.scheduled.pace == .arena {
+            guard case let .lifeChanged(player, delta) = effect.scheduled.event,
+                  let after = lives[player]?.first?.before ?? board?.lives[player] else { continue }
+            let hits = active.filter { $0.start == effect.start }.flatMap { hit -> [(at: TimeInterval, damage: Int)] in
+                guard case let .combatStrike(_, target, _, _) = hit.scheduled.event, let strike = hit.scheduled.strike else { return [] }
+                if target == .player(player) { return [(hit.scheduled.handoff, strike.total)] }
+                return strike.carriesInto == player ? [(hit.scheduled.delay + BoardFXStrikeBeat.carry(hit.scheduled.duration), strike.damage)] : []
+            }
+            lives[player, default: []].insert(BoardFXLifeCount(batch: effect.start, before: after - delta, after: after, strikes: hits,
+                                                               settles: effect.scheduled.delay), at: 0)
+        }
+    }
+}
+
+extension ScheduledBoardFX {
+    /// Which way a strike's attacker goes: -1 up the screen (yours), 1 down.
+    func pushes(viewerID: String, board: BoardFXState?) -> Double {
+        guard case let .combatStrike(id, target, _, _) = event else { return 1 }
+        if let owner = board?.cards[id]?.playerID { return owner == viewerID ? -1 : 1 }
+        // Its attacker died in the same update: read it from who it hit.
+        switch target {
+        case let .card(id): return board?.cards[id]?.playerID == viewerID ? 1 : -1
+        case let .player(id), let .library(id): return id == viewerID ? 1 : -1
+        }
+    }
 }

@@ -132,15 +132,17 @@ struct ArenaHandFan: View {
                  zoneName: "Hand", width: cardSize.width, height: cardSize.height)
             .overlay(alignment: .top) {
                 // The card shows its own cost; one that came without it (played from another zone) takes the action's.
-                if (card.card.manaCost ?? "").isEmpty, let cost = playable.first?.manaCost, !crowded || lifted || posture == .spread {
+                if (card.card.manaCost ?? "").isEmpty, let cost = playable.first?.manaCost, !crowded || lifted || posture == .spread,
+                   look == .today || !costStandsBeside(index) {
                     HandManaCost(cost: cost)
                         .offset(y: -14).allowsHitTesting(false).accessibilityHidden(true)
                 }
             }
             .overlay(alignment: .topLeading) {
-                // The next card covers the printed cost, so it stands down the left edge too (Caleb, 2026-12-31).
-                if look != .today, !lifted, posture != .spread, !card.card.isLand {
-                    LookCostStrip(cost: card.card.manaCost, cardWidth: cardSize.width)
+                // The next card covers the printed cost, so it stands down the left edge. Where the printed one shows (the last card,
+                // a lifted one, the spread hand) there is no second (Caleb, 2026-12-31).
+                if look != .today, costStandsBeside(index), !card.card.isLand {
+                    LookCostStrip(cost: (card.card.manaCost ?? "").isEmpty ? playable.first?.manaCost : card.card.manaCost, cardWidth: cardSize.width)
                 }
             }
             .overlay { if extra { ArenaExtraCardShimmer(zone: playable.first?.sourceZone ?? "") } }
@@ -161,6 +163,13 @@ struct ArenaHandFan: View {
             .accessibilityAction(named: "Inspect card") { inspectedCard = card }
             .accessibilityAction(named: "Play card") { play(card) }
             .accessibilityIdentifier(card.accessibilityIdentifier(zoneName: "Hand"))
+    }
+
+    /// The card after this one lies over its printed cost.
+    private func costStandsBeside(_ index: Int) -> Bool {
+        let all = cards + extraCards
+        guard posture != .spread, index + 1 < all.count, all[index].id != liftedCardID else { return false }
+        return all[index + 1].id != dragging?.id
     }
 
     /// Up: a quick ease-out with a small overshoot; down: a quicker ease-in (the reference's 0.22 s and 0.18 s).

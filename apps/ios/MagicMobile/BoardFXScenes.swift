@@ -1,0 +1,347 @@
+#if DEBUG
+import Foundation
+
+/// Short scripted plays for looking at the board's effects: `MAGICMOBILE_DESIGN_PREVIEW=board-fx` with
+/// `MAGICMOBILE_BOARD_FX_SCENE=<name>` plays one from start to end (without it, the fixture is the sixteen-step
+/// walkthrough, `GameBoardPreviewFixtures.boardFXStep`). Every beat is a board of its own, so the cut to the next one plays
+/// no effects. `scripts/ci/board_motion_record.sh` films them on GitHub. No engine, no legality: only what a snapshot shows.
+struct BoardFXScene {
+    struct Step {
+        /// How long the step stays before the next one, in seconds of true speed.
+        let hold: Double
+        let snapshot: GameSnapshot
+    }
+
+    struct Card {
+        var id: String
+        var name: String
+        var type: String
+        var cost = ""
+        var power: Int? = nil
+        var toughness: Int? = nil
+        var rules = ""
+        var icons: [String] = []
+        var token = false
+        var tapped = false
+        var sick = false
+        var attacking = false
+        var blocking: [String] = []
+        var damage = 0
+        var counters: [String: Int] = [:]
+        var attachedTo: String? = nil
+
+        var json: [String: Any] {
+            var identity: [String: Any] = ["name": name, "typeLine": type, "oracleText": rules]
+            if !cost.isEmpty { identity["manaCost"] = cost }
+            if token { identity["isToken"] = true; identity["tokenColors"] = ["R"] }
+            var card: [String: Any] = ["instanceId": id, "card": identity, "tapped": tapped, "summoningSickness": sick]
+            if let power, let toughness { card.merge(["power": power, "toughness": toughness, "isCreaturePermanent": true]) { _, new in new } }
+            if !icons.isEmpty { card["cardIcons"] = icons.map { ["iconType": $0, "category": "ABILITY"] } }
+            if attacking { card["isAttacking"] = true }
+            if !blocking.isEmpty { card["blocking"] = blocking }
+            if damage > 0 { card["damage"] = damage }
+            if !counters.isEmpty { card["counters"] = counters }
+            if let attachedTo { card["attachedToInstanceId"] = attachedTo }
+            return card
+        }
+    }
+
+    struct StackObject {
+        var id: String
+        var name: String
+        var source: Card
+        var controller = 0
+        /// An ability of a permanent on the table; otherwise a spell from hand.
+        var ability = false
+        var trigger = false
+        var targets: [String] = []
+        var rules = ""
+    }
+
+    /// A board being scripted. Seat 0 is you, 1 the opponent.
+    struct Board {
+        static let seats = ["human", "ai-1"]
+        var life = [40, 40]
+        var poison = [0, 0]
+        /// The first turn has no turn banner, which would lie over every beat.
+        var turn = 1
+        /// Attackers picked but not sent, which no snapshot says: `NativeGameView.boardCardMotion` reads them from `endReason`.
+        var chosen: [String] = []
+        var active = 0
+        var step = "precombat-main"
+        var zones: [[String: [Card]]] = [[:], [:]]
+        var library = [71, 74]
+        var handCount = 4
+        var stack: [StackObject] = []
+        /// Attackers whose group was blocked, for good.
+        var blocked: Set<String> = []
+
+        mutating func put(_ card: Card, _ seat: Int, _ zone: String = "battlefield") { zones[seat][zone, default: []].append(card) }
+
+        mutating func edit(_ id: String, _ change: (inout Card) -> Void) {
+            for seat in 0...1 { for (zone, cards) in zones[seat] { if let index = cards.firstIndex(where: { $0.id == id }) { change(&zones[seat][zone]![index]) } } }
+        }
+
+        @discardableResult
+        mutating func take(_ id: String) -> Card? {
+            for seat in 0...1 { for (zone, cards) in zones[seat] { if let index = cards.firstIndex(where: { $0.id == id }) { return zones[seat][zone]!.remove(at: index) } } }
+            return nil
+        }
+
+        mutating func move(_ id: String, to seat: Int, _ zone: String) {
+            guard var card = take(id) else { return }
+            if zone != "battlefield" { card.attacking = false; card.blocking = []; card.damage = 0; card.counters = [:]; card.tapped = false }
+            put(card, seat, zone)
+        }
+
+        mutating func attack(_ ids: [String]) {
+            step = "declare-attackers"
+            chosen = []
+            for id in ids { edit(id) { $0.attacking = true; $0.tapped = !$0.icons.contains("ABILITY_VIGILANCE") } }
+        }
+
+        mutating func block(_ blocker: String, _ attacker: String) {
+            step = "declare-blockers"
+            edit(blocker) { $0.blocking = [attacker] }
+            blocked.insert(attacker)
+        }
+
+        mutating func endCombat() {
+            step = "postcombat-main"
+            for seat in 0...1 { for index in (zones[seat]["battlefield"] ?? []).indices { zones[seat]["battlefield"]![index].attacking = false; zones[seat]["battlefield"]![index].blocking = [] } }
+            blocked = []
+        }
+
+        func snapshot(game: String, revision: Int) -> GameSnapshot {
+            var root = GameBoardPreviewFixtures.sceneRoot()
+            root["id"] = game; root["bridgeRevision"] = revision; root["xmageCycle"] = revision; root["turn"] = turn
+            root["legalActions"] = []; root["promptText"] = nil
+            root["phase"] = ["precombat-main", "postcombat-main"].contains(step) ? step : "combat"
+            root["step"] = step
+            root["activePlayerId"] = Self.seats[active]
+            root["priorityPlayerId"] = Self.seats[0]
+            root["waitingOnPlayerId"] = nil
+            root["log"] = []
+            root["endReason"] = chosen.isEmpty ? nil : "chosen:" + chosen.joined(separator: ",")
+            func hidden(_ prefix: String, _ count: Int) -> [[String: Any]] {
+                (0..<max(0, count)).map { ["instanceId": "\(prefix)-\($0)", "card": ["name": "Hidden card", "typeLine": "Hidden"]] }
+            }
+            var players = root["players"] as! [[String: Any]]
+            for seat in 0...1 {
+                var out: [String: Any] = [:]
+                for zone in ["graveyard", "exile", "command", "stack", "battlefield"] { out[zone] = (zones[seat][zone] ?? []).map(\.json) }
+                out["library"] = hidden("\(Self.seats[seat])-library", library[seat])
+                out["hand"] = seat == 0 ? (zones[0]["hand"] ?? []).map(\.json) : hidden("ai-hand", handCount)
+                players[seat]["zones"] = out
+                players[seat]["life"] = life[seat]
+                players[seat]["poison"] = poison[seat]
+                players[seat]["displayName"] = seat == 0 ? "You" : "Mirelle"
+                players[seat]["isHuman"] = seat == 0
+                players[seat]["commanderTax"] = 0
+                players[seat]["manaPool"] = ["W": 0, "U": 0, "B": 0, "R": 0, "G": 0, "C": 0]
+                players[seat]["commanders"] = [["id": "\(Self.seats[seat])-commander", "name": seat == 0 ? "Atraxa, Praetors' Voice" : "Edgar Markov",
+                                                "ownerPlayerId": Self.seats[seat]]]
+            }
+            root["players"] = players
+            var combat: [[String: Any]] = []
+            for seat in 0...1 {
+                for attacker in zones[seat]["battlefield"] ?? [] where attacker.attacking {
+                    let blockers = (zones[1 - seat]["battlefield"] ?? []).filter { $0.blocking.contains(attacker.id) }
+                    combat.append(["defenderId": Self.seats[1 - seat], "defenderName": seat == 0 ? "Mirelle" : "You", "defenderKind": "player",
+                                   "blocked": blocked.contains(attacker.id), "attackers": [attacker.json], "blockers": blockers.map(\.json)])
+                }
+            }
+            let objects = stack.map { object -> [String: Any] in
+                ["id": object.id, "objectId": object.id, "objectType": object.trigger ? "TRIGGERED_ABILITY" : object.ability ? "ACTIVATED_ABILITY" : "SPELL",
+                 "name": object.ability || object.trigger ? "Ability" : object.name, "rulesText": object.rules, "sourceInstanceId": object.source.id,
+                 "sourceName": object.source.name, "sourceCard": object.source.json, "controllerId": Self.seats[object.controller],
+                 "sourceZone": object.ability || object.trigger ? "battlefield" : "hand", "targetIds": object.targets, "paid": true]
+            }
+            root["xmage"] = [
+                "schemaVersion": 1, "gameId": game, "bridgeRevision": revision, "xmageCycle": revision, "callbackCoverage": [], "stack": objects,
+                "combat": combat, "players": [], "exileZones": [], "revealed": [], "lookedAt": [], "companion": [], "playableObjects": [],
+                "panels": ["stack": true, "command": true, "graveyard": true, "exile": true, "revealed": false, "lookedAt": false, "search": false],
+            ] as [String: Any]
+            let data = try! JSONSerialization.data(withJSONObject: root)
+            return try! JSONDecoder.magicMobile.decode(GameSnapshot.self, from: data)
+        }
+    }
+
+    let steps: [Step]
+
+    /// The scene named by the environment.
+    static let current: BoardFXScene? = ProcessInfo.processInfo.environment["MAGICMOBILE_BOARD_FX_SCENE"].flatMap { named($0) }
+
+    static func named(_ name: String) -> BoardFXScene? {
+        switch name {
+        case "attacks": attacks
+        case "abilities": abilities
+        default: nil
+        }
+    }
+
+    /// One beat: a board and what happens to it, each change with how long it stays.
+    typealias Beat = (board: Board, rest: Double, changes: [(hold: Double, change: (inout Board) -> Void)])
+
+    private init(_ name: String, _ beats: [Beat]) {
+        var steps: [Step] = [], revision = 1
+        for (index, beat) in beats.enumerated() {
+            let game = "design-preview-scene-\(name)-\(index)"
+            var board = beat.board
+            steps.append(Step(hold: beat.rest, snapshot: board.snapshot(game: game, revision: revision))); revision += 1
+            for (hold, change) in beat.changes {
+                change(&board)
+                steps.append(Step(hold: hold, snapshot: board.snapshot(game: game, revision: revision))); revision += 1
+            }
+        }
+        self.steps = steps
+    }
+
+    // MARK: The cards the scenes play with
+
+    private static func land(_ name: String, _ id: String, tapped: Bool = false) -> Card { Card(id: id, name: name, type: "Basic Land — \(name)", tapped: tapped) }
+    private static let elves = Card(id: "elves", name: "Llanowar Elves", type: "Creature — Elf Druid", cost: "{G}", power: 1, toughness: 1)
+    private static let lions = Card(id: "lions", name: "Savannah Lions", type: "Creature — Cat", cost: "{W}", power: 2, toughness: 1)
+    private static let bears = Card(id: "bears", name: "Grizzly Bears", type: "Creature — Bear", cost: "{1}{G}", power: 2, toughness: 2)
+    private static let baloth = Card(id: "baloth", name: "Leatherback Baloth", type: "Creature — Beast", cost: "{G}{G}{G}", power: 4, toughness: 5)
+    private static let giant = Card(id: "giant", name: "Hill Giant", type: "Creature — Giant", cost: "{3}{R}", power: 3, toughness: 3)
+    private static let ogre = Card(id: "ogre", name: "Gray Ogre", type: "Creature — Ogre", cost: "{2}{R}", power: 2, toughness: 2)
+    private static let dreadmaw = Card(id: "dreadmaw", name: "Colossal Dreadmaw", type: "Creature — Dinosaur", cost: "{4}{G}{G}", power: 6, toughness: 6,
+                                       rules: "Trample", icons: ["ABILITY_TRAMPLE"])
+    private static let nighthawk = Card(id: "nighthawk", name: "Vampire Nighthawk", type: "Creature — Vampire Shaman", cost: "{1}{B}{B}", power: 2, toughness: 3,
+                                        rules: "Flying\nDeathtouch\nLifelink", icons: ["ABILITY_FLYING", "ABILITY_DEATHTOUCH", "ABILITY_LIFELINK"])
+    private static let wurm = Card(id: "wurm", name: "Worldspine Wurm", type: "Creature — Wurm", cost: "{8}{G}{G}{G}", power: 15, toughness: 15,
+                                   rules: "Trample", icons: ["ABILITY_TRAMPLE"])
+    private static let swiftblade = Card(id: "swiftblade", name: "Boros Swiftblade", type: "Creature — Human Soldier", cost: "{R}{W}", power: 1, toughness: 2,
+                                         rules: "Double strike", icons: ["ABILITY_DOUBLE_STRIKE"])
+    private static let pyromancer = Card(id: "pyromancer", name: "Prodigal Pyromancer", type: "Creature — Human Wizard", cost: "{2}{R}", power: 1, toughness: 1,
+                                         rules: "{T}: Prodigal Pyromancer deals 1 damage to any target.")
+    private static func goblins(_ count: Int) -> [Card] {
+        (0..<count).map { Card(id: "goblin-\($0)", name: "Goblin", type: "Token Creature — Goblin", power: 1, toughness: 1, token: true) }
+    }
+
+    private static func table(_ mine: [Card], _ theirs: [Card], life: [Int] = [40, 40], active: Int = 0) -> Board {
+        var board = Board()
+        board.life = life; board.active = active
+        for (index, name) in ["Plains", "Plains", "Forest", "Forest", "Mountain"].enumerated() { board.put(land(name, "my-land-\(index)", tapped: index < 2), 0) }
+        for (index, name) in ["Swamp", "Swamp", "Mountain", "Plains"].enumerated() { board.put(land(name, "their-land-\(index)"), 1) }
+        for card in mine { board.put(card, 0) }
+        for card in theirs { board.put(card, 1) }
+        board.put(Card(id: "my-hand-1", name: "Cultivate", type: "Sorcery", cost: "{2}{G}"), 0, "hand")
+        board.put(Card(id: "my-hand-2", name: "Swords to Plowshares", type: "Instant", cost: "{W}"), 0, "hand")
+        board.put(Card(id: "my-hand-3", name: "Forest", type: "Basic Land — Forest"), 0, "hand")
+        return board
+    }
+
+    // MARK: Attacks
+
+    static var attacks: BoardFXScene {
+        let mob = goblins(14)
+        return BoardFXScene("attacks", [
+            // A tap, a hit and a heavy hit.
+            (table([lions, baloth, dreadmaw], [ogre, elves]), 0.8, [
+                (0.3, { $0.chosen = ["lions"] }), (0.3, { $0.chosen = ["lions", "baloth"] }), (0.6, { $0.chosen = ["lions", "baloth", "dreadmaw"] }),
+                (1.1, { $0.attack(["lions", "baloth", "dreadmaw"]) }),
+                (2.1, { $0.step = "combat-damage"; $0.life[1] -= 12 }),
+                (0.5, { $0.endCombat() }),
+            ]),
+            // Blocked: both are hurt, the blocker dies.
+            (table([baloth, lions], [giant, elves]), 0.6, [
+                (0.9, { $0.attack(["baloth"]) }),
+                (0.9, { $0.block("giant", "baloth") }),
+                (2.0, { $0.step = "combat-damage"; $0.edit("baloth") { $0.damage = 3 }; $0.move("giant", to: 1, "graveyard") }),
+                (0.4, { $0.endCombat() }),
+            ]),
+            // Flying with lifelink over the blockers, and trample through one.
+            (table([nighthawk, dreadmaw], [bears, elves], life: [31, 34]), 0.6, [
+                (1.0, { $0.attack(["nighthawk", "dreadmaw"]) }),
+                (0.8, { $0.block("bears", "dreadmaw") }),
+                (2.2, { $0.step = "combat-damage"; $0.life = [33, 28]; $0.move("bears", to: 1, "graveyard"); $0.edit("dreadmaw") { $0.damage = 2 } }),
+                (0.4, { $0.endCombat() }),
+            ]),
+            // Double strike: XMage's first-strike step, then the regular one.
+            (table([swiftblade, lions], [giant], life: [31, 34]), 0.5, [
+                (0.8, { $0.attack(["swiftblade"]) }),
+                (1.3, { $0.step = "first-combat-damage"; $0.life[1] -= 1 }),
+                (1.4, { $0.step = "combat-damage"; $0.life[1] -= 1 }),
+                (0.3, { $0.endCombat() }),
+            ]),
+            // Fifteen to you.
+            (table([lions, elves], [wurm], life: [38, 25], active: 1), 0.6, [
+                (1.0, { $0.attack(["wurm"]) }),
+                (2.2, { $0.step = "combat-damage"; $0.life[0] -= 15 }),
+                (0.4, { $0.endCombat() }),
+            ]),
+            // Fourteen tokens in one pile.
+            (table(mob + [bears], [giant, elves], life: [38, 25]), 0.6, [
+                (1.0, { $0.attack(mob.map(\.id)) }),
+                (2.4, { $0.step = "combat-damage"; $0.life[1] -= 14 }),
+                (0.6, { $0.endCombat() }),
+            ]),
+        ])
+    }
+
+    // MARK: Abilities
+
+    static var abilities: BoardFXScene {
+        let chainwhirler = Card(id: "chainwhirler", name: "Goblin Chainwhirler", type: "Creature — Goblin Warrior", cost: "{R}{R}{R}", power: 3, toughness: 3)
+        let crusade = Card(id: "crusade", name: "Cathars' Crusade", type: "Enchantment", cost: "{3}{W}{W}")
+        let merchant = Card(id: "merchant", name: "Gray Merchant of Asphodel", type: "Creature — Zombie", cost: "{3}{B}{B}", power: 2, toughness: 4)
+        let icy = Card(id: "icy", name: "Icy Manipulator", type: "Artifact", cost: "{4}")
+        let arena = Card(id: "arena", name: "Phyrexian Arena", type: "Enchantment", cost: "{1}{B}{B}")
+        let overrun = Card(id: "overrun", name: "Overrun", type: "Sorcery", cost: "{2}{G}{G}{G}")
+        let murder = Card(id: "murder", name: "Murder", type: "Instant", cost: "{1}{B}{B}")
+        let control = Card(id: "control", name: "Control Magic", type: "Enchantment — Aura", cost: "{2}{U}{U}")
+        let team = ["lions", "baloth", "bears", "elves"]
+        return BoardFXScene("abilities", [
+            // One damage to one creature, which dies.
+            (table([pyromancer, baloth], [elves, giant]), 0.7, [
+                (1.1, { $0.edit("pyromancer") { $0.tapped = true }
+                    $0.stack = [StackObject(id: "s-ping", name: "Ability", source: pyromancer, ability: true, targets: ["elves"], rules: "Prodigal Pyromancer deals 1 damage to any target.")] }),
+                (1.8, { $0.stack = []; $0.move("elves", to: 1, "graveyard") }),
+            ]),
+            // One damage to each of theirs, and to them.
+            (table([chainwhirler, lions], [ogre, giant, baloth]), 0.5, [
+                (1.0, { $0.stack = [StackObject(id: "s-whirl", name: "Ability", source: chainwhirler, trigger: true, rules: "It deals 1 damage to each opponent and each creature they control.")] }),
+                (1.7, { $0.stack = []; for id in ["ogre", "giant", "baloth"] { $0.edit(id) { $0.damage = 1 } }; $0.life[1] -= 1 }),
+            ]),
+            // A spell that pumps the team.
+            ({ var b = table([lions, baloth, bears, elves], [giant, ogre]); b.put(overrun, 0, "hand"); return b }(), 0.5, [
+                (1.1, { $0.move("overrun", to: 0, "stack"); $0.stack = [StackObject(id: "s-overrun", name: "Overrun", source: overrun, rules: "Creatures you control get +3/+3 and gain trample.")] }),
+                (1.7, { $0.stack = []; $0.move("overrun", to: 0, "graveyard"); for id in team { $0.edit(id) { $0.power! += 3; $0.toughness! += 3 } } }),
+            ]),
+            // A trigger that puts a counter on each.
+            (table([lions, baloth, bears, elves, crusade], [giant, ogre]), 0.5, [
+                (0.9, { $0.stack = [StackObject(id: "s-crusade", name: "Ability", source: crusade, trigger: true, rules: "Put a +1/+1 counter on each creature you control.")] }),
+                (1.7, { $0.stack = []; for id in team { $0.edit(id) { $0.counters = ["+1/+1": 1]; $0.power! += 1; $0.toughness! += 1 } } }),
+            ]),
+            // Life drained from them to you.
+            (table([merchant, nighthawk], [giant, ogre], life: [24, 30]), 0.5, [
+                (0.9, { $0.stack = [StackObject(id: "s-merchant", name: "Ability", source: merchant, trigger: true, rules: "Each opponent loses X life. You gain life equal to the life lost this way.")] }),
+                (1.7, { $0.stack = []; $0.life = [29, 25] }),
+            ]),
+            // Their spell destroys your best creature.
+            (table([baloth, lions], [giant, ogre], active: 1), 0.5, [
+                (2.0, { $0.handCount -= 1; $0.stack = [StackObject(id: "s-murder", name: "Murder", source: murder, controller: 1, targets: ["baloth"], rules: "Destroy target creature.")] }),
+                (1.7, { $0.stack = []; $0.put(murder, 1, "graveyard"); $0.move("baloth", to: 0, "graveyard") }),
+            ]),
+            // A card drawn for a life.
+            (table([arena, lions], [giant], life: [29, 25]), 0.5, [
+                (0.9, { $0.stack = [StackObject(id: "s-arena", name: "Ability", source: arena, trigger: true, rules: "You draw a card and you lose 1 life.")] }),
+                (1.6, { $0.stack = []; $0.library[0] -= 1; $0.life[0] -= 1; $0.put(Card(id: "drawn", name: "Overrun", type: "Sorcery", cost: "{2}{G}{G}{G}"), 0, "hand") }),
+            ]),
+            // A creature tapped down.
+            (table([icy, lions], [giant, ogre]), 0.5, [
+                (0.9, { $0.edit("icy") { $0.tapped = true }
+                    $0.stack = [StackObject(id: "s-icy", name: "Ability", source: icy, ability: true, targets: ["giant"], rules: "Tap target artifact, creature, or land.")] }),
+                (1.4, { $0.stack = []; $0.edit("giant") { $0.tapped = true } }),
+            ]),
+            // A creature stolen.
+            ({ var b = table([lions, elves], [giant, ogre]); b.put(control, 0, "hand"); return b }(), 0.5, [
+                (1.1, { $0.move("control", to: 0, "stack"); $0.stack = [StackObject(id: "s-control", name: "Control Magic", source: control, targets: ["giant"], rules: "You control enchanted creature.")] }),
+                (2.0, { $0.stack = []; $0.take("control"); $0.put({ var c = control; c.attachedTo = "giant"; return c }(), 0); $0.move("giant", to: 0, "battlefield") }),
+            ]),
+        ])
+    }
+}
+#endif

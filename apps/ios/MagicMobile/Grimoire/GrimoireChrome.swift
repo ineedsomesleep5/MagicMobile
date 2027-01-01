@@ -36,7 +36,9 @@ extension View {
 
     /// A place to write on the page (a search or text field): a darker pane in the gold hairline.
     func grimoireField(cornerRadius: CGFloat) -> some View {
-        background(ArenaMenuStyle.veil(0.08), in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        background {
+            if LookSkin.look == .today { RoundedRectangle(cornerRadius: cornerRadius, style: .continuous).fill(ArenaMenuStyle.veil(0.08)) } else { LookWell() }
+        }
     }
 
     /// Turns the page on a sideways drag anywhere on it: leftward for `next`, rightward for `previous`. The

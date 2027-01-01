@@ -61,9 +61,10 @@ struct CardTile: View {
                 } else if showcase {
                     ArenaCardFace(card: card, width: width, height: height, variant: imageVariant, sideCost: arenaHand).equatable()
                 } else if lookPrinted {
-                    // Until the print has arrived, or without a connection, the card's own face stands in: it can always be read.
+                    // Until the print has arrived, or without a connection, its words stand where the print has them. In the hand the
+                    // cost is the column's (LookCostStrip).
                     NativeCardArtworkView(card: card, variant: imageVariant) { _, _ in
-                        ArenaCardFace(card: card, width: width, height: height, variant: imageVariant, sideCost: false).equatable()
+                        LookPrintStandIn(card: card, width: width, height: height, showsCost: zoneName != "Hand")
                     }
                 } else if nativeTurnControl != nil {
                     NativeCardArtworkView(card: card, variant: imageVariant) { loading, _ in

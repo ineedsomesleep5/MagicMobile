@@ -8,7 +8,8 @@ on:
         description: 'One test class (ScreenTourUITests) or class/test; empty runs everything'
         default: ''
   push:
-    branches: ['ci/screens/**']
+    # ci/screens/motion/* films the board's effects instead (board-motion.yml).
+    branches: ['ci/screens/**', '!ci/screens/motion/**']
 permissions:
   contents: read
 concurrency:
@@ -28,8 +29,8 @@ jobs:
           persist-credentials: false
       - id: plan
         env:
-          # ci/screens/looks takes only the boards of the new looks (docs/THEMES.md).
-          ONLY: ${{ inputs.only || (github.ref_name == 'ci/screens/looks' && 'LookTourUITests') || '' }}
+          # ci/screens/looks takes only the boards and pages of the looks (docs/THEMES.md); ci/screens/motion-tests the board's own class.
+          ONLY: ${{ inputs.only || (github.ref_name == 'ci/screens/looks' && 'LookTourUITests') || (github.ref_name == 'ci/screens/motion-tests' && 'BoardPolishUITests') || '' }}
         run: python3 scripts/ci/ui_shards.py --shards 5 --only "$ONLY" >> "$GITHUB_OUTPUT"
       - run: command -v xcodegen || brew install xcodegen
       - run: xcrun metal --version >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain

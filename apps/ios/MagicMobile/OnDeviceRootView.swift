@@ -444,6 +444,7 @@ struct OnDeviceRootView: View {
         }
         // The roll's own answer to "Select a starting player" stays quiet while it is on its way.
         .startingRollCovered(startingRollVisible || startingChoicePending)
+        .lookProgress()
         .preferredColorScheme(ArenaMenuStyle.scheme)
         .animation(reduceMotion ? .easeOut(duration: 0.12) : .easeOut(duration: 0.26), value: showSetup)
         .animation(reduceMotion ? .easeOut(duration: 0.12) : .easeOut(duration: 0.26), value: lobby)
@@ -595,15 +596,14 @@ struct OnDeviceRootView: View {
                 OnDeviceGameCenterPresentation(multiplayer: multiplayer)
             }
         }
-        .confirmationDialog("Leave this game?", isPresented: $confirmLeave, titleVisibility: .visible) {
-            Button("Leave game", role: .destructive) { closeGame() }
-        } message: {
-            Text(setup.multiplayer?.endpoint?.isHost == true
-                 ? "You are hosting. Leaving ends this match for everyone; it cannot be resumed."
-                 : setup.multiplayer?.endpoint != nil
-                 ? "You leave the table and the others play on without you. You can't come back to this game."
-                 : "This closes the current match. It cannot be resumed after leaving.")
-        }
+        .tavernConfirmation(active: false, title: "Leave this game?",
+                            message: setup.multiplayer?.endpoint?.isHost == true
+                                ? "You are hosting. Leaving ends this match for everyone; it cannot be resumed."
+                                : setup.multiplayer?.endpoint != nil
+                                ? "You leave the table and the others play on without you. You can't come back to this game."
+                                : "This closes the current match. It cannot be resumed after leaving.",
+                            isPresented: $confirmLeave,
+                            actions: [TavernDialogAction(title: "Leave game", destructive: true) { closeGame() }])
         // Every menu, sheet and overlay wears the Arena look (the game sets its own board's).
         .environment(\.arenaBoard, true)
         // A friend's profile can join their open table: every page over the menu closes first, then the table setup opens.
@@ -3002,11 +3002,10 @@ struct OnDeviceRootView: View {
                 .padding(16)
             }
             .task { await setup.captureDiagnostics(in: diagnostics) }
-            .confirmationDialog("Delete the local engine report?", isPresented: $confirmDeleteReport, titleVisibility: .visible) {
-                Button("Delete report", role: .destructive) {
-                    Task { await setup.clearDiagnostics(in: diagnostics) }
-                }
-            } message: { Text("This removes the saved report and its in-memory copy. Reports you already shared are not removed.") }
+            .tavernConfirmation(active: false, title: "Delete the local engine report?",
+                                message: "This removes the saved report and its in-memory copy. Reports you already shared are not removed.",
+                                isPresented: $confirmDeleteReport,
+                                actions: [TavernDialogAction(title: "Delete report", destructive: true) { Task { await setup.clearDiagnostics(in: diagnostics) } }])
         }
     }
 
@@ -3831,13 +3830,10 @@ private struct RelayWaitingRoomView: View {
             }
         }
         .padding(.top, 10)
-        .confirmationDialog("Remove \(removal?.name ?? "this player") from the table?",
+        .tavernConfirmation(active: false, title: "Remove \(removal?.name ?? "this player") from the table?",
+                            message: "Their seat opens for someone else. Anyone with the code can still join.",
                             isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }),
-                            titleVisibility: .visible, presenting: removal) { seat in
-            Button("Remove", role: .destructive) { remove(seat.id) }
-        } message: { _ in
-            Text("Their seat opens for someone else. Anyone with the code can still join.")
-        }
+                            actions: removal.map { seat in [TavernDialogAction(title: "Remove", destructive: true) { remove(seat.id) }] } ?? [])
     }
 }
 

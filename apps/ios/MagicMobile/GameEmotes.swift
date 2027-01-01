@@ -211,7 +211,24 @@ struct EmoteBubble: View {
     var pointsUp = false
     var name: String? = nil
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        if LookSkin.look == .today { paper } else { spoken }
+    }
+
+    /// A new look: the words on the look's plate.
+    private var spoken: some View {
+        HStack(spacing: 7) {
+            Image(systemName: emote.symbol).font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
+            if let name { Text(name).font(ArenaMenuStyle.font(14)).foregroundStyle(ArenaMenuStyle.dim).fixedSize() }
+            Text(emote.text).font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(ArenaMenuStyle.text).fixedSize()
+        }
+        .padding(.horizontal, 14).padding(.vertical, 9)
+        .background(LookPlate())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.updatesFrequently)
+    }
+
+    private var paper: some View {
         HStack(spacing: 6) {
             Image(systemName: emote.symbol).font(.system(size: 13, weight: .bold))
                 .foregroundStyle(MagicPalette.oxblood)
@@ -245,7 +262,32 @@ struct EmotePicker: View {
     let snapshot: GameSnapshot
     let done: () -> Void
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        if LookSkin.look == .today { today } else { looked }
+    }
+
+    private var looked: some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+            ForEach(GameEmote.allCases) { emote in
+                Button {
+                    center.say(emote, in: snapshot)
+                    done()
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: emote.symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
+                        Text(emote.text).font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 48).background(LookRow()).contentShape(Rectangle())
+                }
+                .buttonStyle(BrandPressStyle())
+                .disabled(!center.canSend).opacity(center.canSend ? 1 : 0.45)
+                .accessibilityIdentifier("board.emote.\(emote.rawValue)")
+            }
+        }
+        .padding(14)
+    }
+
+    private var today: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("QUICK CHAT")
                 .font(ArenaMenuStyle.label(11, .black)).tracking(1.6)
@@ -269,6 +311,24 @@ struct EmotePicker: View {
         .padding(14)
         .frame(width: 300)
         .background(MagicPalette.iron.opacity(0.97))
+    }
+}
+
+extension View {
+    /// Quick chat from your own portrait: today's pop-over, or a new look's panel.
+    @ViewBuilder func emotePicker(isPresented: Binding<Bool>, center: EmoteCenter?, snapshot: GameSnapshot?) -> some View {
+        if LookSkin.look == .today {
+            popover(isPresented: isPresented) {
+                if let center, let snapshot {
+                    EmotePicker(center: center, snapshot: snapshot) { isPresented.wrappedValue = false }
+                        .presentationCompactAdaptation(.popover)
+                }
+            }
+        } else {
+            lookFloat(isPresented: isPresented, width: 340) {
+                if let center, let snapshot { EmotePicker(center: center, snapshot: snapshot) { isPresented.wrappedValue = false } }
+            }
+        }
     }
 }
 
@@ -320,9 +380,117 @@ struct TableChatPanel: View {
     @State private var draft = ""
     @State private var reported: Set<UUID> = []
     @FocusState private var fieldFocused: Bool
+    @State private var options = false
+    /// The line whose choices are open (a look's own list, no system menu).
+    @State private var chosen: EmoteCenter.ChatLine?
     @Environment(\.dismiss) private var dismiss
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        if LookSkin.look == .today { today } else { looked }
+    }
+
+    // MARK: A new look
+
+    private var looked: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 4) {
+                Button { options = true } label: { LookIconFace(symbol: "ellipsis").frame(width: 48, height: 48).contentShape(Rectangle()) }
+                    .buttonStyle(BrandPressStyle()).accessibilityLabel("Chat options")
+                LookTitle(text: String(localized: "Table chat"), size: 26).frame(maxWidth: .infinity)
+                Button { dismiss() } label: { LookIconFace(symbol: "xmark").frame(width: 48, height: 48).contentShape(Rectangle()) }
+                    .buttonStyle(BrandPressStyle()).accessibilityLabel("Done").accessibilityIdentifier("chat.done")
+            }
+            .padding(.horizontal, 10).padding(.top, 12)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 12) {
+                        ForEach(center.lines) { line in lookedRow(line).id(line.id) }
+                    }
+                    .padding(16)
+                }
+                .onAppear { if let last = center.lines.last { proxy.scrollTo(last.id, anchor: .bottom) } }
+                .onChange(of: center.lines.last?.id) { _, id in
+                    if let id { withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(id, anchor: .bottom) } }
+                }
+            }
+            if let snapshot {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(GameEmote.allCases) { emote in
+                            Button { center.say(emote, in: snapshot) } label: {
+                                HStack(spacing: 6) { Image(systemName: emote.symbol); Text(emote.text) }
+                                    .font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(LookChip.words(on: false))
+                                    .padding(.horizontal, 12).frame(minHeight: 36).background(LookChip()).frame(minHeight: 44).contentShape(Rectangle())
+                            }
+                            .buttonStyle(BrandPressStyle()).disabled(!center.canSend)
+                            .accessibilityIdentifier("chat.emote.\(emote.rawValue)")
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                }
+            }
+            HStack(spacing: 6) {
+                TextField("", text: $draft, prompt: Text("Message").foregroundStyle(ArenaMenuStyle.dim), axis: .vertical)
+                    .lineLimit(1...3).textFieldStyle(.plain).focused($fieldFocused).submitLabel(.send).onSubmit(send)
+                    .font(ArenaMenuStyle.font(16, .medium)).padding(.horizontal, 16).padding(.vertical, 11).frame(minHeight: 46).background(LookWell())
+                    .accessibilityLabel("Message").accessibilityIdentifier("chat.field")
+                Button(action: send) { LookIconFace(symbol: "paperplane.fill", lit: TableChatText.sanitize(draft) != nil).frame(width: 48, height: 48).contentShape(Rectangle()) }
+                    .buttonStyle(BrandPressStyle()).disabled(TableChatText.sanitize(draft) == nil)
+                    .accessibilityLabel("Send").accessibilityIdentifier("chat.send")
+            }
+            .padding(.horizontal, 12).padding(.vertical, 8)
+        }
+        .foregroundStyle(ArenaMenuStyle.text).tint(ArenaMenuStyle.gold)
+        .presentationBackground { LookGround(page: .sheet) }
+        .onAppear { center.isChatOpen = true }
+        .onDisappear { center.isChatOpen = false }
+        .lookFloat(isPresented: $options, width: 320) {
+            VStack(spacing: 8) {
+                choice("Filter language", on: filterLanguage) { filterLanguage.toggle() }
+                ForEach(center.muted.sorted(), id: \.self) { name in choice("Unmute \(name)") { center.unmute(name) } }
+            }
+            .padding(14)
+        }
+        .lookFloat(isPresented: Binding(get: { chosen != nil }, set: { if !$0 { chosen = nil } }), width: 320) {
+            VStack(spacing: 8) { if let line = chosen { choices(line) } }.padding(14)
+        }
+    }
+
+    @ViewBuilder private func choices(_ line: EmoteCenter.ChatLine) -> some View {
+        if let viewProfile { choice("View \(line.name)'s profile") { chosen = nil; viewProfile(line.name) } }
+        choice("Mute \(line.name)") { center.mute(line.name); chosen = nil }
+        if let block { choice("Block \(line.name)") { block(line.name); chosen = nil } }
+        if let report, !reported.contains(line.id) { choice("Report message", danger: true) { report(line); reported.insert(line.id); chosen = nil } }
+    }
+
+    private func choice(_ title: LocalizedStringKey, on: Bool = false, danger: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(ArenaMenuStyle.font(17, .semibold)).foregroundStyle(ArenaMenuStyle.text)
+                .frame(maxWidth: .infinity, minHeight: 48).background(LookRow(state: danger ? .danger : on ? .chosen : .plain)).contentShape(Rectangle())
+        }
+        .buttonStyle(BrandPressStyle()).accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private func lookedRow(_ line: EmoteCenter.ChatLine) -> some View {
+        Button { if !line.isLocal { chosen = line } } label: {
+            VStack(alignment: line.isLocal ? .trailing : .leading, spacing: 3) {
+                Text(line.name).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.dim)
+                HStack(spacing: 6) {
+                    if let emote = line.emote { Image(systemName: emote.symbol).foregroundStyle(ArenaMenuStyle.gold) }
+                    Text(shown(line)).font(ArenaMenuStyle.font(16, .regular)).multilineTextAlignment(.leading)
+                }
+                .padding(.horizontal, 14).padding(.vertical, 9)
+                .background(LookRow(state: line.isLocal ? .chosen : .plain))
+                if reported.contains(line.id) { Text("Reported").font(ArenaMenuStyle.font(12, .regular)).foregroundStyle(ArenaMenuStyle.dim) }
+            }
+            .frame(maxWidth: .infinity, alignment: line.isLocal ? .trailing : .leading).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).accessibilityElement(children: .combine)
+    }
+
+    // MARK: Today's
+
+    private var today: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 ScrollViewReader { proxy in

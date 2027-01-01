@@ -182,10 +182,10 @@ private struct DeckStudioPlayFeedback: ViewModifier {
                     selection.dismiss()
                 }
             }
-            .alert(DeckStudioPlayText.gameLive, isPresented: Binding(get: { active && selection.outcome == .gameLive },
-                                                                   set: { if !$0, selection.outcome == .gameLive { selection.dismiss() } })) {
-                Button("OK", role: .cancel) { selection.dismiss() }
-            }
+            .tavernConfirmation(active: false, title: DeckStudioPlayText.gameLive, message: nil,
+                                isPresented: Binding(get: { active && selection.outcome == .gameLive },
+                                                     set: { if !$0, selection.outcome == .gameLive { selection.dismiss() } }),
+                                actions: [], cancelTitle: "OK", onCancel: { selection.dismiss() })
             .onAppear {
                 validation?.deckID = deckID
                 if let cards = selection.takeFix(for: deckID) { fix(deckID, cards) }

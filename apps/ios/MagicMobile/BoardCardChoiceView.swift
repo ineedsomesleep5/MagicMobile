@@ -204,7 +204,7 @@ struct BoardCardChoiceView: View {
 
     private var searchField: some View {
         TextField("Name, type or rules text", text: $search)
-            .textFieldStyle(.roundedBorder)
+            .modifier(LookFieldIf())
             .frame(minHeight: 44)
             .focused($searchFocused)
             .submitLabel(.done)

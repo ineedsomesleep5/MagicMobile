@@ -1025,7 +1025,7 @@ struct NativeGameView: View {
                 .preferredColorScheme(ArenaMenuStyle.scheme)
                 .overlay(alignment: .top) {
                     #if DEBUG
-                    if snapshot.source == "design-preview" {
+                    if snapshot.source == "design-preview", BoardFXScene.current == nil, !DesignPreview.isClean {
                         Text("DEVELOPMENT FIXTURE · NO ENGINE")
                             .font(ArenaMenuStyle.label(8, .bold)).foregroundStyle(.black)
                             .padding(.horizontal, 6).padding(.vertical, 1)
@@ -1208,7 +1208,7 @@ struct NativeGameView: View {
 
     func ingestBoardFX(_ snapshot: GameSnapshot) {
         let level = BoardFXLevel.resolved(stored: boardFXLevel, reduceMotion: GameBoardMotion.reduced(accessibilityReduceMotion))
-        let scheduled = boardFX.ingest(snapshot, level: level, now: Date(), holdUntil: turnBannerEndsAt, pace: isArenaBoard ? .arena : .hearth,
+        let scheduled = boardFX.ingest(snapshot, level: level, now: BoardFXTime.now, holdUntil: turnBannerEndsAt, pace: isArenaBoard ? .arena : .hearth,
                                        speed: GameSpeed.resolved(gameSpeed))
         BoardPresentationHold.shared.record(BoardFXRevisionKey(snapshot: snapshot), until: boardFX.smartPassHoldUntil)
         if isArenaBoard {
@@ -1257,10 +1257,13 @@ struct NativeGameView: View {
             default: break
             }
         }
+        if isArenaBoard { shakes = arenaShakes(scheduled, viewerID: snapshot.viewerID) }
         for shake in shakes.prefix(3) {
-            DispatchQueue.main.asyncAfter(deadline: .now() + shake.at) {
-                boardShakeAmplitude = shake.amplitude
-                withAnimation(.linear(duration: shake.amplitude > 8 ? 0.5 : 0.36)) { boardShake += 1 }
+            DispatchQueue.main.asyncAfter(deadline: .now() + shake.at * BoardFXTime.slowdown) {
+                if shake.amplitude > 0 {
+                    boardShakeAmplitude = shake.amplitude
+                    withAnimation(.linear(duration: shake.amplitude > 8 ? 0.5 : 0.36)) { boardShake += 1 }
+                }
                 if shake.flare {
                     UIImpactFeedbackGenerator(style: .heavy).impactOccurred(intensity: 1)
                     withAnimation(.easeOut(duration: 0.12)) { hitVignette = 1 }
@@ -1270,10 +1273,47 @@ struct NativeGameView: View {
         }
     }
 
+    /// The Arena board shakes once, for one hit of ten or more or a commander touching down: everything lighter shows on
+    /// what it hit. Five or more to you still flares red.
+    private func arenaShakes(_ scheduled: [ScheduledBoardFX], viewerID: String) -> [(at: TimeInterval, amplitude: CGFloat, flare: Bool)] {
+        var shake: (at: TimeInterval, amplitude: CGFloat, flare: Bool)?, flare: TimeInterval?
+        for fx in scheduled {
+            switch fx.event {
+            case .combatStrike where fx.strike?.force == .crushing: if shake == nil { shake = (fx.handoff, 12, false) }
+            case .enteredBattlefield(_, _, _, _, .commander): if shake == nil { shake = (fx.landing, 6, false) }
+            case let .lifeChanged(id, delta) where delta < 0:
+                if id == viewerID, delta <= -5 {
+                    flare = scheduled.first { if case .combatStrike(_, .player(viewerID), _, _) = $0.event { return true }; return $0.strike?.carriesInto == viewerID }?.handoff ?? fx.delay
+                }
+                if delta <= -10, shake == nil, !scheduled.contains(where: { $0.strike != nil }) { shake = (fx.delay, 12, false) }
+            default: break
+            }
+        }
+        guard let flare else { return shake.map { [$0] } ?? [] }
+        guard let hit = shake else { return [(flare, 0, true)] }
+        return abs(hit.at - flare) < 0.05 ? [(hit.at, hit.amplitude, true)] : [hit, (flare, 0, true)]
+    }
+
+    /// The effects' movements, and on the Arena board the attackers you picked, lifted until they go.
+    private func boardCardMotion(_ snapshot: GameSnapshot) -> BoardFXCardMotion {
+        var motion = boardFX.cardMotion(viewerID: snapshot.viewerID)
+        var picked = combatSelection.selectedAttackerIds
+        #if DEBUG
+        if let scripted = snapshot.endReason, scripted.hasPrefix("chosen:") { picked = Set(scripted.dropFirst(7).split(separator: ",").map(String.init)) }
+        #endif
+        guard isArenaBoard, !picked.isEmpty else { return motion }
+        let level = BoardFXLevel.resolved(stored: boardFXLevel, reduceMotion: GameBoardMotion.reduced(accessibilityReduceMotion))
+        guard level == .full else { return motion }
+        for id in picked where motion.stances[id] == nil {
+            motion.stances[id] = .init(kind: .chosen, direction: -1, moves: true)
+        }
+        return motion
+    }
+
     /// Life points default to the battlefield edges; the portrait board passes its life HUD positions.
     func boardFXOverlay(bounds: [String: CGRect], snapshot: GameSnapshot, opponentRect: CGRect,
                                 playerRect: CGRect, stackRect: CGRect, handRect: CGRect,
-                                viewerLife: CGPoint? = nil, opponentLife: CGPoint? = nil) -> some View {
+                                viewerLife: CGPoint? = nil, opponentLife: CGPoint? = nil, libraries: [String: CGPoint] = [:]) -> some View {
         let anchors = BoardFXAnchors(
             viewerID: snapshot.viewerID,
             viewerPoint: viewerLife ?? CGPoint(x: playerRect.minX + 50, y: playerRect.maxY - 20),
@@ -1282,10 +1322,12 @@ struct NativeGameView: View {
             stackPoint: CGPoint(x: stackRect.midX, y: isTavernBoard && !isArenaBoard ? min(stackRect.midY, (opponentRect.midY + stackRect.midY) / 2) : stackRect.midY),
             viewerHandPoint: CGPoint(x: handRect.midX, y: handRect.midY),
             opponentHandPoint: CGPoint(x: opponentRect.midX, y: opponentRect.minY - 40),
-            playerLabels: Dictionary(snapshot.players.map { ($0.playerId, snapshot.playerLabel($0.playerId)) }, uniquingKeysWith: { first, _ in first }))
+            playerLabels: Dictionary(snapshot.players.map { ($0.playerId, snapshot.playerLabel($0.playerId)) }, uniquingKeysWith: { first, _ in first }),
+            libraries: libraries)
         return BoardFXOverlay(effects: boardFX.active, subjects: boardFX.subjects, cardBounds: bounds, anchors: anchors,
-                              clock: boardFXClock, prune: { boardFX.prune(now: Date()) }, tavern: isTavernBoard, arena: isArenaBoard,
-                              arenaStackIDs: Set(snapshot.stackTopFirst.map(\.id)))
+                              clock: boardFXClock, prune: { boardFX.prune(now: BoardFXTime.now) }, tavern: isTavernBoard, arena: isArenaBoard,
+                              arenaStackIDs: Set(snapshot.stackTopFirst.map(\.id)),
+                              motion: isArenaBoard ? boardFX.cardMotion(viewerID: snapshot.viewerID) : BoardFXCardMotion(), piles: boardFX.piles)
     }
 
     func boardObservation<Content: View>(_ content: Content, snapshot: GameSnapshot) -> some View {
@@ -1305,9 +1347,10 @@ struct NativeGameView: View {
         content
             // Touches and game changes keep the breathing glows awake (ScreenActivity.board).
             .modifier(BoardTouchActivityBackground())
-            .modifier(BoardImpactShake(animatableData: boardShake, amplitude: boardShakeAmplitude))
+            // Ignored by layout: a moved board counted as clear of the screen's edges, got its safe area back and dropped 50 points while it shook.
+            .modifier(BoardImpactShake(animatableData: boardShake, amplitude: boardShakeAmplitude).ignoredByLayout())
             .modifier(BoardHitVignetteOverlay(strength: hitVignette))
-            .environment(\.boardFXCardMotion, boardFX.cardMotion(viewerID: snapshot.viewerID))
+            .environment(\.boardFXCardMotion, boardCardMotion(snapshot))
             .environment(\.boardFXClock, boardFXClock)
             .environment(\.boardHUDPulse, hudPulse)
             .environment(\.boardZoneInspectionAction, inspectBoardZone)
@@ -1498,7 +1541,8 @@ struct NativeGameView: View {
                     }
                     .padding(8)
                     .background { if !isArenaBoard { Capsule().fill(MagicPalette.iron) } }
-                    .modifier(ArenaGlassIf(active: isArenaBoard, cornerRadius: 22))
+                    .modifier(ArenaGlassIf(active: isArenaBoard && LookSkin.look == .today, cornerRadius: 22))
+                    .background { if isArenaBoard && LookSkin.look != .today { LookPlate() } }
                     .accessibilityIdentifier("board.choice.progress")
                 }
             }
@@ -1584,16 +1628,16 @@ struct NativeGameView: View {
                     lastTurnBannerKey = turnKey
                     if !firstBanner || snapshot.turn > 1 {
                         // A showcase at the centre finishes first, so the banner and a cast never stack.
-                        if let busy = boardFX.centreBusyUntil, busy > Date() {
-                            do { try await Task.sleep(for: .seconds(min(busy.timeIntervalSinceNow, BoardFXScheduler.maximumHold))) } catch { return }
+                        if let busy = boardFX.centreBusyUntil, busy > BoardFXTime.now {
+                            do { try await BoardFXTime.sleep(min(busy.timeIntervalSince(BoardFXTime.now), BoardFXScheduler.maximumHold)) } catch { return }
                         }
                         // The ribbon plays with the phase pill; it is center stage only briefly.
                         if snapshot.isViewer(snapshot.activePlayerId) { UINotificationFeedbackGenerator().notificationOccurred(.success) }
                         // The Arena banner is the reference's 0.9 s and plays over the draw; it holds the board's
                         // effects only that long.
-                        turnBannerEndsAt = Date().addingTimeInterval(isArenaBoard ? 0.9 : 1.95)
+                        turnBannerEndsAt = BoardFXTime.now.addingTimeInterval(isArenaBoard ? 0.9 : 1.95)
                         withAnimation(.easeOut(duration: 0.2)) { showsTurnBanner = true; showsTurnCue = !isTavernBoard }
-                        do { try await Task.sleep(for: .seconds(isArenaBoard ? 0.7 : 1.6)) } catch { showsTurnBanner = false; return }
+                        do { try await BoardFXTime.sleep(isArenaBoard ? 0.7 : 1.6) } catch { showsTurnBanner = false; return }
                         withAnimation(.easeIn(duration: 0.35)) { showsTurnBanner = false }
                         await mergePhaseCueIntoBar()
                         return
