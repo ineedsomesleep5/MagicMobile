@@ -36,7 +36,9 @@ struct PlayScaffold<Hero: View, Words: View, Options: View, Foot: View>: View {
                     let height = typing ? 96 : tall ? proxy.size.height * 0.60 : max(176, min(300, proxy.size.height * 0.32))
                     VStack(spacing: 0) {
                         if LookSkin.look != .today, let stage, !typing {
-                            let room = CGSize(width: proxy.size.width, height: (tall ? height : max(236, min(360, proxy.size.height * 0.4))) + top)
+                            // Tavern's signs and candles stand taller than the others' ways in: on a smaller phone its shelf gives them the room.
+                            let most = LookSkin.look == .tavern ? proxy.size.height - 512 : .infinity
+                            let room = CGSize(width: proxy.size.width, height: (tall ? height : max(236, min(360, proxy.size.height * 0.4, most))) + top)
                             LookPlayStage(model: stage, size: room, top: top, back: back != nil).frame(width: room.width, height: room.height)
                         } else if LookSkin.look != .today, let packs, !typing {
                             let room = CGSize(width: proxy.size.width, height: max(270, min(440, proxy.size.height * 0.48)) + top)
@@ -442,8 +444,12 @@ struct ArenaPlayPanel: View {
                     .font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim).fixedSize(horizontal: false, vertical: true).padding(.bottom, 6)
             }
             if !model.ownedTables.isEmpty { ArenaTableRow(tables: model.ownedTables) }
-            PlayRow(title: String(localized: "Season"), value: "", identifier: "ranked.hall", action: model.rankedHall)
-            PlayRow(title: String(localized: "Leaderboard"), value: "", identifier: "ranked.leaderboard", action: model.leaderboard)
+            let season = PlayRow(title: String(localized: "Season"), value: "", identifier: "ranked.hall", action: model.rankedHall)
+            let leaderboard = PlayRow(title: String(localized: "Leaderboard"), value: "", identifier: "ranked.leaderboard", action: model.leaderboard)
+            if LookSkin.look == .today { season; leaderboard } else {
+                // Side by side, or the second lies under Find Match.
+                ViewThatFits(in: .horizontal) { HStack(spacing: 24) { season; leaderboard }; VStack(spacing: 0) { season; leaderboard } }
+            }
         }
     }
 

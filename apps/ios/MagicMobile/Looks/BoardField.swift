@@ -57,6 +57,8 @@ struct BoardField: Equatable {
     static let padding: CGFloat = 8, spacing: CGFloat = 4
     static let sectionGap: CGFloat = 6
     static let rowLimit = 3
+    /// How far under the least size a row's cards may go before it slides instead.
+    static let closer: CGFloat = 0.87
 
     /// `creatures`, `others` and `lands` are the tiles' widths in cards (BattlefieldRow.arenaTileUnits). `seam` is the edge of
     /// `region` toward the middle of the table: creatures stand there, lands at the far edge.
@@ -213,7 +215,8 @@ struct BoardField: Equatable {
     private static func fit(_ units: [CGFloat], rows: Int, width: CGFloat, largest: CGFloat, rules: Rules) -> Fit {
         let split = ArenaRowFit.rows(units, count: rows)
         let card = split.map { (width - rowWidth($0, card: 0)) / max($0.reduce(0, +), 1) }.min() ?? largest
-        if card >= rules.smallest {
+        // Eight across a phone come out a little under the least size: all of them in view, rather than one cut off at the edge.
+        if card >= rules.smallest * closer {
             let card = min(card, largest)
             return Fit(card: card, rows: rows, width: split.map { rowWidth($0, card: card) }.max() ?? 0, seen: CGFloat(units.count),
                        all: CGFloat(units.count))

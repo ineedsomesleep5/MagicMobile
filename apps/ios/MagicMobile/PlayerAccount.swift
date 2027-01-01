@@ -1056,6 +1056,10 @@ final class SupabaseLite: @unchecked Sendable {
     }
 
     private func fetchToken() async throws -> String {
+        #if DEBUG
+        // A test or a picture run has no player: without this its first call signed up a guest on the live server.
+        if SocialFixtures.isActive || HowToPlayLaunch.isAutomated(arguments: ProcessInfo.processInfo.arguments, environment: ProcessInfo.processInfo.environment) { throw Failure(code: "offline") }
+        #endif
         let refresh = lock.withLock { session?.refreshToken }
         let path = refresh == nil ? "auth/v1/signup" : "auth/v1/token"
         var components = URLComponents(url: Self.baseURL.appendingPathComponent(path), resolvingAgainstBaseURL: false)!

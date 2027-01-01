@@ -150,7 +150,6 @@ private struct LookPageReveal: ViewModifier, Animatable {
 
     private var opacity: Double {
         switch look.manner {
-        case .slam: p < 0.5 ? 0 : 1
         case .drop: min(1, Double(p) * 2.2)
         default: 1
         }
@@ -185,7 +184,7 @@ private struct LookPageLeaving: ViewModifier, Animatable {
         let p = q == 0 || stands || manner == .neon && q < 0.35 && LookPageTurn.swept >= 1 ? 0 : LookPageTurn.swept
         content
             .clipShape(LookPageClip(p: p, manner: manner, heading: LookPageTurn.heading, leaving: true))
-            .animation(nil) { $0.opacity(manner == .slam ? (p < 0.5 ? 1 : 0) : manner == .drop ? 1 - min(1, Double(p) * 2.2) : 1) }
+            .animation(nil) { $0.opacity(manner == .drop ? 1 - min(1, Double(p) * 2.2) : 1) }
             .allowsHitTesting(q == 0).accessibilityHidden(q > 0)
     }
 }
@@ -227,11 +226,10 @@ private struct LookPageCovered: ViewModifier, Animatable {
     }
 
     private func opacity(_ p: CGFloat) -> Double {
-        if manner == .neon { return 1 }
+        if manner.covers { return 1 }
         guard covered, manner != .still else { return 1 - q }
         if q >= 1 { return 0 }
         return switch manner {
-        case .slam: p < 0.5 ? 1 : 0
         case .drop: 1 - min(1, p * 2.2)
         default: 1
         }
@@ -266,7 +264,7 @@ struct LookPageClip: Shape {
             return leaving ? Path(all).subtracting(lens) : lens
         // All of it or nothing, half way under the stripes. A clip jumps; an opacity runs with the animation round it, and the page being
         // left would fade before the first stripe is there.
-        case .neon: return (p < 0.5) != leaving ? Path() : Path(all)
+        case .slam, .neon: return (p < 0.5) != leaving ? Path() : Path(all)
         default: return Path(all)
         }
     }

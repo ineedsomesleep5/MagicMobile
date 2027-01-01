@@ -108,6 +108,8 @@ extension NativeGameView {
         // The spread hand tucks at a new turn and when the phone turns (landscape has no spread).
         .onChange(of: snapshot.turn) { _, _ in arenaHandSpread = false }
         .onChange(of: canvas.layout.landscape) { _, _ in arenaHandSpread = false }
+        // A card chosen on the table puts the one raised from the hand back down.
+        .onChange(of: selectedCard?.id) { _, id in if let id, id != arenaHandFocus.lifted { arenaHandFocus.lifted = nil } }
         // A new decision puts a player's card away.
         .onChange(of: snapshot.promptEnvelopeV2?.id) { _, _ in arenaPlayerCardID = nil; arenaCornerMenu = nil }
         // Reading a card holds smart pass until the inspector closes (BoardPresentationHold.reading).
@@ -216,6 +218,7 @@ extension NativeGameView {
            !BoardOpponentFocus.seatHand(in: snapshot).isEmpty,
            arenaHandPosture(snapshot: snapshot, spread: true) == .spread || posture == .spread {
             arenaHandSpreadTab(snapshot: snapshot, canvas: canvas, spread: posture == .spread)
+                .modifier(ArenaUnderRaisedCard(focus: arenaHandFocus, active: posture != .spread))
                 .modifier(boardCamera(stays: true))
                 .zIndex(69)
         }

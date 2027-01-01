@@ -48,7 +48,11 @@ struct LookPanelPicker: View {
                 Spacer(minLength: 10)
                 PlayBackButton(symbol: "xmark", identifier: "board.looks.done") { if let close { close() } else { dismiss() } }.accessibilityLabel("Done")
             }
-            ScrollView(showsIndicators: false) { LookPicker(small: true).padding(.bottom, 10) }
+            // As high as its pictures; it scrolls only where they don't fit (a phone on its side).
+            ViewThatFits(in: .vertical) {
+                LookPicker(small: true).padding(.bottom, 10)
+                ScrollView(showsIndicators: false) { LookPicker(small: true).padding(.bottom, 10) }
+            }
         }
         .padding(18)
         .accessibilityElement(children: .contain).accessibilityIdentifier("board.looks")

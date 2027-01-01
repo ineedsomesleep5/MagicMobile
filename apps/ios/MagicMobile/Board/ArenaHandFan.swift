@@ -852,6 +852,17 @@ struct ArenaHandLevel: ViewModifier {
     }
 }
 
+/// The hand's small arrow steps aside while a card stands up in its place: it was drawn over the card's words (phone test, 2027-01-01).
+struct ArenaUnderRaisedCard: ViewModifier {
+    let focus: ArenaHandFocus
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        let hidden = active && focus.isLifted
+        content.opacity(hidden ? 0 : 1).allowsHitTesting(!hidden).accessibilityHidden(hidden)
+    }
+}
+
 private extension CGPoint {
     static func + (origin: CGPoint, point: CGPoint) -> CGPoint { CGPoint(x: origin.x + point.x, y: origin.y + point.y) }
 }

@@ -7,19 +7,32 @@ lost time to a trap, or learned how a tool or service really behaves.
 Write an entry for what the next agent would otherwise rediscover. Skip what the code, a commit
 message or another doc already makes plain. Link to that doc instead.
 
+## A drawn background takes no touch, so the tile under it must (2027-01-01)
+
+"The commander's pop-up won't open" in Tavern, and the same in Ink, Ember and Observatory. Every look draws its rows, chips and panels with `.allowsHitTesting(false)`, and a plain button takes
+touches only where it shows something: on a tile, the strokes of its words. Anything else fell through to the dimmed table, which closes the panel. `LookPanel`, `LookRow`, `LookChip` and
+`LookTabFace` now lay a clear shape under what they draw (`takesTouches`, `Looks/LookGame.swift`), and a player's panel keeps the touches beside its tiles.
+
+- Test a tile at its corner, not at its middle: the middle is where the words are, and the test passes or fails by the letter it hits.
+- A launch argument (`-magicmobile.look ink`) can't be changed by anything in the app. A test that chooses another look starts with `MAGICMOBILE_UI_TEST_LOOK` instead.
+
+## See every screen without a simulator: the app as a Mac window (2027-01-01)
+
+`scripts/looks/mac-window/` builds a copy of the whole app for the Mac (`build.sh`, 1 to 4 minutes) and walks it through boards, pages and moments in a window of a phone's size (`tour.sh`, about 4
+seconds a picture, two or three looks side by side). It can't show touch, the Dynamic Island or a phone's frame times: those stay with GitHub's `ios-screens.yml` and the phone.
+
+- A picture run with the fixture account counted as signed in, so its first call (`mm_app_config`) signed up a guest on the live server, on GitHub too. `SupabaseLite.fetchToken` refuses in every automated run now.
+- A copy with a new identifier is a new player. The first run signed up an empty guest on the live server; `prep.py` now points every address of ours nowhere, and stops if it finds none.
+- `UIScreen.main` is the whole screen, in this window and in iPad split view: measure the window.
+- Sheets and 3D views are missing from `drawHierarchy` of the window: draw the presented view by itself. Vision cuts figures out here, which it does not in a simulator.
+- Compile a copy of the sources: an edit during the build fails it.
+- Words found in a picture are often teeth, folds or branches. `ArtFocus` leaves out only lettering that can be read (`FigureFit.isWord`), or the face goes with it.
+
 ## Cut a page off, don't make it invisible (2027-01-01)
 
 Ember's page changes stood black for several frames. The sweep switched the old page's `opacity` from 1 to 0 at the moment it was covered, inside `.animation(nil)`, and SwiftUI
 faded it anyway over the transition's whole length: the old page was gone before the first stripe came. A `clipShape` whose path is empty or the whole page switches in one frame
-(`LookPageClip`, `.neon`). The `.slam` page change (Ink) still switches by opacity. Look at a film one frame at a time; at 5 frames a second it looked like a slow phone.
-
-## The whole app runs in a window of the Mac (2027-01-01)
-
-Where no simulator may run, `swiftc -target arm64-apple-ios17.0-macabi` builds every app file into a Mac Catalyst app in about three minutes: stub types for AgoraRtcKit, no engine
-(`-undefined dynamic_lookup`), actool for the pictures, and a small `@main` that shows `MagicMobileApp().rootContent` in a 402 x 874 window, walks `MAGICMOBILE_TOUR` and keeps a picture of
-each step. It draws real boards, pop-ups and pages, and Vision cuts figures out there, which it does not in a simulator. Compile a copy of the sources: an edit during the build ends it.
-Sheets and 3D views are missing from `drawHierarchy` of the window; draw the presented view by itself.
-Replace the addresses of our server in that copy first: the fixture account counts as signed in, and `refreshAppConfig` has no fixture guard, so the menus sign a guest up on the live server.
+(`LookPageClip`, `.neon`). Ink's `.slam` is cut the same way. Look at a film one frame at a time; at 5 frames a second it looked like a slow phone.
 
 ## What a finger moves must not be state of the whole board (2027-01-01)
 

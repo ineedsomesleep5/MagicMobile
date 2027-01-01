@@ -1451,11 +1451,14 @@ struct NativeGameView: View {
             .onChange(of: boardCardChoiceKey(snapshot)) { _, key in noteCardChoice(key) }
     }
 
-    /// Visual QA: MAGICMOBILE_PREVIEW_OPEN_LOG opens a design preview's log, MAGICMOBILE_PREVIEW_OPEN_MENU its game settings. Its own function, not the long chain.
+    /// Visual QA: MAGICMOBILE_PREVIEW_OPEN_LOG opens a design preview's log, MAGICMOBILE_PREVIEW_OPEN_MENU its game settings,
+    /// MAGICMOBILE_PREVIEW_PANEL=<player id> a player's panel, =looks the looks, =menu the gear's menu. Its own function, not the long chain.
     /// `source` is optional: `GameSnapshot.source` is `String?`.
     private func attachPreviewLog<V: View>(_ content: V, source: String?) -> some View {
         #if DEBUG
-        return content.modifier(PreviewLogTask(source: source, openLog: { isLogOpen = true }, openMenu: { isGameMenuOpen = true }))
+        return content.modifier(PreviewLogTask(source: source, openLog: { isLogOpen = true }, openMenu: { isGameMenuOpen = true }, openPanel: { panel in
+            if panel == "looks" { arenaShowLooks = true } else if panel == "menu" { arenaCornerMenu = "game" } else { arenaPlayerCardID = panel }
+        }))
         #else
         return content
         #endif
@@ -1537,11 +1540,13 @@ struct NativeGameView: View {
         var source: String?
         var openLog: () -> Void
         var openMenu: () -> Void
+        var openPanel: (String) -> Void
 
         func body(content: Content) -> some View {
             content.task(id: source) {
                 guard source == "design-preview" else { return }
                 if ProcessInfo.processInfo.environment["MAGICMOBILE_PREVIEW_OPEN_MENU"] != nil { openMenu() }
+                if let panel = ProcessInfo.processInfo.environment["MAGICMOBILE_PREVIEW_PANEL"] { openPanel(panel) }
                 guard let delay = ProcessInfo.processInfo.environment["MAGICMOBILE_PREVIEW_OPEN_LOG"].flatMap(Double.init) else { return }
                 try? await Task.sleep(for: .seconds(delay))
                 openLog()

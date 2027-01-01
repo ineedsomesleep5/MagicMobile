@@ -247,7 +247,9 @@ struct LookBoardButton: View {
     @Environment(\.look) private var look
     @Environment(\.isEnabled) private var enabled
 
-    var body: some View {
+    var body: some View { face.contentShape(Rectangle()) }
+
+    @ViewBuilder private var face: some View {
         switch look {
         case .ink: InkBoardButton(role: role, lit: lit, pressed: pressed, enabled: enabled, label: label)
         case .arcana: ArcanaBoardButton(role: role, lit: lit, pressed: pressed, enabled: enabled, label: label)

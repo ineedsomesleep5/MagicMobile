@@ -118,7 +118,7 @@ final class LookTourUITests: XCTestCase {
     /// tapped, held and slid along, and another look in the middle of the game.
     private func touches(_ look: String, then other: String) {
         let steps = [Step("zone-inspection", "board:zone-inspection", 7), Step("normal-battlefield", "board:normal-battlefield", 4)]
-        start(look, steps)
+        start(look, steps, pinned: false)
         walk(look, steps, kind: " touch") { step in
             if step.name == "zone-inspection" { self.commander(look) } else { self.hand(look); self.swap(look, to: other) }
         }
@@ -137,7 +137,8 @@ final class LookTourUITests: XCTestCase {
         XCTAssertTrue(app.buttons["arena.player.cast"].exists, "\(look): a commander you can pay for is cast from the panel")
         let zone = app.buttons["arena.player.zone.command"]
         XCTAssertTrue(zone.exists, "\(look): the command zone is on the panel")
-        touch(zone)
+        // At the tile's corner: all of it answers, not only its words (in six looks the panel closed instead, 2027-01-01).
+        zone.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.15)).tap()
         XCTAssertTrue(any("arena.zone").waitForExistence(timeout: 4), "\(look): the command zone opens")
         Thread.sleep(forTimeInterval: 1); capture("\(look) touch command zone")
     }
@@ -166,12 +167,17 @@ final class LookTourUITests: XCTestCase {
         let menu = app.buttons["board.arena.menu"]
         XCTAssertTrue(menu.waitForExistence(timeout: 4), "\(look): the game's menu"); touch(menu)
         let item = app.buttons["arena.menu.look"]
-        guard item.waitForExistence(timeout: 4) else { capture("\(look) touch no look"); return XCTFail("\(look): the game's menu offers the looks") }
+        if !item.waitForExistence(timeout: 4) {
+            capture("\(look) touch no look"); touch(menu)
+            guard item.waitForExistence(timeout: 4) else { return XCTFail("\(look): the game's menu offers the looks") }
+            XCTFail("\(look): the game's menu opened only at a second touch")
+        }
         Thread.sleep(forTimeInterval: 0.6); capture("\(look) touch menu"); touch(item)
         let choice = any("settings.look.\(other)")
         guard choice.waitForExistence(timeout: 4) else { capture("\(look) touch no choice"); return XCTFail("\(look): the looks are shown") }
         Thread.sleep(forTimeInterval: 1); capture("\(look) touch looks"); touch(choice)
         Thread.sleep(forTimeInterval: 2.5); capture("\(look) touch now \(other)")
+        XCTAssertTrue(choice.isSelected, "\(look): \(other) is the look now")
         touch(app.buttons["board.looks.done"].firstMatch); Thread.sleep(forTimeInterval: 2)
         XCTAssertFalse(any("board.looks").exists, "\(other): the panel closes")
         XCTAssertTrue(app.buttons["board.lifeOrb"].exists && menu.exists, "\(other): the same game goes on")
@@ -323,12 +329,14 @@ final class LookTourUITests: XCTestCase {
 
     // MARK: Walking
 
-    private func start(_ look: String, _ steps: [Step]) {
+    /// pinned: the look is a launch argument, which nothing in the app can change. A test that chooses another look starts unpinned.
+    private func start(_ look: String, _ steps: [Step], pinned: Bool = true) {
         app = XCUIApplication()
         UITestHarness.configure(app, preview: nil, extraArguments: [
-            "-magicmobile.boardMode", "arena", "-magicmobile.look", look, "-magicmobile.draft.enabled", "YES", "-magicmobile.deckArtworkNetworkEnabled", "YES",
+            "-magicmobile.boardMode", "arena", "-magicmobile.draft.enabled", "YES", "-magicmobile.deckArtworkNetworkEnabled", "YES",
             "-deckStudio.cards.layout.v1", "Grid",
-        ])
+        ] + (pinned ? ["-magicmobile.look", look] : []))
+        if !pinned { app.launchEnvironment["MAGICMOBILE_UI_TEST_LOOK"] = look }
         app.launchEnvironment.removeValue(forKey: "MAGICMOBILE_FORCE_CARD_PLACEHOLDERS")
         app.launchEnvironment["MAGICMOBILE_UI_TEST_SOCIAL"] = "1"
         // Where the heads are in the pictures of this tour: Vision can't see them in the Simulator (Looks/ArtHeads.swift).
