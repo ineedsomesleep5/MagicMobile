@@ -99,7 +99,9 @@ final class LookTourUITests: XCTestCase {
             XCTAssertTrue(app.buttons["deckStudio.edit"].isHittable, "\(look): Edit is in view")
             scrolled()
             let decks = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'deckStudio.deck.'")).allElementsBoundByIndex
-            guard let other = decks.first(where: { $0.isHittable && !$0.isSelected }) else { return XCTFail("\(look): no other deck can be touched") }
+            // The opened deck's neighbours fan off the page, and asking whether those can be touched is itself an error.
+            let screen = app.frame
+            guard let other = decks.first(where: { screen.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) && $0.isHittable && !$0.isSelected }) else { return XCTFail("\(look): no other deck can be touched") }
             other.tap(); Thread.sleep(forTimeInterval: 2)
             capture("\(look) page decks another open")
         case "play":
