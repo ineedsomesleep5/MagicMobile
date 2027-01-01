@@ -89,8 +89,8 @@ final class BoardCardPresentationTests: XCTestCase {
     func testIllustrationCropFillsTheBoxWithTheArtWindowCentered() {
         for box in [CGSize(width: 70, height: 46), CGSize(width: 270, height: 130), CGSize(width: 120, height: 120)] {
             let image = CardIllustrationCrop.imageFrame(filling: box)
-            let window = CGRect(x: image.minX + image.width * 0.08, y: image.minY + image.height * 0.145,
-                                width: image.width * 0.84, height: image.height * 0.385)
+            let window = CGRect(x: image.minX + image.width * 0.08, y: image.minY + image.height * 0.12,
+                                width: image.width * 0.84, height: image.height * 0.41)
             XCTAssertLessThanOrEqual(window.minX, 0.001, "\(box)")
             XCTAssertLessThanOrEqual(window.minY, 0.001, "\(box)")
             XCTAssertGreaterThanOrEqual(window.maxX, box.width - 0.001, "\(box)")

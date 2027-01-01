@@ -1700,6 +1700,8 @@ contradicting one.
   a little closer when it stands at the side. It lay on the head of 96 in 100 commanders (299 arts) and of all 177 the menus show. Never centre art by the
   figure's own middle, never average two bright spots, and trust a found face only where the eye goes too. A new view of card art uses `NativeCardArtworkView` with
   `.fill` (it does all this), or `FigureFit.cover` with `HeroFigure.head`. Cutting out a figure doesn't run in the Simulator, so judge those on a Mac with real art.
+- **The art itself was cut too low (2027-01-01).** `CardIllustrationCrop.window` is the one place that says where a card's art lies: from 12 % of the card's height
+  (it was 14.5 %), true for the frames of 1993 to today. Crowns, ears and hats stand in that strip, and no framing brings back what was cut off before.
 - **A SwiftUI view that reads a cache in `body` may never draw the new picture.** `InnCaseView` skipped its state change because the cache
   already answered with the new box; nothing then told SwiftUI to draw. Compare with the state, not with what `body` would show.
 
