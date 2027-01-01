@@ -281,6 +281,7 @@ final class ParityGoldenTests: XCTestCase {
         case let .abilityLine(from, to, _, boon): return "line \(from ?? "stack") -> \(to.id) \(boon ? "boon" : "harm")"
         case let .cardsDrawn(id, count): return "drew \(id) \(count)"
         case let .tappedDown(id): return "tapped \(id)"
+        case let .moment(moment): return "moment \(moment)"
         }
     }
 

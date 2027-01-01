@@ -131,6 +131,8 @@ struct ArenaHandFan: View {
         CardTile(card: card, selected: false, pending: pendingCardInstanceId == card.instanceId,
                  legal: playable.contains { $0.type == "play_land" }, castOffered: playable.contains { $0.type == "cast_spell" },
                  zoneName: "Hand", width: cardSize.width, height: cardSize.height)
+            // Off the library it is still face down, and turns over on its way.
+            .modifier(ArenaDealtCard(face: arrival == 0 ? 0 : 1, width: cardSize.width))
             .overlay(alignment: .top) {
                 // The card shows its own cost; one that came without it (played from another zone) takes the action's.
                 if (card.card.manaCost ?? "").isEmpty, let cost = playable.first?.manaCost, !crowded || lifted || posture == .spread,
@@ -515,16 +517,20 @@ struct ArenaHandFan: View {
         defer { known = Set(ids) }
         guard let known, !reduceMotion else { return }
         let new = ids.filter { !known.contains($0) }
-        guard !new.isEmpty, new.count <= 3 else { return }
+        guard !new.isEmpty, new.count <= 7 else { return }
+        // Up to three are shown one by one; a new hand is dealt straight into the fan.
+        let each = new.count <= 3
         for (offset, id) in new.enumerated() {
             arrivals[id] = 0
-            let delay = Double(offset) * 0.25
+            let delay = Double(offset) * (each ? 0.25 : 0.06)
             Task { @MainActor in
-                try? await Task.sleep(for: .seconds(delay + 0.02))
-                arrivals[id] = 1
-                try? await Task.sleep(for: .seconds(0.5 + 0.4))
+                try? await BoardFXTime.sleep(delay + 0.02)
+                if each {
+                    arrivals[id] = 1
+                    try? await BoardFXTime.sleep(0.5 + 0.4)
+                }
                 arrivals[id] = 2
-                try? await Task.sleep(for: .seconds(0.24))
+                try? await BoardFXTime.sleep(0.24)
                 arrivals[id] = nil
             }
         }
@@ -544,6 +550,24 @@ struct ArenaHandFan: View {
         case 1: return layout.draw.width / layout.hand.card.width
         default: return home.scale
         }
+    }
+}
+
+/// A card that comes off a library: its back at 0, its face at 1, turned over in between. At rest it is the card itself.
+struct ArenaDealtCard: ViewModifier, Animatable {
+    var face: Double
+    let width: CGFloat
+
+    var animatableData: Double {
+        get { face }
+        set { face = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        let turn = BoardFXTurnOver(face)
+        content.opacity(turn.showsBack ? 0 : 1)
+            .overlay { if turn.showsBack { ArenaCardBack().frame(width: width, height: width * 88 / 63) } }
+            .rotation3DEffect(.degrees(turn.angle), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
     }
 }
 

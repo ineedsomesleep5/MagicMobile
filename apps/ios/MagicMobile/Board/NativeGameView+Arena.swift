@@ -493,9 +493,11 @@ extension NativeGameView {
                 }
             }
             .position(canvas.point(layout.opponentLibrary))
-        ArenaGraveyardPile(cards: opponent.zones.graveyard, size: canvas.size(layout.opponentPile), lean: layout.pileLean(at: layout.opponentGraveyard),
-                           label: "\(snapshot.playerLabel(opponent.playerId))'s graveyard", viewer: false) {
-            inspectBoardZone(.player(playerID: opponent.playerId, zone: .graveyard))
+        BoardFXPile(cards: opponent.zones.graveyard) { cards in
+            ArenaGraveyardPile(cards: cards, size: canvas.size(layout.opponentPile), lean: layout.pileLean(at: layout.opponentGraveyard),
+                               label: "\(snapshot.playerLabel(opponent.playerId))'s graveyard", viewer: false) {
+                inspectBoardZone(.player(playerID: opponent.playerId, zone: .graveyard))
+            }
         }
         .position(canvas.point(layout.opponentGraveyard))
         let medallionCenter = canvas.point(layout.opponentMedallion)
@@ -505,9 +507,11 @@ extension NativeGameView {
                                 radius: medallionRadius + 14, bearingDegrees: layout.landscape ? 90 : 45, limit: layout.landscape ? 5 : 3)
         let beside = layout.landscape || layout.controlsInline
         if !opponent.zones.exile.isEmpty {
-            ArenaGraveyardPile(cards: opponent.zones.exile, size: canvas.size(layout.opponentPile), lean: layout.pileLean(at: layout.opponentExile),
-                               label: "\(snapshot.playerLabel(opponent.playerId))'s exile", exile: true, viewer: false) {
-                inspectBoardZone(.player(playerID: opponent.playerId, zone: .exile))
+            BoardFXPile(cards: opponent.zones.exile) { cards in
+                ArenaGraveyardPile(cards: cards, size: canvas.size(layout.opponentPile), lean: layout.pileLean(at: layout.opponentExile),
+                                   label: "\(snapshot.playerLabel(opponent.playerId))'s exile", exile: true, viewer: false) {
+                    inspectBoardZone(.player(playerID: opponent.playerId, zone: .exile))
+                }
             }
             .position(canvas.point(layout.opponentExile))
         }
@@ -601,14 +605,18 @@ extension NativeGameView {
             .position(canvas.point(layout.viewerLibrary))
             // On the portrait rail, over the rail drawn across a resting hand.
             .zIndex(64)
-        ArenaGraveyardPile(cards: human.zones.graveyard, size: canvas.size(layout.viewerPile), lean: layout.pileLean(at: layout.viewerGraveyard), label: "Your graveyard") {
-            inspectBoardZone(.player(playerID: human.playerId, zone: .graveyard))
+        BoardFXPile(cards: human.zones.graveyard) { cards in
+            ArenaGraveyardPile(cards: cards, size: canvas.size(layout.viewerPile), lean: layout.pileLean(at: layout.viewerGraveyard), label: "Your graveyard") {
+                inspectBoardZone(.player(playerID: human.playerId, zone: .graveyard))
+            }
         }
         .position(canvas.point(layout.viewerGraveyard))
         .zIndex(64)
         if !human.zones.exile.isEmpty {
-            ArenaGraveyardPile(cards: human.zones.exile, size: canvas.size(layout.viewerPile), lean: layout.pileLean(at: layout.viewerExile), label: "Your exile", exile: true) {
-                inspectBoardZone(.player(playerID: human.playerId, zone: .exile))
+            BoardFXPile(cards: human.zones.exile) { cards in
+                ArenaGraveyardPile(cards: cards, size: canvas.size(layout.viewerPile), lean: layout.pileLean(at: layout.viewerExile), label: "Your exile", exile: true) {
+                    inspectBoardZone(.player(playerID: human.playerId, zone: .exile))
+                }
             }
             .position(canvas.point(layout.viewerExile))
             .zIndex(64)
@@ -723,6 +731,7 @@ extension NativeGameView {
             } else {
                 ArenaStackCard(object: top, count: count, size: rect.size, commander: commander,
                                fallbackSource: arenaSourceCard(top, snapshot: snapshot), lands: !arenaLandedStackIDs.contains(top.id),
+                               opens: !ArenaStackCard.isAbility(top) && !snapshot.isViewer(top.controllerId) && top.sourceZone?.lowercased() == "hand",
                                inspect: { inspectedCard = $0 }, openStack: { isTavernStackOpen = true })
                     // The eye at its lower left, under the tab that opens the whole stack, tucks it aside.
                     .overlay(alignment: .bottomLeading) {
@@ -1421,10 +1430,24 @@ extension NativeGameView {
                            handRect: CGRect(x: canvas.x(canvas.layout.hand.centerX) - 60, y: canvas.y(canvas.layout.hand.upY) - 40, width: 120, height: 80),
                            viewerLife: bounds[TavernSeatAnchor.bottom].map { CGPoint(x: $0.midX, y: $0.midY) },
                            opponentLife: bounds[TavernSeatAnchor.top].map { CGPoint(x: $0.midX, y: $0.midY) },
-                           libraries: [human.playerId: canvas.point(canvas.layout.viewerLibrary), opponent.playerId: canvas.point(canvas.layout.opponentLibrary)])
+                           libraries: [human.playerId: canvas.point(canvas.layout.viewerLibrary), opponent.playerId: canvas.point(canvas.layout.opponentLibrary)],
+                           opponentHand: canvas.point(canvas.layout.opponentHand),
+                           piles: [human.playerId: arenaPiles(canvas, viewer: true), opponent.playerId: arenaPiles(canvas, viewer: false)],
+                           mana: [human.playerId: canvas.point(canvas.layout.floatingMana)], screen: canvas.screen)
         }
         .allowsHitTesting(false)
         .accessibilityRepresentation { EmptyView() }
+    }
+
+    /// Where a player's piles lie, for the cards that go to and from them.
+    private func arenaPiles(_ canvas: ArenaCanvas, viewer: Bool) -> [BoardFXZone: CGRect] {
+        let layout = canvas.layout, size = canvas.size(viewer ? layout.viewerPile : layout.opponentPile)
+        let places: [BoardFXZone: CGPoint] = viewer ? [.library: layout.viewerLibrary, .graveyard: layout.viewerGraveyard, .exile: layout.viewerExile]
+            : [.library: layout.opponentLibrary, .graveyard: layout.opponentGraveyard, .exile: layout.opponentExile]
+        return places.mapValues { point in
+            let center = canvas.point(point)
+            return CGRect(x: center.x - size.width / 2, y: center.y - size.height / 2, width: size.width, height: size.height)
+        }
     }
 
     private func arenaHitsLanded(_ snapshot: GameSnapshot) -> Bool {

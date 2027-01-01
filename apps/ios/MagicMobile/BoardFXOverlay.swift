@@ -27,6 +27,23 @@ struct BoardFXAnchors {
     var playerLabels: [String: String] = [:]
     /// Where each player's library lies, on boards that show it (Arena); elsewhere cards are drawn from the portrait.
     var libraries: [String: CGPoint] = [:]
+    /// Each shown player's piles, where they lie, and where their floating mana shows (Arena board).
+    var piles: [String: [BoardFXZone: CGRect]] = [:]
+    var mana: [String: CGPoint] = [:]
+    var stackSize = CGSize(width: 100, height: 140)
+    var screen = CGSize.zero
+
+    /// Where a card of this zone is, and how large. Nil for a player the board doesn't show now.
+    func spot(_ playerID: String, _ zone: BoardFXZone) -> (center: CGPoint, size: CGSize)? {
+        guard let own = piles[playerID] else { return nil }
+        switch zone {
+        case .stack: return (stackPoint, stackSize)
+        case .hand: return (handPoint(playerID), CGSize(width: playerID == viewerID ? 88 : 36, height: playerID == viewerID ? 123 : 50))
+        case .command: return (playerPoint(playerID), CGSize(width: 30, height: 42))
+        case .battlefield: return nil
+        case .library, .graveyard, .exile: return own[zone].map { (CGPoint(x: $0.midX, y: $0.midY), $0.size) }
+        }
+    }
 
     func libraryPoint(_ playerID: String) -> CGPoint { libraries[playerID] ?? playerPoint(playerID) }
     func label(_ playerID: String?) -> String? { playerID.flatMap { playerLabels[$0] } }
@@ -149,7 +166,11 @@ struct BoardFXOverlay: View {
             // the one the steal made, otherwise the card has not moved yet.
             let now = BoardFXTime.now
             for effect in effects where pullOrigins[effect.id] == nil {
-                guard case let .controlChanged(cardID, _, _) = effect.scheduled.event else { continue }
+                let cardID: String
+                switch effect.scheduled.event {
+                case let .controlChanged(id, _, _), let .moment(.attached(id, _, _, true)): cardID = id
+                default: continue
+                }
                 if let moved = movedFrom[cardID], now.timeIntervalSince(moved.at) < 0.6 {
                     pullOrigins[effect.id] = moved.rect
                 } else if let rect = lastKnownBounds[cardID] {
@@ -160,7 +181,15 @@ struct BoardFXOverlay: View {
         }
     }
 
+    /// A card that has slid out of its row acts from the edge of the screen it is behind (Arena board; its row brings the first
+    /// one in by itself).
     private func rect(_ cardID: String) -> CGRect? {
+        guard let rect = place(cardID) else { return nil }
+        guard arena, anchors.screen.width > rect.width, rect.midX < 0 || rect.midX > anchors.screen.width else { return rect }
+        return rect.offsetBy(dx: min(max(rect.midX, 0), anchors.screen.width) - rect.midX, dy: 0)
+    }
+
+    private func place(_ cardID: String) -> CGRect? {
         if let own = cardBounds[cardID] ?? lastKnownBounds[cardID] { return own }
         guard let mates = piles[cardID] else { return nil }
         return mates.lazy.compactMap { cardBounds[$0] }.first ?? mates.lazy.compactMap { lastKnownBounds[$0] }.first
@@ -445,7 +474,7 @@ struct BoardFXOverlay: View {
             let size = min(64, 34 + CGFloat(abs(delta)) * 2.5)
             BoardFXPainter.number(delta < 0 ? "\(delta)" : "+\(delta)", at: point, color: color, size: size, progress: p, motion: motion, in: &context)
         // Only the shared stage draws these.
-        case .abilityLine, .cardsDrawn, .tappedDown: return
+        case .abilityLine, .cardsDrawn, .tappedDown, .moment: return
         }
     }
 }
@@ -943,6 +972,27 @@ enum BoardFXSound {
         var endsBy: TimeInterval? = nil
     }
 
+    /// The moments' sounds, all of them sounds the app already has. A turn has its chime, a draw its own.
+    private static func cues(_ moment: BoardFXMoment, at: TimeInterval, viewerID: String) -> [Cue] {
+        switch moment {
+        case .turn, .commanderDamage: return []
+        case .untapped: return [Cue(sound: .cardPickup, at: at, volume: 0.45)]
+        case .mana: return [Cue(sound: .uiTick, at: at, volume: 0.5)]
+        case .countered: return [Cue(sound: .exile, at: at, volume: 0.8), Cue(sound: .block, at: at, volume: 0.6)]
+        // A spell done with goes quietly; what it did is heard.
+        case let .moved(_, cards, from, to, _):
+            guard from != .stack else { return [] }
+            if to == .command { return [Cue(sound: .lifeGain, at: at + BoardFXMoment.flight, volume: 0.6)] }
+            return [Cue(sound: to == .exile ? .exile : .cardPlay, at: at, volume: 0.6)]
+                + (cards.count > 2 ? [Cue(sound: .cardPickup, at: at + BoardFXMoment.landing(cards.count - 1), volume: 0.5)] : [])
+        case .shuffled: return [Cue(sound: .shuffle, at: at, volume: 0.6)]
+        case let .attached(_, _, _, flies): return flies ? [Cue(sound: .arriveArtifact, at: at + BoardFXMoment.clasp, volume: 0.6)] : []
+        case .poisoned: return [Cue(sound: .counter, at: at, volume: 0.7)]
+        // Your own end of the game has its own music.
+        case let .knockedOut(player, last): return last && player == viewerID ? [] : [Cue(sound: .playerHit, at: at), Cue(sound: .death, at: at + 0.1)]
+        }
+    }
+
     static func cues(_ scheduled: [ScheduledBoardFX], viewerID: String, arrivals: [String: Arrival] = [:],
                      casts: [String: CardIdentity] = [:], hasStrike: Bool) -> [Cue] {
         var cues: [Cue] = []
@@ -999,6 +1049,7 @@ enum BoardFXSound {
                 if !cues.contains(where: { $0.sound == .ability }) { cues.append(Cue(sound: .ability, at: fx.delay, volume: 0.45)) }
             case .cardsDrawn: break
             case .tappedDown: cues.append(Cue(sound: .cardPickup, at: fx.delay, volume: 0.7))
+            case let .moment(moment): cues += self.cues(moment, at: fx.delay, viewerID: viewerID)
             case .controlChanged: cues.append(Cue(sound: .steal, at: fx.delay + fx.duration * BoardFXScheduler.stealHookFraction))
             case let .lifeChanged(id, delta):
                 if delta > 0 {
@@ -1397,11 +1448,20 @@ private struct BoardFXClockKey: EnvironmentKey {
     static let defaultValue = BoardFXClock()
 }
 
+private struct UntapWaveKey: EnvironmentKey {
+    static let defaultValue: [String: Int] = [:]
+}
+
 private struct BoardFXCardMotionKey: EnvironmentKey {
     static let defaultValue = BoardFXCardMotion()
 }
 
 extension EnvironmentValues {
+    /// The cards of this row that are untapping together, by their place in it (BoardFXUntapMemory).
+    var untapWave: [String: Int] {
+        get { self[UntapWaveKey.self] }
+        set { self[UntapWaveKey.self] = newValue }
+    }
     var boardFXCardMotion: BoardFXCardMotion {
         get { self[BoardFXCardMotionKey.self] }
         set { self[BoardFXCardMotionKey.self] = newValue }

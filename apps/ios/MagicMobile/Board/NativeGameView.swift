@@ -220,6 +220,8 @@ struct NativeGameView: View {
     @State var lastTurnBannerKey: String?
     @State var lastTurnSoundKey: String?
     @State var showsTurnBanner = false
+    /// The last hit has been seen (BoardFXDirector.finaleUntil), so the result may cover the board.
+    @State var finaleShown = false
     /// While the turn banner holds the centre of the board, showcases wait (BoardFXDirector.ingest).
     @State var turnBannerEndsAt: Date?
     /// The phase pill is flying up into the top bar.
@@ -1174,7 +1176,7 @@ struct NativeGameView: View {
                 .animation(GameBoardMotion.reduced(accessibilityReduceMotion) ? nil : .easeOut(duration: 0.3),
                            value: snapshot.isSpectating)
                 .overlay {
-                    if snapshot.isCompleted {
+                    if snapshot.isCompleted, finaleShown {
                         GameCompletionOverlay(snapshot: snapshot, stats: gameStats, newGame: newGame, quitGame: quitGame)
                             .environment(\.tavernBoard, isTavernBoard)
                             .environment(\.arenaBoard, isArenaBoard).environment(\.look, boardLook).environment(\.cardDesign, cardDesign)
@@ -1182,7 +1184,14 @@ struct NativeGameView: View {
                     }
                 }
                 .animation(GameBoardMotion.reduced(accessibilityReduceMotion) ? nil : .easeOut(duration: 0.35),
-                           value: snapshot.isCompleted)
+                           value: snapshot.isCompleted && finaleShown)
+                // The last hit is seen before the result covers it. A game opened when it was over already shows the result.
+                .task(id: snapshot.isCompleted) {
+                    guard snapshot.isCompleted else { finaleShown = false; return }
+                    try? await BoardFXTime.sleep(0.05)
+                    if let until = boardFX.finaleUntil { try? await BoardFXTime.sleep(until.timeIntervalSince(BoardFXTime.now)) }
+                    finaleShown = true
+                }
                 .onChange(of: snapshot.isCompleted) { _, completed in
                     guard completed else { return }
                     isLogOpen = false; isLandscapeStackOpen = false; isPromptDetailOpen = false
@@ -1314,7 +1323,8 @@ struct NativeGameView: View {
     /// Life points default to the battlefield edges; the portrait board passes its life HUD positions.
     func boardFXOverlay(bounds: [String: CGRect], snapshot: GameSnapshot, opponentRect: CGRect,
                                 playerRect: CGRect, stackRect: CGRect, handRect: CGRect,
-                                viewerLife: CGPoint? = nil, opponentLife: CGPoint? = nil, libraries: [String: CGPoint] = [:]) -> some View {
+                                viewerLife: CGPoint? = nil, opponentLife: CGPoint? = nil, libraries: [String: CGPoint] = [:],
+                                opponentHand: CGPoint? = nil, piles: [String: [BoardFXZone: CGRect]] = [:], mana: [String: CGPoint] = [:], screen: CGSize = .zero) -> some View {
         let anchors = BoardFXAnchors(
             viewerID: snapshot.viewerID,
             viewerPoint: viewerLife ?? CGPoint(x: playerRect.minX + 50, y: playerRect.maxY - 20),
@@ -1322,9 +1332,9 @@ struct NativeGameView: View {
             // On the tavern table the showcase sits higher, clear of the cost and target ribbons.
             stackPoint: CGPoint(x: stackRect.midX, y: isTavernBoard && !isArenaBoard ? min(stackRect.midY, (opponentRect.midY + stackRect.midY) / 2) : stackRect.midY),
             viewerHandPoint: CGPoint(x: handRect.midX, y: handRect.midY),
-            opponentHandPoint: CGPoint(x: opponentRect.midX, y: opponentRect.minY - 40),
+            opponentHandPoint: opponentHand ?? CGPoint(x: opponentRect.midX, y: opponentRect.minY - 40),
             playerLabels: Dictionary(snapshot.players.map { ($0.playerId, snapshot.playerLabel($0.playerId)) }, uniquingKeysWith: { first, _ in first }),
-            libraries: libraries)
+            libraries: libraries, piles: piles, mana: mana, stackSize: stackRect.size, screen: screen)
         return BoardFXOverlay(effects: boardFX.active, subjects: boardFX.subjects, cardBounds: bounds, anchors: anchors,
                               clock: boardFXClock, prune: { boardFX.prune(now: BoardFXTime.now) }, tavern: isTavernBoard, arena: isArenaBoard,
                               arenaStackIDs: Set(snapshot.stackTopFirst.map(\.id)),

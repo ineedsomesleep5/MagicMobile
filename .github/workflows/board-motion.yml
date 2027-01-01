@@ -1,7 +1,7 @@
 name: Board motion
 # Films the board's scripted effect scenes (BoardFXScene) in a simulator on a free GitHub Mac and keeps the recordings. Not a
 # required check. Start it by pushing to ci/screens/motion/<scenes>, with the scenes joined by "+": ci/screens/motion/attacks+abilities.
-# A scene can name its table and effects level: attacks@utopia, attacks@utopia@reduced. Anything before a "." is a label (before.attacks).
+# A scene can name its table or a look, and effects level: attacks@utopia, attacks@gate, attacks@utopia@reduced. Anything before a "." is a label (before.attacks).
 on:
   push:
     branches: ['ci/screens/motion/**']

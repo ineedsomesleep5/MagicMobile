@@ -318,7 +318,8 @@ extension BoardFXSurface {
     /// The same motion with a look's own cards, portraits and outline (docs/MOTION.md).
     @MainActor static func look(_ look: AppLook) -> BoardFXSurface {
         var surface = today()
-        surface.permanent = { card, size in AnyView(LookPermanent(model: LookPermanentModel(card: card, zoneName: "Effect", size: size)).environment(\.look, look)) }
+        surface.permanent = { card, size in AnyView(LookPermanent(model: LookPermanentModel(card: card, zoneName: "Effect", size: size, tapped: card.tapped == true && card.isAttacking != true,
+                                                                       commander: BattlefieldRow.isCommander(card))).environment(\.look, look)) }
         surface.portrait = { player, diameter in
             AnyView(LookPortrait(model: LookPortraitModel(player: player, name: player.displayName ?? "", diameter: diameter, viewer: false))
                 .frame(width: diameter, height: diameter).environment(\.look, look))
@@ -326,6 +327,8 @@ extension BoardFXSurface {
         // Every look's card is one upright shape; Ink's is cut, the others' corners are round.
         surface.outline = { _, rect in look == .ink ? InkSlab().path(in: rect) : Path(roundedRect: rect, cornerRadius: rect.width * (look == .modern ? 0.04 : 0.07)) }
         surface.brightTable = look == .gate
+        surface.yours = LookSignals.current.mine
+        surface.theirs = LookSignals.current.theirs
         return surface
     }
 }

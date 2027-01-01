@@ -18,6 +18,9 @@ struct BoardFXSurface {
     var portraitOutline: (CGRect) -> Path
     /// A bright table (cream stone, a daylight world): light alone disappears there, so effects paint and darken more.
     var brightTable = false
+    /// The light of your turn and of theirs, as the look's phase sign has them.
+    var yours = BoardFXPainter.gold
+    var theirs = Color(red: 0.62, green: 0.74, blue: 1)
 
     /// Today's Arena board, and what any look starts from.
     @MainActor static func today(theme: ArenaTableTheme = .walnut, cardFrames: Bool = false) -> BoardFXSurface {

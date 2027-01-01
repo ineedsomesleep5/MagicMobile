@@ -208,10 +208,12 @@ struct BoardFXPose: Equatable {
     /// Degrees about the card's horizontal middle: positive lifts the near edge, so it leans away from you.
     var lean: Double = 0
     var opacity: Double = 1
+    /// Degrees about the card's upright middle, as it is turned over.
+    var flip: Double = 0
 
     func adding(_ other: BoardFXPose) -> BoardFXPose {
         BoardFXPose(x: x + other.x, y: y + other.y, scale: scale * other.scale, turn: turn + other.turn, lean: lean + other.lean,
-                    opacity: min(opacity, other.opacity))
+                    opacity: min(opacity, other.opacity), flip: flip + other.flip)
     }
 }
 
