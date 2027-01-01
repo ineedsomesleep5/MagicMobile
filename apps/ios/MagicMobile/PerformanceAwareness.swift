@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import os
 #if os(iOS)
@@ -94,6 +95,8 @@ final class ScreenActivity: ObservableObject {
     static let menu = ScreenActivity()
     nonisolated static let idleAfter: TimeInterval = 15
     @Published private(set) var isIdle = false
+    /// Every touch as it begins, wherever it lands.
+    let touches = PassthroughSubject<Void, Never>()
     private var last = Date()
     private var watcher: Task<Void, Never>?
 

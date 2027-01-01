@@ -31,6 +31,8 @@ struct PremiumCard: View {
     @State private var omen = 0.0
     /// A gold card's burst of light as it turns, 0–1.
     @State private var burst = 0.0
+    /// From a gold card's turn on (the looks; SceneBurst).
+    @State private var turning = false
     /// Where the finger is on the card, 0–1 each way.
     @State private var touch: CGPoint?
     @ObservedObject private var heat = DeviceHeat.shared
@@ -55,6 +57,7 @@ struct PremiumCard: View {
         let rotateY: Double = touch.map { Double($0.x - 0.5) * Self.reach * 2 } ?? 0
         let rotateX: Double = touch.map { Double(0.5 - $0.y) * Self.reach * 1.4 } ?? 0
         ZStack {
+            if tier == .gold, !still, SceneBurst.own == .crack { goldTurn }
             glow
                 .opacity(faceUp ? (dim && !selected ? 0.25 : 1) : 0)
                 .animation(still ? nil : .easeOut(duration: 0.5), value: faceUp)
@@ -67,7 +70,9 @@ struct PremiumCard: View {
         }
         .overlay {
             // Always there on a gold card (clear at 0 and 1), so its progress animates.
-            if tier == .gold && !still { DraftGoldBurst(progress: burst).allowsHitTesting(false) }
+            if tier == .gold && !still {
+                if LookSkin.look == .today { DraftGoldBurst(progress: burst).allowsHitTesting(false) } else if SceneBurst.own != .crack { goldTurn }
+            }
         }
         .aspectRatio(63.0 / 88.0, contentMode: .fit)
         .rotation3DEffect(.degrees(rotateX), axis: (x: 1, y: 0, z: 0), perspective: 0.6)
@@ -107,11 +112,19 @@ struct PremiumCard: View {
             if Task.isCancelled { return }
         }
         let gold = tier == .gold && !revealNow
+        turning = gold
         withAnimation(.timingCurve(0.2, 0.75, 0.25, 1, duration: revealNow ? 0.3 : gold ? 0.95 : 0.62)) { turned = 0 }
         guard gold else { return }
         try? await Task.sleep(for: .seconds(0.3))
         if Task.isCancelled { return }
         withAnimation(.linear(duration: 0.9)) { burst = 1 } completion: { burst = 0 }
+    }
+
+    /// What a gold card's turn lets loose in this look.
+    @ViewBuilder private var goldTurn: some View {
+        if turning {
+            GeometryReader { proxy in SceneBurst(card: proxy.size).position(x: proxy.size.width / 2, y: proxy.size.height / 2) }.allowsHitTesting(false)
+        }
     }
 
     /// A ring and a soft glow in the tier's colour around the back (the web's pomen).

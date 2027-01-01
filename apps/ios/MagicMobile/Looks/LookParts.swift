@@ -123,9 +123,13 @@ struct LookPortraitModel {
     var commanderReady = false
     enum Mark: Equatable { case none, attackable, target }
 
-    var life: Int { player.life }
-    var low: Bool { player.life <= 10 }
-    var out: Bool { player.isOut }
+    /// What the number says while hits are still on their way (BoardFXLife); nil once they have landed.
+    var shownLife: Int?
+
+    var life: Int { shownLife ?? player.life }
+    var low: Bool { life <= 10 }
+    /// Out once the last hit has landed.
+    var out: Bool { player.isOut && life == player.life }
 }
 
 struct LookPortrait: View {
