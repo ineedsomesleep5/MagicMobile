@@ -8,17 +8,12 @@ import SwiftUI
 /// A lens opens from the middle: a brass ring with its marks.
 struct ObservatorySweep: View {
     let p: CGFloat
-    /// The night sky outside it.
-    let bare: Bool
 
     var body: some View {
         Canvas { context, size in
             // The sweep reaches 170 points past the page at both ends.
             let radius = LookSweep.radius(p, in: CGSize(width: size.width, height: size.height - 340)), middle = CGPoint(x: size.width / 2, y: size.height / 2)
             func ring(_ r: CGFloat) -> Path { Path(ellipseIn: CGRect(x: middle.x - r, y: middle.y - r, width: 2 * r, height: 2 * r)) }
-            var outside = Path(CGRect(origin: .zero, size: size))
-            outside.addPath(ring(radius))
-            if bare { context.fill(outside, with: .color(Color(hex: ObservatoryStyle.night).opacity(min(1, p * 7))), style: FillStyle(eoFill: true)) }
             LookSweep.hold(size, in: &context)
             let fade = Double(min(1, p * 8))
             context.stroke(ring(radius + 7), with: .color(Color(hex: 0x6E5526).opacity(fade)), lineWidth: 14)

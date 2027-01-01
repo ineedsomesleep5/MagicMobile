@@ -113,7 +113,8 @@ final class LookTourUITests: XCTestCase {
             + ["crowded-battlefield", "stack-response-prompt", "ability-choice", "library-choice", "opening-hand", "zone-inspection", "full-hand-inspection"].map { Step($0, "board:" + $0) }
             + [Step("game settings", "board:normal-battlefield|MAGICMOBILE_PREVIEW_OPEN_MENU=1"), Step("victory", "board:victory", 6)]
             + [("versus", 1.7), ("table", 1.9), ("turn", 1.2), ("roll", 6), ("up", 4)].map { Step("moment \($0.0)", "moment:\($0.0)", $0.1) }
-            + ["home", "decks", "play"].map { Step("page " + $0, "page:" + $0, 5) }
+            + ["home", "decks", "play", "play-ranked", "play-tables", "deck", "rankedHall", "profile", "friends", "public:ManaFiend", "settings", "learn", "draft:pack"]
+                .map { Step("page " + $0.replacingOccurrences(of: ":", with: "-"), "page:" + $0, 5) }
         start(look, steps)
         walk(look, steps, kind: " side") { _ in }
     }

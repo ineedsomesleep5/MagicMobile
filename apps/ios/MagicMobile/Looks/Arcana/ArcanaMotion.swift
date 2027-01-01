@@ -9,14 +9,10 @@ import SwiftUI
 struct ArcanaSweep: View {
     let p: CGFloat
     let heading: CGFloat
-    /// Blank paper before it.
-    let bare: Bool
 
     var body: some View {
         Canvas { context, size in
             let x = LookSweep.edge(p, width: size.width, heading: heading), ahead: CGFloat = heading > 0 ? 1 : -1
-            let blank = CGRect(x: heading > 0 ? x : 0, y: 0, width: heading > 0 ? size.width - x : x, height: size.height)
-            if bare { context.fill(Path(blank), with: .color(Color(hex: ArcanaStyle.paper).opacity(min(1, p * 7)))) }
             LookSweep.hold(size, in: &context)
             let band = CGRect(x: min(x, x + ahead * 30), y: 0, width: 30, height: size.height)
             let far = ahead > 0 ? band.maxX : band.minX

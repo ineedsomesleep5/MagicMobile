@@ -1571,45 +1571,47 @@ struct OnDeviceRootView: View {
             // edges, so the one being left doesn't move to where the next one stands.
             let edges = EdgeInsets(top: showDraft || compact && (isHome || isRoom || isProfile) ? 0 : ArenaMenuStyle.barHeight + (compact && innerPage != nil && LookSkin.look != .today ? 16 : 0),
                                    leading: 0, bottom: compact && !isRoom && !showDraft ? ArenaBottomBar.height : 0, trailing: 0)
+            // What is taken from below Play goes by the turn it had while it lay there: unseen.
+            let pageTurn = AnyTransition.lookPage(reduceMotion: reduceMotion, playPanel && LookSkin.look != .today ? .hidden : .next)
             ZStack(alignment: .top) {
                 // Every page stands on the flat dark ground, home and Play included (Caleb, 2026-12-30: art, not the room).
                 // A page being left is moved behind everything else at its depth, so a look's ground says that it lies deeper: with the ground
                 // over it, the old page would be gone at the first touch.
-                if LookSkin.look == .today { ArenaGlass.ground.ignoresSafeArea() } else { LookGround(page: lookPage).zIndex(-1) }
+                if LookSkin.look == .today { ArenaGlass.ground.ignoresSafeArea() } else { LookGround(page: lookPage).id(lookPage).transition(.lookPage(reduceMotion: reduceMotion, .ground)).zIndex(-1) }
                 Group {
                     if showDraft {
                         DraftHub(compact: compact, youName: account.username ?? playerDisplayName,
                                  close: { showDraft = false; pendingDraftJoin = nil; openingDraft = nil }, play: startDraftGame,
                                  canHost: setup.relayIdentity != nil, online: draftOnline, opening: openingDraft, joinCode: pendingDraftJoin,
                                  list: { account.setListing($0) })
-                            .padding(edges).transition(.lookPage(reduceMotion: reduceMotion))
+                            .padding(edges).transition(pageTurn)
                     } else if showImport {
                         // The Decks tab: Deck Studio under the top bar, as Arena's Decks page.
                         DeckStudioRootView(library: library, selectedDeckID: $selectedDeckID,
                                            isGameLive: { [setup = self.setup] in setup.needsLeave || setup.isBusy }, focus: studioFocus,
                                            preparePlay: { showImport = false; openPlay(playModeRaw == ArenaPlayMode.draft.rawValue ? .quick : nil) }, close: closeDecks, seasonPass: seasonPass)
                             .onDisappear { studioFocus = nil }
-                            .padding(edges).transition(.lookPage(reduceMotion: reduceMotion))
+                            .padding(edges).transition(pageTurn)
                     } else if showSetup || (setup.needsLeave && activeMatch?.isPersonTable != true) {
-                        setupContent.padding(edges)
+                        setupContent.padding(edges).transition(pageTurn)
                     } else if let lobby {
                         lobbyContent(lobby).id(lobby)
-                            .padding(edges).transition(.lookPage(reduceMotion: reduceMotion))
+                            .padding(edges).transition(pageTurn)
                     } else {
                         ArenaHomeView(content: homeContent, compact: compact)
-                            .padding(edges).transition(.lookPage(reduceMotion: reduceMotion))
+                            .padding(edges).transition(pageTurn)
                     }
                 }
                 .environment(\.arenaMenuBackdrop, true)
-                // Only the room shows behind the Play panel, darkened, and VoiceOver doesn't read what nobody sees.
-                .opacity(playPanel ? 0 : 1).accessibilityHidden(playPanel)
+                // Nothing of them shows behind the Play panel, and VoiceOver doesn't read what nobody sees.
+                .modifier(LookPageUnder(covered: playPanel, reduceMotion: reduceMotion))
                 .onPreferenceChange(ArenaPageOverPage.self) { open in pageOverPage = open }
                 if playPanel {
                     // Tables is a page like the others: the foot bar stays. Setting up a game has the whole screen.
                     ArenaPlayPanel(model: playModel, compact: compact)
                         .padding(.top, playTab != .tables || (compact && LookSkin.look == .today) ? 0 : ArenaMenuStyle.barHeight)
                         .padding(.bottom, compact && playTab == .tables ? ArenaBottomBar.height : 0)
-                        .transition(LookSkin.look == .today && !reduceMotion ? .opacity.combined(with: .offset(y: 24)) : .lookPage(reduceMotion: reduceMotion, .alone))
+                        .transition(LookSkin.look == .today && !reduceMotion ? .opacity.combined(with: .offset(y: 24)) : .lookPage(reduceMotion: reduceMotion, .play))
                 }
                 if !showDraft && !(compact && pageOverPage) && !(compact && (isHome && !playPanel || isRoom)) && !(playPanel && ((compact && LookSkin.look == .today) || playTab != .tables)) { ArenaTopBar(selected: menuTab, compact: compact, select: selectMenuTab, name: account.username ?? playerDisplayName, rank: profileRecord.rank.shownPosition,
                             rankTitle: profileRecord.rank.isPlacing ? profileRecord.rank.shownTitle : nil,
@@ -1620,7 +1622,9 @@ struct OnDeviceRootView: View {
                             lit: showAppearance ? "menu.settings" : showUpdates ? "menu.updates" : showDownloads ? "menu.downloads"
                                 : showFriends ? "menu.friends" : nil,
                             inner: innerPage,
-                            settings: { optionsStartPage = nil; showAppearance = true }) }
+                            settings: { optionsStartPage = nil; showAppearance = true })
+                    // Home's head is part of its page: this one goes softly, and never comes half seen over the page's own name.
+                    .transition(LookSkin.look == .today ? .opacity : .asymmetric(insertion: .identity, removal: .opacity.animation(.easeOut(duration: 0.12)))) }
                 // Setting up a game and a table's room have the foot to themselves.
                 if compact && !isRoom && !showDraft && (!playPanel || playTab == .tables) {
                     ArenaBottomBar(selected: menuTab, select: selectMenuTab).frame(maxHeight: .infinity, alignment: .bottom)

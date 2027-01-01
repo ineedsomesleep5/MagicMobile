@@ -71,6 +71,10 @@ extension AnyTransition {
     static func lookPage(reduceMotion: Bool, _ way: LookPageWay = .next) -> AnyTransition {
         let manner = LookSkin.look.manner
         guard manner != .still, !reduceMotion else { return .opacity }
+        if way == .hidden {
+            // Not .identity: a page taken away without a transition of its own still stands there as long as the change around it is animated.
+            return .modifier(active: LookPageUnseen(q: 0), identity: LookPageUnseen(q: 1)).animation(.linear(duration: manner.page + 0.35))
+        }
         let reveal = { (p: CGFloat) in LookPageReveal(p: p, look: LookSkin.look, heading: LookPageTurn.heading, way: way) }
         let curve: Animation = switch manner {
         case .drop: .spring(response: manner.page, dampingFraction: 0.68)
@@ -79,8 +83,8 @@ extension AnyTransition {
         }
         // The old page's own clock only keeps it standing, a good while longer than the sweep: while the new one is being built the phone
         // is busy and that clock runs on. How much of it is still to be seen, the new page says (LookPageTurn.swept).
-        let leave: AnyTransition = way == .next
-            ? .modifier(active: LookPageLeaving(q: 1, manner: manner), identity: LookPageLeaving(q: 0, manner: manner)).animation(.linear(duration: manner.page + 0.35))
+        let leave: AnyTransition = way == .next || way == .ground
+            ? .modifier(active: LookPageLeaving(q: 1, manner: manner, stands: way == .ground), identity: LookPageLeaving(q: 0, manner: manner, stands: way == .ground)).animation(.linear(duration: manner.page + 0.35))
             : .opacity.animation(.easeOut(duration: 0.10))
         return .asymmetric(insertion: .modifier(active: reveal(0), identity: reveal(1)).animation(curve), removal: leave)
     }
@@ -92,8 +96,12 @@ enum LookPageWay {
     case next
     /// Lies over it, on a ground of its own; the one below stays as it is.
     case over
-    /// Comes while the one below fades: the sweep lays the look's bare ground before its edge.
-    case alone
+    /// Play: it opens over the page below, which stays until the sweep has passed (LookPageUnder), and fades when it is left.
+    case play
+    /// What is painted behind a page: it comes with its page, and the one before it stands until then.
+    case ground
+    /// A page that Play covers comes and goes unseen.
+    case hidden
 }
 
 /// Which way the menu is going: to a page further right along the foot bar (1) or further left (-1).
@@ -123,16 +131,16 @@ private struct LookPageReveal: ViewModifier, Animatable {
     func body(content: Content) -> some View {
         let manner = look.manner, left = 1 - min(1, p)
         // A page long there may be drawn again while another one comes: only the end of a sweep may say that it is over.
-        if way == .next, p < 1 || LookPageTurn.swept > 0.5 { LookPageTurn.swept = min(1, p) }
+        if way == .next || way == .play, p < 1 || LookPageTurn.swept > 0.5 { LookPageTurn.swept = min(1, p) }
         return content
-            .rotation3DEffect(.degrees(manner == .drop ? -11 * (1 - p) : 0), axis: (x: 1, y: 0, z: 0), anchor: .top, perspective: 0.5)
-            .offset(x: manner == .slide ? 34 * heading * left : 0, y: manner == .drop ? -16 * (1 - p) : 0)
-            .clipShape(LookPageClip(p: manner == .slide && way == .alone ? 1 : p, manner: manner, heading: heading))
+            .rotation3DEffect(.degrees(manner == .drop && way != .ground ? -11 * (1 - p) : 0), axis: (x: 1, y: 0, z: 0), anchor: .top, perspective: 0.5)
+            .offset(x: manner == .slide && way != .ground ? 34 * heading * left : 0, y: manner == .drop && way != .ground ? -16 * (1 - p) : 0)
+            .clipShape(LookPageClip(p: p, manner: manner, heading: heading))
             // Its value is the sweep's already: animated once more it would run behind it.
             .animation(nil) { $0.opacity(opacity) }
             .overlay {
-                if p > 0, p < 1, manner != .drop {
-                    LookSweep(p: p, look: look, heading: heading, bare: way == .alone).padding(.vertical, -170).allowsHitTesting(false).accessibilityHidden(true)
+                if p > 0, p < 1, manner != .drop, way != .ground {
+                    LookSweep(p: p, look: look, heading: heading).padding(.vertical, -170).allowsHitTesting(false).accessibilityHidden(true)
                         // It comes and goes outside the page; fading in, its paint would be thin.
                         .transition(.identity)
                 }
@@ -143,7 +151,6 @@ private struct LookPageReveal: ViewModifier, Animatable {
         switch look.manner {
         case .slam, .neon: p < 0.5 ? 0 : 1
         case .drop: min(1, Double(p) * 2.2)
-        case .slide: way == .alone ? min(1, Double(p) * 2.2) : 1
         default: 1
         }
     }
@@ -153,15 +160,64 @@ private struct LookPageReveal: ViewModifier, Animatable {
 private struct LookPageLeaving: ViewModifier, Animatable {
     var q: CGFloat
     let manner: LookManner
+    /// A ground: the next one is laid over it.
+    var stands = false
 
     var animatableData: CGFloat { get { q } set { q = newValue } }
 
     func body(content: Content) -> some View {
-        let p = q == 0 ? 0 : LookPageTurn.swept
+        let p = q == 0 || stands ? 0 : LookPageTurn.swept
         content
             .clipShape(LookPageClip(p: p, manner: manner, heading: LookPageTurn.heading, leaving: true))
             .animation(nil) { $0.opacity(manner.covers ? (p < 0.5 ? 1 : 0) : manner == .drop ? 1 - min(1, Double(p) * 2.2) : 1) }
             .allowsHitTesting(q == 0).accessibilityHidden(q > 0)
+    }
+}
+
+/// The pages below Play. They are never taken away, so that one comes back as it was left: while Play opens, its sweep passes over them as over
+/// any page, then they rest unseen.
+struct LookPageUnder: ViewModifier {
+    let covered: Bool
+    let reduceMotion: Bool
+
+    func body(content: Content) -> some View {
+        let manner = reduceMotion ? LookManner.still : LookSkin.look.manner
+        let turn: Animation = covered && manner != .still ? .linear(duration: manner.page + 0.35)
+            : reduceMotion ? .easeOut(duration: 0.12) : .spring(response: 0.34, dampingFraction: 0.88)
+        content.animation(turn) { $0.modifier(LookPageCovered(q: covered ? 1 : 0, covered: covered, manner: manner)) }
+            .allowsHitTesting(!covered).accessibilityHidden(covered)
+    }
+}
+
+/// A page put below Play, or taken from there: nobody sees it come or go.
+private struct LookPageUnseen: ViewModifier, Animatable {
+    var q: CGFloat
+
+    var animatableData: CGFloat { get { q } set { q = newValue } }
+
+    func body(content: Content) -> some View { content.animation(nil) { $0.opacity(q < 1 ? 0 : 1) } }
+}
+
+private struct LookPageCovered: ViewModifier, Animatable {
+    var q: CGFloat
+    let covered: Bool
+    let manner: LookManner
+
+    var animatableData: CGFloat { get { q } set { q = newValue } }
+
+    func body(content: Content) -> some View {
+        let p = covered && q > 0 && manner != .still ? LookPageTurn.swept : 0
+        content.clipShape(LookPageClip(p: p, manner: manner, heading: LookPageTurn.heading, leaving: true)).animation(nil) { $0.opacity(opacity(p)) }
+    }
+
+    private func opacity(_ p: CGFloat) -> Double {
+        guard covered, manner != .still else { return 1 - q }
+        if q >= 1 { return 0 }
+        return switch manner {
+        case .slam, .neon: p < 0.5 ? 1 : 0
+        case .drop: 1 - min(1, p * 2.2)
+        default: 1
+        }
     }
 }
 
@@ -201,22 +257,20 @@ struct LookSweep: View {
     let p: CGFloat
     let look: AppLook
     let heading: CGFloat
-    /// The look's bare ground before the edge, where no page stands any more.
-    let bare: Bool
 
     var body: some View {
         switch look {
         case .ink: InkSweep(p: p, heading: heading)
         case .ember: EmberSweep(p: p, heading: heading)
-        case .arcana: ArcanaSweep(p: p, heading: heading, bare: bare)
-        case .observatory: ObservatorySweep(p: p, bare: bare)
+        case .arcana: ArcanaSweep(p: p, heading: heading)
+        case .observatory: ObservatorySweep(p: p)
         case .gate: GateSweep(p: p)
         case .modern: ModernSweep(p: p, heading: heading)
         case .tavern, .today: EmptyView()
         }
     }
 
-    /// Keeps the canvas the page's size, as bare ground does, so that its picture never has to be moved with the edge.
+    /// Keeps the canvas the page's size, so that its picture never has to be moved with the edge.
     static func hold(_ size: CGSize, in context: inout GraphicsContext) {
         context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black.opacity(0.002)))
     }
