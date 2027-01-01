@@ -623,6 +623,21 @@ extension NativeCardArtworkView {
     }
 }
 
+/// Keeps the table-size art of cards that may come to the table next in memory, so a card that flies or lands has its picture
+/// from its first frame. Draws nothing and runs nothing once they are read.
+struct ArtworkReadyView: View {
+    let cards: [ZoneCard]
+
+    var body: some View {
+        ZStack {
+            ForEach(cards.filter { NativeCardArtworkPolicy.permitsLookup(card: $0) && !NativeCardArtworkPolicy.showsBack(card: $0) }) { card in
+                NativeCardArtworkView(card: card, variant: .board, contentMode: .fill, artOnly: true) { _, _ in Color.clear }
+            }
+        }
+        .frame(width: 1, height: 1).clipped().opacity(0).allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
 /// A double-faced card turning over: the front until the turn passes edge-on, then the back.
 /// With Reduce Motion the faces cross-fade instead.
 struct CardFlipView<Front: View, Back: View>: View {

@@ -65,6 +65,7 @@ extension NativeGameView {
                     arenaTapTable(snapshot: snapshot)
                 }
                 .accessibilityHidden(true)
+            ArtworkReadyView(cards: Array((snapshot.stackTopFirst.compactMap(\.displaySourceCard) + human.zones.command + opponent.zones.command + human.zones.hand).prefix(14)))
             ArenaLayer { arenaTable(snapshot: snapshot, human: human, opponent: opponent, canvas: canvas) }
         }
         .frame(width: screen.width, height: screen.height)
