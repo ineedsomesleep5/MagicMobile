@@ -31,7 +31,6 @@ struct GatePortrait: View {
         .saturation(model.out ? 0 : 1)
         .opacity(model.out ? 0.6 : 1)
         .frame(width: model.diameter, height: model.diameter)
-        .overlay { if !model.viewer { name } }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: model.active)
         .task(id: art.map(ObjectIdentifier.init)) { await cut() }
         .accessibilityHidden(true)
@@ -136,15 +135,5 @@ struct GatePortrait: View {
             .overlay(Circle().strokeBorder(Color(hex: 0x4DFF7A), lineWidth: 2))
             .overlay(Circle().strokeBorder(Color(hex: 0x0B5A26), lineWidth: 1).padding(-1))
             .position(x: width * 0.98, y: width * 0.24)
-    }
-
-    /// Carved into the stone beside their gate.
-    private var name: some View {
-        let size = model.diameter * 0.4
-        return Text(verbatim: model.name)
-            .font(GateStyle.font(.title, size: size)).foregroundStyle(GateStyle.ink)
-            .lineLimit(1).minimumScaleFactor(13 / max(size, 13))
-            .frame(width: model.diameter * 1.95, alignment: .leading)
-            .offset(x: width / 2 + 5 + model.diameter * 0.975)
     }
 }
