@@ -80,7 +80,8 @@ fragment float4 innHearthFragment(InnFlameOut in [[stage_in]], constant InnFlame
     float body = saturate(1.10 - h + (torn - 0.47) * (0.55 + 1.9 * saturate(h)));
     body *= smoothstep(0.0, 0.10, tall) * smoothstep(0.0, 0.11, y);
     float heat = body * (0.56 + 0.86 * (threads - 0.18)) * (1.08 - 0.34 * saturate(h));
-    float3 light = innHeat(heat * 1.42) * smoothstep(0.03, 0.30, body) * (sheet < 0.5 ? 0.78 : sheet < 1.5 ? 0.80 : 0.34);
+    // The sheet before the logs is thin, so it is cooler fire and not dimmed white, which would lie over them as grey.
+    float3 light = innHeat(heat * (sheet < 1.5 ? 1.42 : 0.62)) * smoothstep(0.03, 0.30, body) * (sheet < 0.5 ? 0.78 : sheet < 1.5 ? 0.80 : 0.62);
     if (sheet > 1.5) {
         for (int i = 0; i < 9; i++) {
             float own = innHash(float2(i * 3.7, 1.3 + s.seed)), life = t * (0.20 + 0.22 * own) + own * 7, turn = floor(life), now = life - turn;
