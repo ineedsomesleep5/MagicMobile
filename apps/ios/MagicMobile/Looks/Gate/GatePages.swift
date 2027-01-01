@@ -238,12 +238,14 @@ struct GateProfileStage: View {
         }
     }
 
-    /// The figure alone, free to reach out over the columns; art whose figure can't be cut out fills the niche.
+    /// The figure alone, free to reach out over the columns; art whose figure can't be cut out fills the niche. The page's header hangs
+    /// over the niche's arch: both begin below its lintel, or the face is behind it.
     @ViewBuilder private func portrait(side: CGFloat, floor: CGFloat, head: CGFloat) -> some View {
+        let open = max(head, ArenaMenuStyle.barHeight + 9)
         if let commander = model.commander {
             GateArt(name: commander) { picture in
-                if let picture, let hero = picture.hero, let figure = hero.figure, !cut(hero.mask) {
-                    let tall = floor * 0.93, wide = tall * picture.ratio, focus = hero.stance
+                if let picture, let hero = picture.hero, let figure = hero.figure, !cut(hero.mask, head: ArtFocus.head(picture.art)) {
+                    let tall = min(floor * 0.93, (floor - open - 6) / max(0.5, 1 - hero.crown)), wide = tall * picture.ratio, focus = hero.stance
                     Image(uiImage: figure).resizable().interpolation(.high).frame(width: wide, height: tall)
                         .mask(LinearGradient(stops: [.init(color: .black, location: 0.86), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
                         .shadow(color: Color(hex: 0x4A2E10, opacity: 0.5), radius: 9, x: 5, y: 5)
@@ -251,7 +253,8 @@ struct GateProfileStage: View {
                         .frame(width: side * Self.niche, height: floor + 4, alignment: .bottom)
                 } else if let picture {
                     let shape = UnevenRoundedRectangle(topLeadingRadius: side * Self.niche / 2, topTrailingRadius: side * Self.niche / 2)
-                    FocusedArt(head: picture.head) { Image(uiImage: picture.art).resizable().aspectRatio(contentMode: .fill) }.frame(width: side * Self.niche - 2, height: floor - head).clipShape(shape)
+                    FocusedArt(head: picture.head) { Image(uiImage: picture.art).resizable().aspectRatio(contentMode: .fill) }.frame(width: side * Self.niche - 2, height: floor - open)
+                        .frame(height: floor - head, alignment: .bottom).clipShape(shape)
                         .overlay(shape.strokeBorder(GateStyle.shadow.opacity(0.35), lineWidth: 1)).padding(.top, head)
                 }
             }
@@ -268,10 +271,17 @@ struct GateProfileStage: View {
         }
     }
 
-    /// The figure runs out of its picture at a side (a crowd, a dragon): alone it would end in a straight line.
-    private func cut(_ mask: FigureFit.Mask?) -> Bool {
-        guard let mask, mask.height > 0 else { return false }
+    /// The figure runs out of its picture at a side or the top (a crowd, a dragon): alone it would end in a straight line. Or its head was
+    /// left behind (one of fire, of mist).
+    private func cut(_ mask: FigureFit.Mask?, head: CGPoint?) -> Bool {
+        guard let mask, mask.width > 0, mask.height > 0 else { return false }
+        if let head {
+            let x = Int(head.x * CGFloat(mask.width)), y = Int(head.y * CGFloat(mask.height)), reach = max(1, mask.width / 40)
+            let held = (y - reach...y + reach).reduce(0) { sum, row in sum + (x - reach...x + reach).reduce(0) { $0 + (mask[$1, row] ? 1 : 0) } }
+            if held * 4 < (2 * reach + 1) * (2 * reach + 1) { return true }
+        }
         return [0, mask.width - 1].contains { x in (0..<mask.height).reduce(0) { $0 + (mask[x, $1] ? 1 : 0) } * 5 > mask.height }
+            || (0..<mask.width).reduce(0) { $0 + (mask[$1, 0] ? 1 : 0) } * 6 > mask.width
     }
 }
 
