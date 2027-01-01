@@ -433,17 +433,20 @@ struct BoardFXScene {
 
     /// Full boards: more creatures than fit beside each other on both sides.
     static var full: BoardFXScene {
-        func copies(_ seat: String) -> [Card] {
-            ["Serra Angel", "Shivan Dragon", "Air Elemental", "Craw Wurm", "Sengir Vampire", "Giant Spider", "Mahamoti Djinn", "Trained Armodon", "Gray Ogre", "Hill Giant", "Runeclaw Bear", "Canyon Minotaur"]
-                .enumerated().map { Card(id: "\(seat)-\($0.offset)", name: $0.element, type: "Creature — Beast", cost: "{3}", power: 2 + $0.offset % 4, toughness: 3 + $0.offset % 3) }
+        func copies(_ seat: String, _ count: Int = 12) -> [Card] {
+            ["Serra Angel", "Shivan Dragon", "Air Elemental", "Craw Wurm", "Sengir Vampire", "Giant Spider", "Mahamoti Djinn", "Trained Armodon", "Gray Ogre", "Hill Giant", "Runeclaw Bear", "Canyon Minotaur",
+             "Grizzly Bears", "Leatherback Baloth", "Savannah Lions", "Vampire Nighthawk", "Colossal Dreadmaw", "Boros Swiftblade", "Prodigal Pyromancer", "Sun Titan",
+             "Goblin Chainwhirler", "Gray Merchant of Asphodel", "Llanowar Elves", "Edgar Markov"]
+                .prefix(count).enumerated().map { Card(id: "\(seat)-\($0.offset)", name: $0.element, type: "Creature — Beast", cost: "{3}", power: 2 + $0.offset % 4, toughness: 3 + $0.offset % 3) }
         }
         let quake = Card(id: "quake", name: "Pyroclasm", type: "Sorcery", cost: "{1}{R}"), murder = Card(id: "murder", name: "Murder", type: "Instant", cost: "{1}{B}{B}")
-        let board = table(copies("m"), copies("t"), life: [38, 40])
+        let board = table(copies("m"), copies("t"), life: [38, 40]), crowd = table(copies("m", 24), copies("t", 24), life: [38, 40])
         return BoardFXScene("full", [
-            // The last creature of a long row is the one that is hit.
-            (board, 0.7, [
-                (1.0, { $0.move("my-hand-1", to: 0, "graveyard"); $0.stack = [StackObject(id: "s-murder", name: "Murder", source: murder, targets: ["t-11"], rules: "Destroy target creature.")] }),
-                (1.7, { $0.stack = []; $0.move("t-11", to: 1, "graveyard") }),
+            // The last creature of a long row, out of view, grows; then theirs is hit.
+            (crowd, 0.7, [
+                (1.4, { $0.edit("m-23") { $0.counters = ["+1/+1": 2]; $0.power! += 2; $0.toughness! += 2 } }),
+                (1.0, { $0.stack = [StackObject(id: "s-murder", name: "Murder", source: murder, targets: ["t-22"], rules: "Destroy target creature.")] }),
+                (1.7, { $0.stack = []; $0.move("t-22", to: 1, "graveyard") }),
             ]),
             // Everything is hit at once.
             (board, 0.5, [

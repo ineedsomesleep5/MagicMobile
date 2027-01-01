@@ -112,23 +112,29 @@ extension BoardFXStage {
             if anchors.piles[player] != nil || yours { ring(around: anchors.playerPoint(player), color: color, p: motion ? (p - 0.3) / 0.7 : p, grows: motion, in: &context) }
             guard motion else { return }
             // The light goes over the table to whose turn it is.
-            let t = p * p * (3 - 2 * p), tall = size.height * 0.26
+            let t = p * p * (3 - 2 * p), tall = size.height * 0.2
             let from = yours ? -0.02 : 1.02, y = size.height * (from + (yours ? 1 : -1) * 0.84 * t)
             let band = CGRect(x: 0, y: y - tall / 2, width: size.width, height: tall)
             var layer = context
-            layer.opacity = sin(.pi * min(1, p * 1.02)) * (surface.brightTable ? 0.5 : 0.42)
+            layer.opacity = sin(.pi * min(1, p * 1.02)) * (surface.brightTable ? 0.42 : 0.36)
             if !surface.brightTable { layer.blendMode = .plusLighter }
             // Its front is the sharper edge.
             let edge = yours ? 0.78 : 0.22
             layer.fill(Path(band), with: .linearGradient(Gradient(stops: [.init(color: color.opacity(0), location: 0), .init(color: color, location: edge), .init(color: color.opacity(0), location: 1)]),
                                                          startPoint: CGPoint(x: 0, y: band.minY), endPoint: CGPoint(x: 0, y: band.maxY)))
-        case let .untapped(_, cards):
-            // A light runs along the row with them, seen where a look's cards hardly turn.
+        case let .untapped(player, cards):
+            // A light runs along each row with them, seen where a look's cards hardly turn.
             guard motion else { return }
-            for (index, id) in cards.enumerated() {
-                let p = (item.t - BoardFXWave.delay(index)) / BoardFXWave.turn
-                guard p >= 0, p < 1, let card = rect(id) else { continue }
-                edge(subject(id), card, color: surface.yours.opacity(0.7), progress: p, in: &context)
+            var rows: [Int: [CGFloat]] = [:]
+            for id in cards {
+                guard let card = rect(id) else { continue }
+                // A pile stands for several: one light.
+                let row = Int((card.midY / 24).rounded())
+                guard rows[row]?.contains(where: { abs($0 - card.midX) < 4 }) != true else { continue }
+                let p = (item.t - BoardFXWave.delay(rows[row]?.count ?? 0)) / BoardFXWave.turn
+                rows[row, default: []].append(card.midX)
+                guard p >= 0, p < 1 else { continue }
+                edge(subject(id), card, color: (player == anchors.viewerID ? surface.yours : surface.theirs).opacity(0.7), progress: p, in: &context)
             }
         case let .mana(_, sources, _):
             guard motion, item.t < 0.3 else { return }
