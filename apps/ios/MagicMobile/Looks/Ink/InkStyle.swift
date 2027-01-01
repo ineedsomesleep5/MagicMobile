@@ -292,9 +292,13 @@ struct InkSkew: GeometryEffect {
 /// Moves a part up or down by where it stands across the screen, so a row runs with the seam. Only the drawing moves.
 struct InkSlant: ViewModifier {
     var slope = InkStyle.slope
+    private static var window: CGFloat? {
+        UIApplication.shared.connectedScenes.lazy.compactMap { ($0 as? UIWindowScene)?.windows.first?.bounds.width }.first
+    }
 
     func body(content: Content) -> some View {
-        let slope = self.slope, middle = UIScreen.main.bounds.width / 2
+        // The window's middle, not the screen's: on an iPad the app may have only part of it.
+        let slope = self.slope, middle = (Self.window ?? UIScreen.main.bounds.width) / 2
         content.visualEffect { view, proxy in
             view.offset(y: -slope * (proxy.frame(in: .global).midX - middle))
         }

@@ -821,6 +821,25 @@ struct ArenaQuietWhileReading: ViewModifier {
     func body(content: Content) -> some View { content.opacity(focus.isReading ? 0 : 1) }
 }
 
+/// An arrow from one side of the table to the other runs beneath the row of words and buttons between them.
+struct ArenaUnderTheRow: ViewModifier {
+    let row: [CGRect]
+    func body(content: Content) -> some View {
+        if row.isEmpty { content } else {
+            content.mask {
+                ZStack(alignment: .topLeading) {
+                    Color.black.padding(-300)
+                    ForEach(Array(row.enumerated()), id: \.offset) { _, part in
+                        RoundedRectangle(cornerRadius: 10).frame(width: part.width, height: part.height).offset(x: part.minX, y: part.minY).blur(radius: 3)
+                            .blendMode(.destinationOut)
+                    }
+                }
+                .compositingGroup()
+            }
+        }
+    }
+}
+
 /// The hand over your portrait and the rest of your side: raised or spread, or with a card standing up out of it where no rail tucks it.
 struct ArenaHandLevel: ViewModifier {
     let focus: ArenaHandFocus

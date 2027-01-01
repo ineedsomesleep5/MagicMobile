@@ -1065,6 +1065,23 @@ extension NativeGameView {
         }
     }
 
+    /// What stands in the looks' middle row now: an arrow between the two sides runs on beneath it (Caleb's screenshot of 2027-01-01 had one
+    /// through the turn).
+    private func lookRow(snapshot: GameSnapshot, canvas: ArenaCanvas) -> [CGRect] {
+        let layout = canvas.layout
+        guard layout.controlsInline, !layout.landscape, !snapshot.isSpectating else { return [] }
+        let plan = arenaButtonPlan(snapshot: snapshot), left = canvas.x(layout.phaseStripX.lowerBound)
+        let asks = lookAsks(snapshot) != nil
+        let words = asks ? (plan.secondary == nil ? canvas.secondary.maxX : canvas.secondary.minX) : canvas.x(layout.phaseStripX.upperBound)
+        var row = [CGRect(x: left, y: canvas.primary.minY + 3, width: words - left, height: canvas.primary.height - 6)]
+        if plan.primary != nil { row.append(canvas.primary) }
+        if plan.secondary != nil { row.append(canvas.secondary) } else if !asks {
+            row.append(canvas.passAhead)
+            if nativeTurnControl?.undoSteps.isEmpty == false { row.append(canvas.undo) }
+        }
+        return row
+    }
+
     private func lookAsks(_ snapshot: GameSnapshot) -> String? {
         if arenaCombatPhase(snapshot) == .attackers, combatSelection.selectedAttackerIds.isEmpty { return nil }
         if arenaCombatPhase(snapshot) == .blockers, combatSelection.selectedBlockerId == nil { return nil }
@@ -1491,6 +1508,7 @@ extension NativeGameView {
                     }
                 }
                 .modifier(ArenaQuietWhileReading(focus: arenaHandFocus))
+                .modifier(ArenaUnderTheRow(row: lookRow(snapshot: snapshot, canvas: canvas)))
             }
             if !lessonFocus.isEmpty { arenaLessonRings(bounds: bounds, human: human, opponent: opponent, canvas: canvas) }
             let stack = canvas.rect(canvas.layout.stack)

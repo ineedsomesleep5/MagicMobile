@@ -185,7 +185,8 @@ struct ObservatoryDoor: View {
 
     var body: some View {
         let shape = ObservatoryPlateShape(corner: 20, bow: wide ? 16 : 11)
-        art.frame(maxWidth: .infinity, maxHeight: .infinity)
+        // The picture fills the window and may not widen it.
+        Color.clear.overlay { art }
             .overlay {
                 LinearGradient(stops: [.init(color: Color(hex: 0x070D2E, opacity: 0), location: 0.34), .init(color: Color(hex: 0x070D2E, opacity: 0.72), location: 0.68), .init(color: Color(hex: 0x070D2E, opacity: 0.96), location: 1)], startPoint: .top, endPoint: .bottom)
             }

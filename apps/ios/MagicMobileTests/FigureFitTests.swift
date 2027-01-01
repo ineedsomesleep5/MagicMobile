@@ -64,6 +64,11 @@ final class FigureFitTests: XCTestCase {
 
         XCTAssertEqual(FigureFit.band(beside: [title, CGRect(x: 0, y: 0.8, width: 1, height: 0.1)]), 0...0.55)
         XCTAssertNil(FigureFit.band(beside: []))
+        // Isamaru's teeth were taken for lettering, and its portrait showed the hand on its collar (2027-01-01).
+        XCTAssertFalse(FigureFit.isLine(CGSize(width: 0.44, height: 0.61), width: 566, height: 385))
+        XCTAssertTrue(FigureFit.isLine(CGSize(width: 0.92, height: 0.21), width: 400, height: 420))
+        for texture in ["?", "Il L", ", //j,11 ji,,, ,", ""] { XCTAssertFalse(FigureFit.isWord(texture), texture) }
+        XCTAssertTrue(FigureFit.isWord("HONORED"))
         XCTAssertNil(FigureFit.band(beside: [CGRect(x: 0, y: 0.3, width: 1, height: 0.4)]), "Too little left on either side")
     }
 

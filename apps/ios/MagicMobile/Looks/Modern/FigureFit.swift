@@ -76,6 +76,14 @@ struct FigureFit: Equatable {
         return CGPoint(x: CGFloat(across / sum) / CGFloat(width), y: CGFloat(down / sum) / CGFloat(height))
     }
 
+    /// Whether a find, as shares of its picture, has the shape of a line of large letters.
+    static func isLine(_ find: CGSize, width: CGFloat, height: CGFloat) -> Bool {
+        find.height > 0.05 && find.height < 0.35 && find.width > 0.15 && find.width * width > find.height * height * 1.5
+    }
+
+    /// Whether what was read is writing: a reader sees a letter or two in any texture.
+    static func isWord(_ text: String) -> Bool { text.filter(\.isLetter).count >= 4 }
+
     /// The tallest part of a picture, top to foot as shares of it, with no words in it. Nil when there are none or too little is left.
     static func band(beside lettering: [CGRect]) -> ClosedRange<CGFloat>? {
         guard !lettering.isEmpty else { return nil }
