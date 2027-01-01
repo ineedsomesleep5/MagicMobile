@@ -468,6 +468,7 @@ struct AttachmentNameTab: View {
 /// Shown instead of your controls once you're out of a pod: the game plays on without you.
 struct SpectatorBar: View {
     let snapshot: GameSnapshot
+    var arena = false
     let leave: () -> Void
 
     @ViewBuilder var body: some View {
@@ -475,7 +476,7 @@ struct SpectatorBar: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(SpectatorSeatPresentation.title(snapshot)).font(ArenaMenuStyle.title(18)).foregroundStyle(ArenaGlass.text)
-                    Text(SpectatorSeatPresentation.detail(snapshot)).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaGlass.text.opacity(0.8))
+                    Text(SpectatorSeatPresentation.detail(snapshot, arena: arena)).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaGlass.text.opacity(0.8))
                 }
                 .lineLimit(1).minimumScaleFactor(0.75).accessibilityElement(children: .combine)
                 Spacer(minLength: 8)
@@ -503,7 +504,7 @@ struct SpectatorBar: View {
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
-                Text(SpectatorSeatPresentation.detail(snapshot))
+                Text(SpectatorSeatPresentation.detail(snapshot, arena: arena))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(MagicPalette.parchment.opacity(0.78))
                     .lineLimit(1)

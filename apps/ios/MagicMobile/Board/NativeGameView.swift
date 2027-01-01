@@ -1165,10 +1165,11 @@ struct NativeGameView: View {
                 }
                 .overlay(alignment: .bottom) {
                     if snapshot.isSpectating {
-                        SpectatorBar(snapshot: snapshot, leave: quitGame)
+                        SpectatorBar(snapshot: snapshot, arena: isArenaBoard, leave: quitGame)
                             .frame(maxWidth: 460)
                             .padding(.horizontal, 12)
-                            .padding(.bottom, 8)
+                            // Upright, Classic's portrait, life and piles stand along the foot: the bar takes their hand's place above them.
+                            .padding(.bottom, isArenaBoard && boardLook == .today && verticalSizeClass != .compact ? 76 : 8)
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }

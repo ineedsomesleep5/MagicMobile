@@ -191,9 +191,11 @@ extension NativeGameView {
         }
         let openingHand = OpeningHandChoice(snapshot) != nil
         // The opening hand's own screen shows these cards and its buttons; the fan and corner wait behind it.
+        // Nobody reads the backs of a watched player's hand, and the spectator's bar stands there.
         ArenaLayer { arenaHand(snapshot: snapshot, human: human, canvas: canvas, posture: posture) }
-            .opacity(openingHand ? 0 : 1)
-            .allowsHitTesting(!openingHand)
+            .opacity(openingHand || snapshot.isSpectating ? 0 : 1)
+            .allowsHitTesting(!openingHand && !snapshot.isSpectating)
+            .accessibilityHidden(snapshot.isSpectating)
             // An opened hand, and in landscape a card popped out of it, cover your medallion and mana; controls the table
             // needs stay on top. In portrait a popped card already clears the rail, which keeps the rest tucked behind it.
             .zIndex(posture == .raised || posture == .spread || (arenaLiftedCardID != nil && canvas.layout.railTop == nil) ? 68 : 50)
