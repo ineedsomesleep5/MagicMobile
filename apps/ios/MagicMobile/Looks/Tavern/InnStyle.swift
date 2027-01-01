@@ -77,7 +77,7 @@ enum InnStyle {
 
     // MARK: Numbers
 
-    /// A permanent's measures (KIT.md): the slim frame up to 80 points wide, the full painted one above.
+    /// A permanent's measures (KIT.md): small signs up to 80 points wide, larger ones above.
     struct Tile: Equatable {
         let size: CGSize, land: Bool
 
@@ -86,8 +86,7 @@ enum InnStyle {
         var slim: Bool { width <= 80 }
         /// How far the art lies in under the frame, as the frame's opening needs it.
         var art: EdgeInsets {
-            slim ? EdgeInsets(top: height * 0.07, leading: width * 0.03, bottom: height * 0.025, trailing: width * 0.03)
-                 : EdgeInsets(top: height * 0.085, leading: width * 0.055, bottom: height * 0.045, trailing: width * 0.055)
+            EdgeInsets(top: height * 0.07, leading: width * 0.03, bottom: height * 0.025, trailing: width * 0.03)
         }
         var name: CGFloat { slim ? min(13, 12 + (width - 57) * 0.045) : min(16, max(12.5, 13 + (width - 88) * 0.107)) }
         /// The width of a power or toughness gem.
@@ -95,7 +94,7 @@ enum InnStyle {
         static let gemRatio: CGFloat = 1.155
         /// A gem hangs over the lower corner by this much.
         var gemDrop: CGFloat { gem * 0.12 }
-        var gemOut: CGFloat { slim ? 1.2 : width > 95 ? gem * 0.13 : 1 }
+        var gemOut: CGFloat { 1.2 }
         var landBorder: CGFloat { width < 50 ? 2.5 : 3 }
         var landCorner: CGFloat { width < 50 ? 5 : 7 }
         var tilt: Double { land ? 6 : 5 }

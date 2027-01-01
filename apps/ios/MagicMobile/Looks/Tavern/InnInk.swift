@@ -76,26 +76,17 @@ struct InnInk: View {
         min(size, max(7, room / max(unit(text, face), 0.01)))
     }
 
-    /// A card's name for `room`: whole on one line, whole on two where the frame has the height, else shortened by whole words.
-    static func name(_ name: String, legendary: Bool, room: CGFloat, size: CGFloat, twoLines: Bool) -> (lines: [String], size: CGFloat) {
+    /// A card's name for `room`: whole, else shortened by whole words.
+    static func name(_ name: String, legendary: Bool, room: CGFloat, size: CGFloat) -> (lines: [String], size: CGFloat) {
         let least = min(size, 11.5), forms = ModernName.forms(name, legendary: legendary)
         for form in forms {
             for size in [size, least] {
                 if unit(form, .label) * size <= room { return ([form], size) }
-                if twoLines, let pair = halves(form), pair.allSatisfy({ unit($0, .label) * size <= room }) { return (pair, size) }
             }
         }
         // One long word: smaller, never cut.
         let shortest = forms.min { unit($0, .label) < unit($1, .label) } ?? name
         return ([shortest], fitting(shortest, face: .label, size: least, room: room))
-    }
-
-    /// Two lines as equally long as the words allow.
-    private static func halves(_ text: String) -> [String]? {
-        let words = text.split(separator: " ")
-        guard words.count > 1 else { return nil }
-        return (1..<words.count).map { [words[..<$0].joined(separator: " "), words[$0...].joined(separator: " ")] }
-            .min { abs($0[0].count - $0[1].count) < abs($1[0].count - $1[1].count) }
     }
 }
 
@@ -125,7 +116,7 @@ enum InnPictures {
 
 /// Light, shade or a bright rim that follows a permanent's own outline, the ornament on top included. Baked once for each size.
 struct InnLight: View {
-    enum Outline: Hashable { case slim, slimCrown, full, fullCrown, land(corner: CGFloat) }
+    enum Outline: Hashable { case framed, crowned, land(corner: CGFloat) }
     enum Kind: Hashable { case glow(blur: CGFloat), rim(CGFloat) }
 
     let outline: Outline
@@ -198,9 +189,8 @@ struct InnLight: View {
         let top: CGFloat, foot: CGFloat, head: CGFloat
         switch outline {
         case .land(let corner): return UIBezierPath(roundedRect: rect, cornerRadius: corner)
-        case .slim: (top, foot, head) = (0.05, 0.09, 0.02)
-        case .full: (top, foot, head) = (0.068, 0.1, 0.02)
-        case .slimCrown, .fullCrown: (top, foot, head) = (0.066, 0.12, 0.1)
+        case .framed: (top, foot, head) = (0.05, 0.09, 0.02)
+        case .crowned: (top, foot, head) = (0.066, 0.12, 0.1)
         }
         let body = CGRect(x: rect.minX + w * 0.01, y: rect.minY + h * top, width: w * 0.98, height: h * (0.995 - top))
         let outline = UIBezierPath(roundedRect: body, cornerRadius: w * 0.027), ornament = UIBezierPath(), low = body.minY + 2
