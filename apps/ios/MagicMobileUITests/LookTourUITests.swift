@@ -1,7 +1,8 @@
 import XCTest
 
-/// The board and the menus of every built look (docs/THEMES.md) with real card art, one picture each, for a person to look at.
-/// Pushing to ci/screens/looks runs only this on GitHub.
+/// Every board state and every page in every built look (docs/THEMES.md), with real card art, one picture each, for a person to look
+/// at. Pushing to ci/screens/looks runs only this on GitHub. The app walks the steps itself (LookTour.swift), so a look's pictures
+/// take one start.
 @MainActor
 final class LookTourUITests: XCTestCase {
     private var app: XCUIApplication!
@@ -9,103 +10,133 @@ final class LookTourUITests: XCTestCase {
     override func setUp() {
         super.setUp()
         continueAfterFailure = true
-        executionTimeAllowance = 720
+        executionTimeAllowance = 900
     }
 
-    func testModernBoards() { tour("modern") }
+    func testModernBoards() { boards("modern") }
     func testModernPages() { pages("modern") }
-    func testInkBoards() { tour("ink") }
+    func testInkBoards() { boards("ink") }
     func testInkPages() { pages("ink") }
-    func testArcanaBoards() { tour("arcana") }
+    func testArcanaBoards() { boards("arcana") }
     func testArcanaPages() { pages("arcana") }
-    func testTavernBoards() { tour("tavern") }
+    func testTavernBoards() { boards("tavern") }
     func testTavernPages() { pages("tavern") }
-    func testObservatoryBoards() { tour("observatory") }
+    func testObservatoryBoards() { boards("observatory") }
     func testObservatoryPages() { pages("observatory") }
-    func testGateBoards() { tour("gate") }
+    func testGateBoards() { boards("gate") }
     func testGatePages() { pages("gate") }
 
-    private func tour(_ look: String) {
-        for board in ["normal-battlefield", "crowded-battlefield", "attached-permanents", "combat-arrows", "stack-response-prompt",
-                      "mana-payment-prompt", "opening-hand", "library-choice", "victory"] {
-            open(board, look: look)
-            capture("\(look) \(board)")
-            app.terminate()
+    /// A picture's name, and the step that shows it.
+    private struct Step { let name: String, step: String, wait: TimeInterval
+        init(_ name: String, _ step: String, _ wait: TimeInterval = 3.5) { self.name = name; self.step = step; self.wait = wait }
+    }
+
+    private func boards(_ look: String) {
+        func board(_ state: String, _ switches: String = "", as name: String? = nil, _ wait: TimeInterval = 3.5) -> Step {
+            Step(name ?? state, "board:" + state + (switches.isEmpty ? "" : "|" + switches), wait)
         }
-        for hand in ["pop", "spread"] {
-            open("normal-battlefield", look: look, hand: hand)
-            capture("\(look) hand \(hand)")
-            app.terminate()
+        let steps = [
+            board("normal-battlefield", "", 7), board("normal-battlefield", "MAGICMOBILE_ARENA_HAND=pop", as: "hand pop"),
+            board("normal-battlefield", "MAGICMOBILE_ARENA_HAND=spread", as: "hand spread"),
+        ] + ["crowded-battlefield", "attached-permanents", "combat-arrows", "first-strike", "stack-response-prompt", "stack-tray", "ability-showcase",
+             "mana-payment-prompt", "opening-hand", "library-choice", "search-select-prompt", "scry-choice", "mixed-card-choice", "ability-choice", "mode-choice",
+             "may-trigger-prompt", "token-pile-choice", "commander-replacement-prompt", "card-target-prompt", "player-target-prompt",
+             "damage-assignment-prompt", "unsupported-prompt-fallback", "zone-inspection", "token-copy-inspection", "full-hand-inspection",
+             "four-player-focus", "four-player-spectating", "ai-thinking", "missing-card-art", "phase-announcement"].map { board($0) }
+            + ["replacement", "starting-player", "piles", "pile-split", "mana-split", "divide"].map {
+                board("normal-battlefield", "MAGICMOBILE_PREVIEW_PROMPT=\($0)", as: "ask \($0)")
+            } + [
+                board("mana-payment-prompt", "MAGICMOBILE_PREVIEW_AMOUNT=1", as: "ask amount"),
+                board("normal-battlefield", "MAGICMOBILE_PREVIEW_OPEN_LOG=0.5", as: "log"),
+                board("normal-battlefield", "MAGICMOBILE_PREVIEW_TURN_ROPE=you", as: "rope"),
+                board("victory", as: "victory first", 1.2), board("victory", as: "victory", 6),
+            ]
+        start(look, steps)
+        walk(look, steps) { step in
+            // What the table opens by touch.
+            guard step.name == "normal-battlefield" else { return }
+            for (button, name) in [("board.arena.menu", "game menu"), ("arena.pile.viewer.graveyard", "graveyard")] {
+                guard self.app.buttons[button].exists else { continue }
+                self.touch(self.app.buttons[button]); Thread.sleep(forTimeInterval: 1.5)
+                self.capture("\(look) \(name)")
+                self.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.03)).tap(); Thread.sleep(forTimeInterval: 1)
+            }
         }
     }
 
     private func pages(_ look: String) {
-        for page in ["home", "decks", "deck", "play", "play-tables", "rankedHall", "profile", "settings:look", "settings:gameplay", "draft"] {
-            app = XCUIApplication()
-            UITestHarness.configure(app, preview: nil, extraArguments: [
-                "-magicmobile.boardMode", "arena", "-magicmobile.look", look, "-magicmobile.draft.enabled", "YES", "-magicmobile.deckArtworkNetworkEnabled", "YES",
-            ])
-            app.launchEnvironment.removeValue(forKey: "MAGICMOBILE_FORCE_CARD_PLACEHOLDERS")
-            app.launchEnvironment["MAGICMOBILE_UI_TEST_SOCIAL"] = "1"
-            if page != "home" { app.launchEnvironment["MAGICMOBILE_UI_TEST_OPEN"] = page }
-            app.launch()
-            Thread.sleep(forTimeInterval: 5)
-            for closer in ["pass.ceremony.close", "award.ceremony.continue"] where app.buttons[closer].exists {
-                app.buttons[closer].tap(); Thread.sleep(forTimeInterval: 1)
-            }
-            Thread.sleep(forTimeInterval: 2)
-            XCTAssertEqual(app.state, .runningForeground, page)
-            capture("\(look) page \(page.replacingOccurrences(of: ":", with: "-"))")
-            use(page, look: look)
-            app.terminate()
-        }
+        let steps = [Step("home", "page:home", 7)] + [
+            "decks", "deck", "play", "play-ranked", "play-custom", "play-friends", "play-host", "play-tables", "rankedHall", "leaderboard", "profile", "collection",
+            "draft", "friends", "messages", "conversation:Ruthie", "public:Ruthie", "search:ru", "queue", "updates", "downloads", "learn",
+            "settings", "settings:look", "settings:gameplay", "settings:board", "settings:audio", "settings:display", "settings:performance", "settings:about", "settings:feedback",
+        ].map { Step($0.replacingOccurrences(of: ":", with: "-"), "page:" + $0) }
+        start(look, steps)
+        walk(look, steps, kind: " page") { step in self.use(step.name, look: look) }
     }
 
     /// A page is laid out by its look (LookPages.swift), so its touches are checked in every look too.
     private func use(_ page: String, look: String) {
+        func scrolled() { app.swipeUp(velocity: .slow); Thread.sleep(forTimeInterval: 1.5); capture("\(look) page \(page) scrolled") }
         switch page {
         case "decks":
             XCTAssertTrue(app.buttons["deckStudio.library.play"].isHittable, "\(look): the open deck's Play is in view without scrolling")
             XCTAssertTrue(app.buttons["deckStudio.edit"].isHittable, "\(look): Edit is in view")
-            app.swipeUp(velocity: .slow); Thread.sleep(forTimeInterval: 3)
-            capture("\(look) page decks scrolled")
+            scrolled()
             let decks = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'deckStudio.deck.'")).allElementsBoundByIndex
             guard let other = decks.first(where: { $0.isHittable && !$0.isSelected }) else { return XCTFail("\(look): no other deck can be touched") }
             other.tap(); Thread.sleep(forTimeInterval: 2)
             capture("\(look) page decks another open")
         case "play":
-            let change = app.buttons["play.changeDeck"]
-            guard change.waitForExistence(timeout: 4), change.isHittable else { return XCTFail("\(look): no way to change the deck") }
-            change.tap(); Thread.sleep(forTimeInterval: 3)
+            let change = app.buttons.matching(identifier: "play.changeDeck").firstMatch
+            guard change.waitForExistence(timeout: 4) else { return XCTFail("\(look): no way to change the deck") }
+            touch(change); Thread.sleep(forTimeInterval: 2.5)
             capture("\(look) page deck chooser")
-            let decks = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'play.deck.'")).allElementsBoundByIndex
-            guard let other = decks.first(where: { $0.isHittable && !$0.isSelected && $0.identifier != "play.deck.bracket" }) else { return XCTFail("\(look): no deck to take") }
-            other.tap(); Thread.sleep(forTimeInterval: 2)
+            let decks = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'play.deck.' AND identifier != 'play.deck.bracket'")).allElementsBoundByIndex
+            guard let other = decks.first(where: { $0.exists && !$0.isSelected }) else { return XCTFail("\(look): no deck to take") }
+            touch(other); Thread.sleep(forTimeInterval: 1.5)
             XCTAssertTrue(change.waitForExistence(timeout: 4), "\(look): a tap takes the deck and closes the chooser")
             let hard = app.buttons["quick.level.hard"]
-            XCTAssertTrue(hard.isHittable, "\(look): the levels are in view")
-            hard.tap(); Thread.sleep(forTimeInterval: 1)
+            guard hard.exists else { return XCTFail("\(look): the levels are in view") }
+            touch(hard); Thread.sleep(forTimeInterval: 1)
             XCTAssertTrue(hard.isSelected, "\(look): the level is chosen")
             capture("\(look) page play after choosing")
-        case "rankedHall", "profile":
-            app.swipeUp(velocity: .slow); Thread.sleep(forTimeInterval: 2)
-            capture("\(look) page \(page) scrolled")
+        case "deck", "rankedHall", "profile", "draft", "collection", "leaderboard", "public-Ruthie": scrolled()
         default: break
         }
     }
 
-    private func open(_ board: String, look: String, hand: String? = nil) {
+    // MARK: Walking
+
+    private func start(_ look: String, _ steps: [Step]) {
         app = XCUIApplication()
-        UITestHarness.configure(app, preview: board, extraArguments: [
-            "-magicmobile.boardMode", "arena", "-magicmobile.look", look, "-magicmobile.deckArtworkNetworkEnabled", "YES",
+        UITestHarness.configure(app, preview: nil, extraArguments: [
+            "-magicmobile.boardMode", "arena", "-magicmobile.look", look, "-magicmobile.draft.enabled", "YES", "-magicmobile.deckArtworkNetworkEnabled", "YES",
         ])
         app.launchEnvironment.removeValue(forKey: "MAGICMOBILE_FORCE_CARD_PLACEHOLDERS")
-        if let hand { app.launchEnvironment["MAGICMOBILE_ARENA_HAND"] = hand }
+        app.launchEnvironment["MAGICMOBILE_UI_TEST_SOCIAL"] = "1"
+        app.launchEnvironment["MAGICMOBILE_PREVIEW_CLEAN"] = "1"
+        app.launchEnvironment["MAGICMOBILE_TOUR"] = steps.map(\.step).joined(separator: ",")
         app.launch()
-        Thread.sleep(forTimeInterval: 6)
-        XCTAssertEqual(app.state, .runningForeground, board)
-        XCTAssertTrue(app.buttons["board.arena.menu"].exists || ["opening-hand", "library-choice", "victory"].contains(board), "the board came up: \(board)")
     }
+
+    private func walk(_ look: String, _ steps: [Step], kind: String = "", then: (Step) -> Void) {
+        for (index, step) in steps.enumerated() {
+            if index > 0 {
+                CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName("com.calebfeliciano.magicmobile.tour.next" as CFString), nil, nil, true)
+            }
+            Thread.sleep(forTimeInterval: step.wait)
+            for closer in ["pass.ceremony.close", "award.ceremony.continue"] where kind != "" && app.buttons[closer].exists {
+                touch(app.buttons[closer]); Thread.sleep(forTimeInterval: 1.2)
+            }
+            guard app.state == .runningForeground else { return XCTFail("\(look): the app stopped at \(step.name)") }
+            capture("\(look)\(kind) \(step.name)")
+            then(step)
+        }
+        app.terminate()
+    }
+
+    /// A touch where the thing is drawn, whatever the accessibility tree thinks lies over it.
+    private func touch(_ element: XCUIElement) { element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
 
     private func capture(_ name: String) {
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())

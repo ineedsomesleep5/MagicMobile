@@ -169,6 +169,8 @@ struct MagicMobileApp: App {
             VersusFixtureScreen()
         } else if ProcessInfo.processInfo.environment["MAGICMOBILE_SOUND_LAB_FIXTURE"] == "1" {
             SoundLabView()
+        } else if !LookTourHost<EmptyView>.steps.isEmpty {
+            LookTourHost(board: { AnyView(DesignPreviewFixtureScreen(fixture: $0)) }, page: { productionRoot })
         } else if let preview = ProcessInfo.processInfo.environment["MAGICMOBILE_DESIGN_PREVIEW"], !preview.isEmpty {
             DesignPreviewFixtureScreen(fixture: preview)
         } else {
