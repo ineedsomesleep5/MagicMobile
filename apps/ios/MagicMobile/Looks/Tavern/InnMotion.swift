@@ -191,9 +191,10 @@ struct InnTurnWord: View {
         LookBigWord(text: title, delay: 0.04, pace: 1.7) {
             Text(title).font(InnStyle.font(.title, 42))
                 .foregroundStyle(mine ? InnStyle.gilt : LinearGradient(colors: [Color(hex: 0xE9FBF7), Color(hex: 0x9CD4CE), Color(hex: 0x5C9C98)], startPoint: .top, endPoint: .bottom))
-                .shadow(color: InnStyle.outline, radius: 0.5, y: 2).shadow(color: InnStyle.night.opacity(0.95), radius: 6, y: 2)
+                .shadow(color: InnStyle.outline, radius: 0.5, y: 2)
                 .lineLimit(1).minimumScaleFactor(0.5)
         }
+        .shadow(color: InnStyle.night.opacity(0.95), radius: 6, y: 2)
         .frame(width: 340, height: 64)
         .background(alignment: .bottom) {
             Image("inn-strip").resizable().frame(width: 300, height: 10).shadow(color: .black.opacity(0.8), radius: 4, y: 3).scaleEffect(x: laid ? 1 : 0).offset(y: 4)

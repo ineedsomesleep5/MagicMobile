@@ -58,7 +58,6 @@ struct ModernResultWord: View {
     var body: some View {
         Text(word).font(ModernStyle.font(.serif(.heavy), size: 84)).tracking(-3)
             .foregroundStyle(fill)
-            .shadow(color: ModernStyle.ground.opacity(0.85), radius: 6, y: 2)
             .lineLimit(1).minimumScaleFactor(0.4)
     }
 

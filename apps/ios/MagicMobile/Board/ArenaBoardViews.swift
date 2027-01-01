@@ -3269,7 +3269,7 @@ struct ArenaGameResultView: View {
             LookResultGround(model: LookResultModel(outcome: result, figure: hero.card?.card.name ?? hero.name, card: hero.card, landed: landed || reduceMotion))
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
-                LookBigWord(text: word, quiet: result == .defeat, delay: 0.15) { LookResultWord(word: word, outcome: result) }
+                LookBigWord(text: word, quiet: result == .defeat, delay: 0.15) { LookResultWord(word: word, outcome: result) }.modifier(LookResultHalo(outcome: result))
                     .accessibilityAddTraits(.isHeader).padding(.horizontal, 20)
                 if settled {
                     VStack(spacing: 18) {

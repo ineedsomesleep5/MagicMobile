@@ -58,7 +58,6 @@ struct InnResultWord: View {
     var body: some View {
         Text(word).font(InnStyle.font(.title, 66)).foregroundStyle(fill)
             .shadow(color: InnStyle.outline, radius: 0.5, y: 2)
-            .shadow(color: InnStyle.night.opacity(0.9), radius: 7, y: 2)
             .lineLimit(1).minimumScaleFactor(0.4)
     }
 

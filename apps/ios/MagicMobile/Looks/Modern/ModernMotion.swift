@@ -114,8 +114,9 @@ struct ModernTurnWord: View {
         LookBigWord(text: title, pace: 1.6) {
             Text(title).font(ModernStyle.font(.serif(.heavy), size: 46)).tracking(-1.3)
                 .foregroundStyle(mine ? ModernStyle.accentFill(0xF2DCAE) : ModernStyle.accentFill(0xC4D0F4))
-                .shadow(color: .black.opacity(0.9), radius: 7, y: 1).lineLimit(1).minimumScaleFactor(0.5)
+                .lineLimit(1).minimumScaleFactor(0.5)
         }
+        .shadow(color: .black.opacity(0.9), radius: 7, y: 1)
         .frame(width: 350, height: 90)
     }
 }

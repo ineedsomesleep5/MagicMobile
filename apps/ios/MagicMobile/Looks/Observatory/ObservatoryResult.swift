@@ -136,7 +136,6 @@ struct ObservatoryResultWord: View {
         Text(word).font(ObservatoryStyle.titleFont(76))
             .foregroundStyle(fill)
             .shadow(color: ObservatoryStyle.shade.opacity(0.95), radius: 2, y: 2)
-            .shadow(color: outcome == .victory ? ObservatoryStyle.glow.opacity(0.45) : ObservatoryStyle.shade.opacity(0.8), radius: 14)
             .lineLimit(1).minimumScaleFactor(0.4)
             // From its middle, so the size it lands with does not count.
             .background { if !snapshot { GeometryReader { proxy in

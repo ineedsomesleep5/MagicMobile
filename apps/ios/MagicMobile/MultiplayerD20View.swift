@@ -217,6 +217,7 @@ struct MultiplayerD20View: View {
         Group {
             if LookSkin.look != .today, playbackFinished { LookBigWord(text: headline) { arenaHeadline(wide: wide) } } else { arenaHeadline(wide: wide) }
         }
+            .shadow(color: .black.opacity(0.9), radius: 6)
             .accessibilityAddTraits(.isHeader)
             .frame(maxWidth: .infinity)
             .padding(.horizontal, wide ? 90 : 60)
@@ -230,7 +231,6 @@ struct MultiplayerD20View: View {
         Text(headline)
             .font(ArenaMenuStyle.title(wide ? 26 : LookSkin.look == .today ? 32 : 36, .bold))
             .foregroundStyle(ArenaGlass.text)
-            .shadow(color: .black.opacity(0.9), radius: 6)
             .lineLimit(1)
             .minimumScaleFactor(0.6)
     }

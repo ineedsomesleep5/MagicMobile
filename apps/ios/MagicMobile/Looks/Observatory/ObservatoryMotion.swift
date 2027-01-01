@@ -114,6 +114,7 @@ struct ObservatoryVersus: View {
             Group {
                 if met { LookBigWord(text: seat.title, delay: seat.mine ? 0.1 : 0, pace: 1.3) { title(seat.title, size) } } else { title(seat.title, size).opacity(0) }
             }
+            .shadow(color: ObservatoryStyle.shade, radius: 4)
             if let player = seat.name {
                 HStack(spacing: 5) {
                     if let tier = seat.tier { RankEmblem(tier: tier, size: size > 30 ? 22 : 17) }
@@ -126,7 +127,7 @@ struct ObservatoryVersus: View {
     }
 
     private func title(_ text: String, _ size: CGFloat) -> some View {
-        Text(text).font(ObservatoryStyle.font(.title, size: size)).foregroundStyle(ObservatoryStyle.title).shadow(color: ObservatoryStyle.shade, radius: 4).lineLimit(1).minimumScaleFactor(0.5)
+        Text(text).font(ObservatoryStyle.font(.title, size: size)).foregroundStyle(ObservatoryStyle.title).lineLimit(1).minimumScaleFactor(0.5)
     }
 }
 
@@ -141,8 +142,9 @@ struct ObservatoryTurnWord: View {
     var body: some View {
         LookBigWord(text: title, pace: 1.6) {
             Text(title).font(ObservatoryStyle.font(.title, size: 44)).foregroundStyle(mine ? ObservatoryStyle.brassBright : Color(hex: ObservatoryStyle.ice))
-                .shadow(color: ObservatoryStyle.shade.opacity(0.95), radius: 7).lineLimit(1).minimumScaleFactor(0.5)
+                .lineLimit(1).minimumScaleFactor(0.5)
         }
+        .shadow(color: ObservatoryStyle.shade.opacity(0.95), radius: 7)
         .frame(width: 340, height: 60)
         .overlay(alignment: .bottom) { ObservatoryWire(share: along, traveller: 15, rise: 9, inset: 10).frame(width: 300, height: 26).offset(y: 20) }
         .frame(width: 360, height: 90)
