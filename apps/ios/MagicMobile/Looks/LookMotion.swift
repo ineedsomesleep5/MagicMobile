@@ -129,8 +129,9 @@ private struct LookPageReveal: ViewModifier, Animatable {
         // A page long there may be drawn again while another one comes: only the end of a sweep may say that it is over.
         if way == .next || way == .play, p < 1 || LookPageTurn.swept > 0.5 { LookPageTurn.swept = min(1, p) }
         return content
-            .rotation3DEffect(.degrees(manner == .drop && way != .ground ? -11 * (1 - p) : 0), axis: (x: 1, y: 0, z: 0), anchor: .top, perspective: 0.5)
-            .offset(x: manner == .slide && way != .ground ? 34 * heading * left : 0, y: manner == .drop && way != .ground ? -16 * (1 - p) : 0)
+            // Only drawn so: a page that is laid out tipped has no screen edges, and its art stays short of them when it stands.
+            .modifier(LookPageTip(degrees: manner == .drop && way != .ground ? -11 * (1 - p) : 0, rise: manner == .drop && way != .ground ? -16 * (1 - p) : 0).ignoredByLayout())
+            .offset(x: manner == .slide && way != .ground ? 34 * heading * left : 0)
             .clipShape(LookPageClip(p: p, manner: manner, heading: heading))
             // Its value is the sweep's already: animated once more it would run behind it.
             .animation(nil) { $0.opacity(opacity) }
@@ -149,6 +150,20 @@ private struct LookPageReveal: ViewModifier, Animatable {
         case .drop: min(1, Double(p) * 2.2)
         default: 1
         }
+    }
+}
+
+/// A page that swings on its upper edge, as a board on its chains.
+private struct LookPageTip: GeometryEffect {
+    let degrees: CGFloat
+    let rise: CGFloat
+
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        var tip = CATransform3DIdentity
+        tip.m34 = -0.5 / max(size.width, size.height, 1)
+        tip = CATransform3DRotate(tip, degrees * .pi / 180, 1, 0, 0)
+        let middle = CATransform3DConcat(CATransform3DMakeTranslation(-size.width / 2, 0, 0), tip)
+        return ProjectionTransform(CATransform3DConcat(middle, CATransform3DMakeTranslation(size.width / 2, rise, 0)))
     }
 }
 
