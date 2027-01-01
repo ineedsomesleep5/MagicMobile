@@ -28,9 +28,9 @@ struct InnHome: View {
                 if plan.mug {
                     Image("inn-mug").resizable().frame(width: 100 * plan.zoom, height: 100 * plan.zoom).offset(x: 296.67 * plan.zoom, y: plan.y(480)).allowsHitTesting(false).accessibilityHidden(true)
                 }
-                pass.frame(width: plan.passWidth, height: 52).offset(x: 22, y: plan.passTop)
-                table(plan)
-                ways.frame(width: size.width, height: 44).offset(y: size.height - 46)
+                pass.frame(width: plan.passWidth, height: 52).lookArrive(1).offset(x: 22, y: plan.passTop)
+                table(plan).lookArrive(2)
+                ways.frame(width: size.width, height: 44).lookArrive(3).offset(y: size.height - 46)
             }
             .frame(width: size.width, height: size.height, alignment: .topLeading)
         }

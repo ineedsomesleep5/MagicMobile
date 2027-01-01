@@ -8,7 +8,7 @@ struct GameResumePrompt: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.62).ignoresSafeArea()
+            ArenaDim.color.opacity(0.62).ignoresSafeArea()
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 14) {
                 BrandMark(size: 40)
@@ -65,9 +65,11 @@ struct GameResumeNoticeBanner: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 4)
             Button(action: dismiss) {
-                Image(sign: "xmark").font(.system(size: 13, weight: .heavy))
-                    .foregroundStyle(LookSkin.current.light ? ArenaMenuStyle.dim : BrandTheme.inkSecondary)
-                    .frame(width: 44, height: 44)
+                LookClose {
+                    Image(sign: "xmark").font(.system(size: 13, weight: .heavy))
+                        .foregroundStyle(LookSkin.current.light ? ArenaMenuStyle.dim : BrandTheme.inkSecondary)
+                        .frame(width: 44, height: 44)
+                }
             }
             .accessibilityLabel(GameResumeText.dismiss)
         }

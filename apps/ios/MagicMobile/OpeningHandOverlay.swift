@@ -65,7 +65,7 @@ struct OpeningHandOverlay: View {
         GeometryReader { proxy in
             let landscape = proxy.size.width > proxy.size.height
             ZStack {
-                Color.black.opacity(0.84).ignoresSafeArea()
+                ArenaDim.color.opacity(0.84).ignoresSafeArea()
                 VStack(spacing: 0) {
                     VStack(spacing: 3) {
                         Text(String(localized: "Keep this hand?")).font(ArenaMenuStyle.title(landscape ? 25 : 33)).foregroundStyle(ArenaGlass.text).accessibilityAddTraits(.isHeader)
@@ -79,7 +79,7 @@ struct OpeningHandOverlay: View {
                     answers(landscape: landscape).padding(.bottom, landscape ? 10 : 18)
                 }
                 if let focused {
-                    Color.black.opacity(0.75).ignoresSafeArea().onTapGesture { close() }
+                    ArenaDim.color.opacity(0.75).ignoresSafeArea().onTapGesture { close() }
                     CardInspector(card: focused).padding(.horizontal, landscape ? 20 : 18).padding(.vertical, landscape ? 12 : 60)
                         .onTapGesture { close() }.transition(.scale(scale: 0.9).combined(with: .opacity))
                         .accessibilityHint("Tap to return to your hand")
@@ -145,7 +145,7 @@ struct OpeningHandOverlay: View {
             let width = min(116, (available - 72) / (CGFloat(count) * 0.5 + 0.62))
             let height = width * BattlefieldLayoutMetrics.magicCardHeightToWidth
             ZStack {
-                Color.black.opacity(0.78).ignoresSafeArea()
+                ArenaDim.color.opacity(0.78).ignoresSafeArea()
                 RadialGradient(colors: [MagicPalette.antiqueGold.opacity(0.16), .clear], center: .center,
                                startRadius: 10, endRadius: proxy.size.width * 0.7)
                     .ignoresSafeArea()
@@ -191,7 +191,7 @@ struct OpeningHandOverlay: View {
                     Spacer(minLength: 0)
                 }
                 if let focused {
-                    Color.black.opacity(0.6).ignoresSafeArea()
+                    ArenaDim.color.opacity(0.6).ignoresSafeArea()
                         .onTapGesture { withAnimation(.easeOut(duration: 0.2)) { self.focused = nil } }
                     let big = min(proxy.size.width - 56, 320)
                     CardTile(card: focused, selected: false, zoneName: "Opening hand", width: big,

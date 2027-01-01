@@ -15,11 +15,11 @@ struct GateHome: View {
                 GateHomeScene(plan: plan, commander: content.deck?.commander, colors: content.deck?.colors ?? [])
                 MenuHeader(name: content.name, rank: content.rank, rankTitle: content.rankTitle, friendsOnline: content.friendsOnline, unread: content.unread,
                            profile: content.openProfile, friends: content.friends, settings: content.settings)
-                features.frame(width: size.width, height: GateHomePlan.featuresHeight).offset(y: plan.featuresTop)
+                features.frame(width: size.width, height: GateHomePlan.featuresHeight).lookArrive(1).offset(y: plan.featuresTop)
                 Group {
-                    deck.frame(width: size.width, height: GateHomePlan.deckHeight).offset(y: plan.deckTop)
-                    ways.frame(width: size.width, height: GateHomePlan.waysHeight).offset(y: plan.waysTop)
-                    foot(plan).frame(width: size.width, height: plan.footHeight, alignment: .top).offset(y: plan.footTop)
+                    deck.frame(width: size.width, height: GateHomePlan.deckHeight).lookArrive(2).offset(y: plan.deckTop)
+                    ways.frame(width: size.width, height: GateHomePlan.waysHeight).lookArrive(3).offset(y: plan.waysTop)
+                    foot(plan).frame(width: size.width, height: plan.footHeight, alignment: .top).lookArrive(4).offset(y: plan.footTop)
                 }
                 .foregroundStyle(.white)
             }

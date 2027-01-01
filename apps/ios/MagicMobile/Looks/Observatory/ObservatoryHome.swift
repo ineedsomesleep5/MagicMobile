@@ -20,9 +20,9 @@ struct ObservatoryHome: View {
                 .position(x: plan.lens.x, y: plan.lens.y).accessibilityHidden(true)
             MenuHeader(name: content.name, rank: content.rank, rankTitle: content.rankTitle, friendsOnline: content.friendsOnline, unread: content.unread,
                        profile: content.openProfile, friends: content.friends, settings: content.settings)
-            features.frame(width: size.width, height: plan.featuresHeight).offset(y: plan.featuresTop)
-            ways.frame(width: size.width, height: 44).offset(y: plan.waysTop)
-            foot(plan).frame(width: size.width, height: plan.footHeight, alignment: .top).offset(y: plan.footTop)
+            features.frame(width: size.width, height: plan.featuresHeight).lookArrive(1).offset(y: plan.featuresTop)
+            ways.frame(width: size.width, height: 44).lookArrive(2).offset(y: plan.waysTop)
+            foot(plan).frame(width: size.width, height: plan.footHeight, alignment: .top).lookArrive(3).offset(y: plan.footTop)
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
     }

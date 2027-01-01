@@ -33,11 +33,13 @@ struct GameLogDrawer: View {
                         .foregroundStyle(.orange)
                 }
                 Spacer()
-                Button(action: close) {
-                    Image(sign: "xmark")
-                }
-                .buttonStyle(IconButtonStyle(small: true))
-                .accessibilityLabel("Close game log")
+                if LookSkin.look == .today {
+                    Button(action: close) {
+                        Image(sign: "xmark")
+                    }
+                    .buttonStyle(IconButtonStyle(small: true))
+                    .accessibilityLabel("Close game log")
+                } else { PlayBackButton(symbol: "xmark", identifier: "board.log.close", action: close).accessibilityLabel("Close game log") }
             }
 
             ScrollViewReader { proxy in
@@ -245,7 +247,16 @@ struct CompactActionFace<Label: View>: View {
 struct IconButtonStyle: ButtonStyle {
     var small = false
 
-    func makeBody(configuration: Configuration) -> some View {
+    @ViewBuilder func makeBody(configuration: Configuration) -> some View {
+        if LookSkin.look == .today { disc(configuration) } else {
+            // A small button on a look's table or panel stands on the look's own cut, never on a round disc.
+            configuration.label.font(ArenaMenuStyle.label(small ? 14 : 18, .black)).foregroundStyle(LookChip.words(on: false))
+                .frame(width: small ? 32 : 42, height: small ? 32 : 42).background(LookChip()).opacity(configuration.isPressed ? 0.7 : 1)
+                .frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+    }
+
+    private func disc(_ configuration: Configuration) -> some View {
         configuration.label
             .font(ArenaMenuStyle.label(small ? 12 : 16, .black))
             .foregroundStyle(.white)

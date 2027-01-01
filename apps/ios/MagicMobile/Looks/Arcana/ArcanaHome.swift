@@ -12,18 +12,18 @@ struct ArcanaHome: View {
     var body: some View {
         let plan = ArcanaHomePlan(size: size)
         ZStack(alignment: .topLeading) {
-            deck(plan).position(x: size.width / 2, y: plan.deckTop + ArcanaTarot.height(plan.deckWidth) / 2)
+            deck(plan).lookArrive(0).position(x: size.width / 2, y: plan.deckTop + ArcanaTarot.height(plan.deckWidth) / 2)
             MenuHeader(name: content.name, rank: content.rank, rankTitle: content.rankTitle, friendsOnline: content.friendsOnline, unread: content.unread,
                        profile: content.openProfile, friends: content.friends, settings: content.settings)
             if content.features.count > 2 { news.frame(width: size.width, height: 44).offset(y: 38) }
             ForEach(Array(content.features.prefix(2).enumerated()), id: \.element.id) { index, feature in
-                featureCard(feature, plan, left: index == 0)
+                featureCard(feature, plan, left: index == 0).lookArrive(1 + index)
                     .position(x: index == 0 ? plan.sideWidth / 2 + 1 : size.width - plan.sideWidth / 2 - 1, y: plan.sideMiddle)
             }
-            hand(plan)
-            play(plan).position(x: size.width / 2, y: plan.sunMiddle)
-            flank(pass, plan).position(x: plan.flankWidth / 2 + 4, y: plan.flankMiddle)
-            flank(rank, plan).position(x: size.width - plan.flankWidth / 2 - 4, y: plan.flankMiddle)
+            hand(plan).lookArrive(3)
+            play(plan).lookArrive(4).position(x: size.width / 2, y: plan.sunMiddle)
+            flank(pass, plan).lookArrive(5).position(x: plan.flankWidth / 2 + 4, y: plan.flankMiddle)
+            flank(rank, plan).lookArrive(6).position(x: size.width - plan.flankWidth / 2 - 4, y: plan.flankMiddle)
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
     }

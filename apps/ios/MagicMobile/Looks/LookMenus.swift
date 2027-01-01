@@ -98,6 +98,15 @@ struct LookIconFace: View {
     }
 }
 
+/// A close button's face: the look's own, or the one this place has always had.
+struct LookClose<Old: View>: View {
+    @ViewBuilder let old: Old
+
+    var body: some View {
+        if LookSkin.look == .today { old } else { LookIconFace(symbol: "xmark").frame(width: 44, height: 44).contentShape(Rectangle()) }
+    }
+}
+
 // MARK: Words
 
 /// A page's or a sheet's own title.

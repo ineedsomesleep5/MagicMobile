@@ -60,8 +60,11 @@ final class LookTourUITests: XCTestCase {
                 board("normal-battlefield", "CARD_DESIGN=fullArt|MAGICMOBILE_ARENA_HAND=spread", as: "full art hand spread"),
                 board("stack-response-prompt", "CARD_DESIGN=fullArt", as: "full art stack"),
                 board("opening-hand", "CARD_DESIGN=fullArt", as: "full art opening hand"),
-                board("victory", as: "victory first", 1.2), board("victory", as: "victory", 6),
-            ]
+                board("victory", as: "victory first", 1.2), board("victory", as: "victory", 6), board("defeat", as: "defeat", 6),
+            ] + [("versus", 1.6), ("table", 1.9), ("turn", 1.2), ("theirs", 1.2), ("roll", 6), ("up", 4), ("down", 4), ("award", 3), ("reward", 3)].map {
+                // The moments round a game (docs/MOTION.md), each as it stands once it has arrived.
+                Step("moment \($0.0)", "moment:\($0.0)", $0.1)
+            }
         // Tavern's cards also stand without their painted frames (Settings > Card Frames).
         if look == "tavern" {
             steps += ["normal-battlefield", "crowded-battlefield", "attached-permanents", "combat-arrows"].map { board($0, "CARD_FRAMES=off", as: "no frames \($0)") }

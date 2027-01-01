@@ -1719,3 +1719,15 @@ contradicting one.
   three-core Macs and, in a bench of 60 pictures, three times out of three on a six-core A18 Pro. Cure: an actor whose `unownedExecutor` is a
   `DispatchSerialQueue` of its own (`ArtQueue` in `Looks/ArtFocus.swift`), 60 pictures in 0.6 s. `FigureFitTests` checks every caller.
   The `why/*.txt.gz` beside a failed UI test holds a spindump: look for "exceeded cooperative thread limit".
+
+- **Every draft picture showed the page before it (2027-01-01).** The tour's fixtures (`MAGICMOBILE_UI_TEST_OPEN=draft:<step>`) all used one seed, so `tableKey` never
+  changed and the page kept the last step's draft; it looked like a slow Mac. Each step has its own seed now (`DraftHub.fixture`). When a fixture "never comes",
+  ask first whether anything in it is different from the one before. While there: `PackDraft.Pool` reads the card pool once into rows (colour and theme as
+  bits), eight times faster with exactly the same packs for the same seed.
+- **Effects that belong to one style (2027-01-01, Caleb).** Mechanics move the same in every look. How a word lands, a page turns, a panel opens, the versus screen, the
+  turn's word and a reward's page belong to the look: `Looks/LookManner.swift` (numbers, tested), `LookLetters.swift`, `LookMotion.swift`, `LookMoments.swift` and each
+  `Looks/<Look>/<Prefix>Motion.swift`. White-hot letters, splashes and a shaking page only where `manner.bursts` (Ink; `LookMannerTests`). Never write a burst into shared code.
+- **Letters are cut from the finished word.** `LookBigWord` draws the word once with `ImageRenderer` and cuts it where there is least ink, so painted titles and type move
+  alike and the last frame is the view itself. A view inside it must not report its place: check `\.lookSnapshot` (Observatory's Victory did).
+- **Film a look's own motion:** push to `ci/screens/motion/moments@<look>+pages@<look>` (`LookFilm.swift`, `board-motion.yml`), ten times slower, then `scripts/ci/board_motion_clip.sh`.
+

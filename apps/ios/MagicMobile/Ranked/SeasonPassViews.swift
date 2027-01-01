@@ -737,11 +737,13 @@ struct PassCeremony: View {
         case .gildedDeck: String(localized: "Gold on every card you play, and the season's trophy on your profile.")
         }
         ZStack {
-            ArenaGlass.ground.opacity(0.95).ignoresSafeArea()
-            RadialGradient(colors: [ArenaMenuStyle.gold.opacity(0.32), Color(red: 1, green: 0.5, blue: 0.2).opacity(0.08), .clear],
-                           center: UnitPoint(x: 0.5, y: 0.42), startRadius: 0, endRadius: 360)
-                .ignoresSafeArea()
-                .opacity(shown ? 1 : 0)
+            if LookSkin.look == .today {
+                ArenaGlass.ground.opacity(0.95).ignoresSafeArea()
+                RadialGradient(colors: [ArenaMenuStyle.gold.opacity(0.32), Color(red: 1, green: 0.5, blue: 0.2).opacity(0.08), .clear],
+                               center: UnitPoint(x: 0.5, y: 0.42), startRadius: 0, endRadius: 360)
+                    .ignoresSafeArea()
+                    .opacity(shown ? 1 : 0)
+            } else { LookMomentGround(model: LookMomentModel(kind: .rise, tint: ArenaMenuStyle.gold, landed: shown, middle: 0.43)) }
             VStack(spacing: 8) {
                 Text(String(localized: "Season pass reward")).font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
                 PrizeArt(reward: reward, season: season, commander: commander, width: verticalSize == .compact ? 104 : 170)
@@ -750,8 +752,8 @@ struct PassCeremony: View {
                     .opacity(shown ? 1 : 0)
                     .padding(.vertical, 18)
                 Text(title).font(ArenaMenuStyle.title(36)).foregroundStyle(ArenaMenuStyle.text)
-                    .shadow(color: Color(red: 0.98, green: 0.78, blue: 0.35).opacity(0.45), radius: 12)
-                    .multilineTextAlignment(.center)
+                    .shadow(color: Color(red: 0.98, green: 0.78, blue: 0.35).opacity(LookSkin.look == .today ? 0.45 : 0), radius: 12)
+                    .multilineTextAlignment(.center).lookArrive(2)
                 Text(note).font(ArenaMenuStyle.font(16, .medium)).foregroundStyle(ArenaMenuStyle.dim).multilineTextAlignment(.center)
                 HStack(spacing: 12) {
                     Button(String(localized: "Continue")) { close() }

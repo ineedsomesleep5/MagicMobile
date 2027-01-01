@@ -55,10 +55,10 @@ struct InkHome: View {
         let plan = InkHomePlan(size: size), name = nameFit(plan)
         ZStack(alignment: .topLeading) {
             field(plan)
-            deck(plan, name: name)
-            pass(plan, under: name)
-            play(plan)
-            across(plan)
+            deck(plan, name: name).lookArrive(1)
+            pass(plan, under: name).lookArrive(2)
+            play(plan).lookArrive(3)
+            across(plan).lookArrive(4)
             MenuHeader(name: content.name, rank: content.rank, rankTitle: content.rankTitle, friendsOnline: content.friendsOnline, unread: content.unread,
                        profile: content.openProfile, friends: content.friends, settings: content.settings)
                 .frame(width: size.width)
