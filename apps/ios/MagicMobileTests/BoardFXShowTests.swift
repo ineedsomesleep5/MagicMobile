@@ -292,4 +292,21 @@ final class BoardFXShowTests: XCTestCase {
         // A short one stays in the middle.
         XCTAssertEqual(BoardFXShow.steady(196.5, wide: 120, width: 393, focus: 350, nearest: 1.12), 196.5, accuracy: 0.01)
     }
+
+    /// A commander's name stands under its card and over the phase, or beside the card with the phone on its side: nothing covers a letter.
+    func testACommandersNameIsNeverBehindItsCard() {
+        for screen in [CGSize(width: 375, height: 667), CGSize(width: 393, height: 852), CGSize(width: 440, height: 956), CGSize(width: 667, height: 375), CGSize(width: 852, height: 393), CGSize(width: 956, height: 440)] {
+            let canvas = ArenaCanvas(screen: screen, look: .ink), stack = canvas.rect(canvas.layout.stack)
+            for theirs in [false, true] {
+                // The revealed card: a fifth larger, toward the middle and lower.
+                let card = theirs ? CGRect(x: stack.midX - stack.width * 1.4, y: stack.midY - stack.height * 0.46, width: stack.width * 1.2, height: stack.height * 1.2) : stack
+                let wide = BoardFXShow.nameWidth(screen: screen), letters = min(44, wide * 0.13)
+                let spot = BoardFXShow.nameSpot(screen: screen, stack: CGPoint(x: stack.midX, y: stack.midY), card: stack.size, theirs: theirs, tall: letters * 1.4)
+                let name = CGRect(x: spot.x - wide / 2, y: spot.y - letters / 2, width: wide, height: letters)
+                XCTAssertFalse(name.intersects(card), "\(Int(screen.width)) \(theirs)")
+                XCTAssertTrue(CGRect(origin: .zero, size: screen).contains(name), "\(Int(screen.width)) \(theirs)")
+                if screen.width < screen.height { XCTAssertLessThanOrEqual(name.maxY, canvas.primary.minY + 4, "\(Int(screen.width)) \(theirs)") }
+            }
+        }
+    }
 }

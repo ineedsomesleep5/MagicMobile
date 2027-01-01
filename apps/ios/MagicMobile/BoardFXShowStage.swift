@@ -215,13 +215,12 @@ extension BoardFXStage {
         guard surface.strength > 0, let (item, show) = show(running), case let .commander(full) = show.kind else { return }
         let (name, epithet) = BoardFXShow.title(full), motion = item.fx.usesMotion && !show.short
         let gone = BoardFXShow.smooth((show.length - item.t) / 0.25) * show.presence(at: item.t) * (motion ? 1 : BoardFXShow.smooth(item.t / 0.15))
-        // Never over the card it belongs to.
-        let plain = context.resolve(Self.named(name, surface)), tall = title?.size.height ?? plain.measure(in: CGSize(width: size.width - 40, height: 400)).height
-        let near = item.fx.usesMotion ? CGFloat(show.nearest) : 1, across = title?.size.width ?? size.width - 40
-        // Under the camera's cut-out, where the portraits begin, and off both edges, also while the board is near.
-        let eye = focus(show), card = anchors.stackPoint.y - anchors.stackSize.height / 2, roof = min(anchors.seats.values.map(\.minY).min() ?? 20, size.height * 0.14)
-        let middle = CGPoint(x: BoardFXShow.steady(size.width / 2, wide: across, width: size.width, focus: eye.x, nearest: near),
-                             y: max(card - tall * (epithet.isEmpty ? 0.75 : 1.15), eye.y + (roof - eye.y) / near + tall / 2))
+        let room = BoardFXShow.nameWidth(screen: size)
+        let plain = context.resolve(Self.named(name, surface)), tall = title?.size.height ?? plain.measure(in: CGSize(width: room, height: 400)).height
+        let near = item.fx.usesMotion ? CGFloat(show.nearest) : 1, across = title?.size.width ?? room
+        let spot = BoardFXShow.nameSpot(screen: size, stack: anchors.stackPoint, card: anchors.stackSize, theirs: show.controllerID != anchors.viewerID, tall: tall)
+        // Off both edges, also while the board is near.
+        let middle = CGPoint(x: BoardFXShow.steady(spot.x, wide: across, width: size.width, focus: focus(show).x, nearest: near), y: spot.y)
         var stood = 0.0
         context.drawLayer { layer in
             layer.opacity = gone
@@ -231,17 +230,16 @@ extension BoardFXStage {
                 layer.translateBy(x: middle.x - title.size.width / 2 - LookLetterStage.room, y: middle.y - title.size.height / 2 - LookLetterStage.room)
                 LookLetterStage.draw(title, at: motion ? max(0, item.t - BoardFXShow.nameLead) * pace : title.timing.total + 1, colors: .of(LookSkin.look, tint: .many), in: &layer)
             } else if !motion {
-                layer.draw(plain, in: CGRect(x: 20, y: middle.y - tall / 2, width: size.width - 40, height: tall))
+                layer.draw(plain, in: CGRect(x: middle.x - room / 2, y: middle.y - tall / 2, width: room, height: tall))
             }
         }
         guard !epithet.isEmpty else { return }
         var layer = context
         layer.opacity = gone * (motion ? BoardFXShow.smooth((item.t - stood) / 0.2) : 1)
         layer.addFilter(.shadow(color: .black.opacity(0.95), radius: 4, y: 2))
-        let small = context.resolve(Text(epithet).font(surface.title(Self.namePoints * 0.4)).foregroundStyle(Self.nameFace)), wide = small.measure(in: CGSize(width: 4000, height: 200)).width, shrink = min(1, (size.width - 40) / near / max(1, wide))
-        // No room between the name and the card in the middle: the card says it itself.
-        let foot = middle.y + tall * 0.58 + Self.namePoints * 0.24, over = show.controllerID != anchors.viewerID || abs(anchors.stackPoint.x - middle.x) < (anchors.stackSize.width + wide * shrink) / 2
-        guard foot <= card || !over else { return }
+        let small = context.resolve(Text(epithet).font(surface.title(Self.namePoints * 0.4)).foregroundStyle(Self.nameFace)), wide = small.measure(in: CGSize(width: 4000, height: 200)).width, shrink = min(1, room / near / max(1, wide))
+        // No room over the phase: the card says it itself.
+        guard middle.y + tall * 0.58 + Self.namePoints * 0.24 <= BoardFXShow.nameFloor(screen: size) else { return }
         layer.translateBy(x: middle.x, y: middle.y + tall * 0.58)
         layer.scaleBy(x: shrink, y: shrink)
         layer.draw(small, at: .zero)
@@ -303,9 +301,9 @@ extension NativeGameView {
     }
 
     /// What a show needs before its first frame.
-    func beginBoardShow(_ effect: ActiveBoardFX, _ show: BoardFXShow, _ focus: CGPoint, _ surface: BoardFXSurface, width: CGFloat) {
+    func beginBoardShow(_ effect: ActiveBoardFX, _ show: BoardFXShow, _ focus: CGPoint, _ surface: BoardFXSurface, screen: CGSize) {
         if case let .commander(name) = show.kind {
-            boardFXPlaces.title = BoardFXStage.sheet(BoardFXShow.title(name).name, surface, width: (width - 40) / CGFloat(show.nearest), scale: UITraitCollection.current.displayScale).map { (effect.id, $0) }
+            boardFXPlaces.title = BoardFXStage.sheet(BoardFXShow.title(name).name, surface, width: BoardFXShow.nameWidth(screen: screen) / CGFloat(show.nearest), scale: UITraitCollection.current.displayScale).map { (effect.id, $0) }
         }
         beginBoardCamera(effect, show, focus)
     }
