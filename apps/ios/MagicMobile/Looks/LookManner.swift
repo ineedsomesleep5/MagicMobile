@@ -32,6 +32,8 @@ enum LookManner: String, CaseIterable, Sendable {
     func stays(crowd: Bool) -> Double { (crowd ? 2.2 : 1.75) + (self == .neon ? 0.3 : 0) }
     /// How far its letters lean, as a share of their height: a word is cut between them along that line.
     var lean: CGFloat { self == .neon ? 0.21 : 0 }
+    /// From page to page its sweep is an edge: behind it lies the new page, before it still the old one.
+    var wipes: Bool { self == .slide || self == .gild || self == .stars || self == .stone }
 }
 
 extension AppLook {

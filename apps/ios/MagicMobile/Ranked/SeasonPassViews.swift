@@ -779,7 +779,7 @@ struct PassCeremony: View {
         VStack(spacing: 8) {
             Text(title).font(ArenaMenuStyle.title(36)).foregroundStyle(ArenaMenuStyle.text)
                 .shadow(color: Color(red: 0.98, green: 0.78, blue: 0.35).opacity(LookSkin.look == .today ? 0.45 : 0), radius: 12)
-                .multilineTextAlignment(.center).lookArrive(2)
+                .multilineTextAlignment(.center).lookArrive(2, onPage: false)
             Text(note).font(ArenaMenuStyle.font(16, .medium)).foregroundStyle(ArenaMenuStyle.dim).multilineTextAlignment(.center)
         }
     }

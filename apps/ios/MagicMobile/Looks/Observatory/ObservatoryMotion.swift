@@ -5,9 +5,11 @@ import SwiftUI
 
 // MARK: From page to page
 
-/// A lens opens from the middle: a brass ring with its marks, the night sky outside it.
+/// A lens opens from the middle: a brass ring with its marks.
 struct ObservatorySweep: View {
     let p: CGFloat
+    /// The night sky outside it.
+    let bare: Bool
 
     var body: some View {
         Canvas { context, size in
@@ -16,7 +18,8 @@ struct ObservatorySweep: View {
             func ring(_ r: CGFloat) -> Path { Path(ellipseIn: CGRect(x: middle.x - r, y: middle.y - r, width: 2 * r, height: 2 * r)) }
             var outside = Path(CGRect(origin: .zero, size: size))
             outside.addPath(ring(radius))
-            context.fill(outside, with: .color(Color(hex: ObservatoryStyle.night).opacity(min(1, p * 7))), style: FillStyle(eoFill: true))
+            if bare { context.fill(outside, with: .color(Color(hex: ObservatoryStyle.night).opacity(min(1, p * 7))), style: FillStyle(eoFill: true)) }
+            LookSweep.hold(size, in: &context)
             let fade = Double(min(1, p * 8))
             context.stroke(ring(radius + 7), with: .color(Color(hex: 0x6E5526).opacity(fade)), lineWidth: 14)
             context.stroke(ring(radius + 13), with: .color(ObservatoryStyle.brassBright.opacity(fade)), lineWidth: 1.5)
