@@ -116,11 +116,8 @@ struct ArcanaVersus: View {
         let count = CGFloat(model.opponents.count), wide = min((w - 24 - 8 * (count - 1)) / count, 168), high = ArcanaTarot.height(wide)
         return HStack(alignment: .top, spacing: 8) {
             ForEach(Array(model.opponents.enumerated()), id: \.element.id) { index, seat in
-                VStack(spacing: 7) {
-                    ArcanaTarot(name: seat.commander, title: "", width: wide).shadow(color: Color(hex: ArcanaStyle.ink, opacity: 0.3), radius: 8, y: 6)
-                    Group {
-                        if met { LookBigWord(text: seat.title, delay: 0.05 * Double(index), pace: 1.3) { words(seat.title, 20, lines: 2) } } else { words(seat.title, 20, lines: 2).opacity(0) }
-                    }
+                VStack(spacing: 12) {
+                    ArcanaTarot(name: seat.commander.isEmpty ? nil : seat.commander, title: seat.title, width: wide).shadow(color: Color(hex: ArcanaStyle.ink, opacity: 0.3), radius: 8, y: 6)
                     person(seat, width: wide)
                 }
                 .frame(width: wide)
@@ -132,8 +129,8 @@ struct ArcanaVersus: View {
         .frame(width: w, height: bottom - top, alignment: .center).offset(x: x, y: top + max(0, (bottom - top - high - 80) * -0.2))
     }
 
-    private func words(_ text: String, _ size: CGFloat, lines: Int = 1) -> some View {
-        Text(ArcanaStyle.curly(text)).font(ArcanaStyle.font(.word, size)).foregroundStyle(ArcanaStyle.inkColor).lineLimit(lines).minimumScaleFactor(0.6).multilineTextAlignment(.center)
+    private func words(_ text: String, _ size: CGFloat) -> some View {
+        Text(ArcanaStyle.curly(text)).font(ArcanaStyle.font(.word, size)).foregroundStyle(ArcanaStyle.inkColor).lineLimit(1).minimumScaleFactor(0.6).multilineTextAlignment(.center)
     }
 
     @ViewBuilder private func person(_ seat: LookVersusModel.Seat, width: CGFloat) -> some View {
