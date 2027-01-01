@@ -104,6 +104,7 @@ struct PackDraftScreen: View {
             }
             footer
         }
+        .modifier(EmberPullStage(pack: packKey))
         .background(DraftHaze(look: look))
         .overlay {
             if deckOpen {
