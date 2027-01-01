@@ -25,6 +25,8 @@ draw a scene need one for each way the phone is held: the scene at the left, the
 Check three more things sideways: a button in the look's colour on a field of that colour (Ink's lime on lime), a number that hangs below its portrait at the foot of the screen
 (Observatory's life), and a word that is drawn larger than its frame next to a second button (Ink's phase).
 
+- A name on a picture is `ArenaMenuStyle.caption` on a foot of `captionShade`, never `text` on a fade to the page's ground: on a light look that is navy on grey haze. Where the whole
+  picture dissolves into a light page instead, it has to be gone before the name starts (`PlayPage.heroBand`). A way in with a picture is the look's own `LookDoor`.
 - `.frame(maxWidth:maxHeight:)` takes all the room it is offered, so a panel with little in it stands as a tall empty box. To be "as high as its content, at most this", measure it in a
   small `Layout` (`ArenaPanelSize`).
 - A pinned heading covers what a list scrolls to when the list is hardly taller than the row: no pinned headings on a phone on its side.
