@@ -57,6 +57,16 @@ final class BoardFieldTests: XCTestCase {
         XCTAssertEqual(ArenaRowFit.split([Int](), count: 2), [[]])
     }
 
+    /// Seven across come a little under the least size instead of one being cut off at the edge (pictures, 2027-01-01).
+    func testFourteenCreaturesBesideAnArtifactAreAllInView() throws {
+        for (width, scale) in [(CGFloat(390), CGFloat(1)), (440, 1.13)] {
+            let region = CGRect(x: 0, y: 413, width: width, height: 247 * scale)
+            let creatures = try lane(.creatures, BoardField.lanes(in: region, seam: .top, creatures: ones(14), others: ones(1), lands: ones(6), rules: BoardField.Rules().scaled(scale)))
+            XCTAssertEqual(creatures.rows, 2)
+            XCTAssertFalse(creatures.slides, "\(width) wide")
+        }
+    }
+
     func testABiggerSideSlidesAndCutsItsLastCard() throws {
         let creatures = try lane(.creatures, BoardField.lanes(in: yours, seam: .top, creatures: ones(20), others: ones(9), lands: ones(9)))
         XCTAssertTrue(creatures.slides)

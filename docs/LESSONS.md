@@ -7,6 +7,24 @@ lost time to a trap, or learned how a tool or service really behaves.
 Write an entry for what the next agent would otherwise rediscover. Skip what the code, a commit
 message or another doc already makes plain. Link to that doc instead.
 
+## A drawn background takes no touch, so the tile under it must (2027-01-01)
+
+"The commander's pop-up won't open" in Tavern, and the same in Ink, Ember and Observatory. Every look draws its rows, chips and panels with `.allowsHitTesting(false)`, and a plain button takes
+touches only where it shows something: on a tile, the strokes of its words. Anything else fell through to the dimmed table, which closes the panel. `LookPanel`, `LookRow`, `LookChip` and
+`LookTabFace` now lay a clear shape under what they draw (`takesTouches`, `Looks/LookGame.swift`), and a player's panel keeps the touches beside its tiles.
+
+- Test a tile at its corner, not at its middle: the middle is where the words are, and the test passes or fails by the letter it hits.
+- A launch argument (`-magicmobile.look ink`) can't be changed by anything in the app. A test that chooses another look starts with `MAGICMOBILE_UI_TEST_LOOK` instead.
+
+## See every screen without a simulator: the app as a Mac window (2027-01-01)
+
+`scripts/looks/mac-window/` builds a copy of the whole app for the Mac (`build.sh`, 1 to 4 minutes) and walks it through boards, pages and moments in a window of a phone's size (`tour.sh`, about 4
+seconds a picture, two or three looks side by side). It can't show touch, the Dynamic Island or a phone's frame times: those stay with GitHub's `ios-screens.yml` and the phone.
+
+- A copy with a new identifier is a new player. The first run signed up an empty guest on the live server; `prep.py` now points every address of ours nowhere, and stops if it finds none.
+- `UIScreen.main` is the whole screen, in this window and in iPad split view: measure the window.
+- Words found in a picture are often teeth, folds or branches. `ArtFocus` leaves out only lettering that can be read (`FigureFit.isWord`), or the face goes with it.
+
 ## What a finger moves must not be state of the whole board (2027-01-01)
 
 Sliding along the hand felt rough on a phone in every look. `liftedCardID` and `inspectedCard` were `@State` of `NativeGameView`, so every card the finger crossed redrew the board, its

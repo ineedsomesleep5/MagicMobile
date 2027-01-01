@@ -143,6 +143,7 @@ struct MagicMobileApp: App {
         if let board = ProcessInfo.processInfo.environment["MAGICMOBILE_UI_TEST_BOARD_APPEARANCE"] {
             UserDefaults.standard.set(board, forKey: BoardAppearancePreference.key)
         }
+        if let look = ProcessInfo.processInfo.environment["MAGICMOBILE_UI_TEST_LOOK"] { UserDefaults.standard.set(look, forKey: AppLook.key) }
         #endif
     }
 

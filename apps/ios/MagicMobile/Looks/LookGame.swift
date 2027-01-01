@@ -5,6 +5,14 @@ import SwiftUI
 // pieces (ArenaGlassPanel, ArenaGlassRow, ArenaStackTab, TavernMenu, ...) ask here whenever a look is on, so no page needs to know.
 // Each look keeps its own in `<Look>/<Prefix>Game.swift`. Today's look never comes here.
 
+private extension View {
+    /// What is drawn takes no touch, its place does: all of a row answers, and not only the strokes of its words. Touches that fell through a
+    /// player's panel reached the dimmed table, which closed it (Caleb, 2027-01-01: the commander's pop-up would not open).
+    func takesTouches(_ on: Bool = true) -> some View {
+        allowsHitTesting(false).background { if on { Color.clear.contentShape(Rectangle()) } }
+    }
+}
+
 // MARK: Panels
 
 /// What stands behind a panel: a question over the dimmed table, a list that opens from a button, a dialog.
@@ -26,7 +34,7 @@ struct LookPanel: View {
             default: ModernPanel(kind: kind)
             }
         }
-        .allowsHitTesting(false).accessibilityHidden(true)
+        .accessibilityHidden(true).takesTouches(kind != .slip)
     }
 
     /// The panel's outline, which cuts what scrolls inside it.
@@ -60,7 +68,7 @@ struct LookRow: View {
             default: ModernRow(state: state)
             }
         }
-        .allowsHitTesting(false).accessibilityHidden(true)
+        .accessibilityHidden(true).takesTouches()
     }
 }
 
@@ -80,7 +88,7 @@ struct LookTabFace: View {
             default: ModernTabFace()
             }
         }
-        .allowsHitTesting(false).accessibilityHidden(true)
+        .accessibilityHidden(true).takesTouches()
     }
 }
 
@@ -118,7 +126,7 @@ struct LookChip: View {
             default: ModernChip(on: on)
             }
         }
-        .allowsHitTesting(false).accessibilityHidden(true)
+        .accessibilityHidden(true).takesTouches()
     }
 
     /// The words on it.

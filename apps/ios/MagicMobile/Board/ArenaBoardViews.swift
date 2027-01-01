@@ -1172,7 +1172,7 @@ struct ArenaStackCard: View {
         ZStack {
             if let card = sourceCard, Self.isAbility(object) {
                 Button { inspect(card) } label: {
-                    ArenaAbilityCard(source: card, text: object.rulesText ?? object.displayName, size: size)
+                    ArenaAbilityCard(source: card, text: object.rulesText ?? object.displayName, size: size).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             } else if let card = object.displaySourceCard {
@@ -1180,7 +1180,7 @@ struct ArenaStackCard: View {
                     // The printed card already shows its power and toughness: no badges over it.
                     CardTile(card: card, selected: false, zoneName: "Stack", width: size.width, height: size.height,
                              ignoreTappedRotation: true, imageVariant: .inspection)
-                        .allowsHitTesting(false)
+                        .allowsHitTesting(false).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             } else {
@@ -2389,6 +2389,8 @@ struct ArenaPlayerCard: View {
         }
         .frame(width: 300)
         .modifier(ArenaGlassPanel(cornerRadius: 18, opacity: 0.96))
+        // A touch beside its tiles stays on it; only the table around it puts it away.
+        .contentShape(Rectangle()).onTapGesture {}
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("arena.playerCard")
     }
@@ -2591,7 +2593,7 @@ struct ArenaChoiceBrowser: View {
                                         .shadow(color: .black.opacity(0.6), radius: 6, y: 3)
                                     Text(option.label).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaGlass.text)
                                 }
-                                .frame(minWidth: 64, minHeight: 88)
+                                .frame(minWidth: 64, minHeight: 88).contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             .modifier(ArenaChoiceAccessibility(option: option))
