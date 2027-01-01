@@ -165,6 +165,7 @@ struct NativeGameView: View {
     @AppStorage(CardDesign.key) var cardDesign = CardDesign.look
     @AppStorage(CardFramesPreference.hearthKey) var hearthCardFrames = CardFramesPreference.hearthDefault
     @AppStorage(CardFramesPreference.arenaKey) var arenaCardFrames = CardFramesPreference.arenaDefault
+    @AppStorage(CardFramesPreference.tavernKey) var tavernCardFrames = CardFramesPreference.tavernDefault
     /// The Arena hand opened by a touch (it rests tucked otherwise).
     @State var arenaHandOpen = false
     /// Triggers still to answer from an order chosen in the Arena ability browser, in the order XMage takes them

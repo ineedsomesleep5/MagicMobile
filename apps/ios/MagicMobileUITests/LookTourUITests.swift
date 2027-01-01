@@ -31,11 +31,16 @@ final class LookTourUITests: XCTestCase {
         init(_ name: String, _ step: String, _ wait: TimeInterval = 3.5) { self.name = name; self.step = step; self.wait = wait }
     }
 
-    private func boards(_ look: String) {
+    /// Today's look keeps its own tests (BoardPolishUITests, ScreenTourUITests); here only what changed with the new looks.
+    func testTodayBoards() {
+        boards("today", only: ["normal-battlefield", "stack-response-prompt", "stack-tray", "ability-showcase", "ability-choice", "mode-choice", "ask replacement", "full art stack"])
+    }
+
+    private func boards(_ look: String, only names: Set<String>? = nil) {
         func board(_ state: String, _ switches: String = "", as name: String? = nil, _ wait: TimeInterval = 3.5) -> Step {
             Step(name ?? state, "board:" + state + (switches.isEmpty ? "" : "|" + switches), wait)
         }
-        let steps = [
+        var steps = [
             board("normal-battlefield", "", 7), board("normal-battlefield", "MAGICMOBILE_ARENA_HAND=pop", as: "hand pop"),
             board("normal-battlefield", "MAGICMOBILE_ARENA_HAND=spread", as: "hand spread"),
         ] + ["crowded-battlefield", "attached-permanents", "combat-arrows", "first-strike", "stack-response-prompt", "stack-tray", "ability-showcase",
@@ -57,6 +62,11 @@ final class LookTourUITests: XCTestCase {
                 board("opening-hand", "CARD_DESIGN=fullArt", as: "full art opening hand"),
                 board("victory", as: "victory first", 1.2), board("victory", as: "victory", 6),
             ]
+        // Tavern's cards also stand without their painted frames (Settings > Card Frames).
+        if look == "tavern" {
+            steps += ["normal-battlefield", "crowded-battlefield", "attached-permanents", "combat-arrows"].map { board($0, "CARD_FRAMES=off", as: "no frames \($0)") }
+        }
+        if let names { steps = steps.filter { names.contains($0.name) } }
         start(look, steps)
         walk(look, steps) { step in
             // What the table opens by touch.

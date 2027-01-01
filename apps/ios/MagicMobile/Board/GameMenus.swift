@@ -380,7 +380,7 @@ struct GameManagementMenu: View {
                     // Only today's look has two tables.
                     if LookSkin.look == .today { BoardModePicker() }
                     FullArtCardsToggle()
-                    if LookSkin.look == .today { CardFramesToggle() }
+                    CardFramesToggle()
                     PortraitModeToggle(isOn: $portraitModeEnabled)
                     FollowTurnsToggle()
                     AutoPassAfterCastToggle()

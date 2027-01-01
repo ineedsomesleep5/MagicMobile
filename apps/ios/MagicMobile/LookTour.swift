@@ -59,6 +59,8 @@ struct LookTourHost<Page: View>: View {
         for (key, value) in step.switches { setenv(key, value, 1) }
         // `CARD_DESIGN=fullArt`: the board with our own cards, beside the same board with the printed ones.
         UserDefaults.standard.set(step.switches["CARD_DESIGN"], forKey: CardDesign.key)
+        // `CARD_FRAMES=off`: Tavern's battlefield without its painted frames.
+        UserDefaults.standard.set(step.switches["CARD_FRAMES"] != "off", forKey: CardFramesPreference.tavernKey)
         if let board = step.board { setenv("MAGICMOBILE_DESIGN_PREVIEW", board, 1) } else { unsetenv("MAGICMOBILE_DESIGN_PREVIEW") }
         if let page = step.page, page != "home" { setenv("MAGICMOBILE_UI_TEST_OPEN", page, 1) } else { unsetenv("MAGICMOBILE_UI_TEST_OPEN") }
     }

@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: 'One test class (ScreenTourUITests) or class/test; empty runs everything'
+        description: 'One test class (ScreenTourUITests), class/test or class/test+test; empty runs everything'
         default: ''
   push:
     # ci/screens/motion/* films the board's effects instead (board-motion.yml).

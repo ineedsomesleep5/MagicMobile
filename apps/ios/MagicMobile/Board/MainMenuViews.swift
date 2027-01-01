@@ -227,7 +227,7 @@ struct BoardOptions: View {
 
     var body: some View {
         SettingColumns {
-            // Only today's look has two tables, and frames to turn on for its cards.
+            // Only today's look has two tables.
             if AppLook.resolved(look) == .today {
                 SettingChoice(title: String(localized: "Table"),
                               options: BoardMode.allCases.map { ($0.rawValue, $0.title, "settings.boardMode.\($0.title)") }, selection: $mode)
@@ -238,7 +238,7 @@ struct BoardOptions: View {
                           options: MagicMotion.Setting.allCases.map { ($0.rawValue, $0.title, "settings.reduceMotion.\($0.title)") }, selection: $motion)
         } second: {
             FullArtCardsToggle()
-            if AppLook.resolved(look) == .today { CardFramesToggle() }
+            CardFramesToggle()
             SeasonPassLooks()
         }
     }
@@ -415,8 +415,18 @@ struct CardFramesToggle: View {
     @AppStorage(BoardMode.key) private var mode = BoardMode.defaultValue
     @AppStorage(CardFramesPreference.hearthKey) private var hearth = CardFramesPreference.hearthDefault
     @AppStorage(CardFramesPreference.arenaKey) private var arena = CardFramesPreference.arenaDefault
+    @AppStorage(CardFramesPreference.tavernKey) private var tavern = CardFramesPreference.tavernDefault
+    @AppStorage(AppLook.key) private var look = AppLook.defaultValue
 
     var body: some View {
+        switch AppLook.resolved(look) {
+        case .today: today
+        case .tavern: SettingToggle(title: "Card Frames", isOn: $tavern, identifier: "settings.cardFrames").modifier(TavernSettingsPanel())
+        default: EmptyView()
+        }
+    }
+
+    @ViewBuilder private var today: some View {
         let isArena = BoardMode.resolved(mode) == .arena
         SettingToggle(title: "Card Frames", isOn: isArena ? $arena : $hearth, identifier: "settings.cardFrames",
                      subtitle: isArena ? "Tavern frames on the Arena board's battlefield cards. Off, they show the card's art without the frame."

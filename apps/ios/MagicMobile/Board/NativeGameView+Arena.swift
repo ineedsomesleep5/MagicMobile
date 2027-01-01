@@ -79,7 +79,7 @@ extension NativeGameView {
         .environment(\.tavernBoard, true)
         .environment(\.arenaBoard, true)
         .modifier(LookTints(look: look, yours: human.commanders?.compactMap(\.name) ?? [], theirs: opponent.commanders?.compactMap(\.name) ?? []))
-        .environment(\.look, look).environment(\.cardDesign, cardDesign)
+        .environment(\.look, look).environment(\.cardDesign, cardDesign).environment(\.cardFrames, look == .tavern ? tavernCardFrames : arenaCardFrames)
         .environment(\.arenaTableTheme, look == .today ? worldTable : .walnut)
         .environment(\.boardFXSurface, look == .today ? .today(theme: worldTable) : .look(look))
         .environment(\.arenaWorldMotion, motion)

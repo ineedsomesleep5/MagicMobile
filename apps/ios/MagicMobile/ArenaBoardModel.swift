@@ -29,6 +29,9 @@ enum CardFramesPreference {
     static let arenaKey = "magicmobile.cardFrames.arena"
     static let hearthDefault = true
     static let arenaDefault = false
+    /// The Tavern look's painted frames; off, its cards are the art in a thin border (Caleb, 2026-12-31: "add frames or take off frames").
+    static let tavernKey = "magicmobile.cardFrames.tavern"
+    static let tavernDefault = true
 }
 
 /// How a pile stands on the table. Uprights fan out from the point under the camera, so a pile left of it leans left and one
