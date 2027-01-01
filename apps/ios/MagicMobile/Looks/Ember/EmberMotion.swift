@@ -193,8 +193,9 @@ extension GraphicsContext {
 
 // MARK: From page to page
 
-/// Three slanted stripes, magenta, cyan and ink, run across; half way they cover everything, and there the new page stands. A game's
-/// opening begins with the same three.
+/// Slanted stripes run across: magenta, cyan, then a broad violet one with a print's dots and a bright hem. Half way they cover everything, and
+/// there the new page stands. However long that page takes to be built, what one sees meanwhile is the stripe. A game's opening begins with
+/// the same ones.
 struct EmberSweep: View {
     let p: CGFloat
     let heading: CGFloat
@@ -206,12 +207,32 @@ struct EmberSweep: View {
             Canvas { context, size in
                 let u = size.width / 780
                 if heading < 0 { context.translateBy(x: size.width, y: 0); context.scaleBy(x: -1, y: 1) }
-                for (color, late, tail) in [(EmberStyle.magenta, 0, 0), (EmberStyle.cyan, 0.05, 0), (EmberStyle.ink, 0.1, tail)] as [(UInt32, CGFloat, CGFloat)] {
-                    let q = min(1, max(0, (p - late) / 0.9)), x = (-1500 + (3200 + tail) * q * q * (3 - 2 * q)) * u
+                /// From `from` to `to` along the page's head; every edge leans alike.
+                func band(_ x: CGFloat, _ from: CGFloat, _ to: CGFloat) -> Path {
                     var path = Path()
-                    path.addLines([CGPoint(x: x - (400 + tail) * u, y: -10), CGPoint(x: x + 1060 * u, y: -10), CGPoint(x: x + 700 * u, y: size.height + 10), CGPoint(x: x - (760 + tail) * u, y: size.height + 10)]); path.closeSubpath()
-                    context.fill(path, with: .color(Color(hex: color)))
+                    path.addLines([CGPoint(x: x + from * u, y: -10), CGPoint(x: x + to * u, y: -10), CGPoint(x: x + (to - 360) * u, y: size.height + 10), CGPoint(x: x + (from - 360) * u, y: size.height + 10)]); path.closeSubpath()
+                    return path
                 }
+                func way(_ late: CGFloat, _ tail: CGFloat) -> CGFloat { let q = min(1, max(0, (p - late) / 0.9)); return (-1500 + (3200 + tail) * q * q * (3 - 2 * q)) * u }
+                context.fill(band(way(0, 0), -400, 1060), with: .color(Color(hex: EmberStyle.magenta)))
+                context.fill(band(way(0.05, 0), -400, 1060), with: .color(Color(hex: EmberStyle.cyan)))
+                let x = way(0.1, tail), foot = -400 - tail, broad = band(x, foot, 1060)
+                context.fill(broad, with: .linearGradient(Gradient(colors: [Color(hex: 0x7A1FC0), Color(hex: 0x4A1390), Color(hex: 0x2C0B63)]), startPoint: CGPoint(x: x + 1060 * u, y: 0), endPoint: CGPoint(x: x + foot * u, y: size.height)))
+                context.fill(band(x, 820, 880), with: .color(Color(hex: EmberStyle.magenta, opacity: 0.85)))
+                context.fill(band(x, 300, 620), with: .color(Color(hex: 0x9A35E0, opacity: 0.4)))
+                // The dots go with the stripe and shrink towards its head.
+                let step = 34 * u
+                var dots = Path(), row = 0
+                for y in stride(from: 0, through: size.height, by: step * 0.86) {
+                    let lean = -360 * u * y / max(size.height, 1) + (row.isMultiple(of: 2) ? 0 : step / 2); row += 1
+                    for column in 0..<16 {
+                        let at = x + foot * u + 50 * u + lean + CGFloat(column) * step, r = step * 0.42 * (1 - CGFloat(column) / 16)
+                        if at > -step, at < size.width + step { dots.addEllipse(in: CGRect(x: at - r, y: y - r, width: 2 * r, height: 2 * r)) }
+                    }
+                }
+                context.fill(dots, with: .color(Color(hex: EmberStyle.magenta, opacity: 0.5)))
+                context.fill(band(x, foot - 26, foot + 8), with: .color(Color(hex: EmberStyle.yellow)))
+                context.fill(band(x, foot + 8, foot + 40), with: .color(Color(hex: EmberStyle.ink)))
             }
             .allowsHitTesting(false)
         }
@@ -247,8 +268,62 @@ struct EmberTurnWord: View {
 
 // MARK: A new rank, an award, a reward
 
-/// Rays in the prize's own colour and two slabs, cyan and magenta, that cross behind it as it lands, with sparks; then all of it stands. A
-/// rank lost is the same page, cold, without rays or sparks.
+/// Rays from behind something, light there and deep at the page's edge, with a print's dots growing towards it: the ground a comic gives a hero.
+struct EmberBurst {
+    let at: CGPoint
+    /// Where the deepest tone is reached.
+    let near: CGFloat
+    /// From the middle out, five of them.
+    let tones: [UInt32]
+    let ray: UInt32
+    /// From one dot to the next.
+    let step: CGFloat
+    let seed: Int
+    var light = 0.16
+
+    func paint(_ cg: CGContext, _ size: CGSize) {
+        let far = hypot(size.width, size.height)
+        if let fill = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: tones.map { EmberStyle.cg($0) } as CFArray, locations: [0, 0.22, 0.5, 0.78, 1]) {
+            cg.drawRadialGradient(fill, startCenter: at, startRadius: 0, endCenter: at, endRadius: near, options: .drawsAfterEndLocation)
+        }
+        // No two rays as wide as each other.
+        var turn = 0.13, index = seed
+        while turn < 2 * .pi {
+            let gap = 0.09 + 0.1 * EmberTime.chance(index), wide = 0.05 + 0.1 * EmberTime.chance(index + 7)
+            cg.move(to: at)
+            for a in [turn, turn + wide] { cg.addLine(to: CGPoint(x: at.x + cos(a) * far, y: at.y + sin(a) * far)) }
+            cg.closePath(); cg.setFillColor(index.isMultiple(of: 3) ? UIColor.white.withAlphaComponent(light).cgColor : EmberStyle.cg(ray, 0.34)); cg.fillPath()
+            turn += wide + gap; index += 1
+        }
+        cg.setFillColor(EmberStyle.cg(tones[4], 0.75))
+        for row in 0...Int(size.height / (step * 0.86)) {
+            let y = CGFloat(row) * step * 0.86
+            for column in 0...Int(size.width / step) {
+                let x = (CGFloat(column) + (row.isMultiple(of: 2) ? 0 : 0.5)) * step, r = step * 0.5 * min(1, max(0, (hypot(x - at.x, y - at.y) / near - 0.42) / 0.5))
+                if r > 0.4 { cg.fillEllipse(in: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)) }
+            }
+        }
+    }
+}
+
+/// The jagged star a blow leaves, longer along one line if `long` says so. A point that would reach into one of `clear` stays short;
+/// stars laid over each other are all judged by the largest, `judged` times this one.
+enum EmberStar {
+    static func path(_ at: CGPoint, _ size: CGFloat, long: CGFloat = 0, along: CGFloat = 0, points: Int = 18, seed: Int, clear: [CGRect] = [], judged: CGFloat = 1) -> Path {
+        Path { path in
+            path.addLines((0..<points * 2).map { i in
+                let a = CGFloat(i) / CGFloat(points) * .pi, flat = abs(cos(a)), far = i.isMultiple(of: 2) ? size * (1 + 0.27 * CGFloat(EmberTime.chance(i * 3 + seed))) + long * pow(flat, 5) : size * (long > 0 ? 0.8 + 0.25 * flat : 0.76)
+                func tip(_ far: CGFloat) -> CGPoint { CGPoint(x: at.x + cos(a + along) * far, y: at.y + sin(a + along) * far) }
+                return i.isMultiple(of: 2) && [0.4, 0.55, 0.7, 0.85, 1].contains { share in clear.contains { $0.contains(tip(far * judged * share)) } } ? tip(size * 0.6) : tip(far)
+            })
+            path.closeSubpath()
+        }
+    }
+}
+
+/// The page a prize comes down on: rays in its own colour that go over into magenta, two long slabs that shoot across behind it, a star where it
+/// lands, sparks; the words stand in the dark at the foot. A rank lost is the same page gone cold: the rays sunk, the slabs and the star dull,
+/// rain across it, nothing that flies.
 struct EmberMomentGround: View {
     let model: LookMomentModel
     @Environment(\.magicReduceMotion) private var reduceMotion
@@ -257,28 +332,28 @@ struct EmberMomentGround: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let size = proxy.size, middle = model.spot(in: size), here = model.landed || reduceMotion
-            // Long enough to cross the page's far corners from a prize that stands at one side.
-            let side = hypot(size.width, size.height) * 2, wide = LookMomentModel.unit(size)
+            let size = proxy.size, middle = model.spot(in: size), here = model.landed || reduceMotion, wide = LookMomentModel.unit(size), side = hypot(size.width, size.height) * 2
             ZStack(alignment: .topLeading) {
                 Color(hex: EmberStyle.ink)
-                RadialGradient(stops: [.init(color: rise ? model.tint.opacity(0.85) : Color(hex: 0x3D4788), location: 0), .init(color: Color(hex: rise ? 0x8E1160 : 0x241C52, opacity: 0.8), location: 0.4), .init(color: Color(hex: rise ? 0x8E1160 : 0x241C52, opacity: 0.28), location: 0.72), .init(color: Color(hex: rise ? 0x8E1160 : 0x241C52, opacity: 0), location: 1)],
-                               center: .center, startRadius: 0, endRadius: wide * 1.1)
-                    .frame(width: wide * 2.2, height: wide * 2.2).position(middle).opacity(here ? 1 : 0.35)
+                Image(uiImage: ground(size, middle, wide)).resizable().frame(width: size.width, height: size.height).opacity(here ? 1 : 0.45)
                 if rise {
-                    EmberRays(middle: CGPoint(x: side / 2, y: side / 2), color: model.tint, strength: 0.4, fill: 0.46, other: Color(hex: EmberStyle.magenta))
+                    EmberRays(middle: CGPoint(x: side / 2, y: side / 2), color: .white, strength: 0.16, count: 18, fill: 0.3)
                         .frame(width: side, height: side)
-                        // Only a breath of them where the words are.
-                        .mask { RadialGradient(stops: [.init(color: .black, location: 0), .init(color: .black.opacity(0.13), location: 0.42), .init(color: .black.opacity(0), location: 1)], center: .center, startRadius: wide * 0.2, endRadius: wide * 0.8) }
+                        .mask { RadialGradient(stops: [.init(color: .black, location: 0), .init(color: .black.opacity(0), location: 1)], center: .center, startRadius: wide * 0.2, endRadius: wide * 0.95) }
                         .rotationEffect(.degrees(here ? 16 : 0)).position(middle).opacity(here ? 1 : 0)
                         .animation(reduceMotion ? nil : .easeOut(duration: 2.4), value: model.landed)
                 }
-                slab(EmberStyle.cyan, wide, lift: -0.1).offset(x: here ? 0 : -size.width * 1.4).position(middle)
-                slab(EmberStyle.magenta, wide, lift: 0.1).offset(x: here ? 0 : size.width * 1.4).position(middle)
+                slab(rise ? EmberStyle.cyan : 0x2C5A86, size, wide, lift: -0.17).offset(x: here ? 0 : -size.width * 2.4).position(middle)
+                slab(rise ? EmberStyle.magenta : 0x5A2A6C, size, wide, lift: 0.17).offset(x: here ? 0 : size.width * 2.4).position(middle)
+                star(wide).scaleEffect(here ? 1 : 0.3).position(middle).opacity(here ? 1 : 0)
+                    .animation(reduceMotion ? nil : rise ? .spring(response: 0.3, dampingFraction: 0.5) : .easeOut(duration: 0.3), value: model.landed)
+                foot(size, middle, wide)
                 if rise, model.landed, !reduceMotion {
                     EmberMoment(length: 1.3) { t in
                         if t < 1.3 {
                             Canvas { context, _ in
+                                let gone = EmberTime.part(t, 0, 0.4)
+                                context.emberRing(middle, wide * EmberTime.mix(0.3, 1.1, EmberTime.out(gone)), 12 * (1 - gone) + 1, 1 - gone, EmberStyle.yellow)
                                 context.emberSparks(t, at: middle, count: 80, seed: 41, colors: [0xFFFFFF, EmberStyle.gold, EmberStyle.cyan, EmberStyle.yellow], speed: 620, life: 1.2, fall: 220)
                                 let flash = 0.6 * (1 - EmberTime.part(t, 0, 0.2))
                                 if flash > 0 { context.opacity = flash; context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: EmberStyle.yellow))) }
@@ -288,13 +363,58 @@ struct EmberMomentGround: View {
                 }
             }
             .frame(width: size.width, height: size.height, alignment: .topLeading).clipped()
-            .animation(reduceMotion ? nil : .timingCurve(0.2, 0.9, 0.3, 1, duration: 0.24), value: model.landed)
+            .animation(reduceMotion ? nil : .timingCurve(0.2, 0.9, 0.3, 1, duration: rise ? 0.24 : 0.5), value: model.landed)
         }
     }
 
-    private func slab(_ color: UInt32, _ wide: CGFloat, lift: CGFloat) -> some View {
-        EmberPlateShape(slant: wide * 0.12).fill(Color(hex: color, opacity: rise ? 1 : 0.28)).frame(width: wide * 0.74, height: wide * 0.19)
-            .rotationEffect(.degrees(-9)).offset(x: wide * lift * 0.7, y: wide * lift)
+    /// Painted once for each page and colour.
+    private func ground(_ size: CGSize, _ at: CGPoint, _ wide: CGFloat) -> UIImage {
+        let tint = UIColor(model.tint), lamp = EmberStyle.hex(tint), key = "moment|\(rise)|\(size)|\(Int(at.x)),\(Int(at.y))|\(lamp)"
+        return EmberPictures.kept(key) {
+            EmberPictures.draw(size, scale: 2) { cg in
+                EmberBurst(at: at, near: max(wide * 1.25, hypot(size.width, size.height) * 0.62), tones: rise ? [EmberStyle.blend(lamp, 0xFFFFFF, 0.5), EmberStyle.blend(lamp, 0xFF5A1E, 0.25), 0xC8186E, 0x5E0C56, 0x1C0630] : [0x7686C8, 0x46529C, 0x272A66, 0x14113C, EmberStyle.ink],
+                           ray: rise ? 0x3A0636 : 0x0A0A2A, step: wide * 0.024, seed: rise ? 12 : 64, light: rise ? 0.16 : 0.07).paint(cg, size)
+                guard !rise else { return }
+                // Rain, along the plates' own slant.
+                for i in 0..<120 {
+                    let x = EmberTime.chance(i * 3) * size.width * 1.2, y = EmberTime.chance(i * 7 + 2) * size.height, long = wide * (0.05 + 0.13 * EmberTime.chance(i * 11))
+                    cg.setStrokeColor(EmberStyle.cg(0xB9C8FF, 0.10 + 0.22 * EmberTime.chance(i * 5))); cg.setLineWidth(1 + 1.4 * EmberTime.chance(i * 13))
+                    cg.move(to: CGPoint(x: x, y: y)); cg.addLine(to: CGPoint(x: x - long * 0.3, y: y + long)); cg.strokePath()
+                }
+            }
+        }
+    }
+
+    private func slab(_ color: UInt32, _ size: CGSize, _ wide: CGFloat, lift: CGFloat) -> some View {
+        let shape = EmberPlateShape(slant: wide * 0.05), long = max(size.width, wide) * 2.2, tall = wide * 0.2
+        return ZStack {
+            shape.fill(Color(hex: EmberStyle.ink)).frame(width: long, height: tall + 12)
+            shape.fill(Color(hex: color)).frame(width: long, height: tall)
+            shape.fill(.white.opacity(rise ? 0.28 : 0.08)).frame(width: long, height: tall * 0.16).offset(y: -tall * 0.32)
+        }
+        .rotationEffect(.degrees(-9)).offset(y: wide * lift)
+    }
+
+    private func star(_ wide: CGFloat) -> some View {
+        let box = wide * 1.1, at = CGPoint(x: box / 2, y: box / 2), size = wide * 0.292
+        return ZStack {
+            EmberStar.path(at, size * 1.08, points: 15, seed: 5).fill(Color(hex: EmberStyle.ink))
+            EmberStar.path(at, size, points: 15, seed: 5).fill(Color(hex: rise ? EmberStyle.yellow : 0x8C97CC))
+            EmberStar.path(at, size * 0.85, points: 15, seed: 5).fill(rise ? Color(hex: 0xFF8A1E) : Color(hex: 0x2A2C6A))
+        }
+        .frame(width: box, height: box)
+    }
+
+    /// The dark the words and the button stand on: under the prize, or beside it on a phone on its side.
+    @ViewBuilder private func foot(_ size: CGSize, _ at: CGPoint, _ wide: CGFloat) -> some View {
+        let ink = Color(hex: rise ? 0x12041F : EmberStyle.ink), dark = Gradient(stops: [.init(color: ink.opacity(0), location: 0), .init(color: ink.opacity(0.9), location: 0.17), .init(color: ink.opacity(0.84), location: 1)])
+        if size.width > size.height {
+            let from = at.x + wide * 0.34
+            LinearGradient(gradient: dark, startPoint: .leading, endPoint: .trailing).frame(width: max(0, size.width - from), height: size.height).offset(x: from)
+        } else {
+            let from = at.y + wide * 0.33
+            LinearGradient(gradient: dark, startPoint: .top, endPoint: .bottom).frame(width: size.width, height: max(0, size.height - from)).offset(y: from)
+        }
     }
 }
 

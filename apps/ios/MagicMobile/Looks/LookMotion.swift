@@ -150,7 +150,7 @@ private struct LookPageReveal: ViewModifier, Animatable {
 
     private var opacity: Double {
         switch look.manner {
-        case .slam, .neon: p < 0.5 ? 0 : 1
+        case .slam: p < 0.5 ? 0 : 1
         case .drop: min(1, Double(p) * 2.2)
         default: 1
         }
@@ -181,10 +181,11 @@ private struct LookPageLeaving: ViewModifier, Animatable {
     var animatableData: CGFloat { get { q } set { q = newValue } }
 
     func body(content: Content) -> some View {
-        let p = q == 0 || stands ? 0 : LookPageTurn.swept
+        // Ember's sweep takes longer than this clock's first third: told earlier that it is over, it has not begun.
+        let p = q == 0 || stands || manner == .neon && q < 0.35 && LookPageTurn.swept >= 1 ? 0 : LookPageTurn.swept
         content
             .clipShape(LookPageClip(p: p, manner: manner, heading: LookPageTurn.heading, leaving: true))
-            .animation(nil) { $0.opacity(manner.covers ? (p < 0.5 ? 1 : 0) : manner == .drop ? 1 - min(1, Double(p) * 2.2) : 1) }
+            .animation(nil) { $0.opacity(manner == .slam ? (p < 0.5 ? 1 : 0) : manner == .drop ? 1 - min(1, Double(p) * 2.2) : 1) }
             .allowsHitTesting(q == 0).accessibilityHidden(q > 0)
     }
 }
@@ -221,15 +222,16 @@ private struct LookPageCovered: ViewModifier, Animatable {
     var animatableData: CGFloat { get { q } set { q = newValue } }
 
     func body(content: Content) -> some View {
-        let p = covered && q > 0 && manner != .still ? LookPageTurn.swept : 0
+        let waits = manner == .neon && q < 0.35 && LookPageTurn.swept >= 1, p = covered && q > 0 && manner != .still && !waits ? LookPageTurn.swept : 0
         content.clipShape(LookPageClip(p: p, manner: manner, heading: LookPageTurn.heading, leaving: true)).animation(nil) { $0.opacity(opacity(p)) }
     }
 
     private func opacity(_ p: CGFloat) -> Double {
+        if manner == .neon { return 1 }
         guard covered, manner != .still else { return 1 - q }
         if q >= 1 { return 0 }
         return switch manner {
-        case .slam, .neon: p < 0.5 ? 1 : 0
+        case .slam: p < 0.5 ? 1 : 0
         case .drop: 1 - min(1, p * 2.2)
         default: 1
         }
@@ -262,6 +264,9 @@ struct LookPageClip: Shape {
             let radius = LookSweep.radius(p, in: rect.size)
             let lens = Path(ellipseIn: CGRect(x: rect.midX - radius, y: rect.midY - radius, width: radius * 2, height: radius * 2))
             return leaving ? Path(all).subtracting(lens) : lens
+        // All of it or nothing, half way under the stripes. A clip jumps; an opacity runs with the animation round it, and the page being
+        // left would fade before the first stripe is there.
+        case .neon: return (p < 0.5) != leaving ? Path() : Path(all)
         default: return Path(all)
         }
     }

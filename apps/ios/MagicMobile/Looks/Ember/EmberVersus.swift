@@ -7,14 +7,17 @@ struct EmberVersus: View {
     let model: LookVersusModel
     @Environment(\.magicReduceMotion) private var reduceMotion
     @State private var known: [String: EmberLikeness] = [:]
+    @State private var paint: EmberVersusPaint?
 
     /// When nothing of it moves any more.
     static let length = 2.9
 
     var body: some View {
         let gone = model.phase >= 3, plan = Self.plan(model, known), known = known
-        EmberMoment(length: Self.length) { EmberVersusScene(model: model, plan: plan, known: known, clock: $0) }
+        EmberMoment(length: Self.length) { EmberVersusScene(model: model, plan: plan, known: known, paint: paint, clock: $0) }
             .background(Color(hex: EmberStyle.ink))
+            // Drawn while the stripes still cover the page, and never on the main thread: the sides come in without a stop.
+            .task(id: plan) { if let made = await EmberVersusPaint.of(plan) { paint = made } }
             .background {
                 ForEach([model.you] + model.opponents) { seat in
                     if !seat.commander.isEmpty { EmberLikenessReader(name: seat.commander, night: seat.mine ? .teal : .plum) { made in withAnimation(.easeOut(duration: 0.12)) { self.known[seat.id] = made } } }
@@ -56,6 +59,7 @@ struct EmberVersusScene: View {
     let model: LookVersusModel
     let plan: EmberVersusPlan
     let known: [String: EmberLikeness]
+    let paint: EmberVersusPaint?
     /// Seconds since the page changed.
     let clock: Double
 
@@ -75,23 +79,24 @@ struct EmberVersusScene: View {
         let t = t
         // Along the cut, a little more than the whole of it.
         let gone = 1.15 * (1 - EmberTime.out(EmberTime.part(clock, 0.1, Self.wipe + Self.meet - 0.1))), along = CGSize(width: (plan.high.x - plan.low.x) * gone, height: (plan.high.y - plan.low.y) * gone)
-        let shake = EmberTime.shake(t, [(Self.meet, 13), (0.62, 10), (Self.blow, 10), (0.92, 8), (1.06, 8)])
+        let shake = EmberTime.shake(t, [(Self.meet, 13), (0.62, 10), (Self.blow, 20), (0.92, 8), (1.06, 8)])
         ZStack(alignment: .topLeading) {
             // The town every menu stands before, until the stripes have crossed it.
             if clock < Self.wipe { EmberNight(size: size, tall: 1.04) }
             ZStack(alignment: .topLeading) {
                 ZStack(alignment: .topLeading) {
                     ForEach(Array(model.opponents.enumerated()), id: \.element.id) { index, seat in
-                        if index < plan.theirs.count { EmberVersusArt(part: plan.theirs[index], likeness: known[seat.id], over: true, plan: plan, t: t) }
+                        if index < plan.theirs.count { EmberVersusArt(part: plan.theirs[index], likeness: known[seat.id], over: true, plan: plan, painting: paint?.painting, rays: paint.flatMap { index < $0.theirs.count ? $0.theirs[index] : nil }, t: t) }
                     }
                     if plan.theirs.count > 1 { slices }
                 }
                 .frame(width: size.width, height: size.height, alignment: .topLeading).clipShape(EmberCorners(corners: plan.side(over: true))).offset(along)
-                EmberVersusArt(part: plan.yours, likeness: known[model.you.id], over: false, plan: plan, t: t).offset(x: -along.width, y: -along.height)
-                Image(uiImage: EmberVersusEdge.corners(plan)).resizable().frame(width: size.width, height: size.height).scaleEffect(1.07).opacity(EmberTime.part(t, Self.meet - 0.05, 0.1))
+                EmberVersusArt(part: plan.yours, likeness: known[model.you.id], over: false, plan: plan, painting: paint?.painting, rays: paint?.yours, t: t).offset(x: -along.width, y: -along.height)
+                if let paint { Image(uiImage: paint.corners).resizable().frame(width: size.width, height: size.height).scaleEffect(1.07).opacity(EmberTime.part(t, Self.meet - 0.05, 0.1)) }
                 seam(t)
                 if let figure = known[model.you.id]?.figure { breaking(figure, t).offset(x: -along.width, y: -along.height) }
                 light(t)
+                struck(t)
                 names(t)
             }
             .offset(shake).opacity(clock < Self.wipe ? 0 : 1)
@@ -114,8 +119,11 @@ struct EmberVersusScene: View {
     }
 
     /// The lightning that stays, along the cut. It comes with the blow.
-    private func seam(_ t: Double) -> some View {
-        Image(uiImage: EmberVersusEdge.lightning(plan)).resizable().frame(width: size.width, height: size.height)
+    @ViewBuilder private func seam(_ t: Double) -> some View {
+        if let paint { bolt(paint.lightning, t) }
+    }
+    private func bolt(_ image: UIImage, _ t: Double) -> some View {
+        Image(uiImage: image).resizable().frame(width: size.width, height: size.height)
             .scaleEffect(x: plan.wide ? 1 + 0.5 * (1 - EmberTime.out(EmberTime.part(t, 0.24, 0.3))) : 1, y: plan.wide ? 1 : 1 + 0.12 * (1 - EmberTime.out(EmberTime.part(t, 0.24, 0.3))))
             .opacity(EmberTime.part(t, 0.24, 0.06)).allowsHitTesting(false)
     }
@@ -175,6 +183,32 @@ struct EmberVersusScene: View {
         .frame(width: size.width, height: size.height).allowsHitTesting(false)
     }
 
+    /// Where VS lands the cut bursts: a white flash, spikes along it that shoot out and draw back to a star the letters stand on, a ring and
+    /// lines of speed over the whole page.
+    private func struck(_ t: Double) -> some View {
+        let since = t - Self.blow + 0.03, u = plan.unit, at = CGPoint(x: plan.vs.midX, y: plan.vs.midY)
+        return Canvas { context, _ in
+            guard since > 0 else { return }
+            let held = clock - Self.wipe - Self.blow, out = EmberTime.out(EmberTime.part(since, 0, 0.07)), back = EmberTime.out(EmberTime.part(since, 0.05, 0.4)), reach = EmberTime.mix(0.4, 1, out) * EmberTime.mix(1, 0.56, back)
+            let parts = [plan.yours] + plan.theirs, clear = parts.flatMap { [$0.head, $0.line] + $0.others }.filter { !$0.isEmpty }.map { $0.insetBy(dx: -9 * u, dy: -9 * u) }
+            let way = atan2(plan.high.y - plan.low.y, plan.high.x - plan.low.x)
+            func star(_ size: Double, _ color: UInt32) { context.fill(EmberStar.path(at, 88 * size * u, long: 150 * size * u, along: way, seed: 0, clear: clear, judged: reach * 1.12 / size), with: .color(Color(hex: color))) }
+            star(reach * 1.12, EmberStyle.ink); star(reach, EmberStyle.yellow); star(reach * 0.86, held < 0.12 ? 0xFFFFFF : 0xFF9A1E)
+            let fading = 1 - EmberTime.part(held, 0, 0.26)
+            if fading > 0 {
+                for i in 0..<44 {
+                    let a = (Double(i) + EmberTime.chance(i * 5)) / 44 * 2 * .pi, from = (190 + 130 * EmberTime.chance(i * 9) + 260 * (1 - fading)) * u, to = from + (120 + 260 * EmberTime.chance(i * 2)) * u, wide = 0.006 + 0.01 * EmberTime.chance(i * 7)
+                    var line = Path(); line.addLines([CGPoint(x: at.x + cos(a) * from, y: at.y + sin(a) * from), CGPoint(x: at.x + cos(a - wide) * to, y: at.y + sin(a - wide) * to), CGPoint(x: at.x + cos(a + wide) * to, y: at.y + sin(a + wide) * to)]); line.closeSubpath()
+                    context.fill(line, with: .color(.white.opacity(0.85 * fading)))
+                }
+                context.emberRing(at, (90 + 420 * EmberTime.out(1 - fading)) * u, 12 * fading * u + 1, fading, EmberStyle.yellow)
+            }
+            let flash = 0.75 * (1 - EmberTime.part(held, 0, 0.09))
+            if flash > 0 { context.fill(Path(CGRect(x: -60, y: -60, width: size.width + 120, height: size.height + 120)), with: .color(.white.opacity(flash))) }
+        }
+        .frame(width: size.width, height: size.height).allowsHitTesting(false)
+    }
+
     private func bolt(_ context: GraphicsContext, _ plan: EmberVersusPlan, _ strength: Double, _ frame: Int, _ u: CGFloat) {
         let points = (0...15).map { i -> CGPoint in
             let inner = i % 15 != 0, at = plan.cut(1.025 - 1.05 * CGFloat(i) / 15)
@@ -214,7 +248,9 @@ private struct EmberArrival: ViewModifier {
     let t: Double
 
     func body(content: Content) -> some View {
-        let land = 0.2 * (1 - EmberTime.out(EmberTime.part(t, 0.1, 0.45))), drift = 0.035 * EmberTime.part(t, 0.3, 2.3)
+        // VS throws both back for a moment.
+        let struck = EmberVersusScene.blow, punch = t >= struck ? 0.07 * pow(1 - EmberTime.part(t, struck, 0.34), 2) : 0
+        let land = 0.2 * (1 - EmberTime.out(EmberTime.part(t, 0.1, 0.45))) + punch, drift = 0.035 * EmberTime.part(t, 0.3, 2.3)
         let at = part.head.isEmpty ? CGPoint(x: part.box.midX, y: part.box.midY) : CGPoint(x: part.head.midX, y: part.head.midY)
         content.scaleEffect(1 + land + drift, anchor: UnitPoint(x: at.x / size.width, y: at.y / size.height))
     }
@@ -227,14 +263,17 @@ private struct EmberVersusArt: View {
     let likeness: EmberLikeness?
     let over: Bool
     let plan: EmberVersusPlan
+    let painting: UIImage?, rays: UIImage?
     let t: Double
 
     var body: some View {
         let size = plan.size, art = part.art, night = Color(hex: over ? 0x1C0426 : 0x031628)
         ZStack(alignment: .topLeading) {
-            // Until the art is there, and where there is none: the painting.
-            Image(uiImage: EmberVersusEdge.painting(plan)).resizable().frame(width: size.width, height: size.height).overlay(night.opacity(0.35))
-            if let likeness {
+            // Until the art is there, and where there is none: the painting. A figure that stands free has the rays alone behind it.
+            night
+            if let painting { Image(uiImage: painting).resizable().frame(width: size.width, height: size.height).overlay(night.opacity(0.35)) }
+            if likeness?.figure != nil { burst }
+            if let likeness, likeness.figure == nil {
                 ZStack(alignment: .topLeading) {
                     Image(uiImage: likeness.ground).resizable().frame(width: art.width * (1 + 2 * EmberLikeness.reach.width), height: art.height * (1 + 2 * EmberLikeness.reach.height))
                         .offset(x: art.minX - art.width * EmberLikeness.reach.width, y: art.minY - art.height * EmberLikeness.reach.height)
@@ -243,15 +282,15 @@ private struct EmberVersusArt: View {
                 .frame(width: size.width, height: size.height, alignment: .topLeading)
                 .modifier(EmberArrival(part: part, size: size, t: t))
             }
-            dusk(night)
+            if let likeness, likeness.figure == nil { dusk(night); over(the: part) }
             glow
-            // A figure that can be told from its ground stands before it.
-            if likeness?.figure != nil { night.opacity(0.18).frame(width: size.width * 2, height: size.height * 2).offset(x: -size.width / 2, y: -size.height / 2) }
             if let figure = likeness?.figure {
-                let box = EmberSitter.on(figure.place, art)
-                Image(uiImage: figure.image).resizable().interpolation(.high).frame(width: box.width, height: box.height).offset(x: box.minX, y: box.minY)
-                    .frame(width: size.width, height: size.height, alignment: .topLeading)
-                    .modifier(EmberArrival(part: part, size: size, t: t))
+                ZStack(alignment: .topLeading) {
+                    if let back = likeness?.back { piece(back, art) }
+                    piece(figure, art)
+                }
+                .frame(width: size.width, height: size.height, alignment: .topLeading)
+                .modifier(EmberArrival(part: part, size: size, t: t))
             }
             shade(night)
         }
@@ -260,12 +299,30 @@ private struct EmberVersusArt: View {
         .allowsHitTesting(false).accessibilityHidden(true)
     }
 
+    private func piece(_ figure: (image: UIImage, place: CGRect), _ art: CGRect) -> some View {
+        let box = EmberSitter.on(figure.place, art)
+        return Image(uiImage: figure.image).resizable().interpolation(.high).frame(width: box.width, height: box.height).offset(x: box.minX, y: box.minY)
+    }
+
+    /// The side's own light, thrown out from behind the head.
+    private var burst: some View {
+        Image(uiImage: rays ?? UIImage()).resizable().frame(width: plan.size.width, height: plan.size.height)
+            .scaleEffect(1.12, anchor: UnitPoint(x: part.head.midX / plan.size.width, y: part.head.midY / plan.size.height))
+    }
+
+    /// The same over an art nobody could cut: it takes the rays where the head is not.
+    private func over(the part: EmberVersusPlan.Part) -> some View {
+        let far = max(part.head.height, 60 * plan.unit)
+        return burst.mask { RadialGradient(stops: [.init(color: .black.opacity(0), location: 0.28), .init(color: .black, location: 1)], center: UnitPoint(x: part.head.midX / plan.size.width, y: part.head.midY / plan.size.height), startRadius: 0, endRadius: far * 2) }
+            .blendMode(.softLight)
+    }
+
     /// Darker the further from the head, and there every grey takes the side's colour.
     private func dusk(_ night: Color) -> some View {
         let at = part.head.isEmpty ? CGPoint(x: part.box.midX, y: part.box.midY) : CGPoint(x: part.head.midX, y: part.head.midY), far = max(part.box.width, part.box.height)
         let color = Color(hex: over ? 0xC81E78 : 0x12A8BC)
         return ZStack {
-            RadialGradient(stops: [.init(color: color.opacity(0), location: 0.16), .init(color: color.opacity(0.5), location: 0.6)], center: unit(at), startRadius: 0, endRadius: far).blendMode(.color)
+            RadialGradient(stops: [.init(color: color.opacity(0), location: 0.22), .init(color: color.opacity(0.42), location: 0.62)], center: unit(at), startRadius: 0, endRadius: far).blendMode(.color)
             RadialGradient(stops: [.init(color: night.opacity(0), location: 0), .init(color: night.opacity(0), location: 0.38), .init(color: night.opacity(0.6), location: 1)], center: unit(at), startRadius: 0, endRadius: far)
         }
             .frame(width: plan.size.width * 2, height: plan.size.height * 2).offset(x: -plan.size.width / 2, y: -plan.size.height / 2)
@@ -297,8 +354,28 @@ private struct EmberVersusArt: View {
     }
 }
 
+/// Everything of the page that is drawn and not photographed, for one plan.
+struct EmberVersusPaint {
+    let painting: UIImage, corners: UIImage, lightning: UIImage
+    /// Rays behind each head.
+    let yours: UIImage, theirs: [UIImage]
+
+    init(_ plan: EmberVersusPlan) {
+        painting = EmberVersusEdge.painting(plan); corners = EmberVersusEdge.corners(plan); lightning = EmberVersusEdge.lightning(plan)
+        yours = EmberVersusEdge.burst(plan.yours, over: false, plan); theirs = plan.theirs.map { EmberVersusEdge.burst($0, over: true, plan) }
+    }
+
+    private actor Worker {
+        private nonisolated let queue = ArtQueue.make("ember.versus")
+        nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
+        func make(_ plan: EmberVersusPlan) -> EmberVersusPaint? { Task.isCancelled ? nil : autoreleasepool { EmberVersusPaint(plan) } }
+    }
+    private static let worker = Worker()
+    static func of(_ plan: EmberVersusPlan) async -> EmberVersusPaint? { let made = await worker.make(plan); return Task.isCancelled ? nil : made }
+}
+
 /// The page's edges: the lightning along the cut, and the painted clash's shards in the far corners. Each drawn once.
-@MainActor enum EmberVersusEdge {
+enum EmberVersusEdge {
     /// A thick comic bolt along the cut: ink, each side's colour, white. Its zigzag, its width and its forks are always the same.
     static func lightning(_ plan: EmberVersusPlan) -> UIImage {
         let faces = ([plan.yours] + plan.theirs).flatMap { [$0.head] + $0.others }.filter { !$0.isEmpty }
@@ -353,6 +430,19 @@ private struct EmberVersusArt: View {
     static func painting(_ plan: EmberVersusPlan) -> UIImage {
         EmberPictures.kept("clash|all|\(plan.size)") { EmberPictures.draw(plan.size, scale: 1) { lay($0, plan) } }
     }
+
+    /// Rays from behind a head in the side's own colour, light there and deep at the page's edge, and a print's dots growing towards it.
+    static func burst(_ part: EmberVersusPlan.Part, over: Bool, _ plan: EmberVersusPlan) -> UIImage {
+        let size = plan.size, at = part.head.isEmpty ? CGPoint(x: part.box.midX, y: part.box.midY) : CGPoint(x: part.head.midX, y: part.head.midY), key = "burst|\(size)|\(over)|\(Int(at.x)),\(Int(at.y))"
+        return EmberPictures.kept(key) {
+            EmberPictures.draw(size, scale: 2) { cg in
+                EmberBurst(at: at, near: (plan.wide ? 430 : theirsAlone(plan, over) ? 400 : 330) * plan.unit,
+                           tones: over ? [0xFF74BC, 0xF02A8C, 0xA8126C, 0x560A4C, 0x22052C] : [0x8AF6FF, 0x1FC6DC, 0x0C7FA8, 0x0A3F68, 0x051A30],
+                           ray: over ? 0x2A0634 : 0x04203C, step: 9 * plan.unit, seed: over ? 3 : 40).paint(cg, size)
+            }
+        }
+    }
+    private static func theirsAlone(_ plan: EmberVersusPlan, _ over: Bool) -> Bool { !over || plan.theirs.count == 1 }
 
     /// Only what lies towards the corners, and nothing near a head or a name.
     static func corners(_ plan: EmberVersusPlan) -> UIImage {

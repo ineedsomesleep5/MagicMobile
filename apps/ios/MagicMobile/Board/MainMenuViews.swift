@@ -695,7 +695,16 @@ private struct PhaseStopButton: View {
             .accessibilityIdentifier("phaseStops.\(key)")
     }
 
-    private var disc: some View {
+    @ViewBuilder private var disc: some View {
+        if LookSkin.look == .ember {
+            // Plates, as every switch of this look.
+            Image(sign: "hand.raised.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(LookChip.words(on: true)).opacity(isOn ? 1 : 0)
+                .frame(width: 44, height: 32).background { LookChip(on: isOn).opacity(isOn ? 1 : 0.7) }
+                .frame(width: 76, height: 44).contentShape(Rectangle())
+        } else { round }
+    }
+
+    private var round: some View {
         Circle().fill(isOn ? AnyShapeStyle(ArenaMenuStyle.orange) : AnyShapeStyle(ArenaMenuStyle.veil(0.09)))
             .frame(width: 34, height: 34)
             .overlay { if isOn { Image(sign: "hand.raised.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(.white) } }

@@ -67,16 +67,21 @@ struct EmberMenuButton: View {
     static let least: CGFloat = 46
 
     var body: some View {
-        let face = label
-            .font(model.font).textCase(.uppercase)
-            .foregroundStyle(words)
-            .lineLimit(1).minimumScaleFactor(0.6)
-            .padding(.leading, model.pad).padding(.trailing, slab ? model.pad + 6 : model.pad).padding(.vertical, model.fills ? 0 : model.inset)
-            .frame(maxWidth: model.fills ? .infinity : nil, maxHeight: model.fills ? .infinity : nil)
+        let face = face
             .offset(x: model.pressed && !reduceMotion ? (slab ? 4 : 1) : 0, y: model.pressed && !reduceMotion ? (slab ? 5 : 1.5) : 0)
             .background { GeometryReader { ground($0.size) }.padding(.vertical, model.fills ? model.inset : 0).allowsHitTesting(false) }
             .animation(reduceMotion ? nil : model.pressed ? EmberStyle.press : EmberStyle.release, value: model.pressed)
         if model.play, !still { face.emberFly(x: 450, at: 0.66) } else { face }
+    }
+
+    @ViewBuilder private var face: some View {
+        let text = label.font(model.font).textCase(.uppercase).foregroundStyle(words).lineLimit(1).minimumScaleFactor(0.6)
+        if slab {
+            EmberSlabWords(pad: model.pad) { text; EmberArrow().fill(words).accessibilityHidden(true) }.frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            text.padding(.horizontal, model.pad).padding(.vertical, model.fills ? 0 : model.inset)
+                .frame(maxWidth: model.fills ? .infinity : nil, maxHeight: model.fills ? .infinity : nil)
+        }
     }
 
     private var words: Color {
@@ -93,7 +98,7 @@ struct EmberMenuButton: View {
         let slant = min(14, size.height * 0.2)
         switch model.kind {
         case .primary:
-            if slab, size.height >= Self.least { EmberSlab(size: CGSize(width: size.width - 6, height: size.height - 7), pressed: model.pressed, enabled: model.enabled, chevron: size.height > 42 && size.width > 190, sweeps: model.play) }
+            if slab, size.height >= Self.least { EmberSlab(size: CGSize(width: size.width - EmberSlabWords.shadow.width, height: size.height - EmberSlabWords.shadow.height), pressed: model.pressed, enabled: model.enabled, sweeps: model.play) }
             else { EmberPlate(slant: slant, edge: EmberStyle.edge(true), fill: Color(hex: model.enabled ? EmberStyle.cyan : 0x4A7A88)).brightness(model.pressed ? -0.12 : 0) }
         case .secondary: EmberPlate(slant: slant, edge: Color(hex: model.enabled ? EmberStyle.magenta : 0x7A3058)).brightness(model.pressed ? 0.1 : 0)
         case .danger: EmberPlate(slant: slant, edge: Color(hex: 0xFF5A6A), fill: Color(hex: 0x7A0F2A)).opacity(model.enabled ? 1 : 0.6).brightness(model.pressed ? -0.08 : 0)
