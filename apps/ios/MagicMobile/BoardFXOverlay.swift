@@ -494,6 +494,11 @@ extension BoardFXTint {
 }
 
 enum BoardFXPainter {
+    /// Numbers and words the effects draw: the system's letters today, the look's own in a new look (`Font.board` once the looks are merged).
+    static func letters(_ size: CGFloat, design: Font.Design = .default) -> Font {
+        LookSkin.look == .today ? .system(size: size, weight: .black, design: design) : ArenaMenuStyle.font(size, .black)
+    }
+
     enum SparkStyle { case rise, fall, burst }
 
     static let gold = Color(red: 1, green: 0.8, blue: 0.36)
@@ -802,7 +807,7 @@ enum BoardFXPainter {
         let text = layer.resolve(Text(title).font(.plaque(16, .heavy)).foregroundStyle(.white))
         let size = text.measure(in: CGSize(width: 300, height: 44))
         let caption = subtitle.map {
-            layer.resolve(Text($0).font(.system(size: 10, weight: .black)).tracking(2).foregroundStyle(color))
+            layer.resolve(Text($0).font(Self.letters(10)).tracking(2).foregroundStyle(color))
         }
         let captionHeight: CGFloat = caption == nil ? 0 : 13
         let frame = CGRect(x: point.x - size.width / 2 - 14, y: point.y - size.height / 2 - 7 - captionHeight / 2,
@@ -863,9 +868,9 @@ enum BoardFXPainter {
         layer.opacity = fade
         layer.translateBy(x: point.x, y: point.y + rise)
         layer.scaleBy(x: pop, y: pop)
-        let shadow = layer.resolve(Text(value).font(.system(size: size, weight: .black, design: .rounded)).foregroundStyle(.black.opacity(0.8)))
+        let shadow = layer.resolve(Text(value).font(Self.letters(size, design: .rounded)).foregroundStyle(.black.opacity(0.8)))
         layer.draw(shadow, at: CGPoint(x: 1.5, y: 2))
-        let text = layer.resolve(Text(value).font(.system(size: size, weight: .black, design: .rounded)).foregroundStyle(color))
+        let text = layer.resolve(Text(value).font(Self.letters(size, design: .rounded)).foregroundStyle(color))
         layer.draw(text, at: .zero)
     }
 }
