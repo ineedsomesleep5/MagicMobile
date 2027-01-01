@@ -845,13 +845,13 @@ extension NativeGameView {
             .position(x: (left + right) / 2, y: top + height / 2)
     }
 
-    /// An opponent's spell (not an ability) holds the reveal for its first 1.3 s, then settles.
+    /// An opponent's spell (not an ability) holds the reveal for its first 1.3 s at Standard speed, then settles.
     private func arenaBeginReveal(_ top: XmageStackObject, snapshot: GameSnapshot) {
         guard !accessibilityReduceMotion, !ArenaStackCard.isAbility(top), let controller = top.controllerId,
               !snapshot.isViewer(controller) else { return }
         arenaRevealID = top.id
         Task { @MainActor in
-            try? await BoardFXTime.sleep(1.3)
+            try? await BoardFXTime.sleep(1.3 * min(1.3, GameSpeed.resolved(gameSpeed).scale))
             if arenaRevealID == top.id { arenaRevealID = nil }
         }
     }
@@ -1459,35 +1459,38 @@ extension NativeGameView {
             let bounds = anchors.mapValues { geometry[$0].offsetBy(dx: -corner.x, dy: -corner.y) }
             // Nothing is drawn over a full-table screen (Caleb, 2026-10-21: combat arrows crossed the browsers).
             if inspectedCard == nil && arenaPlayerCardID == nil && !arenaScreenUp(snapshot) {
-                ArenaCombatArrows(snapshot: snapshot, previewArrows: combatPreviewArrows, bounds: bounds, opponentID: opponent.playerId)
-                    // They say who will hit whom. While the hits land and after, the hits have said it.
-                    .opacity(arenaHitsLanded(snapshot) ? 0 : 1)
-                    .animation(.easeOut(duration: 0.12), value: arenaHitsLanded(snapshot))
-                // The top of the stack points at its targets, a spell as well as an ability, with a reticle on each target
-                // while it waits; an ability without targets points back at its source, as in the reference.
-                if let top = snapshot.stackTopFirst.first, let from = bounds["arena.stack"], arenaRevealID != top.id {
-                    let ability = ArenaStackCard.isAbility(top)
-                    let targetIds = top.targetIds ?? []
-                    let ids = !targetIds.isEmpty ? targetIds : ability ? [top.sourceInstanceId].compactMap { $0 } : []
-                    let targets = ids.compactMap { id -> CGRect? in
-                        if let card = bounds[id] { return card }
-                        if CombatPlayerIdentity.ids(for: human.playerId, in: snapshot).contains(id) { return bounds[TavernSeatAnchor.bottom] }
-                        if CombatPlayerIdentity.ids(for: opponent.playerId, in: snapshot).contains(id) { return bounds[TavernSeatAnchor.top] }
-                        return nil
-                    }
-                    // Yours in the playable cyan, the opponent's in red.
-                    let theirs = top.controllerId.map { !snapshot.isViewer($0) } ?? false
-                    let color = LookSkin.look != .today ? (theirs ? LookSignals.current.theirs : LookSignals.current.mine)
-                        : theirs ? Color(red: 1, green: 0.38, blue: 0.27) : Color(red: 0.55, green: 0.85, blue: 1)
-                    ArenaStackArc(from: from, to: targets, color: color)
-                        .id(top.id)
-                    if !targetIds.isEmpty {
-                        ForEach(Array(targets.enumerated()), id: \.offset) { _, rect in
-                            ArenaTargetReticle(rect: rect, color: color)
+                Group {
+                    ArenaCombatArrows(snapshot: snapshot, previewArrows: combatPreviewArrows, bounds: bounds, opponentID: opponent.playerId)
+                        // They say who will hit whom. While the hits land and after, the hits have said it.
+                        .opacity(arenaHitsLanded(snapshot) ? 0 : 1)
+                        .animation(.easeOut(duration: 0.12), value: arenaHitsLanded(snapshot))
+                    // The top of the stack points at its targets, a spell as well as an ability, with a reticle on each target
+                    // while it waits; an ability without targets points back at its source, as in the reference.
+                    if let top = snapshot.stackTopFirst.first, let from = bounds["arena.stack"], arenaRevealID != top.id {
+                        let ability = ArenaStackCard.isAbility(top)
+                        let targetIds = top.targetIds ?? []
+                        let ids = !targetIds.isEmpty ? targetIds : ability ? [top.sourceInstanceId].compactMap { $0 } : []
+                        let targets = ids.compactMap { id -> CGRect? in
+                            if let card = bounds[id] { return card }
+                            if CombatPlayerIdentity.ids(for: human.playerId, in: snapshot).contains(id) { return bounds[TavernSeatAnchor.bottom] }
+                            if CombatPlayerIdentity.ids(for: opponent.playerId, in: snapshot).contains(id) { return bounds[TavernSeatAnchor.top] }
+                            return nil
                         }
-                        .id("reticle-\(top.id)")
+                        // Yours in the playable cyan, the opponent's in red.
+                        let theirs = top.controllerId.map { !snapshot.isViewer($0) } ?? false
+                        let color = LookSkin.look != .today ? (theirs ? LookSignals.current.theirs : LookSignals.current.mine)
+                            : theirs ? Color(red: 1, green: 0.38, blue: 0.27) : Color(red: 0.55, green: 0.85, blue: 1)
+                        ArenaStackArc(from: from, to: targets, color: color)
+                            .id(top.id)
+                        if !targetIds.isEmpty {
+                            ForEach(Array(targets.enumerated()), id: \.offset) { _, rect in
+                                ArenaTargetReticle(rect: rect, color: color)
+                            }
+                            .id("reticle-\(top.id)")
+                        }
                     }
                 }
+                .modifier(ArenaQuietWhileReading(focus: arenaHandFocus))
             }
             if !lessonFocus.isEmpty { arenaLessonRings(bounds: bounds, human: human, opponent: opponent, canvas: canvas) }
             let stack = canvas.rect(canvas.layout.stack)

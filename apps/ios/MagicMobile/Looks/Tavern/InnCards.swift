@@ -5,96 +5,100 @@ import SwiftUI
 
 // MARK: An ability
 
-/// A leather tag on a brass eyelet, never a card: its source burnt into the head, what it does large across the hide.
+/// The inn's own sign, never a card: its source painted in the arch, its name on a beam across the middle, and what it does in dark ink
+/// on parchment below.
 struct InnAbilityCard: View {
     let model: LookAbilityModel
 
     private var w: CGFloat { model.size.width }
     private var h: CGFloat { model.size.height }
+    /// The painted sign stands a little over the card's box, for its chains.
+    private var over: CGFloat { h * 0.05 }
     /// Few words stand large, many still fit.
     private var scale: CGFloat {
-        let count = model.text.count, size: CGFloat = count < 14 ? 0.16 : count < 40 ? (model.source == nil ? 0.135 : 0.122) : count < 80 ? 0.102 : count < 150 ? 0.088 : 0.078
+        let count = model.text.count
+        let size: CGFloat = count < 14 ? 0.15 : count < 40 ? (model.source == nil ? 0.13 : 0.116) : count < 80 ? 0.1 : count < 150 ? 0.086 : 0.077
         return max(size, 12.5 / w)
     }
-
-    private var tag: InnTagShape { InnTagShape(cut: w * 0.15) }
-    private var head: CGFloat { model.source == nil ? w * 0.18 : h * 0.43 }
+    private var head: CGFloat { h * (model.source == nil ? 0.1 : model.text.count > 110 ? 0.31 : 0.38) }
 
     var body: some View {
-        ZStack(alignment: .top) {
-            hide
-            if let source = model.source {
-                // Under the eyelet, so no face has a hole in it.
-                TavernArtCrop(card: source, zoneName: "Stack", tagReserve: 0).frame(width: w, height: head - w * 0.1).clipped()
-                    .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.14), .init(color: .black, location: 0.55), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
-                    .padding(.top, w * 0.1)
+        VStack(spacing: 0) {
+            Color.clear.frame(height: head + over)
+                .background(alignment: .bottom) { picture }
+            beam
+            sheet
+        }
+        .frame(width: w, height: h + over)
+        .clipShape(InnHungShape())
+        .overlay { Image("inn-board").resizable().interpolation(.high) }
+        .overlay(alignment: .bottom) { if let loyalty = model.loyalty { plaque(loyalty) } }
+        .background { InnHungShape().fill(.black.opacity(0.6)).offset(y: w * 0.03).blur(radius: w * 0.035) }
+        .frame(width: w, height: h, alignment: .bottom)
+    }
+
+    @ViewBuilder private var picture: some View {
+        if let source = model.source {
+            TavernArtCrop(card: source, zoneName: "Stack", tagReserve: 0).frame(width: w * 0.94, height: head).clipped()
+                .overlay(alignment: .top) { LinearGradient(colors: [.black.opacity(0.5), .clear], startPoint: .top, endPoint: .bottom).frame(height: head * 0.3) }
+        } else {
+            InnPlank(dark: 0.45)
+        }
+    }
+
+    /// The name, gilt on dark oak, between two lines in the colour of the card it comes from.
+    private var beam: some View {
+        let size = max(13, w * 0.094)
+        return ViewThatFits(in: .horizontal) {
+            Text(model.name).font(InnStyle.font(.title, size)).lineLimit(1).fixedSize()
+            Text(model.name).font(InnStyle.font(.title, max(12.5, size * 0.9))).lineLimit(2).lineSpacing(-size * 0.28).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
+        }
+        .multilineTextAlignment(.center).foregroundStyle(InnStyle.gilt).shadow(color: .black, radius: 0.5, y: 1)
+        .padding(.horizontal, w * 0.085).padding(.vertical, w * 0.022)
+        .frame(maxWidth: .infinity, minHeight: w * 0.165)
+        .background { InnPlank(dark: 0.5) }
+        .overlay(alignment: .top) { line }.overlay(alignment: .bottom) { line }
+        .shadow(color: .black.opacity(0.55), radius: w * 0.02, y: w * 0.014)
+        .zIndex(1)
+    }
+
+    private var line: some View { Rectangle().fill(model.tint).frame(height: max(1.5, w * 0.014)).overlay(alignment: .top) { Color.white.opacity(0.35).frame(height: 0.5) } }
+
+    private var sheet: some View {
+        LookAbilityWords(model: model, scale: scale, color: Color(hex: 0x2B1408))
+            .multilineTextAlignment(model.text.count < 60 ? .center : .leading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: model.text.count < 60 ? .center : .topLeading)
+            .padding(.horizontal, w * 0.1).padding(.top, w * 0.045).padding(.bottom, w * (model.loyalty == nil ? 0.085 : 0.13))
+            .background {
+                Image("tavern-ui-parchment").resizable().scaledToFill()
+                    .overlay { LinearGradient(stops: [.init(color: Color(hex: 0x6B3A12, opacity: 0.35), location: 0), .init(color: .clear, location: 0.22), .init(color: .clear, location: 0.7), .init(color: Color(hex: 0x6B3A12, opacity: 0.4), location: 1)], startPoint: .top, endPoint: .bottom) }
+                    .overlay { LinearGradient(stops: [.init(color: Color(hex: 0x5A2E0E, opacity: 0.4), location: 0), .init(color: .clear, location: 0.16), .init(color: .clear, location: 0.84), .init(color: Color(hex: 0x5A2E0E, opacity: 0.4), location: 1)], startPoint: .leading, endPoint: .trailing) }
             }
-            words
-        }
-        .frame(width: w, height: h).clipShape(tag)
-        .overlay { edges }
-        .overlay(alignment: .top) { eyelet.padding(.top, w * 0.045) }
-        .overlay(alignment: .bottomTrailing) { if let loyalty = model.loyalty { plaque(loyalty) } }
-        .background { tag.fill(.black.opacity(0.55)).offset(y: w * 0.025).blur(radius: w * 0.03) }
-    }
-
-    private var hide: some View {
-        let light: [Gradient.Stop] = [.init(color: Color(hex: 0xFFB870, opacity: 0.12), location: 0), .init(color: InnStyle.night.opacity(0.34), location: 0.45), .init(color: InnStyle.night.opacity(0.6), location: 1)]
-        return InnHide(color: Color(hex: 0x6E3C26)).overlay { LinearGradient(stops: light, startPoint: .topLeading, endPoint: .bottomTrailing) }
-    }
-
-    private var words: some View {
-        let foot = w * (model.loyalty == nil ? 0.09 : 0.2), top = model.source == nil ? head : head - w * 0.17
-        return VStack(alignment: .leading, spacing: w * 0.025) {
-            Text(model.name).font(InnStyle.font(.title, max(12, w * 0.092))).foregroundStyle(InnStyle.gilt).lineLimit(model.source == nil ? 1 : 2).minimumScaleFactor(0.7).lineSpacing(-3)
-                .shadow(color: .black, radius: 1, y: 1).shadow(color: .black.opacity(0.8), radius: 4)
-                .frame(maxWidth: .infinity, minHeight: w * 0.13, alignment: .bottomLeading)
-            if model.source == nil { Spacer(minLength: 0) }
-            LookAbilityWords(model: model, scale: scale, color: Color(hex: 0xFFEFD2)).shadow(color: .black.opacity(0.8), radius: 1, y: 1)
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, w * 0.095).padding(.bottom, foot).padding(.top, top)
-    }
-
-    /// Stitched in the colour of the card it comes from, its rim rolled.
-    private var edges: some View {
-        let stitched = tag.inset(by: w * 0.042)
-        return ZStack {
-            stitched.stroke(.black.opacity(0.5), style: seam).offset(y: 1)
-            stitched.stroke(model.tint, style: seam)
-            tag.strokeBorder(LinearGradient(colors: [Color(hex: 0xB87A50), Color(hex: 0x4A2415)], startPoint: .top, endPoint: .bottom), lineWidth: max(1.5, w * 0.014))
-            tag.strokeBorder(InnStyle.outline, lineWidth: 0.75)
-        }
-    }
-
-    private var seam: StrokeStyle { StrokeStyle(lineWidth: max(1.2, w * 0.011), lineCap: .round, dash: [max(3.4, w * 0.03), max(3, w * 0.025)]) }
-
-    private var eyelet: some View {
-        Circle().fill(InnStyle.night).overlay(Circle().stroke(InnStyle.brass, lineWidth: w * 0.03)).overlay(Circle().inset(by: -w * 0.016).stroke(.black.opacity(0.6), lineWidth: 0.75))
-            .frame(width: w * 0.07, height: w * 0.07).padding(w * 0.02)
+            .clipped()
     }
 
     private func plaque(_ text: String) -> some View {
         Text(text).font(InnStyle.font(.title, max(13, w * 0.125))).foregroundStyle(Color(hex: 0x3A160A)).lineLimit(1).fixedSize()
             .padding(.horizontal, w * 0.055).padding(.vertical, w * 0.012)
-            .background { InnChip(on: true) }.padding(w * 0.075)
+            .background { InnChip(on: true) }.offset(y: w * 0.035)
     }
 }
 
-/// A luggage tag: the two upper corners cut off.
-struct InnTagShape: InsettableShape {
-    let cut: CGFloat
-    var inset: CGFloat = 0
-
-    func inset(by amount: CGFloat) -> InnTagShape { InnTagShape(cut: cut, inset: inset + amount) }
-
+/// What the painted sign ("inn-board") frames: straight sides, its head and foot bowed out. A little under the wood all round.
+struct InnHungShape: Shape {
     func path(in rect: CGRect) -> Path {
-        let box = rect.insetBy(dx: inset, dy: inset), cut = max(0, cut - inset * 0.586), round = max(1, self.cut * 0.45 - inset)
-        let corners = [CGPoint(x: box.minX + cut, y: box.minY), CGPoint(x: box.maxX - cut, y: box.minY), CGPoint(x: box.maxX, y: box.minY + cut),
-                       CGPoint(x: box.maxX, y: box.maxY), CGPoint(x: box.minX, y: box.maxY), CGPoint(x: box.minX, y: box.minY + cut)]
+        func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: rect.minX + x * rect.width, y: rect.minY + y * rect.height) }
         return Path { path in
-            path.move(to: CGPoint(x: box.midX, y: box.minY))
-            for at in 1...6 { path.addArc(tangent1End: corners[at % 6], tangent2End: corners[(at + 1) % 6], radius: round) }
+            path.move(to: at(0.035, 0.137))
+            path.addLine(to: at(0.15, 0.137))
+            path.addQuadCurve(to: at(0.5, 0.068), control: at(0.31, 0.068))
+            path.addQuadCurve(to: at(0.85, 0.137), control: at(0.69, 0.068))
+            path.addLine(to: at(0.965, 0.137))
+            path.addLine(to: at(0.965, 0.915))
+            path.addLine(to: at(0.86, 0.915))
+            path.addQuadCurve(to: at(0.5, 0.978), control: at(0.68, 0.978))
+            path.addQuadCurve(to: at(0.14, 0.915), control: at(0.32, 0.978))
+            path.addLine(to: at(0.035, 0.915))
             path.closeSubpath()
         }
     }

@@ -1101,6 +1101,7 @@ struct ArenaStackCard: View {
         content
             .modifier(ArenaDealtCard(face: opened || !opens || !lands ? 1 : 0, width: size.width))
             .scaleEffect(settled || !lands ? 1 : 1.07)
+            .modifier(LookSwing(hangs: Self.isAbility(object), settled: settled || !lands))
             .background {
                 if let landedAt {
                     TimelineView(.animation(minimumInterval: DeviceHeat.shared.effectsFrameInterval)) { _ in

@@ -202,6 +202,7 @@ struct NativeGameView: View {
     @State var arenaAttackQueue: ArenaAttackQueue?
     @State var arenaShowPhaseStops = false
     @State var arenaShowLooks = false
+    @State var boardReading = BoardReading()
     /// A crowded side's lands stand behind the row in front.
     @AppStorage(BoardLands.tuckKey) var tucksLands = false
     @State var arenaSeatTalk = ArenaSeatTalk()
@@ -1250,7 +1251,8 @@ struct NativeGameView: View {
         let level = BoardFXLevel.resolved(stored: boardFXLevel, reduceMotion: GameBoardMotion.reduced(accessibilityReduceMotion))
         let scheduled = boardFX.ingest(snapshot, level: level, now: BoardFXTime.now, holdUntil: turnBannerEndsAt, pace: isArenaBoard ? .arena : .hearth,
                                        speed: GameSpeed.resolved(gameSpeed), staged: stagesShows, height: { boardFXPlaces.bounds[$0].map { Double($0.midY) } })
-        BoardPresentationHold.shared.record(BoardFXRevisionKey(snapshot: snapshot), until: boardFX.smartPassHoldUntil)
+        let reading = boardReading.note(snapshot, now: BoardFXTime.now, speed: GameSpeed.resolved(gameSpeed))
+        BoardPresentationHold.shared.record(BoardFXRevisionKey(snapshot: snapshot), until: [boardFX.smartPassHoldUntil, reading].compactMap { $0 }.max())
         if isArenaBoard {
             // A spell that just left the stack and took three or more permanents with it is named in the caption.
             let resolved = arenaLastStackTop.flatMap { last in snapshot.stackTopFirst.contains { $0.id == last.id } ? nil : last.displayName }
