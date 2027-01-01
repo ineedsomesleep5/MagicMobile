@@ -33,7 +33,7 @@ struct InnDust: View, Animatable {
 }
 
 /// Two lengths of chain a board hangs on.
-private struct InnChains: View {
+struct InnChains: View {
     var body: some View {
         Canvas { context, size in
             for x in [CGFloat(4), size.width - 4] {
@@ -48,6 +48,26 @@ private struct InnChains: View {
             }
         }
         .allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
+/// A picture painted on a board, in oak with brass caps.
+struct InnPaintedBoard<Picture: View>: View {
+    var post: CGFloat = 12
+    @ViewBuilder let picture: () -> Picture
+
+    var body: some View {
+        let arch = UnevenRoundedRectangle(topLeadingRadius: 26, bottomLeadingRadius: 8, bottomTrailingRadius: 8, topTrailingRadius: 26, style: .continuous)
+        let cap = Image("inn-corner").resizable().frame(width: post * 2.3, height: post * 2.3).shadow(color: .black.opacity(0.6), radius: 1.5, y: 1.5)
+        picture().padding(post - 2)
+            .overlay { arch.inset(by: post).stroke(.black.opacity(0.8), lineWidth: 8).blur(radius: 5) }
+            .background(Color.black).clipShape(arch)
+            .overlay { Image("inn-oak").resizable().mask { arch.strokeBorder(lineWidth: post) } }
+            .overlay { arch.strokeBorder(LinearGradient(colors: [Color(hex: 0xFFB060, opacity: 0.4), .clear, .black.opacity(0.5)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: post) }
+            .overlay { arch.inset(by: post).strokeBorder(InnStyle.brass, lineWidth: 2) }
+            .overlay { arch.strokeBorder(InnStyle.outline, lineWidth: 1.25) }
+            .overlay(alignment: .bottom) { HStack { cap.scaleEffect(y: -1); Spacer(minLength: 0); cap.scaleEffect(x: -1, y: -1) }.padding(-2) }
+            .background { arch.fill(.black.opacity(0.6)).offset(x: 3, y: 9).blur(radius: 10) }
     }
 }
 
@@ -148,20 +168,8 @@ struct InnVersus: View {
             .frame(width: size.width - 2 * Self.edge, height: height).frame(width: size.width)
     }
 
-    /// A commander painted on a board, in oak with brass caps.
     private func board(_ seat: LookVersusModel.Seat) -> some View {
-        let post: CGFloat = model.opponents.count > 1 && !seat.mine ? 8 : 12
-        let arch = UnevenRoundedRectangle(topLeadingRadius: 26, bottomLeadingRadius: 8, bottomTrailingRadius: 8, topTrailingRadius: 26, style: .continuous)
-        let cap = Image("inn-corner").resizable().frame(width: post * 2.3, height: post * 2.3).shadow(color: .black.opacity(0.6), radius: 1.5, y: 1.5)
-        return ArenaArt(name: seat.commander, variant: .inspection, focus: 0.2).padding(post - 2)
-            .overlay { arch.inset(by: post).stroke(.black.opacity(0.8), lineWidth: 8).blur(radius: 5) }
-            .background(Color.black).clipShape(arch)
-            .overlay { Image("inn-oak").resizable().mask { arch.strokeBorder(lineWidth: post) } }
-            .overlay { arch.strokeBorder(LinearGradient(colors: [Color(hex: 0xFFB060, opacity: 0.4), .clear, .black.opacity(0.5)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: post) }
-            .overlay { arch.inset(by: post).strokeBorder(InnStyle.brass, lineWidth: 2) }
-            .overlay { arch.strokeBorder(InnStyle.outline, lineWidth: 1.25) }
-            .overlay(alignment: .bottom) { HStack { cap.scaleEffect(y: -1); Spacer(minLength: 0); cap.scaleEffect(x: -1, y: -1) }.padding(-2) }
-            .background { arch.fill(.black.opacity(0.6)).offset(x: 3, y: 9).blur(radius: 10) }
+        InnPaintedBoard(post: model.opponents.count > 1 && !seat.mine ? 8 : 12) { ArenaArt(name: seat.commander, variant: .inspection, focus: 0.2) }
     }
 
     private func plank(_ seat: LookVersusModel.Seat, small: Bool) -> some View {

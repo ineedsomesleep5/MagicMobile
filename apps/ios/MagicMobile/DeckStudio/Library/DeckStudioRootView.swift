@@ -321,7 +321,7 @@ struct DeckStudioRootView: View {
         return ScrollViewReader { reader in
             ScrollView {
                 if decks.isEmpty { emptyLeaf }
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: wide ? 2 : 1), spacing: 12, pinnedViews: .sectionHeaders) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: wide ? 2 : 1), spacing: 12, pinnedViews: wide ? [] : .sectionHeaders) {
                     ForEach(sections(decks)) { section in
                         Section {
                             ForEach(section.decks) { entry in
@@ -332,7 +332,8 @@ struct DeckStudioRootView: View {
                                 .id(entry.id)
                             }
                         } header: {
-                            // It stays at the top until the next kind of deck takes its place (Caleb, 2026-12-30).
+                            // It stays at the top until the next kind of deck takes its place (Caleb, 2026-12-30). Not on a phone on its side: a deck
+                            // with its buttons is nearly as high as the list there, and the heading lay over its picture.
                             if let title = section.title {
                                 SectionTitle(title: title, count: section.decks.count).padding(.vertical, 9)
                                     .background { ArenaGlass.ground.padding(.horizontal, -16).mask(LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom)) }

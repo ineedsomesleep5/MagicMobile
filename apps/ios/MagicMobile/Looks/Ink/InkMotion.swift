@@ -276,7 +276,7 @@ struct InkSideVersus: View {
 }
 
 /// The blade's line, drawn in a tenth of a second.
-private struct InkSlashDrawn: View {
+struct InkSlashDrawn: View {
     let length: CGFloat
     @State private var drawn = false
     @Environment(\.magicReduceMotion) private var reduceMotion
@@ -342,15 +342,23 @@ struct InkMomentGround: View {
     var body: some View {
         GeometryReader { proxy in
             let w = proxy.size.width, u = LookMomentModel.unit(proxy.size), x = model.spot(in: proxy.size).x, y = model.spot(in: proxy.size).y, landed = model.landed || reduceMotion
-            let band = InkQuad(corners: [CGPoint(x: -20, y: y - u * 0.52), CGPoint(x: w + 20, y: y - u * 0.68), CGPoint(x: w + 20, y: y + u * 0.18), CGPoint(x: -20, y: y + u * 0.32)])
+            // On its side the field stands at the left, cut off before the words: they and the button need the ink.
+            let h = proxy.size.height, aside = w > h, lean = h * 0.26, cut = x * 1.7
+            let band = aside
+                ? InkQuad(corners: [CGPoint(x: -20, y: -20), CGPoint(x: cut + lean * (0.5 + 20 / h), y: -20), CGPoint(x: cut - lean * (0.5 + 20 / h), y: h + 20), CGPoint(x: -20, y: h + 20)])
+                : InkQuad(corners: [CGPoint(x: -20, y: y - u * 0.52), CGPoint(x: w + 20, y: y - u * 0.68), CGPoint(x: w + 20, y: y + u * 0.18), CGPoint(x: -20, y: y + u * 0.32)])
+            let edge = aside ? 0 : y - u * 0.68
             ZStack(alignment: .topLeading) {
                 Color(hex: InkStyle.ink)
                 band.fill(Color(hex: field)).offset(x: landed ? 0 : -w * 1.1)
                 // Its dots are largest along the band's own upper edge and run out downward: no straight line ends them.
                 Image("ink-halftone").resizable().foregroundStyle(Color(hex: InkStyle.ink, opacity: 0.22)).frame(width: max(w, u * 1.2), height: max(w, u * 1.2) / 3)
-                    .scaleEffect(y: -1).position(x: w / 2, y: y - u * 0.68 + max(w, u * 1.2) / 6).mask { band }.opacity(landed ? 1 : 0)
+                    .scaleEffect(y: -1).position(x: w / 2, y: edge + max(w, u * 1.2) / 6).mask { band }.opacity(landed ? 1 : 0)
                 Image("ink-burst").resizable().foregroundStyle(Color(hex: InkStyle.ink)).frame(width: u * 1.25, height: u * 1.25)
                     .scaleEffect(landed ? 1 : 0.2).rotationEffect(.degrees(landed ? 0 : -24)).opacity(landed ? 1 : 0).position(x: x, y: y)
+                if aside, landed {
+                    InkSlashDrawn(length: hypot(h, lean) + 90).rotationEffect(.radians(-Double(atan2(h, lean)))).position(x: cut, y: h / 2)
+                }
                 Image("ink-mark-blot").resizable().foregroundStyle(Color(hex: field)).frame(width: u * 0.72, height: u * 0.62)
                     .scaleEffect(landed ? 1 : 0.1).opacity(landed && model.kind == .rise ? 0.9 : 0).position(x: x, y: y)
             }

@@ -18,11 +18,14 @@ struct ObservatoryResultGround: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let full = proxy.size.width / 390, word = ObservatoryResultPlace.shared.wordTop.map { $0 - proxy.frame(in: .global).minY } ?? proxy.size.height * 0.54
+            // On its side the scene is as high as the page, its sun left of the words, and stands in the open sky.
+            let side = model.aside, full = side == nil ? proxy.size.width / 390 : proxy.size.height / 402
+            let word = side != nil ? proxy.size.height : ObservatoryResultPlace.shared.wordTop.map { $0 - proxy.frame(in: .global).minY } ?? proxy.size.height * 0.54
             // The figure ends where the word begins. On a short phone, or after a game with much to tell, the whole scene is smaller.
-            let unit = full * min(1, max(0.42, word / (Self.foot * full))), left = (proxy.size.width - 390 * unit) / 2, whole = unit > full * 0.99
+            let unit = side != nil ? full : full * min(1, max(0.42, word / (Self.foot * full))), whole = side == nil && unit > full * 0.99
+            let left = side.map { $0.spot.x - Self.disc.x * unit } ?? (proxy.size.width - 390 * unit) / 2
             ZStack(alignment: .topLeading) {
-                ObservatoryStyle.page
+                if side == nil { ObservatoryStyle.page } else { ObservatoryGround(page: .draft).saturation(model.outcome == .victory ? 1 : 0.4) }
                 ZStack(alignment: .topLeading) {
                     Image("observatory-corona").resizable().frame(width: 390 * unit, height: 500 * unit)
                         // Fades out rather than into the page's colour: the cold sky of a defeat changes every colour in here.
@@ -35,7 +38,7 @@ struct ObservatoryResultGround: View {
                 .frame(width: 390 * unit, height: 500 * unit, alignment: .topLeading)
                 .saturation(model.outcome == .victory ? 1 : model.outcome == .draw ? 0.6 : 0.1)
                 .offset(x: left)
-                if model.outcome == .defeat {
+                if model.outcome == .defeat, side == nil {
                     LinearGradient(stops: [.init(color: Color(hex: 0x0A1540, opacity: 0.34), location: 0.6), .init(color: Color(hex: 0x0A1540, opacity: 0), location: 0.95)], startPoint: .top, endPoint: .bottom)
                         .frame(height: 500 * unit)
                 }
@@ -130,10 +133,11 @@ enum ObservatoryEdge {
 struct ObservatoryResultWord: View {
     let word: String
     let outcome: LookResultModel.Outcome
+    var scale: CGFloat = 1
     @Environment(\.lookSnapshot) private var snapshot
 
     var body: some View {
-        Text(word).font(ObservatoryStyle.titleFont(76))
+        Text(word).font(ObservatoryStyle.titleFont(76 * scale))
             .foregroundStyle(fill)
             .shadow(color: ObservatoryStyle.shade.opacity(0.95), radius: 2, y: 2)
             .lineLimit(1).minimumScaleFactor(0.4)
