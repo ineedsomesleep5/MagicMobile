@@ -379,7 +379,7 @@ struct ArenaColorGlass: View {
 
     var body: some View {
         let chosen = ["W", "U", "B", "R", "G"].filter(colors.contains).compactMap { Self.tints[$0] }
-        let palette = chosen.isEmpty ? [Color(red: 0.40, green: 0.41, blue: 0.44), Color(red: 0.16, green: 0.17, blue: 0.19)]
+        let palette = chosen.isEmpty ? LookSkin.current.light ? [ArenaMenuStyle.gold.opacity(0.75), ArenaMenuStyle.gold.opacity(0.3)] : [Color(red: 0.40, green: 0.41, blue: 0.44), Color(red: 0.16, green: 0.17, blue: 0.19)]
             : chosen.count == 1 ? [chosen[0], chosen[0].opacity(0.45)] : chosen
         // Until the art arrives: a dark band with only a breath of the colours (the judge, 2026-10-22: a bright gradient read
         // as a blurred picture).

@@ -45,6 +45,18 @@ final class BoardFieldTests: XCTestCase {
         XCTAssertFalse(creatures.slides)
     }
 
+    func testEighteenCreaturesStandInThreeRowsOfSix() throws {
+        for (region, seam) in [(yours, BoardField.Seam.top), (theirs, .bottom)] {
+            let creatures = try lane(.creatures, BoardField.lanes(in: region, seam: seam, creatures: ones(18), others: [], lands: ones(14)))
+            XCTAssertEqual(creatures.rows, 3)
+            XCTAssertFalse(creatures.slides)
+            XCTAssertGreaterThan(creatures.card.width, 53)
+        }
+        XCTAssertEqual(ArenaRowFit.split(Array(1...14), count: 3), [[1, 2, 3, 4, 5], [6, 7, 8, 9, 10], [11, 12, 13, 14]])
+        XCTAssertEqual(ArenaRowFit.split([1, 2], count: 3), [[1], [2]])
+        XCTAssertEqual(ArenaRowFit.split([Int](), count: 2), [[]])
+    }
+
     func testABiggerSideSlidesAndCutsItsLastCard() throws {
         let creatures = try lane(.creatures, BoardField.lanes(in: yours, seam: .top, creatures: ones(20), others: ones(9), lands: ones(9)))
         XCTAssertTrue(creatures.slides)

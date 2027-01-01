@@ -213,7 +213,7 @@ struct CardInspector: View {
             if !attached.isEmpty {
                 note {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("ATTACHED").font(ArenaMenuStyle.title(11, .heavy)).tracking(1).foregroundStyle(gold)
+                        Text("ATTACHED").font(ArenaMenuStyle.title(.plate(11), .heavy)).tracking(1).foregroundStyle(gold)
                         Text(attached.map(\.card.name).joined(separator: ", "))
                             .font(.rules(13)).foregroundStyle(ArenaGlass.text).lineLimit(2)
                     }

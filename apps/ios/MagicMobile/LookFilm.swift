@@ -20,9 +20,18 @@ enum LookFilm {
 
     static func step(_ index: String) { print("MMSCENE \(Date().timeIntervalSince1970) \(index)") }
 
-    static func warmup() async throws {
+    /// A busy Mac can take a minute to start its recorder, so the recorder says when it runs (board_motion_record.sh); by hand a scene starts after four seconds.
+    private static let go = "com.calebfeliciano.magicmobile.film"
+    @MainActor private static var filming = false
+
+    @MainActor static func warmup() async throws {
         setvbuf(stdout, nil, _IOLBF, 0)
-        try await Task.sleep(for: .seconds(ProcessInfo.processInfo.environment["MAGICMOBILE_BOARD_FX_WARMUP"].flatMap(Double.init) ?? 4))
+        guard let longest = ProcessInfo.processInfo.environment["MAGICMOBILE_BOARD_FX_WARMUP"].flatMap(Double.init) else { return try await Task.sleep(for: .seconds(4)) }
+        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), nil, { _, _, _, _, _ in Task { @MainActor in LookFilm.filming = true } },
+                                        go as CFString, nil, .deliverImmediately)
+        print("MMREADY")
+        let end = Date().addingTimeInterval(longest)
+        while !filming, Date() < end { try await Task.sleep(for: .milliseconds(100)) }
     }
 }
 
@@ -107,6 +116,8 @@ struct LookFilmMoment: View {
     }
 
     var body: some View {
+        // A new rank, an award and a reward come over the menus, where a light look has its day.
+        let _ = [.up, .down, .award, .reward].contains(moment) ? LookSkin.use(.stored) : ()
         switch moment {
         case .versus: VersusIntroOverlay(you: Self.you, opponents: [Self.others[0]]) {}
         case .table: VersusIntroOverlay(you: Self.you, opponents: Self.others) {}

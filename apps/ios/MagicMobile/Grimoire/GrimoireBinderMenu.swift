@@ -437,7 +437,7 @@ struct BinderMenuHeading: View {
     init(_ title: String) { self.title = title }
     var body: some View {
         Text(title).textCase(.uppercase)
-            .font(ArenaMenuStyle.font(11, .heavy)).tracking(1)
+            .font(ArenaMenuStyle.small(11, .heavy)).tracking(1)
             .foregroundStyle(DeckStudioPalette.accent)
             .padding(.horizontal, 14).padding(.top, 10).padding(.bottom, 2)
             .accessibilityAddTraits(.isHeader)

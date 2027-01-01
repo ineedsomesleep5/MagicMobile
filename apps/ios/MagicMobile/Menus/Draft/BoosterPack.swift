@@ -43,6 +43,7 @@ struct PackItem: Identifiable {
 struct PackFan: View {
     let items: [PackItem]
     @State private var proxy = PackSceneProxy()
+    @State private var ready = false
     @AppStorage(BoardFXLevel.key) private var effects = BoardFXLevel.defaultValue
     @Environment(\.magicReduceMotion) private var reduceMotion
 
@@ -51,10 +52,19 @@ struct PackFan: View {
         [PackDraft.Theme.graveyard, .creatures, .artifacts].map { PackItem(look: .theme($0), title: $0.title, count: nil, id: $0.rawValue) }
     }
 
+    /// Paints the first page's packs before it opens, where a player is one touch away from it.
+    static func warm() {
+        guard PackSceneSupport.metal else { return }
+        let specs = sample.map(\.spec)
+        DispatchQueue.global(qos: .utility).async { _ = PackArtCache.shared.arts(for: specs) }
+    }
+
     var body: some View {
         Group {
             if PackSceneSupport.metal {
-                Pack3DView(specs: items.map(\.spec), mode: .fan, still: reduceMotion || BoardFXLevel(rawValue: effects) == .off, proxy: proxy, events: PackSceneEvents())
+                Pack3DView(specs: items.map(\.spec), mode: .fan, still: reduceMotion || BoardFXLevel(rawValue: effects) == .off, proxy: proxy, events: PackSceneEvents(),
+                           loaded: { ready = true })
+                    .modifier(PackEntrance(ready: ready))
             } else {
                 GeometryReader { geo in
                     let middle = Double(items.count - 1) / 2, width = min(geo.size.height / 1.9, geo.size.width / (1 + middle * 1.4))
@@ -70,6 +80,17 @@ struct PackFan: View {
             }
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// The packs rise into their place once they are painted, so a slow phone never shows an empty stage that suddenly fills.
+private struct PackEntrance: ViewModifier {
+    let ready: Bool
+    @Environment(\.magicReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content.opacity(ready ? 1 : 0).offset(y: ready || reduceMotion ? 0 : 34).scaleEffect(ready || reduceMotion ? 1 : 0.94)
+            .animation(reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.46, dampingFraction: 0.76), value: ready)
     }
 }
 
@@ -104,6 +125,7 @@ struct PackStage: View {
                                                        opened: opened,
                                                        rip: { GameAudio.shared.play(.shuffle) }),
                                loaded: { ready = true })
+                        .modifier(PackEntrance(ready: ready))
                         .overlay { names(geo.size) }
                         .overlay { if ready { voiceOver(geo.size) } }
                 }

@@ -119,6 +119,42 @@ struct LookChip: View {
     static func words(on: Bool) -> Color { on ? LookSkin.current.onGold : ArenaMenuStyle.text.opacity(0.9) }
 }
 
+extension View {
+    /// The ground of a small word or number: the look's chip, or what Classic has always had there.
+    func lookChip(on: Bool = false, @ViewBuilder classic: () -> some View) -> some View {
+        background { if LookSkin.look == .today { classic() } else { LookChip(on: on) } }
+    }
+}
+
+/// A choice of two or three words in a row, each as the look writes a chosen and an open one. Where Classic has a soft pill with a
+/// lighter thumb.
+struct LookWordRow<Value: Hashable>: View {
+    let label: String
+    let options: [(value: Value, title: String, identifier: String)]
+    @Binding var selection: Value
+    var size: CGFloat = 17
+    @Environment(\.magicReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: 10) {
+            ForEach(options, id: \.value) { option in
+                let on = option.value == selection
+                Button {
+                    guard !on else { return }
+                    GameAudio.shared.play(.uiTap)
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) { selection = option.value }
+                } label: {
+                    LookWord(title: option.title, on: on, size: size).frame(maxWidth: .infinity, minHeight: 46).contentShape(Rectangle())
+                }
+                .buttonStyle(BrandPressStyle())
+                .accessibilityElement(children: .ignore).accessibilityLabel(option.title)
+                .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton).accessibilityIdentifier(option.identifier)
+            }
+        }
+        .accessibilityElement(children: .contain).accessibilityLabel(label)
+    }
+}
+
 // MARK: The wait
 
 /// The wait, in the look's own sign, turned by the system's animator: no view is drawn again while it turns.

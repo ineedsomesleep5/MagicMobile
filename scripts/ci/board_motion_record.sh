@@ -24,7 +24,8 @@ if [ "$scene" = pages ]; then
   export SIMCTL_CHILD_MAGICMOBILE_UI_TEST_SOCIAL=1 SIMCTL_CHILD_MAGICMOBILE_UI_TEST_PREFERENCES=$(uuidgen) SIMCTL_CHILD_MAGICMOBILE_PREVIEW_CLEAN=1
   launch=(--ondevice-setup-ui-test -magicmobile.boardMode arena -magicmobile.draft.enabled YES)
 fi
-export SIMCTL_CHILD_MAGICMOBILE_BOARD_FX_WARMUP=30 SIMCTL_CHILD_MAGICMOBILE_MUTE_AUDIO=1
+# The scene waits for the word that the recorder runs (LookFilm.warmup), however slow the Mac is today; this is its longest wait.
+export SIMCTL_CHILD_MAGICMOBILE_BOARD_FX_WARMUP=600 SIMCTL_CHILD_MAGICMOBILE_MUTE_AUDIO=1
 xcrun simctl launch --terminate-running-process --stdout="$log" --stderr="$out/$name.err" booted "$bundle" ${launch[@]+"${launch[@]}"} \
   -magicmobile.deckArtworkNetworkEnabled YES -magicmobile.arenaTable "$([ "$look" = today ] && echo "$table" || echo radio-night)" -magicmobile.look "$look" -magicmobile.boardEffectsLevel "$level" \
   -magicmobile.portraitModeEnabled YES
@@ -33,15 +34,26 @@ for verb in -s -p; do
   if [ $verb = -s ]; then xcrun simctl spawn booted notifyutil -s com.apple.UIKit.SimulatorSlowMotionAnimationState 1
   else xcrun simctl spawn booted notifyutil -p com.apple.UIKit.SimulatorSlowMotionAnimationState; fi
 done
-until grep -q '^MMSCENE' "$log"; do
-  sleep 0.5; waited=$((${waited:-0} + 1))
-  [ "$waited" -gt 400 ] && { echo "the scene never started"; tail -20 "$out/$name.err"; xcrun simctl io booted screenshot "$out/$name-stuck.png"; exit 1; }
-  # Film from just before the first step: the warm-up is the last thing before it.
-  if [ -z "${filming:-}" ] && [ "$waited" -gt 10 ]; then
-    xcrun simctl io booted recordVideo --codec=h264 --force "$out/$name.mov" 2> "$out/$name.rec" & filming=$!
-    until grep -q 'Recording started' "$out/$name.rec"; do sleep 0.05; done
-    python3 -c 'import time;print(time.time())' > "$out/$name.start"
-  fi
+never() { echo "$1"; tail -20 "$out/$name.err"; xcrun simctl io booted screenshot "$out/$name-stuck.png"; exit 1; }
+for ((i = 0; ; i++)); do
+  grep -q '^MMREADY' "$log" && break
+  [ $i -gt 400 ] && never "the app never got ready"
+  sleep 0.5
+done
+# The pictures of the scene load.
+sleep 20
+xcrun simctl io booted recordVideo --codec=h264 --force "$out/$name.mov" 2> "$out/$name.rec" & filming=$!
+for ((i = 0; ; i++)); do
+  grep -q 'Recording started' "$out/$name.rec" && break
+  [ $i -gt 600 ] && never "the recorder never started"
+  sleep 0.1
+done
+python3 -c 'import time;print(time.time())' > "$out/$name.start"
+for ((i = 0; ; i++)); do
+  grep -q '^MMSCENE' "$log" && break
+  [ $i -gt 120 ] && never "the scene never started"
+  xcrun simctl spawn booted notifyutil -p com.calebfeliciano.magicmobile.film
+  sleep 0.5
 done
 until grep -q '^MMSCENE .* end' "$log"; do sleep 1; kill -0 "$filming" || { cat "$out/$name.rec"; exit 1; }; done
 sleep 1

@@ -45,10 +45,10 @@ struct InkMenuButton: View {
         label
             .font(large ? InkStyle.font(.display, 33) : model.font)
             .foregroundStyle(Color(hex: word))
-            .lineLimit(1).minimumScaleFactor(large ? 0.45 : 0.75)
+            .lineLimit(1).minimumScaleFactor(large ? 0.45 : model.fills ? 0.6 : 0.75)
             .padding(.horizontal, model.pad)
             // The stroke runs dry at its right end: the word stands on its solid part.
-            .padding(.trailing, model.kind == .primary && model.fills ? 16 : 0)
+            .padding(.trailing, model.kind == .primary && model.fills ? 30 : 0)
             .padding(.vertical, model.fills ? 0 : model.inset)
             .frame(maxWidth: model.fills ? .infinity : nil, maxHeight: model.fills ? .infinity : nil)
             .background { ground.padding(.vertical, model.fills ? model.inset : 0) }

@@ -1106,6 +1106,10 @@ struct FullControlHold: ViewModifier {
                     if control.isFullControl {
                         Group {
                             if tavern { TavernTag(text: String(localized: "Full control"), leather: true) }
+                            else if LookSkin.look != .today {
+                                Text("Full control").font(ArenaMenuStyle.label(13, .bold)).foregroundStyle(LookChip.words(on: false))
+                                    .padding(.horizontal, 10).padding(.vertical, 4).background { LookChip() }
+                            }
                             else {
                                 Text("Full control")
                                     .font(.plaque(10, .heavy))

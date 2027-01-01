@@ -501,7 +501,7 @@ struct DeckStudioWorkspaceScreen: View {
                         .font(ArenaMenuStyle.font(16, .bold)).lineLimit(1).minimumScaleFactor(0.7)
                         .accessibilityAddTraits(.isHeader)
                     Text(DeckStudioDraftPresentation.commanders(model.draft).joined(separator: " • "))
-                        .font(ArenaMenuStyle.font(11, .regular)).foregroundStyle(DeckStudioPalette.secondaryInk)
+                        .font(ArenaMenuStyle.small(11, .regular)).foregroundStyle(DeckStudioPalette.secondaryInk)
                         .lineLimit(1).minimumScaleFactor(0.7)
                     factsLine
                 }
@@ -522,7 +522,7 @@ struct DeckStudioWorkspaceScreen: View {
                         HStack {
                             ArenaCaps(text: group.title, size: 9.5)
                             Spacer()
-                            Text("\(group.count)").font(ArenaMenuStyle.font(11, .bold)).monospacedDigit()
+                            Text("\(group.count)").font(ArenaMenuStyle.small(11, .bold)).monospacedDigit()
                                 .foregroundStyle(DeckStudioPalette.secondaryInk)
                         }
                         .padding(.top, 10).padding(.bottom, 3)
@@ -563,7 +563,7 @@ struct DeckStudioWorkspaceScreen: View {
                 HStack {
                     ArenaCaps(text: group.title, size: 9.5)
                     Spacer()
-                    Text("\(group.count)").font(ArenaMenuStyle.font(11, .bold)).monospacedDigit()
+                    Text("\(group.count)").font(ArenaMenuStyle.small(11, .bold)).monospacedDigit()
                         .foregroundStyle(DeckStudioPalette.secondaryInk)
                 }
                 .padding(.top, 10).padding(.bottom, 3)
@@ -584,17 +584,17 @@ struct DeckStudioWorkspaceScreen: View {
         return HStack(alignment: .bottom, spacing: 5) {
             ForEach(0..<8, id: \.self) { bin in
                 VStack(spacing: 2) {
-                    Text("\(bins[bin])").font(ArenaMenuStyle.label(8.5, .bold)).monospacedDigit()
+                    Text("\(bins[bin])").font(ArenaMenuStyle.small(8.5, .bold)).monospacedDigit()
                         .foregroundStyle(ArenaMenuStyle.dim).opacity(bins[bin] == 0 ? 0 : 1)
                     RoundedRectangle(cornerRadius: 2)
                         .fill(LinearGradient(colors: [ArenaMenuStyle.gold, ArenaMenuStyle.gold.opacity(0.45)], startPoint: .top, endPoint: .bottom))
                         .frame(height: max(2, 30 * CGFloat(bins[bin]) / CGFloat(top)))
-                    Text(bin == 7 ? "7+" : "\(bin)").font(ArenaMenuStyle.label(9, .heavy)).foregroundStyle(ArenaMenuStyle.text.opacity(0.8))
+                    Text(bin == 7 ? "7+" : "\(bin)").font(ArenaMenuStyle.small(9, .heavy)).foregroundStyle(ArenaMenuStyle.text.opacity(0.8))
                 }
                 .frame(maxWidth: .infinity)
             }
         }
-        .frame(height: 58, alignment: .bottom)
+        .frame(height: LookSkin.look == .today ? 58 : 68, alignment: .bottom)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Mana curve")
         .accessibilityValue((0..<8).map { "\($0 == 7 ? "7 or more" : "\($0)"): \(bins[$0])" }.joined(separator: ", "))
@@ -606,9 +606,9 @@ struct DeckStudioWorkspaceScreen: View {
         HStack(spacing: 0) {
             BinderGuardedButton { inspect(row.cardName, art: .exact(row.printing)) } label: {
                 HStack(spacing: 6) {
-                    Text("\(row.quantity)").font(ArenaMenuStyle.font(12, .bold)).monospacedDigit()
+                    Text("\(row.quantity)").font(ArenaMenuStyle.small(12, .bold)).monospacedDigit()
                         .foregroundStyle(ArenaMenuStyle.gold).frame(width: 18, alignment: .trailing)
-                    Text(row.cardName).font(ArenaMenuStyle.font(12.5, .semibold)).lineLimit(1)
+                    Text(row.cardName).font(ArenaMenuStyle.small(12.5, .semibold)).lineLimit(1)
                         .foregroundStyle(ArenaMenuStyle.text)
                     Spacer(minLength: 4)
                     if let cost = metadata?.card(named: row.cardName)?.manaCost, !cost.isEmpty {
@@ -712,14 +712,14 @@ struct DeckStudioWorkspaceScreen: View {
                     HStack(spacing: 6) {
                         DeckStudioColorIdentity(colors: DeckStudioDraftPresentation.colors(model.draft, metadata: metadata))
                         Text(DeckStudioDraftPresentation.commanders(model.draft).joined(separator: " • "))
-                            .font(ArenaMenuStyle.font(12, .regular)).lineLimit(1).minimumScaleFactor(0.8)
+                            .font(ArenaMenuStyle.small(12, .regular)).lineLimit(1).minimumScaleFactor(0.8)
                             .foregroundStyle(DeckStudioPalette.secondaryInk)
                     }
                     BinderGauge(count: DeckStudioDraftPresentation.gameCount(model.draft))
                     factsLine
                     // "Edit a copy" already says an included deck is read-only.
                     if !model.readOnly {
-                        Text(model.saveLabel).font(ArenaMenuStyle.font(11, .regular)).foregroundStyle(DeckStudioPalette.secondaryInk).lineLimit(1)
+                        Text(model.saveLabel).font(ArenaMenuStyle.small(11, .regular)).foregroundStyle(DeckStudioPalette.secondaryInk).lineLimit(1)
                     }
                 }
             }

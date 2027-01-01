@@ -118,7 +118,8 @@ struct PublicProfileView: View {
             if passed {
                 LinearGradient(stops: [.init(color: ArenaGlass.ground.opacity(0.96), location: 0), .init(color: ArenaGlass.ground.opacity(0.96), location: 0.78),
                                        .init(color: ArenaGlass.ground.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
-                    .padding(.bottom, -18).ignoresSafeArea(edges: .top).allowsHitTesting(false).transition(.opacity)
+                    // Up under the clock too: the bar hangs over the page, so the safe area is not its own to ignore.
+                    .padding(.bottom, -18).padding(.top, -140).allowsHitTesting(false).transition(.opacity)
             }
         }
     }
@@ -302,7 +303,8 @@ struct PublicProfileView: View {
             TavernMenuItem(title: String(localized: "Block player"), systemImage: "hand.raised", destructive: true) { confirmBlock = true }
         } label: {
             Image(sign: "ellipsis").font(.system(size: 17, weight: .bold)).foregroundStyle(ArenaMenuStyle.text)
-                .frame(width: 40, height: 40).background(Circle().fill(ArenaMenuStyle.well(0.45)))
+                .frame(width: 40, height: 40)
+                .background { if LookSkin.look == .today { Circle().fill(ArenaMenuStyle.well(0.45)) } else { LookWell(round: true) } }
                 .frame(width: 48, height: 48).contentShape(Rectangle())
         }
         .accessibilityLabel(String(localized: "More about \(profile.username)"))

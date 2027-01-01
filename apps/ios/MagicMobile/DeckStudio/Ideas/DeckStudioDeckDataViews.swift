@@ -52,7 +52,7 @@ struct DeckStudioDeckFactsLine: View {
             HStack(spacing: 8) {
                 if facts.cents > 0 {
                     Text("About \(DeckDataFormat.dollars(facts.cents))")
-                        .font(ArenaMenuStyle.font(11.5, .semibold)).foregroundStyle(ArenaMenuStyle.dim).monospacedDigit()
+                        .font(ArenaMenuStyle.small(11.5, .semibold)).foregroundStyle(ArenaMenuStyle.dim).monospacedDigit()
                         .accessibilityIdentifier("deckStudio.price")
                 }
                 if !facts.complete.isEmpty {
@@ -84,7 +84,7 @@ struct DeckStudioComboList: View {
                 }
             }
             Link(destination: URL(string: "https://commanderspellbook.com")!) {
-                Text("From Commander Spellbook").font(ArenaMenuStyle.font(11, .medium)).foregroundStyle(ArenaMenuStyle.dim)
+                Text("From Commander Spellbook").font(ArenaMenuStyle.small(11, .medium)).foregroundStyle(ArenaMenuStyle.dim)
                     .frame(minHeight: 44)
             }
         }
@@ -111,7 +111,7 @@ struct DeckStudioCommanderPicker: View {
             ArenaCaps(text: "Choose your commander").accessibilityAddTraits(.isHeader).accessibilityIdentifier("deckStudio.commanderPicker")
             BinderSearchField(placeholder: "Search", text: $query, identifier: "deckStudio.commanderPicker.search", focus: $searching)
             if shown.isEmpty && !query.isEmpty {
-                Text("No matching commanders").font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim)
+                Text("No matching commanders").font(ArenaMenuStyle.small(12, .medium)).foregroundStyle(ArenaMenuStyle.dim)
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12, alignment: .top)], spacing: 14) {
                 ForEach(shown, id: \.self, content: leader)

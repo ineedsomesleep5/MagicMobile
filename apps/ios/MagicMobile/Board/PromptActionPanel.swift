@@ -2,6 +2,12 @@ import SwiftUI
 import PhotosUI
 import UIKit
 
+/// How tall the panel's questions are.
+private struct PromptPanelHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
 struct UniversalPromptActionPanel: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.boardPanelClose) private var panelClose
@@ -69,6 +75,7 @@ struct UniversalPromptActionPanel: View {
 
     @Environment(\.tavernBoard) private var tavern
     @Environment(\.arenaBoard) private var arena
+    @State private var asked: CGFloat?
 
     /// The tavern's leather title bar: the prompt in engraved gold, whose turn it is on a tag
     /// and a wax seal to close.
@@ -188,7 +195,11 @@ struct UniversalPromptActionPanel: View {
                 }
                 .padding(.vertical, 1)
                 .padding(.bottom, 10)
+                .background { GeometryReader { proxy in Color.clear.preference(key: PromptPanelHeightKey.self, value: proxy.size.height) } }
             }
+            .onPreferenceChange(PromptPanelHeightKey.self) { height in if LookSkin.look != .today { asked = height } }
+            // A look's panel is as tall as what it asks, no more.
+            .frame(maxHeight: asked ?? .infinity)
             .accessibilityIdentifier("prompt.details.scroll")
         }
         .padding(8)

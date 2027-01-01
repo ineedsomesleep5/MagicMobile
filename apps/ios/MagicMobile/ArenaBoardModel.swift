@@ -478,10 +478,18 @@ struct ArenaRowFit: Equatable {
     }
 
     /// A section's piles in `count` rows, BattlefieldRow's split: the first row takes the extra pile.
-    static func rows(_ units: [CGFloat], count: Int) -> [[CGFloat]] {
-        guard count > 1, units.count > 1 else { return [units] }
-        let first = (units.count + 1) / 2
-        return [Array(units.prefix(first)), Array(units.dropFirst(first))]
+    static func rows(_ units: [CGFloat], count: Int) -> [[CGFloat]] { split(units, count: count) }
+
+    /// Cards shared over rows as evenly as they go, the fuller rows first.
+    static func split<Card>(_ cards: [Card], count: Int) -> [[Card]] {
+        let count = min(count, cards.count)
+        guard count > 1 else { return [cards] }
+        let least = cards.count / count, fuller = cards.count % count
+        var rest = cards[...]
+        return (0..<count).map { row in
+            defer { rest = rest.dropFirst(least + (row < fuller ? 1 : 0)) }
+            return Array(rest.prefix(least + (row < fuller ? 1 : 0)))
+        }
     }
 
     /// The trailing section's width at `card` wide in `rows` rows.

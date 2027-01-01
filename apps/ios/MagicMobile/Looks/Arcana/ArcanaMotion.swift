@@ -149,7 +149,7 @@ struct ArcanaMomentGround: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let size = proxy.size, y = size.height * model.middle, landed = model.landed || reduceMotion, won = model.kind == .rise, sun = min(size.width * 1.16, 520)
+            let size = proxy.size, spot = model.spot(in: proxy.size), landed = model.landed || reduceMotion, won = model.kind == .rise, sun = LookMomentModel.unit(size) * 1.16
             let paper = Color(hex: won ? ArcanaStyle.paper : 0xD9DFEB)
             ZStack(alignment: .topLeading) {
                 paper
@@ -159,12 +159,17 @@ struct ArcanaMomentGround: View {
                     Circle().fill(paper).frame(width: sun * 0.49, height: sun * 0.49)
                 }
                 .scaleEffect(landed ? 1 : 0.5).rotationEffect(.degrees(landed ? 0 : -38)).opacity(landed ? 1 : 0)
-                .position(x: size.width / 2, y: y)
+                .position(spot)
                 .animation(reduceMotion ? nil : .timingCurve(0.16, 1, 0.3, 1, duration: 0.9), value: model.landed)
                 // The words stand on calm paper.
-                LinearGradient(stops: [.init(color: paper.opacity(0), location: 0), .init(color: paper.opacity(0.86), location: 0.35), .init(color: paper.opacity(0.86), location: 0.7),
-                                       .init(color: paper.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
-                    .frame(height: size.height * 0.36).offset(y: y + sun * 0.25)
+                if size.width < size.height {
+                    LinearGradient(stops: [.init(color: paper.opacity(0), location: 0), .init(color: paper.opacity(0.94), location: 0.16), .init(color: paper.opacity(0.9), location: 0.7),
+                                           .init(color: paper.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: size.height * 0.36).offset(y: spot.y + sun * 0.27)
+                } else {
+                    LinearGradient(colors: [paper.opacity(0), paper.opacity(0.92)], startPoint: .leading, endPoint: .trailing).frame(width: sun * 0.24)
+                        .overlay(alignment: .leading) { paper.opacity(0.92).frame(width: size.width).offset(x: sun * 0.24) }.offset(x: spot.x + sun * 0.27)
+                }
             }
         }
     }

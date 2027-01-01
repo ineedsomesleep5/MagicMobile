@@ -35,6 +35,7 @@ struct LookTourHost<Page: View>: View {
         Group {
             if resting { Color.black.ignoresSafeArea() }
             else if let name = step.board { board(name).id(index) }
+            else if step.moment == "chat" { ZStack { board("normal-battlefield"); LookTourChat() }.environment(\.arenaBoard, true).id(index) }
             else if step.moment == "roll" { StartingRollFixtureScreen().environment(\.arenaBoard, true).id(index) }
             else if let moment = step.moment.flatMap(LookFilmMoment.Moment.init) {
                 ZStack { board("normal-battlefield"); LookFilmMoment(moment: moment) }.environment(\.arenaBoard, true).id(index)
@@ -68,6 +69,24 @@ struct LookTourHost<Page: View>: View {
         UserDefaults.standard.set(step.switches["CARD_FRAMES"] != "off", forKey: CardFramesPreference.tavernKey)
         if let board = step.board ?? step.moment.map({ _ in "normal-battlefield" }) { setenv("MAGICMOBILE_DESIGN_PREVIEW", board, 1) } else { unsetenv("MAGICMOBILE_DESIGN_PREVIEW") }
         if let page = step.page, page != "home" { setenv("MAGICMOBILE_UI_TEST_OPEN", page, 1) } else { unsetenv("MAGICMOBILE_UI_TEST_OPEN") }
+    }
+}
+
+/// The table's chat as it comes up over a game with other people.
+private struct LookTourChat: View {
+    @StateObject private var center = EmoteCenter()
+    @State private var open = false
+
+    var body: some View {
+        Color.clear.allowsHitTesting(false)
+            .onAppear {
+                center.sendText = { _ in }
+                center.receive(text: "Good luck, have fun", fromName: "Ruthie")
+                center.say(text: "You too! Is that the new commander?")
+                center.receive(text: "It is. First game with it", fromName: "Ruthie")
+                open = true
+            }
+            .sheet(isPresented: $open) { TableChatPanel(center: center, snapshot: GameBoardPreviewFixtures.snapshot(.normalBattlefield)).presentationDetents([.medium, .large]) }
     }
 }
 

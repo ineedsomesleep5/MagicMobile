@@ -1664,7 +1664,7 @@ struct NativeGameView: View {
                         // The Arena banner is the reference's 0.9 s and plays over the draw; it holds the board's
                         // effects only that long.
                         turnBannerEndsAt = BoardFXTime.now.addingTimeInterval(isArenaBoard ? 0.9 : 1.95)
-                        withAnimation(.easeOut(duration: 0.2)) { showsTurnBanner = true; showsTurnCue = !isTavernBoard }
+                        withAnimation(.easeOut(duration: 0.2)) { showsTurnBanner = true; showsTurnCue = !namesPhase }
                         do { try await BoardFXTime.sleep(isArenaBoard ? 0.7 : 1.6) } catch {
                             // A turn that followed at once has put its own banner up by now.
                             if lastTurnBannerKey == turnKey { showsTurnBanner = false }
@@ -1676,8 +1676,8 @@ struct NativeGameView: View {
                     }
                 }
                 phaseCueMerging = false
-                // The tavern's phase plate already names the phase; it flashes instead of a pill.
-                if isTavernBoard { hudPulse += 1; return }
+                // The tavern's phase plate and a look's line across the table already name the phase; a pill would cover a life total.
+                if namesPhase { hudPulse += 1; return }
                 withAnimation(.easeOut(duration: 0.2)) { showsTurnCue = true }
                 do { try await Task.sleep(for: .seconds(1.1)) } catch { return }
                 await mergePhaseCueIntoBar()
@@ -1689,6 +1689,9 @@ struct NativeGameView: View {
                 handleAIWaitRecovery(for: snapshot, now: now)
             }
     }
+
+    /// The board itself says which phase it is, so no pill does.
+    private var namesPhase: Bool { isTavernBoard || (isArenaBoard && boardLook != .today) }
 
     /// The pill shrinks up into the top bar, which flashes its turn label as it lands.
     func mergePhaseCueIntoBar() async {

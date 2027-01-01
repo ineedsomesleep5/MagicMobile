@@ -231,6 +231,13 @@ struct MoreTimePill: View {
 /// The gold pill: dark text on a gold gradient in a pale rim, with a warm glow (no animation, so the board stays still).
 private struct MoreTimePillFace: View {
     var body: some View {
+        if LookSkin.look == .today { gold } else {
+            Text("More time").font(ArenaMenuStyle.label(14, .bold)).foregroundStyle(LookChip.words(on: true))
+                .padding(.horizontal, 14).padding(.vertical, 7).background { LookChip(on: true) }
+        }
+    }
+
+    private var gold: some View {
         Text("More time")
             .font(ArenaMenuStyle.label(12, .bold))
             .foregroundStyle(Color(red: 0.14, green: 0.09, blue: 0.04))

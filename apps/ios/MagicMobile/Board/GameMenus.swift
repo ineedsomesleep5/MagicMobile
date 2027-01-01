@@ -309,7 +309,7 @@ struct GameManagementMenu: View {
                     // The game itself first (Caleb, 2026-10-11): concede, start over or leave without scrolling.
                     if snapshot.isSpectating {
                         Label("You’re out of this game and watching the others play. Quit when you’re done.", sign: "eye.fill")
-                            .font(ArenaMenuStyle.title(12, .semibold))
+                            .font(ArenaMenuStyle.title(.plate(12), .semibold))
                             .foregroundStyle(TavernPalette.parchment.opacity(0.8))
                             .accessibilityIdentifier("board.menu.spectating")
                     }

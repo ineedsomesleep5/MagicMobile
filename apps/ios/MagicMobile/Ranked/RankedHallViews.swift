@@ -162,7 +162,7 @@ struct RankedHallView: View {
                         .shadow(color: current ? step.tint.opacity(0.7) : .clear, radius: 8)
                     Text(step.name).font(ArenaMenuStyle.font(13, .semibold)).lineLimit(1).minimumScaleFactor(0.7)
                         .foregroundStyle(current ? ArenaMenuStyle.gold : ArenaMenuStyle.text)
-                    Text(String(localized: "Bracket \(step.maxDeckBracket)")).font(ArenaMenuStyle.font(11.5, .medium)).lineLimit(1)
+                    Text(String(localized: "Bracket \(step.maxDeckBracket)")).font(ArenaMenuStyle.small(11.5, .medium)).lineLimit(1)
                         .minimumScaleFactor(0.7).foregroundStyle(ArenaMenuStyle.dim)
                 }
                 .frame(maxWidth: .infinity)
@@ -432,7 +432,9 @@ struct RankedLeaderboardView: View {
             Text(board.online == 1 ? String(localized: "1 player online") : String(localized: "\(board.online) players online"))
                 .font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaMenuStyle.text)
             Spacer(minLength: 8)
-            Text([String(localized: "\(board.total) ranked"), RankLadder.seasonName(board.season), RankLadder.seasonCountdown(board.season)]
+            // A new look writes what fits at a size that can be read: when the season ends.
+            Text(LookSkin.look != .today ? RankLadder.seasonCountdown(board.season).map { String(localized: "Season \($0)") } ?? RankLadder.seasonName(board.season)
+                 : [String(localized: "\(board.total) ranked"), RankLadder.seasonName(board.season), RankLadder.seasonCountdown(board.season)]
                     .compactMap { $0 }.joined(separator: " · "))
                 .font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim)
         }
