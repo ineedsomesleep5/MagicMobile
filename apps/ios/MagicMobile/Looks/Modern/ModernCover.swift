@@ -39,9 +39,14 @@ struct ModernMasthead: Equatable {
 
     init(_ name: String, room: CGFloat, tallest: CGFloat, most: CGFloat = 128) {
         let words = name.split(separator: " ").map(String.init)
+        guard !words.isEmpty else { (lines, height) = ([], 0); return }
         var best: (lines: [ModernLine], height: CGFloat, score: CGFloat)?
         func consider(_ parts: [String]) {
-            var lines = parts.map { part in ModernLine(text: part, size: min(most, 100 * room / max(1, ModernLine(text: part, size: 100).width))) }
+            var lines = parts.map { part in
+                // Measured twice: the serif draws its small letters a little wider than its large ones.
+                let size = min(most, 100 * room / max(1, ModernLine(text: part, size: 100).width))
+                return ModernLine(text: part, size: min(size, size * room / max(1, ModernLine(text: part, size: size).width)))
+            }
             var height = Self.stack(&lines)
             if height > tallest {
                 let shrink = tallest / height
@@ -103,19 +108,21 @@ struct ModernCover: View {
         var name = ModernMasthead(deck.name, room: width - 38, tallest: (height - head) * 0.4)
         for index in name.lines.indices { name.lines[index].baseline += above + head + 13 }
         let last = name.lines.last ?? ModernLine(text: "", size: 0, baseline: above + head), cap = last.size * 0.69
-        let size = current?.art.size ?? CGSize(width: 4, height: 3), ratio = size.height > 0 ? size.width / size.height : 1.37, crown = current?.figure?.crown ?? 0.12
+        let size = current?.art.size ?? CGSize(width: 4, height: 3), ratio = size.height > 0 ? size.width / size.height : 1.37, crown = current?.figure?.mask == nil ? 0.05 : current?.figure?.crown ?? 0.05
         func place(_ overlap: CGFloat) -> CGRect {
             let top = last.baseline - cap * overlap
             let tall = max(width / ratio, (whole - 30 - top) / (1 - crown)), wide = tall * ratio
             return CGRect(x: min(0, max(width - wide, width / 2 - wide * (current?.figure?.focus ?? 0.5))), y: top - crown * tall, width: wide, height: tall)
         }
-        guard let mask = current?.figure?.mask else { return Plan(name: name, art: place(0.5), front: false) }
+        // Behind the letters a head would be covered by them: unless the figure can stand in front, its picture begins under the name.
+        let under = Plan(name: name, art: place(last.size > 0 ? -((last.tails ? 0.24 : 0.04) * last.size + 2) / cap : 0), front: false)
+        guard last.size > 0, let mask = current?.figure?.mask else { return under }
         let letters = name.lines.flatMap { $0.letters(from: 14) }
         for overlap in [0.62, 0.54, 0.46, 0.38, 0.3, 0.2] as [CGFloat] {
             let art = place(overlap)
             if (HeroFigure.hides(mask, letters: letters, art: art).max() ?? 1) < 0.36 { return Plan(name: name, art: art, front: true) }
         }
-        return Plan(name: name, art: place(0.3), front: false)
+        return under
     }
 
     private func drawn(_ current: ModernArt?) -> some View {
@@ -130,7 +137,7 @@ struct ModernCover: View {
                 // The art's own colours, soft, behind the name.
                 Image(uiImage: figure.haze).resizable().interpolation(.high).opacity(0.62)
                 picture(figure.art, at: plan.art)
-                    .mask(LinearGradient(stops: [.init(color: .clear, location: at(plan.art.minY)), .init(color: .black, location: at(plan.art.minY + 70))], startPoint: .top, endPoint: .bottom))
+                    .mask(LinearGradient(stops: [.init(color: .clear, location: at(plan.art.minY)), .init(color: .black, location: at(plan.art.minY + (plan.front ? 70 : 34)))], startPoint: .top, endPoint: .bottom))
                     .transition(.opacity).id(ObjectIdentifier(current.art))
             } else {
                 ArenaColorGlass(colors: deck.colors)

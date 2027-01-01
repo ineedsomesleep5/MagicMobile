@@ -53,11 +53,12 @@ struct ModernPile: View {
         }
     }
 
-    /// Our card back, or the season's sleeve, turned with the card.
+    /// Our card back, or the season's sleeve, turned with the card. Lying half off the screen it shows no mark: one in its
+    /// middle would be cut in two under the number.
     private var back: some View {
         let lying = !beside
         return Group {
-            if let sleeve = model.sleeve { SleeveFace(season: sleeve) } else { ArenaCardBack() }
+            if let sleeve = model.sleeve { SleeveFace(season: sleeve).scaleEffect(lying ? 3.8 : 1, anchor: UnitPoint(x: model.viewer ? 0.12 : 0.88, y: 0.12)) } else { ModernCardBack(bare: lying) }
         }
         .frame(width: lying ? card.height : card.width, height: lying ? card.width : card.height)
         .rotationEffect(.degrees(lying ? 90 : 0))

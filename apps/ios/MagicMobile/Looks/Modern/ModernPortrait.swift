@@ -73,8 +73,8 @@ struct ModernPortrait: View {
 
     private var initial: some View {
         Text(String(model.name.prefix(1)).uppercased())
-            .font(ModernStyle.font(.serif(.bold), size: diameter * 0.44)).foregroundStyle(Color(hex: 0xC9C3B8))
-            .padding(.bottom, diameter * 0.2)
+            .font(ModernStyle.font(.serif(.bold), size: diameter * 0.4)).foregroundStyle(Color(hex: 0xC9C3B8))
+            .padding(.bottom, diameter * 0.36)
     }
 
     // MARK: Ring and light

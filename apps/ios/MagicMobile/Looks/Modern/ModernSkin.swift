@@ -37,11 +37,19 @@ extension ModernStyle {
     }
 
     /// The main button's fire as one small picture, stretched to each button: painted live, a gradient like this is worked out again
-    /// every time a button dims (LESSONS, the board's button).
-    @MainActor static let fire: UIImage? = {
-        let renderer = ImageRenderer(content: Rectangle().fill(ember).frame(width: 240, height: 64))
-        renderer.scale = 2
-        renderer.isOpaque = true
-        return renderer.uiImage
+    /// every time a button dims (LESSONS, the board's button). Painted with Core Graphics: asked for while a view is drawn, an
+    /// `ImageRenderer` could hand back a black picture, and the opening hand's Keep was black for the whole game.
+    static let fire: UIImage? = {
+        let size = CGSize(width: 240, height: 64), format = UIGraphicsImageRendererFormat.preferred()
+        format.scale = 2
+        format.opaque = true
+        format.preferredRange = .standard
+        let colors = [0xFF8A3C, 0xF0501A, 0xC4300C, 0xA72508].map { UIColor(Color(hex: UInt32($0))).cgColor }
+        guard let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: colors as CFArray, locations: [0, 0.38, 0.78, 1]) else { return nil }
+        return UIGraphicsImageRenderer(size: size, format: format).image { context in
+            context.cgContext.scaleBy(x: size.width, y: size.height)
+            let under = CGPoint(x: 0.5, y: 1.18)
+            context.cgContext.drawRadialGradient(gradient, startCenter: under, startRadius: 0, endCenter: under, endRadius: 1.25, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+        }
     }()
 }

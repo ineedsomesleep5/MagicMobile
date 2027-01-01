@@ -12,6 +12,19 @@ struct ModernGround: View {
             case .ranked: top(Color(hex: 0xF4C968), 0.13)
             case .draft, .room:
                 LinearGradient(colors: [Color(hex: 0x7C97F0, opacity: 0.17), Color(hex: 0x7C97F0, opacity: 0.05), Color(hex: 0x78BE96, opacity: 0.09)], startPoint: .top, endPoint: .bottom)
+            case .settings:
+                // Nothing but type on the page: one sign, as large as the paper, hardly lighter than it.
+                GeometryReader { proxy in
+                    Text(verbatim: "&").font(ModernStyle.font(.serif(.bold), size: proxy.size.width * 1.5)).foregroundStyle(ModernStyle.ink.opacity(0.032)).fixedSize()
+                        .position(x: proxy.size.width * 0.66, y: proxy.size.height * 0.7)
+                }
+                .clipped()
+            case .sheet, .choice:
+                // A page laid over another begins under its rule.
+                GeometryReader { proxy in
+                    LinearGradient(colors: [Color(hex: 0x1B2029), ModernStyle.ground], startPoint: .top, endPoint: .bottom).frame(height: 200)
+                        .overlay(alignment: .top) { if proxy.frame(in: .global).minY > 1 { ModernRuleHead(heavy: 4) } }
+                }
             default: Color.clear
             }
         }

@@ -12,7 +12,8 @@ struct ModernResultGround: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let width = proxy.size.width, height = min(proxy.size.height * 0.64, width * 1.36)
+            // Hardly taller than wide: art is a third wider than high, and filling a tall picture with it would show half a face.
+            let width = proxy.size.width, height = min(proxy.size.height * 0.52, width * 1.04), top = proxy.size.height * 0.07
             ZStack(alignment: .top) {
                 ModernStyle.ground
                 picture
@@ -20,15 +21,16 @@ struct ModernResultGround: View {
                     .saturation(model.outcome == .defeat ? 0.12 : 1)
                     .scaleEffect(model.landed ? 1 : 1.05)
                     .overlay {
-                        LinearGradient(stops: [.init(color: ModernStyle.ground.opacity(model.outcome == .defeat ? 0.62 : 0.5), location: 0),
-                                               .init(color: ModernStyle.ground.opacity(model.outcome == .defeat ? 0.3 : 0), location: 0.24),
+                        LinearGradient(stops: [.init(color: ModernStyle.ground, location: 0),
+                                               .init(color: ModernStyle.ground.opacity(model.outcome == .defeat ? 0.3 : 0), location: 0.2),
                                                .init(color: ModernStyle.ground.opacity(model.outcome == .defeat ? 0.4 : 0.1), location: 0.5),
-                                               .init(color: ModernStyle.ground.opacity(0.82), location: 0.8), .init(color: ModernStyle.ground, location: 1)],
+                                               .init(color: ModernStyle.ground.opacity(0.82), location: 0.86), .init(color: ModernStyle.ground, location: 1)],
                                        startPoint: .top, endPoint: .bottom).padding(-1)
                     }
+                    .padding(.top, top)
                 if model.outcome == .victory {
                     EllipticalGradient(colors: [ModernStyle.glow(deck).opacity(0.3), ModernStyle.glow(deck).opacity(0)], center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5)
-                        .frame(width: width * 1.3, height: height * 0.9).offset(y: height * 0.4).opacity(model.landed ? 1 : 0)
+                        .frame(width: width * 1.3, height: height * 0.9).offset(y: top + height * 0.45).opacity(model.landed ? 1 : 0)
                 }
             }
             .frame(width: width, height: proxy.size.height, alignment: .top)
@@ -37,7 +39,7 @@ struct ModernResultGround: View {
 
     @ViewBuilder private var picture: some View {
         if own {
-            NativeCardArtworkView(name: name, variant: .inspection, contentMode: .fit) { _, _ in ArenaColorGlass(colors: []) }.padding(.top, 60)
+            NativeCardArtworkView(name: name, variant: .inspection, contentMode: .fit) { _, _ in ArenaColorGlass(colors: []) }.padding(.top, 30)
         } else if let card = model.card {
             ArtWindow(focus: 0.2) {
                 NativeCardArtworkView(card: card, variant: .inspection, contentMode: .fill, artOnly: true) { _, _ in ArenaColorGlass(colors: ArenaCardFace.colors(card)) }
