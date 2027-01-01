@@ -131,10 +131,12 @@ struct ModernArtLoader<Content: View>: View {
             }
             .task(id: shipped ?? arrived.map { "\(ObjectIdentifier($0))" }) {
                 guard let picture = shipped.flatMap({ UIImage(named: $0) }) ?? arrived, let name = shipped ?? name else { return }
-                let made = ModernArt(name: name, art: picture, figure: await HeroFigure.of(picture, name: name))
-                guard !Task.isCancelled else { return }
-                ModernArt.keep(made, art)
-                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.42)) { shown = made }
+                // The art never waits for its figure: finding one takes a phone a second or two the first time after a start.
+                await Patience.show({ await HeroFigure.of(picture, name: name) }) { figure in
+                    let made = ModernArt(name: name, art: picture, figure: figure)
+                    if figure != nil { ModernArt.keep(made, art) }
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.42)) { shown = made }
+                }
             }
     }
 }

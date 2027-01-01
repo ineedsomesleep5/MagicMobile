@@ -65,10 +65,12 @@ struct ArcanaTarot: View {
         .background { if let name { loader(name).frame(width: 1, height: 1).clipped().opacity(0).id(name) } }
         .task(id: arrived.map(ObjectIdentifier.init)) {
             guard let art = arrived, let name else { return }
-            let figure = await HeroFigure.of(art, name: name)
-            guard !Task.isCancelled else { return }
-            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.42)) { shown = Picture(name: name, art: art, figure: figure, choice: choice) }
-            if card == nil { Self.last = Picture(name: name, art: art, figure: figure, choice: choice) }
+            // The art never waits for its figure: finding one takes a phone a second or two the first time after a start.
+            await Patience.show({ await HeroFigure.of(art, name: name) }) { figure in
+                let picture = Picture(name: name, art: art, figure: figure, choice: choice)
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.42)) { shown = picture }
+                if card == nil, figure != nil { Self.last = picture }
+            }
         }
     }
 

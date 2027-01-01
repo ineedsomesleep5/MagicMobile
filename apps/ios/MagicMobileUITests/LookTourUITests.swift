@@ -10,7 +10,7 @@ final class LookTourUITests: XCTestCase {
     override func setUp() {
         super.setUp()
         continueAfterFailure = true
-        executionTimeAllowance = 900
+        executionTimeAllowance = 1200
     }
 
     func testModernBoards() { boards("modern") }
@@ -119,7 +119,12 @@ final class LookTourUITests: XCTestCase {
             XCTAssertTrue(hard.isSelected, "\(look): the level is chosen")
             capture("\(look) page play after choosing")
         case "play-tables":
-            XCTAssertTrue(app.buttons["menu.settings"].isHittable, "\(look): Tables has its head")
+            // Tables opens over Home with a head of its own: its gear is there, and a touch on it opens Settings.
+            let gear = app.buttons["menu.settings"]
+            guard gear.waitForExistence(timeout: 5) else { tree("\(look) play-tables"); return XCTFail("\(look): Tables has its head") }
+            if !gear.isHittable { tree("\(look) play-tables") }
+            touch(gear)
+            XCTAssertTrue(app.buttons["settings.close"].waitForExistence(timeout: 6), "\(look): the gear over Tables opens Settings")
         case "deck", "rankedHall", "profile", "draft", "collection", "leaderboard", "public-ManaFiend": scrolled()
         case "learn-table":
             // The walkthrough draws the table, its button and the look's cards.
@@ -132,8 +137,7 @@ final class LookTourUITests: XCTestCase {
         case "draft-pack", "draft-keep":
             // A tap tears the 3D pack; its cards fly to their places.
             let pack = app.descendants(matching: .any)["draft.pack"].firstMatch
-            // The page before stays until this draft is made up, which a busy machine takes its time over.
-            guard pack.waitForExistence(timeout: 25) else { return XCTFail("\(look): no pack to open") }
+            guard pack.waitForExistence(timeout: 10) else { return XCTFail("\(look): no pack to open") }
             touch(pack); Thread.sleep(forTimeInterval: 0.7)
             capture("\(look) page \(page) tearing"); Thread.sleep(forTimeInterval: 3.5)
             capture("\(look) page \(page) open")
@@ -162,6 +166,7 @@ final class LookTourUITests: XCTestCase {
                 CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName("com.calebfeliciano.magicmobile.tour.next" as CFString), nil, nil, true)
             }
             Thread.sleep(forTimeInterval: step.wait)
+            settle(step.name, look: look)
             for closer in ["pass.ceremony.close", "award.ceremony.continue"] where kind != "" && app.buttons[closer].exists {
                 touch(app.buttons[closer]); Thread.sleep(forTimeInterval: 1.2)
             }
@@ -170,6 +175,26 @@ final class LookTourUITests: XCTestCase {
             then(step)
         }
         app.terminate()
+    }
+
+    /// A draft page shows the draft before it until its own is made up, half a minute's work for a debug build on a busy machine.
+    private func settle(_ page: String, look: String) {
+        let packs = ["draft-pack": 1, "draft-keep": 2, "draft-booster": 3]
+        let own: XCUIElement
+        if let number = packs[page] { own = app.staticTexts["Pack \(number) of 13"].firstMatch }
+        else if page == "draft-build" { own = app.descendants(matching: .any)["draft.build"].firstMatch }
+        else { return }
+        guard own.waitForExistence(timeout: 90) else { tree("\(look) \(page)"); return XCTFail("\(look): \(page) never came") }
+        // The 3D packs stand up one after the other.
+        Thread.sleep(forTimeInterval: 3)
+    }
+
+    /// What the app says is on the screen, kept beside the pictures.
+    private func tree(_ name: String) {
+        let text = XCTAttachment(string: app.debugDescription)
+        text.name = "\(name) tree"
+        text.lifetime = .keepAlways
+        add(text)
     }
 
     /// A touch where the thing is drawn, whatever the accessibility tree thinks lies over it.
