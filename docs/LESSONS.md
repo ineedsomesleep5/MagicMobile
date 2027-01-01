@@ -7,6 +7,12 @@ lost time to a trap, or learned how a tool or service really behaves.
 Write an entry for what the next agent would otherwise rediscover. Skip what the code, a commit
 message or another doc already makes plain. Link to that doc instead.
 
+## A mark that shows twice: look for the board it was first made for (2027-01-01)
+
+Night and the storm count lay on the opponent's life in every new look. `boardPhasePresentation` (`Board/NativeGameView.swift`) hangs them under the classic board's top bar
+whenever the board is not the Tavern table, and the Arena board came later with its own place for them. When something stands on the Arena board twice, search for
+`!isTavernBoard`: it also means Arena. `LookTourUITests` now counts `board.tableHints` at `zone-inspection`.
+
 ## Show what is ready; don't wait for what makes it nicer (2027-01-01)
 
 Four looks showed a commander only once Vision had cut out the figure, so the first page after a start had an empty head. `Patience.show` (`Looks/Modern/FigureFit.swift`)

@@ -69,6 +69,10 @@ final class LookTourUITests: XCTestCase {
         if let names { steps = steps.filter { names.contains($0.name) } }
         start(look, steps)
         walk(look, steps) { step in
+            // Night and the storm count stand once: a second copy lay on the opponent's life.
+            if step.name == "zone-inspection" {
+                XCTAssertEqual(self.app.descendants(matching: .any).matching(identifier: "board.tableHints").count, 1, "\(look): night and storm are shown once")
+            }
             // What the table opens by touch.
             guard step.name == "normal-battlefield" else { return }
             for (button, name) in [("board.arena.menu", "game menu"), ("arena.pile.viewer.graveyard", "graveyard")] {
