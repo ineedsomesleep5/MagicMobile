@@ -1693,3 +1693,9 @@ contradicting one.
   cutting doesn't run in the Simulator, so judge crops on a Mac with the real art, not from simulator photos.
 - **A SwiftUI view that reads a cache in `body` may never draw the new picture.** `InnCaseView` skipped its state change because the cache
   already answered with the new box; nothing then told SwiftUI to draw. Compare with the state, not with what `body` would show.
+
+- **Vision inside `Task.detached` or a plain actor can freeze the whole app (2026-12-31).** `VNImageRequestHandler.perform` waits for other
+  threads; when as many tasks as the chip has cores call it at once on Swift's shared threads, all of them wait for ever. It hung on GitHub's
+  three-core Macs and, in a bench of 60 pictures, three times out of three on a six-core A18 Pro. Cure: an actor whose `unownedExecutor` is a
+  `DispatchSerialQueue` of its own (`ArtQueue` in `Looks/ArtFocus.swift`), 60 pictures in 0.6 s. `FigureFitTests` checks every caller.
+  The `why/*.txt.gz` beside a failed UI test holds a spindump: look for "exceeded cooperative thread limit".

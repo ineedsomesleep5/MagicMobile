@@ -27,4 +27,19 @@ final class FigureFitTests: XCTestCase {
         XCTAssertEqual(near.center.x, 36, accuracy: 0.001)
         XCTAssertGreaterThan(plain.center.x, near.center.x)
     }
+
+    /// Vision waits for threads while it works: called by several tasks on Swift's shared threads it never comes back, and the app freezes
+    /// (2026-12-31, sixty pictures at once on a six-core chip: none finished). Every file that calls it must do so on a queue of its own.
+    func testVisionNeverRunsOnSwiftsSharedThreads() throws {
+        let app = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("MagicMobile")
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil)).compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
+        var callers = 0
+        for file in files {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            guard ["VNImageRequestHandler(", "FigureCutout.lift(", "ArtFocus.gaze("].contains(where: text.contains) else { continue }
+            callers += 1
+            XCTAssertTrue(text.contains("ArtQueue.make("), "\(file.lastPathComponent) calls Vision without a queue of its own")
+        }
+        XCTAssertGreaterThan(callers, 4)
+    }
 }

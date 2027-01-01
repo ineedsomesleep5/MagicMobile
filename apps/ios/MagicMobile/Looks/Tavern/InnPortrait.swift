@@ -130,6 +130,9 @@ enum InnFace {
         return cache
     }()
     private actor Worker {
+        private nonisolated let queue = ArtQueue.make("face")
+        nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
+
         func make(_ art: CGImage, key: NSString) -> UIImage? {
             if let kept = cache.object(forKey: key) { return kept }
             guard let made = autoreleasepool(invoking: { art.cropping(to: InnFace.square(art)).map { InnFace.small($0) } }) else { return nil }
