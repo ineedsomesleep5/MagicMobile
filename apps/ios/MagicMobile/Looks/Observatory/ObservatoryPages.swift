@@ -19,12 +19,15 @@ struct ObservatoryStage: View {
                 .accessibilityHidden(true)
             ObservatoryOrbitWire(across: across, planets: [(.gold, 205), (.ice, 338)]).position(middle)
             Group {
-                if model.change == nil { lens(across) } else { LookStageButton(role: .change, model: model) { lens(across) } }
+                if let change = model.change {
+                    // The words under it are the button that is read; the lens only takes the touch.
+                    Button { GameAudio.shared.play(.uiOpen); change() } label: { lens(across) }.buttonStyle(BrandPressStyle())
+                } else { lens(across) }
             }
             .accessibilityHidden(true).position(middle)
             VStack(spacing: 0) {
-                Text(model.name).font(ObservatoryStyle.titleFont(29)).foregroundStyle(ObservatoryStyle.title).lineLimit(2).minimumScaleFactor(0.5).multilineTextAlignment(.center)
-                    .frame(height: 38).accessibilityAddTraits(.isHeader).accessibilityIdentifier("play.deck.name")
+                Text(model.name).font(ObservatoryStyle.titleFont(29)).foregroundStyle(ObservatoryStyle.title).lineLimit(2).minimumScaleFactor(0.4).multilineTextAlignment(.center)
+                    .frame(height: 40).accessibilityAddTraits(.isHeader).accessibilityIdentifier("play.deck.name")
                 HStack(spacing: 22) {
                     if let bracket = model.deck?.bracket { LookStageButton(role: .bracket, model: model) { Text(bracket.name).foregroundStyle(ObservatoryStyle.brassBright) } }
                     LookStageButton(role: .change, model: model) {
@@ -47,14 +50,11 @@ struct ObservatoryStage: View {
     private func lens(_ across: CGFloat) -> some View {
         let glass = across * ObservatoryLensRing.share, colors = model.deck?.colors ?? []
         return ZStack {
-            Circle().fill(Color(hex: 0x02040F)).frame(width: glass, height: glass)
             Group {
                 if let shipped = model.art.shipped {
                     ArenaFocusedArt(art: shipped).frame(width: glass, height: glass).clipShape(Circle())
                 } else {
-                    ObservatoryFigureArt(name: model.art.commander ?? "", art: model.deck?.art ?? .active) { art, found in
-                        if let art { ObservatoryRoundArt(art: found?.art ?? art, focus: found?.focus ?? 0.5, diameter: glass) }
-                    }
+                    ObservatoryLensArt(name: model.art.commander ?? "", art: model.deck?.art ?? .active, colors: colors, diameter: glass)
                 }
             }
             .id(model.art.key).transition(.opacity)
@@ -254,7 +254,7 @@ struct ObservatoryProfileStage: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let across = min(proxy.size.width * 0.72, proxy.size.height - 128), middle = CGPoint(x: proxy.size.width * 0.54, y: 40 + across / 2)
+            let across = min(proxy.size.width * 0.72, proxy.size.height - ArenaMenuStyle.barHeight - 92), middle = CGPoint(x: proxy.size.width * 0.54, y: ArenaMenuStyle.barHeight + 4 + across / 2)
             ZStack(alignment: .topLeading) {
                 ObservatoryOrbitWire(across: across, planets: [(.violet, 228), (.gold, 318), (.ice, 128)]).position(middle)
                 LookProfileButton(role: .portrait, model: model) { lens(across) }.position(middle)
@@ -278,11 +278,7 @@ struct ObservatoryProfileStage: View {
     private func lens(_ across: CGFloat) -> some View {
         let glass = across * ObservatoryLensRing.share
         return ZStack {
-            Circle().fill(Color(hex: 0x02040F)).frame(width: glass, height: glass)
-            ObservatoryFigureArt(name: model.commander ?? "") { art, found in
-                if let art { ObservatoryRoundArt(art: found?.art ?? art, focus: found?.focus ?? 0.5, diameter: glass) }
-            }
-            .id(model.commander)
+            ObservatoryLensArt(name: model.commander ?? "", diameter: glass).id(model.commander)
             ObservatoryLensRing(across: across)
         }
         .frame(width: across, height: across).contentShape(Circle())

@@ -26,9 +26,14 @@ extension ObservatoryStyle {
     static let wire = Color(hex: 0xB98F52), casing = Color(hex: 0x3A2A12), wireLit = Color(hex: 0xFFD98A)
     static let shade = Color(hex: 0x030618)
 
+    /// Larger Text on a page: words grow by up to a fifth, which every page has room for. The board's own sizes stay.
+    private static var larger: CGFloat {
+        min(1.2, max(1, UIFontMetrics(forTextStyle: .body).scaledValue(for: 17, compatibleWith: .current) / 17))
+    }
+
     /// Marcellus has one weight, so a page's bold and plain titles are the same letters. The stand-in gets a little more weight.
     static func titleFont(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        titleShips ? font(.title, size: size * 1.06) : .system(size: size, weight: [.semibold, .bold, .heavy, .black].contains(weight) ? .medium : .regular, design: .serif)
+        titleShips ? font(.title, size: size * 1.06 * larger) : .system(size: size, weight: [.semibold, .bold, .heavy, .black].contains(weight) ? .medium : .regular, design: .serif)
     }
     private static let titleShips = !UIFont.fontNames(forFamilyName: "Marcellus").isEmpty
 
@@ -47,7 +52,7 @@ extension ObservatoryStyle {
         // Its own figures hang below the line; pages want them to stand on it.
         let lining: [UIFontDescriptor.FeatureKey: Int] = [.type: kNumberCaseType, .selector: kUpperCaseNumbersSelector]
         let descriptor = UIFontDescriptor(fontAttributes: [.family: "Alegreya Sans", .traits: [UIFontDescriptor.TraitKey.weight: heavy], .featureSettings: [lining]])
-        return UIFont(descriptor: descriptor, size: size * 1.08)
+        return UIFont(descriptor: descriptor, size: size * 1.08 * larger)
     }
 
     /// A bold name for a narrow place: no word of it breaks in the middle. Its longest word sets the size; a very long one takes the
@@ -91,11 +96,29 @@ struct ObservatoryGround: View {
                     .clipped()
             }
         case .draft, .room:
-            LinearGradient(stops: [.init(color: Color(hex: 0x0A1540), location: 0), .init(color: Color(hex: 0x1D3468), location: 0.42), .init(color: Color(hex: 0x2C3154), location: 0.72),
-                                   .init(color: Color(hex: 0x0C1336), location: 1)], startPoint: .top, endPoint: .bottom)
+            GeometryReader { proxy in
+                let wide = max(proxy.size.width, proxy.size.height * 0.5)
+                ZStack(alignment: .top) {
+                    LinearGradient(stops: [.init(color: Color(hex: 0x0A1540), location: 0), .init(color: Color(hex: 0x16295C), location: 0.45), .init(color: ObservatoryStyle.page, location: 1)], startPoint: .top, endPoint: .bottom)
+                    Image("observatory-sky").resizable().frame(width: proxy.size.width, height: max(proxy.size.height, proxy.size.width * 844 / 390))
+                        .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.2), .init(color: .clear, location: 0.46)], startPoint: .top, endPoint: .bottom))
+                    Image("observatory-chart").resizable().frame(width: wide, height: wide * 1.5).opacity(0.13)
+                        .mask(LinearGradient(stops: [.init(color: .clear, location: 0.1), .init(color: .black, location: 0.5)], startPoint: .top, endPoint: .bottom))
+                        .frame(width: proxy.size.width, height: proxy.size.height, alignment: .bottom)
+                }
+                .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top).clipped()
+            }
         case .sheet, .choice:
             LinearGradient(stops: [.init(color: Color(hex: 0x142353), location: 0), .init(color: Color(hex: 0x0C163F), location: 0.46), .init(color: ObservatoryStyle.page, location: 1)],
                            startPoint: .top, endPoint: .bottom)
+                .overlay {
+                    if page == .sheet {
+                        GeometryReader { proxy in
+                            let wide = max(proxy.size.width, proxy.size.height * 0.67)
+                            Image("observatory-chart").resizable().frame(width: wide, height: wide * 1.5).opacity(0.1).frame(width: proxy.size.width, height: proxy.size.height).clipped()
+                        }
+                    }
+                }
         }
     }
 }

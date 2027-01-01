@@ -330,8 +330,16 @@ struct ObservatoryHeader: View {
                 ObservatoryIconFace(symbol: "person.2.fill", lit: model.lit == "menu.friends")
                     .overlay(alignment: .topTrailing) {
                         if model.friendsOnline > 0 {
-                            Text("\(model.friendsOnline)").font(ObservatoryStyle.label(13, .heavy)).monospacedDigit().foregroundStyle(Color(hex: 0x04210E))
-                                .padding(.horizontal, 5).frame(minWidth: 20, minHeight: 20).background(Capsule(style: .circular).fill(Color(hex: 0x4FDC79))).offset(x: 4, y: -2)
+                            // An emerald moon: so many friends are here.
+                            Text("\(model.friendsOnline)").font(ObservatoryStyle.font(.number, size: 14)).monospacedDigit().foregroundStyle(.white).shadow(color: Color(hex: 0x02200C), radius: 1, y: 0.5)
+                                .padding(.horizontal, 5).frame(minWidth: 21, minHeight: 21)
+                                .background {
+                                    let moon = Capsule(style: .circular)
+                                    moon.fill(RadialGradient(colors: [Color(hex: 0x4FD07E), Color(hex: 0x12703A), Color(hex: 0x063D1D)], center: UnitPoint(x: 0.35, y: 0.25), startRadius: 0, endRadius: 19))
+                                        .overlay(moon.inset(by: 0.6).stroke(ObservatoryMetal.rim, lineWidth: 1.3))
+                                        .shadow(color: Color(hex: 0x3BE07A, opacity: 0.55), radius: 4)
+                                }
+                                .offset(x: 5, y: -3)
                         }
                     }
                     // Something new waits: the traveller, at the icon's foot, clear of the count.
@@ -341,6 +349,19 @@ struct ObservatoryHeader: View {
         }
         .padding(.leading, 20).padding(.trailing, 12)
         .frame(height: ArenaMenuStyle.barHeight)
+        .background(alignment: .top) { if !model.home { ObservatoryDome() } }
+    }
+}
+
+/// The page's own sky once more, behind the head: a page that scrolls goes up behind it, not through the title.
+private struct ObservatoryDome: View {
+    var body: some View {
+        GeometryReader { proxy in
+            Image("observatory-sky").resizable().frame(width: proxy.size.width, height: proxy.size.width * 844 / 390)
+                .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top).clipped()
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0.86), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+        }
+        .ignoresSafeArea(edges: [.top, .horizontal]).allowsHitTesting(false).accessibilityHidden(true)
     }
 }
 

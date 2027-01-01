@@ -8,15 +8,17 @@ struct ObservatoryDecksPage: View {
     let model: LookDecksModel
     let size: CGSize
     @Environment(\.magicReduceMotion) private var reduceMotion
-    /// The world in the lens. It runs ahead of the open deck while the orbit turns.
+    /// Where the orbit is sent, and where it stands: the world that is really in the lens, measured. It runs ahead of the open deck
+    /// while the orbit turns, and the words under the lens always name it.
     @State private var at: String?
+    @State private var middle: Int?
 
     private struct Row: Identifiable { let index: Int; let decks: [LookDeck]; var id: String { decks[0].id } }
     private var library: Bool { model.place == .library }
 
     var body: some View {
         let plan = ObservatoryRingPlan(size: size), decks = model.groups.flatMap(\.decks), open = decks.first(where: \.open)
-        let shown = decks.first { $0.id == at } ?? open ?? decks.first
+        let shown = middle.flatMap { decks.indices.contains($0) ? decks[$0] : nil } ?? open ?? decks.first
         VStack(spacing: 0) {
             if !library {
                 HStack(spacing: 8) {
@@ -38,7 +40,7 @@ struct ObservatoryDecksPage: View {
                 }
                 .scrollIndicators(.hidden).scrollDismissesKeyboard(.immediately)
                 // Worlds sink away at both ends of the page instead of being cut.
-                .mask { VStack(spacing: 0) { fade(.top, .bottom).frame(height: 14); Color.black; fade(.bottom, .top).frame(height: 24) } }
+                .mask { VStack(spacing: 0) { fade(.top, .bottom).frame(height: 22); Color.black; fade(.bottom, .top).frame(height: 24) } }
                 .background(alignment: .bottom) { engraving }
                 .onChange(of: open?.id) { old, new in
                     // A world taken from the chart rises into the lens, so the lens comes into view.
@@ -50,13 +52,6 @@ struct ObservatoryDecksPage: View {
             }
         }
         .onAppear { if at == nil { at = (open ?? decks.first)?.id } }
-        .task(id: at) {
-            // The orbit has come to rest: the world in the lens is the open deck.
-            guard let turn = model.turn, let at, at != open?.id, let deck = decks.first(where: { $0.id == at }) else { return }
-            try? await Task.sleep(for: .milliseconds(180))
-            guard !Task.isCancelled else { return }
-            turn(deck)
-        }
     }
 
     private func fade(_ from: UnitPoint, _ to: UnitPoint) -> LinearGradient { LinearGradient(colors: [.clear, .black], startPoint: from, endPoint: to) }
@@ -84,13 +79,20 @@ struct ObservatoryDecksPage: View {
 
     /// Every deck on the orbit. The one in the middle stands in the lens; to both sides they shrink to worlds on the brass.
     private func orbit(_ plan: ObservatoryRingPlan, decks: [LookDeck]) -> some View {
-        ScrollView(.horizontal) {
+        ScrollViewReader { ring in ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 ForEach(decks) { deck in
                     LookDeckButton(deck: deck, model: model) { ObservatoryRingWorld(tile: deck.tile, plan: plan, open: deck.open).frame(width: plan.step, height: plan.height) }
                 }
             }
             .scrollTargetLayout()
+            .background {
+                GeometryReader { proxy in
+                    let turned = ((size.width - plan.step) / 2 - proxy.frame(in: .named(ObservatoryRingPlan.space)).minX) / plan.step
+                    let place = Int(turned.rounded())
+                    Color.clear.onChange(of: place, initial: true) { _, place in middle = place }
+                }
+            }
         }
         .scrollIndicators(.hidden).scrollTargetBehavior(.viewAligned).scrollPosition(id: $at, anchor: .center).scrollClipDisabled()
         .contentMargins(.horizontal, (size.width - plan.step) / 2, for: .scrollContent)
@@ -98,7 +100,22 @@ struct ObservatoryDecksPage: View {
         .coordinateSpace(name: ObservatoryRingPlan.space)
         // The chart names every deck once; the words under the lens name the open one.
         .accessibilityHidden(true)
+        .task(id: Rest(at: at, middle: middle)) {
+            try? await Task.sleep(for: .milliseconds(180))
+            guard !Task.isCancelled, let at, let middle, decks.indices.contains(middle) else { return }
+            // The orbit rests. If it stands on another world than the one it was sent to, it is set right; only then the deck opens.
+            if decks[middle].id != at {
+                ring.scrollTo(at, anchor: .center)
+                try? await Task.sleep(for: .milliseconds(150))
+                // It would not move: then what stands in the lens is the one that opens, so Play never plays another deck than you see.
+                if !Task.isCancelled, let middle = self.middle, decks.indices.contains(middle), decks[middle].id != at { self.at = decks[middle].id }
+                return
+            }
+            if !decks[middle].open { model.turn?(decks[middle]) }
+        } }
     }
+
+    private struct Rest: Hashable { let at: String?, middle: Int? }
 
     private func lens(_ plan: ObservatoryRingPlan) -> some View {
         ObservatoryLensRing(across: plan.across).position(plan.lens)
@@ -119,7 +136,7 @@ struct ObservatoryDecksPage: View {
             .font(ObservatoryStyle.label(15, .bold)).lineLimit(1).minimumScaleFactor(13 / 15)
         }
         .shadow(color: ObservatoryStyle.shade.opacity(0.9), radius: 3, y: 1)
-        .padding(.horizontal, 20).frame(height: 66)
+        .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 20).frame(minHeight: 66)
         .accessibilityElement(children: .combine)
     }
 
@@ -261,10 +278,7 @@ private struct ObservatoryRingWorld: View {
     var body: some View {
         let plan = plan, middle = plan.lens.x
         ZStack {
-            ObservatoryFigureArt(name: tile.commander ?? "", art: tile.art, finds: open) { art, found in
-                if let art { ObservatoryRoundArt(art: found?.art ?? art, focus: found?.focus ?? 0.5, diameter: plan.glass) }
-            }
-            .frame(width: plan.glass, height: plan.glass)
+            ObservatoryLensArt(name: tile.commander ?? "", art: tile.art, colors: tile.colors, diameter: plan.glass, finds: open)
             .visualEffect { face, proxy in
                 let turn = (proxy.frame(in: .named(ObservatoryRingPlan.space)).midX - middle) / plan.step, place = plan.place(turn)
                 return face.scaleEffect(place.glass / plan.glass).offset(y: place.y - plan.height / 2).opacity(1 - min(1, max(0, (abs(turn) - 0.4) / 0.4)))

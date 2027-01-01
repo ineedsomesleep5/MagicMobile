@@ -1,19 +1,19 @@
 import SwiftUI
 
-/// A pile in Observatory: a card lying on its side, half off the edge of the screen, with its number. Library, graveyard and exile
-/// stand in steps; their exile is one small upright card beside the stack. Exile lies behind cold glass.
+/// A pile in Observatory: a card lying on its side, whole, with its number. Library, graveyard and exile
+/// stand in steps, each with a brass stud at its inner edge that says how many; their exile is one small upright card beside the stack. Exile lies behind cold glass.
 struct ObservatoryPile: View {
     let model: LookPileModel
 
     /// Drawn on a slot of 36 by 50.
     private var unit: CGFloat { model.size.width / 36 }
     private var beside: Bool { model.kind == .exile && !model.viewer }
-    private var card: CGSize { beside ? CGSize(width: 27 * unit, height: 36 * unit) : CGSize(width: 55 * unit, height: 38 * unit) }
+    private var card: CGSize { beside ? CGSize(width: 27 * unit, height: 36 * unit) : CGSize(width: 35 * unit, height: 25 * unit) }
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 3.5 * unit, style: .continuous) }
-    /// Only the lower part of a graveyard and of an exile shows under the step before it.
-    private var drop: CGFloat { model.kind == .library || beside ? 0 : 7 * unit }
-    /// The card's inner edge is the slot's; the rest runs off the screen.
-    private var overhang: CGFloat { beside ? 0 : (card.width - model.size.width) / 2 * (model.viewer ? 1 : -1) }
+    /// The slots stand 26 apart; a little more room than that lets the three lie clear of each other.
+    private var shown: CGFloat { beside ? 0 : (model.kind == .library ? -9 : model.kind == .graveyard ? -4 : 1) * unit }
+    /// Clear of the screen's edge, a finger's breadth of the table to spare.
+    private var aside: CGFloat { beside ? 0 : (model.viewer ? -3.5 : 3.5) * unit }
 
     var body: some View {
         ZStack {
@@ -39,7 +39,7 @@ struct ObservatoryPile: View {
                                                 lineWidth: model.kind == .library ? 0.5 : 1))
             }
             .frame(width: card.width, height: card.height)
-            .offset(x: overhang)
+            .offset(x: aside, y: shown)
             number
         }
     }
@@ -65,22 +65,21 @@ struct ObservatoryPile: View {
 
     @ViewBuilder private var number: some View {
         let text = "\(model.count)"
-        switch model.kind {
-        case .library:
-            ObservatoryInk(text, size: ObservatoryInk.fitting(text, size: 17 * unit, room: 29 * unit)).offset(x: (model.viewer ? 1 : -1) * unit)
-        case .graveyard:
-            // On its own dark plate: the art under it is any card's.
-            ObservatoryInk(text, size: ObservatoryInk.fitting(text, size: 15 * unit, room: 22 * unit), outline: 0)
-                .padding(.horizontal, 5 * unit)
-                .frame(minWidth: 20 * unit).frame(height: 18 * unit)
-                .background(RoundedRectangle(cornerRadius: 5 * unit, style: .continuous).fill(Color(hex: ObservatoryStyle.night, opacity: 0.94)))
-                .overlay(RoundedRectangle(cornerRadius: 5 * unit, style: .continuous).strokeBorder(ObservatoryStyle.brass.opacity(0.7), lineWidth: 0.75))
-                .offset(y: drop)
-        case .exile where beside:
-            VStack(spacing: 4 * unit) { mark; ObservatoryInk(text, size: ObservatoryInk.fitting(text, size: 15 * unit, room: 24 * unit)) }
-        case .exile:
-            HStack(spacing: 3 * unit) { mark; ObservatoryInk(text, size: ObservatoryInk.fitting(text, size: 15 * unit, room: 17 * unit)) }.offset(y: drop)
+        if beside {
+            mark.offset(y: -8 * unit)
+            stud(text).offset(y: 11 * unit)
+        } else {
+            if model.kind == .exile { mark.offset(x: aside + (model.viewer ? 7 : -7) * unit, y: shown) }
+            stud(text).offset(x: aside + (card.width / 2 - 6 * unit) * (model.viewer ? -1 : 1), y: shown)
         }
+    }
+
+    private func stud(_ text: String) -> some View {
+        Circle().fill(LinearGradient(colors: [Color(hex: 0x1E3474), Color(hex: 0x0A1439)], startPoint: .top, endPoint: .bottom))
+            .overlay(Circle().inset(by: 0.7 * unit).stroke(model.kind == .exile ? ObservatoryStyle.exile : ObservatoryStyle.brassBright, lineWidth: 1.4 * unit))
+            .background(Circle().fill(Color(hex: 0x020516, opacity: 0.75)).padding(-1.2 * unit).offset(y: 0.8 * unit))
+            .overlay(ObservatoryInk(text, size: ObservatoryInk.fitting(text, size: 12.5 * unit, room: 14.5 * unit), outline: 0).offset(y: -1.6 * unit))
+            .frame(width: 20.5 * unit, height: 20.5 * unit)
     }
 
     private var mark: some View {
@@ -88,6 +87,6 @@ struct ObservatoryPile: View {
     }
 
     private var empty: some View {
-        shape.strokeBorder(ObservatoryStyle.brass.opacity(0.35), lineWidth: 0.75).frame(width: card.width, height: card.height).offset(x: overhang)
+        shape.strokeBorder(ObservatoryStyle.brass.opacity(0.35), lineWidth: 0.75).frame(width: card.width, height: card.height).offset(x: aside, y: shown)
     }
 }

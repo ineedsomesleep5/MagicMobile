@@ -23,12 +23,13 @@ struct ObservatoryPhase: View {
                         .id("\(model.turn)\(model.yours)")
                         .transition(.opacity)
                     Text(model.title)
-                        .font(ObservatoryStyle.font(.title, size: 19))
+                        .font(ObservatoryStyle.font(.title, size: 18))
                         .foregroundStyle(ObservatoryStyle.title)
                         .lineLimit(1).minimumScaleFactor(0.68)
                         .shadow(color: Color(hex: 0x020516, opacity: 0.9), radius: 1.5, y: 1)
-                        .frame(width: Self.frame, height: 24, alignment: .leading)
-                        .offset(x: Self.start, y: 19)
+                        .frame(width: Self.frame, height: 22, alignment: .leading)
+                        // Close under the wire: a raised blocker reaches into the foot of this row, a raised attacker into its head.
+                        .offset(x: Self.start, y: 14.5)
                 }
                 .animation(.easeOut(duration: 0.2), value: model.yours)
                 .frame(width: ObservatoryOrbit.length, height: 44, alignment: .topLeading)
@@ -53,7 +54,7 @@ private struct ObservatoryOrbit: View, Animatable {
     /// The wire ends under the main button.
     static let length: CGFloat = 236
     private static let stations = (0..<6).map { 13 + 19 * CGFloat($0) }
-    private static func y(_ x: CGFloat) -> CGFloat { 6 + pow(max(0, x - 46), 2) / 2300 }
+    private static func y(_ x: CGFloat) -> CGFloat { 9 + pow(max(0, x - 46), 2) / 2300 }
 
     /// Where the traveller stands: the turn's start, main, combat, blockers, main 2, end; damage lies on the way between two.
     static func station(_ progress: Double) -> CGFloat {
@@ -92,7 +93,7 @@ private struct ObservatoryOrbit: View, Animatable {
             Circle().fill(RadialGradient(stops: [.init(color: lit.opacity(0.75), location: 0), .init(color: lit.opacity(0.22), location: 0.6), .init(color: lit.opacity(0), location: 1)],
                                          center: .center, startRadius: 0, endRadius: 15))
                 .frame(width: 30, height: 30)
-                .overlay { Image(yours ? "observatory-planet-gold" : "observatory-planet-ice").resizable().frame(width: 19, height: 19) }
+                .overlay { Image(yours ? "observatory-planet-gold" : "observatory-planet-ice").resizable().frame(width: 17, height: 17) }
                 .offset(x: end - 15, y: Self.y(end) - 15)
         }
     }
