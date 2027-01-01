@@ -7,6 +7,13 @@ lost time to a trap, or learned how a tool or service really behaves.
 Write an entry for what the next agent would otherwise rediscover. Skip what the code, a commit
 message or another doc already makes plain. Link to that doc instead.
 
+## Show what is ready; don't wait for what makes it nicer (2027-01-01)
+
+Four looks showed a commander only once Vision had cut out the figure, so the first page after a start had an empty head. `Patience.show` (`Looks/Modern/FigureFit.swift`)
+gives a view the plain art after 0.35 s and the figure when it comes: use it for any picture that waits for a slow extra. On a GitHub Mac a debug build works half a
+minute on every draft, so a picture run waits for the page's own words ("Pack N of 13"), never a fixed time. And look at numbers at the size a phone shows them: Arcana's
+number face draws "/" as a hairline, so 4/4 read as 44.
+
 ## Own icons as symbol sets, and a new test that never ran (2026-12-31)
 
 A custom `.symbolset` needs only the medium-size drawing to scale with text, but the guide lines of all three sizes: without them `actool` refuses every icon, which a type
