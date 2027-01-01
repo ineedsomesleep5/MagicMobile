@@ -333,6 +333,7 @@
 		73387B1D3665530DF4E4CF49 /* TableLeaveRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2F05DCEDC7601DC6BAEFFB5 /* TableLeaveRulesTests.swift */; };
 		73578EBF5FF7A098C6D67014 /* ModernGame.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB035E2192644306647FE96A /* ModernGame.swift */; };
 		737596D7F678A828478F518F /* SocialFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 011F780F1E8325D0F7AC1BC4 /* SocialFixtures.swift */; };
+		73796E4DA47FE727A9FE78F2 /* EmberLikeness.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FCB6521F97188B9244119C5 /* EmberLikeness.swift */; };
 		73A71ECC87C2C109918BFD1E /* attack-3.caf in Resources */ = {isa = PBXBuildFile; fileRef = 0FDDBE9542A6251D077C3355 /* attack-3.caf */; };
 		7406E3701C351CE3ED2C5B3F /* TableBrowser.swift in Sources */ = {isa = PBXBuildFile; fileRef = F55B43F7863EDF5B77B3786B /* TableBrowser.swift */; };
 		740B7B0E31C11A17994D5D65 /* EmberStand.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2ED95CBA9F2DA40FE35B3A1 /* EmberStand.swift */; };
@@ -1098,6 +1099,7 @@
 		7E81E12F98A2DB9ECD45686D /* CardReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardReport.swift; sourceTree = "<group>"; };
 		7F2C38F6B91E9F6F6296D94D /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
 		7FCA9D7691CAC91CF65C2BD1 /* Caprasimo-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Caprasimo-Regular.ttf"; sourceTree = "<group>"; };
+		7FCB6521F97188B9244119C5 /* EmberLikeness.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmberLikeness.swift; sourceTree = "<group>"; };
 		7FF428FB610869FBD466C623 /* TableLeaveRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TableLeaveRules.swift; sourceTree = "<group>"; };
 		7FF561DB43FE4DF98719736F /* victory.m4a */ = {isa = PBXFileReference; path = victory.m4a; sourceTree = "<group>"; };
 		8018BC192CEEFD05D1962E73 /* creature-horror-2.m4a */ = {isa = PBXFileReference; path = "creature-horror-2.m4a"; sourceTree = "<group>"; };
@@ -2368,6 +2370,7 @@
 				DA894D223AA2B88971A9AE2C /* EmberHome.swift */,
 				DCB1CA2766C1CA60E5B1CEC5 /* EmberIcon.swift */,
 				26244E0CFC8A53D2096B1D8E /* EmberInk.swift */,
+				7FCB6521F97188B9244119C5 /* EmberLikeness.swift */,
 				B90B46785DBB9D363AC650EF /* EmberMenuParts.swift */,
 				FE21A4E1859FAEA16616F492 /* EmberMotion.swift */,
 				1B79DC801C04247833D7B07A /* EmberPages.swift */,
@@ -2938,6 +2941,7 @@
 				91DC31B0FFAB876C43EE3DFC /* EmberHome.swift in Sources */,
 				56304E4EF1FB7D8DF3B0FC8A /* EmberIcon.swift in Sources */,
 				B8E607669FB987F6D7DCB12B /* EmberInk.swift in Sources */,
+				73796E4DA47FE727A9FE78F2 /* EmberLikeness.swift in Sources */,
 				107E9AADEF12D9DDE91199C9 /* EmberMenuParts.swift in Sources */,
 				E02FD62EC18BE755B21A12C5 /* EmberMotion.swift in Sources */,
 				3D6C1DAB5D0A3FE4F95158ED /* EmberPages.swift in Sources */,

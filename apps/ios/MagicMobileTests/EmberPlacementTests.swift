@@ -27,10 +27,6 @@ final class EmberPlacementTests: XCTestCase {
             for (lines, letters, beside) in [(1, 58, true), (2, 58, true), (2, 46, true), (1, 40, false), (2, 52, false)] as [(Int, CGFloat, Bool)] {
                 all.append(("home \(lines) \(beside) \(whole.width)", EmberHomePlan(size: page, above: phone.above, lines: lines, letters: letters, beside: beside).scene))
             }
-            let versus = EmberVersusPlan(size: whole, above: phone.above, below: phone.below)
-            all += [("versus, theirs \(whole.width)", versus.theirs), ("versus, yours \(whole.width)", versus.yours)]
-            let turned = EmberVersusPlan(size: CGSize(width: whole.height, height: whole.width), above: 0, below: phone.below > 0 ? 21 : 0, left: phone.below > 0 ? phone.above : 0, right: phone.below > 0 ? phone.above : 0)
-            all += [("sideways, theirs \(whole.height)", turned.theirs), ("sideways, yours \(whole.height)", turned.yours)]
             let safe = whole.height - phone.above - phone.below, stage = CGSize(width: whole.width, height: max(236, min(360, safe * 0.4)) + phone.above)
             for lines in 1...2 { all.append(("quick match \(lines) \(whole.width)", EmberDuelPlan(size: stage, top: phone.above, lines: lines, letters: 40).scene)) }
             all.append(("profile \(whole.width)", EmberProfilePlan(size: CGSize(width: whole.width, height: 400), top: 104).scene))
@@ -54,6 +50,63 @@ final class EmberPlacementTests: XCTestCase {
             }
             XCTAssertGreaterThan(stood, stances.count / 4, "\(name) finds room for too few figures")
         }
+    }
+
+    /// Faces at the left, the middle and the right, high and low, small and large, in the art's own shape, with names of one to three words; and
+    /// one art nobody knows a face in.
+    private var sitters: [EmberSitter] {
+        var all = [EmberSitter.unknown]
+        let names: [[CGFloat]] = [[2.9], [2.2, 2.6], [1.3, 3.8], [1.8, 1.4, 2.7]]
+        for x in [0.06, 0.3, 0.5, 0.74, 0.94] { for y in [0.1, 0.3, 0.55] { for tall in [0.1, 0.24, 0.4] {
+            let wide = tall * 0.56, head = CGRect(x: min(1 - wide, max(0, x - wide / 2)), y: max(0, y - tall / 2), width: wide, height: tall)
+            all.append(EmberSitter(size: CGSize(width: 626, height: 457), head: head, words: names[all.count % names.count]))
+        } } }
+        return all
+    }
+
+    /// Every meeting: each phone upright and on its side, one to three opponents.
+    private func meetings(_ look: (String, EmberVersusPlan, [EmberSitter]) -> Void) {
+        let sitters = sitters
+        for phone in phones + [(CGSize(width: 402, height: 874), 62, 34)] { for turned in [false, true] { for count in 1...3 { for index in sitters.indices {
+            let notch = phone.below > 0, seats = (0...count).map { sitters[(index * (1 + 2 * $0) + 7 * $0) % sitters.count] }
+            let plan = turned ? EmberVersusPlan(size: CGSize(width: phone.size.height, height: phone.size.width), above: 0, below: notch ? 21 : 0, left: notch ? phone.above : 0, right: notch ? phone.above : 0, you: seats[0], them: Array(seats[1...]))
+                : EmberVersusPlan(size: phone.size, above: phone.above, below: phone.below, you: seats[0], them: Array(seats[1...]))
+            look("\(phone.size.width) \(turned ? "sideways" : "upright") against \(count), \(index)", plan, seats)
+        } } } }
+    }
+
+    func testNothingCoversAFaceWhenTheTableMeets() {
+        meetings { name, plan, seats in
+            let parts = [plan.yours] + plan.theirs
+            XCTAssertEqual(parts.count, seats.count, name)
+            for (part, sitter) in zip(parts, seats) {
+                XCTAssertFalse(part.head.isEmpty, "\(name): no room for a head")
+                XCTAssertTrue(CGRect(origin: .zero, size: plan.size).insetBy(dx: -0.01, dy: -0.01).contains(part.head), "\(name): a head leaves the page")
+                for cover in [plan.vs] + parts.flatMap(plan.words) { XCTAssertFalse(cover.insetBy(dx: 0.01, dy: 0.01).intersects(part.head), "\(name): \(cover) covers the head at \(part.head)") }
+                let known = EmberSitter.on(sitter.face, part.art)
+                XCTAssertEqual(known.midX, part.head.midX, accuracy: 0.01, name); XCTAssertEqual(known.midY, part.head.midY, accuracy: 0.01, name)
+                XCTAssertEqual(part.art.width / part.art.height, sitter.size.width / sitter.size.height, accuracy: 0.001, "\(name): the art is stretched")
+                // The middle of every head lies on its own side of each cut.
+                XCTAssertTrue(Self.holds(part.shape, CGPoint(x: part.head.midX, y: part.head.midY)), "\(name): a head lies over the cut")
+            }
+        }
+    }
+
+    func testEveryNameStandsOnItsOwnGround() {
+        meetings { name, plan, _ in
+            let parts = [plan.yours] + plan.theirs
+            for (index, part) in parts.enumerated() {
+                XCTAssertGreaterThanOrEqual(part.letters, 13, name); XCTAssertGreaterThanOrEqual(part.line.height, 11, name)
+                XCTAssertTrue(CGRect(origin: .zero, size: plan.size).contains(part.name.union(part.line)), "\(name): a name leaves the page")
+                for other in parts[(index + 1)...] { XCTAssertFalse(part.name.union(part.line).intersects(other.name.union(other.line)), "\(name): two names meet") }
+                XCTAssertFalse(part.name.intersects(plan.vs.insetBy(dx: plan.big * 0.05, dy: plan.big * 0.06)), "\(name): VS covers a name")
+            }
+        }
+    }
+
+    private static func holds(_ corners: [CGPoint], _ p: CGPoint) -> Bool {
+        let turns = corners.indices.map { i -> CGFloat in let a = corners[i], b = corners[(i + 1) % corners.count]; return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x) }
+        return turns.allSatisfy { $0 > 0 } || turns.allSatisfy { $0 < 0 }
     }
 
     func testThePanelThatStandsInForAFigureIsFreeOfWordsToo() {

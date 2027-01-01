@@ -8,6 +8,8 @@ struct EmberStanding {
     let image: UIImage
     /// Where its head is, and where the art's edge cuts it.
     let stance: EmberStance
+    /// Where it lies in the art, in shares from the upper left.
+    let place: CGRect
 
     private final class Box { let value: EmberStanding?; init(_ value: EmberStanding?) { self.value = value } }
     private static let cache: NSCache<NSString, Box> = { let cache = NSCache<NSString, Box>(); cache.countLimit = 5; return cache }()
@@ -34,7 +36,8 @@ struct EmberStanding {
         return await worker.make(picture, gaze: ArtFocus.head(art), key: FigureCutout.key(picture, name: name))
     }
 
-    static func make(_ art: CGImage, gaze: CGPoint?) -> EmberStanding? {
+    /// `plain` leaves the figure as the art has it, without the two lights and the dark line round it.
+    static func make(_ art: CGImage, gaze: CGPoint?, plain: Bool = false) -> EmberStanding? {
         let gaze = gaze ?? ArtFocus.gaze(art)
         guard let lifted = FigureCutout.lift(art, gaze: gaze), lifted.face != nil || gaze != nil else { return nil }
         let mask = lifted.mask, w = mask.width, h = mask.height, body = mask.body()
@@ -59,7 +62,7 @@ struct EmberStanding {
         if lifted.face == nil, left > h / 40 || right > h / 40, (x1 - x0) * 4 > (y1 - y0) * 5 { return nil }
         let wide = CGFloat(x1 - x0 + 1), tall = CGFloat(y1 - y0 + 1), scale = CGFloat(art.width) / CGFloat(w), pad: CGFloat = 4
         let crop = CGRect(x: (CGFloat(x0) - pad) * scale, y: (CGFloat(y0) - pad) * scale, width: (wide + 2 * pad) * scale, height: (tall + pad) * scale).intersection(CGRect(x: 0, y: 0, width: art.width, height: art.height))
-        guard let cut = lifted.figure.cropping(to: crop.integral), let lit = EmberFigure.lit(cut, width: min(cut.width, 1300), line: CGFloat(min(cut.width, 1300) * cut.height / cut.width) / 470) else { return nil }
+        guard let cut = lifted.figure.cropping(to: crop.integral), let lit = plain ? cut : EmberFigure.lit(cut, width: min(cut.width, 1300), line: CGFloat(min(cut.width, 1300) * cut.height / cut.width) / 470) else { return nil }
         let scaled = CGFloat(lit.width) / crop.width * scale
         let tips = tips(top, of: w), head = lifted.face.map { $0.insetBy(dx: -$0.width * 0.2, dy: -$0.height * 0.3).offsetBy(dx: 0, dy: -$0.height * 0.12) }
             ?? CGRect(x: ((gaze?.x ?? 0.5) - 0.07) * CGFloat(w), y: ((gaze?.y ?? 0.3) - 0.1) * CGFloat(h), width: 0.14 * CGFloat(w), height: 0.2 * CGFloat(h)), clear = head.insetBy(dx: -head.width * 0.3, dy: -head.height * 0.3)
@@ -69,7 +72,8 @@ struct EmberStanding {
         let box = CGRect(x: head.minX * scale - crop.minX, y: head.minY * scale - crop.minY, width: head.width * scale, height: head.height * scale).intersection(CGRect(origin: .zero, size: crop.size))
         guard !box.isNull, !box.isEmpty else { return nil }
         let share = CGRect(x: box.minX / crop.width, y: box.minY / crop.height, width: box.width / crop.width, height: box.height / crop.height)
-        return EmberStanding(image: UIImage(cgImage: image), stance: EmberStance(size: CGSize(width: image.width, height: image.height), head: share, left: left > h / 40, right: right > h / 40, top: fades && !soft))
+        return EmberStanding(image: UIImage(cgImage: image), stance: EmberStance(size: CGSize(width: image.width, height: image.height), head: share, left: left > h / 40, right: right > h / 40, top: fades && !soft),
+                             place: CGRect(x: crop.minX / CGFloat(art.width), y: crop.minY / CGFloat(art.height), width: crop.width / CGFloat(art.width), height: crop.height / CGFloat(art.height)))
     }
 
     /// Where the figure leaves the art at its top, each place with the room its fading needs.

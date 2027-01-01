@@ -67,6 +67,10 @@ chosen), headlines in leaning white metal with dots in their foot, one yellow sl
   word, moment page, gold card) and `EmberVersus` (upright and sideways, two plans of one scene). Headlines land through `LookBigWord` without the splash; `emberFly` is `lookArrive` with
   Ember's own numbers. Home plays its opening in full after a start and after a game, later pages at a third of the time. At rest a page is still; on the board only the seam and
   the candle move. Letters lean, so `LookManner.lean` cuts a word between them along that line.
+- **Versus** (`EmberVersus`). No panels: every commander's art fills its side of the cut to the page's edges. `EmberVersusPlan` lays it by the head (Vision's face, else the eye's spot, else
+  where heads mostly are) so that VS, every name and every player's line miss it; VS moves along the cut if the middle has a face. `EmberLikeness` makes each picture ready once, off the main
+  thread (about 0.1 s on a Mac): lifted by its own measured light, shadows teal on your side and plum on theirs, cyan or magenta along the edges that turn to the lightning, a face left as it is. A good
+  cut-out only comes forward and may reach over the lightning; without one the page is the same page. Two or three opponents are slanted slices. `ember-clash` shows in the far corners only.
 - Its paintings are ours: `scripts/looks/ember_table.swift` makes the table, the seam and the candle; `ember-night` and `ember-clash` are the designer's (Codex).
 
 ## How a look is built on iOS (2026-12-31)
