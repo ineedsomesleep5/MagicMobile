@@ -473,8 +473,10 @@ struct FriendMessageBanner: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Button(action: dismiss) {
-                Image(sign: "xmark").font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.dim)
-                    .frame(width: 44, height: 44).contentShape(Rectangle())
+                LookClose {
+                    Image(sign: "xmark").font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.dim)
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                }
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Dismiss"))

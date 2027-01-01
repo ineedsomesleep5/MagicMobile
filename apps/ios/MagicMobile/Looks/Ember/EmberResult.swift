@@ -49,14 +49,14 @@ struct EmberResultGround: View {
     }
 }
 
-/// The word, over the figure's head (`EmberResultPlan`): gold for a win, cold steel for the rest. Its letters land one by one.
+/// The word, over the figure's head (`EmberResultPlan`), which also turns it: gold for a win, cold steel for the rest.
 struct EmberResultWord: View {
     let word: String
     let outcome: LookResultModel.Outcome
 
     var body: some View {
         GeometryReader { proxy in
-            EmberHeadline(text: word, size: proxy.size.width * 0.31, fill: outcome == .victory ? .gold : .cold, room: proxy.size.width, lean: -5, align: .center, fall: EmberFall(start: 0.26, step: 0.06))
+            EmberHeadline(text: word, size: proxy.size.width * 0.31, fill: outcome == .victory ? .gold : .cold, room: proxy.size.width, lean: 0, align: .center)
                 .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .accessibilityElement(children: .ignore).accessibilityLabel(word).accessibilityAddTraits(.isHeader)

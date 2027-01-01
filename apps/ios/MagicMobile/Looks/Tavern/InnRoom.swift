@@ -118,13 +118,16 @@ struct InnSignArt: View {
         let ratio = art.height > 0 ? art.width / art.height : 1.37
         // From just over the frame's ornament down.
         let top = 4 * zoom, least = CGSize(width: 306 * zoom, height: (whole ? 312 : 246) * zoom)
-        let wide = max(least.width, least.height * ratio), tall = wide / ratio
-        let focus: CGFloat = if let figure { figure.head.x } else if case .asset(_, let focus) = source { focus } else { 0.5 }
-        // Its figure in the middle, the board covered from side to side.
+        let head = figure?.head ?? ArtFocus.head(self.art)
+        let focus: CGFloat = if let head { head.x } else if case .asset(_, let focus) = source { focus } else { 0.5 }
+        // Its head in the middle, where the frame is highest, a little closer when it sits at the side; the board covered from side to side.
+        let full = max(least.width, least.height * ratio)
+        let wide = full * FigureFit.nearer(focus, art: full, left: 24 * zoom, right: 305 * zoom, middle: 164 * zoom, closer: 1.4), tall = wide / ratio
         let left = min(24 * zoom, max(305 * zoom - wide, 164 * zoom - wide * focus))
         // A figure that starts low comes up until its head meets the frame.
         var rise: CGFloat = 0
         if let mask = figure?.mask, let first = Self.head(mask) { rise = min(max(0, tall - (whole ? 312 : 220) * zoom), max(0, first * tall - (whole ? 22 : 7) * zoom)) }
+        else if let head { rise = min(max(0, tall - least.height), max(0, head.y * tall - 84 * zoom)) }
         return CGRect(x: left, y: top - rise, width: wide, height: tall)
     }
 

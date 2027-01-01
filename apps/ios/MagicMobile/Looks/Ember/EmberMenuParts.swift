@@ -60,6 +60,7 @@ struct EmberMenuButton: View {
     let model: LookMenuButtonModel
     let label: AnyView
     @Environment(\.magicReduceMotion) private var reduceMotion
+    @Environment(\.emberStill) private var still
 
     private var slab: Bool { model.kind == .primary && model.fills }
     /// The slab is the page's one large button: a lower one (a table's "Join") is a cyan plate.
@@ -75,7 +76,7 @@ struct EmberMenuButton: View {
             .offset(x: model.pressed && !reduceMotion ? (slab ? 4 : 1) : 0, y: model.pressed && !reduceMotion ? (slab ? 5 : 1.5) : 0)
             .background { GeometryReader { ground($0.size) }.padding(.vertical, model.fills ? model.inset : 0).allowsHitTesting(false) }
             .animation(reduceMotion ? nil : model.pressed ? EmberStyle.press : EmberStyle.release, value: model.pressed)
-        if model.play { face.emberFly(x: 450, at: 0.66) } else { face }
+        if model.play, !still { face.emberFly(x: 450, at: 0.66) } else { face }
     }
 
     private var words: Color {

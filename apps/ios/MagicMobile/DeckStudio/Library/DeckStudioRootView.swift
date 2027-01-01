@@ -166,7 +166,7 @@ struct DeckStudioRootView: View {
             .overlay {
                 if let entry = looking, let pass = seasonPass {
                     ZStack {
-                        Color.black.opacity(0.62).ignoresSafeArea().onTapGesture { looking = nil; lookRevision += 1 }
+                        ArenaDim.color.opacity(0.62).ignoresSafeArea().onTapGesture { looking = nil; lookRevision += 1 }
                         DeckLookSheet(deckID: entry.id, deckName: entry.record.name, commander: entry.record.commander?.cardName, progress: pass,
                                       close: { looking = nil; lookRevision += 1 })
                     }

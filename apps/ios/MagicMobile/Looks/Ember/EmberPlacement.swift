@@ -140,36 +140,82 @@ struct EmberHomePlan: Equatable {
     }
 }
 
-/// Who meets whom: they above the cut, you below it, VS where the cut runs at the left.
+/// Who meets whom. Upright: they above the cut, you below it, VS where the cut runs at the left. On its side: you left of the cut, they
+/// right of it, VS on the cut between two figures' free rooms. The plans' rects are the page's; a scene has its own corner (`yoursAt`,
+/// `theirsAt`), so that a figure the art cuts at its side stands with that side at the page's edge or behind the cut.
 struct EmberVersusPlan: Equatable {
     let size: CGSize
-    /// The cut, from the right edge down to the left.
-    let right: CGFloat, left: CGFloat
+    let wide: Bool
+    /// The cut's two ends on the page's edges: the left or lower one, the right or upper one.
+    let low: CGPoint, high: CGPoint
+    /// One point of the 390 by 844 page the scene was drawn on.
+    let unit: CGFloat
+    /// Of VS, and of the names.
+    let big: CGFloat, letters: CGFloat
     let vs: CGRect
     let theirName: CGRect, theirLine: CGRect, yourName: CGRect, yourLine: CGRect
     let theirs: EmberScene, yours: EmberScene
+    let theirsAt: CGPoint
+    /// Where pictures of several opponents stand.
+    let crowd: CGRect
 
-    init(size: CGSize, above: CGFloat, below: CGFloat) {
+    init(size: CGSize, above: CGFloat, below: CGFloat, left: CGFloat = 0, right: CGFloat = 0) {
         self.size = size
-        let k = min(size.width / 390, size.height / 844), w = size.width
-        let high = size.height * 0.408, low = size.height * 0.654
-        func cut(_ x: CGFloat) -> CGFloat { low + (high - low) * x / w }
-        right = high; left = low
-        let big = 124 * k
-        vs = CGRect(x: 16 * k, y: cut(0) - big * 0.72 - 2 * k, width: big * 0.96, height: big * 0.78)
-        theirLine = CGRect(x: w - 16 - 250 * k, y: cut(w) - 4 * k - 15 * k, width: 250 * k, height: 15 * k)
-        theirName = CGRect(x: w - 16 - 280 * k, y: theirLine.minY - 62 * k, width: 280 * k, height: 52 * k)
-        yourName = CGRect(x: 14, y: size.height - max(below, 20) - 78 * k, width: w - 32, height: 58 * k)
-        yourLine = CGRect(x: 18, y: yourName.minY - 20 - 24 * k, width: w - 36, height: 15 * k)
-        let names = [EmberScene.leaning(theirName, 3), theirLine, vs.insetBy(dx: -4, dy: -4), EmberScene.leaning(yourName, 3), yourLine]
-        let top = max(above, 16)
-        theirs = EmberScene(size: size, free: CGRect(x: 0, y: top, width: w, height: names[0].minY - 6 - top), words: names, foot: left)
-        let x = vs.maxX + 10, y = cut(x) + 12 * k
-        yours = EmberScene(size: size, free: CGRect(x: x, y: y, width: w - x, height: min(yourLine.minY, names[3].minY) - 6 - y), words: names, foot: size.height)
+        wide = size.width > size.height
+        let w = size.width, h = size.height
+        if wide {
+            let k = min(h / 390, w / 844), from = max(left, 16), to = w - max(right, 16), top = max(above, 10)
+            low = CGPoint(x: w * 0.44, y: h); high = CGPoint(x: w * 0.56, y: 0); unit = h / 390
+            big = 104 * k; letters = 58 * k
+            vs = CGRect(x: w / 2 - big * 0.48, y: h * 0.42 - big * 0.39, width: big * 0.96, height: big * 0.78)
+            let base = h - max(below, 14), tall = 46 * k
+            yourName = CGRect(x: from, y: base - tall, width: w * 0.44 - 18 - from, height: tall)
+            yourLine = CGRect(x: from + 4, y: yourName.minY - 20 - 20 * k, width: yourName.width - 4, height: 15 * k)
+            theirName = CGRect(x: w * 0.47 + 18, y: base - tall, width: to - w * 0.47 - 18, height: tall)
+            theirLine = CGRect(x: theirName.minX, y: theirName.minY - 24 - 20 * k, width: theirName.width, height: 15 * k)
+            let names = [EmberScene.leaning(theirName, 3), theirLine, vs.insetBy(dx: -4, dy: -4), EmberScene.leaning(yourName, 3), yourLine]
+            yours = EmberScene(size: CGSize(width: w * 0.56, height: h), free: CGRect(x: from, y: top, width: vs.minX - 10 - from, height: yourLine.minY - 6 - top), words: names, foot: h)
+            let x = w * 0.44
+            theirsAt = CGPoint(x: x, y: 0)
+            theirs = EmberScene(size: CGSize(width: w - x, height: h), free: CGRect(x: vs.maxX + 10 - x, y: top, width: to - vs.maxX - 10, height: theirLine.minY - 6 - top), words: names.map { $0.offsetBy(dx: -x, dy: 0) }, foot: h)
+            crowd = CGRect(x: vs.maxX + 4, y: top, width: to - vs.maxX - 4, height: base - top)
+        } else {
+            let k = min(w / 390, h / 844), rightEnd = h * 0.408, leftEnd = h * 0.654
+            func cut(_ x: CGFloat) -> CGFloat { leftEnd + (rightEnd - leftEnd) * x / w }
+            low = CGPoint(x: 0, y: leftEnd); high = CGPoint(x: w, y: rightEnd); unit = w / 390
+            big = 124 * k; letters = 74 * k
+            vs = CGRect(x: 16 * k, y: cut(0) - big * 0.72 - 2 * k, width: big * 0.96, height: big * 0.78)
+            theirLine = CGRect(x: w - 16 - 250 * k, y: cut(w) - 4 * k - 15 * k, width: 250 * k, height: 15 * k)
+            theirName = CGRect(x: w - 16 - 280 * k, y: theirLine.minY - 62 * k, width: 280 * k, height: 52 * k)
+            yourName = CGRect(x: 14, y: h - max(below, 20) - 78 * k, width: w - 32, height: 58 * k)
+            yourLine = CGRect(x: 18, y: yourName.minY - 20 - 24 * k, width: w - 36, height: 15 * k)
+            let names = [EmberScene.leaning(theirName, 3), theirLine, vs.insetBy(dx: -4, dy: -4), EmberScene.leaning(yourName, 3), yourLine]
+            let top = max(above, 16)
+            theirs = EmberScene(size: size, free: CGRect(x: 0, y: top, width: w, height: names[0].minY - 6 - top), words: names, foot: leftEnd)
+            theirsAt = .zero
+            let x = vs.maxX + 10, y = cut(x) + 12 * k
+            yours = EmberScene(size: size, free: CGRect(x: x, y: y, width: w - x, height: min(yourLine.minY, names[3].minY) - 6 - y), words: names, foot: h)
+            crowd = CGRect(x: 10, y: top + 8, width: w - 20, height: h * 0.36)
+        }
     }
 
-    /// The line of the cut across the page, and a little beyond it.
-    func cut(at x: CGFloat) -> CGFloat { left + (right - left) * x / size.width }
+    /// `share` of the way along the cut, from its lower end.
+    func cut(_ share: CGFloat) -> CGPoint { CGPoint(x: low.x + (high.x - low.x) * share, y: low.y + (high.y - low.y) * share) }
+
+    /// What one side fills, a little past the page, `gap` off the cut.
+    func side(over: Bool, gap: CGFloat = 3) -> [CGPoint] {
+        let way = over ? gap : -gap
+        let ends = [cut(-0.2), cut(1.2)].map { CGPoint(x: $0.x + (wide ? way : 0), y: $0.y - (wide ? 0 : way)) }, out: CGFloat = 200
+        if wide { return ends + [CGPoint(x: over ? size.width + out : -out, y: ends[1].y), CGPoint(x: over ? size.width + out : -out, y: ends[0].y)] }
+        return ends + [CGPoint(x: ends[1].x, y: over ? -out : size.height + out), CGPoint(x: ends[0].x, y: over ? -out : size.height + out)]
+    }
+
+    /// The place of one of several opponents: side by side, each down to the cut where it runs under them.
+    func place(_ index: Int, of count: Int) -> CGRect {
+        let each = crowd.width / CGFloat(count), x = crowd.minX + CGFloat(index) * each
+        let foot = wide ? crowd.maxY : min(crowd.maxY, cut((x + each) / size.width).y - 30)
+        return CGRect(x: x, y: crowd.minY, width: each - 9, height: foot - crowd.minY)
+    }
 }
 
 /// The head of a page that starts a game: you at the left below the cut, whoever you will meet above it.
@@ -218,6 +264,8 @@ struct EmberResultPlan: Equatable {
     let size: CGSize
     let word: CGRect, eye: CGRect, numbers: CGRect
     let scene: EmberScene
+    /// How far the word is turned, in degrees.
+    static let lean: CGFloat = 5
 
     init(size: CGSize, above: CGFloat) {
         self.size = size
@@ -225,7 +273,7 @@ struct EmberResultPlan: Equatable {
         eye = CGRect(x: size.width - 60, y: top, width: 60, height: 48)
         // Two lines' room: "Unentschieden" is long in every size.
         word = CGRect(x: 12, y: top + 66, width: size.width - 24, height: min(96, size.width * 0.22))
-        let leaning = EmberScene.leaning(word, 5, middle: true), foot = size.height * 0.56
+        let leaning = EmberScene.leaning(word, Self.lean, middle: true), foot = size.height * 0.56
         numbers = CGRect(x: 0, y: foot, width: size.width, height: size.height - foot)
         scene = EmberScene(size: size, free: CGRect(x: 0, y: leaning.maxY + 2, width: size.width, height: foot - 8 - leaning.maxY - 2), words: [eye, leaning, numbers], foot: size.height * 0.82)
     }

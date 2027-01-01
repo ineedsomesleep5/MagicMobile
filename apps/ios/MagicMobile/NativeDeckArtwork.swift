@@ -345,8 +345,8 @@ actor NativeDeckArtwork {
     /// Deck-cover presentation only: crop inside the illustration window of a
     /// conventional card, leaving the stored/full inspection image untouched.
     static func illustrationImage(_ image: CGImage) -> CGImage? {
-        let bounds = CGRect(x: Double(image.width) * 0.08, y: Double(image.height) * 0.145,
-                            width: Double(image.width) * 0.84, height: Double(image.height) * 0.385)
+        let window = CardIllustrationCrop.window, width = CGFloat(image.width), height = CGFloat(image.height)
+        let bounds = CGRect(x: width * window.minX, y: height * window.minY, width: width * window.width, height: height * window.height)
         return image.cropping(to: bounds.integral)
     }
     static func localImageData(at url: URL) -> Data? {

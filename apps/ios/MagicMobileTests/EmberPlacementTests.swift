@@ -29,6 +29,8 @@ final class EmberPlacementTests: XCTestCase {
             }
             let versus = EmberVersusPlan(size: whole, above: phone.above, below: phone.below)
             all += [("versus, theirs \(whole.width)", versus.theirs), ("versus, yours \(whole.width)", versus.yours)]
+            let turned = EmberVersusPlan(size: CGSize(width: whole.height, height: whole.width), above: 0, below: phone.below > 0 ? 21 : 0, left: phone.below > 0 ? phone.above : 0, right: phone.below > 0 ? phone.above : 0)
+            all += [("sideways, theirs \(whole.height)", turned.theirs), ("sideways, yours \(whole.height)", turned.yours)]
             let safe = whole.height - phone.above - phone.below, stage = CGSize(width: whole.width, height: max(236, min(360, safe * 0.4)) + phone.above)
             for lines in 1...2 { all.append(("quick match \(lines) \(whole.width)", EmberDuelPlan(size: stage, top: phone.above, lines: lines, letters: 40).scene)) }
             all.append(("profile \(whole.width)", EmberProfilePlan(size: CGSize(width: whole.width, height: 400), top: 104).scene))

@@ -60,7 +60,7 @@ struct LookSkin {
     }
 
     /// The title face a booster's name is pressed in.
-    private static let packFaces: [AppLook: String] = [.ink: "Anton-Regular", .arcana: "Gloock-Regular", .tavern: "Caprasimo-Regular", .ember: "Caprasimo-Regular", .observatory: "Marcellus-Regular", .gate: "Marcellus-Regular", .modern: "SourceSerif4Roman-Bold"]
+    private static let packFaces: [AppLook: String] = [.ink: "Anton-Regular", .arcana: "Gloock-Regular", .tavern: "Caprasimo-Regular", .ember: "BarlowCondensed-BlackItalic", .observatory: "Marcellus-Regular", .gate: "Marcellus-Regular", .modern: "SourceSerif4Roman-Bold"]
 
     /// The same look with light words on its own dark blue.
     private func atNight(_ look: AppLook) -> LookSkin {

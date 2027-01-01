@@ -147,7 +147,8 @@ struct EmberLine: View {
 }
 
 /// A page's loud words: leaning, on one line down to three fifths of their size, then on two. `stacked` takes two lines as soon as one
-/// doesn't hold them at full size. With a `fall` its letters land one by one when it appears.
+/// doesn't hold them at full size. With a `fall` its letters land one by one, so many
+/// seconds after it appears.
 struct EmberHeadline: View {
     let text: String
     let size: CGFloat
@@ -156,28 +157,22 @@ struct EmberHeadline: View {
     var lean: Double = -3
     var align = HorizontalAlignment.leading
     var stacked = false
-    var fall: EmberFall? = nil
+    var fall: Double? = nil
 
     private var side: Alignment { align == .leading ? .leading : align == .center ? .center : .trailing }
 
     var body: some View {
         let (lines, size) = Self.lines(EmberStyle.loud(text), size: size, room: room, stacked: stacked)
-        Group {
-            if let fall { EmberMoment(length: fall.length(lines.reduce(0) { $0 + $1.count })) { set(lines, size, fall, $0) }.id(text) } else { set(lines, size, nil, 0) }
+        let before = lines.indices.map { lines[..<$0].reduce(0) { $0 + $1.count } }
+        VStack(alignment: align, spacing: size * 0.2) {
+            ForEach(lines.indices, id: \.self) { index in
+                let line = EmberLine(text: lines[index], size: size, fill: fill, align: side)
+                if let fall { LookBigWord(text: lines[index], delay: fall + 0.02 * Double(before[index]), pace: 1.8, splash: false) { line }.id(lines[index]) } else { line }
+            }
         }
         .frame(maxWidth: room, alignment: side).fixedSize(horizontal: false, vertical: true)
         .rotationEffect(.degrees(lean), anchor: align == .leading ? .bottomLeading : align == .center ? .center : .bottomTrailing)
         .accessibilityElement(children: .ignore).accessibilityLabel(text).accessibilityAddTraits(.isStaticText)
-    }
-
-    private func set(_ lines: [String], _ size: CGFloat, _ fall: EmberFall?, _ time: Double) -> some View {
-        let before = lines.indices.map { lines[..<$0].reduce(0) { $0 + $1.count } }, moving = fall.map { time < $0.length(lines.reduce(0) { $0 + $1.count }) } ?? false
-        return VStack(alignment: align, spacing: size * 0.2) {
-            ForEach(lines.indices, id: \.self) { index in
-                if moving, let fall, EmberLetters.draws(lines[index]) { EmberFallingLine(text: lines[index], size: size, fill: fill, fall: fall, before: before[index], time: time) }
-                else { EmberLine(text: lines[index], size: size, fill: fill, align: side) }
-            }
-        }
     }
 
     /// The lines and the size they share, which ends at `least`: what is longer still loses its last words.

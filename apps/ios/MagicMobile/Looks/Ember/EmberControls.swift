@@ -55,7 +55,7 @@ struct EmberSlab: View {
                         .stroke(Color(hex: EmberStyle.ink, opacity: enabled ? 1 : 0.6), style: StrokeStyle(lineWidth: size.height * 0.095, lineJoin: .miter))
                         .frame(width: size.height * 0.17, height: size.height * 0.4).position(x: size.width - size.height * 0.62, y: size.height / 2)
                 }
-                if sweeps, enabled { Color.clear.overlay { EmberSweep(size: size, after: (0.66 + 0.42) * EmberTime.quick + 0.1) }.clipShape(shape) }
+                if sweeps, enabled { Color.clear.overlay { EmberSlabLight(size: size, after: (0.66 + 0.42) * EmberTime.quick + 0.1) }.clipShape(shape) }
             }
             .offset(x: pressed ? 5 * deep : 0, y: pressed ? 6 * deep : 0)
         }

@@ -199,16 +199,17 @@ private struct UpdateNewsNotes: View {
 struct UpdateNewsMessage: Identifiable {
     let id: String
     let title: String
-    /// The day in `month` of 2026 the release notes were written.
+    /// The day the release notes were written.
     let day: Int
     var month = 10
+    var year = 2026
     let art: String
     let colors: [String]
     let lede: String
     let notes: [String]
 
     var date: String {
-        let components = DateComponents(calendar: Calendar(identifier: .gregorian), year: 2026, month: month, day: day)
+        let components = DateComponents(calendar: Calendar(identifier: .gregorian), year: year, month: month, day: day)
         return components.date?.formatted(date: .long, time: .omitted) ?? ""
     }
 }
@@ -216,13 +217,14 @@ struct UpdateNewsMessage: Identifiable {
 /// The releases' notes, newest first, dated by the day they were written (git history of this file).
 enum UpdateNews {
     static let messages: [UpdateNewsMessage] = [
-        UpdateNewsMessage(id: "seven-looks", title: String(localized: "Seven looks to play in"), day: 31, month: 12,
+        UpdateNewsMessage(id: "seven-looks", title: String(localized: "Seven looks to play in"), day: 1, month: 1, year: 2027,
                           art: "Atraxa, Praetors' Voice", colors: ["W", "U", "B", "G"],
                           lede: String(localized: "Modern, Ink, Arcana, Tavern, Observatory and The Gate each draw the menus, your decks and the table in their own way. Classic is still here."),
                           notes: [
                             String(localized: "Choose one in Settings, under Look. You can change it at any time."),
                             String(localized: "Full-Art Cards shows our own cards in a game, or the printed ones. In Tavern, Card Frames takes the frames off the battlefield."),
-                            String(localized: "Attacks, blocks and abilities have new animations."),
+                            String(localized: "Each look moves in its own way: how a turn is called, a page turns and a rank is won. Attacks, blocks and abilities have new animations in all of them."),
+                            String(localized: "Card art is framed on its character, wherever a picture is cut to fit."),
                             String(localized: "Drafted decks stay on your shelf and earn a booster after every game."),
                             String(localized: "Win very fast in Ranked and the AI brings a stronger deck, one that answers yours. Every win still counts."),
                           ]),

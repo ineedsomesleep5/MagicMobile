@@ -10,7 +10,7 @@ struct InnHide: View {
     var body: some View { Image("inn-hide").resizable(resizingMode: .tile).colorMultiply(color).accessibilityHidden(true) }
 }
 
-private extension InnStyle {
+extension InnStyle {
     static let seam = StrokeStyle(lineWidth: 1.4, lineCap: .round, dash: [4, 3.4])
     static let thread = Color(hex: 0xE9C48A)
     static let rolled = LinearGradient(stops: [.init(color: Color(hex: 0xA86A42), location: 0), .init(color: Color(hex: 0x6B3A22), location: 0.3), .init(color: Color(hex: 0x3A1B0F), location: 1)],

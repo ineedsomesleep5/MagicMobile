@@ -241,11 +241,13 @@ struct DraftHub: View {
     private func fixture() async {
         guard let parts = SocialFixtures.openScreen?.split(separator: ":"), parts.first == "draft", parts.count == 2, let catalogue, let base else { return }
         let kept = ["pack": 0, "keep": 2, "booster": 3, "waiting": 9][String(parts[1])] ?? Int.max
+        // A draft is known by its seed, so each of these has its own: with one seed the page went on showing the draft before it.
+        let seed = ["pack": 7, "keep": 8, "booster": 9, "waiting": 10][String(parts[1])] ?? 11
         let steps = await Task.detached(priority: .userInitiated) { () -> [PackDraft.Step] in
             let pool = PackDraft.pool(base, catalogue: catalogue, rules: [])
-            return Array(((try? PackDraft.aiDraft(pool, catalogue: catalogue, seed: 7, seat: 0))?.steps ?? []).prefix(kept))
+            return Array(((try? PackDraft.aiDraft(pool, catalogue: catalogue, seed: seed, seat: 0))?.steps ?? []).prefix(kept))
         }.value
-        var next = PackDraft.Saved(seed: 7, players: 4, rules: [], timer: false)
+        var next = PackDraft.Saved(seed: seed, players: 4, rules: [], timer: false)
         next.steps = steps
         shelf = PackDraft.shelve(next, MagicMobilePreferences.current)
         chosenID = next.id

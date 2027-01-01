@@ -1572,7 +1572,10 @@ struct BoardTurnBanner: View {
     private var tavernKit: Bool { tavern && TavernUIKit.available }
 
     var body: some View {
-        if arena { arenaBanner } else { classicBanner }
+        if arena, LookSkin.look != .today {
+            LookTurnWord(title: title, mine: isViewer).allowsHitTesting(false)
+                .accessibilityElement(children: .ignore).accessibilityLabel("\(title), turn \(turn)")
+        } else if arena { arenaBanner } else { classicBanner }
     }
 
     /// The Arena board's banner (the reference's): a slim gold title on a brass hairline that draws out from the middle,

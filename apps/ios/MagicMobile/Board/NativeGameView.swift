@@ -1563,10 +1563,10 @@ struct NativeGameView: View {
 
     func boardPhasePresentation<Content: View>(_ content: Content, snapshot: GameSnapshot) -> some View {
         content
-            // The classic board: day or night and the storm count under the top bar (the tavern table hangs them
-            // under its phase plate).
+            // The classic board: day or night and the storm count under the top bar. The tavern table hangs them under its
+            // phase plate and the Arena board by its own controls, where this one would lie on the opponent's life.
             .overlay(alignment: .top) {
-                if !isTavernBoard {
+                if !isTavernBoard && !isArenaBoard {
                     TavernTableHints(dayNight: snapshot.dayNight, stormCount: snapshot.stormCount)
                         .padding(.top, 64)
                         .allowsHitTesting(false)

@@ -239,12 +239,12 @@ private struct LookFloatScreen<Panel: View>: View {
         GeometryReader { proxy in
             let screen = proxy.frame(in: .global), safe = proxy.safeAreaInsets
             ZStack(alignment: .topLeading) {
-                Color.black.opacity(shown ? 0.58 : 0).ignoresSafeArea().contentShape(Rectangle())
+                ArenaDim.color.opacity(shown ? 0.58 : 0).ignoresSafeArea().contentShape(Rectangle())
                     .onTapGesture { isPresented = false }.accessibilityHidden(true)
                 placed(in: screen, safe: safe)
             }
         }
-        .onAppear { withAnimation(reduceMotion ? nil : .spring(response: 0.26, dampingFraction: 0.84)) { shown = true } }
+        .onAppear { withAnimation(reduceMotion ? nil : LookSkin.look.manner.panel.spring) { shown = true } }
         .accessibilityAction(.escape) { isPresented = false }
     }
 
@@ -261,8 +261,7 @@ private struct LookFloatScreen<Panel: View>: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .clipShape(LookPanel.outline(.menu))
                 .background(LookPanel(kind: .menu))
-                .scaleEffect(shown || reduceMotion ? 1 : 0.95, anchor: anchor == nil ? .center : below ? .top : .bottom)
-                .opacity(shown ? 1 : 0)
+                .lookPanelPose(shown, anchor: anchor == nil ? .center : below ? .top : .bottom, reduceMotion: reduceMotion)
                 .accessibilityElement(children: .contain).accessibilityAddTraits(.isModal)
             if let anchor, !below { Color.clear.frame(height: max(0, screen.maxY - anchor.minY + 8)) } else { Spacer(minLength: 0) }
         }

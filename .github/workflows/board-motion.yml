@@ -1,7 +1,8 @@
 name: Board motion
 # Films the board's scripted effect scenes (BoardFXScene) in a simulator on a free GitHub Mac and keeps the recordings. Not a
 # required check. Start it by pushing to ci/screens/motion/<scenes>, with the scenes joined by "+": ci/screens/motion/attacks+abilities.
-# A scene can name its table and effects level: attacks@utopia, attacks@utopia@reduced. Anything before a "." is a label (before.attacks).
+# "+" gives each its own Mac; "," films them one after the other on one: ci/screens/motion/moments,turns@gate,turns@ink.
+# A scene can name its table or a look, and effects level: attacks@utopia, attacks@gate, attacks@utopia@reduced. Anything before a "." is a label (before.attacks).
 on:
   push:
     branches: ['ci/screens/motion/**']
@@ -29,7 +30,7 @@ jobs:
           python3 - >> "$GITHUB_OUTPUT" <<'P'
           import json, os, re
           names = os.environ['BRANCH'].split('/')[-1].split('.')[-1].split('+')
-          print('scenes=' + json.dumps([n for n in names if re.fullmatch(r'[a-z0-9@-]+', n)]))
+          print('scenes=' + json.dumps([n for n in names if re.fullmatch(r'[a-z0-9@,-]+', n)]))
           P
       - run: command -v xcodegen || brew install xcodegen
       - run: xcrun metal --version >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
@@ -53,7 +54,7 @@ jobs:
   film:
     needs: build
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -78,8 +79,10 @@ jobs:
           best=[u for n,u in found if n.startswith('iPhone') and n.endswith('Pro')] or [u for n,u in found if 'iPhone' in n]
           print(best[-1])")
           xcrun simctl boot "$device"; xcrun simctl bootstatus "$device" -b
-          IFS=@ read -r scene table level <<< "$SCENE"
-          scripts/ci/board_motion_record.sh "$RUNNER_TEMP/MagicMobile.app" "$scene" "$RUNNER_TEMP/film" "${table:-radio-night}" "${level:-full}"
+          for one in ${SCENE//,/ }; do
+            IFS=@ read -r scene table level <<< "$one"
+            scripts/ci/board_motion_record.sh "$RUNNER_TEMP/MagicMobile.app" "$scene" "$RUNNER_TEMP/film" "${table:-radio-night}" "${level:-full}" < /dev/null
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

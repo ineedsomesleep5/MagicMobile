@@ -149,7 +149,7 @@ struct EmberStage: View {
             EmberHero(commander: model.art.commander, colors: model.art.colors, scene: model.deck == nil ? alone(plan) : plan.scene, art: model.deck?.art ?? .active, shipped: model.art.shipped, from: CGSize(width: -310, height: 0))
             LinearGradient(stops: [.init(color: Color(hex: EmberStyle.ink, opacity: 0), location: 0), .init(color: Color(hex: EmberStyle.ink, opacity: 0.93), location: 0.6), .init(color: Color(hex: EmberStyle.ink), location: 1)], startPoint: .top, endPoint: .bottom)
                 .frame(width: size.width, height: size.height - plan.name.minY + 34).offset(y: plan.name.minY - 34).allowsHitTesting(false)
-            EmberHeadline(text: model.name, size: letters, room: plan.name.width, fall: EmberFall(start: 0.1, step: 0.03, pace: EmberTime.quick))
+            EmberHeadline(text: model.name, size: letters, room: plan.name.width, fall: 0.1 * EmberTime.quick)
                 .frame(width: plan.name.width, height: plan.name.height, alignment: .leading).offset(x: plan.name.minX, y: plan.name.minY)
             Text(model.name).font(EmberStyle.font(.label, 14)).opacity(0.01).accessibilityAddTraits(.isHeader).accessibilityIdentifier("play.deck.name").frame(width: 200, alignment: .leading).offset(x: 20, y: plan.name.minY).allowsHitTesting(false)
             if let deck = model.deck {
@@ -277,7 +277,7 @@ struct EmberRankStage: View {
         VStack(spacing: 0) {
             emblem.frame(height: 222)
             GeometryReader { proxy in
-                EmberHeadline(text: model.title, size: 78, fill: .medal, room: proxy.size.width, align: .center, fall: EmberFall(start: 0.3, step: 0.03, pace: EmberTime.quick)).frame(width: proxy.size.width, height: proxy.size.height)
+                EmberHeadline(text: model.title, size: 78, fill: .medal, room: proxy.size.width, align: .center, fall: 0.3 * EmberTime.quick).frame(width: proxy.size.width, height: proxy.size.height)
             }
             .frame(height: 66).padding(.top, 8).accessibilityAddTraits(.isHeader)
             steps.padding(.top, 20)
@@ -336,7 +336,7 @@ struct EmberProfileStage: View {
                     Path { $0.move(to: CGPoint(x: -4, y: plan.left + drop)); $0.addLine(to: CGPoint(x: proxy.size.width + 4, y: plan.right + drop)) }.stroke(Color(hex: color), lineWidth: line)
                 }
                 LookProfileButton(role: .portrait, model: model) { Color.clear.frame(width: plan.scene.free.width, height: plan.right - plan.scene.free.minY) }.offset(y: plan.scene.free.minY)
-                EmberHeadline(text: model.name, size: 72, room: plan.name.width, stacked: true, fall: EmberFall(start: 0.2, step: 0.03, pace: EmberTime.quick))
+                EmberHeadline(text: model.name, size: 72, room: plan.name.width, stacked: true, fall: 0.2 * EmberTime.quick)
                     .frame(width: plan.name.width, height: plan.name.height, alignment: .leading).offset(x: plan.name.minX, y: plan.name.minY)
                 Text(model.name).font(EmberStyle.font(.label, 14)).opacity(0.01).accessibilityAddTraits(.isHeader).accessibilityIdentifier("profile.name").offset(x: plan.name.minX, y: plan.name.minY).allowsHitTesting(false)
                 LookProfileButton(role: .title, model: model) {
@@ -400,7 +400,7 @@ struct EmberPackStage: View {
                 .frame(width: size.width, height: size.width).position(middle)
             VStack(spacing: 0) {
                 model.fan.frame(height: size.height - top - 72)
-                EmberHeadline(text: model.title, size: 56, fill: .gold, room: size.width - 36, align: .center, fall: EmberFall(start: 0.2, step: 0.03, pace: EmberTime.quick)).frame(width: size.width, height: 68).accessibilityAddTraits(.isHeader)
+                EmberHeadline(text: model.title, size: 56, fill: .gold, room: size.width - 36, align: .center, fall: 0.2 * EmberTime.quick).frame(width: size.width, height: 68).accessibilityAddTraits(.isHeader)
             }
             .padding(.top, top)
         }

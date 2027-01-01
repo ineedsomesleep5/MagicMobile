@@ -25,7 +25,7 @@ struct EmberHome: View {
                 LookHomeButton(role: .play, content: content) {
                     EmberMenuButton(model: LookMenuButtonModel(font: EmberStyle.font(.title, plan.play.height * 0.68)), label: AnyView(Text(String(localized: "Play"))))
                         .frame(width: plan.play.width + 6, height: plan.play.height + 7)
-                        .overlay { Color.clear.overlay { EmberSweep(size: plan.play.size, after: (0.66 + 0.42) * pace) }.clipShape(EmberPlateShape(slant: 16)).padding(.trailing, 6).padding(.bottom, 7) }
+                        .overlay { Color.clear.overlay { EmberSlabLight(size: plan.play.size, after: (0.66 + 0.42) * pace) }.clipShape(EmberPlateShape(slant: 16)).padding(.trailing, 6).padding(.bottom, 7) }
                 }
                 .offset(x: plan.play.minX, y: plan.play.minY).emberFly(x: 450, at: 0.66, pace: pace)
             }
@@ -45,7 +45,7 @@ struct EmberHome: View {
     private func deck(_ plan: EmberHomePlan) -> some View {
         ZStack(alignment: .topLeading) {
             Color.clear
-            EmberHeadline(text: name, size: EmberHomePlan.letters, room: plan.name.width, stacked: true, fall: EmberFall(start: 0.34, step: 0.03, pace: pace))
+            EmberHeadline(text: name, size: EmberHomePlan.letters, room: plan.name.width, stacked: true, fall: 0.34 * pace)
                 .frame(width: plan.name.width, height: plan.name.height, alignment: .leading).offset(x: plan.name.minX, y: plan.name.minY)
             badge(plan).emberFly(x: 210, at: 0.56, for: 0.26, springs: false, pace: pace).offset(x: plan.badge.minX, y: plan.badge.minY)
         }
