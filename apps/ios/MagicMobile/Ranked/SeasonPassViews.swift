@@ -825,7 +825,7 @@ struct DeckLookSheet: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // The decks stand behind it, blurred and dark, with no box round it (`arenaPanel`); a tap beside it closes it.
         .background {
-            Rectangle().fill(.ultraThinMaterial).overlay(ArenaMenuStyle.haze(0.5)).ignoresSafeArea()
+            PageVeil(haze: 0.5).ignoresSafeArea()
                 .onTapGesture(perform: close).accessibilityHidden(true)
         }
         .onAppear { look = looks.get(deckID) }

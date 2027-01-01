@@ -347,10 +347,15 @@ struct InspectorCardFace: View {
                 .foregroundStyle(tavern ? AnyShapeStyle(BrandTheme.brassGradient) : AnyShapeStyle(MagicPalette.parchment))
                 .frame(width: 38, height: 38)
                 .background {
-                    if tavern { TavernFill(material: .leather).clipShape(Circle()) }
+                    if LookSkin.look != .today { LookWell(round: true) }
+                    else if tavern { TavernFill(material: .leather).clipShape(Circle()) }
                     else { Circle().fill(MagicPalette.iron.opacity(0.92)) }
                 }
-                .overlay(Circle().stroke(tavern ? AnyShapeStyle(BrandTheme.brassGradient) : AnyShapeStyle(MagicPalette.antiqueGold.opacity(0.6)), lineWidth: 1.5))
+                .overlay {
+                    if LookSkin.look == .today {
+                        Circle().stroke(tavern ? AnyShapeStyle(BrandTheme.brassGradient) : AnyShapeStyle(MagicPalette.antiqueGold.opacity(0.6)), lineWidth: 1.5)
+                    }
+                }
                 .shadow(color: .black.opacity(0.45), radius: 4, y: 2)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
@@ -476,9 +481,13 @@ struct InspectorAttachmentList: View {
                     Spacer(minLength: 0)
                 }
                 .padding(7)
-                .background(tavern ? Color.black.opacity(0.24) : MagicPalette.iron.opacity(0.85), in: RoundedRectangle(cornerRadius: 9))
-                .overlay(RoundedRectangle(cornerRadius: 9)
-                    .stroke(tavern ? AnyShapeStyle(TavernPalette.brassLine) : AnyShapeStyle(MagicPalette.antiqueGold.opacity(0.35)), lineWidth: 1))
+                .background {
+                    if LookSkin.look != .today { LookRow() } else {
+                        RoundedRectangle(cornerRadius: 9).fill(tavern ? Color.black.opacity(0.24) : MagicPalette.iron.opacity(0.85))
+                            .overlay(RoundedRectangle(cornerRadius: 9)
+                                .stroke(tavern ? AnyShapeStyle(TavernPalette.brassLine) : AnyShapeStyle(MagicPalette.antiqueGold.opacity(0.35)), lineWidth: 1))
+                    }
+                }
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("inspector.attachment.\(attachment.instanceId)")
             }
@@ -516,7 +525,10 @@ struct InspectorStateChips: View {
     var body: some View {
         InspectorChipFlow(spacing: 6 * scale) {
             ForEach(Array(items.enumerated()), id: \.offset) { _, item in
-                if tavern && TavernUIKit.available {
+                if LookSkin.look != .today {
+                    Text(item).font(ArenaMenuStyle.label(chipSize * scale, .bold)).foregroundStyle(LookChip.words(on: false)).lineLimit(1).minimumScaleFactor(0.7)
+                        .padding(.horizontal, 10 * scale).padding(.vertical, 4 * scale).background { LookChip() }
+                } else if tavern && TavernUIKit.available {
                     // Parchment tags in a thin brass rim.
                     Text(item)
                         .font(ArenaMenuStyle.title(chipSize * scale, .semibold))
@@ -595,7 +607,9 @@ private struct InspectorChrome: ViewModifier {
     let tavern: Bool
 
     func body(content: Content) -> some View {
-        if tavern && TavernUIKit.available {
+        if LookSkin.look != .today {
+            content.background { LookPanel(kind: .menu) }
+        } else if tavern && TavernUIKit.available {
             content.modifier(TavernPanelChrome(tavern: true, cornerRadius: 12))
         } else {
             content

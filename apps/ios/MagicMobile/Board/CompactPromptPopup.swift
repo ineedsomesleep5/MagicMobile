@@ -709,16 +709,14 @@ struct DragActionChoicePopup: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 11)
-        .background(
-            LinearGradient(
-                colors: [MagicPalette.iron.opacity(0.96), MagicPalette.leather.opacity(0.92)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ),
-            in: RoundedRectangle(cornerRadius: 12)
-        )
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(MagicPalette.antiqueGold.opacity(0.7), lineWidth: 1.2))
-        .shadow(color: .black.opacity(0.5), radius: 16, y: 6)
+        .background {
+            if LookSkin.look != .today { LookPanel(kind: .menu) } else {
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(LinearGradient(colors: [MagicPalette.iron.opacity(0.96), MagicPalette.leather.opacity(0.92)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(MagicPalette.antiqueGold.opacity(0.7), lineWidth: 1.2))
+                    .shadow(color: .black.opacity(0.5), radius: 16, y: 6)
+            }
+        }
     }
 }
 
@@ -1036,7 +1034,7 @@ private struct PopupPanelBackground: ViewModifier {
     @Environment(\.arenaBoard) private var arena
 
     func body(content: Content) -> some View {
-        if arena {
+        if arena || LookSkin.look != .today {
             content.modifier(ArenaGlassPanel(cornerRadius: 14))
         } else if tavern {
             content

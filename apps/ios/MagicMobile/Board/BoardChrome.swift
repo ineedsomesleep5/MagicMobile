@@ -1548,7 +1548,15 @@ struct TavernTag: View {
     @Environment(\.arenaBoard) private var arena
 
     var body: some View {
-        if arena { arenaTag } else { tavernTag }
+        if LookSkin.look != .today { looked } else if arena { arenaTag } else { tavernTag }
+    }
+
+    private var looked: some View {
+        HStack(spacing: 5) {
+            if let accent { Circle().fill(accent).frame(width: 7, height: 7) }
+            Text(text.capitalized).font(ArenaMenuStyle.font(13, .bold)).foregroundStyle(LookChip.words(on: false)).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .padding(.horizontal, 11).frame(minHeight: 26).background { LookChip() }.fixedSize()
     }
 
     /// On the Arena board: gold capitals on glass, no leather.
@@ -2755,6 +2763,10 @@ struct TavernTileGlow: View {
 /// The back of a small brass coin, for badges on the tavern board (abilities, tapped, more).
 struct TavernCoinBack: View {
     var body: some View {
+        if LookSkin.look != .today { LookWell(round: true) } else { coin }
+    }
+
+    private var coin: some View {
         Circle()
             .fill(RadialGradient(colors: [Color(red: 0.32, green: 0.19, blue: 0.09), TavernPalette.leather],
                                  center: .init(x: 0.4, y: 0.3), startRadius: 0, endRadius: 14))

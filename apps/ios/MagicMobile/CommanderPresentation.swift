@@ -2,11 +2,11 @@ import SwiftUI
 
 /// Shared presentation for the journey from choosing a deck to taking a seat.
 enum CommanderPresentation {
-    static let canvas = BrandTheme.canvas
-    static let surface = BrandTheme.surface
-    static let ink = BrandTheme.ink
-    static let secondary = BrandTheme.inkSecondary
-    static let accent = BrandTheme.ember
+    static var canvas: Color { BrandTheme.canvas }
+    static var surface: Color { BrandTheme.surface }
+    static var ink: Color { BrandTheme.ink }
+    static var secondary: Color { BrandTheme.inkSecondary }
+    static var accent: Color { BrandTheme.ember }
 }
 
 /// Menu and setup buttons share the brand look (ember primary, dark secondary).

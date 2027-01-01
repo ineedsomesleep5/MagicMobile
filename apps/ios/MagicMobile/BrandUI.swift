@@ -7,20 +7,24 @@ import UIKit
 /// and icon buttons draw with the tavern kit (Board/BoardChrome.swift) when its assets are
 /// installed, and fall back to these colours alone.
 enum BrandTheme {
-    static let canvas = Color(red: 27 / 255, green: 18 / 255, blue: 11 / 255)          // #1b120b walnut
-    static let surface = Color(red: 43 / 255, green: 27 / 255, blue: 17 / 255)         // #2b1b11 leather
-    static let surfaceRaised = Color(red: 58 / 255, green: 36 / 255, blue: 22 / 255)   // #3a2416
-    static let border = Color(red: 138 / 255, green: 106 / 255, blue: 60 / 255)        // #8a6a3c dim brass
-    static let ink = Color(red: 243 / 255, green: 230 / 255, blue: 200 / 255)          // #f3e6c8 parchment
-    static let inkSecondary = Color(red: 194 / 255, green: 171 / 255, blue: 134 / 255)
-    static let brass = Color(red: 0.88, green: 0.68, blue: 0.36)
-    static let brassGradient = LinearGradient(colors: [Color(red: 1, green: 0.88, blue: 0.56), Color(red: 0.80, green: 0.56, blue: 0.22)],
-                                              startPoint: .top, endPoint: .bottom)
+    /// With a new look on, each is that look's own colour for the same job.
+    private static var own: Bool { LookSkin.look != .today }
+    static var canvas: Color { own ? ArenaGlass.ground : Color(red: 27 / 255, green: 18 / 255, blue: 11 / 255) }          // #1b120b walnut
+    static var surface: Color { own ? ArenaGlass.bottom : Color(red: 43 / 255, green: 27 / 255, blue: 17 / 255) }         // #2b1b11 leather
+    static var surfaceRaised: Color { own ? ArenaGlass.top : Color(red: 58 / 255, green: 36 / 255, blue: 22 / 255) }      // #3a2416
+    static var border: Color { own ? ArenaMenuStyle.veil(0.3) : Color(red: 138 / 255, green: 106 / 255, blue: 60 / 255) } // #8a6a3c dim brass
+    static var ink: Color { own ? ArenaMenuStyle.text : Color(red: 243 / 255, green: 230 / 255, blue: 200 / 255) }        // #f3e6c8 parchment
+    static var inkSecondary: Color { own ? ArenaMenuStyle.dim : Color(red: 194 / 255, green: 171 / 255, blue: 134 / 255) }
+    static var brass: Color { own ? ArenaMenuStyle.gold : Color(red: 0.88, green: 0.68, blue: 0.36) }
+    static var brassGradient: LinearGradient {
+        LinearGradient(colors: own ? [ArenaMenuStyle.gold, ArenaMenuStyle.gold] : [Color(red: 1, green: 0.88, blue: 0.56), Color(red: 0.80, green: 0.56, blue: 0.22)],
+                       startPoint: .top, endPoint: .bottom)
+    }
     static let ember = Color(red: 1, green: 128 / 255, blue: 88 / 255)                 // #ff8058
     static let emberLight = Color(red: 1, green: 157 / 255, blue: 126 / 255)           // #ff9d7e
     static let rust = Color(red: 167 / 255, green: 68 / 255, blue: 41 / 255)           // #a74429
     static let emberInk = Color(red: 34 / 255, green: 23 / 255, blue: 19 / 255)        // #221713, text on ember
-    static let danger = Color(red: 1, green: 112 / 255, blue: 100 / 255)               // #ff7064, destructive text on dark
+    static var danger: Color { own ? LookSkin.current.loss : Color(red: 1, green: 112 / 255, blue: 100 / 255) }           // #ff7064, destructive text on dark
     // The icon's own values, measured from design/brand/icon-master-2026-09-23.png.
     static let markCoral = Color(red: 253 / 255, green: 102 / 255, blue: 72 / 255)
     static let markCream = Color(red: 248 / 255, green: 246 / 255, blue: 241 / 255)

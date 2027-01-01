@@ -107,7 +107,7 @@ private struct ArenaMenuPanelHost<Content: View>: View {
 
     /// What you were doing, blurred and dark behind a question.
     private var blur: some View {
-        Rectangle().fill(.ultraThinMaterial).overlay(ArenaMenuStyle.haze(0.6))
+        PageVeil(haze: 0.6)
             .ignoresSafeArea()
             .contentShape(Rectangle())
             .onTapGesture { if dismissable { close() } }

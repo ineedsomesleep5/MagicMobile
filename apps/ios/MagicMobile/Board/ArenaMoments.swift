@@ -17,7 +17,7 @@ struct ArenaCastPlate: View {
 
     private static let mineEdge = Color(red: 0.55, green: 0.85, blue: 1)
     private static let theirEdge = Color(red: 1, green: 0.38, blue: 0.27)
-    private static let holdsColor = Color(red: 1, green: 0.70, blue: 0.29)
+    private static var holdsColor: Color { LookSkin.look == .today ? Color(red: 1, green: 0.70, blue: 0.29) : LookSignals.current.selected }
 
     var body: some View {
         Group { if quiet { caster } else { plate } }
@@ -41,7 +41,7 @@ struct ArenaCastPlate: View {
                 .lineLimit(1)
             Text(plan.name)
                 .font(ArenaMenuStyle.title(13.5, .bold))
-                .foregroundStyle(Color(red: 1, green: 0.95, blue: 0.84))
+                .foregroundStyle(LookSkin.look == .today ? Color(red: 1, green: 0.95, blue: 0.84) : ArenaMenuStyle.bright)
                 .lineLimit(1).minimumScaleFactor(0.8)
             Rectangle().fill(ArenaMenuStyle.veil(0.1)).frame(height: 1).padding(.vertical, 2)
             ForEach(plan.seats) { seat in
@@ -58,13 +58,17 @@ struct ArenaCastPlate: View {
         .frame(width: width, alignment: .leading)
         .background {
             // The shadow on the shape, not on the plate's text (LESSONS 2026-10-30).
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(LinearGradient(colors: [ArenaGlass.top.opacity(0.94), ArenaGlass.bottom.opacity(0.9)], startPoint: .top, endPoint: .bottom))
-                .shadow(color: .black.opacity(0.55), radius: 9, y: 6)
+            if LookSkin.look != .today { LookPanel(kind: .slip) } else {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(LinearGradient(colors: [ArenaGlass.top.opacity(0.94), ArenaGlass.bottom.opacity(0.9)], startPoint: .top, endPoint: .bottom))
+                    .shadow(color: .black.opacity(0.55), radius: 9, y: 6)
+            }
         }
         .overlay {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder((plan.mine ? Self.mineEdge : Self.theirEdge).opacity(0.45), lineWidth: 1)
+            if LookSkin.look == .today {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder((plan.mine ? Self.mineEdge : Self.theirEdge).opacity(0.45), lineWidth: 1)
+            }
         }
     }
 

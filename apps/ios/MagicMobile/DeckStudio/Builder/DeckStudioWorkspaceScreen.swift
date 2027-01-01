@@ -192,7 +192,7 @@ struct DeckStudioWorkspaceScreen: View {
                                      model.change { draft in draft.rows.removeAll { names.contains($0.cardName) && DeckStudioDraftPresentation.section($0) == "deck" } }
                                  })
                     // Over the deck, blurred: no sheet and no box.
-                    .presentationBackground { Rectangle().fill(.ultraThinMaterial).overlay(ArenaMenuStyle.haze(0.5)).ignoresSafeArea() }
+                    .presentationBackground { PageVeil(haze: 0.5).ignoresSafeArea() }
             }
             .onAppear { declaredBracket = model.playDeckID.flatMap { DeckBracketPreference.declared($0, in: MagicMobilePreferences.current) } }
             .onChange(of: model.record?.id) { _, _ in keepBracket() }

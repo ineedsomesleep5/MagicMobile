@@ -127,8 +127,12 @@ struct ComboLoopOverlay: View {
         } label: {
             Image(systemName: symbol).font(.system(size: 14, weight: .black))
                 .frame(width: 40, height: 40)
-                .background(Circle().fill(arena ? AnyShapeStyle(ArenaMenuStyle.veil(0.1)) : AnyShapeStyle(TavernPalette.leather)))
-                .overlay(Circle().strokeBorder(TavernPalette.brass.opacity(0.7), lineWidth: arena ? 1 : 1.5))
+                .background {
+                    if LookSkin.look != .today { LookWell(round: true) } else {
+                        Circle().fill(arena ? AnyShapeStyle(ArenaMenuStyle.veil(0.1)) : AnyShapeStyle(TavernPalette.leather))
+                            .overlay(Circle().strokeBorder(TavernPalette.brass.opacity(0.7), lineWidth: arena ? 1 : 1.5))
+                    }
+                }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)

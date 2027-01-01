@@ -401,9 +401,9 @@ struct BoardCardChoiceView: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding(5)
-                    .background(ArenaMenuStyle.veil(0.08), in: RoundedRectangle(cornerRadius: 6))
+                    .background { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 6).fill(ArenaMenuStyle.veil(0.08)) } else { LookRow() } }
                     // Gold arrows in the Arena's hairline rows, not the system's blue.
-                    .overlay { if arena { RoundedRectangle(cornerRadius: 6).strokeBorder(ArenaGlass.hairline, lineWidth: 0.8) } }
+                    .overlay { if arena && LookSkin.look == .today { RoundedRectangle(cornerRadius: 6).strokeBorder(ArenaGlass.hairline, lineWidth: 0.8) } }
                     .tint(arena ? ArenaMenuStyle.gold : nil)
                 }
             }
@@ -421,7 +421,7 @@ struct BoardCardChoiceView: View {
         let isSelected = selectedID == target.id
         let isMarked = isSelected || chosenIDs.contains(target.id)
         let traits: AccessibilityTraits = isSelected ? .isSelected : []
-        let accent = arena ? ArenaMenuStyle.gold : Color.purple
+        let accent = arena || LookSkin.look != .today ? ArenaMenuStyle.gold : Color.purple
         let background: Color = isSelected ? accent.opacity(0.25) : Color.white.opacity(0.06)
         return Button { toggleSelection(target.id) } label: {
             HStack(spacing: 10) {
@@ -435,8 +435,8 @@ struct BoardCardChoiceView: View {
             }
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .padding(.horizontal, 10)
-            .background(background, in: RoundedRectangle(cornerRadius: 8))
-            .overlay { if arena { RoundedRectangle(cornerRadius: 8).strokeBorder(ArenaGlass.hairline, lineWidth: 0.8) } }
+            .background { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 8).fill(background) } else { LookRow(state: isSelected ? .chosen : .plain) } }
+            .overlay { if arena && LookSkin.look == .today { RoundedRectangle(cornerRadius: 8).strokeBorder(ArenaGlass.hairline, lineWidth: 0.8) } }
             .foregroundStyle(arena ? ArenaGlass.text : .primary)
         }
         .buttonStyle(.plain)
@@ -495,10 +495,13 @@ struct BoardCardChoiceView: View {
         .accessibilityIdentifier("board.choice.card.\(card.id)")
     }
 
+    private static var pickedLight: Color { LookSkin.look == .today ? Color(red: 1, green: 0.82, blue: 0.4) : LookSignals.current.selected }
+
     private func cardArtwork(_ card: ZoneCard, width: CGFloat) -> some View {
         let selectable = card.isPromptSelectable
-        let border: Color = selectable ? .purple : .clear
-        let shadow: Color = selectable ? Color.purple.opacity(0.5) : .clear
+        let light: Color = LookSkin.look == .today ? .purple : LookSignals.current.selected
+        let border: Color = selectable ? light : .clear
+        let shadow: Color = selectable ? light.opacity(0.5) : .clear
         return CardTile(card: card, selected: draftIDs.contains(card.id) || selectedID == card.id, legal: false,
                         zoneName: "Choice", width: width, height: width * 1.4)
             .overlay(RoundedRectangle(cornerRadius: 8).stroke(border, lineWidth: 3))
@@ -508,7 +511,8 @@ struct BoardCardChoiceView: View {
                 if draftIDs.contains(card.id) || selectedID == card.id || chosenIDs.contains(card.id) {
                     Text(draftActive ? selectionState(card.id) : "✓")
                         .font(.caption2.weight(.bold)).padding(4)
-                        .background(.purple, in: Capsule())
+                        .foregroundStyle(LookSkin.look == .today ? AnyShapeStyle(.primary) : AnyShapeStyle(LookChip.words(on: true)))
+                        .background { if LookSkin.look == .today { Capsule().fill(.purple) } else { LookChip(on: true) } }
                 }
             }
     }
@@ -837,8 +841,12 @@ extension BoardCardChoiceView {
                 .frame(minWidth: fill ? nil : width + 20)
             }
             .frame(maxWidth: fill ? .infinity : CGFloat(max(1, ids.count)) * (width + 10) + 10)
-            .background(RoundedRectangle(cornerRadius: 14).fill(Color.black.opacity(0.35)))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(ArenaGlass.hairline, lineWidth: 0.8).opacity(0.7))
+            .background {
+                if LookSkin.look != .today { LookWell() } else {
+                    RoundedRectangle(cornerRadius: 14).fill(Color.black.opacity(0.35))
+                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(ArenaGlass.hairline, lineWidth: 0.8).opacity(0.7))
+                }
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
@@ -871,9 +879,8 @@ extension BoardCardChoiceView {
             CardTile(card: card, selected: false, legal: false, zoneName: "Choice", width: width, height: width * 1.4)
                 .overlay {
                     RoundedRectangle(cornerRadius: width * 0.06)
-                        .strokeBorder(marked ? Color(red: 1, green: 0.82, blue: 0.4) : Color.white.opacity(selectable ? 0.35 : 0),
-                                      lineWidth: marked ? 3 : 1)
-                        .shadow(color: marked ? Color(red: 1, green: 0.75, blue: 0.3) : .clear, radius: 8)
+                        .strokeBorder(marked ? Self.pickedLight : Color.white.opacity(selectable ? 0.35 : 0), lineWidth: marked ? 3 : 1)
+                        .shadow(color: !marked ? .clear : LookSkin.look == .today ? Color(red: 1, green: 0.75, blue: 0.3) : Self.pickedLight, radius: 8)
                 }
                 .overlay(alignment: .top) {
                     if let order { ArenaCountBadge(count: order, size: 28).offset(y: -14) }
