@@ -41,6 +41,11 @@ extension AppLook {
     var table: ArenaLayout { self == .modern ? .lookPortraitStacked : .lookPortrait }
 }
 
+/// Whether a crowded side's lands stand behind the row in front of them (BoardField). Off by default (Caleb, 2027-01-01).
+enum BoardLands {
+    static let tuckKey = "magicmobile.tuckLands"
+}
+
 /// How a card you read in a game is drawn: our own full-art card (`ShowcaseFace`) or the real printed card. One choice for every
 /// look, in Settings and in the game's menu. Until the player has chosen, each look keeps its own.
 enum CardDesign: String, Sendable {

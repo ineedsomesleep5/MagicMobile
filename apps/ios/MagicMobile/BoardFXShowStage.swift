@@ -295,10 +295,10 @@ extension NativeGameView {
 
     func boardCamera(stays: Bool) -> some ViewModifier { BoardFXCamera(animatableData: boardCameraTime, shot: boardCameraShot, stays: stays).ignoredByLayout() }
 
-    /// You are choosing on the table, carrying a card or reading one.
+    /// You are choosing on the table, carrying a card or reading one. (A card standing up in the hand: ArenaHandLevel.)
     func boardHoldsStill(_ snapshot: GameSnapshot) -> Bool {
         if case .draggingCard = interactionState.mode { return true }
-        return inspectedCard != nil || isOverPlayerDropZone || arenaLiftedCardID != nil || !GameBoardInteractionState.boardTargetableIds(for: snapshot).isEmpty
+        return inspectedCard != nil || isOverPlayerDropZone || !GameBoardInteractionState.boardTargetableIds(for: snapshot).isEmpty
     }
 
     /// What a show needs before its first frame.

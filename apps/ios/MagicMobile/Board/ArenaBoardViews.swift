@@ -1101,6 +1101,7 @@ struct ArenaStackCard: View {
         content
             .modifier(ArenaDealtCard(face: opened || !opens || !lands ? 1 : 0, width: size.width))
             .scaleEffect(settled || !lands ? 1 : 1.07)
+            .modifier(LookSwing(hangs: Self.isAbility(object), settled: settled || !lands))
             .background {
                 if let landedAt {
                     TimelineView(.animation(minimumInterval: DeviceHeat.shared.effectsFrameInterval)) { _ in
@@ -2091,6 +2092,10 @@ struct ArenaBrowserFrame<Content: View, Footer: View>: View {
     let screen: CGSize
     var identifier = "arena.browser"
     var inspect: (ZoneCard) -> Void = { _ in }
+    /// Before the first turn there is no table to look at.
+    var peeks = true
+    /// A question with little under it: its words stand on what they ask about, both in the middle.
+    var gathered = false
     @ViewBuilder let content: Content
     @ViewBuilder let footer: Footer
     @State private var peeking = false
@@ -2099,13 +2104,14 @@ struct ArenaBrowserFrame<Content: View, Footer: View>: View {
         let landscape = screen.width > screen.height
         let showsSource = landscape && (source != nil || sourceCard != nil)
         ZStack {
-            ArenaDim.color.opacity(peeking ? 0 : ArenaDim.question).ignoresSafeArea()
+            ArenaDim.color.opacity(peeking ? 0 : peeks ? ArenaDim.question : 0.97).ignoresSafeArea()
                 .allowsHitTesting(!peeking)
                 .accessibilityHidden(true)
-            VStack(spacing: landscape ? 8 : 12) {
+            VStack(spacing: gathered ? (landscape ? 10 : 26) : landscape ? 8 : 12) {
+                if gathered { Spacer(minLength: 0) }
                 VStack(spacing: 4) {
                     Text(title)
-                        .font(ArenaMenuStyle.title(landscape ? 22 : 24))
+                        .font(ArenaMenuStyle.title(landscape ? 22 : gathered ? 32 : 24))
                         .foregroundStyle(ArenaGlass.text)
                         .shadow(color: .black, radius: 2)
                         .multilineTextAlignment(.center)
@@ -2121,10 +2127,15 @@ struct ArenaBrowserFrame<Content: View, Footer: View>: View {
                     }
                 }
                 .padding(.horizontal, 24)
-                content.frame(maxHeight: .infinity)
+                if gathered {
+                    content
+                    Spacer(minLength: 0)
+                } else {
+                    content.frame(maxHeight: .infinity)
+                }
                 footer
             }
-            .padding(.top, safeArea.top(landscape ? 50 : 96))
+            .padding(.top, safeArea.top(landscape ? (gathered ? 14 : 50) : gathered ? 60 : 96))
             .padding(.horizontal, landscape ? safeArea.side : 0)
             .padding(.bottom, landscape ? 10 : 28)
             .padding(.trailing, showsSource ? 150 : 0)
@@ -2135,7 +2146,7 @@ struct ArenaBrowserFrame<Content: View, Footer: View>: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
                     .padding(.trailing, 14)
             }
-            ArenaPeekButton(peeking: $peeking, landscape: landscape, identifier: "\(identifier).viewBattlefield")
+            if peeks { ArenaPeekButton(peeking: $peeking, landscape: landscape, identifier: "\(identifier).viewBattlefield") }
         }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
@@ -2298,6 +2309,35 @@ struct ArenaZoneBrowser: View {
     }
 }
 
+/// A player's commanders, wherever they are on the table: in the command zone with the action that casts them, or where they went.
+struct ArenaSeatCommander: Identifiable {
+    let card: ZoneCard
+    /// Not in the command zone: the zone it is in.
+    let place: String?
+    let cast: LegalAction?
+    let tax: Int
+    var id: String { card.id }
+
+    static func of(_ player: PlayerGameState, in snapshot: GameSnapshot) -> [ArenaSeatCommander] {
+        let states = player.commanders ?? [], names = states.compactMap(\.name)
+        let zones = player.zones
+        let elsewhere: [(String, [ZoneCard])] = [(String(localized: "Battlefield"), snapshot.players.flatMap(\.zones.battlefield)),
+                                                 (String(localized: "Graveyard"), zones.graveyard), (String(localized: "Exile"), zones.exile)]
+        func seat(_ card: ZoneCard, _ place: String?) -> ArenaSeatCommander {
+            let cast = place == nil ? GameBoardInteractionState.cardActions(for: card, actions: snapshot.legalActions ?? [])
+                .first { $0.type == "cast_spell" && $0.playerId == player.playerId } : nil
+            return ArenaSeatCommander(card: card, place: place, cast: cast, tax: states.first { $0.name == card.card.name }?.commanderTax ?? 0)
+        }
+        // Older answers name no commanders: what waits in the command zone is one.
+        guard !names.isEmpty else { return zones.command.prefix(2).map { seat($0, nil) } }
+        return names.prefix(2).compactMap { name in
+            if let card = zones.command.first(where: { $0.card.name == name }) { return seat(card, nil) }
+            for (place, cards) in elsewhere { if let card = cards.first(where: { $0.card.name == name && $0.card.isToken != true }) { return seat(card, place) } }
+            return nil
+        }
+    }
+}
+
 /// A player's card on the Arena table, opened from their medallion (Caleb, 2026-10-21: the medallion's menu was a
 /// list of Hearth plaques and ran off the screen): their name, life and counters and the commander damage they took,
 /// then one icon per zone that holds cards (the command zone while they have a commander, lit when you can cast from
@@ -2309,6 +2349,9 @@ struct ArenaPlayerCard: View {
     var opponents: [PlayerGameState] = []
     var swap: ((String) -> Void)? = nil
     let open: (BoardZoneReference) -> Void
+    @Binding var inspectedCard: ZoneCard?
+    /// Casts a commander from here.
+    let run: (LegalAction) -> Void
     let close: () -> Void
     @Environment(\.voiceRoom) private var voiceRoom
 
@@ -2394,26 +2437,16 @@ struct ArenaPlayerCard: View {
                     }
                 }
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 62), spacing: 8)], spacing: 8) {
-                ForEach(zones) { icon in
-                    Button { open(.player(playerID: player.playerId, zone: icon.zone)) } label: {
-                        VStack(spacing: 3) {
-                            Image(sign: icon.symbol).font(.system(size: 17, weight: .bold))
-                            Text("\(icon.count)").font(ArenaMenuStyle.font(13, .heavy)).monospacedDigit()
-                            Text(icon.name.plated).font(ArenaMenuStyle.font(.plate(8), LookSkin.look == .ember ? .semibold : .heavy)).plated(0.8)
-                                .lineLimit(1).minimumScaleFactor(0.7)
-                        }
-                        .foregroundStyle(icon.lit ? Color(red: 1, green: 0.9, blue: 0.7) : ArenaGlass.text)
-                        .frame(maxWidth: .infinity, minHeight: 64)
-                        .modifier(ArenaGlassRow(primary: icon.lit))
-                        .background { if icon.lit { ArenaOutlineGlow(outline: .card, tone: .playable, breathes: true) } }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(icon.lit ? "\(icon.name), \(icon.count), you can play from it" : "\(icon.name), \(icon.count)")
-                    .accessibilityIdentifier("arena.player.zone.\(icon.zone.rawValue)")
+            let commanders = ArenaSeatCommander.of(player, in: snapshot)
+            if commanders.count == 1 {
+                HStack(alignment: .top, spacing: 12) { commander(commanders[0], width: 112); zoneGrid }
+            } else {
+                if !commanders.isEmpty {
+                    HStack(alignment: .top, spacing: 12) { ForEach(commanders) { commander($0, width: 112) } }.frame(maxWidth: .infinity)
                 }
+                zoneGrid
             }
-            let named = BoardZoneReference.namedReferences(in: snapshot)
+            let named = BoardZoneReference.namedReferences(in: snapshot).filter { !$0.cards(in: snapshot).isEmpty }
             if !named.isEmpty {
                 VStack(spacing: 6) {
                     ForEach(named, id: \.self) { reference in
@@ -2442,6 +2475,52 @@ struct ArenaPlayerCard: View {
             }
         }
         .padding(14)
+    }
+
+    /// The commander's own card: a tap or a hold reads it, the plaque under it casts it.
+    private func commander(_ seat: ArenaSeatCommander, width: CGFloat) -> some View {
+        let ready = seat.cast != nil && pendingActionID == nil
+        return VStack(spacing: 7) {
+            CardTile(card: seat.card, selected: false, zoneName: "Zone", width: width, height: width * 1.4, ignoreTappedRotation: true, imageVariant: .inspection)
+                .saturation(seat.place == nil ? 1 : 0.45).brightness(seat.place == nil ? 0 : -0.1)
+                .background { if ready { ArenaOutlineGlow(outline: .card, tone: .playable, breathes: true) } }
+                .onCardInteraction(tap: { inspectedCard = seat.card }, inspect: { inspectedCard = seat.card },
+                                   release: { if inspectedCard?.id == seat.card.id { inspectedCard = nil } })
+                .accessibilityLabel(seat.card.card.name).accessibilityIdentifier("arena.player.commander")
+            if let cast = seat.cast, ready {
+                Button("Cast") { run(cast) }
+                    .buttonStyle(ArenaPlaqueButtonStyle(kind: .primary, fontSize: 15)).frame(width: width, height: 40)
+                    .accessibilityLabel("Cast \(seat.card.card.name)").accessibilityIdentifier("arena.player.cast")
+            } else if let place = seat.place {
+                Text(place).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaGlass.text.opacity(0.85))
+            }
+            if seat.place == nil, seat.tax > 0 {
+                Text("Tax \(seat.tax)").font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaGlass.text.opacity(0.85))
+            }
+        }
+        .frame(width: width)
+    }
+
+    private var zoneGrid: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 62), spacing: 8)], spacing: 8) {
+            ForEach(zones) { icon in
+                Button { open(.player(playerID: player.playerId, zone: icon.zone)) } label: {
+                    VStack(spacing: 3) {
+                        Image(sign: icon.symbol).font(.system(size: 17, weight: .bold))
+                        Text("\(icon.count)").font(ArenaMenuStyle.font(13, .heavy)).monospacedDigit()
+                        Text(icon.name.plated).font(ArenaMenuStyle.font(.plate(8), LookSkin.look == .ember ? .semibold : .heavy)).plated(0.8)
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                    .foregroundStyle(icon.lit ? Color(red: 1, green: 0.9, blue: 0.7) : ArenaGlass.text)
+                    .frame(maxWidth: .infinity, minHeight: 64)
+                    .modifier(ArenaGlassRow(primary: icon.lit))
+                    .background { if icon.lit { ArenaOutlineGlow(outline: .card, tone: .playable, breathes: true) } }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(icon.lit ? "\(icon.name), \(icon.count), you can play from it" : "\(icon.name), \(icon.count)")
+                .accessibilityIdentifier("arena.player.zone.\(icon.zone.rawValue)")
+            }
+        }
     }
 }
 
@@ -2587,13 +2666,46 @@ struct ArenaPlayerChoice: View {
     let pending: Bool
     let screen: CGSize
     var answers: [(id: String, title: String, action: () -> Void)] = []
+    /// Who takes the first turn: nobody has lost a life yet, so the commanders stand there, large, in the look's own picture frames.
+    var first = false
     let choose: (Seat) -> Void
 
     var body: some View {
+        if first, LookSkin.look != .today, seats.allSatisfy({ commander($0) != nil }) { opening } else { portraits }
+    }
+
+    private func commander(_ seat: Seat) -> String? { seat.player?.commanders?.compactMap(\.name).first { !$0.isEmpty } }
+
+    private var opening: some View {
+        let landscape = screen.width > screen.height, columns = landscape || seats.count <= 2 ? seats.count : 2, rows = (seats.count + columns - 1) / max(columns, 1)
+        let gap: CGFloat = 16, room = screen.width - (landscape ? 200 : 40) - gap * CGFloat(columns - 1)
+        let tall = (screen.height * (landscape ? 0.62 : 0.56) - gap * CGFloat(rows - 1)) / CGFloat(rows)
+        let width = min(room / CGFloat(columns), tall / 1.35), height = min(tall, width * 1.5)
+        return ArenaBrowserFrame(title: title, screen: screen, identifier: "arena.playerChoice", peeks: false, gathered: true) {
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(width), spacing: gap), count: max(1, columns)), spacing: gap) {
+                ForEach(seats) { seat in
+                    Button {
+                        guard !pending else { return }
+                        GameHaptics.selection()
+                        choose(seat)
+                    } label: {
+                        LookDoor(title: seat.name, wide: width > 150) {
+                            NativeCardArtworkView(name: commander(seat) ?? "", variant: .inspection, contentMode: .fill, artOnly: true) { _, _ in ArenaGlass.ground }
+                        }
+                        .frame(width: width, height: height).contentShape(Rectangle())
+                    }
+                    .buttonStyle(BrandPressStyle())
+                    .accessibilityLabel(seat.name).accessibilityIdentifier("arena.player.\(seat.id)")
+                }
+            }
+        } footer: { ArenaAnswerRow(answers: answers, pending: pending) }
+    }
+
+    private var portraits: some View {
         let diameter: CGFloat = min(screen.width, screen.height) * (seats.count > 2 ? 0.24 : 0.3)
         // Upright, three or four players sit two to a row so none is cut off at the edge (the judge, 2026-10-22).
         let columns = screen.width > screen.height || seats.count <= 2 ? seats.count : 2
-        ArenaBrowserFrame(title: title, detail: detail, screen: screen, identifier: "arena.playerChoice") {
+        return ArenaBrowserFrame(title: title, detail: detail, screen: screen, identifier: "arena.playerChoice", gathered: LookSkin.look != .today) {
             LazyVGrid(columns: Array(repeating: GridItem(.fixed(diameter * 1.25), spacing: diameter * 0.3), count: max(1, columns)),
                       spacing: diameter * 0.3) {
                 ForEach(seats) { seat in
@@ -2623,7 +2735,7 @@ struct ArenaPlayerChoice: View {
                     .accessibilityIdentifier("arena.player.\(seat.id)")
                 }
             }
-            .frame(maxHeight: .infinity)
+            .frame(maxHeight: LookSkin.look == .today ? .infinity : nil)
         } footer: {
             ArenaAnswerRow(answers: answers, pending: pending)
         }

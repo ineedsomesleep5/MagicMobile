@@ -9,12 +9,15 @@ final class HoldCardInspection: ObservableObject {
     /// Where the holding finger is now (window coordinates), so it can slide onto the inspector's tabs.
     @Published private(set) var finger: CGPoint?
     private var dismiss: (() -> Void)?
+    /// Goes with its own animation instead of at once.
+    private var animated = false
 
     func track(_ point: CGPoint) { if isActive { finger = point } }
 
-    func begin(dismiss: @escaping () -> Void) {
+    func begin(animated: Bool = false, dismiss: @escaping () -> Void) {
         end()
         self.dismiss = dismiss
+        self.animated = animated
         isActive = true
     }
 
@@ -24,6 +27,7 @@ final class HoldCardInspection: ObservableObject {
         dismiss = nil
         isActive = false
         finger = nil
+        if animated { completion?(); return }
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) { completion?() }

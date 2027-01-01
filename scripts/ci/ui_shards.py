@@ -26,7 +26,7 @@ def shards(count: int, only: str = '', ref: str = '') -> list:
         names = [n for n in found[kind] if '/' not in only or n in only.split('/')[1].split('+')]
         # ci/screens/looks-ink-arcana photographs those two looks alone, looks-popups only what opens by a touch, looks-ink-pages Ink's pages.
         asked = ref.removeprefix('ci/screens/looks-').split('-') if ref.startswith('ci/screens/looks-') else []
-        kinds = [k.capitalize() for k in asked if k in ('boards', 'pages', 'popups', 'sideways')]
+        kinds = [k.capitalize() for k in asked if k in ('boards', 'pages', 'popups', 'sideways', 'touch')]
         looks = [look.capitalize() for look in asked if look.capitalize() not in kinds]
         if asked:
             names = [n for n in names if (not looks or any(n.startswith(f'test{look}') for look in looks)) and (not kinds or n.endswith(tuple(kinds)))]

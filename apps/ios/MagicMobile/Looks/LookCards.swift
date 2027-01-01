@@ -198,3 +198,15 @@ struct LookPlainDeckName: View {
     let text: String
     var body: some View { Text(text).font(ArenaMenuStyle.title(40)).foregroundStyle(ArenaMenuStyle.text).lineLimit(2).minimumScaleFactor(0.55).multilineTextAlignment(.leading) }
 }
+
+/// An ability hung on the table: Tavern's is a sign on two chains and swings as it arrives; the other looks' lie still.
+struct LookSwing: ViewModifier {
+    let hangs: Bool
+    let settled: Bool
+
+    func body(content: Content) -> some View {
+        let swings = hangs && LookSkin.look == .tavern
+        content.rotationEffect(.degrees(swings && !settled ? 9 : 0), anchor: .top)
+            .animation(swings ? .spring(response: 0.5, dampingFraction: 0.32) : nil, value: settled)
+    }
+}

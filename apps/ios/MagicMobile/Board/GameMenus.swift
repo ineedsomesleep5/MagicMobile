@@ -285,6 +285,8 @@ struct GameManagementMenu: View {
     let openPromptInspector: () -> Void
     let confirmStartNew: () -> Void
     let confirmQuit: () -> Void
+    /// The looks, without leaving the game.
+    var openLooks: () -> Void = {}
 
     var body: some View {
         VStack(spacing: 0) {
@@ -379,8 +381,19 @@ struct GameManagementMenu: View {
                     GameMenuSectionLabel(text: "Options")
                     // Only today's look has two tables.
                     if LookSkin.look == .today { BoardModePicker() }
+                    Button(action: openLooks) {
+                        HStack(spacing: 8) {
+                            Label("Look", sign: "paintpalette.fill")
+                            Spacer(minLength: 8)
+                            Text(LookSkin.look.title)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(CompactActionButtonStyle(isPrimary: false))
+                    .accessibilityIdentifier("board.menu.look")
                     FullArtCardsToggle()
                     CardFramesToggle()
+                    TuckLandsToggle()
                     PortraitModeToggle(isOn: $portraitModeEnabled)
                     FollowTurnsToggle()
                     AutoPassAfterCastToggle()

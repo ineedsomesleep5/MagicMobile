@@ -19,15 +19,38 @@ enum ArtFocus {
         #if targetEnvironment(simulator)
         return ArtHeads.head(art)
         #else
-        let request = VNGenerateAttentionBasedSaliencyImageRequest()
-        guard (try? VNImageRequestHandler(cgImage: art).perform([request])) != nil, let buffer = request.results?.first?.pixelBuffer,
+        let request = VNGenerateAttentionBasedSaliencyImageRequest(), letters = VNDetectTextRectanglesRequest()
+        guard (try? VNImageRequestHandler(cgImage: art).perform([request, letters])) != nil, let buffer = request.results?.first?.pixelBuffer,
               CVPixelBufferGetPixelFormatType(buffer) == kCVPixelFormatType_OneComponent32Float else { return nil }
         CVPixelBufferLockBaseAddress(buffer, .readOnly)
         defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
         guard let base = CVPixelBufferGetBaseAddress(buffer)?.assumingMemoryBound(to: Float.self) else { return nil }
         let width = CVPixelBufferGetWidth(buffer), height = CVPixelBufferGetHeight(buffer), row = CVPixelBufferGetBytesPerRow(buffer) / 4
-        return FigureFit.spot((0..<width * height).map { base[$0 / width * row + $0 % width] }, width: width, height: height)
+        return FigureFit.spot((0..<width * height).map { base[$0 / width * row + $0 % width] }, width: width, height: height, lettering: words(letters, in: art))
         #endif
+    }
+
+    /// The large lettering in a picture, as shares of it from its upper left. Printed art has none; a player's own may (3 to 16 ms, and about
+    /// 20 more where something looks like it).
+    static func lettering(_ art: CGImage) -> [CGRect] {
+        #if targetEnvironment(simulator)
+        return []
+        #else
+        let request = VNDetectTextRectanglesRequest()
+        return (try? VNImageRequestHandler(cgImage: art).perform([request])) == nil ? [] : words(request, in: art)
+        #endif
+    }
+
+    /// Teeth, folds and trees look like letters to the finder of text (on 30 of 299 commanders), so only what can be read counts.
+    private static func words(_ request: VNDetectTextRectanglesRequest, in art: CGImage) -> [CGRect] {
+        let lines = (request.results ?? []).map(\.boundingBox).filter { FigureFit.isLine($0.size, width: CGFloat(art.width), height: CGFloat(art.height)) }
+        guard !lines.isEmpty else { return [] }
+        let reader = VNRecognizeTextRequest()
+        reader.recognitionLevel = .fast
+        reader.usesLanguageCorrection = false
+        guard (try? VNImageRequestHandler(cgImage: art).perform([reader])) != nil else { return [] }
+        let read = (reader.results ?? []).filter { FigureFit.isWord($0.topCandidates(1).first?.string ?? "") }.map(\.boundingBox)
+        return lines.filter { line in read.contains { $0.intersects(line) } }.map { CGRect(x: $0.minX, y: 1 - $0.maxY, width: $0.width, height: $0.height) }
     }
 
     /// The Simulator has no Neural Engine, and Vision doesn't look for another way by itself.

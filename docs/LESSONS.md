@@ -19,6 +19,20 @@ Where no simulator may run, `swiftc -target arm64-apple-ios17.0-macabi` builds e
 (`-undefined dynamic_lookup`), actool for the pictures, and a small `@main` that shows `MagicMobileApp().rootContent` in a 402 x 874 window, walks `MAGICMOBILE_TOUR` and keeps a picture of
 each step. It draws real boards, pop-ups and pages, and Vision cuts figures out there, which it does not in a simulator. Compile a copy of the sources: an edit during the build ends it.
 Sheets and 3D views are missing from `drawHierarchy` of the window; draw the presented view by itself.
+Replace the addresses of our server in that copy first: the fixture account counts as signed in, and `refreshAppConfig` has no fixture guard, so the menus sign a guest up on the live server.
+
+## What a finger moves must not be state of the whole board (2027-01-01)
+
+Sliding along the hand felt rough on a phone in every look. `liftedCardID` and `inspectedCard` were `@State` of `NativeGameView`, so every card the finger crossed redrew the board, its
+arrows and its overlays, and the magnifier showed nothing until its large picture was decoded. What follows a finger lives in an `@Observable` object that only the views that show it read
+(`ArenaHandFocus`), a row of cards takes its touches in one `UIGestureRecognizer` over all of it (a `DragGesture` per card loses the finger at each edge), and the pictures two cards either side
+are fetched before they are needed, with the board-size picture standing in.
+
+- A smart pass waited only for what had an effect to wait for. Opponents' triggers had none, so they resolved unread. Time to read goes by the words on top of the stack (`BoardReading`),
+  not by the animation.
+- Saliency loves lettering: on a player's own art with a title across it, `VNGenerateAttentionBasedSaliencyImageRequest` points at the title. `VNDetectTextRectanglesRequest` costs 3 to 16 ms and
+  finds nothing in printed art.
+- The simulator tool refuses when nobody is at the Mac ("requires an attended session"), and GitHub's free Xcode 27 Macs can be short for hours.
 
 ## The last second of a game is still the game (2027-01-01)
 

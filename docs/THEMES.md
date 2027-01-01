@@ -108,6 +108,10 @@ its drawing never goes through the parts below.
 - Tavern's battlefield cards: painted frames or the art in a thin border, by choice (`CardFramesPreference.tavernKey`, `\.cardFrames`, Settings > Board and the game's settings). On by default.
 - Cards in a game: full art or printed, by choice (`CardDesign`, Settings > Board and the game's settings), one choice for every look. Until the player
   chooses, today's look shows full art and the new looks the print. Either way a card in the hand shows its cost once, down its left edge.
+- A look can be changed in the middle of a game (the gear's menu, Look). The board is drawn anew by `.id(look)`; everything you were doing is state of
+  `NativeGameView` outside it. So nothing a look draws may hold state the game needs.
+- A crowded side's lands keep a row of their own, whole. Behind the row in front is a choice (`BoardLands.tuckKey`, Tuck Lands, off).
+- Lettering in a player's own art is never taken for its face (`FigureFit.spot(lettering:)`, `ArtFocus.lettering`).
 - Piles stand upright, whole and side by side (`ArenaLayout.lookPortrait`); Modern keeps its steps. The opponent's name stands right of their portrait
   (`LookSeatName`).
 - A commander steps out of its portrait in Ink, Modern, Arcana, Ember, Observatory and The Gate, never in Tavern, and only when `FigureFit.Step` finds its head
