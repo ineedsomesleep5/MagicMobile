@@ -194,10 +194,9 @@ struct BoardFXShow: Equatable {
         return (parts.first ?? name, parts.count > 1 ? parts[1] : "")
     }
 
-    /// When letter `index` of a name begins to come down: one after another, all of them standing by 0.95 s.
-    static func letter(_ index: Int, of count: Int) -> TimeInterval { 0.1 + Double(index) * min(0.06, 0.69 / Double(max(1, count))) }
-    /// How long one takes to land.
-    static let landing: TimeInterval = 0.16
+    /// When a name's first letter sets out, and how much faster than off the board its letters come so that all of them stand by 0.95 s.
+    static let nameLead: TimeInterval = 0.1
+    static func pace(_ stands: TimeInterval) -> Double { max(1, stands / (0.95 - nameLead)) }
 }
 
 /// What has been shown in this game, so a card plays its scene in full once.

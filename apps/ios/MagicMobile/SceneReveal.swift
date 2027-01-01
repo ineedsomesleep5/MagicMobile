@@ -10,14 +10,14 @@ struct SceneBurst: View {
 
     /// Nil in Classic. The Gate's light comes from behind the card, everything else lies over it.
     static var own: BoardFXSceneArt.Gold? {
-        switch LookSkin.look {
-        case .today: nil
-        case .modern: .line
-        case .ink: .star
-        case .arcana: .gilding
-        case .tavern: .dust
-        case .observatory: .constellation
-        case .gate: .crack
+        switch LookSkin.look.manner {
+        case .still: nil
+        case .slide: .line
+        case .slam: .star
+        case .gild: .gilding
+        case .drop: .dust
+        case .stars: .constellation
+        case .stone: .crack
         }
     }
 

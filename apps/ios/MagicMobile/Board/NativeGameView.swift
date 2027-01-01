@@ -1348,7 +1348,7 @@ struct NativeGameView: View {
                               clock: boardFXClock, prune: { boardFX.prune(now: BoardFXTime.now) }, tavern: isTavernBoard, arena: isArenaBoard,
                               arenaStackIDs: Set(snapshot.stackTopFirst.map(\.id)),
                               motion: isArenaBoard ? boardFX.cardMotion(viewerID: snapshot.viewerID) : BoardFXCardMotion(), piles: boardFX.piles, places: boardFXPlaces,
-                              showBegins: beginBoardCamera)
+                              showBegins: { beginBoardShow($0, $1, $2, $3, width: screen.width) })
     }
 
     func boardObservation<Content: View>(_ content: Content, snapshot: GameSnapshot) -> some View {

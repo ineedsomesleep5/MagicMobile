@@ -14,6 +14,8 @@ final class BoardFXPlaces {
     var staged = false
     /// The screen before a whirl opened, and which effect it was taken for.
     var still: (id: Int, picture: BoardFXSceneArt.Still)?
+    /// A commander's name, set in the look's own letters, for the show that says it.
+    var title: (id: Int, sheet: LookLetterSheet)?
 
     func rect(_ target: BoardFXStrikeTarget) -> CGRect? {
         switch target {
@@ -43,7 +45,7 @@ extension BoardFXStage {
         }
     }
 
-    private var light: BoardFXSceneArt.Light { .init(bright: surface.brightTable, bursts: LookSkin.look == .ink) }
+    private var light: BoardFXSceneArt.Light { .init(bright: surface.brightTable, bursts: LookSkin.look.manner.bursts) }
     /// The look's own light. A pale look's is paper, which is no light on a pale table.
     private var warm: Color { surface.brightTable ? BoardFXPainter.gold : surface.flare }
 
@@ -200,28 +202,57 @@ extension BoardFXStage {
 
     // MARK: The name
 
-    /// A commander's name over the table, letter by letter, each landing on its place.
+    /// A commander's name over the table, arriving as big words do in this look (LookLetterStage).
     func drawName(_ running: [Running], size: CGSize, in context: inout GraphicsContext) {
         guard surface.strength > 0, let (item, show) = show(running), case let .commander(full) = show.kind else { return }
-        let (name, epithet) = BoardFXShow.title(full), count = name.count, motion = item.fx.usesMotion && !show.short
+        let (name, epithet) = BoardFXShow.title(full), motion = item.fx.usesMotion && !show.short
         let gone = BoardFXShow.smooth((show.length - item.t) / 0.25) * show.presence(at: item.t) * (motion ? 1 : BoardFXShow.smooth(item.t / 0.15))
-        // As large as the name fits, and never over the card it belongs to.
-        let room = size.width - 40, points: CGFloat = 58, tall = context.resolve(Text(name).font(surface.title(points))).measure(in: CGSize(width: 4000, height: 400)).height
+        // Never over the card it belongs to.
+        let plain = context.resolve(Self.named(name, surface)), tall = title?.size.height ?? plain.measure(in: CGSize(width: size.width - 40, height: 400)).height
         let middle = CGPoint(x: size.width / 2, y: max(tall, anchors.stackPoint.y - anchors.stackSize.height / 2 - tall * (epithet.isEmpty ? 0.75 : 1.15)))
-        // Light metal on the table's own dark, whatever the table: a pale look's flare is paper, which reads as metal too.
-        let face = [Color(red: 1, green: 0.98, blue: 0.93), surface.flare]
-        BoardFXSceneArt.letters(name, at: middle, width: room, points: points, font: surface.title, face: face, hot: warm,
-                                t: motion ? item.t : 9, land: BoardFXShow.landing, start: { BoardFXShow.letter($0, of: count) }, opacity: gone, in: &context)
+        var stood = 0.0
+        context.drawLayer { layer in
+            layer.opacity = gone
+            if let title {
+                let pace = BoardFXShow.pace(title.timing.stands)
+                stood = BoardFXShow.nameLead + title.timing.stands / pace
+                layer.translateBy(x: middle.x - title.size.width / 2 - LookLetterStage.room, y: middle.y - title.size.height / 2 - LookLetterStage.room)
+                LookLetterStage.draw(title, at: motion ? max(0, item.t - BoardFXShow.nameLead) * pace : title.timing.total + 1, colors: .of(LookSkin.look, tint: .many), in: &layer)
+            } else if !motion {
+                layer.draw(plain, in: CGRect(x: 20, y: middle.y - tall / 2, width: size.width - 40, height: tall))
+            }
+        }
         guard !epithet.isEmpty else { return }
-        let last = motion ? BoardFXShow.smooth((item.t - BoardFXShow.letter(count - 1, of: count) - BoardFXShow.landing) / 0.2) : 1
         var layer = context
-        layer.opacity = gone * last
+        layer.opacity = gone * (motion ? BoardFXShow.smooth((item.t - stood) / 0.2) : 1)
         layer.addFilter(.shadow(color: .black.opacity(0.95), radius: 4, y: 2))
-        let small = context.resolve(Text(epithet).font(surface.title(points * 0.4)).foregroundStyle(face[0])), wide = small.measure(in: CGSize(width: 4000, height: 200)).width, shrink = min(1, room / max(1, wide))
+        let small = context.resolve(Text(epithet).font(surface.title(Self.namePoints * 0.4)).foregroundStyle(Self.nameFace)), wide = small.measure(in: CGSize(width: 4000, height: 200)).width, shrink = min(1, (size.width - 40) / max(1, wide))
         layer.translateBy(x: middle.x, y: middle.y + tall * 0.58)
         layer.scaleBy(x: shrink, y: shrink)
         layer.draw(small, at: .zero)
     }
+
+    static let namePoints: CGFloat = 58, nameFace = Color(red: 1, green: 0.98, blue: 0.93)
+    /// Light metal on the table's own dark, whatever the table: a pale look's flare is paper, which reads as metal too.
+    static func named(_ name: String, _ surface: BoardFXSurface) -> Text {
+        Text(name).font(surface.title(namePoints)).foregroundStyle(LinearGradient(colors: [nameFace, surface.flare], startPoint: .top, endPoint: .bottom))
+    }
+
+    /// The name as a picture cut into letters, as large as it fits. Made as the show begins.
+    @MainActor static func sheet(_ name: String, _ surface: BoardFXSurface, width: CGFloat, scale: CGFloat) -> LookLetterSheet? {
+        let whole = UIHostingController(rootView: named(name, surface).lineLimit(1).fixedSize()).sizeThatFits(in: CGSize(width: 4000, height: 400))
+        guard whole.width > 1 else { return nil }
+        let fit = min(1, width / whole.width), size = CGSize(width: whole.width * fit, height: whole.height * fit)
+        let word = named(name, surface).lineLimit(1).fixedSize().scaleEffect(fit).frame(width: size.width, height: size.height)
+            // Close to the letter: a wide soft shadow is cut with it and flies along as a grey slab.
+            .shadow(color: .black.opacity(0.95), radius: size.height * 0.025, y: size.height * 0.02)
+        return LookLetterSheet(word, size: size, timing: LookWordTiming(LookSkin.look.manner, letters: name.filter { !$0.isWhitespace }.count), scale: scale)
+    }
+}
+
+private extension LookWordTiming {
+    /// When every letter is where it belongs.
+    var stands: Double { (0..<letters).map(lands).max() ?? 0 }
 }
 
 // MARK: Around the board
@@ -256,7 +287,15 @@ extension NativeGameView {
         return inspectedCard != nil || isOverPlayerDropZone || arenaLiftedCardID != nil || !GameBoardInteractionState.boardTargetableIds(for: snapshot).isEmpty
     }
 
-    func beginBoardCamera(_ effect: ActiveBoardFX, _ show: BoardFXShow, _ focus: CGPoint) {
+    /// What a show needs before its first frame.
+    func beginBoardShow(_ effect: ActiveBoardFX, _ show: BoardFXShow, _ focus: CGPoint, _ surface: BoardFXSurface, width: CGFloat) {
+        if case let .commander(name) = show.kind {
+            boardFXPlaces.title = BoardFXStage.sheet(BoardFXShow.title(name).name, surface, width: width - 40, scale: UITraitCollection.current.displayScale).map { (effect.id, $0) }
+        }
+        beginBoardCamera(effect, show, focus)
+    }
+
+    private func beginBoardCamera(_ effect: ActiveBoardFX, _ show: BoardFXShow, _ focus: CGPoint) {
         guard show.nearest > 1 else { return }
         Task { @MainActor in
             try? await BoardFXTime.sleep(effect.scheduled.delay)

@@ -18,6 +18,8 @@ struct BoardFXStage: View {
     let pullOrigins: [Int: CGRect]
     /// The board as it was when a scene that bends it began.
     var still: BoardFXSceneArt.Still? = nil
+    /// The commander's name of this show (BoardFXPlaces).
+    var title: LookLetterSheet? = nil
     let rect: (String) -> CGRect?
 
     var body: some View {

@@ -75,7 +75,7 @@ struct BoardFXOverlay: View {
     var piles: [String: [String]] = [:]
     var places = BoardFXPlaces()
     /// A full-screen scene begins, and what it is about: the board moves its camera there.
-    var showBegins: (ActiveBoardFX, BoardFXShow, CGPoint) -> Void = { _, _, _ in }
+    var showBegins: (ActiveBoardFX, BoardFXShow, CGPoint, BoardFXSurface) -> Void = { _, _, _, _ in }
     /// The look's cards and outlines (docs/MOTION.md). With one, the shared stage draws every effect; without (Hearth),
     /// this view's own painting does.
     @Environment(\.boardFXSurface) private var surface
@@ -101,7 +101,7 @@ struct BoardFXOverlay: View {
                     let _ = clock.observe(effects, at: now)
                     if let surface {
                         BoardFXStage(effects: effects, subjects: subjects, motion: motion, anchors: anchors, clock: clock, surface: surface, now: now,
-                                     stackEmpty: arenaStackIDs.isEmpty, pullOrigins: pullOrigins, still: places.still?.picture, rect: rect)
+                                     stackEmpty: arenaStackIDs.isEmpty, pullOrigins: pullOrigins, still: places.still?.picture, title: places.title?.sheet, rect: rect)
                     } else {
                     ZStack {
                         Canvas { context, size in
@@ -169,7 +169,7 @@ struct BoardFXOverlay: View {
         .onChange(of: effects.map(\.id)) { old, ids in
             if let surface, surface.strength > 0, let effect = effects.last, !old.contains(effect.id), case let .moment(.show(show)) = effect.scheduled.event, effect.scheduled.usesMotion {
                 let places = show.marks.compactMap { point($0.target) }, count = CGFloat(max(1, places.count))
-                showBegins(effect, show, places.isEmpty ? anchors.stackPoint : CGPoint(x: places.map(\.x).reduce(0, +) / count, y: places.map(\.y).reduce(0, +) / count))
+                showBegins(effect, show, places.isEmpty ? anchors.stackPoint : CGPoint(x: places.map(\.x).reduce(0, +) / count, y: places.map(\.y).reduce(0, +) / count), surface)
             }
             // The board may move the stolen card before or after the steal arrives: a move in the last moment is
             // the one the steal made, otherwise the card has not moved yet.

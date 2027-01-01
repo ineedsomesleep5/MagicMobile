@@ -451,44 +451,6 @@ enum BoardFXSceneArt {
 
     // MARK: Words
 
-    /// Letters that come down one by one from twice their size, white-hot, and cool into the look's own metal. `start`: when each does.
-    static func letters(_ text: String, at middle: CGPoint, width: CGFloat, points: CGFloat, font: (CGFloat) -> Font, face: [Color], hot: Color, t: TimeInterval, land: TimeInterval,
-                        start: (Int) -> TimeInterval, opacity: Double, in context: inout GraphicsContext) {
-        let room = CGSize(width: 4000, height: 400)
-        func wide(_ part: Substring, _ size: CGFloat) -> CGFloat { part.isEmpty ? 0 : context.resolve(Text(String(part)).font(font(size))).measure(in: room).width }
-        let whole = wide(text[...], points), size = points * min(1, width / max(1, whole)), scale = size / points
-        let set = font(size), left = middle.x - whole * scale / 2
-        var drawn = context
-        drawn.opacity = opacity
-        drawn.addFilter(.shadow(color: .black.opacity(0.95), radius: size * 0.05, y: size * 0.03))
-        drawn.addFilter(.shadow(color: .black.opacity(0.7), radius: size * 0.16, y: size * 0.05))
-        var glow = context
-        glow.blendMode = .plusLighter
-        for (index, letter) in text.enumerated() where letter != " " {
-            let since = t - start(index), p = since / land
-            guard p > 0 else { continue }
-            let word = Text(String(letter)).font(set), before = text.prefix(index), to = wide(text.prefix(index + 1), points) * scale
-            let half = context.resolve(word).measure(in: room), at = CGPoint(x: left + (wide(before, points) * scale + to) / 2, y: middle.y)
-            // Down from above the table, and a little give as it sets.
-            let big = p < 1 ? 1 + 1.3 * (1 - out(p)) : 1 + 0.07 * sin(.pi * min(1, (since - land) / 0.14)), heat = 1 - smooth((since - land * 0.7) / 0.34)
-            func put(_ style: GraphicsContext.Shading, _ layer: GraphicsContext, _ opacity: Double) {
-                var one = layer
-                one.opacity *= opacity
-                one.translateBy(x: at.x, y: at.y)
-                one.scaleBy(x: big, y: big)
-                var ready = one.resolve(word)
-                ready.shading = style
-                one.draw(ready, at: .zero)
-            }
-            put(.linearGradient(Gradient(colors: face), startPoint: CGPoint(x: 0, y: -half.height * 0.3), endPoint: CGPoint(x: 0, y: half.height * 0.32)), drawn, min(1, p * 2.5))
-            guard heat > 0.01 else { continue }
-            var halo = glow
-            halo.opacity = opacity
-            halo.addFilter(.shadow(color: hot, radius: size * 0.22))
-            put(.color(Color(red: 1, green: 0.97, blue: 0.86)), halo, heat * min(1, p * 2.5))
-        }
-    }
-
     /// The one light over everything: strongest where it comes from.
     static func flash(_ strength: Double, from c: CGPoint, tint: Color, screen: CGSize, light: Light, in context: inout GraphicsContext) {
         guard strength > 0.005 else { return }
@@ -498,7 +460,7 @@ enum BoardFXSceneArt {
         layer.fill(Path(CGRect(origin: .zero, size: screen)), with: .radialGradient(Gradient(colors: [tint, tint.opacity(0.5)]), center: c, startRadius: 0, endRadius: max(screen.width, screen.height) * 0.7))
     }
 
-    /// How often a loop has gone round: the number comes down and a ring runs out from it. `t`: since it last changed.
+    /// How often a loop has gone round. In a comic's look the number slams down hot and a ring runs out from it; in the others only the arcs turn. `t`: since it last changed.
     static func count(_ number: Int, at c: CGPoint, points: CGFloat, font: (CGFloat) -> Font, face: [Color], tint: Color, t: TimeInterval, light: Light, in context: inout GraphicsContext) {
         let R = points * 1.35
         var layer = context
@@ -513,11 +475,24 @@ enum BoardFXSceneArt {
             glow(arc, width: points * 0.06, tint: tint, light: light, in: &layer)
         }
         let q = t / 0.36
-        if q > 0, q < 1 {
+        if light.bursts, q > 0, q < 1 {
             let r = R * (1 + 0.8 * out(q))
             ring(CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2), width: points * 0.12 * (1 - q), tint: tint, opacity: 1 - q, light: light, round: true, in: &context)
         }
-        letters("×\(number)", at: c, width: R * 1.7, points: points, font: font, face: face, hot: tint, t: t, land: 0.1, start: { _ in -0.02 }, opacity: 1, in: &context)
+        let word = Text("×\(number)").font(font(points)), size = context.resolve(word).measure(in: CGSize(width: 4000, height: 400)), fit = min(1, R * 1.7 / max(1, size.width))
+        let p = light.bursts ? out(t / 0.1) : 1, heat = light.bursts ? 1 - smooth((t - 0.07) / 0.34) : 0, big = fit * CGFloat(1 + 0.9 * (1 - p))
+        layer.translateBy(x: c.x, y: c.y)
+        layer.scaleBy(x: big, y: big)
+        func put(_ style: GraphicsContext.Shading, _ strength: Double) {
+            var ready = layer.resolve(word)
+            ready.shading = style
+            layer.opacity = strength
+            layer.draw(ready, at: .zero)
+        }
+        layer.blendMode = .normal
+        layer.addFilter(.shadow(color: .black.opacity(0.9), radius: points * 0.06, y: points * 0.03))
+        put(.linearGradient(Gradient(colors: face), startPoint: CGPoint(x: 0, y: -size.height * 0.3), endPoint: CGPoint(x: 0, y: size.height * 0.32)), 1)
+        if heat > 0.01 { put(.color(Color(red: 1, green: 0.97, blue: 0.86)), heat) }
     }
 
     /// A star: a long thin light up and down and a longer one across, `p` 0 to 1 from nothing to nothing.

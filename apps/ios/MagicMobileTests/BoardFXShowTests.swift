@@ -141,10 +141,13 @@ final class BoardFXShowTests: XCTestCase {
     func testLettersStandInTime() {
         XCTAssertEqual(BoardFXShow.title("Jadzia, Somebody Else").name, "Jadzia")
         XCTAssertEqual(BoardFXShow.title("Jadzia, Somebody Else").epithet, "Somebody Else")
-        XCTAssertEqual(BoardFXShow.letter(0, of: 6), 0.1)
-        for count in [1, 6, 24, 40] {
-            for index in 1..<max(2, count) { XCTAssertGreaterThan(BoardFXShow.letter(index, of: count), BoardFXShow.letter(index - 1, of: count), "one after another") }
-            XCTAssertLessThanOrEqual(BoardFXShow.letter(count - 1, of: count) + BoardFXShow.landing, 0.9501)
+        // In every look the whole name stands by 0.95 s, and a short one is not hurried.
+        for manner in LookManner.allCases {
+            for letters in [1, 6, 24, 40] {
+                let timing = LookWordTiming(manner, letters: letters), stands = (0..<letters).map(timing.lands).max() ?? 0
+                XCTAssertLessThanOrEqual(BoardFXShow.nameLead + stands / BoardFXShow.pace(stands), 0.9501)
+                XCTAssertGreaterThanOrEqual(BoardFXShow.pace(stands), 1)
+            }
         }
     }
 

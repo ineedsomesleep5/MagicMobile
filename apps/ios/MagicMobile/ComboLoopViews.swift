@@ -289,7 +289,7 @@ private struct ComboCounter: View {
             Canvas { context, size in
                 guard rounds > 0 else { return }
                 BoardFXSceneArt.count(rounds, at: CGPoint(x: size.width / 2, y: size.height * 0.46), points: 74, font: { skin.title($0, .bold) }, face: [Color(red: 1, green: 0.98, blue: 0.93), skin.light ? skin.ground : skin.gold],
-                                      tint: skin.light ? BoardFXPainter.gold : skin.gold, t: changed.map { max(0, timeline.date.timeIntervalSince($0)) } ?? 9, light: .init(bright: skin.light), in: &context)
+                                      tint: skin.light ? BoardFXPainter.gold : skin.gold, t: changed.map { max(0, timeline.date.timeIntervalSince($0)) } ?? 9, light: .init(bright: skin.light, bursts: LookSkin.look.manner.bursts), in: &context)
             }
         }
         .ignoresSafeArea()
