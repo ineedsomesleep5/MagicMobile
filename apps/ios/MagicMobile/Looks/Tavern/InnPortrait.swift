@@ -145,7 +145,7 @@ enum InnFace {
     }
 
     /// In the art's own points, from the top.
-    private static func square(_ art: CGImage) -> CGRect {
+    static func square(_ art: CGImage) -> CGRect {
         let w = CGFloat(art.width), h = CGFloat(art.height)
         // Nothing found: the upper middle, where most art has its head.
         var middle = w / 2, top = h * 0.06, side = h * 0.72
@@ -158,6 +158,10 @@ enum InnFace {
                 middle = face.midX * scale
                 top = min(above, (face.minY - face.height * 0.12) * scale)
                 side = max((face.maxY * scale - top) * 1.95, h * 0.36)
+            } else if let gaze = ArtFocus.gaze(art) {
+                // A beast: where the eye goes, in the middle of what the life leaves free.
+                side = min(h * 0.66, w)
+                return CGRect(x: min(max(gaze.x * w - side / 2, 0), w - side), y: min(max(gaze.y * h - side * 0.34, 0), h - side), width: side, height: side).integral
             } else if let fit = FigureFit.place(mask, face: nil) {
                 middle = fit.center.x * scale
                 top = crown(fit.center.x, from: 0) ?? top

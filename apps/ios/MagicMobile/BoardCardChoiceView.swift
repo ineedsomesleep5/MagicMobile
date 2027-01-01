@@ -946,7 +946,8 @@ extension BoardCardChoiceView {
                 }
             }
             .buttonStyle(ArenaPlaqueButtonStyle(kind: .primary, fontSize: 16))
-            .frame(width: 170, height: 42)
+            // A new look's small letters are larger: two lines need the room.
+            .frame(width: 170, height: arenaCount != nil && LookSkin.look != .today ? 56 : 42)
             .disabled((!draftActive && selected == nil) || pendingActionId != nil ||
                       (draftKind == .selection && !draftCountIsValid) ||
                       (draftKind == .topOrder || draftKind == .bottomOrder) && draftIDs.count != selectableIDs.count)

@@ -1331,10 +1331,16 @@ struct TavernArtCrop: View {
         if artAlone {
             ArtWindow(focus: 0.3) {
                 NativeCardArtworkView(card: card, variant: .board, contentMode: .fill, artOnly: true) { _, _ in
-                    ArenaColorGlass(colors: ArenaCardFace.colors(card))
+                    ArenaColorGlass(colors: ArenaCardFace.colors(card)).overlay { if LookSkin.look != .today, card.card.typeLine.contains("Land") { landName } }
                 }
             }
         } else { crop }
+    }
+
+    /// A new look's land wears no name, so until its picture is there it says what it is.
+    private var landName: some View {
+        Text(card.card.name).font(ArenaMenuStyle.label(10, .semibold)).foregroundStyle(.white).multilineTextAlignment(.center)
+            .lineLimit(3).minimumScaleFactor(0.6).padding(.horizontal, 5)
     }
 
     private var crop: some View {

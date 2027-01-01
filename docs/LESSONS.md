@@ -1686,3 +1686,10 @@ contradicting one.
 - **GitHub's Macs: "The job was not acquired by Runner" shows as `cancelled`.** Nothing ran; run that shard again. In zsh write `"${C}:refs/heads/x"`,
   a bare `$C:refs` loses letters to a modifier.
   Where: `scripts/looks/glyphs.py`, `OnDeviceRootView.swift`, `Menus/ArenaTables.swift`, `Looks/LookFonts.swift`.
+
+- **Heads were cut off in every upright window (2026-12-31).** Art is wider than a board tile, a cover or a portrait, and the middle of the art
+  is often a beast's shoulder; face finders don't know hounds or dragons. `ArtFocus` (`Looks/ArtFocus.swift`) asks Vision where the eye goes
+  first, once per decoded picture (about 10 ms), and `FocusedArt` moves the art sideways inside its window. New looks only. Vision's figure
+  cutting doesn't run in the Simulator, so judge crops on a Mac with the real art, not from simulator photos.
+- **A SwiftUI view that reads a cache in `body` may never draw the new picture.** `InnCaseView` skipped its state change because the cache
+  already answered with the new box; nothing then told SwiftUI to draw. Compare with the state, not with what `body` would show.

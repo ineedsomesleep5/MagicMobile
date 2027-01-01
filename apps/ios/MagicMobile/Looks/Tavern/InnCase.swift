@@ -80,12 +80,13 @@ enum InnCase {
     }
 
     static func made(_ kind: Kind, colors: [String], art: String?, picture: UIImage?) async -> UIImage? {
-        let dye = Dye.of(colors), key = key(kind, dye, art), picture = (art == nil ? UIImage(named: "inn-leaf") : picture)?.cgImage
+        let dye = Dye.of(colors), key = key(kind, dye, art), focus = art == nil ? 0.5 : ArtFocus.across(picture)
+        let picture = (art == nil ? UIImage(named: "inn-leaf") : picture)?.cgImage
         let mark = Press.mark(picture)
         if let kept = cache.object(forKey: key), kept.mark == mark { return kept.image }
         let cut = if kind.figured, let picture, let art { await cutter.cut(picture, key: "\(art)|\(mark)" as NSString) } else { Cut?.none }
         guard !Task.isCancelled else { return nil }
-        return await maker.make(kind, dye: dye, art: picture, cut: cut, key: key, mark: mark)
+        return await maker.make(kind, dye: dye, art: picture, cut: cut, focus: focus, key: key, mark: mark)
     }
 
     private static func key(_ kind: Kind, _ dye: Dye, _ art: String?) -> NSString { "\(kind.rawValue)|\(dye.key)|\(art ?? "")" as NSString }
@@ -133,7 +134,8 @@ enum InnCase {
             if let kept = cuts.object(forKey: key) { return kept }
             let lifted = autoreleasepool { FigureCutout.lift(art) }
             let place = lifted.flatMap { FigureFit.place($0.mask, face: $0.face) }
-            let cut = Cut(lifted?.figure, place.flatMap { place in lifted.map { place.center.x / CGFloat($0.mask.width) } } ?? 0.5)
+            let middle = place.flatMap { place in lifted.map { place.center.x / CGFloat($0.mask.width) } }
+            let cut = Cut(lifted?.figure, (lifted?.face == nil ? ArtFocus.gaze(art)?.x : nil) ?? middle ?? 0.5)
             cuts.setObject(cut, forKey: key)
             return cut
         }
@@ -141,9 +143,9 @@ enum InnCase {
 
     /// One box at a time, so a fast scroll never fills every core.
     private actor Maker {
-        func make(_ kind: Kind, dye: Dye, art: CGImage?, cut: Cut?, key: NSString, mark: String) -> UIImage? {
+        func make(_ kind: Kind, dye: Dye, art: CGImage?, cut: Cut?, focus: CGFloat, key: NSString, mark: String) -> UIImage? {
             if let kept = cache.object(forKey: key), kept.mark == mark { return kept.image }
-            guard !Task.isCancelled, let hide = Hide.of(kind), let box = autoreleasepool(invoking: { Press.draw(kind, hide, dye, art, cut?.figure, cut?.focus ?? 0.5) }) else { return nil }
+            guard !Task.isCancelled, let hide = Hide.of(kind), let box = autoreleasepool(invoking: { Press.draw(kind, hide, dye, art, cut?.figure, cut?.focus ?? focus) }) else { return nil }
             cache.setObject(Kept(box, mark), forKey: key, cost: hide.width * hide.height * 4)
             if kind != .table, art != nil, !key.hasSuffix("|") { Task.detached(priority: .background) { await keeper.keep(box, key: key, mark: mark) } }
             return box

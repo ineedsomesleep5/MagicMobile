@@ -83,7 +83,7 @@ struct FigureCutout {
     }
 
     private static func make(_ art: CGImage, shape: FigureFit.Shape) -> FigureCutout? {
-        guard let lifted = lift(art), let fit = FigureFit.place(lifted.mask, face: lifted.face, shape: shape) else { return nil }
+        guard let lifted = lift(art), let fit = FigureFit.place(lifted.mask, face: lifted.face, gaze: lifted.face == nil ? ArtFocus.gaze(art) : nil, shape: shape) else { return nil }
         return draw(art, figure: lifted.figure, fit: fit, shape: shape, scale: CGFloat(art.width) / CGFloat(lifted.mask.width))
     }
 

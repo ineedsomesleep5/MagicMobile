@@ -439,7 +439,8 @@ struct NativeCardArtworkView<Placeholder: View>: View {
                 ?? (completedRequest != request && stale?.subject == request.subject ? stale?.image : nil)
         Group {
             if let shown {
-                Image(uiImage: shown).resizable().aspectRatio(contentMode: contentMode)
+                let picture = Image(uiImage: shown).resizable().aspectRatio(contentMode: contentMode)
+                if artOnly, contentMode == .fill, LookSkin.look != .today { FocusedArt(focus: ArtFocus.across(shown)) { picture } } else { picture }
             } else {
                 placeholder(permitted && remoteArtwork && completedRequest != request && failedRequest != request,
                             permitted && failedRequest == request)
@@ -555,7 +556,9 @@ enum NativeArtworkDecoding {
     private static func decoded(_ data: Data, variant: NativeDeckArtwork.Variant, illustration: Bool, picture: CGImage?) -> UIImage? {
         guard var image = NativeDeckArtwork.decodedImage(data, variant: variant) else { return nil }
         if let picture, let composed = CustomCardArt.compose(image, picture: picture) { image = composed }
-        return UIImage(cgImage: illustration ? (NativeDeckArtwork.illustrationImage(image) ?? image) : image)
+        let made = UIImage(cgImage: illustration ? (NativeDeckArtwork.illustrationImage(image) ?? image) : image)
+        if illustration, LookSkin.look != .today { ArtFocus.note(made) }
+        return made
     }
 }
 

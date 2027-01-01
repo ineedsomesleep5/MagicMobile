@@ -27,6 +27,12 @@ struct FigureFit: Equatable {
 
     static let side = Shape.ring.side, top = Shape.ring.top
 
+    /// How far to move art of this width behind a window in its middle, without showing the art's edge.
+    static func shift(_ focus: CGFloat, art: CGFloat, window: CGFloat) -> CGFloat {
+        let spare = max(0, art - window) / 2
+        return min(spare, max(-spare, (0.5 - focus) * art))
+    }
+
     /// The figure's shape, row by row from the top; true where it stands.
     struct Mask {
         let width: Int, height: Int
@@ -77,8 +83,9 @@ struct FigureFit: Equatable {
         var good: Bool { area > 0.09 && head > 0.075 && loose < 0.02 && rough < 7 && faint < 0.35 }
     }
 
-    /// `face` in the mask's points, from the top. Nil when there is no figure to speak of.
-    static func place(_ mask: Mask, face: CGRect?, shape: Shape = .ring) -> FigureFit? {
+    /// `face` in the mask's points, from the top. Nil when there is no figure to speak of. `gaze`, in shares of the art, is where plain art
+    /// without a face is centred.
+    static func place(_ mask: Mask, face: CGRect?, gaze: CGPoint? = nil, shape: Shape = .ring) -> FigureFit? {
         let w = CGFloat(mask.width), h = CGFloat(mask.height)
         guard mask.filled.count == mask.width * mask.height, w > 0, h > 0 else { return nil }
         let rows = (0..<mask.height).map { y in (0..<mask.width).reduce(0) { $0 + (mask[$1, y] ? 1 : 0) } }
@@ -121,6 +128,11 @@ struct FigureFit: Equatable {
         // It would be cut: the plain art, with the whole head inside the frame.
         // Without a face to go by, the whole height of the art: a guess would show a wing or a cloak.
         let radius = min(face == nil ? h / 2 : size * 1.1, most)
+        if face == nil, let gaze {
+            // Closer in, so that a beast's head is more than a dot.
+            let near = radius * 0.8, wide = near * shape.half
+            return FigureFit(center: CGPoint(x: min(max(gaze.x * w, wide), w - wide), y: min(max(gaze.y * h, near), h - near)), radius: near, line: 0, steps: false)
+        }
         return FigureFit(center: CGPoint(x: middleX(radius), y: min(max(headTop + radius * 0.94, radius), h - radius)),
                          radius: radius, line: 0, steps: false)
     }

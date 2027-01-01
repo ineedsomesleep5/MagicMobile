@@ -1,0 +1,30 @@
+import CoreGraphics
+import XCTest
+@testable import MagicMobile
+
+final class FigureFitTests: XCTestCase {
+    /// Art 200 wide behind a window 100 wide has 50 to spare on each side.
+    func testArtMovesTowardsItsFocusAndNeverShowsItsEdge() {
+        XCTAssertEqual(FigureFit.shift(0.5, art: 200, window: 100), 0)
+        XCTAssertEqual(FigureFit.shift(0.4, art: 200, window: 100), 20, accuracy: 0.001)
+        XCTAssertEqual(FigureFit.shift(0, art: 200, window: 100), 50)
+        XCTAssertEqual(FigureFit.shift(1, art: 200, window: 100), -50)
+        XCTAssertEqual(FigureFit.shift(0, art: 100, window: 100), 0)
+        XCTAssertEqual(FigureFit.shift(1, art: 80, window: 100), 0, "art narrower than its window stays where it is")
+    }
+
+    /// A long body whose head is at the left: nothing may step out, and the frame follows the eye, all of it inside the art.
+    func testABeastIsCentredWhereTheEyeGoes() throws {
+        let width = 120, height = 80
+        let mask = FigureFit.Mask(width: width, height: height, filled: (0..<width * height).map { (30..<80).contains($0 / width) && (5..<118).contains($0 % width) })
+        for gaze in [CGPoint(x: 0.3, y: 0.5), CGPoint(x: 0, y: 0), CGPoint(x: 1, y: 1)] {
+            let fit = try XCTUnwrap(FigureFit.place(mask, face: nil, gaze: gaze))
+            XCTAssertFalse(fit.steps)
+            XCTAssertGreaterThanOrEqual(fit.center.x - fit.radius, 0); XCTAssertLessThanOrEqual(fit.center.x + fit.radius, CGFloat(width))
+            XCTAssertGreaterThanOrEqual(fit.center.y - fit.radius, 0); XCTAssertLessThanOrEqual(fit.center.y + fit.radius, CGFloat(height))
+        }
+        let near = try XCTUnwrap(FigureFit.place(mask, face: nil, gaze: CGPoint(x: 0.3, y: 0.5))), plain = try XCTUnwrap(FigureFit.place(mask, face: nil))
+        XCTAssertEqual(near.center.x, 36, accuracy: 0.001)
+        XCTAssertGreaterThan(plain.center.x, near.center.x)
+    }
+}
