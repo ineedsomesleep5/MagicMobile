@@ -1,6 +1,7 @@
 #!/bin/bash
 # Turns recordings from board_motion_record.sh into a clip at true speed: board_motion_clip.sh <out.mp4> <film> [<film>]
 # <film> is a recording without its ending (dir/attacks-radio-night). Two films stand side by side, before and after.
+# FROM="3 4" starts each film at its own step, STEPS=7 stops after that many.
 # Also writes <out>.jpg, a contact sheet: ROWS (default 6) by COLS (default 8) moments of the last film, evenly spread, or
 # the moments in AT (seconds, "1.2 1.3").
 set -euo pipefail
@@ -22,12 +23,13 @@ names=(Before After); [ $# -eq 1 ] && names=("${LABEL:-After}")
 here=$(dirname "$0")
 # Step by step, so two films that ran at their own pace stay side by side: the one that has less to show waits.
 python3 - "$here" "$work" "$slow" "$width" "$@" <<'P'
-import subprocess, sys
+import os, subprocess, sys
 sys.path.insert(0, sys.argv[1])
 from board_motion_steps import steps
 work, slow, width, films = sys.argv[2], float(sys.argv[3]), sys.argv[4], sys.argv[5:]
-times = [steps(f) for f in films]
-count = min(len(t) for t in times) - 1
+first = [int(n) for n in os.environ.get("FROM", "").split()] or [0] * len(films)
+times = [steps(f)[n:] for f, n in zip(films, first)]
+count = min([len(t) for t in times] + [int(os.environ.get("STEPS", 999)) + 1]) - 1
 lengths = [max((t[i + 1] - t[i]) / slow for t in times) for i in range(count)]
 for index, (film, t) in enumerate(zip(films, times)):
     parts = [f"[0:v]split={count}" + "".join(f"[s{i}]" for i in range(count))]

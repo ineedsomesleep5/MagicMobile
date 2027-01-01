@@ -261,8 +261,18 @@ final class BoardFXMomentsTests: XCTestCase {
     }
 
     func testARowIsCalledToWhatWasReachedFirst() {
-        XCTAssertEqual(BoardFXEvent.abilityLine(from: "src", to: .card("x"), tint: .red, boon: false).calls, ["x", "src"])
-        XCTAssertEqual(BoardFXEvent.combatStrike(attackerID: "t", target: .player("b"), tint: .red).calls, ["t"])
-        XCTAssertEqual(BoardFXEvent.lifeChanged(playerID: "a", delta: -1).calls, [])
+        XCTAssertEqual(BoardFXEvent.abilityLine(from: "src", to: .card("x"), tint: .red, boon: false).calls(on: nil), ["x", "src"])
+        XCTAssertEqual(BoardFXEvent.combatStrike(attackerID: "t", target: .player("b"), tint: .red).calls(on: nil), ["t"])
+        XCTAssertEqual(BoardFXEvent.lifeChanged(playerID: "a", delta: -1).calls(on: nil), [])
+        let cast = BoardFXEvent.spellCast(stackID: "murder", name: "Murder", controllerID: "a", tint: .black, weight: .spell)
+        XCTAssertEqual(cast.calls(on: state(stack: [spell("murder", targets: ["far"])])), ["far"], "its target, while it is still there")
+    }
+
+    /// A look's portrait says "Out" and turns red with the hit, not with the update that brought it.
+    func testLifeStaysUntilTheHitLands() {
+        let start = Date(timeIntervalSince1970: 1_000)
+        let count = BoardFXLifeCount(batch: start, before: 6, after: 0, strikes: [(at: 0.3, damage: 6)], settles: 0.5)
+        func shown(_ t: TimeInterval) -> Int { BoardFXLifeCount.shown([count], total: 0, now: start.addingTimeInterval(t)) { $0 } }
+        XCTAssertEqual([shown(0), shown(0.29), shown(0.31), shown(1)], [6, 6, 0, 0])
     }
 }

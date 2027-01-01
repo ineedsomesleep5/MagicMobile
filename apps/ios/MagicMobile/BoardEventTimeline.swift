@@ -1219,7 +1219,7 @@ struct BoardFXDirector: Equatable {
             if fx.pace == .arena { motion.add(effect, viewerID: viewerID, board: previous) }
         }
         motion.countLives(active, board: previous)
-        motion.calls = active.flatMap(\.scheduled.event.calls)
+        motion.calls = active.flatMap { $0.scheduled.event.calls(on: previous) }
         for card in previous?.cards.values.sorted(by: { $0.id < $1.id }) ?? [] where card.zone == .battlefield {
             let direction: Double = card.playerID == viewerID ? -1 : 1
             if card.attacking {
@@ -1392,8 +1392,10 @@ extension ScheduledBoardFX {
 
 extension BoardFXEvent {
     /// The cards on the table it happens to, what was reached before what reached it.
-    var calls: [String] {
+    func calls(on board: BoardFXState?) -> [String] {
         switch self {
+        // What a spell is aimed at comes into view while it is cast, not when it is gone.
+        case let .spellCast(id, _, _, _, _): return board?.stack.first { $0.id == id }?.targets ?? []
         case let .abilityLine(source, .card(id), _, _): return [id] + [source].compactMap { $0 }
         case let .abilityLine(source, _, _, _): return [source].compactMap { $0 }
         case let .combatStrike(id, .card(target), _, _): return [target, id]
@@ -1401,7 +1403,7 @@ extension BoardFXEvent {
         case let .attackDeclared(id, _), let .blockDeclared(id, _), let .combatStrike(id, _, _, _), let .damageMarked(id, _), let .countersChanged(id, _, _),
              let .statsChanged(id, _, _), let .phased(id, _), let .transformed(id, _), let .controlChanged(id, _, _), let .enteredBattlefield(id, _, _, _, _),
              let .tappedDown(id): return [id]
-        case .spellCast, .firstStrikeBeat, .leftBattlefield, .lifeChanged, .cardsDrawn, .moment: return []
+        case .firstStrikeBeat, .leftBattlefield, .lifeChanged, .cardsDrawn, .moment: return []
         }
     }
 }

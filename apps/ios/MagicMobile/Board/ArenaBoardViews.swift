@@ -331,10 +331,10 @@ struct ArenaHeroMedallion: View {
 
     private var lifePlaque: some View {
         Group {
-            if player.isOut {
-                Text("Out").font(ArenaMenuStyle.label(diameter * 0.17, .bold)).foregroundStyle(Color.gray)
-            } else {
-                BoardFXLife(playerID: player.playerId, life: player.life) { life in
+            BoardFXLife(playerID: player.playerId, life: player.life) { life in
+                if player.isOut, life == player.life {
+                    Text("Out").font(ArenaMenuStyle.label(diameter * 0.17, .bold)).foregroundStyle(Color.gray)
+                } else {
                     Text("\(life)")
                         .font(ArenaMenuStyle.title(diameter * 0.26, .bold))
                         .monospacedDigit()

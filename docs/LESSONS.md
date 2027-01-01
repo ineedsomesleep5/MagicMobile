@@ -1681,6 +1681,9 @@ contradicting one.
   so "off the library" has to be known while the body is made (`ArenaHeldCards.drawn(since:)`). (3) A cancelled `.task(id:)` runs its
   `catch` after the next one began: a quick second turn lost its banner to the first one's clean-up; check the key before undoing.
   (4) `NativeArtworkMemory` was emptied whenever any picture was stored, so flights went dark at random; it forgets by card now.
-- 2026-12-31 (Claude, filming): `simctl recordVideo` runs short on long films (22 s in five minutes), so cut by what the film shows,
-  not by the clock: scenes carry a speck of colour per step and `scripts/ci/board_motion_steps.py` reads it. Free Macs are scarce:
-  name scenes with "," to film them on one. zsh: `"$c:refs/…"` applies the `:r` modifier; write `"${c}:refs/…"`.
+- 2026-12-31 (Claude, filming): a `simctl recordVideo` file ends with the last change on screen, so its length says nothing about its clock; the app's log
+  runs 1 to 3 s ahead of the picture (a tenth to a third of a second at 1/10 speed). Scenes carry a speck of colour per step and
+  `scripts/ci/board_motion_steps.py` reads it. Free Macs are scarce: name scenes with "," to film them on one. zsh: `"$c:refs/…"` applies the
+  `:r` modifier; write `"${c}:refs/…"`.
+- 2027-01-01 (Claude, board motion): a tile, portrait or page drawn by a look gets none of today's timing by itself. Life fell before the hit on all six looks
+  because only today's medallion used `BoardFXLife`; it now wraps every look's portrait (`ArenaSeatPortrait`, `LookPortraitModel.shownLife`). Film a new moment on a look too.

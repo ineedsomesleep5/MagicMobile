@@ -1190,7 +1190,8 @@ struct NativeGameView: View {
                     guard snapshot.isCompleted else { finaleShown = false; return }
                     try? await BoardFXTime.sleep(0.05)
                     if let until = boardFX.finaleUntil { try? await BoardFXTime.sleep(until.timeIntervalSince(BoardFXTime.now)) }
-                    finaleShown = true
+                    // A game that goes on (undo) cancels this after the next one has begun.
+                    if !Task.isCancelled { finaleShown = true }
                 }
                 .onChange(of: snapshot.isCompleted) { _, completed in
                     guard completed else { return }
