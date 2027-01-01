@@ -14,6 +14,37 @@ struct GateResultGround: View {
     private var cloud: Color { Color(hex: won ? 0xFBF1E0 : lost ? 0xD3DAE5 : 0xE8E6E6) }
 
     var body: some View {
+        if let aside = model.aside { sideways(aside) } else { upright }
+    }
+
+    /// The phone on its side: the great gate at the head of its stairs, its sky going over into the cloud the words stand on. That painting
+    /// is 1290 by 1032, its opening round (643, 377), a radius of 225, the floor 216 under its middle.
+    private func sideways(_ aside: LookResultModel.Aside) -> some View {
+        GeometryReader { proxy in
+            let size = proxy.size, radius = min(size.height * 0.35, aside.spot.x * 0.68), k = radius / 225, spot = CGPoint(x: aside.spot.x, y: size.height * 0.48), floor = 216 * k
+            let end = spot.x + 647 * k, start = min(aside.words.minX + 24, end - 120)
+            GateArt(name: model.figure, card: model.card) { picture in
+                ZStack(alignment: .topLeading) {
+                    cloud
+                    ZStack(alignment: .topLeading) {
+                        Image("gate-great").resizable().interpolation(.high).frame(width: 1290 * k, height: 1032 * k).offset(x: spot.x - 643 * k, y: spot.y - 377 * k)
+                        opening(picture, radius: radius, floor: floor).position(x: spot.x, y: spot.y + (floor - radius) / 2)
+                    }
+                    .frame(width: size.width, height: size.height, alignment: .topLeading)
+                    .saturation(won ? 1 : lost ? 0.12 : 0.55)
+                    .overlay { if lost { Color(hex: 0x2B3A5C, opacity: 0.38) } }
+                    .mask { LinearGradient(stops: [.init(color: .black, location: start / size.width), .init(color: .black.opacity(0.3), location: (start + end) / 2 / size.width), .init(color: .clear, location: end / size.width)], startPoint: .leading, endPoint: .trailing) }
+                    if won, let picture, let figure = picture.hero?.figure {
+                        free(figure, picture, tall: min(spot.y + floor - 10, radius * 2.3 / picture.ratio * 1.1), middle: spot.x, foot: spot.y + floor + 12)
+                    }
+                }
+                .frame(width: size.width, height: size.height, alignment: .topLeading)
+                .clipped()
+            }
+        }
+    }
+
+    private var upright: some View {
         GeometryReader { proxy in
             let size = proxy.size
             // On a wide screen the gate keeps to the upper half.
@@ -23,13 +54,17 @@ struct GateResultGround: View {
                     cloud
                     ZStack(alignment: .topLeading) {
                         Image("gate-open").resizable().interpolation(.high).frame(width: 390 * k, height: 560 * k)
-                        opening(picture, k)
+                        opening(picture, radius: Self.radius * k, floor: (Self.floor - Self.middle.y) * k)
+                            .position(x: Self.middle.x * k, y: Self.middle.y * k + (Self.floor - Self.middle.y - Self.radius) * k / 2)
                     }
                     .saturation(won ? 1 : lost ? 0.12 : 0.55)
                     .overlay { if lost { Color(hex: 0x2B3A5C, opacity: 0.38) } }
                     .offset(y: top)
                     LinearGradient(stops: [.init(color: cloud.opacity(0), location: 0.4), .init(color: cloud.opacity(0.7), location: 0.52), .init(color: cloud, location: 0.62)], startPoint: .top, endPoint: .bottom)
-                    if won, let picture, let figure = picture.hero?.figure { free(figure, picture, width: size.width, foot: top + Self.floor * k + 14) }
+                    if won, let picture, let figure = picture.hero?.figure {
+                        let foot = top + Self.floor * k + 14
+                        free(figure, picture, tall: min(foot - 40, size.width * 1.2 / picture.ratio), middle: size.width / 2, foot: foot)
+                    }
                 }
                 .frame(width: size.width, height: size.height, alignment: .topLeading)
                 .clipped()
@@ -38,8 +73,8 @@ struct GateResultGround: View {
     }
 
     /// What stands in the gate: the card in its light, or, when it steps out in front, the light alone; a defeat shows who beat you.
-    private func opening(_ picture: GatePicture?, _ k: CGFloat) -> some View {
-        let radius = Self.radius * k, below = (Self.floor - Self.middle.y) * k, steps = won && picture?.hero?.figure != nil
+    private func opening(_ picture: GatePicture?, radius: CGFloat, floor below: CGFloat) -> some View {
+        let steps = won && picture?.hero?.figure != nil
         return ZStack {
             if lost {
                 Circle().fill(RadialGradient(colors: [Color(white: 0.62), Color(white: 0.4)], center: .center, startRadius: 0, endRadius: radius))
@@ -49,17 +84,16 @@ struct GateResultGround: View {
                 GateOpening(picture: picture, radius: radius, floor: below, glow: Color(hex: lost ? 0xB9C4D8 : 0xFFE9A8)).opacity(model.landed ? 1 : 0)
             }
         }
-        .position(x: Self.middle.x * k, y: Self.middle.y * k + (below - radius) / 2)
     }
 
     /// The figure, larger than the gate, rising the last few points as the word lands. Art often ends at the waist: its foot fades.
-    private func free(_ figure: UIImage, _ picture: GatePicture, width: CGFloat, foot: CGFloat) -> some View {
-        let tall = min(foot - 40, width * 1.2 / picture.ratio), wide = tall * picture.ratio
+    private func free(_ figure: UIImage, _ picture: GatePicture, tall: CGFloat, middle: CGFloat, foot: CGFloat) -> some View {
+        let wide = tall * picture.ratio
         return Image(uiImage: figure).resizable().interpolation(.high)
             .frame(width: wide, height: tall)
             .mask(LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
             .shadow(color: Color(hex: 0x7A4708, opacity: 0.45), radius: 8, y: 4)
-            .offset(x: width / 2 - wide * (picture.hero?.stance ?? 0.5), y: foot - tall + (model.landed ? 0 : 20))
+            .offset(x: middle - wide * (picture.hero?.stance ?? 0.5), y: foot - tall + (model.landed ? 0 : 20))
             .opacity(model.landed ? 1 : 0)
     }
 }
@@ -67,9 +101,10 @@ struct GateResultGround: View {
 struct GateResultWord: View {
     let word: String
     let outcome: LookResultModel.Outcome
+    var scale: CGFloat = 1
 
     var body: some View {
-        Text(word).font(GateStyle.font(.title, size: 78))
+        Text(word).font(GateStyle.font(.title, size: 78 * scale))
             .foregroundStyle(outcome == .defeat ? Color(hex: 0x35415E) : GateStyle.ink)
             .lineLimit(1).minimumScaleFactor(0.4)
     }

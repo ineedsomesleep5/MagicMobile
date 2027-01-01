@@ -640,13 +640,13 @@ extension NativeGameView {
             .zIndex(64)
         }
         arenaViewerMedallion(snapshot: snapshot, human: human, canvas: canvas)
-            .position(canvas.point(layout.viewerMedallion))
+            .position(arenaViewerSeat(canvas))
             .zIndex(65)
         if let turnClockFeed {
             // "More time" under your medallion while your rope burns (online tables only).
             MoreTimePill(feed: turnClockFeed, decision: snapshot.promptEnvelopeV2?.id)
-                .position(x: canvas.point(layout.viewerMedallion).x,
-                          y: canvas.point(layout.viewerMedallion).y + (canvas.length(layout.viewerMedallionDiameter) / 2 + 16) * (layout.controlsInline ? -1 : 1))
+                .position(x: arenaViewerSeat(canvas).x,
+                          y: arenaViewerSeat(canvas).y + (canvas.length(layout.viewerMedallionDiameter) / 2 + 16) * (layout.controlsInline ? -1 : 1))
                 .zIndex(68)
         }
         if let pool = human.manaPool, pool.W + pool.U + pool.B + pool.R + pool.G + pool.C > 0 {
@@ -662,10 +662,16 @@ extension NativeGameView {
             .frame(width: layout.controlsInline ? 150 : layout.landscape ? nil : 240, alignment: .leading)
             // The reference keeps the mana pool right above your avatar; it is tapped there to spend it.
             .position(layout.controlsInline ? canvas.point(layout.floatingMana)
-                      : CGPoint(x: layout.landscape ? canvas.point(layout.viewerMedallion).x : 128,
-                                y: canvas.point(layout.viewerMedallion).y - canvas.length(layout.viewerMedallionDiameter) / 2 - (layout.landscape ? 13 : 15)))
+                      : CGPoint(x: layout.landscape ? arenaViewerSeat(canvas).x : 128,
+                                y: arenaViewerSeat(canvas).y - canvas.length(layout.viewerMedallionDiameter) / 2 - (layout.landscape ? 13 : 15)))
             .zIndex(67)
         }
+    }
+
+    /// Where your portrait stands. Observatory's life hangs under its dial: on a phone on its side that needs a little more room at the foot.
+    private func arenaViewerSeat(_ canvas: ArenaCanvas) -> CGPoint {
+        let seat = canvas.point(canvas.layout.viewerMedallion)
+        return canvas.layout.landscape && LookSkin.look == .observatory ? CGPoint(x: seat.x, y: seat.y - canvas.length(10)) : seat
     }
 
     private func arenaViewerMedallion(snapshot: GameSnapshot, human: PlayerGameState, canvas: ArenaCanvas) -> some View {
@@ -996,7 +1002,9 @@ extension NativeGameView {
         let phase = LookPhaseModel.describe(step: snapshot.step ?? snapshot.phase)
         let width = canvas.length(layout.phaseStripX.upperBound - layout.phaseStripX.lowerBound)
         let stripX = canvas.x((layout.phaseStripX.lowerBound + layout.phaseStripX.upperBound) / 2)
-        let stripY = layout.landscape ? canvas.y(layout.phaseStripY) : canvas.primary.midY
+        // On its side Ink's brush writes larger than the other looks: with a second button under it, it moves up clear of that.
+        let lift = layout.landscape && LookSkin.look == .ink && plan.secondary != nil ? canvas.length(18) : 0
+        let stripY = (layout.landscape ? canvas.y(layout.phaseStripY) : canvas.primary.midY) - lift
         // What the table wants from you ("Pay {2}{W}", "Choose a target.") takes the phase's place while it wants it, so it never
         // lies over a card. Attacking and blocking are already the phase's own word.
         let asks = lookAsks(snapshot)

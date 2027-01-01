@@ -429,14 +429,18 @@ struct BoardCardChoiceView: View {
                     Image(sign: LookSkin.look != .today ? "checkmark" : isMarked ? "checkmark.circle.fill" : "circle")
                         .foregroundStyle(accent)
                 }
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(target.label).fixedSize(horizontal: false, vertical: true)
-                    if isMarked { Text(selectionState(target.id)).font(.caption) }
+                if LookSkin.look != .today, let player = snapshot.players.first(where: { $0.playerId == target.id }) {
+                    PlayerPortrait(player: player, size: 36).frame(width: 36, height: 36).clipShape(Circle())
                 }
-                Spacer(minLength: 0)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(target.label).font(LookSkin.look == .today ? nil : ArenaMenuStyle.title(17, .bold)).fixedSize(horizontal: false, vertical: true)
+                    // The check says it in a look.
+                    if isMarked, LookSkin.look == .today { Text(selectionState(target.id)).font(.caption) }
+                }
+                if LookSkin.look == .today { Spacer(minLength: 0) }
             }
-            .padding(.vertical, LookSkin.look == .today ? 0 : 8)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .padding(.vertical, LookSkin.look == .today ? 0 : 4)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: LookSkin.look == .today ? .leading : .center)
             .padding(.horizontal, LookSkin.look == .today ? 10 : 18)
             .background { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 8).fill(background) } else { LookRow(state: isSelected ? .chosen : .plain) } }
             .overlay { if arena && LookSkin.look == .today { RoundedRectangle(cornerRadius: 8).strokeBorder(ArenaGlass.hairline, lineWidth: 0.8) } }
@@ -731,6 +735,8 @@ extension BoardCardChoiceView {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) { ForEach(targets) { target in targetRow(target).frame(width: 220) } }
                             .padding(.horizontal, 24)
+                            // A few stand in the middle, over the buttons.
+                            .frame(minWidth: LookSkin.look == .today ? nil : size.width - (landscape ? 2 * safeArea.side + (source == nil ? 0 : 150) : 0))
                     }
                     .frame(maxHeight: 56)
                 }

@@ -51,7 +51,13 @@ struct GateGround: View {
     var body: some View {
         switch page {
         case .home:
-            LinearGradient(stops: [.init(color: Color(hex: 0x7FA9DE), location: 0), .init(color: Color(hex: 0xC4CFE6), location: 0.4), .init(color: GateStyle.night, location: 0.75)], startPoint: .top, endPoint: .bottom)
+            GeometryReader { proxy in
+                // Upright the painting ends in the night under the stairs; the phone on its side has no painting, and its words are dark.
+                let sky: [Gradient.Stop] = proxy.size.width > proxy.size.height
+                    ? [.init(color: Color(hex: 0x8FB4E4), location: 0), .init(color: Color(hex: 0xCBD8EE), location: 0.34), .init(color: Color(hex: 0xF4EADB), location: 0.72), .init(color: Color(hex: 0xEBDCC4), location: 1)]
+                    : [.init(color: Color(hex: 0x7FA9DE), location: 0), .init(color: Color(hex: 0xC4CFE6), location: 0.4), .init(color: GateStyle.night, location: 0.75)]
+                LinearGradient(stops: sky, startPoint: .top, endPoint: .bottom)
+            }
         case .decks:
             // The arcade's arches are the picture here.
             GateStyle.wall.overlay { Image("gate-wall").resizable() }

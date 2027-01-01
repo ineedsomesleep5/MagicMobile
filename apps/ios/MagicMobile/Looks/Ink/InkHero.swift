@@ -234,29 +234,55 @@ struct InkResultGround: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let size = proxy.size, foot = size.height * 0.56
-            ZStack(alignment: .topLeading) {
-                Color(hex: field)
-                InkCap(above: size.height > 780 ? 54 : 24, width: size.width)
-                Image("ink-burst").resizable().foregroundStyle(Color(hex: InkStyle.ink))
-                    .frame(width: size.width * 1.4, height: foot * 1.5).position(x: size.width * 0.5, y: foot * 0.86)
-                Group {
-                    if own {
-                        NativeCardArtworkView(name: name, variant: .inspection, contentMode: .fit) { _, _ in Color.clear }
-                            .background(Color(hex: InkStyle.ink).offset(x: 6, y: 7))
-                            .frame(height: foot * 0.74).rotationEffect(.degrees(-4)).position(x: size.width / 2, y: foot * 0.56)
-                            .saturation(model.outcome == .defeat ? 0.15 : 1)
-                    } else {
-                        InkHero(name: name, card: model.card, accent: field, panel: panel(size, foot: foot), width: size.width,
-                                saturation: model.outcome == .defeat ? 0.15 : 1)
-                    }
-                }
-                .scaleEffect(model.landed ? 1 : 1.07)
-                ground(size, foot: foot)
-            }
-            .frame(width: size.width, height: size.height)
-            .clipped()
+            if let aside = model.aside { sideways(proxy.size, aside) } else { upright(proxy.size) }
         }
+    }
+
+    /// The phone on its side: the bright field cut off where the words begin, the blade's line along the cut.
+    private func sideways(_ size: CGSize, _ aside: LookResultModel.Aside) -> some View {
+        let h = size.height, lean = h * 0.3, middle = aside.words.minX - 8, x = aside.spot.x, past: CGFloat = 20
+        func line(_ y: CGFloat) -> CGFloat { middle + lean * (0.5 - y / h) }
+        let half = InkQuad(corners: [CGPoint(x: -past, y: -past), CGPoint(x: line(-past), y: -past), CGPoint(x: line(h + past), y: h + past), CGPoint(x: -past, y: h + past)])
+        let wide = min(x - 8, line(h * 0.1) - x - 34)
+        let panel = InkQuad(corners: [CGPoint(x: x - wide * 0.86, y: h * 0.2), CGPoint(x: x + wide, y: h * 0.115), CGPoint(x: x + wide * 0.76, y: h * 0.9), CGPoint(x: x - wide, y: h * 0.965)])
+        return ZStack(alignment: .topLeading) {
+            Color(hex: InkStyle.ink)
+            half.fill(Color(hex: field))
+            Image("ink-burst").resizable().foregroundStyle(Color(hex: InkStyle.ink)).frame(width: h * 1.5, height: h * 1.5).position(x: x, y: h * 0.5).clipShape(half)
+            Group {
+                if own { whole.frame(height: h * 0.84).rotationEffect(.degrees(-4)).position(x: x, y: h * 0.52) } else { hero(panel, width: size.width).clipShape(half) }
+            }
+            .scaleEffect(model.landed ? 1 : 1.07)
+            InkSlashDrawn(length: hypot(h, lean) + 90).rotationEffect(.radians(-Double(atan2(h, lean)))).position(x: middle, y: h / 2)
+        }
+        .frame(width: size.width, height: h)
+        .clipped()
+    }
+
+    private var whole: some View {
+        NativeCardArtworkView(name: name, variant: .inspection, contentMode: .fit) { _, _ in Color.clear }
+            .background(Color(hex: InkStyle.ink).offset(x: 6, y: 7)).saturation(model.outcome == .defeat ? 0.15 : 1)
+    }
+
+    private func hero(_ panel: InkQuad, width: CGFloat) -> some View {
+        InkHero(name: name, card: model.card, accent: field, panel: panel, width: width, saturation: model.outcome == .defeat ? 0.15 : 1)
+    }
+
+    private func upright(_ size: CGSize) -> some View {
+        let foot = size.height * 0.56
+        return ZStack(alignment: .topLeading) {
+            Color(hex: field)
+            InkCap(above: size.height > 780 ? 54 : 24, width: size.width)
+            Image("ink-burst").resizable().foregroundStyle(Color(hex: InkStyle.ink))
+                .frame(width: size.width * 1.4, height: foot * 1.5).position(x: size.width * 0.5, y: foot * 0.86)
+            Group {
+                if own { whole.frame(height: foot * 0.74).rotationEffect(.degrees(-4)).position(x: size.width / 2, y: foot * 0.56) } else { hero(panel(size, foot: foot), width: size.width) }
+            }
+            .scaleEffect(model.landed ? 1 : 1.07)
+            ground(size, foot: foot)
+        }
+        .frame(width: size.width, height: size.height)
+        .clipped()
     }
 
     private func panel(_ size: CGSize, foot: CGFloat) -> InkQuad {
@@ -281,6 +307,7 @@ struct InkResultGround: View {
 struct InkResultWord: View {
     let word: String
     let outcome: LookResultModel.Outcome
+    var scale: CGFloat = 1
 
     private var color: Color { Color(hex: outcome == .defeat ? InkStyle.coldInk : InkStyle.bone) }
 
@@ -298,9 +325,9 @@ struct InkResultWord: View {
                 }
                 .foregroundStyle(Color(hex: InkStyle.ink))
                 .aspectRatio(outcome == .victory ? 1206.0 / 449 : outcome == .defeat ? 1206.0 / 396 : 990.0 / 181, contentMode: .fit)
-                .frame(maxWidth: 370, maxHeight: 128)
+                .frame(maxWidth: 370 * scale, maxHeight: 128 * scale)
             } else {
-                Text(word.uppercased()).font(InkStyle.font(.display, 84)).lineLimit(1).minimumScaleFactor(0.4)
+                Text(word.uppercased()).font(InkStyle.font(.display, 84 * scale)).lineLimit(1).minimumScaleFactor(0.4)
                     .foregroundStyle(color)
                     .shadow(color: Color(hex: InkStyle.ink), radius: 0, x: 4, y: 5)
                     .modifier(InkSkew()).modifier(InkClimb())

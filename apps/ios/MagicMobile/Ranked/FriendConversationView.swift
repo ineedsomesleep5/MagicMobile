@@ -39,7 +39,8 @@ struct FriendConversationView: View {
                 SocialNotice(text: notice) { account.notice = nil }.padding(.bottom, 120)
             }
         }
-        .background(PageGround(page: .sheet))
+        // A whole page: in the tavern it stands on the planks, as Friends does.
+        .background(PageGround(page: LookSkin.look == .tavern ? .profile : .sheet))
         // Its menu and questions wear the same look when a Hearth game opens it.
         .environment(\.arenaBoard, true)
         .environment(\.tavernBoard, true)
