@@ -52,7 +52,7 @@ struct EmberVersusScene: View {
             }
             .scaleEffect(1 + 0.03 * EmberTime.out(EmberTime.part(t, Self.meet, 2.1)), anchor: UnitPoint(x: 0.5, y: 0.52)).offset(shake).opacity(clock < Self.wipe ? 0 : 1)
             if t >= 0.28, t < 0.52 { Color(hex: 0xFF7AD0).opacity(0.62 * (1 - EmberTime.part(t, 0.28, 0.24))).blendMode(.plusLighter) }
-            EmberSweep(p: clock / 0.5, heading: 1)
+            EmberSweep(p: clock / 0.5, heading: 1, tail: 0)
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading).clipped()
     }

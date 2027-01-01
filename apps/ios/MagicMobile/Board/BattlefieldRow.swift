@@ -124,6 +124,17 @@ extension View {
     }
 }
 
+/// Whether a finger moves the row. Before iOS 18 a row can't tell, and always answers no.
+private struct BattlefieldRowTouch: ViewModifier {
+    @Binding var scrolls: Bool
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 18.0, macOS 15.0, *) {
+            content.onScrollPhaseChange { _, phase in scrolls = phase == .tracking || phase == .interacting || phase == .decelerating }
+        } else { content }
+    }
+}
+
 struct BattlefieldRow: View {
     let title: String
     let cards: [ZoneCard]
@@ -158,6 +169,9 @@ struct BattlefieldRow: View {
     @State private var choiceOpenedGroupIds: Set<String> = []
     @State private var scrollOffsets = BattlefieldRowScrollOffsets()
     @State private var layoutCache = BattlefieldRowLayoutCache()
+    @State private var untaps = BoardFXUntapMemory()
+    @State private var userScrolls = false
+    @Environment(\.boardFXCardMotion) private var motion
     @Environment(\.magicReduceMotion) private var reduceMotion
     @Environment(\.tavernBoard) private var tavern
     /// The Arena board piles identical lands the reference's way: each copy peeks out from under the one on top.
@@ -309,7 +323,25 @@ struct BattlefieldRow: View {
     private var renderedCardHeight: CGFloat { layout.cardHeight }
     private var permanentLayout: ArenaPermanentLayout? { layout.permanent }
 
+    /// The pile on this row that something happens to now (Arena board).
+    private var calledGroup: String? {
+        guard arena, !motion.calls.isEmpty else { return nil }
+        let groups = cardGroups
+        return motion.calls.lazy.compactMap { id in groups.first { $0.cards.contains { $0.instanceId == id } }?.id }.first
+    }
+
     var body: some View {
+        // What happens to a card that slid out of view brings it in; a finger on the row, or a choice, keeps it where it is.
+        ScrollViewReader { scroll in
+            content.onChange(of: calledGroup) { _, group in
+                guard let group, !userScrolls, targetableIds.isEmpty else { return }
+                withAnimation(GameBoardMotion.reduced(reduceMotion) ? nil : .easeOut(duration: 0.18)) { scroll.scrollTo(group) }
+            }
+        }
+        .environment(\.untapWave, arena && !reduceMotion ? untaps.places(cards.map { ($0.instanceId, $0.tapped == true) }) : [:])
+    }
+
+    private var content: some View {
         ZStack(alignment: .topLeading) {
             let rows = permanentLayout?.rows ?? 1
             let arranged = layout.arranged
@@ -323,6 +355,7 @@ struct BattlefieldRow: View {
                                 .reportsBattlefieldRowOffset(row)
                         }
                         .scrollClipDisabled()
+                        .modifier(BattlefieldRowTouch(scrolls: $userScrolls))
                         .battlefieldRowOverflow(overflowLane(scroller: row, rows: [arranged[row]]), offsets: scrollOffsets)
                         // Each resource row scrolls on its own, so each needs its own identifier:
                         // the first keeps the lane's, the second adds ".row2".
@@ -341,6 +374,7 @@ struct BattlefieldRow: View {
                     .reportsBattlefieldRowOffset(0)
                 }
                 .scrollClipDisabled()
+                .modifier(BattlefieldRowTouch(scrolls: $userScrolls))
                 .battlefieldRowOverflow(measuredSpacing == nil ? overflowLane(scroller: 0, rows: Array(arranged.prefix(rows))) : nil, offsets: scrollOffsets)
                 .accessibilityIdentifier("board.battlefield.\(title)")
             }

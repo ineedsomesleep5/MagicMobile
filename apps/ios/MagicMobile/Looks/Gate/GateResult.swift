@@ -71,8 +71,6 @@ struct GateResultWord: View {
     var body: some View {
         Text(word).font(GateStyle.font(.title, size: 78))
             .foregroundStyle(outcome == .defeat ? Color(hex: 0x35415E) : GateStyle.ink)
-            // Dark words in their own light: the figure may stand behind them.
-            .shadow(color: .white.opacity(0.95), radius: 3).shadow(color: outcome == .victory ? Color(hex: 0xFFE9A8) : .white.opacity(0.7), radius: 10)
             .lineLimit(1).minimumScaleFactor(0.4)
     }
 }

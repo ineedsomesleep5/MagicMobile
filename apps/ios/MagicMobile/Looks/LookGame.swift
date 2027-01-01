@@ -328,7 +328,8 @@ extension BoardFXSurface {
         var surface = today()
         surface.permanent = { card, size in
             let commander = card.tokenCopySourceName == nil && commanders.contains(card.card.name)
-            return AnyView(LookPermanent(model: LookPermanentModel(card: card, zoneName: "Effect", size: size, commander: commander)).environment(\.look, look))
+            return AnyView(LookPermanent(model: LookPermanentModel(card: card, zoneName: "Effect", size: size, tapped: card.tapped == true && card.isAttacking != true,
+                                                                   commander: commander)).environment(\.look, look))
         }
         surface.portrait = { player, diameter in
             AnyView(LookPortrait(model: LookPortraitModel(player: player, name: player.displayName ?? "", diameter: diameter, viewer: false))
@@ -337,6 +338,13 @@ extension BoardFXSurface {
         // Every look's card is one upright shape; Ink's is cut, Ember's is its plate, the others' corners are round.
         surface.outline = { _, rect in look == .ink ? InkSlab().path(in: rect) : look == .ember ? EmberTile.outline(rect) : Path(roundedRect: rect, cornerRadius: rect.width * (look == .modern ? 0.04 : 0.07)) }
         surface.brightTable = look == .gate
+        surface.yours = LookSignals.current.mine
+        surface.theirs = LookSignals.current.theirs
+        surface.strength = 1
+        let skin = LookSkin.current
+        surface.shade = skin.light ? skin.text : skin.ground
+        surface.flare = skin.light ? skin.ground : skin.gold
+        surface.title = { skin.title($0, .bold) }
         return surface
     }
 }

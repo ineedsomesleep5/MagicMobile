@@ -448,6 +448,27 @@ struct LookResultWord: View {
     }
 }
 
+/// The soft light or dark round the result's word. It lies round the finished word, never in `LookResultWord`: the letters that land are
+/// cut from that, and a wide shadow would be cut with them.
+struct LookResultHalo: ViewModifier {
+    let outcome: LookResultModel.Outcome
+
+    func body(content: Content) -> some View {
+        switch LookSkin.look {
+        case .ink, .ember: content
+        // The sun's rays may stand behind it.
+        case .arcana: content.shadow(color: paper, radius: 5).shadow(color: paper, radius: 8)
+        case .tavern: content.shadow(color: InnStyle.night.opacity(0.9), radius: 7, y: 2)
+        case .observatory: content.shadow(color: outcome == .victory ? ObservatoryStyle.glow.opacity(0.45) : ObservatoryStyle.shade.opacity(0.8), radius: 14)
+        // Dark words in their own light: the figure may stand behind them.
+        case .gate: content.shadow(color: .white.opacity(0.95), radius: 3).shadow(color: outcome == .victory ? Color(hex: 0xFFE9A8) : .white.opacity(0.7), radius: 10)
+        default: content.shadow(color: ModernStyle.ground.opacity(0.85), radius: 6, y: 2)
+        }
+    }
+
+    private var paper: Color { Color(hex: outcome == .defeat ? 0xD9DFEB : ArcanaStyle.paper) }
+}
+
 // MARK: The deck's own cards
 
 /// Six of the chosen deck's cards for a fan or a spread on Home: its dearest spells and creatures, never lands. Empty for a moment

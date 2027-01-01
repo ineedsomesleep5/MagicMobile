@@ -156,6 +156,7 @@ struct ScreenTouchActivity: UIViewRepresentable {
 
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
             activity.note()
+            activity.touches.send()
             state = .failed
         }
 

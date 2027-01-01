@@ -198,13 +198,15 @@ extension GraphicsContext {
 struct EmberSweep: View {
     let p: CGFloat
     let heading: CGFloat
+    /// How much longer the last stripe is, so that the page before is gone under it.
+    var tail: CGFloat = 250
 
     var body: some View {
         if p > 0, p < 1 {
             Canvas { context, size in
                 let u = size.width / 780
                 if heading < 0 { context.translateBy(x: size.width, y: 0); context.scaleBy(x: -1, y: 1) }
-                for (color, late, tail) in [(EmberStyle.magenta, 0, 0), (EmberStyle.cyan, 0.05, 0), (EmberStyle.ink, 0.1, 250)] as [(UInt32, CGFloat, CGFloat)] {
+                for (color, late, tail) in [(EmberStyle.magenta, 0, 0), (EmberStyle.cyan, 0.05, 0), (EmberStyle.ink, 0.1, tail)] as [(UInt32, CGFloat, CGFloat)] {
                     let q = min(1, max(0, (p - late) / 0.9)), x = (-1500 + (3200 + tail) * q * q * (3 - 2 * q)) * u
                     var path = Path()
                     path.addLines([CGPoint(x: x - (400 + tail) * u, y: -10), CGPoint(x: x + 1060 * u, y: -10), CGPoint(x: x + 700 * u, y: size.height + 10), CGPoint(x: x - (760 + tail) * u, y: size.height + 10)]); path.closeSubpath()
@@ -294,48 +296,43 @@ struct EmberMomentGround: View {
     }
 }
 
-/// A draft's gold card as it turns: seen edge-on it flares like a star, two rings run out from it, sparks fly, and its name lands on
-/// its foot letter by letter and goes again. `progress` runs 0 to 1 over `length`.
-struct EmberCardFlare: View, Animatable {
-    static let length = 1.9
-    /// When the turning card stands on its edge.
-    static let edge = 0.14
-    var progress: Double
+// MARK: A gold card turns over
+
+extension EmberSplash {
+    /// Seen edge-on it flares like a star, two rings run out from it and sparks fly.
+    static func gold(card: CGRect, t: Double, edge: Double, in context: GraphicsContext) {
+        let middle = CGPoint(x: card.midX, y: card.midY), flare = sin(EmberTime.part(t, edge - 0.12, 0.3) * .pi)
+        context.emberGlow(middle, card.width * 1.3, EmberStyle.gold, 0.5 * (1 - EmberTime.part(t, 0.4, 0.8)) * EmberTime.part(t, 0, 0.1) + 0.5 * flare)
+        if flare > 0 {
+            var star = context
+            star.blendMode = .plusLighter; star.opacity = flare
+            star.addFilter(.shadow(color: Color(hex: EmberStyle.gold), radius: 14))
+            let thin = card.width * 0.02 * (1 + flare)
+            star.fill(Path(ellipseIn: CGRect(x: middle.x - thin, y: middle.y - card.height, width: 2 * thin, height: 2 * card.height)), with: .color(.white))
+            star.fill(Path(ellipseIn: CGRect(x: middle.x - card.width * 1.5, y: middle.y - 2, width: card.width * 3, height: 4)), with: .color(.white))
+        }
+        for (start, long) in [(edge + 0.1, 0.6), (edge + 0.24, 0.75)] {
+            let k = EmberTime.part(t, start, long)
+            if k > 0 { context.emberRing(middle, card.width * EmberTime.mix(0.28, 1.5, EmberTime.out(k)), 7 * (1 - k) + 1.5, 1 - k, EmberStyle.gold) }
+        }
+        context.emberSparks(t - edge - 0.1, at: middle, count: 60, seed: 77, colors: [EmberStyle.gold, 0xFFFFFF, EmberStyle.cyan, 0xFF9BE0], speed: card.width * 3.4, life: 1.05, fall: 210)
+    }
+}
+
+/// Its name lands on its foot letter by letter and goes again.
+struct EmberCardName: View {
     let name: String
-    var animatableData: Double { get { progress } set { progress = newValue } }
+    let card: CGSize
+    @State private var gone = false
+    @Environment(\.magicReduceMotion) private var reduceMotion
 
     var body: some View {
-        if progress > 0, progress < 1 {
-            let t = progress * Self.length
-            GeometryReader { proxy in
-                let card = proxy.size, pad = card.width * 1.1, middle = CGPoint(x: pad + card.width / 2, y: pad + card.height / 2)
-                Canvas { context, _ in
-                    let flare = sin(EmberTime.part(t, Self.edge - 0.12, 0.3) * .pi)
-                    context.emberGlow(middle, card.width * 1.3, EmberStyle.gold, 0.5 * (1 - EmberTime.part(t, 0.5, 0.9)) * EmberTime.part(t, 0, 0.1) + 0.5 * flare)
-                    if flare > 0 {
-                        var star = context
-                        star.blendMode = .plusLighter; star.opacity = flare
-                        star.addFilter(.shadow(color: Color(hex: EmberStyle.gold), radius: 14))
-                        let thin = card.width * 0.02 * (1 + flare)
-                        star.fill(Path(ellipseIn: CGRect(x: middle.x - thin, y: middle.y - card.height, width: 2 * thin, height: 2 * card.height)), with: .color(.white))
-                        star.fill(Path(ellipseIn: CGRect(x: middle.x - card.width * 1.5, y: middle.y - 2, width: card.width * 3, height: 4)), with: .color(.white))
-                    }
-                    for (start, long) in [(Self.edge + 0.1, 0.6), (Self.edge + 0.24, 0.75)] {
-                        let k = EmberTime.part(t, start, long)
-                        if k > 0 { context.emberRing(middle, card.width * EmberTime.mix(0.28, 1.5, EmberTime.out(k)), 7 * (1 - k) + 1.5, 1 - k, EmberStyle.gold) }
-                    }
-                    context.emberSparks(t - Self.edge - 0.1, at: middle, count: 60, seed: 77, colors: [EmberStyle.gold, 0xFFFFFF, EmberStyle.cyan, 0xFF9BE0], speed: card.width * 3.4, life: 1.4, fall: 210)
-                }
-                .frame(width: card.width + 2 * pad, height: card.height + 2 * pad).offset(x: -pad, y: -pad)
-                word(card, t)
-            }
-            .allowsHitTesting(false).accessibilityHidden(true)
-        }
-    }
-
-    private func word(_ card: CGSize, _ t: Double) -> some View {
         let words = EmberStyle.loud(ShowcaseText.short(name)), size = min(card.width * 0.3, card.width * 1.1 / max(EmberLetters.width(words), 0.01))
-        return LookBigWord(text: words, delay: Self.edge + 0.3) { EmberLine(text: words, size: size, fill: .gold, align: .center) }
-            .rotationEffect(.degrees(-5)).position(x: card.width / 2, y: card.height * 0.86).opacity(1 - EmberTime.part(t, Self.length - 0.25, 0.25))
+        if !reduceMotion {
+            LookBigWord(text: words, delay: BoardFXSceneArt.edge + 0.3) { EmberLine(text: words, size: size, fill: .gold, align: .center) }
+                .rotationEffect(.degrees(-5)).position(x: card.width / 2, y: card.height * 0.86).opacity(gone ? 0 : 1)
+                .onAppear { withAnimation(.easeOut(duration: 0.25).delay(1.65)) { gone = true } }
+                .accessibilityHidden(true)
+        }
     }
 }

@@ -19,9 +19,11 @@ struct ArenaSeatPortrait: View {
                                glow: mark == .attackable ? ArenaPalette.attackGlow : mark == .target ? ArenaPalette.targetGlow : nil,
                                commanderReady: commanderReady)
         } else {
-            LookPortrait(model: LookPortraitModel(player: player, name: name, diameter: diameter, viewer: viewer, active: active, mark: mark,
-                                                  commanderReady: commanderReady))
-                .frame(width: diameter, height: diameter)
+            BoardFXLife(playerID: player.playerId, life: player.life) { life in
+                LookPortrait(model: LookPortraitModel(player: player, name: name, diameter: diameter, viewer: viewer, active: active, mark: mark,
+                                                      commanderReady: commanderReady, shownLife: life))
+            }
+            .frame(width: diameter, height: diameter)
         }
     }
 }

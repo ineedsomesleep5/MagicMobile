@@ -74,6 +74,7 @@
 		1727D1559181C15656820F6B /* creature-dragon-1.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 704C43AD2F32E4C1F3409DCD /* creature-dragon-1.m4a */; };
 		17AF48820DE92A70CCEE17E2 /* PortraitInteractionPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6975249AF3F911A584D24C03 /* PortraitInteractionPolicy.swift */; };
 		17D75322AC32988D39F6FAC0 /* OnDeviceSnapshotAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CB96C4C95B38B6E59222035 /* OnDeviceSnapshotAdapter.swift */; };
+		18BBE69B5FA0A1E5E5EA9889 /* BoardFXShowStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A111EA75529E78BA518D9EA /* BoardFXShowStage.swift */; };
 		18FB3374E4AFAF43EE8BF15F /* victory.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 7FF561DB43FE4DF98719736F /* victory.m4a */; };
 		191AC59D6E1BAEA63B16B906 /* OFL-sourceserif4.txt in Resources */ = {isa = PBXBuildFile; fileRef = C15AD5CF075ED1E3B4217098 /* OFL-sourceserif4.txt */; };
 		198A2BDE0A1DC0C325237D45 /* CardInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57CCC8D8CFFD96DEFA45872E /* CardInspector.swift */; };
@@ -127,6 +128,7 @@
 		2B38F98D3D22B37D9BB75BDC /* OFL-gloock.txt in Resources */ = {isa = PBXBuildFile; fileRef = F9609136A5C21FA2B0E71471 /* OFL-gloock.txt */; };
 		2C93DC5E9DB263096537BCE7 /* InnPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E93485E8066F69A1A95D070 /* InnPages.swift */; };
 		2D0E7347998A60BE2ABB1EFF /* CardArtChoices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FD71A423A045EF8C0EF95F1 /* CardArtChoices.swift */; };
+		2D21A1D3D534B867E23E9B71 /* BoardFXMomentStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D8F7C7305E8E403EE9E78B7 /* BoardFXMomentStage.swift */; };
 		2D886E3D009FAEF0C18B9AED /* GameAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = C517B494AE8A569903D65937 /* GameAudio.swift */; };
 		2D8F2CB2E8F59573D2AD3CC7 /* EmberPlacementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 912AB6AC87C69D383D143E77 /* EmberPlacementTests.swift */; };
 		2EF1C52DADBBD5AB50B27933 /* ArcanaWorld.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04D279B1413C1261EEFB16DD /* ArcanaWorld.swift */; };
@@ -231,6 +233,7 @@
 		5071C1B04ED998C6A26FE479 /* NativeDeckEDHREC.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65450701680391D2656331EA /* NativeDeckEDHREC.swift */; };
 		50B69277F14CD3D7A68B0F4F /* OFL-figtree.txt in Resources */ = {isa = PBXBuildFile; fileRef = C5CFEA9FD25535FE94D9C7F4 /* OFL-figtree.txt */; };
 		50BF7D06B2BBBE2E1533857C /* OnDeviceDeckPersistenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB39789F444BECD1BC439F88 /* OnDeviceDeckPersistenceTests.swift */; };
+		5114108ED0F3EE244D6E61E4 /* BoardFXShow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6D4B718B1EFE3B1D5B1DE43 /* BoardFXShow.swift */; };
 		516AC408CFC16252D0E92EAC /* card-play.caf in Resources */ = {isa = PBXBuildFile; fileRef = EEE51DD4D0DF3B78F159CEFD /* card-play.caf */; };
 		51828A792E7D76CC8BEA8707 /* ObservatoryPermanent.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9F71A04B630140511E61FE7 /* ObservatoryPermanent.swift */; };
 		52EFF0E9F5732E24F902C1EC /* BoardEventTimelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EFABF9DAD47FA0A068E750D /* BoardEventTimelineTests.swift */; };
@@ -245,6 +248,7 @@
 		54A69CDC4089687732987FF0 /* shuffle.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 0874A2EB2BEDFB73C09B079F /* shuffle.m4a */; };
 		54EF23C4A3A23B37A0EAF05C /* DeckStudioCompletionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAD8E45FEB2F53AE9F7E397A /* DeckStudioCompletionTests.swift */; };
 		553AB2472E9D51782D1584E7 /* OnDeviceSetupUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6110FD6C7D0281A6D0C9E48A /* OnDeviceSetupUITests.swift */; };
+		55470AE53DEF3AF87E89792A /* BoardFXMomentsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F96462EB08F3489B3F7BDAE3 /* BoardFXMomentsTests.swift */; };
 		5550111D15D1B86EAAD8BDE4 /* GameUndo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C9B67FE84A4DC2A4871043E /* GameUndo.swift */; };
 		555FB4530CAFD820FCA59ACE /* ObservatoryPortrait.swift in Sources */ = {isa = PBXBuildFile; fileRef = A93C20C13D56FABE6A1D0A23 /* ObservatoryPortrait.swift */; };
 		558D5C8E7E5E3307CD0946EE /* DeckRecommenderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA8600E6442C0AA19E170CEB /* DeckRecommenderTests.swift */; };
@@ -277,6 +281,7 @@
 		5E82B0354531BE656FD288E4 /* AlegreyaSans-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6934DBA517436BC9E0DC1269 /* AlegreyaSans-ExtraBold.ttf */; };
 		5EA3E765AB0D7296B133AB03 /* PortraitBoardViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1651ED86A5E5198391D83BD3 /* PortraitBoardViews.swift */; };
 		5F53AD094381EFC1E8596D42 /* DeckStudioCatalogueSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63F4F02C617422F9012E10C2 /* DeckStudioCatalogueSearch.swift */; };
+		5F8FBAC06CE568E46CB46A56 /* BoardFXMoments.swift in Sources */ = {isa = PBXBuildFile; fileRef = 244D4E26A0ABC83BCB12933C /* BoardFXMoments.swift */; };
 		5FFFF2F919812D3B94FD466B /* GrimoireBinderControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58022487E5CA39B4D09E0879 /* GrimoireBinderControls.swift */; };
 		60AD4579591957F0F18F0A4D /* NativeArtworkBackgroundQueueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6278BC94062AF0C483006986 /* NativeArtworkBackgroundQueueTests.swift */; };
 		60D4F41A838B5E18061CAA7A /* ObservatoryControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCF3D5675158BDBD68E1C6F8 /* ObservatoryControls.swift */; };
@@ -511,6 +516,7 @@
 		B52E971D04B195A0CA1A310E /* EmberPile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AD41CDE7B4BFA31CCD53395 /* EmberPile.swift */; };
 		B55D6DAAEF2A69167F503BEC /* BrandMarkPaths.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4227E23BF415E9D69AF4A8D4 /* BrandMarkPaths.swift */; };
 		B560B383215D9373FCBC67CD /* book-close.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 8FCB5F336838EAC2C7DFB609 /* book-close.m4a */; };
+		B5B71E8CD808A618411255EB /* SceneReveal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B95479EAD3D7E780238736C /* SceneReveal.swift */; };
 		B688FD17BCC4EF2D9C07E0A0 /* NativeAssetDownloadsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4D2F7DAE858AB8A4CF15791 /* NativeAssetDownloadsTests.swift */; };
 		B769E063B7DDB8221057551F /* ArcanaCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83684917A2884E9BED12F9FB /* ArcanaCards.swift */; };
 		B8E607669FB987F6D7DCB12B /* EmberInk.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26244E0CFC8A53D2096B1D8E /* EmberInk.swift */; };
@@ -540,6 +546,7 @@
 		C226A496EE0E388518322E62 /* HandCardPan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 750D36F231104F825F37D72F /* HandCardPan.swift */; };
 		C2374BB0DD32637FB3C7D934 /* DeckStudioPlayViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A670B2A64B77087FF0D2D662 /* DeckStudioPlayViews.swift */; };
 		C2690FFE91E816974951A924 /* RankLadder.swift in Sources */ = {isa = PBXBuildFile; fileRef = F820BC26CBDF3740830EFC95 /* RankLadder.swift */; };
+		C3A7642366CD5391C42CC423 /* BoardFXSceneArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = D58397414BDBBB26E6A670F7 /* BoardFXSceneArt.swift */; };
 		C3E62AAA0F8D138A39319F80 /* DraftChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 858734ECB09F4870015951DA /* DraftChrome.swift */; };
 		C54403BA5FB3899FD7697181 /* ArenaBoardViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92BDB95AC64673DCB7CC6E0D /* ArenaBoardViews.swift */; };
 		C575BE41320C61F3E1F45AAE /* ObservatoryTable.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEE663638419147635E2A1D7 /* ObservatoryTable.swift */; };
@@ -608,6 +615,7 @@
 		D837FFDE559F52ED70F5B602 /* GameUploader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9457D7B0805ED4F179B2FE2A /* GameUploader.swift */; };
 		D83E4C9A68A92E7B846D9FAD /* ObservatoryGame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 824196998B33418B4E5D6156 /* ObservatoryGame.swift */; };
 		D88DC08849D680807DE5E64B /* CommanderPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = E170200DA8F0A65EBA233D74 /* CommanderPresentation.swift */; };
+		D8D785E04BBDB7331F7FBF1E /* BoardFXShowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 702316B4C5DFEED1DE503D63 /* BoardFXShowTests.swift */; };
 		D9356C6D34D8829E5AA844DE /* BattlefieldViewportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE7A1008F2215F9CB7E25B2F /* BattlefieldViewportTests.swift */; };
 		DA193835220CC8A94308CECF /* ArenaMoments.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED22240684C37CB99386AD9E /* ArenaMoments.swift */; };
 		DA51224B7A8CE7D55F56EDD8 /* CardTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C9E5FA758985C469E56A205 /* CardTile.swift */; };
@@ -835,6 +843,7 @@
 		2316B879D832E62505DB9276 /* ModernInk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModernInk.swift; sourceTree = "<group>"; };
 		23979A7622EBEC0465B4F6CB /* GateTable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GateTable.swift; sourceTree = "<group>"; };
 		23C22985C4B2F42475E6F272 /* RankedQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RankedQueue.swift; sourceTree = "<group>"; };
+		244D4E26A0ABC83BCB12933C /* BoardFXMoments.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardFXMoments.swift; sourceTree = "<group>"; };
 		24B313DBA0FBE71B848BA598 /* RankedHallViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RankedHallViews.swift; sourceTree = "<group>"; };
 		256EDD6DAC6C734324D19EC5 /* ArcanaStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArcanaStyle.swift; sourceTree = "<group>"; };
 		2595876325C29AAEED2AA4CE /* OFL-caprasimo.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OFL-caprasimo.txt"; sourceTree = "<group>"; };
@@ -909,6 +918,7 @@
 		3BF38A033170C47466959FE4 /* ModernSkin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModernSkin.swift; sourceTree = "<group>"; };
 		3C695C60408E410ACEEAFEEC /* CREDITS.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = CREDITS.txt; sourceTree = "<group>"; };
 		3CF0127F5522CC75236F94F0 /* LookTint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookTint.swift; sourceTree = "<group>"; };
+		3D8F7C7305E8E403EE9E78B7 /* BoardFXMomentStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardFXMomentStage.swift; sourceTree = "<group>"; };
 		3DCFECDBEB73D66939CFBB6D /* HowToPlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HowToPlayView.swift; sourceTree = "<group>"; };
 		3F115A72318220840B79B9C4 /* SourceSerif4-Variable.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "SourceSerif4-Variable.ttf"; sourceTree = "<group>"; };
 		3F8228132EF1ECF344A0504C /* DeckStudioOrganizationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckStudioOrganizationView.swift; sourceTree = "<group>"; };
@@ -980,6 +990,7 @@
 		58D050F76646C26B69A4656F /* DeckStudioDesignTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckStudioDesignTokens.swift; sourceTree = "<group>"; };
 		592630ACFEBA2C259D86A03A /* OnDeviceYieldPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceYieldPolicyTests.swift; sourceTree = "<group>"; };
 		596DD22EE93138299473D1A0 /* FriendMessagesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendMessagesTests.swift; sourceTree = "<group>"; };
+		5A111EA75529E78BA518D9EA /* BoardFXShowStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardFXShowStage.swift; sourceTree = "<group>"; };
 		5A19490FCDD133EBBC4F84E0 /* OFL-barlowcondensed.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OFL-barlowcondensed.txt"; sourceTree = "<group>"; };
 		5A20C15FBCE26120822EFAC6 /* OfficialPrecons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfficialPrecons.swift; sourceTree = "<group>"; };
 		5A3AD25E36EAC5A475AF5E31 /* GameBoardZones.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameBoardZones.swift; sourceTree = "<group>"; };
@@ -1044,6 +1055,7 @@
 		6ED2F44FB820678044D81EE2 /* GateControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GateControls.swift; sourceTree = "<group>"; };
 		6F6F1767F9E475879861BD00 /* ObservatoryCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObservatoryCards.swift; sourceTree = "<group>"; };
 		6FAAF062D54C6CA4FDE0C963 /* TokenDownloadCoverageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenDownloadCoverageTests.swift; sourceTree = "<group>"; };
+		702316B4C5DFEED1DE503D63 /* BoardFXShowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardFXShowTests.swift; sourceTree = "<group>"; };
 		704C43AD2F32E4C1F3409DCD /* creature-dragon-1.m4a */ = {isa = PBXFileReference; path = "creature-dragon-1.m4a"; sourceTree = "<group>"; };
 		7097D40BBC8309738BF54B7F /* ui-close.caf */ = {isa = PBXFileReference; path = "ui-close.caf"; sourceTree = "<group>"; };
 		70F43584EC41195947F43412 /* LookMenus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookMenus.swift; sourceTree = "<group>"; };
@@ -1153,6 +1165,7 @@
 		9AC15F3E94E4CC7556DD91C0 /* ArenaPlayPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArenaPlayPanel.swift; sourceTree = "<group>"; };
 		9B58B29A295BD7033CC534DC /* ComboLoopTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComboLoopTests.swift; sourceTree = "<group>"; };
 		9B7A28D6C74C34A9AE62C4F9 /* DeckStudioPlaySelectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckStudioPlaySelectionTests.swift; sourceTree = "<group>"; };
+		9B95479EAD3D7E780238736C /* SceneReveal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneReveal.swift; sourceTree = "<group>"; };
 		9BBD7C24C0A74B484A9C5321 /* BoardFXCardMoments.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardFXCardMoments.swift; sourceTree = "<group>"; };
 		9BC0EAEA663F3051BA202B5A /* DeckStudioEditorTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckStudioEditorTools.swift; sourceTree = "<group>"; };
 		9C33FED3CA1F5E0E947C4DA2 /* InnWorld.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InnWorld.swift; sourceTree = "<group>"; };
@@ -1323,11 +1336,13 @@
 		D44F2F347C21EF4479E825E8 /* BoardFXMotionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardFXMotionTests.swift; sourceTree = "<group>"; };
 		D458C598A9612BDCDFEEA174 /* ArenaBoardModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArenaBoardModel.swift; sourceTree = "<group>"; };
 		D51558CE2A95A63F47A0752B /* EmberFigure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmberFigure.swift; sourceTree = "<group>"; };
+		D58397414BDBBB26E6A670F7 /* BoardFXSceneArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardFXSceneArt.swift; sourceTree = "<group>"; };
 		D59BA72DAE656609C8EA9241 /* OnDeviceMessageLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceMessageLog.swift; sourceTree = "<group>"; };
 		D5A810408B7BAD86EF851937 /* NativeArtworkCatalogueTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeArtworkCatalogueTests.swift; sourceTree = "<group>"; };
 		D5ADEEA6719E8EF6079D8800 /* PortraitInteractionPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PortraitInteractionPolicyTests.swift; sourceTree = "<group>"; };
 		D5E4AACDE96163B504BEBF74 /* OnDeviceStartingRoll.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceStartingRoll.swift; sourceTree = "<group>"; };
 		D5EFF094705A33D7CAD6CDB8 /* ObservatoryPile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObservatoryPile.swift; sourceTree = "<group>"; };
+		D6D4B718B1EFE3B1D5B1DE43 /* BoardFXShow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardFXShow.swift; sourceTree = "<group>"; };
 		D72088319B0DF9344D2E19DA /* NativeDownloadsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeDownloadsView.swift; sourceTree = "<group>"; };
 		D85119B244EA048B9997D2B1 /* deck-recommendations.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "deck-recommendations.json"; sourceTree = "<group>"; };
 		D899EA3E444F74DB075F31FA /* Lessons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lessons.swift; sourceTree = "<group>"; };
@@ -1419,6 +1434,7 @@
 		F820BC26CBDF3740830EFC95 /* RankLadder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RankLadder.swift; sourceTree = "<group>"; };
 		F839A6F55284552D59CECB83 /* Award.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Award.swift; sourceTree = "<group>"; };
 		F9609136A5C21FA2B0E71471 /* OFL-gloock.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OFL-gloock.txt"; sourceTree = "<group>"; };
+		F96462EB08F3489B3F7BDAE3 /* BoardFXMomentsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardFXMomentsTests.swift; sourceTree = "<group>"; };
 		F9AD099BE0D0997A027D58EE /* response-alert.m4a */ = {isa = PBXFileReference; path = "response-alert.m4a"; sourceTree = "<group>"; };
 		F9C1C8BA1FBA059403F52107 /* ai-decks.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "ai-decks.json"; sourceTree = "<group>"; };
 		F9C7F1985BCD3636167CFE7F /* OnDeviceDeckResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceDeckResolver.swift; sourceTree = "<group>"; };
@@ -1753,10 +1769,15 @@
 				08B31234CE659DD15F6E67C4 /* BoardCardPresentation.swift */,
 				B892F4CD432E22F7B9F3DB29 /* BoardEventTimeline.swift */,
 				9BBD7C24C0A74B484A9C5321 /* BoardFXCardMoments.swift */,
+				244D4E26A0ABC83BCB12933C /* BoardFXMoments.swift */,
+				3D8F7C7305E8E403EE9E78B7 /* BoardFXMomentStage.swift */,
 				45133D0C03F7FF3AE21109F6 /* BoardFXMotion.swift */,
 				A88AD9394CF2AA027E75D115 /* BoardFXOverlay.swift */,
+				D58397414BDBBB26E6A670F7 /* BoardFXSceneArt.swift */,
 				86B4FEA650C904138F1CFA2B /* BoardFXScenes.swift */,
 				42BED0731F12A5926DA34D5C /* BoardFXShaders.metal */,
+				D6D4B718B1EFE3B1D5B1DE43 /* BoardFXShow.swift */,
+				5A111EA75529E78BA518D9EA /* BoardFXShowStage.swift */,
 				072F9B13F9E8267A6C52657C /* BoardFXStage.swift */,
 				2BE2372CCB2AC6B33985735F /* BoardFXSurface.swift */,
 				DF9DCCA6FD608F763C72ABDA /* BoardZoneReference.swift */,
@@ -1843,6 +1864,7 @@
 				AB97F71C7BB6CE1666D6C0EF /* PrivacyInfo.xcprivacy */,
 				C7BA23D5B9BCF29F6619B8FB /* PromptCommandBuilder.swift */,
 				0A9A667D38A7AF46FA16AC90 /* RelayTransport.swift */,
+				9B95479EAD3D7E780238736C /* SceneReveal.swift */,
 				69FB4EFD7DCF6C6D092069A3 /* ScryfallPicture.swift */,
 				03776AA5903A753166553C23 /* SoundLabView.swift */,
 				0AD60948F8D19A72F2D63236 /* StartingRollDice.swift */,
@@ -1934,7 +1956,9 @@
 				5A8C48894646240146FC220E /* BoardCardPresentationTests.swift */,
 				5EFABF9DAD47FA0A068E750D /* BoardEventTimelineTests.swift */,
 				40D5A7FEE956B81D23EAE228 /* BoardFieldTests.swift */,
+				F96462EB08F3489B3F7BDAE3 /* BoardFXMomentsTests.swift */,
 				D44F2F347C21EF4479E825E8 /* BoardFXMotionTests.swift */,
+				702316B4C5DFEED1DE503D63 /* BoardFXShowTests.swift */,
 				2F4E6F7237174E453B09E62B /* BoardZoneReferenceTests.swift */,
 				C4BBB00054743C8266F5341E /* Build19LogicTests.swift */,
 				DA3E6B77F45884B349C71CC9 /* CardArtChoicesTests.swift */,
@@ -2812,10 +2836,15 @@
 				6E84A7D990DBB9DABFDC44DB /* BoardChrome.swift in Sources */,
 				3ECBD0A4221A9460BDBCEF32 /* BoardEventTimeline.swift in Sources */,
 				F19E49FA67043E6BC9991B4D /* BoardFXCardMoments.swift in Sources */,
+				2D21A1D3D534B867E23E9B71 /* BoardFXMomentStage.swift in Sources */,
+				5F8FBAC06CE568E46CB46A56 /* BoardFXMoments.swift in Sources */,
 				1C5F9E196DE931DBC7C160F6 /* BoardFXMotion.swift in Sources */,
 				ED9559C4B716A8AD998A780F /* BoardFXOverlay.swift in Sources */,
+				C3A7642366CD5391C42CC423 /* BoardFXSceneArt.swift in Sources */,
 				01D3AB39B9649D6DAFA8D1C0 /* BoardFXScenes.swift in Sources */,
 				4ADA44346770FB8EB262E358 /* BoardFXShaders.metal in Sources */,
+				5114108ED0F3EE244D6E61E4 /* BoardFXShow.swift in Sources */,
+				18BBE69B5FA0A1E5E5EA9889 /* BoardFXShowStage.swift in Sources */,
 				E7FCF06FA6DE25588E4F2FC4 /* BoardFXStage.swift in Sources */,
 				CD8ABD2766B72493E4ADA7BE /* BoardFXSurface.swift in Sources */,
 				3478F7C6C5A4D2F3A46A5758 /* BoardField.swift in Sources */,
@@ -3158,6 +3187,7 @@
 				FED287C198B6E7FE9A302621 /* RankedQueue.swift in Sources */,
 				5D56ABF686E1F6E0510FC7C2 /* RecentTables.swift in Sources */,
 				93AE8EDBC74EC80CEDDF60D4 /* RelayTransport.swift in Sources */,
+				B5B71E8CD808A618411255EB /* SceneReveal.swift in Sources */,
 				C6AE4B11ECE15631CD77143C /* ScryfallPicture.swift in Sources */,
 				1B06820CA88696CD49C16F49 /* SeasonPass.swift in Sources */,
 				3031B3E70C2C6B1B9AFE8AD3 /* SeasonPassViews.swift in Sources */,
@@ -3193,7 +3223,9 @@
 				D9356C6D34D8829E5AA844DE /* BattlefieldViewportTests.swift in Sources */,
 				72FA1D858A9A1330698E8054 /* BoardCardPresentationTests.swift in Sources */,
 				52EFF0E9F5732E24F902C1EC /* BoardEventTimelineTests.swift in Sources */,
+				55470AE53DEF3AF87E89792A /* BoardFXMomentsTests.swift in Sources */,
 				25DB606D5A833627F77387A8 /* BoardFXMotionTests.swift in Sources */,
+				D8D785E04BBDB7331F7FBF1E /* BoardFXShowTests.swift in Sources */,
 				DEFA301471296E85F33B09E4 /* BoardFieldTests.swift in Sources */,
 				D786849AAF75733AD7291FD6 /* BoardZoneReferenceTests.swift in Sources */,
 				53DB4EABEA8F6D7B6209DB23 /* Build19LogicTests.swift in Sources */,

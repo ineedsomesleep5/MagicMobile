@@ -331,10 +331,10 @@ struct ArenaHeroMedallion: View {
 
     private var lifePlaque: some View {
         Group {
-            if player.isOut {
-                Text("Out").font(ArenaMenuStyle.label(diameter * 0.17, .bold)).foregroundStyle(Color.gray)
-            } else {
-                BoardFXLife(playerID: player.playerId, life: player.life) { life in
+            BoardFXLife(playerID: player.playerId, life: player.life) { life in
+                if player.isOut, life == player.life {
+                    Text("Out").font(ArenaMenuStyle.label(diameter * 0.17, .bold)).foregroundStyle(Color.gray)
+                } else {
                     Text("\(life)")
                         .font(ArenaMenuStyle.title(diameter * 0.26, .bold))
                         .monospacedDigit()
@@ -1063,6 +1063,8 @@ struct ArenaStackCard: View {
     var fallbackSource: ZoneCard? = nil
     /// Plays the landing: only the first time this object shows, not again when the one above it resolves.
     var lands = true
+    /// It comes out of an opponent's hand: face down, and turns over as it lands.
+    var opens = false
     let inspect: (ZoneCard) -> Void
     let openStack: () -> Void
 
@@ -1075,6 +1077,7 @@ struct ArenaStackCard: View {
     @AppStorage(BoardFXLevel.key) private var fxLevel = BoardFXLevel.defaultValue
     /// The card settles onto the stack with a little overshoot.
     @State private var settled = false
+    @State private var opened = false
     /// While the landing plays: when it started.
     @State private var landedAt: Date?
     private static let landing: Double = 0.55
@@ -1096,6 +1099,7 @@ struct ArenaStackCard: View {
 
     var body: some View {
         content
+            .modifier(ArenaDealtCard(face: opened || !opens || !lands ? 1 : 0, width: size.width))
             .scaleEffect(settled || !lands ? 1 : 1.07)
             .background {
                 if let landedAt {
@@ -1114,7 +1118,8 @@ struct ArenaStackCard: View {
             .onAppear {
                 // The reference's landing: the card settles with a little overshoot in a bloom of its colour, a shine
                 // runs across it and a few motes drift off (Caleb, 2026-10-21: no rays). About half a second, light only.
-                guard lands, !reduceMotion, BoardFXLevel(rawValue: fxLevel) != .off else { settled = true; return }
+                guard lands, !reduceMotion, BoardFXLevel(rawValue: fxLevel) != .off else { settled = true; opened = true; return }
+                withAnimation(.easeInOut(duration: 0.3)) { opened = true }
                 withAnimation(.spring(response: 0.42, dampingFraction: 0.6)) { settled = true }
                 let start = BoardFXTime.now
                 landedAt = start
@@ -3276,7 +3281,7 @@ struct ArenaGameResultView: View {
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
                 if LookSkin.look != .ember {
-                    LookBigWord(text: word, quiet: result == .defeat, delay: 0.15) { LookResultWord(word: word, outcome: result) }
+                    LookBigWord(text: word, quiet: result == .defeat, delay: 0.15) { LookResultWord(word: word, outcome: result) }.modifier(LookResultHalo(outcome: result))
                         .accessibilityAddTraits(.isHeader).padding(.horizontal, 20)
                 }
                 if settled {

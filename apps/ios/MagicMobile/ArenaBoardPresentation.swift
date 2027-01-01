@@ -460,6 +460,7 @@ struct ArenaBattlefieldCard: View {
     @Environment(\.cardFrames) private var cardFrames
     /// A mana payment is open: what can pay glows orange.
     @Environment(\.arenaPaying) private var paying
+    @Environment(\.untapWave) private var untapWave
 
     private var showsTapped: Bool { card.tapped == true && !(arena && card.isAttacking == true) }
 
@@ -874,7 +875,12 @@ struct ArenaBattlefieldCard: View {
                                                 commander: BattlefieldRow.isCommander(card), count: count, seen: seen))
             .frame(width: width, height: height)
             .opacity(card.isPhasedOut ? 0.42 : 1)
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: card.tapped)
+            .animation(tapAnimation, value: card.tapped)
+    }
+
+    /// Tapping is at once; a row that untaps together does it as a wave (BoardFXWave).
+    private var tapAnimation: Animation? {
+        reduceMotion ? nil : .easeInOut(duration: BoardFXWave.turn).delay(card.tapped == true ? 0 : BoardFXWave.delay(untapWave[card.instanceId] ?? 0))
     }
 
     /// What today's glow says, in words. A land you may tap shows nothing until you pay: its border already speaks.
@@ -1091,7 +1097,7 @@ struct ArenaBattlefieldCard: View {
             }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: card.isPhasedOut)
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: card.tapped)
+        .animation(tapAnimation, value: card.tapped)
         // On the Arena table the tile lies on the table with the plate's own camera (ArenaTableLean).
         .modifier(ArenaTableLeanEffect())
     }

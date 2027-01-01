@@ -161,12 +161,22 @@ enum LookLetterStage {
         func middle(_ index: Int) -> CGPoint { let slice = sheet.slice(index); return CGPoint(x: full.minX + slice.midX, y: full.midY) }
 
         if splash { under(timing, at: time, word: word, foot: foot, tall: tall, count: count, middle: middle, colors: colors, in: &context) }
+        if timing.manner == .neon {
+            // All of them first: a letter's shadow never lies over the letter before it.
+            for index in 0..<count {
+                let piece = sheet.piece(index).offsetBy(dx: full.minX, dy: full.minY)
+                EmberSplash.shadows(image, timing.pose(index, at: time), tall: tall, at: CGPoint(x: middle(index).x, y: full.midY), shake: shake, piece: piece, in: full, context)
+            }
+        }
         for index in 0..<count {
             let pose = timing.pose(index, at: time)
             guard pose.opacity > 0, pose.reveal > 0 else { continue }
             let slice = sheet.slice(index).offsetBy(dx: full.minX, dy: full.minY), centre = CGPoint(x: slice.midX, y: slice.midY)
-            if timing.manner == .neon { EmberSplash.shadows(image, pose, tall: tall, at: centre, shake: shake, piece: sheet.piece(index).offsetBy(dx: full.minX, dy: full.minY), in: full, context) }
-            context.drawLayer { layer in
+            // Ember's letters fade as a whole, so that their light meets no half-clear rim.
+            let whole = timing.manner == .neon, shown = whole ? 1 : pose.opacity
+            var stage = context
+            if whole { stage.opacity = pose.opacity }
+            stage.drawLayer { layer in
                 // Modern's words stay behind the line they rise from.
                 if timing.manner == .slide { layer.clip(to: Path(CGRect(x: full.minX, y: full.minY, width: full.width, height: foot + 5 - full.minY))) }
                 layer.translateBy(x: centre.x + pose.x * tall + shake.width, y: centre.y + pose.y * tall + shake.height)
@@ -177,11 +187,13 @@ enum LookLetterStage {
                 if timing.manner == .gild { open.size.width *= pose.reveal }
                 if timing.manner == .stone { open = CGRect(x: slice.minX, y: slice.midY - slice.height / 2 * pose.reveal, width: slice.width, height: slice.height * pose.reveal) }
                 layer.clip(to: timing.manner.lean == 0 ? Path(open) : sheet.piece(index).offsetBy(dx: full.minX, dy: full.minY))
-                layer.opacity = pose.opacity
+                layer.opacity = shown
                 layer.draw(image, in: full)
                 guard pose.heat > 0.01 else { return }
-                layer.opacity = pose.opacity * pose.heat
+                layer.opacity = shown * pose.heat
                 layer.clipToLayer { $0.draw(image, in: full) }
+                // Ember's letters have a dark rim, which stays dark: only their faces glow.
+                if timing.manner == .neon { layer.blendMode = .overlay; layer.fill(Path(full), with: .color(.white)) }
                 layer.fill(Path(timing.manner.lean == 0 ? slice : slice.insetBy(dx: -slice.height, dy: 0)), with: .color(colors.hot))
             }
         }

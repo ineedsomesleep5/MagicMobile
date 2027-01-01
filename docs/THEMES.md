@@ -63,10 +63,10 @@ chosen), headlines in leaning white metal with dots in their foot, one yellow sl
 - **One body.** What lies inside a plate's frame and what steps over it are two pictures of one rect (`EmberPlacement.Layer`), tested too.
 - **Board.** `EmberTile` paints a permanent as one finished picture, off the main thread, once for each state (5 to 11 ms on a Mac, 45 to 95 ms to cut a figure, once an
   art). `EmberTileFace` keeps the last picture until the next is ready.
-- **Motion** (`EmberMotion`, after `v2/film/film.js`). One `EmberMoment` for each moment, gone when it ends: letters land white-hot and cool, plates fly in, the slab lands last
-  and a light crosses it once. Home plays its opening in full after a start and after a win, later pages at a third of the time. `EmberVersus` opens a game (three stripes,
-  two halves, lightning, VS held for five frames); `EmberCardFlare` turns a draft's gold card. At rest a page is still; on the board only the seam and the candle
-  move. Reduce Motion fades.
+- **Motion** (after `v2/film/film.js`) runs on the shared layer (docs/MOTION.md, "Each style's own"): the numbers are `LookManner.neon`, the drawing is `EmberMotion` (splash, stripes, turn
+  word, moment page, gold card) and `EmberVersus` (upright and sideways, two plans of one scene). Headlines land through `LookBigWord` without the splash; `emberFly` is `lookArrive` with
+  Ember's own numbers. Home plays its opening in full after a start and after a game, later pages at a third of the time. At rest a page is still; on the board only the seam and
+  the candle move. Letters lean, so `LookManner.lean` cuts a word between them along that line.
 - Its paintings are ours: `scripts/looks/ember_table.swift` makes the table, the seam and the candle; `ember-night` and `ember-clash` are the designer's (Codex).
 
 ## How a look is built on iOS (2026-12-31)

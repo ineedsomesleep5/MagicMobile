@@ -125,9 +125,9 @@ struct ArcanaTurnWord: View {
             star
             LookBigWord(text: title, pace: 1.5) {
                 Text(ArcanaStyle.curly(title)).font(ArcanaStyle.font(.title, 44))
-                    .foregroundStyle(Color(hex: mine ? 0xFFDF92 : 0xDCE6FF)).shadow(color: Color(hex: ArcanaStyle.shade, opacity: 0.95), radius: 6, y: 1)
-                    .lineLimit(1).minimumScaleFactor(0.5)
+                    .foregroundStyle(Color(hex: mine ? 0xFFDF92 : 0xDCE6FF)).lineLimit(1).minimumScaleFactor(0.5)
             }
+            .shadow(color: Color(hex: ArcanaStyle.shade, opacity: 0.95), radius: 6, y: 1)
             star
         }
         .frame(width: 360, height: 90)

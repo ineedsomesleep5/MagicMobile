@@ -181,9 +181,9 @@ struct RankCeremonyOverlay: View {
             LookBigWord(text: change.after.title, quiet: !promoted, ready: stage >= 3) {
                 Text(change.after.title)
                     .font(ArenaMenuStyle.title(44)).foregroundStyle(ArenaMenuStyle.text)
-                    .shadow(color: (promoted ? change.after.tier.tint : .black).opacity(0.7), radius: LookSkin.look == .ink ? 0 : 14)
                     .minimumScaleFactor(0.6).lineLimit(1)
             }
+            .shadow(color: (promoted ? change.after.tier.tint : .black).opacity(0.7), radius: LookSkin.look == .ink ? 0 : 14)
             Text(placed ? String(localized: "Placed")
                  : promoted ? (tierChange ? String(localized: "New rank") : String(localized: "Ranked up"))
                  : String(localized: "Ranked down"))
