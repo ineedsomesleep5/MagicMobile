@@ -310,7 +310,12 @@ struct GateMomentGround: View {
                 if won {
                     RadialGradient(colors: [.white.opacity(0.9), Color(hex: 0xFFE79A, opacity: 0.4), .clear], center: .center, startRadius: disc * 0.2, endRadius: disc * 0.95)
                         .frame(width: disc * 2, height: disc * 2).position(spot).opacity(landed ? 0.75 : 0).animation(.easeOut(duration: 0.8), value: model.landed)
-                } else { Color(hex: 0x14264A, opacity: 0.55).blendMode(.multiply) }
+                } else {
+                    // After sunset: blue on the stone, and night at the foot, where the words stand.
+                    Color(hex: 0x2A3A6A, opacity: 0.82).blendMode(.multiply)
+                    LinearGradient(stops: [.init(color: Color(hex: 0x101A3C, opacity: 0), location: 0.5), .init(color: Color(hex: 0x101A3C, opacity: 0.55), location: 0.7),
+                                           .init(color: Color(hex: 0x101A3C, opacity: 0.9), location: 1)], startPoint: .top, endPoint: .bottom)
+                }
             }
             .frame(width: size.width, height: size.height, alignment: .topLeading)
             .clipped()
