@@ -79,7 +79,7 @@ struct InkVersus: View {
 
     private var theirs: some View {
         let w = size.width, top = max(model.insets.top, 20), others = model.opponents
-        let left = w * 0.25, each = (w + 10 - left) / CGFloat(max(1, others.count)), nameHigh: CGFloat = others.count > 1 ? 34 : 58
+        let left = w * 0.25, each = (w + 10 - left) / CGFloat(max(1, others.count)), nameHigh: CGFloat = others.count > 1 ? 50 : 58
         return ZStack(alignment: .topLeading) {
             half(true).fill(Color(hex: Self.cold))
             InkCap(above: top, width: w)
@@ -98,8 +98,10 @@ struct InkVersus: View {
                     name(one, width: w * 0.9, tall: 40, edge: .leading).frame(width: w - 28, alignment: .topTrailing).offset(x: 14, y: top + 8)
                 } else {
                     ForEach(Array(others.enumerated()), id: \.element.id) { index, seat in
-                        name(seat, width: each - 12, tall: 23, edge: .leading).frame(width: each - 6, alignment: .topLeading)
-                            .offset(x: left + each * CGFloat(index) + 12, y: top + 10 - CGFloat(index) * 9)
+                        // A strip is narrow: a long name takes two lines, and the last one ends before the screen does.
+                        let x = left + each * CGFloat(index) + 10, room = min(each - 4, w - 6 - x)
+                        name(seat, width: room - 4, tall: 23, edge: .leading, lines: 2).frame(width: room, alignment: .topLeading)
+                            .offset(x: x, y: top + 10 - CGFloat(index) * 9)
                     }
                 }
             }
@@ -123,16 +125,17 @@ struct InkVersus: View {
     }
 
     /// The commander in Ink's capitals, the player beside their rank under it.
-    private func name(_ seat: LookVersusModel.Seat, width: CGFloat, tall: CGFloat, edge: HorizontalAlignment) -> some View {
-        let fit = InkShout.fit(seat.title, width: width, height: tall * 1.3, tall: tall, most: 1)
+    private func name(_ seat: LookVersusModel.Seat, width: CGFloat, tall: CGFloat, edge: HorizontalAlignment, lines: Int = 1) -> some View {
+        let high = lines == 1 ? tall * 1.3 : tall * 2, line: CGFloat = lines == 1 ? 4.5 : 3
+        let fit = InkShout.fit(seat.title, width: width, height: high, tall: tall, edge: line, most: lines)
         return VStack(alignment: edge, spacing: 2) {
-            LookBigWord(text: seat.title, delay: seat.mine ? 0.10 : 0.02, pace: 1.4) { InkShout(fit: fit, drop: 3).fixedSize() }
-                .frame(height: fit.height)
-            HStack(spacing: 6) {
-                if let tier = seat.tier { RankEmblem(tier: tier, size: 26) }
+            LookBigWord(text: seat.title, delay: seat.mine ? 0.10 : 0.02, pace: 1.4) { InkShout(fit: fit, edge: line, drop: lines == 1 ? 3 : 2).fixedSize() }
+                .frame(height: lines == 1 ? fit.height : high, alignment: .bottom)
+            HStack(spacing: lines == 1 ? 6 : 3) {
+                if let tier = seat.tier { RankEmblem(tier: tier, size: lines == 1 ? 26 : 22) }
                 if let player = seat.name {
-                    Text(player).font(InkStyle.font(.label, 18)).foregroundStyle(Color(hex: InkStyle.bone)).lineLimit(1).minimumScaleFactor(0.72)
-                        .padding(.horizontal, 9).frame(height: 24).background(InkSlab(cut: 4, rise: 0).fill(Color(hex: InkStyle.ink)))
+                    Text(player).font(InkStyle.font(.label, lines == 1 ? 18 : 17)).foregroundStyle(Color(hex: InkStyle.bone)).lineLimit(1).minimumScaleFactor(0.72)
+                        .padding(.horizontal, lines == 1 ? 9 : 7).frame(height: 24).background(InkSlab(cut: 4, rise: 0).fill(Color(hex: InkStyle.ink)))
                 }
             }
             .lookArrive(seat.mine ? 4 : 2)

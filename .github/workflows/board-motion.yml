@@ -82,6 +82,10 @@ jobs:
           for one in ${SCENE//,/ }; do
             IFS=@ read -r scene table level <<< "$one"
             scripts/ci/board_motion_record.sh "$RUNNER_TEMP/MagicMobile.app" "$scene" "$RUNNER_TEMP/film" "${table:-radio-night}" "${level:-full}" < /dev/null
+            # The clip at true speed and its contact sheet, cut here and not on anybody's laptop. The film is kept either way.
+            film=$RUNNER_TEMP/film/$scene-${table:-radio-night}; case "${level:-full}" in full) ;; *) film=$film-$level ;; esac
+            LABEL=$(python3 -c 'import sys; print({"gate": "The Gate"}.get(sys.argv[1], sys.argv[1].replace("-", " ").title()))' "${table:-radio-night}") ROWS=6 COLS=12 \
+              bash scripts/ci/board_motion_clip.sh "$film.mp4" "$film" < /dev/null || echo "::warning::no clip of $one"
           done
       - uses: actions/upload-artifact@v4
         if: always()
