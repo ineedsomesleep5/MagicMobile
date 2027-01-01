@@ -188,7 +188,7 @@ Tavern brass dust from under it; Observatory seven small stars joined by a fine 
 **Only Ink** (`manner.bursts`): white heat, the star, rings that run out from a deed, short strokes and splashes, a shaking board. Everywhere else a deed is answered by a soft light that spreads. The bent ring, the whirl's wet ring and the ring of a heavy
 hit are matter, not comic signs, and stay in every look.
 
-On the board: a commander's name goes through `LookLetterStage.draw`, faster if it must be so that it stands by 0.95 s; the combo's number slams only in Ink, elsewhere its arcs turn and the number changes; the dark is `ArenaDim.color`, the look's own night; the flash
+On the board: a commander's name stands under its card (`BoardFXShow.nameSpot`) and goes through `LookLetterStage.draw`, faster if it must be so that it stands by 0.95 s; the combo's number slams only in Ink, elsewhere its arcs turn and the number changes; the dark is `ArenaDim.color`, the look's own night; the flash
 is half as strong outside Ink.
 
 ## Filming

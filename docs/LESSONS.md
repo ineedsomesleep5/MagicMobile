@@ -7,6 +7,13 @@ lost time to a trap, or learned how a tool or service really behaves.
 Write an entry for what the next agent would otherwise rediscover. Skip what the code, a commit
 message or another doc already makes plain. Link to that doc instead.
 
+## Words on the effects stage: on the look's plate, in their own place (2027-01-01)
+
+Words drawn inside the stage's `Canvas` can't use a look's views, so "Mirelle is out" stood on one black box in all six. Anything said on a plate goes through
+`BoardFXStage.notice` (shown by `BoardFXNotice` on `LookPlate`). A big word gets a place with a test, not an offset from the nearest thing: a commander's name was pushed up
+from its card and ended behind it (`BoardFXShow.nameSpot`, `testACommandersNameIsNeverBehindItsCard`). A film fixture that plays on to the result must call
+`LookSkin.use(playing:)` each time it draws, as the app does, or a light look's page shows night letters on paper.
+
 ## A mark that shows twice: look for the board it was first made for (2027-01-01)
 
 Night and the storm count lay on the opponent's life in every new look. `boardPhasePresentation` (`Board/NativeGameView.swift`) hangs them under the classic board's top bar
