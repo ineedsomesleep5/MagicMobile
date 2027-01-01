@@ -23,7 +23,8 @@ struct GateArt<Content: View>: View {
     @State private var shown: GatePicture?
 
     var body: some View {
-        content(shown?.name == name ? shown : nil)
+        // Whatever hangs on a view that draws nothing never runs: the niche is empty until its picture is there, and its loader was too.
+        ZStack { content(shown?.name == name ? shown : nil) }
             .background {
                 if let name { loader(name).frame(width: 1, height: 1).clipped().opacity(0).id(name) }
             }
