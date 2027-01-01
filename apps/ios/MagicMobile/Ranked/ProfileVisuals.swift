@@ -266,7 +266,7 @@ struct RankHistoryChart: View {
             let foot = y(max(low, entry.low))
             var rule = Path(); rule.move(to: CGPoint(x: 0, y: foot)); rule.addLine(to: CGPoint(x: size.width, y: foot))
             context.stroke(rule, with: .color(ArenaMenuStyle.veil(0.1)), lineWidth: 1)
-            context.draw(Text(entry.tier.name).font(ArenaMenuStyle.font(12, .semibold)).foregroundStyle(LookSkin.current.light ? ArenaMenuStyle.text : entry.tier.tint.opacity(0.9)),
+            context.draw(Text(entry.tier.name).font(ArenaMenuStyle.font(LookSkin.look == .today ? 12 : 14, .semibold)).foregroundStyle(LookSkin.current.light ? ArenaMenuStyle.text : entry.tier.tint.opacity(0.9)),
                          at: CGPoint(x: 0, y: foot - 9), anchor: .leading)
         }
         var area = Path(), line = Path()

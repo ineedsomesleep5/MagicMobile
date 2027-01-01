@@ -116,8 +116,7 @@ struct ArcanaIcon: View {
         if let name = Self.own[symbol] {
             Image("arcana-" + name).renderingMode(.template).resizable().frame(width: size, height: size)
         } else {
-            let line = symbol.replacingOccurrences(of: ".fill", with: "")
-            Image(systemName: UIImage(systemName: line) == nil ? symbol : line).font(.system(size: size * 0.76, weight: .medium))
+            Image(sign: LookGlyph.line(symbol)).font(.system(size: size * 0.76, weight: .medium))
         }
     }
 }

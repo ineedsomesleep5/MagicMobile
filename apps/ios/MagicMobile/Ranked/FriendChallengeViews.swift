@@ -25,7 +25,7 @@ struct ChallengeInviteBanner: View {
                 Text(String(localized: "\(challenge.challenger ?? String(localized: "A friend")) challenges you"))
                     .font(ArenaMenuStyle.font(15, .heavy)).lineLimit(1).minimumScaleFactor(0.75)
                 Text(challenge.isRanked ? String(localized: "Ranked · counts for both") : String(localized: "Quick Match · friendly"))
-                    .font(ArenaMenuStyle.font(12, .regular)).opacity(0.8)
+                    .font(ArenaMenuStyle.font(LookSkin.look == .today ? 12 : 14, .regular)).opacity(LookSkin.look == .today ? 0.8 : 1)
             }
             Spacer(minLength: 4)
             Button(String(localized: "Decline"), action: decline)

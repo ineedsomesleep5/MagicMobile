@@ -266,7 +266,7 @@ enum ArcanaArt {
             UIColor.arcana(ArcanaStyle.tab, 0.86).setFill()
             rounded(CGRect(origin: .zero, size: box), min(6, box.height / 2)).fill()
             for (index, name) in names.enumerated() {
-                guard let sign = (name.isEmpty ? UIImage(systemName: "person.2.fill") : UIImage(named: name))?.withTintColor(.arcana(ArcanaStyle.ivory), renderingMode: .alwaysOriginal),
+                guard let sign = (name.isEmpty ? UIImage.sign("person.2.fill") : UIImage(named: name))?.withTintColor(.arcana(ArcanaStyle.ivory), renderingMode: .alwaysOriginal),
                       sign.size.width > 0, sign.size.height > 0 else { continue }
                 let fit = min(size / sign.size.width, size / sign.size.height)
                 let middle = CGPoint(x: pad + CGFloat(index) * (size + gap) + size / 2, y: box.height / 2)
