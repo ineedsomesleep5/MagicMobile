@@ -175,7 +175,10 @@ struct RankCeremonyOverlay: View {
             .saturation(!promoted && stage >= 1 ? 0.3 : 1)
             .brightness(promoted && stage == 1 ? 0.15 : 0)
             .shadow(color: (promoted ? change.before.tier.tint : .black).opacity(stage == 1 ? 0.9 : 0.4), radius: stage == 1 ? 30 : 8)
-            .transition(promoted ? .scale(scale: 1.8).combined(with: .opacity)
+            // One picture, and a fade of its own: under the new badge's bouncing spring it stayed a hair above nothing, and its division tag
+            // stood there alone at full strength.
+            .compositingGroup()
+            .transition(promoted ? .scale(scale: 1.8).combined(with: .opacity).animation(.easeOut(duration: 0.22))
                                  : .offset(y: 260).combined(with: .opacity))
     }
 
