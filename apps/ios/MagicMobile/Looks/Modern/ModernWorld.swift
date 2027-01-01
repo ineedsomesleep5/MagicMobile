@@ -25,11 +25,14 @@ struct ModernPanelHead: View {
 /// name on a heavy rule; a free one is an empty line.
 struct ModernTableTile: View {
     let model: LookTableTileModel
+    @Environment(\.verticalSizeClass) private var tall
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(model.title).font(ModernStyle.font(.serif(.heavy), size: 38)).tracking(-1.3).foregroundStyle(ModernStyle.ink)
                 .lineLimit(1).minimumScaleFactor(0.6).frame(height: 48)
+                // Clear of the packs.
+                .padding(.trailing, model.draft ? 128 : 0)
             HStack(alignment: .bottom, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     if let waited = model.waited { Text(waited).font(.system(size: 14, weight: .semibold)).foregroundStyle(ArenaMenuStyle.gold) }
@@ -62,10 +65,11 @@ struct ModernTableTile: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// The host's commander at the right, out to the page's edge, with no edge of its own.
+    /// The host's commander at the right, out to the page's edge, with no edge of its own. With the phone on its side two tables stand side by
+    /// side, and a picture ends with its own.
     private var picture: some View {
         GeometryReader { proxy in
-            let wide = proxy.size.width * 0.66 + 20, tall = proxy.size.height - 46
+            let out: CGFloat = tall == .compact ? 0 : 20, wide = proxy.size.width * 0.66 + out, high = proxy.size.height - 46
             Group {
                 if model.draft {
                     ZStack {
@@ -73,16 +77,16 @@ struct ModernTableTile: View {
                         pack(.artifacts, turn: 12, x: wide * 0.17)
                         pack(.creatures, turn: 0, x: 0)
                     }
-                    .frame(width: wide, height: tall).offset(x: wide * 0.24, y: 16).clipped()
+                    .frame(width: wide, height: high).offset(x: wide * 0.24, y: 16).clipped()
                 } else {
-                    ArenaArt(name: model.commander ?? "Command Tower", variant: .inspection, focus: 0.2).frame(width: wide, height: tall)
+                    ArenaArt(name: model.commander ?? "Command Tower", variant: .inspection, focus: 0.2).frame(width: wide, height: high)
                 }
             }
             .mask {
                 LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black.opacity(0.5), location: 0.34), .init(color: .black.opacity(0.95), location: 0.72)], startPoint: .leading, endPoint: .trailing)
                     .mask(LinearGradient(stops: [.init(color: .black, location: 0.45), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
             }
-            .offset(x: proxy.size.width + 20 - wide)
+            .offset(x: proxy.size.width + out - wide)
         }
         .allowsHitTesting(false).accessibilityHidden(true)
     }

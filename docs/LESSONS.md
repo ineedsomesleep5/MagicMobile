@@ -49,6 +49,8 @@ gone at the first picture, whatever its removal transition said, and a page chan
   needs a transition that hides it: with `.identity`, or none, a removed view still stands there for as long as the change around it is animated.
 - While the new page is built the phone is busy, and the old page's removal runs on all the same. Two transitions that must share an edge need one clock: the new page writes how far it is
   (`LookPageTurn.swept`), the old one reads it.
+- A page that is laid out tipped (`rotation3DEffect`) has no screen edges: its `safeAreaInsets` are 0 and `ignoresSafeArea` does nothing, and in the app that stayed so when it stood
+  again. Tavern's Home came back a head too low, its sheets with a black strip above and below. Tip it with a `GeometryEffect` and `.ignoredByLayout()`.
 - A value computed from an `Animatable`'s own progress is animated a second time by the transaction and runs behind: `.animation(nil) { $0.opacity(x) }`.
 - A page change can be tried on the Mac in seconds: a small Catalyst app with `LookMotion.swift`, `LookManner.swift` and two plain pages, `usleep` in the new one's body, pictures by
   `drawHierarchy`. That doesn't see a moving `Canvas` (it shows an old picture of it), so the sweep itself is judged on film.
