@@ -315,6 +315,8 @@ struct DeckStudioPlayIssues: View {
 /// setup screen follows the same rule).
 @MainActor
 enum DeckStudioDeckColors {
+    /// A deck whose colours aren't known yet: no symbol is shown, never the colourless one.
+    nonisolated static let unknown = ["?"]
     private static var cache: [[String]: [String]] = [:]
 
     @discardableResult
