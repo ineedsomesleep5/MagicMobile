@@ -37,9 +37,9 @@ struct EmberStanding {
     }
 
     /// `plain` leaves the figure as the art has it, without the two lights and the dark line round it.
-    static func make(_ art: CGImage, gaze: CGPoint?, plain: Bool = false) -> EmberStanding? {
+    static func make(_ art: CGImage, gaze: CGPoint?, plain: Bool = false, lifted given: (figure: CGImage, mask: FigureFit.Mask, face: CGRect?)? = nil) -> EmberStanding? {
         let gaze = gaze ?? ArtFocus.gaze(art)
-        guard let lifted = FigureCutout.lift(art, gaze: gaze), lifted.face != nil || gaze != nil else { return nil }
+        guard let lifted = given ?? FigureCutout.lift(art, gaze: gaze), lifted.face != nil || gaze != nil else { return nil }
         let mask = lifted.mask, w = mask.width, h = mask.height, body = mask.body()
         let all = mask.filled.reduce(0) { $0 + ($1 ? 1 : 0) }, main = body.reduce(0) { $0 + ($1 ? 1 : 0) }
         // A head the cutting has lost (a flame, a hood of smoke): the eye goes where nothing stands.

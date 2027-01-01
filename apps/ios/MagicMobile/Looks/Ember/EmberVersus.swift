@@ -59,7 +59,7 @@ struct EmberVersusScene: View {
     /// Seconds since the page changed.
     let clock: Double
 
-    /// The sides set out under the stripes, and meet (`LookManner.meets`).
+    /// The sides set out under the stripes, so that the last one opens on them, and meet (`LookManner.meets`).
     static let wipe = 0.24, meet = 0.3
     /// VS has landed, and nothing moves for five frames.
     static let blow = 0.68, hold = 5.0 / 60
@@ -74,7 +74,7 @@ struct EmberVersusScene: View {
     var body: some View {
         let t = t
         // Along the cut, a little more than the whole of it.
-        let gone = 1.15 * (1 - EmberTime.out(EmberTime.part(t, 0, Self.meet))), along = CGSize(width: (plan.high.x - plan.low.x) * gone, height: (plan.high.y - plan.low.y) * gone)
+        let gone = 1.15 * (1 - EmberTime.out(EmberTime.part(clock, 0.1, Self.wipe + Self.meet - 0.1))), along = CGSize(width: (plan.high.x - plan.low.x) * gone, height: (plan.high.y - plan.low.y) * gone)
         let shake = EmberTime.shake(t, [(Self.meet, 13), (0.62, 10), (Self.blow, 10), (0.92, 8), (1.06, 8)])
         ZStack(alignment: .topLeading) {
             // The town every menu stands before, until the stripes have crossed it.
@@ -96,7 +96,7 @@ struct EmberVersusScene: View {
             }
             .offset(shake).opacity(clock < Self.wipe ? 0 : 1)
             if t >= 0.28, t < 0.52 { Color(hex: 0xFF7AD0).opacity(0.62 * (1 - EmberTime.part(t, 0.28, 0.24))).blendMode(.plusLighter) }
-            EmberSweep(p: clock / 0.5, heading: 1, tail: 0)
+            EmberSweep(p: clock / 0.44, heading: 1, tail: -320)
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading).clipped()
     }
@@ -144,18 +144,20 @@ struct EmberVersusScene: View {
     private func name(_ seat: LookVersusModel.Seat, _ part: EmberVersusPlan.Part, fill: EmberInk.Fill, color: UInt32, trailing: Bool, at start: Double, _ t: Double) -> some View {
         let words = EmberVersus.words(seat), lines = part.split.map { [words[..<$0].joined(separator: " "), words[$0...].joined(separator: " ")] } ?? [words.joined(separator: " ")]
         let side: Alignment = trailing ? .bottomTrailing : .bottomLeading, all = part.name.union(part.line), small = plan.theirs.count > 1 && !seat.mine
+        let top = part.name.maxY < part.line.minY
+        let player = EmberLine(text: [seat.name, seat.tier?.name].compactMap { $0 }.joined(separator: " · "), size: small ? 17 : max(19, 25 * plan.unit), fill: .plain(color), align: trailing ? .trailing : .leading)
+            .frame(height: part.line.height).opacity(EmberTime.part(t, start + 0.18, 0.15))
         return VStack(alignment: trailing ? .trailing : .leading, spacing: 0) {
-            EmberLine(text: [seat.name, seat.tier?.name].compactMap { $0 }.joined(separator: " · "), size: small ? 17 : max(19, 25 * plan.unit), fill: .plain(color), align: trailing ? .trailing : .leading)
-                .frame(height: part.line.height).opacity(EmberTime.part(t, start + 0.18, 0.15))
-            Spacer(minLength: 0)
+            if !top { player; Spacer(minLength: 0) }
             VStack(alignment: trailing ? .trailing : .leading, spacing: part.letters * 0.2) {
                 ForEach(lines.indices, id: \.self) { index in
                     LookBigWord(text: lines[index], delay: Self.wipe + Self.hold + start + 0.12 * Double(index), pace: 1.4) { EmberLine(text: lines[index], size: part.letters, fill: fill, align: trailing ? .trailing : .leading) }
                 }
             }
+            if top { Spacer(minLength: 0); player }
         }
         .frame(width: all.width, height: all.height, alignment: side)
-        .rotationEffect(.degrees(-EmberVersusPlan.lean), anchor: trailing && plan.wide ? .bottomLeading : trailing ? .bottomTrailing : .bottomLeading)
+        .rotationEffect(.degrees(-EmberVersusPlan.lean), anchor: top ? .topTrailing : .bottomLeading)
         .offset(x: all.minX, y: all.minY)
     }
 
@@ -258,21 +260,25 @@ private struct EmberVersusArt: View {
         .allowsHitTesting(false).accessibilityHidden(true)
     }
 
-    /// Darker the further from the head.
+    /// Darker the further from the head, and there every grey takes the side's colour.
     private func dusk(_ night: Color) -> some View {
         let at = part.head.isEmpty ? CGPoint(x: part.box.midX, y: part.box.midY) : CGPoint(x: part.head.midX, y: part.head.midY), far = max(part.box.width, part.box.height)
-        return RadialGradient(stops: [.init(color: night.opacity(0), location: 0), .init(color: night.opacity(0), location: 0.38), .init(color: night.opacity(0.6), location: 1)], center: unit(at), startRadius: 0, endRadius: far)
+        let color = Color(hex: over ? 0xC81E78 : 0x12A8BC)
+        return ZStack {
+            RadialGradient(stops: [.init(color: color.opacity(0), location: 0.16), .init(color: color.opacity(0.5), location: 0.6)], center: unit(at), startRadius: 0, endRadius: far).blendMode(.color)
+            RadialGradient(stops: [.init(color: night.opacity(0), location: 0), .init(color: night.opacity(0), location: 0.38), .init(color: night.opacity(0.6), location: 1)], center: unit(at), startRadius: 0, endRadius: far)
+        }
             .frame(width: plan.size.width * 2, height: plan.size.height * 2).offset(x: -plan.size.width / 2, y: -plan.size.height / 2)
     }
 
     /// Cyan on your side, magenta on theirs, strongest at the cut.
     private var glow: some View {
-        let color = Color(hex: over ? EmberStyle.magenta : EmberStyle.cyan), from = plan.cut(0.5), far = (plan.wide ? plan.size.width * 0.2 : plan.size.height * 0.26) * (over ? -1 : 1) * (plan.wide ? -1 : 1)
+        let color = Color(hex: over ? EmberStyle.magenta : EmberStyle.cyan), from = plan.cut(0.5), far = (plan.wide ? plan.size.width * 0.2 : plan.size.height * 0.17) * (over ? -1 : 1) * (plan.wide ? -1 : 1)
         // Square to the cut.
         let dx = plan.high.x - plan.low.x, dy = plan.high.y - plan.low.y, long = hypot(dx, dy), to = CGPoint(x: from.x - dy / long * far, y: from.y + dx / long * far)
         return ZStack {
             // What is light there takes the colour; what is dark stays dark.
-            LinearGradient(stops: [.init(color: color, location: 0), .init(color: color.opacity(0.4), location: 0.5), .init(color: color.opacity(0), location: 1)], startPoint: unit(from), endPoint: unit(to)).opacity(0.55).blendMode(.overlay)
+            LinearGradient(stops: [.init(color: color, location: 0), .init(color: color.opacity(0.4), location: 0.5), .init(color: color.opacity(0), location: 1)], startPoint: unit(from), endPoint: unit(to)).opacity(0.5).blendMode(.overlay)
             LinearGradient(stops: [.init(color: color.opacity(0.42), location: 0), .init(color: color.opacity(0), location: 0.32)], startPoint: unit(from), endPoint: unit(to)).blendMode(.screen)
         }
         .frame(width: plan.size.width * 2, height: plan.size.height * 2).offset(x: -plan.size.width / 2, y: -plan.size.height / 2)
@@ -283,9 +289,11 @@ private struct EmberVersusArt: View {
 
     /// Under the name.
     private func shade(_ night: Color) -> some View {
-        let all = part.name.union(part.line), ink = Color(hex: EmberStyle.ink)
-        return LinearGradient(stops: [.init(color: ink.opacity(0), location: 0), .init(color: ink.opacity(0.6), location: 0.5), .init(color: ink.opacity(over && !plan.wide ? 0 : 0.8), location: 1)], startPoint: .top, endPoint: .bottom)
-            .frame(width: plan.size.width * 2, height: all.height + 60 * plan.unit + (over && !plan.wide ? 70 * plan.unit : plan.size.height * 1.1 - all.maxY)).offset(x: -plan.size.width / 2, y: all.minY - 60 * plan.unit)
+        let all = part.name.union(part.line), ink = Color(hex: over ? 0x22052C : 0x04121F), top = part.name.maxY < part.line.minY, size = plan.size, soft = 60 * plan.unit, foot = !top && over && !plan.wide
+        let from = top ? -size.height / 10 : all.minY - soft, to = top ? plan.words(part)[0].maxY + soft : foot ? all.maxY + 50 * plan.unit : size.height * 1.1
+        return LinearGradient(stops: top ? [.init(color: ink.opacity(0.9), location: 0), .init(color: ink.opacity(0.7), location: 0.55), .init(color: ink.opacity(0), location: 1)]
+                                  : [.init(color: ink.opacity(0), location: 0), .init(color: ink.opacity(0.6), location: 0.5), .init(color: ink.opacity(foot ? 0 : 0.8), location: 1)], startPoint: .top, endPoint: .bottom)
+            .frame(width: size.width * 2, height: to - from).offset(x: -size.width / 2, y: from)
     }
 }
 

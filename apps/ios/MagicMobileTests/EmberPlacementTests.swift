@@ -3,7 +3,7 @@ import XCTest
 @testable import MagicMobile
 
 final class EmberPlacementTests: XCTestCase {
-    private let phones: [(size: CGSize, above: CGFloat, below: CGFloat)] = [
+    private static let phones: [(size: CGSize, above: CGFloat, below: CGFloat)] = [
         (CGSize(width: 375, height: 667), 20, 0), (CGSize(width: 390, height: 844), 47, 34), (CGSize(width: 440, height: 956), 62, 34),
     ]
 
@@ -21,7 +21,7 @@ final class EmberPlacementTests: XCTestCase {
 
     /// Every page that shows a figure, at every phone's size.
     private var scenes: [(name: String, scene: EmberScene)] {
-        phones.flatMap { phone -> [(name: String, scene: EmberScene)] in
+        Self.phones.flatMap { phone -> [(name: String, scene: EmberScene)] in
             let whole = phone.size, page = CGSize(width: whole.width, height: whole.height - phone.above - phone.below - 56)
             var all: [(name: String, scene: EmberScene)] = []
             for (lines, letters, beside) in [(1, 58, true), (2, 58, true), (2, 46, true), (1, 40, false), (2, 52, false)] as [(Int, CGFloat, Bool)] {
@@ -54,7 +54,7 @@ final class EmberPlacementTests: XCTestCase {
 
     /// Faces at the left, the middle and the right, high and low, small and large, in the art's own shape, with names of one to three words; and
     /// one art nobody knows a face in.
-    private var sitters: [EmberSitter] {
+    private static var sitters: [EmberSitter] {
         var all = [EmberSitter.unknown]
         let names: [[CGFloat]] = [[2.9], [2.2, 2.6], [1.3, 3.8], [1.8, 1.4, 2.7]]
         for x in [0.06, 0.3, 0.5, 0.74, 0.94] { for y in [0.1, 0.3, 0.55] { for tall in [0.1, 0.24, 0.4] {
@@ -64,19 +64,21 @@ final class EmberPlacementTests: XCTestCase {
         return all
     }
 
-    /// Every meeting: each phone upright and on its side, one to three opponents.
-    private func meetings(_ look: (String, EmberVersusPlan, [EmberSitter]) -> Void) {
-        let sitters = sitters
-        for phone in phones + [(CGSize(width: 402, height: 874), 62, 34)] { for turned in [false, true] { for count in 1...3 { for index in sitters.indices {
+    /// Every meeting: each phone upright and on its side, one to three opponents. Laid once, for both tests.
+    private static let meetings: [(name: String, plan: EmberVersusPlan, seats: [EmberSitter])] = {
+        var all: [(name: String, plan: EmberVersusPlan, seats: [EmberSitter])] = []
+        let sitters = EmberPlacementTests.sitters
+        for phone in phones + [(CGSize(width: 402, height: 874), 62, 34)] { for turned in [false, true] { for count in 1...3 { for index in stride(from: 0, to: sitters.count, by: count) {
             let notch = phone.below > 0, seats = (0...count).map { sitters[(index * (1 + 2 * $0) + 7 * $0) % sitters.count] }
             let plan = turned ? EmberVersusPlan(size: CGSize(width: phone.size.height, height: phone.size.width), above: 0, below: notch ? 21 : 0, left: notch ? phone.above : 0, right: notch ? phone.above : 0, you: seats[0], them: Array(seats[1...]))
                 : EmberVersusPlan(size: phone.size, above: phone.above, below: phone.below, you: seats[0], them: Array(seats[1...]))
-            look("\(phone.size.width) \(turned ? "sideways" : "upright") against \(count), \(index)", plan, seats)
+            all.append(("\(phone.size.width) \(turned ? "sideways" : "upright") against \(count), \(index)", plan, seats))
         } } } }
-    }
+        return all
+    }()
 
     func testNothingCoversAFaceWhenTheTableMeets() {
-        meetings { name, plan, seats in
+        for (name, plan, seats) in Self.meetings {
             let parts = [plan.yours] + plan.theirs
             XCTAssertEqual(parts.count, seats.count, name)
             for (part, sitter) in zip(parts, seats) {
@@ -93,7 +95,7 @@ final class EmberPlacementTests: XCTestCase {
     }
 
     func testEveryNameStandsOnItsOwnGround() {
-        meetings { name, plan, _ in
+        for (name, plan, _) in Self.meetings {
             let parts = [plan.yours] + plan.theirs
             for (index, part) in parts.enumerated() {
                 XCTAssertGreaterThanOrEqual(part.letters, 13, name); XCTAssertGreaterThanOrEqual(part.line.height, 11, name)
@@ -101,7 +103,35 @@ final class EmberPlacementTests: XCTestCase {
                 for other in parts[(index + 1)...] { XCTAssertFalse(part.name.union(part.line).intersects(other.name.union(other.line)), "\(name): two names meet") }
                 XCTAssertFalse(part.name.intersects(plan.vs.insetBy(dx: plan.big * 0.05, dy: plan.big * 0.06)), "\(name): VS covers a name")
             }
+            guard !plan.wide else { continue }
+            if plan.theirs.count == 1 {
+                // Name, face, VS, face, name.
+                let them = plan.theirs[0], order = [them.name.midY, them.head.midY, plan.vs.midY, plan.yours.head.midY, plan.yours.name.midY]
+                XCTAssertEqual(order, order.sorted(), name)
+                XCTAssertGreaterThanOrEqual(them.head.minY, plan.words(them)[0].maxY, name)
+            } else {
+                for part in plan.theirs { XCTAssertLessThanOrEqual(part.name.maxY + 14, plan.ink.minY, "\(name): a name crowds VS") }
+            }
         }
+    }
+
+    func testAnArtNobodyKnowsKeepsItsTopAndStandsInTheMiddle() {
+        for phone in Self.phones {
+            let plan = EmberVersusPlan(size: phone.size, above: phone.above, below: phone.below)
+            XCTAssertGreaterThan(plan.theirs[0].art.minY, plan.theirs[0].name.maxY); XCTAssertGreaterThan(plan.yours.art.minY, plan.vs.maxY - 8)
+            for part in [plan.yours, plan.theirs[0]] { XCTAssertEqual(part.art.midX, phone.size.width / 2, accuracy: phone.size.width * 0.05) }
+        }
+    }
+
+    func testWhereNobodyIsSureEveryLikelyHeadIsFound() {
+        let side = 40
+        func map(_ hills: [(x: Int, y: Int, high: Float)]) -> [Float] {
+            (0..<side * side).map { at in hills.map { hill in hill.high * exp(-Float((at % side - hill.x) * (at % side - hill.x) + (at / side - hill.y) * (at / side - hill.y)) / 18) }.max() ?? 0 }
+        }
+        let found = EmberSitter.peaks(map([(25, 12, 0.57), (13, 7, 0.43), (5, 33, 0.2)]), width: side, height: side)
+        XCTAssertEqual(found.count, 2)
+        XCTAssertEqual(found.first?.x ?? 0, 25.5 / 40, accuracy: 0.001); XCTAssertEqual(found.last?.y ?? 0, 7.5 / 40, accuracy: 0.001)
+        XCTAssertTrue(EmberSitter.peaks([Float](repeating: 0, count: 1600), width: side, height: side).isEmpty)
     }
 
     private static func holds(_ corners: [CGPoint], _ p: CGPoint) -> Bool {

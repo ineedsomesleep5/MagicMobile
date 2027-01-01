@@ -147,6 +147,10 @@ struct EmberSitter: Equatable {
     /// heads mostly are.
     var head: CGRect?
     var others: [CGRect] = []
+    /// Where else a faceless beast's head may be: nobody is sure, so the page shows these too.
+    var maybe: [CGRect] = []
+    /// The whole figure, where a beast without a face was cut free.
+    var mass: CGRect?
     /// How wide each word of the name is, for letters of one point.
     var words: [CGFloat] = [3]
 
@@ -154,14 +158,28 @@ struct EmberSitter: Equatable {
     static let unknown = EmberSitter(size: CGSize(width: 626, height: 457), head: nil)
     var face: CGRect { head ?? Self.guess }
 
+    /// The peaks of a map that are at least seven tenths as strong as its strongest, that one first, in shares from the upper left.
+    static func peaks(_ map: [Float], width: Int, height: Int) -> [CGPoint] {
+        guard map.count == width * height, let top = map.max(), top > 0 else { return [] }
+        let reach = max(2, width / 13)
+        var found: [(Float, CGPoint)] = []
+        for y in 0..<height { for x in 0..<width where map[y * width + x] >= top * 0.7 {
+            let here = map[y * width + x]
+            guard (max(0, y - reach)...min(height - 1, y + reach)).allSatisfy({ j in (max(0, x - reach)...min(width - 1, x + reach)).allSatisfy { map[j * width + $0] <= here } }) else { continue }
+            let at = CGPoint(x: (CGFloat(x) + 0.5) / CGFloat(width), y: (CGFloat(y) + 0.5) / CGFloat(height))
+            if !found.contains(where: { hypot($0.1.x - at.x, $0.1.y - at.y) < 0.08 }) { found.append((here, at)) }
+        } }
+        return found.sorted { $0.0 > $1.0 }.prefix(3).map(\.1)
+    }
+
     static func on(_ share: CGRect, _ art: CGRect) -> CGRect {
         CGRect(x: art.minX + share.minX * art.width, y: art.minY + share.minY * art.height, width: share.width * art.width, height: share.height * art.height)
     }
 }
 
 /// Who meets whom: every commander's art fills its whole side of the cut, edge to edge, with its head large. Upright they are above the cut
-/// and you below it, on its side you left of it and they right of it; several opponents share their side as slanted slices. VS lies on the cut
-/// over both sides, each name at the outer foot of its own side, and every art is laid so that all of them miss its head.
+/// and you below it, on its side you left of it and they right of it; several opponents share their side as slanted slices. VS lies alone on the
+/// cut over both sides. Upright against one the page is mirrored: name, face, VS, face, name. Every art is laid so that all of them miss its head.
 struct EmberVersusPlan: Equatable {
     /// One commander's part of the page.
     struct Part: Equatable {
@@ -188,6 +206,11 @@ struct EmberVersusPlan: Equatable {
     /// The size of VS.
     let big: CGFloat
     private(set) var vs: CGRect
+    /// VS with its dark rim and the coloured one under it.
+    var ink: CGRect { Self.ink(vs, unit) }
+    private static func ink(_ vs: CGRect, _ k: CGFloat) -> CGRect { CGRect(x: vs.minX - 8 * k, y: vs.minY - 10 * k, width: vs.width + 20 * k, height: vs.height + 24 * k) }
+    /// Whether the one opponent's name stands at the head of the page.
+    var mirrored: Bool { !wide && theirs.count == 1 }
     private(set) var yours: Part, theirs: [Part]
 
     static let lean: CGFloat = 3
@@ -227,25 +250,24 @@ struct EmberVersusPlan: Equatable {
                 for index in 0..<count {
                     let a = -lean + each * CGFloat(index), b = a + each
                     // The line of names follows the cut and keeps over VS.
-                    let inner = max(8, a + 9), outer = min(w - 8, b - 3), foot = min(rightEnd + (leftEnd - rightEnd) * (1 - outer / w) - 14 * k, h * 0.5 - big * 0.39 - 8 * k)
+                    let inner = max(8, a + 9), outer = min(w - 8, b - 3), foot = h * 0.5 - big * 0.39 - 18 * k - 20
                     let name = CGRect(x: inner, y: foot - 62 * k, width: outer - inner, height: 62 * k)
                     theirs.append(Part(shape: Self.slice(a, b, lean, leftEnd + 60), box: CGRect(x: max(0, a), y: 0, width: min(w, b + lean) - max(0, a), height: leftEnd), name: name, line: CGRect(x: inner, y: name.minY - 18 * k, width: name.width, height: 13)))
                 }
             } else {
-                let name = CGRect(x: 16, y: h * 0.5 - big * 0.39 - 27 * k - 112 * k, width: w - 32, height: 112 * k)
-                theirs = [Part(shape: [], box: CGRect(x: 0, y: 0, width: w, height: leftEnd), name: name, line: CGRect(x: name.minX, y: name.minY - 26 * k, width: name.width, height: 17 * k))]
+                let name = CGRect(x: 16, y: max(above, 12) + 8 * k, width: w - 32, height: 96 * k)
+                theirs = [Part(shape: [], box: CGRect(x: 0, y: 0, width: w, height: leftEnd), name: name, line: CGRect(x: name.minX, y: name.maxY + 8 * k, width: name.width, height: 17 * k))]
             }
         }
         vs = .zero
         Self.set(&yours, you.words, most: 124 * k)
-        for index in theirs.indices { Self.set(&theirs[index], index < them.count ? them[index].words : [3], most: (crowd ? 46 : 112) * k) }
+        for index in theirs.indices { Self.set(&theirs[index], index < them.count ? them[index].words : [3], most: (crowd ? 46 : 112) * k, top: !wide && !crowd) }
         // VS keeps to the middle unless a face lies there and another place on the cut is free.
         let edges = EdgeRoom(top: max(above, 14) + 2, left: wide ? max(left, 8) : 8, right: wide ? max(right, 8) : 8)
         var best: (cost: CGFloat, vs: CGRect, yours: Part, theirs: [Part])?
-        for share in [0.5, 0.43, 0.57, 0.36, 0.64] as [CGFloat] {
+        for share in [0.5, 0.43, 0.57, 0.36, 0.64] as [CGFloat] where wide ? share > 0.4 : !crowd || abs(share - 0.5) < 0.1 {
             let at = cut(share), box = CGRect(x: at.x - big * 0.49, y: at.y - big * 0.39, width: big * 0.98, height: big * 0.78)
-            // With its dark rim and the coloured one under it.
-            let whole = CGRect(x: box.minX - 4 * k, y: box.minY - 4 * k, width: box.width + 14 * k, height: box.height + 16 * k)
+            let whole = Self.ink(box, k)
             let clear = [whole] + ([yours] + theirs).flatMap(words)
             var mine = yours, foes = theirs, cost = abs(share - 0.5) * 260
             cost += lay(&mine, you, clear: clear, over: false, edges, k)
@@ -265,15 +287,15 @@ struct EmberVersusPlan: Equatable {
         return [CGPoint(x: a + lean + more, y: -over), CGPoint(x: b + lean + more, y: -over), CGPoint(x: b - more, y: foot + over), CGPoint(x: a - more, y: foot + over)]
     }
 
-    /// What a part's words cover. They lean round the foot of their outer end, and the room of the player's line is as high as they rise; only
-    /// one opponent's on the upright page sink, towards the cut.
+    /// What a part's words cover. They lean round the foot of their outer end, and the room of the player's line is as high as they rise; those
+    /// at the head of the page lean round its top and sink.
     func words(_ part: Part) -> [CGRect] {
-        let all = part.name.union(part.line).insetBy(dx: -2, dy: -3), sinks = !wide && theirs.count == 1 && part.name.maxY < size.height / 2
-        return [sinks ? CGRect(x: all.minX, y: all.minY, width: all.width, height: all.height + part.name.width * sin(Self.lean * .pi / 180)) : all]
+        let all = part.name.union(part.line).insetBy(dx: -2, dy: -3), low = part.name.maxY + part.name.width * sin(Self.lean * .pi / 180) + 4
+        return [mirrored && part.name.maxY < part.line.minY ? CGRect(x: all.minX, y: all.minY, width: all.width, height: max(all.maxY, low) - all.minY) : all]
     }
 
     /// The largest letters the name's place holds, on one line or two; the place shrinks to them.
-    private static func set(_ part: inout Part, _ widths: [CGFloat], most: CGFloat) {
+    private static func set(_ part: inout Part, _ widths: [CGFloat], most: CGFloat, top: Bool = false) {
         let space: CGFloat = 0.2, room = part.name
         func long(_ words: ArraySlice<CGFloat>) -> CGFloat { max(0.3, words.reduce(0, +) + space * CGFloat(words.count - 1)) }
         let one = min(room.width / long(widths[...]), room.height / 0.72, most)
@@ -285,33 +307,42 @@ struct EmberVersusPlan: Equatable {
             }
         }
         part.letters = letters; part.split = split
-        let tall = letters * (split == nil ? 0.72 : 1.64), up = part.name.minY - part.line.minY
-        part.name = CGRect(x: room.minX, y: room.maxY - tall, width: room.width, height: tall)
-        part.line.origin.y = part.name.minY - up
+        let tall = letters * (split == nil ? 0.72 : 1.64), up = part.name.minY - part.line.minY, down = part.line.minY - part.name.maxY
+        part.name = CGRect(x: room.minX, y: top ? room.minY : room.maxY - tall, width: room.width, height: tall)
+        part.line.origin.y = top ? part.name.maxY + down : part.name.minY - up
     }
 
     /// Lays one art: its head as large as the page wants and its points allow, clear of every word, the page covered. Returns how far that is
     /// from what one would wish.
     private func lay(_ part: inout Part, _ sitter: EmberSitter, clear: [CGRect], over: Bool, _ edges: EdgeRoom, _ k: CGFloat) -> CGFloat {
-        let face = sitter.face, art = sitter.size, box = part.box
-        // Points of the page for one point of a 626 wide art: more than this is a blur.
-        let most = 1.95 * k * 626 / max(art.width, 1), cover = max(box.width / art.width, box.height / art.height * 0.8)
+        let face = sitter.face, art = sitter.size, box = part.box, known = sitter.head != nil
+        // Points of the page for one point of a 626 wide art. More is a blur, unless the head would be lost in the page or the figure small on it.
+        let one = k * 626 / max(art.width, 1), cover = max(box.width / art.width, box.height / art.height * 0.8)
         let wish = (wide ? (theirs.count > 1 && over ? 0.33 : 0.37) : box.width < size.width * 0.6 ? 0.16 : 0.2) * size.height / max(face.height * art.height, 1)
-        let first = max(cover, min(wish, most))
-        // Above the name, in the middle of what is free of VS too.
-        let x0 = max(box.minX, edges.left), x1 = min(box.maxX, size.width - edges.right), y0 = over || wide ? edges.top : box.minY + 8, y1 = part.line.minY - 4
+        let figure = sitter.mass.map { 0.7 * box.width / max($0.width * art.width, 1) } ?? 0, least = 0.09 * size.height / max(face.height * art.height, 1)
+        // Nobody knows where the head is: most of the art, from its top, in the middle.
+        let first = known ? max(cover, min(max(wish, figure), max(2.2 * one, min(2.6 * one, max(least, figure))))) : max(cover, 1.15 * one)
+        // Free of the names, in the middle of what is free of VS too.
+        let top = part.name.maxY < part.line.minY, x0 = max(box.minX, edges.left), x1 = min(box.maxX, size.width - edges.right)
+        let y0 = top ? words(part)[0].maxY + 2 : over || wide ? edges.top : box.minY + 8, y1 = top ? box.maxY : part.line.minY - 4, foot = top ? clear[0].minY : y1
         var best: (cost: CGFloat, art: CGRect, head: CGRect)?
         for scale in [1, 0.92, 0.84, 0.76, 0.68, 0.6, 0.52, 0.45, 0.37, 0.3, 0.24] as [CGFloat] {
             let zoom = first * scale, whole = CGSize(width: art.width * zoom, height: art.height * zoom), head = CGSize(width: face.width * whole.width, height: face.height * whole.height)
             guard head.width < x1 - x0, head.height < y1 - y0 else { continue }
-            let aim = CGPoint(x: wide ? (x0 + x1) / 2 + (over ? 1 : -1) * size.width * 0.03 : (x0 + x1) / 2, y: y0 + head.height / 2 + (y1 - y0 - head.height) * (wide ? 0.42 : over ? (theirs.count > 1 ? 0.4 : 0.55) : 0.8))
+            let aim = CGPoint(x: wide ? (x0 + x1) / 2 + (over ? 1 : -1) * size.width * 0.03 : (x0 + x1) / 2, y: y0 + head.height / 2 + (foot - y0 - head.height) * (wide ? 0.42 : over ? (theirs.count > 1 ? 0.4 : 0.5) : 0.8))
             for across in 0...14 { for down in 0...14 {
                 let at = CGPoint(x: x0 + (x1 - x0 - head.width) * CGFloat(across) / 14, y: y0 + (y1 - y0 - head.height) * CGFloat(down) / 14), spot = CGRect(origin: at, size: head)
                 guard !clear.contains(where: { $0.intersects(spot) }), inside(spot, part, over: over) else { continue }
                 let place = CGRect(x: at.x - face.minX * whole.width, y: at.y - face.minY * whole.height, width: whole.width, height: whole.height)
+                // Without a head to go by the art stands in the middle and keeps its top.
+                if !known, abs(place.midX - (x0 + x1) / 2) > (x1 - x0) / 14 + 1 || place.minY < (wide || over && !top ? 0 : top ? y0 - 6 * k : clear[0].maxY - 12 * k) - 0.5 { continue }
                 let bare = max(0, place.minX - box.minX) / box.width + max(0, box.maxX - place.maxX) / box.width + 0.45 * max(0, place.minY - box.minY) / box.height + 2 * max(0, box.maxY - place.maxY) / box.height
-                let hidden = sitter.others.filter { other in let seen = EmberSitter.on(other, place); return box.contains(CGPoint(x: seen.midX, y: seen.midY)) && clear.contains { $0.intersects(seen) } }.count
-                let cost = (1 - scale) * 420 + hypot(spot.midX - aim.x, (spot.midY - aim.y) * 1.2) / k + bare * 700 + CGFloat(hidden) * 160
+                let hidden = sitter.others.filter { other in let seen = EmberSitter.on(other, place); return box.intersects(seen) && clear.contains { $0.intersects(seen) } }.count
+                let lost = sitter.maybe.filter { other in
+                    let seen = EmberSitter.on(other, place), middle = seen.insetBy(dx: seen.width * 0.2, dy: seen.height * 0.2)
+                    return clear.contains { $0.intersects(middle) } || middle.minX < x0 || middle.maxX > x1 || !inside(middle, part, over: over)
+                }.count
+                let cost = (1 - scale) * 420 + hypot(spot.midX - aim.x, (spot.midY - aim.y) * 1.2) / k + bare * 700 + CGFloat(hidden) * (wide ? 160 : 600) + CGFloat(lost) * 300
                 if best == nil || cost < best!.cost { best = (cost, place, spot) }
             } }
         }
@@ -320,7 +351,7 @@ struct EmberVersusPlan: Equatable {
             part.art = CGRect(x: box.midX - art.width * first / 2, y: box.minY, width: art.width * first, height: art.height * first); part.head = .zero
             return 5000
         }
-        part.art = best.art; part.head = best.head; part.others = sitter.others.map { EmberSitter.on($0, best.art) }
+        part.art = best.art; part.head = best.head; part.others = (sitter.others + sitter.maybe).map { EmberSitter.on($0, best.art) }
         return best.cost
     }
 

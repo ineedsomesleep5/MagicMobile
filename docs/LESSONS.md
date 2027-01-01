@@ -1763,7 +1763,9 @@ contradicting one.
 - **Letters are cut from the finished word.** `LookBigWord` draws the word once with `ImageRenderer` and cuts it where there is least ink, so painted titles and type move
   alike and the last frame is the view itself. A view inside it must not report its place: check `\.lookSnapshot` (Observatory's Victory did).
 - **Film a look's own motion:** push to `ci/screens/motion/moments@<look>+pages@<look>` (`LookFilm.swift`, `board-motion.yml`), ten times slower, then `scripts/ci/board_motion_clip.sh`.
-- **Card art that fills half a screen (Ember's versus, 2027-01-01).** The art is only 626 by 457. What makes it hold at two points a pixel: a 3 by 3 median FIRST (the print's grain
-  grows with the picture; `CINoiseReduction` leaves salt and pepper instead), then Lanczos, a fine and a wide unsharp mask, then a colour cube made from the picture's own light round
-  the head. Colour a side with `.overlay` (darks stay dark); `.screen` over the whole side is a grey veil, keep it for a narrow band at the light itself. Where the art ends, its own
+- **Card art that fills half a screen (Ember's versus, 2027-01-01).** The art is only 626 by 457. What makes it hold at two points a pixel: a guided filter FIRST, at its own size
+  (the print's grain grows with every bit of light added; `CINoiseReduction` leaves salt and pepper), then light with a soft shoulder, then Mitchell's bicubic. No unsharp mask, no Lanczos: both draw white
+  lines along hair and shoulders once the picture is lifted. Lift by the FACE's own light, not the whole figure's: a dark cloak round a light face burns the face out. Take the haze (the darkest 4 percent) away
+  first. Coloured light belongs on the cut-out's outline only. Art without a face: Vision's attention map has several near-equal peaks (The Ur-Dragon's strongest is a small dragon in the background, and the
+  order changes when the picture is only redrawn), so show every peak from seven tenths up. Colour a side with `.overlay` (darks stay dark); `.screen` over the whole side is a grey veil, keep it for a narrow band at the light itself. Where the art ends, its own
   blurred edge colours go on (`EmberLikeness.ground`), so a head can be placed freely and nothing is ever bare. A light or shade laid over a side that slides in must be larger than the page.
