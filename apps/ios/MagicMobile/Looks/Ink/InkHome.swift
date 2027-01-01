@@ -118,7 +118,7 @@ struct InkHome: View {
                         if let bracket = content.bracket {
                             Text(bracket.title).font(InkStyle.font(.label, 21)).lineLimit(1).minimumScaleFactor(0.7)
                         }
-                        Image(systemName: "arrow.left.arrow.right").font(.system(size: 16, weight: .heavy))
+                        Image(sign: "arrow.left.arrow.right").font(.system(size: 16, weight: .heavy))
                     }
                     .foregroundStyle(Color(hex: accent)).padding(.horizontal, 14).frame(height: InkHomePlan.foot)
                 }
@@ -226,7 +226,7 @@ struct InkHome: View {
         .overlay(alignment: .topTrailing) {
             if feature.dismiss != nil {
                 LookHomeButton(role: .dismiss(feature), content: content) {
-                    Image(systemName: "xmark").font(.system(size: 14, weight: .black)).foregroundStyle(bone)
+                    Image(sign: "xmark").font(.system(size: 14, weight: .black)).foregroundStyle(bone)
                         .frame(width: 30, height: 28).background(InkSlab(cut: 5, rise: 0).fill(black))
                 }
             }

@@ -221,7 +221,7 @@ struct InkPermanent: View {
             ForEach(Array(icons.prefix(shown).enumerated()), id: \.offset) { _, icon in
                 Group {
                     if icon.textBadge != nil {
-                        Image(systemName: "person.2.fill").resizable().scaledToFit()
+                        Image(sign: "person.2.fill").resizable().scaledToFit()
                     } else if let asset = XmageCardIcon.assetName(for: icon.iconType), let image = UIImage(named: asset) {
                         Image(uiImage: image).renderingMode(.template).resizable().scaledToFit()
                     }

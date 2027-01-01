@@ -73,7 +73,7 @@ final class LookTourUITests: XCTestCase {
     private func pages(_ look: String) {
         let steps = [Step("home", "page:home", 7)] + [
             "decks", "deck", "play", "play-ranked", "play-custom", "play-friends", "play-host", "play-tables", "rankedHall", "leaderboard", "profile", "collection",
-            "draft", "draft:waiting", "draft:pack", "draft:booster", "draft:keep", "draft:build", "friends", "messages", "conversation:Ruthie", "public:ManaFiend", "search:ru", "queue", "updates", "downloads", "learn",
+            "draft", "draft:waiting", "draft:pack", "draft:booster", "draft:keep", "draft:build", "friends", "messages", "conversation:Ruthie", "public:ManaFiend", "search:ru", "queue", "updates", "downloads", "learn", "learn-table",
             "settings", "settings:look", "settings:gameplay", "settings:board", "settings:audio", "settings:display", "settings:performance", "settings:about", "settings:feedback",
         ].map { Step($0.replacingOccurrences(of: ":", with: "-"), "page:" + $0) }
         start(look, steps)
@@ -107,6 +107,14 @@ final class LookTourUITests: XCTestCase {
             XCTAssertTrue(hard.isSelected, "\(look): the level is chosen")
             capture("\(look) page play after choosing")
         case "deck", "rankedHall", "profile", "draft", "collection", "leaderboard", "public-ManaFiend": scrolled()
+        case "learn-table":
+            // The walkthrough draws the table, its button and the look's cards.
+            let on = app.buttons["howToPlay.next"]
+            for page in 2...7 {
+                guard on.waitForExistence(timeout: 3) else { return XCTFail("\(look): no way on in the walkthrough") }
+                touch(on); Thread.sleep(forTimeInterval: 1.8)
+                if [4, 5, 7].contains(page) { capture("\(look) page learn-table \(page)") }
+            }
         case "draft-pack", "draft-keep":
             // A tap tears the 3D pack; its cards fly to their places.
             let pack = app.descendants(matching: .any)["draft.pack"].firstMatch

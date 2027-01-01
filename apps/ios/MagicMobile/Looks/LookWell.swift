@@ -45,3 +45,25 @@ struct LookWell: View {
         if pressed { shape.fill(ArenaMenuStyle.veil(0.14)) }
     }
 }
+
+/// The outline of a picture standing on a page, as the chosen look cuts one; `radius` is today's.
+struct LookPicture: InsettableShape {
+    var radius: CGFloat = 12
+    var insetAmount: CGFloat = 0
+
+    func path(in rect: CGRect) -> Path {
+        let box = rect.insetBy(dx: insetAmount, dy: insetAmount), side = min(box.width, box.height)
+        switch LookSkin.look {
+        case .ink: return InkSlab(cut: max(3, side * 0.05), rise: max(1, side * 0.02)).path(in: box)
+        case .modern: return Path(roundedRect: box, cornerRadius: min(radius, 5), style: .continuous)
+        case .tavern: return Path(roundedRect: box, cornerRadius: min(radius, 8), style: .continuous)
+        // A window: an arch over a square foot.
+        case .arcana, .gate:
+            let arch = side * (LookSkin.look == .gate ? 0.3 : 0.24)
+            return UnevenRoundedRectangle(topLeadingRadius: arch, bottomLeadingRadius: 4, bottomTrailingRadius: 4, topTrailingRadius: arch, style: .continuous).path(in: box)
+        default: return Path(roundedRect: box, cornerRadius: max(0, radius - insetAmount), style: .continuous)
+        }
+    }
+
+    func inset(by amount: CGFloat) -> LookPicture { LookPicture(radius: radius, insetAmount: insetAmount + amount) }
+}

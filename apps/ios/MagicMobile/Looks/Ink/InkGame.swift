@@ -179,7 +179,7 @@ struct InkGlyph: View {
         case "chevron.right": InkArrow().frame(width: size * 0.72, height: size * 1.1).rotationEffect(.degrees(180))
         case "chevron.up": InkArrow().frame(width: size * 0.72, height: size * 1.1).rotationEffect(.degrees(90))
         case "chevron.down": InkArrow().frame(width: size * 0.72, height: size * 1.1).rotationEffect(.degrees(-90))
-        default: Image(systemName: symbol).font(.system(size: size, weight: .heavy))
+        default: Image(sign: symbol).font(.system(size: size, weight: .heavy))
         }
     }
 }

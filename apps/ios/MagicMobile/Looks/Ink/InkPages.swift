@@ -25,7 +25,7 @@ struct InkStage: View {
             LookStageButton(role: .change, model: model) {
                 HStack(spacing: 7) {
                     Text(String(localized: "Change deck"))
-                    Image(systemName: "arrow.left.arrow.right").font(.system(size: 15, weight: .heavy))
+                    Image(sign: "arrow.left.arrow.right").font(.system(size: 15, weight: .heavy))
                 }
                 .foregroundStyle(accent)
             }
@@ -242,7 +242,7 @@ struct InkProfileStage: View {
                         LookProfileButton(role: .title, model: model) {
                             HStack(spacing: 8) {
                                 Text(model.title ?? String(localized: "Title")).font(InkStyle.font(.label, 23)).lineLimit(1).minimumScaleFactor(0.65)
-                                Image(systemName: "pencil").font(.system(size: 15, weight: .black))
+                                Image(sign: "pencil").font(.system(size: 15, weight: .black))
                             }
                             .foregroundStyle(Color(hex: accent)).padding(.horizontal, 15)
                         }

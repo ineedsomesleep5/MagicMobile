@@ -388,7 +388,7 @@ struct InkHeader: View {
     }
 
     private func icon(_ symbol: String, lit: Bool) -> some View {
-        Image(systemName: symbol).font(.system(size: 21, weight: .heavy))
+        Image(sign: symbol).font(.system(size: 21, weight: .heavy))
             .foregroundStyle(Color(hex: lit ? InkStyle.accent(tint) : InkStyle.ink))
             .frame(width: 38, height: 36)
             .background { if lit { InkSlab(cut: 5, rise: 2).fill(Color(hex: InkStyle.ink)) } }
@@ -406,7 +406,7 @@ struct InkTabBar: View {
                 let lit = tab == selected
                 LookTab(tab: tab, lit: lit, select: select) {
                     VStack(spacing: 1) {
-                        Image(systemName: lit ? tab.symbol : tab.line).font(.system(size: 19, weight: .bold)).frame(height: 25)
+                        Image(sign: lit ? tab.symbol : tab.line).font(.system(size: 19, weight: .bold)).frame(height: 25)
                         Text(tab.title).font(InkStyle.font(.label, 17)).lineLimit(1).minimumScaleFactor(13 / 17)
                     }
                     .foregroundStyle(Color(hex: lit ? InkStyle.ink : InkStyle.bone))

@@ -103,6 +103,22 @@ final class DeckHeroScroll: ObservableObject {
     func forgetHeadings() { passed = []; section = nil }
 }
 
+/// A part of the deck's own heading. Past the pinned chapters the part is named there, so here it steps aside.
+struct DeckPartTitle: View {
+    let title: String
+    let count: Int
+    let scroll: DeckHeroScroll
+    @State private var above = false
+
+    var body: some View {
+        SectionTitle(title: title, count: count).opacity(above && LookSkin.look != .today ? 0 : 1).padding(.top, 14).padding(.bottom, 4)
+            .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY < (LookSkin.look == .today ? 64 : 44) } action: { [scroll] now in
+                above = now
+                scroll.heading(title, above: now)
+            }
+    }
+}
+
 /// The deck page's chapters again, at the top of the page once their own place has scrolled away, with the part of the deck
 /// you are in under them: it changes as you scroll from the creatures into the artifacts (Caleb, 2026-12-30).
 struct DeckPinnedChapters<Strip: View>: View {

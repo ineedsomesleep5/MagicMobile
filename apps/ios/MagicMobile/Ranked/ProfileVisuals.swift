@@ -345,7 +345,7 @@ struct CommanderTiles: View {
             .shadow(color: ArenaMenuStyle.shade, radius: 3).padding(10)
         }
         .frame(height: 124)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .clipShape(LookPicture(radius: 14))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "\(share.id): \(share.games) games, \(share.wins) won"))
     }
@@ -496,7 +496,7 @@ struct ProfileGameCard: View {
     private var summary: some View {
         HStack(spacing: 12) {
             ArenaArt(name: game.commander ?? "", colors: game.colors, focus: 0.15).frame(width: 52, height: 52)
-                .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                .clipShape(LookPicture(radius: 11))
             VStack(alignment: .leading, spacing: 2) {
                 Text(String(localized: "vs \(opponentText)")).font(ArenaMenuStyle.title(17)).foregroundStyle(ArenaMenuStyle.text)
                     .lineLimit(1).minimumScaleFactor(0.8)

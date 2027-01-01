@@ -149,7 +149,7 @@ private struct UpdateNewsLead: View {
             .padding(16)
         }
         .frame(height: verticalSizeClass == .compact ? 168 : 236)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .clipShape(LookPicture(radius: 18))
     }
 }
 
@@ -162,7 +162,7 @@ private struct UpdateNewsRow: View {
         HStack(alignment: .top, spacing: 14) {
             ArenaArt(name: message.art, colors: message.colors, focus: 0.3)
                 .frame(width: 112, height: 84)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .clipShape(LookPicture(radius: 12))
             VStack(alignment: .leading, spacing: 3) {
                 Text(message.title).font(ArenaMenuStyle.title(18)).foregroundStyle(ArenaMenuStyle.text)
                     .lineLimit(2).minimumScaleFactor(0.85)

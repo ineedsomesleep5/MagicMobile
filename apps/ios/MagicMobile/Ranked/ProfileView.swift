@@ -309,7 +309,7 @@ struct PlayerProfileView: View {
             HStack(alignment: .top, spacing: 14) {
                 look(String(localized: "Portrait"), width: width, identifier: "profile.customize.picture", action: { choosing = .picture }) {
                     ArenaArt(name: portrait ?? "", colors: [], focus: 0.2).frame(width: width, height: width * 1.395)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .clipShape(LookPicture(radius: 10))
                 }
                 if let openCollection {
                     // What the season pass dressed the player in; both open the Collection.
@@ -430,7 +430,7 @@ struct PlayerProfileView: View {
 
     /// One portrait: the commander's art with its name under it; "Most played" (nil) follows the games.
     private func pictureTile(_ value: String?, art: String?) -> some View {
-        let on = record.favoriteCommander == value, shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        let on = record.favoriteCommander == value, shape = LookPicture(radius: 14)
         return Button {
             GameAudio.shared.play(.uiConfirm)
             record.favoriteCommander = value

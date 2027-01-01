@@ -1099,11 +1099,7 @@ struct DeckStudioWorkspaceScreen: View {
                                 ForEach(group.rows) { cardRow($0, issues: check.issues(for: $0.id)) }
                             }
                         } header: {
-                            SectionTitle(title: group.title, count: group.count).padding(.top, 14).padding(.bottom, 4)
-                                // Past the pinned chapters this part of the deck is the one named there.
-                                .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY < (LookSkin.look == .today ? 64 : 44) } action: { [heroScroll] above in
-                                    heroScroll.heading(group.title, above: above)
-                                }
+                            DeckPartTitle(title: group.title, count: group.count, scroll: heroScroll)
                         }
                     }
     }
