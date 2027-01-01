@@ -89,7 +89,9 @@ struct EmberLikeness {
         guard let ground = blur.outputImage.flatMap({ context.createCGImage($0, from: wide.integral) }) else { return nil }
 
         let sitter = EmberSitter(size: CGSize(width: art.width, height: art.height), head: head, others: faces.filter { $0 != main }.map { $0.insetBy(dx: 0, dy: -$0.height * 0.15).offsetBy(dx: 0, dy: -$0.height * 0.1) }, maybe: places.dropFirst().map(beastHead), mass: main == nil ? standing?.place : nil)
-        return EmberLikeness(art: UIImage(cgImage: soft(sharp) ?? sharp), ground: UIImage(cgImage: ground), figure: standing.map { (UIImage(cgImage: cut(sharp, $0) ?? $0.image.cgImage ?? sharp), $0.place) }, sitter: sitter)
+        // The figure ends as softly as the art does: a wing that reaches the art's edge would stop in a straight line.
+        let gentle = soft(sharp) ?? sharp
+        return EmberLikeness(art: UIImage(cgImage: gentle), ground: UIImage(cgImage: ground), figure: standing.map { (UIImage(cgImage: cut(gentle, $0) ?? $0.image.cgImage ?? gentle), $0.place) }, sitter: sitter)
     }
 
     /// The figure in its own light before the ground in the page's.
