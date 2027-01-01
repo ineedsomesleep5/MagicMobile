@@ -42,7 +42,7 @@ struct InkPhase: View {
                 .rotationEffect(InkStyle.tilt)
                 // A little lower than painted and raised, so the feet of the letters stay inside the frame too.
                 .scaleEffect(x: scale, y: scale * 0.92)
-                .offset(x: (Self.length / 2 - Self.start - Self.frame / 2) * scale, y: -5 * scale)
+                .offset(x: (Self.length / 2 - Self.start - Self.frame / 2) * scale, y: -8 * scale)
             }
             .overlay(alignment: .bottomTrailing) { turn.opacity(wet) }
             .allowsHitTesting(false)
@@ -50,13 +50,15 @@ struct InkPhase: View {
             .task(id: word) { await write(word) }
     }
 
-    /// Type under the stroke's start, where the word has ended. It stays inside the frame: cards begin right below it. Its right
-    /// end reaches the edge of the first button.
+    /// Under the stroke's start, where the word has ended, on its own cut of ink. It keeps clear of the frame's foot, where an
+    /// attacker that steps forward reaches in. Its right end reaches the edge of the first button.
     private var turn: some View {
-        InkOutlined(text: String(localized: "Turn \(model.turn)"), size: 13.5 * scale, face: .label, edge: 1.75, line: 13 * scale)
-            .fixedSize()
+        Text(String(localized: "Turn \(model.turn)")).font(InkStyle.font(.label, 13.5 * scale)).foregroundStyle(Color(hex: InkStyle.bone))
+            .lineLimit(1).fixedSize()
+            .padding(.leading, 6 * scale).padding(.trailing, 7 * scale).frame(height: 15 * scale)
+            .background(InkSlab(cut: 4, rise: 0).fill(Color(hex: InkStyle.ink)))
             .rotationEffect(InkStyle.tilt)
-            .offset(x: 9 * scale, y: -1)
+            .offset(x: 9 * scale, y: -5 * scale)
     }
 
     private func line(_ word: Word) -> some View {

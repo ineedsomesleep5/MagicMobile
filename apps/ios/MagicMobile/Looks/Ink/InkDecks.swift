@@ -25,7 +25,7 @@ struct InkDecksPage: View {
                     LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
                         splash.id("splash")
                         Color.clear.frame(height: 0).id("decks")
-                        Section { rest } header: { if !chooser { InkDecksControls(model: model) } }
+                        Section { rest } header: { if !chooser { InkDecksControls(model: model, width: size.width) } }
                     }
                 }
                 .scrollIndicators(.hidden).scrollDismissesKeyboard(.immediately)
@@ -109,22 +109,29 @@ struct InkDecksPage: View {
 /// Search, sort, bring in, start new, and which decks show: black, and always at the top while the panels run under it.
 struct InkDecksControls: View {
     let model: LookDecksModel
+    let width: CGFloat
+
+    /// On a small phone the search field keeps its words: New deck stands beside the filters instead.
+    private var tight: Bool { width < 420 && !model.filters.isEmpty }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 6) { model.search; model.narrow; model.importDeck; model.newDeck }.padding(.horizontal, 12)
+            HStack(spacing: 6) { model.search; model.narrow; model.importDeck; if !tight { model.newDeck } }.padding(.horizontal, 12)
             if !model.filters.isEmpty {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 20) {
-                        ForEach(model.filters) { option in LookOptionButton(option: option) { InkWord(title: option.title, on: option.on, size: 17) } }
+                HStack(spacing: 4) {
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 20) {
+                            ForEach(model.filters) { option in LookOptionButton(option: option) { InkWord(title: option.title, on: option.on, size: 17) } }
+                        }
+                        .padding(.leading, 20).padding(.trailing, 14)
                     }
-                    .padding(.horizontal, 20)
+                    .scrollIndicators(.hidden).frame(height: 44)
+                    if tight { model.newDeck.padding(.trailing, 12) }
                 }
-                .scrollIndicators(.hidden).frame(height: 40)
             }
             model.notice.padding(.horizontal, 16)
         }
-        .padding(.top, 3)
+        .padding(.top, 13).padding(.bottom, tight ? 3 : 0)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(hex: InkStyle.ink))
     }
@@ -187,7 +194,7 @@ struct InkPoster<Facts: View>: View {
                     Image("ink-sheet-edge").resizable().frame(width: w + 8, height: 56)
                     Rectangle().frame(width: w + 8, height: 54)
                 }
-                .foregroundStyle(Color(hex: InkStyle.ink)).offset(y: 30)
+                .foregroundStyle(Color(hex: InkStyle.ink)).offset(y: title.isEmpty ? 30 : 14)
                 VStack(alignment: .leading, spacing: 0) {
                     InkShout(fit: name, edge: 5, drop: 4).fixedSize().padding(.leading, 9)
                     HStack(spacing: 9) { facts() }

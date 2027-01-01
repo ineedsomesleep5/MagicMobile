@@ -1,69 +1,82 @@
 import SwiftUI
 
-/// Library, graveyard and exile in Ink: real cards lying a little askew, the number outlined on the top corner that shows when
-/// piles overlap. An exiled card is grey and cut through.
+/// Library, graveyard and exile in Ink: three whole cards side by side, each with its number large on a cut of ink across its foot.
+/// The library shows Ink's back, the graveyard the last card's art, and an exiled card is grey and cut in two.
 struct InkPile: View {
     let model: LookPileModel
 
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: model.size.width * 0.07) }
+    private var size: CGSize { model.size }
+    private var shape: InkSlab { InkSlab(cut: size.width * 0.05, rise: size.width * 0.03) }
+    private var foot: CGFloat { size.height * 0.36 }
 
     var body: some View {
         ZStack {
             if model.count == 0 {
-                InkSlab(cut: 3, rise: 1).stroke(Color(hex: InkStyle.bone).opacity(0.28), lineWidth: 1.5)
+                shape.stroke(Color(hex: InkStyle.bone, opacity: 0.26), lineWidth: 1.5)
             } else {
-                shape.fill(Color(hex: InkStyle.ink).opacity(0.6)).offset(x: 2, y: 4)
+                shape.fill(Color(hex: InkStyle.ink, opacity: 0.55)).offset(x: 2, y: 3)
+                // The cards under it, as the edges of a stack of paper.
                 ForEach(Array(stride(from: min(model.count - 1, 2), to: 0, by: -1)), id: \.self) { sheet in
-                    shape.fill(Color(hex: 0x3A3742)).overlay(shape.strokeBorder(Color(hex: InkStyle.ink), lineWidth: 1))
-                        .offset(x: CGFloat(sheet) * 2, y: -CGFloat(sheet))
+                    shape.fill(Color(hex: sheet == 1 ? 0xB3AC9F : 0x6A6560)).overlay(shape.strokeBorder(Color(hex: InkStyle.ink), lineWidth: 1))
+                        .offset(x: CGFloat(sheet) * 1.4, y: -CGFloat(sheet) * 1.4)
                 }
                 top
+                count.frame(width: size.width, height: size.height, alignment: .bottom)
             }
         }
-        .frame(width: model.size.width, height: model.size.height)
-        .rotationEffect(.degrees(model.kind == .graveyard ? -5 : model.kind == .exile ? 4 : 0))
-        .overlay(alignment: model.viewer ? .topLeading : .topTrailing) {
-            if model.count > 0 { InkOutlined(text: "\(model.count)", size: 18).offset(x: model.viewer ? -8 : 8, y: -3) }
-        }
+        .frame(width: size.width, height: size.height)
         .accessibilityHidden(true)
+    }
+
+    private var count: some View {
+        Text("\(model.count)").font(InkStyle.font(.display, foot * 0.92)).monospacedDigit().foregroundStyle(Color(hex: InkStyle.bone))
+            .lineLimit(1).minimumScaleFactor(0.6)
+            .frame(width: size.width + 4, height: foot)
+            .background(InkSlab(cut: 3, rise: 2).fill(Color(hex: InkStyle.ink)))
+            .offset(y: 2)
     }
 
     @ViewBuilder private var top: some View {
         switch model.kind {
         case .library:
-            if let card = model.top {
-                picture(card, zone: "Library")
-            } else if let sleeve = model.sleeve {
-                SleeveFace(season: sleeve).clipShape(shape)
-            } else {
-                ArenaCardBack()
-            }
+            // Its figure stands over the number.
+            if let sleeve = model.sleeve { SleeveFace(season: sleeve).clipShape(shape) } else { InkCardBack(lifted: true) }
         case .graveyard:
-            if let card = model.top { picture(card, zone: "Graveyard") } else { ArenaCardBack() }
+            face.clipShape(shape).overlay(shape.strokeBorder(Color(hex: InkStyle.bone), lineWidth: 1.5))
         case .exile:
-            Group {
-                if let card = model.top { picture(card, zone: "Exile") } else { ArenaCardBack() }
+            // The blade went through: the halves have slid apart and the table shows between them.
+            ZStack {
+                half(upper: true).offset(x: -1.5, y: -1.5)
+                half(upper: false).offset(x: 1.5, y: 1)
             }
-            .saturation(0)
-            .overlay {
-                InkCut().stroke(Color(hex: InkStyle.ink), lineWidth: 3)
-            }
-            .clipShape(shape)
+            .grayscale(1)
         }
     }
 
-    private func picture(_ card: ZoneCard, zone: String) -> some View {
-        CardTile(card: card, selected: false, zoneName: zone, width: model.size.width, height: model.size.height, ignoreTappedRotation: true)
-            .id(card.instanceId)
-            .allowsHitTesting(false)
+    @ViewBuilder private var face: some View {
+        if let card = model.top {
+            TavernArtCrop(card: card, zoneName: "Graveyard", tagReserve: 0).frame(width: size.width, height: size.height).clipped().id(card.instanceId)
+        } else {
+            InkCardBack(lifted: true)
+        }
+    }
+
+    private func half(upper: Bool) -> some View {
+        let cut = InkHalf(upper: upper)
+        return face.clipShape(shape).overlay(shape.strokeBorder(Color(hex: InkStyle.bone), lineWidth: 1.5)).clipShape(cut)
     }
 }
 
-private struct InkCut: Shape {
+/// One side of a card cut from its upper right to its lower left, over the number on its foot.
+private struct InkHalf: Shape {
+    let upper: Bool
+
     func path(in rect: CGRect) -> Path {
-        Path { path in
-            path.move(to: CGPoint(x: rect.maxX, y: rect.minY + rect.height * 0.12))
-            path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY - rect.height * 0.12))
+        let high = CGPoint(x: rect.maxX, y: rect.minY + rect.height * 0.12), low = CGPoint(x: rect.minX, y: rect.minY + rect.height * 0.56)
+        return Path { path in
+            path.addLines(upper ? [CGPoint(x: rect.minX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.minY), high, low]
+                                : [high, CGPoint(x: rect.maxX, y: rect.maxY), CGPoint(x: rect.minX, y: rect.maxY), low])
+            path.closeSubpath()
         }
     }
 }

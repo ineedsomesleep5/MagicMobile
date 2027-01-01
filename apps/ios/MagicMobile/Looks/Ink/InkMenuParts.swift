@@ -16,6 +16,15 @@ struct InkGround: View {
                         .frame(width: size.width * 1.15, height: size.width * 1.73)
                         .position(x: size.width * 0.58, y: size.height * 0.4)
                 }
+                // Settings and every page like it: the same stroke, lower and fainter, and dots along the foot. Words lie on all of it.
+                if page == .settings, size.height > size.width {
+                    Image("ink-burst").resizable().foregroundStyle(Color(hex: 0x17161B))
+                        .frame(width: size.width * 1.3, height: size.width * 1.95)
+                        .position(x: size.width * 0.6, y: size.height * 0.66)
+                    Image("ink-halftone").resizable().foregroundStyle(Color(hex: 0x1F1D25))
+                        .frame(width: size.width, height: size.width / 3)
+                        .position(x: size.width / 2, y: size.height - size.width / 6)
+                }
             }
         }
     }
@@ -38,6 +47,8 @@ struct InkMenuButton: View {
             .foregroundStyle(Color(hex: word))
             .lineLimit(1).minimumScaleFactor(large ? 0.45 : 0.75)
             .padding(.horizontal, model.pad)
+            // The stroke runs dry at its right end: the word stands on its solid part.
+            .padding(.trailing, model.kind == .primary && model.fills ? 16 : 0)
             .padding(.vertical, model.fills ? 0 : model.inset)
             .frame(maxWidth: model.fills ? .infinity : nil, maxHeight: model.fills ? .infinity : nil)
             .background { ground.padding(.vertical, model.fills ? model.inset : 0) }
@@ -99,11 +110,15 @@ struct InkIconFace: View {
     @Environment(\.inkTint) private var tint
 
     var body: some View {
-        Image(systemName: symbol).font(.system(size: 18, weight: .heavy))
+        InkGlyph(symbol: symbol, size: 18)
             .foregroundStyle(Color(hex: lit ? InkStyle.ink : InkStyle.bone))
             .frame(width: 40, height: 40)
             // On the page it is only a sign; over art its cut of ink shows.
-            .background(InkSlab(cut: 6, rise: 2).fill(Color(hex: lit ? InkStyle.accent(tint) : InkStyle.ink)))
+            .background {
+                InkSlab(cut: 6, rise: 2).fill(Color(hex: lit ? InkStyle.accent(tint) : InkStyle.ink))
+                    // A thin edge of paper parts it from a dark table.
+                    .background(InkSlab(cut: 6, rise: 2).fill(Color(hex: InkStyle.bone)).padding(-1.5))
+            }
     }
 }
 
@@ -149,7 +164,7 @@ struct InkWord: View {
             .background {
                 if on {
                     Image("ink-mark-dab").resizable().foregroundStyle(Color(hex: InkStyle.accent(tint)))
-                        .padding(.horizontal, -11).padding(.vertical, -2)
+                        .padding(.leading, -12).padding(.trailing, -19).padding(.vertical, -3)
                 }
             }
     }
@@ -318,8 +333,9 @@ struct InkHeaderField: View {
                 Path { path in
                     path.move(to: .zero)
                     path.addLine(to: CGPoint(x: size.width, y: 0))
-                    path.addLine(to: CGPoint(x: size.width, y: size.height))
-                    path.addLine(to: CGPoint(x: 0, y: size.height + 8))
+                    // A little over the page's first part, so a bright field under it joins without a seam.
+                    path.addLine(to: CGPoint(x: size.width, y: size.height + 6))
+                    path.addLine(to: CGPoint(x: 0, y: size.height + 13))
                     path.closeSubpath()
                 }
                 .fill(Color(hex: InkStyle.accent(tint)))
