@@ -1756,7 +1756,9 @@ contradicting one.
   `drawLayer`, a mask (`clipToLayer`) and a blur per letter are each an off-screen pass. `LookLetterSheet` now carries its white-hot copy as a second picture, and light is a gradient.
   Film the page with the most of a thing on it (four players), not the one with two.
 - **A pop-up can lie over a whole film.** A fresh Simulator has every season reward still to come, so the menus' film showed one reward page for 14 seconds and passed. Look at the sheet
-  before believing "success". A slow Mac also starts its recorder later than the menus are up: `pages` waits 90 seconds.
+  before believing "success".
+- **Never film against a timed wait.** On a busy Mac `simctl launch` itself took longer than the scene's 30 seconds, so four of six films had no picture at all. The app now prints `MMREADY` and waits
+  for a Darwin notification the recorder posts once it runs (`LookFilm.warmup`, `board_motion_record.sh`).
 - **Words over the table need their own dark (`LookWordShade`).** Pale letters with a shadow read on the felt and vanish on a white lion.
 - **Words round a prize:** `LookMomentStage` measures where the prize stands and gives the ground that point, so no ring, ray or jewel crosses a title. Don't place either by a share of the screen.
 - **Three rows of creatures:** `ArenaRowFit.split` is the one place that cuts a side into rows, for the planner (`BoardField`) and the view (`BattlefieldRow`); before, the planner never tried three

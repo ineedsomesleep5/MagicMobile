@@ -522,16 +522,15 @@ private struct DesignPreviewFixtureScreen: View {
         }
     }
 
-    /// Plays a scene once, after `MAGICMOBILE_BOARD_FX_WARMUP` seconds (the card art loads), on the effects' clock.
+    /// Plays a scene once the recorder runs (LookFilm.warmup), on the effects' clock.
     /// Each step prints `MMSCENE <unix time> <step>`, so a recording can be cut to the frame.
     private func play(_ scene: BoardFXScene) async {
-        setvbuf(stdout, nil, _IOLBF, 0)
-        let warmup = ProcessInfo.processInfo.environment["MAGICMOBILE_BOARD_FX_WARMUP"].flatMap(Double.init) ?? 4
+        let filmed = ProcessInfo.processInfo.environment["MAGICMOBILE_BOARD_FX_WARMUP"] != nil
         do {
             // Every picture the scene will need is on the board once before it starts.
-            for step in scene.steps { snapshot = step.snapshot; try await Task.sleep(for: .seconds(warmup / 15)) }
+            for step in scene.steps { snapshot = step.snapshot; try await Task.sleep(for: .seconds(filmed ? 2 : 0.27)) }
             snapshot = scene.steps[0].snapshot
-            try await Task.sleep(for: .seconds(warmup))
+            try await LookFilm.warmup()
             for (index, step) in scene.steps.enumerated() {
                 snapshot = step.snapshot
                 sceneStep = index
