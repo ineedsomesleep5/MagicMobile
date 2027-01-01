@@ -228,7 +228,8 @@ struct BinderPlaque<Label: View>: View {
                                 font: ArenaMenuStyle.font(14, .semibold), pressed: pressed, fills: false, inset: 7, glow: 0.4)
             }
         }
-        .shadow(color: .black.opacity(pressed ? 0.15 : 0.45), radius: pressed ? 1 : 2.5, y: pressed ? 0 : 2)
+        // A look's button has its own shadow; this one would fall from the letters too.
+        .shadow(color: .black.opacity(LookSkin.look != .today ? 0 : pressed ? 0.15 : 0.45), radius: pressed ? 1 : 2.5, y: pressed ? 0 : 2)
         .brightness(pressed ? 0.06 : 0)
         .saturation(isEnabled ? 1 : 0.2)
         .opacity(isEnabled ? 1 : 0.55)

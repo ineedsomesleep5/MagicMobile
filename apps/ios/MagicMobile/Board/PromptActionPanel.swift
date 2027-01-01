@@ -1921,7 +1921,8 @@ struct PanelActionButtonStyle: ButtonStyle {
     private func arenaBody(_ configuration: Configuration) -> some View {
         configuration.label
             .foregroundStyle(ArenaGlass.text)
-            .shadow(color: .black.opacity(0.6), radius: 1, y: 1)
+            // Dark letters on paper or stone want none: it smudged them.
+            .shadow(color: LookSkin.current.light ? .clear : .black.opacity(0.6), radius: 1, y: 1)
             .padding(.horizontal, compact ? 9 : 11)
             .padding(.vertical, compact ? 4 : 5)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -1971,7 +1972,7 @@ struct PanelActionButtonStyle: ButtonStyle {
 
     private func classicBody(_ configuration: Configuration) -> some View {
         configuration.label
-            .foregroundStyle(.white)
+            .foregroundStyle(LookSkin.look == .today ? .white : ArenaMenuStyle.text)
             .padding(.horizontal, compact ? 6 : 7)
             .padding(.vertical, compact ? 4 : 5)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
