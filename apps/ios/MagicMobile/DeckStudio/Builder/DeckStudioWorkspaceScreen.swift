@@ -797,7 +797,7 @@ struct DeckStudioWorkspaceScreen: View {
                 shelfContent.padding(.horizontal, 12).padding(.top, 12).padding(.bottom, 16)
             }.scrollDismissesKeyboard(.interactively).accessibilityIdentifier("deckStudio.cards.list")
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if !model.readOnly { cardsBottomBar(showAdd: showAddButton).padding(.top, 18).background(pageFade) }
+                if !model.readOnly { cardsBottomBar(showAdd: showAddButton).padding(.top, 18).background(PageFootFade()) }
             }
         }
     }
@@ -816,16 +816,6 @@ struct DeckStudioWorkspaceScreen: View {
     private var catalogueFilters: DeckStudioBinderCatalogue.Filters {
         .init(query: catalogueQuery, type: catalogueType, color: colorFilter, mana: manaFilter,
               identity: withinIdentity ? DeckStudioDraftPresentation.colors(model.draft, metadata: metadata) : nil)
-    }
-
-    /// Under the floating Quick Add: the page's own paper, fading in from clear so the cards slip under it
-    /// (Caleb, 2026-10-06: no leather foot; the page runs from top to bottom).
-    private var pageFade: some View {
-        GrimoirePaper()
-            .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black.opacity(0.85), location: 0.35),
-                                         .init(color: .black, location: 1)], startPoint: .top, endPoint: .bottom))
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
     }
 
     /// Quick Add with Add cards, or the bulk actions while selecting. A narrow sideways page keeps the
