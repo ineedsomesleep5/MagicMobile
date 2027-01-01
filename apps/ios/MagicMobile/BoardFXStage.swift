@@ -24,6 +24,7 @@ struct BoardFXStage: View {
             Canvas { context, size in
                 for fx in running { drawUnder(fx, among: running, size: size, in: &context) }
             }
+            ForEach(scene(running, under: true)) { picture($0) }
             // In a stack of their own: their order among themselves never lifts them over the hits.
             ZStack {
                 ForEach(cards(running)) { flying in
@@ -38,28 +39,38 @@ struct BoardFXStage: View {
                         .zIndex(flying.lift)
                 }
             }
-            ForEach(bursts(running)) { burst in
-                Rectangle().fill(.white)
-                    .frame(width: burst.frame.width, height: burst.frame.height)
-                    .colorEffect(burst.shader)
-                    .position(x: burst.frame.midX, y: burst.frame.midY)
-            }
+            ForEach(scene(running, under: false) + bursts(running)) { picture($0) }
             ForEach(motes(running)) { mote in
                 BoardFXMoteView(color: mote.color, size: mote.size).position(mote.center).opacity(mote.opacity)
             }
             Canvas { context, size in
+                drawWash(running, in: &context)
                 for fx in running { drawNumbers(fx, among: running, size: size, in: &context) }
+                drawName(running, size: size, in: &context)
             }
         }
     }
 
+    private func picture(_ burst: Burst) -> some View {
+        Rectangle().fill(.white)
+            .frame(width: burst.frame.width, height: burst.frame.height)
+            .colorEffect(burst.shader)
+            .position(x: burst.frame.midX, y: burst.frame.midY)
+    }
+
     /// Building a shader's program takes a tenth of a second, and it would fall on the first hit of a game. The board does it as it opens.
-    static func warmUp() async {
+    static func warmUp(scenes: Bool = false) async {
         guard #available(iOS 18, *) else { return }
         let two = Shader.Argument.float2(CGSize(width: 8, height: 8)), one = Shader.Argument.float(0), color = Shader.Argument.color(.white)
         try? await ShaderLibrary.mmBolt(two, two, one, one, color, one, one, one, one).compile(as: .colorEffect)
         try? await ShaderLibrary.mmImpact(two, one, one, one, color, one, one, one).compile(as: .colorEffect)
         try? await ShaderLibrary.mmDissolve(two, one, color).compile(as: .colorEffect)
+        guard scenes else { return }
+        try? await ShaderLibrary.mmPillar(two, one, one, one, color, one, one).compile(as: .colorEffect)
+        try? await ShaderLibrary.mmWhirl(two, one, one, color, color, one, one).compile(as: .colorEffect)
+        try? await ShaderLibrary.mmSmoke(two, one, one, one, one, color, one).compile(as: .colorEffect)
+        try? await ShaderLibrary.mmBlaze(two, two, one, one, one, one, one).compile(as: .colorEffect)
+        try? await ShaderLibrary.mmRoot(two, two, one, one, one, one, color, one).compile(as: .colorEffect)
     }
 
     // MARK: Time
@@ -132,7 +143,13 @@ struct BoardFXStage: View {
     }
 
     /// Hits are drawn to the size of the cards: a full board's are smaller.
-    func reach(_ force: BoardFXForce, height: CGFloat) -> CGFloat { force.reach * min(1.25, max(0.62, height / 84)) }
+    func reach(_ force: BoardFXForce, height: CGFloat) -> CGFloat { force.reach * scale(height) }
+
+    /// What a tile this tall makes of a size that was chosen on one of 84 points. Today's board keeps the limit it had.
+    func scale(_ height: CGFloat) -> CGFloat { min(surface.strength > 0 ? 2.4 : 1.25, max(0.62, height / 84)) }
+
+    /// The same for numbers and lines, which stay readable on a small tile and don't shout on a large one.
+    func written(_ height: CGFloat?) -> CGFloat { guard surface.strength > 0, let height else { return 1 }; return min(1.7, max(0.9, height / 84)) }
 
     // MARK: Cards that move
 
@@ -141,7 +158,7 @@ struct BoardFXStage: View {
         let card: ZoneCard
         var face: BoardFXFlyingCard.Face
         let size: CGSize
-        let center: CGPoint
+        var center: CGPoint
         var pose: BoardFXPose
         let lift: Double
         var shading = BoardFXFlight.Shading.none
@@ -180,7 +197,18 @@ struct BoardFXStage: View {
                 }
                 guard let p = item.progress else { return nil }
                 let to = destination == .hand ? anchors.handPoint(player) : destination == .library ? anchors.libraryPoint(player) : anchors.playerPoint(player)
-                return flight(item, card: card, kind: .depart(from: from, to: to, destination: destination), progress: p)
+                var leaving = flight(item, card: card, kind: .depart(from: from, to: to, destination: destination), progress: p)
+                if case let .dissolve(burnt, _) = leaving?.shading {
+                    switch scene(of: item.effect.start, running) {
+                    case .black: leaving?.shading = .dissolve(progress: burnt, edge: Self.violet)
+                    // Taken up in the column as it goes.
+                    case .white:
+                        leaving?.shading = .dissolve(progress: burnt, edge: Self.holy)
+                        leaving?.center.y -= from.height * 1.5 * p * p
+                    default: break
+                    }
+                }
+                return leaving
             case let .enteredBattlefield(id, player, source, _, _):
                 guard let to = rect(id), let p = item.progress else { return nil }
                 let arriving = flight(item, card: card, kind: .arrive(from: source == .stack ? anchors.stackPoint : anchors.handPoint(player), to: to), progress: p)
@@ -256,7 +284,7 @@ struct BoardFXStage: View {
                 // The hit is where the two edges meet, not in the middle of the card.
                 let contact = CGPoint(x: (path.hit.x + hit.x) / 2, y: (path.hit.y + hit.y) / 2)
                 out.append(contentsOf: impact("\(fx.id)-hit", at: target.isPlayer ? hit : contact, force: strike.force, height: from.height, light: light,
-                                              angle: angle, t: item.t - path.impact, seed: fx.id, flash: strike.flashes))
+                                              angle: angle, t: item.t - path.impact - stop(strike), seed: fx.id, flash: strike.flashes))
                 if let player = strike.carriesInto {
                     let far = anchors.playerPoint(player)
                     out.append(contentsOf: impact("\(fx.id)-through", at: far, force: strike.force, height: from.height, light: light,
@@ -270,7 +298,7 @@ struct BoardFXStage: View {
                 guard let to = point(target) else { continue }
                 let from = source.flatMap(rect).map(middle) ?? anchors.stackPoint
                 out.append(contentsOf: bolt("\(fx.id)-line", from: from, to: to, light: tint.color, t: item.t, travel: BoardFXScheduler.lineTravel,
-                                            gentle: boon, weight: boon ? 3 : 3.8, seed: fx.id, yours: to.y > anchors.stackPoint.y))
+                                            gentle: boon, weight: (boon ? 3 : 3.8) * Double(written(rect(target.id)?.height)), seed: fx.id, yours: to.y > anchors.stackPoint.y))
                 // Destroyed, tapped down or drained without a damage number: the line itself lands.
                 if !boon, let force = force(landing: target, running, batch: item.effect.start) {
                     let height = rect(target.id)?.height ?? 70
@@ -281,13 +309,13 @@ struct BoardFXStage: View {
                 // The permanent answers, and its ability goes up to the stack.
                 guard let source = fx.answers.flatMap(rect) else { continue }
                 out.append(contentsOf: bolt("\(fx.id)-up", from: middle(source), to: anchors.stackPoint, light: tint.color, t: item.t - 0.05,
-                                            travel: 0.2, gentle: true, weight: 2.8, seed: fx.id, yours: source.midY > anchors.stackPoint.y))
+                                            travel: 0.2, gentle: true, weight: 2.8 * Double(written(source.height)), seed: fx.id, yours: source.midY > anchors.stackPoint.y))
             case let .leftBattlefield(id, player, destination?, _) where destination != .hand && destination != .library:
                 // What is left of it goes where it went: to its pile, a commander home to its player.
                 guard let from = rect(id), let to = anchors.spot(player, destination)?.center else { continue }
                 let light = destination == .command ? BoardFXPainter.gold : destination == .exile ? BoardFXPainter.exileCyan : Color(red: 1, green: 0.52, blue: 0.16)
                 out.append(contentsOf: bolt("\(fx.id)-goes", from: middle(from), to: to, light: light, t: item.t - fx.duration * (destination == .command ? 0.1 : 0.5), travel: 0.22,
-                                            gentle: true, weight: destination == .command ? 3.4 : 2.2, seed: fx.id, yours: to.y > anchors.stackPoint.y))
+                                            gentle: true, weight: (destination == .command ? 3.4 : 2.2) * Double(written(from.height)), seed: fx.id, yours: to.y > anchors.stackPoint.y))
             case let .moment(moment): out.append(contentsOf: bursts(moment, item))
             default: continue
             }
@@ -468,7 +496,7 @@ struct BoardFXStage: View {
         guard let p = item.progress else {
             // A number outlives its effect's time a little, so it can be read.
             if case let .damageMarked(id, amount) = item.fx.event, item.t > 0, item.fx.usesMotion, let place = place(of: id, running) {
-                number("-\(amount)", at: place, size: numberSize(amount), color: Self.red, t: item.t, length: item.fx.duration + item.fx.aftermath, motion: true, in: &context)
+                number("-\(amount)", at: place, size: numberSize(amount) * written(rect(id)?.height), color: Self.red, t: item.t - stop(for: id, item, running), length: item.fx.duration + item.fx.aftermath, motion: true, in: &context)
             }
             return
         }
@@ -476,13 +504,13 @@ struct BoardFXStage: View {
         switch fx.event {
         case let .damageMarked(id, amount):
             guard let place = place(of: id, running) else { return }
-            number("-\(amount)", at: place, size: numberSize(amount), color: Self.red, t: item.t, length: fx.duration + fx.aftermath, motion: motion, in: &context)
+            number("-\(amount)", at: place, size: numberSize(amount) * written(rect(id)?.height), color: Self.red, t: item.t - stop(for: id, item, running), length: fx.duration + fx.aftermath, motion: motion, in: &context)
         case let .lifeChanged(player, delta):
             // Beside the portrait on the board's side, never over the life it counts.
             let seat = anchors.playerPoint(player)
             let beside = CGPoint(x: seat.x + (seat.x > size.width - 110 ? -50 : 50), y: seat.y + (seat.y < size.height / 2 ? 36 : -40))
             number(delta < 0 ? "\(delta)" : "+\(delta)", at: beside, size: min(52, 28 + CGFloat(abs(delta)) * 1.8),
-                   color: delta < 0 ? Self.red : Color(red: 0.45, green: 1, blue: 0.55), t: item.t, length: fx.duration, motion: motion, in: &context)
+                   color: delta < 0 ? Self.red : Color(red: 0.45, green: 1, blue: 0.55), t: item.t - stop(for: player, item, running), length: fx.duration, motion: motion, in: &context)
         case let .countersChanged(id, kind, delta):
             guard let rect = rect(id) else { return }
             let good = kind == .minusOne ? delta < 0 : delta > 0
@@ -520,7 +548,7 @@ struct BoardFXStage: View {
                 layer.stroke(chevron, with: .color(color), style: StrokeStyle(lineWidth: rect.height * 0.075, lineCap: .round, lineJoin: .round))
             }
         }
-        let size = min(24, rect.width * 1.5 / CGFloat(max(4, label.count)))
+        let size = min(24 * written(rect.height), rect.width * 1.5 / CGFloat(max(4, label.count)))
         number(label, at: CGPoint(x: rect.midX, y: rect.midY), size: size, color: color, t: t, length: item.fx.duration, motion: motion, in: &context)
     }
 
@@ -540,7 +568,7 @@ struct BoardFXStage: View {
     func number(_ text: String, at point: CGPoint, size: CGFloat, color: Color, t: TimeInterval, length: TimeInterval, motion: Bool,
                         in context: inout GraphicsContext) {
         let p = t / length
-        guard p < 1 else { return }
+        guard t >= 0, p < 1 else { return }
         let slam = motion ? 1 + 0.9 * pow(max(0, 1 - t / 0.07), 2) : 1, leaving = max(0, (p - 0.6) / 0.4)
         var layer = context
         layer.opacity = (1 - leaving) * (motion ? min(1, t / 0.03) : 1)

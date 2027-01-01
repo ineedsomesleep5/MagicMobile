@@ -21,6 +21,12 @@ struct BoardFXSurface {
     /// The light of your turn and of theirs, as the look's phase sign has them.
     var yours = BoardFXPainter.gold
     var theirs = Color(red: 0.62, green: 0.74, blue: 1)
+    /// How large the full-screen scenes are drawn (BoardFXShow): 1 as they are meant, 0 a board without them.
+    var strength = 0.0
+    /// The look's dark and its light, for the last hit held in two colours and a commander's name, and the face that name is set in.
+    var shade = Color.black
+    var flare = BoardFXPainter.gold
+    var title: (CGFloat) -> Font = { ArenaMenuStyle.font($0, .bold) }
 
     /// Today's Arena board, and what any look starts from.
     @MainActor static func today(theme: ArenaTableTheme = .walnut, cardFrames: Bool = false) -> BoardFXSurface {

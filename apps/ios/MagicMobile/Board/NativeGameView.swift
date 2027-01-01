@@ -235,6 +235,10 @@ struct NativeGameView: View {
     @State var didAutoDiagnoseAIWaitKey: String?
     @State var boardFX = BoardFXDirector()
     @State var boardFXClock = BoardFXClock()
+    /// The full-screen scenes of the new looks: where things are on the board, and the camera's own clock and its last move.
+    @State var boardFXPlaces = BoardFXPlaces()
+    @State var boardCameraTime: Double = 0
+    @State var boardCameraShot: BoardFXCameraShot?
     @State var boardShake: CGFloat = 0
     @State var boardShakeAmplitude: CGFloat = 6
     @State var hitVignette = 0.0
@@ -1222,7 +1226,7 @@ struct NativeGameView: View {
     func ingestBoardFX(_ snapshot: GameSnapshot) {
         let level = BoardFXLevel.resolved(stored: boardFXLevel, reduceMotion: GameBoardMotion.reduced(accessibilityReduceMotion))
         let scheduled = boardFX.ingest(snapshot, level: level, now: BoardFXTime.now, holdUntil: turnBannerEndsAt, pace: isArenaBoard ? .arena : .hearth,
-                                       speed: GameSpeed.resolved(gameSpeed))
+                                       speed: GameSpeed.resolved(gameSpeed), staged: stagesShows)
         BoardPresentationHold.shared.record(BoardFXRevisionKey(snapshot: snapshot), until: boardFX.smartPassHoldUntil)
         if isArenaBoard {
             // A spell that just left the stack and took three or more permanents with it is named in the caption.
@@ -1327,7 +1331,8 @@ struct NativeGameView: View {
     func boardFXOverlay(bounds: [String: CGRect], snapshot: GameSnapshot, opponentRect: CGRect,
                                 playerRect: CGRect, stackRect: CGRect, handRect: CGRect,
                                 viewerLife: CGPoint? = nil, opponentLife: CGPoint? = nil, libraries: [String: CGPoint] = [:],
-                                opponentHand: CGPoint? = nil, piles: [String: [BoardFXZone: CGRect]] = [:], mana: [String: CGPoint] = [:], screen: CGSize = .zero) -> some View {
+                                opponentHand: CGPoint? = nil, piles: [String: [BoardFXZone: CGRect]] = [:], mana: [String: CGPoint] = [:], seats: [String: CGRect] = [:],
+                                screen: CGSize = .zero) -> some View {
         let anchors = BoardFXAnchors(
             viewerID: snapshot.viewerID,
             viewerPoint: viewerLife ?? CGPoint(x: playerRect.minX + 50, y: playerRect.maxY - 20),
@@ -1337,11 +1342,12 @@ struct NativeGameView: View {
             viewerHandPoint: CGPoint(x: handRect.midX, y: handRect.midY),
             opponentHandPoint: opponentHand ?? CGPoint(x: opponentRect.midX, y: opponentRect.minY - 40),
             playerLabels: Dictionary(snapshot.players.map { ($0.playerId, snapshot.playerLabel($0.playerId)) }, uniquingKeysWith: { first, _ in first }),
-            libraries: libraries, piles: piles, mana: mana, stackSize: stackRect.size, screen: screen)
+            libraries: libraries, piles: piles, mana: mana, seats: seats, stackSize: stackRect.size, screen: screen)
         return BoardFXOverlay(effects: boardFX.active, subjects: boardFX.subjects, cardBounds: bounds, anchors: anchors,
                               clock: boardFXClock, prune: { boardFX.prune(now: BoardFXTime.now) }, tavern: isTavernBoard, arena: isArenaBoard,
                               arenaStackIDs: Set(snapshot.stackTopFirst.map(\.id)),
-                              motion: isArenaBoard ? boardFX.cardMotion(viewerID: snapshot.viewerID) : BoardFXCardMotion(), piles: boardFX.piles)
+                              motion: isArenaBoard ? boardFX.cardMotion(viewerID: snapshot.viewerID) : BoardFXCardMotion(), piles: boardFX.piles,
+                              showBegins: beginBoardCamera)
     }
 
     func boardObservation<Content: View>(_ content: Content, snapshot: GameSnapshot) -> some View {
@@ -1369,6 +1375,8 @@ struct NativeGameView: View {
             .environment(\.boardHUDPulse, hudPulse)
             .environment(\.boardZoneInspectionAction, inspectBoardZone)
             .onChange(of: BoardFXRevisionKey(snapshot: snapshot), initial: true) { _, _ in recordBoardRevision(snapshot) }
+            // A touch ends a full-screen scene, and does what it was for.
+            .onReceive(ScreenActivity.board.touches) { endBoardShow() }
             .modifier(CombatDeclarationObserver(ids: declaredCombatCards(in: snapshot).map(\.id), order: $combatDeclarationOrder))
             .animation(boardObservationMotion, value: inspectingZoneTitle)
             .animation(boardObservationMotion, value: inspectedCard?.id)

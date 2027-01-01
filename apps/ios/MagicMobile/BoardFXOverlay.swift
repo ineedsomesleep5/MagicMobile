@@ -30,6 +30,8 @@ struct BoardFXAnchors {
     /// Each shown player's piles, where they lie, and where their floating mana shows (Arena board).
     var piles: [String: [BoardFXZone: CGRect]] = [:]
     var mana: [String: CGPoint] = [:]
+    /// The portraits themselves, where the board knows them.
+    var seats: [String: CGRect] = [:]
     var stackSize = CGSize(width: 100, height: 140)
     var screen = CGSize.zero
 
@@ -71,6 +73,8 @@ struct BoardFXOverlay: View {
     var motion = BoardFXCardMotion()
     /// For a card inside a pile, the pile's cards: one of them has a place on the board.
     var piles: [String: [String]] = [:]
+    /// A full-screen scene begins, and what it is about: the board moves its camera there.
+    var showBegins: (ActiveBoardFX, BoardFXShow, CGPoint) -> Void = { _, _, _ in }
     /// The look's cards and outlines (docs/MOTION.md). With one, the shared stage draws every effect; without (Hearth),
     /// this view's own painting does.
     @Environment(\.boardFXSurface) private var surface
@@ -152,7 +156,7 @@ struct BoardFXOverlay: View {
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-        .task { if surface != nil { await BoardFXStage.warmUp() } }
+        .task { if let surface { await BoardFXStage.warmUp(scenes: surface.strength > 0) } }
         .onAppear { lastKnownBounds = cardBounds }
         .onChange(of: cardBounds) { old, bounds in
             let now = BoardFXTime.now
@@ -161,7 +165,11 @@ struct BoardFXOverlay: View {
             lastKnownBounds.merge(bounds, uniquingKeysWith: { _, new in new })
             if lastKnownBounds.count > 400 { lastKnownBounds = bounds }
         }
-        .onChange(of: effects.map(\.id)) { _, ids in
+        .onChange(of: effects.map(\.id)) { old, ids in
+            if let surface, surface.strength > 0, let effect = effects.last, !old.contains(effect.id), case let .moment(.show(show)) = effect.scheduled.event, effect.scheduled.usesMotion {
+                let places = show.marks.compactMap { point($0.target) }, count = CGFloat(max(1, places.count))
+                showBegins(effect, show, places.isEmpty ? anchors.stackPoint : CGPoint(x: places.map(\.x).reduce(0, +) / count, y: places.map(\.y).reduce(0, +) / count))
+            }
             // The board may move the stolen card before or after the steal arrives: a move in the last moment is
             // the one the steal made, otherwise the card has not moved yet.
             let now = BoardFXTime.now
@@ -986,6 +994,8 @@ enum BoardFXSound {
             return [Cue(sound: to == .exile ? .exile : .cardPlay, at: at, volume: 0.6)]
                 + (cards.count > 2 ? [Cue(sound: .cardPickup, at: at + BoardFXMoment.landing(cards.count - 1), volume: 0.5)] : [])
         case .shuffled: return [Cue(sound: .shuffle, at: at, volume: 0.6)]
+        // A colour's picture takes the heavy spell's sound; a name, a landing and a hit have their own.
+        case let .show(show): return show.kind.isColour ? [Cue(sound: .spellBig, at: at + max(0, show.deed - 0.1), volume: show.short ? 0.45 : 0.75)] : []
         case let .attached(_, _, _, flies): return flies ? [Cue(sound: .arriveArtifact, at: at + BoardFXMoment.clasp, volume: 0.6)] : []
         case .poisoned: return [Cue(sound: .counter, at: at, volume: 0.7)]
         // Your own end of the game has its own music.

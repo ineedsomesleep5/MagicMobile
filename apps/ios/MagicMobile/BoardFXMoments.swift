@@ -24,6 +24,8 @@ enum BoardFXMoment: Equatable {
     case poisoned(playerID: String, amount: Int, total: Int)
     /// This player is out. `last`: and with that the game is over.
     case knockedOut(String, last: Bool)
+    /// A full-screen scene, or the staging around one big moment (BoardFXShow). The new looks only.
+    case show(BoardFXShow)
 
     struct Source: Equatable {
         let card: String
@@ -40,6 +42,7 @@ enum BoardFXMoment: Equatable {
         case let .mana(_, sources, _): return sources.map(\.card)
         case let .countered(id, _, _): return [id]
         case let .attached(id, host, _, _): return [id, host]
+        case let .show(show): return [show.source]
         }
     }
 
@@ -56,6 +59,7 @@ enum BoardFXMoment: Equatable {
         case .commanderDamage, .poisoned: return 1
         // The end of a player's game, and of the game.
         case let .knockedOut(_, last): return last ? 1.6 : 1
+        case let .show(show): return show.length
         }
     }
 
@@ -200,6 +204,11 @@ enum BoardFXMomentReader {
 
     // MARK: The stack
 
+    /// The stack objects that were countered.
+    static func countered(from old: BoardFXState, to new: BoardFXState) -> [String] {
+        counteredSpells(from: old, to: new).compactMap { if case let .countered(id, _, _) = $0.moment { return id }; return nil }
+    }
+
     /// Countered: an object that says it counters something resolved, and what it had named is gone with it. One that leaves a
     /// way out ("unless its controller pays") counts only where a permanent spell never reached the table.
     private static func counteredSpells(from old: BoardFXState, to new: BoardFXState) -> [(moment: BoardFXMoment, card: String)] {
@@ -324,8 +333,21 @@ extension BoardFXScheduler {
                 at = flies ? base : scheduled.first { if case .enteredBattlefield(id, _, _, _, _) = $0.event { return true }; return false }?.landing ?? base
             case let .commanderDamage(player, _, _, _), let .poisoned(player, _, _): at = hits.max() ?? life(player) ?? base
             case let .knockedOut(player, _): at = hits.max() ?? life(player) ?? base
+            case .show: at = base
             }
             return ScheduledBoardFX(id: firstID + index, event: .moment(moment), delay: at, duration: moment.duration, usesMotion: level == .full, pace: .arena)
         }
+    }
+
+    /// A show lies beside everything else. Only the last hit changes something: a player's going out waits until the picture
+    /// has been held, and nothing comes after it that could wait for it.
+    static func add(_ show: BoardFXShow, at delay: TimeInterval, to scheduled: [ScheduledBoardFX], level: BoardFXLevel, id: Int) -> [ScheduledBoardFX] {
+        var scheduled = scheduled
+        if show.kind == .finale, level == .full, let index = scheduled.firstIndex(where: { if case .moment(.knockedOut(_, last: true)) = $0.event { return true }; return false }) {
+            let out = scheduled[index]
+            scheduled[index] = ScheduledBoardFX(id: out.id, event: out.event, delay: out.delay + BoardFXShow.held, duration: out.duration, usesMotion: out.usesMotion, pace: out.pace)
+        }
+        scheduled.append(ScheduledBoardFX(id: id, event: .moment(.show(show)), delay: delay, duration: show.length, usesMotion: level == .full, pace: .arena))
+        return scheduled
     }
 }

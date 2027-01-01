@@ -333,6 +333,11 @@ extension BoardFXSurface {
         surface.brightTable = look == .gate
         surface.yours = LookSignals.current.mine
         surface.theirs = LookSignals.current.theirs
+        surface.strength = 1
+        let skin = LookSkin.current
+        surface.shade = skin.light ? skin.text : skin.ground
+        surface.flare = skin.light ? skin.ground : skin.gold
+        surface.title = { skin.title($0, .bold) }
         return surface
     }
 }

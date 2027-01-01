@@ -216,6 +216,8 @@ struct BoardFXState: Equatable {
         var leavesAWayOut = false
         var shuffles = false
         var isPermanentSpell = false
+        /// Its colours, "W" to "G" (BoardFXShow).
+        var colors: [String] = []
     }
 
     let gameID: String
@@ -299,7 +301,8 @@ struct BoardFXState: Equatable {
                              sourceID: object.sourceInstanceId, targets: object.targetIds ?? [],
                              counters: text.range(of: #"\bcounter (target|that|it\b|up to|all|each)"#, options: .regularExpression) != nil,
                              leavesAWayOut: text.contains("unless"), shuffles: text.contains("shuffle"),
-                             isPermanentSpell: !ability && !type.isEmpty && !type.contains("instant") && !type.contains("sorcery"))
+                             isPermanentSpell: !ability && !type.isEmpty && !type.contains("instant") && !type.contains("sorcery"),
+                             colors: source.map { BoardFXTint.colors(of: $0.card) } ?? [])
         }
         var defenders: [String: String] = [:]
         var blocked = Set<String>()
@@ -1071,13 +1074,16 @@ struct BoardFXDirector: Equatable {
     private var previousBattlefield: [String: ZoneCard] = [:]
     /// Every other face everybody here may see, and the stack's, for cards that go from pile to pile (Arena board).
     private var previousFaces: [String: ZoneCard] = [:]
+    /// The scenes this game has had (the new looks).
+    private var shows = BoardFXShowMemory()
     private var nextID = 0
 
     /// Returns only the newly scheduled effects, for haptics and accessibility.
     @discardableResult
-    /// `holdUntil`: the centre of the board is taken (the turn banner) until then, so showcases wait.
+    /// `holdUntil`: the centre of the board is taken (the turn banner) until then, so showcases wait. `staged`: this table has
+    /// full-screen scenes (BoardFXShow).
     mutating func ingest(_ snapshot: GameSnapshot, level: BoardFXLevel, now: Date, holdUntil: Date? = nil,
-                         pace: BoardFXPace = .hearth, speed: GameSpeed = .standard) -> [ScheduledBoardFX] {
+                         pace: BoardFXPace = .hearth, speed: GameSpeed = .standard, staged: Bool = false) -> [ScheduledBoardFX] {
         let state = BoardFXState(snapshot: snapshot)
         let battlefield = Dictionary(snapshot.players.flatMap(\.zones.battlefield).map { ($0.instanceId, $0) },
                                      uniquingKeysWith: { first, _ in first })
@@ -1095,6 +1101,7 @@ struct BoardFXDirector: Equatable {
             active = []
             subjects = [:]
             commanderNames = state.commandNames
+            shows = BoardFXShowMemory()
             return []
         }
         commanderNames.formUnion(state.commandNames)
@@ -1112,6 +1119,14 @@ struct BoardFXDirector: Equatable {
         if pace == .arena, level != .off {
             scheduled += BoardFXScheduler.place(BoardFXMomentReader.moments(from: previous, to: state, events: events), beside: scheduled, level: level,
                                                 firstID: nextID + scheduled.count, hold: hold)
+        }
+        if pace == .arena, staged, level != .off,
+           let found = BoardFXShowReader.show(from: previous, to: state, scheduled: scheduled, commanders: commanderNames) {
+            let name = previous.stack.first { $0.id == found.show.source }?.name ?? state.stack.first { $0.id == found.show.source }?.name
+                ?? (state.cards[found.show.source] ?? previous.cards[found.show.source])?.name ?? found.show.source
+            if let admitted = BoardFXShowReader.admit(found, name: name, now: now, speed: speed, memory: &shows) {
+                scheduled = BoardFXScheduler.add(admitted.show, at: admitted.at, to: scheduled, level: level, id: nextID + scheduled.count)
+            }
         }
         nextID += scheduled.count
         active += scheduled.map { ActiveBoardFX(scheduled: $0, start: now) }
@@ -1171,8 +1186,23 @@ struct BoardFXDirector: Equatable {
 
     /// Until when the end of the game is still being shown.
     var finaleUntil: Date? {
-        active.first { if case .moment(.knockedOut(_, last: true)) = $0.scheduled.event { return true }; return false }
+        if let show, show.show.kind == .finale, show.effect.scheduled.usesMotion { return show.effect.start.addingTimeInterval(show.effect.scheduled.end) }
+        return active.first { if case .moment(.knockedOut(_, last: true)) = $0.scheduled.event { return true }; return false }
             .map { $0.start.addingTimeInterval($0.scheduled.delay + BoardFXMoment.finale) }
+    }
+
+    /// The full-screen scene that plays or is about to.
+    var show: (effect: ActiveBoardFX, show: BoardFXShow)? {
+        for effect in active.reversed() { if case let .moment(.show(show)) = effect.scheduled.event { return (effect, show) } }
+        return nil
+    }
+
+    /// A tap ends the scene. `t`: how long the batch it belongs to has been drawn. What the tap was for happens as always.
+    mutating func cutShow(at t: TimeInterval) {
+        guard let (effect, show) = show, let index = active.firstIndex(where: { $0.id == effect.id }) else { return }
+        let fx = effect.scheduled, cut = show.cut(at: t - fx.delay)
+        guard cut != show else { return }
+        active[index] = ActiveBoardFX(scheduled: ScheduledBoardFX(id: fx.id, event: .moment(.show(cut)), delay: fx.delay, duration: cut.length, usesMotion: fx.usesMotion, pace: fx.pace), start: effect.start)
     }
 
     /// Until when smart auto-pass waits, so the board finishes what it is showing first.
@@ -1355,7 +1385,7 @@ struct BoardFXCardMotion: Equatable {
                 if to == .command { seats[player, default: []].append(move(.swell, at: fx.delay + BoardFXMoment.flight)) }
             case let .poisoned(player, _, _): seats[player, default: []].append(move(.shudder, at: fx.delay))
             case let .knockedOut(player, _): seat(player, .crushing, at: fx.delay)
-            case .untapped, .mana, .countered, .shuffled, .commanderDamage: break
+            case .untapped, .mana, .countered, .shuffled, .commanderDamage, .show: break
             }
         default: break
         }
