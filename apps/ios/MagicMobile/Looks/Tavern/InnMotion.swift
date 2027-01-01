@@ -271,7 +271,8 @@ struct InnMomentGround: View {
                         .shadow(color: .black.opacity(0.6), radius: 8, y: 8)
                         .rotationEffect(.degrees(landed ? 0 : 5), anchor: .top).offset(y: landed ? 0 : -h * 0.8)
                         .position(x: x, y: y)
-                        .animation(reduceMotion ? nil : .spring(response: 0.46, dampingFraction: 0.58), value: model.landed)
+                        // It falls most of a screen: with more bounce than this it dips into the words below it.
+                        .animation(reduceMotion ? nil : .spring(response: 0.46, dampingFraction: 0.78), value: model.landed)
                     InnDust(p: dust, seed: 2).frame(width: ring * 1.16, height: 160).position(x: x, y: y + ring * 0.40)
                 }
             }
