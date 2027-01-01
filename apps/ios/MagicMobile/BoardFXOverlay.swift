@@ -808,6 +808,7 @@ enum BoardFXPainter {
         }
         var layer = context
         layer.opacity = fade
+        if LookSkin.look == .ember, subtitle == nil { return EmberSplash.sign(title, at: point, color: color, t: p, in: layer) }
         let text = layer.resolve(Text(title).font(.plaque(16, .heavy)).foregroundStyle(.white))
         let size = text.measure(in: CGSize(width: 300, height: 44))
         let caption = subtitle.map {

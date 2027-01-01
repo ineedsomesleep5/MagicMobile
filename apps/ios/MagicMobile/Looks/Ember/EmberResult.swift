@@ -12,7 +12,7 @@ struct EmberResultGround: View {
 
     var body: some View {
         GeometryReader { proxy in
-            scene(proxy.size, model.aside.map { EmberResultPlan.beside($0.words, in: proxy.size) } ?? EmberResultPlan(size: proxy.size, above: safeArea.insets.top).scene)
+            scene(proxy.size, model.aside.map { EmberResultPlan.beside($0.words, in: proxy.size) } ?? EmberResultPlan(size: proxy.size, above: max(safeArea.insets.top, proxy.safeAreaInsets.top), numbers: model.numbers ?? proxy.size.height * 0.7).scene)
         }
     }
 
@@ -33,7 +33,7 @@ struct EmberResultGround: View {
             if let words = model.aside?.words {
                 LinearGradient(gradient: dark, startPoint: .leading, endPoint: .trailing).frame(width: size.width - words.minX + 60, height: size.height).offset(x: words.minX - 60)
             } else {
-                LinearGradient(gradient: dark, startPoint: .top, endPoint: .bottom).frame(width: size.width, height: size.height * 0.46).offset(y: size.height * 0.54)
+                LinearGradient(gradient: dark, startPoint: .top, endPoint: .bottom).frame(width: size.width, height: size.height - plan.free.maxY + 20).offset(y: plan.free.maxY - 20)
             }
             if won, !reduceMotion {
                 EmberMoment(length: 1.9) { t in

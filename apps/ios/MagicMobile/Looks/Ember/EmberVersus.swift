@@ -6,11 +6,19 @@ import SwiftUI
 struct EmberVersus: View {
     let model: LookVersusModel
     @Environment(\.magicReduceMotion) private var reduceMotion
-    @State private var known: [String: EmberLikeness] = [:]
+    @State private var known: [String: EmberLikeness]
+    /// When the page opened: whoever comes late is changed only until VS lands.
+    @State private var opened = Date()
     @State private var paint: EmberVersusPaint?
 
     /// When nothing of it moves any more.
     static let length = 2.9
+
+    init(model: LookVersusModel) {
+        self.model = model
+        _known = State(initialValue: Dictionary(([model.you] + model.opponents).compactMap { seat in EmberLikeness.ahead(seat.commander, Self.night(seat)).map { (seat.id, $0) } }) { first, _ in first })
+    }
+    private static func night(_ seat: LookVersusModel.Seat) -> EmberLikeness.Night { seat.mine ? .teal : .plum }
 
     var body: some View {
         let gone = model.phase >= 3, plan = Self.plan(model, known), known = known
@@ -20,10 +28,17 @@ struct EmberVersus: View {
             .task(id: plan) { if let made = await EmberVersusPaint.of(plan) { paint = made } }
             .background {
                 ForEach([model.you] + model.opponents) { seat in
-                    if !seat.commander.isEmpty { EmberLikenessReader(name: seat.commander, night: seat.mine ? .teal : .plum) { made in withAnimation(.easeOut(duration: 0.12)) { self.known[seat.id] = made } } }
+                    if !seat.commander.isEmpty { EmberLikenessReader(name: seat.commander, night: Self.night(seat)) { take($0, seat) } }
                 }
             }
+            .onDisappear { EmberLikeness.ahead = [:] }
             .scaleEffect(gone && !reduceMotion ? 1.05 : 1).opacity(gone || reduceMotion && model.phase < 1 ? 0 : 1)
+    }
+
+    /// The art itself stands in at once where its cut-out isn't made yet; a page that has come to rest is not changed any more.
+    private func take(_ made: EmberLikeness, _ seat: LookVersusModel.Seat) {
+        guard known[seat.id] == nil || known[seat.id]?.made == false && Date().timeIntervalSince(opened) < EmberVersusScene.wipe + EmberVersusScene.blow else { return }
+        withAnimation(.easeOut(duration: 0.12)) { known[seat.id] = made }
     }
 
     static func plan(_ model: LookVersusModel, _ known: [String: EmberLikeness]) -> EmberVersusPlan {
@@ -41,6 +56,8 @@ struct EmberVersus: View {
 private struct EmberLikenessReader: View {
     let name: String
     let night: EmberLikeness.Night
+    /// Hands over the plain art first.
+    var stands = true
     let ready: (EmberLikeness) -> Void
     @State private var arrived: UIImage?
 
@@ -48,9 +65,26 @@ private struct EmberLikenessReader: View {
         NativeCardArtworkView(name: name, variant: .inspection, contentMode: .fill, artOnly: true, settled: { arrived = $0 }) { _, _ in Color.clear }
             .frame(width: 1, height: 1).clipped().opacity(0).allowsHitTesting(false).accessibilityHidden(true)
             .task(id: arrived.map(ObjectIdentifier.init)) {
-                guard let arrived, let made = await EmberLikeness.of(arrived, name: name, night: night), !Task.isCancelled else { return }
+                guard let arrived else { return }
+                if let kept = EmberLikeness.kept(arrived, name: name, night: night) { return ready(kept) }
+                if stands { ready(.plain(arrived)) }
+                guard let made = await EmberLikeness.of(arrived, name: name, night: night), !Task.isCancelled else { return }
                 ready(made)
             }
+    }
+}
+
+/// Makes the versus page's figures as soon as the seats are known, while the game still loads (OnDeviceRootView).
+struct EmberVersusAhead: View {
+    let you: String?
+    let them: [String]
+
+    var body: some View {
+        ForEach([(you, EmberLikeness.Night.teal)].compactMap { name, night in name.map { ($0, night) } } + them.map { ($0, .plum) }, id: \.0) { name, night in
+            EmberLikenessReader(name: name, night: night, stands: false) { EmberLikeness.keep($0, name, night) }
+        }
+        // A game that opens without the page (one taken up again) needs none of them.
+        .onDisappear { Task { try? await Task.sleep(for: .seconds(8)); EmberLikeness.ahead = [:] } }
     }
 }
 
@@ -273,6 +307,13 @@ private struct EmberVersusArt: View {
             night
             if let painting { Image(uiImage: painting).resizable().frame(width: size.width, height: size.height).overlay(night.opacity(0.35)) }
             if likeness?.figure != nil { burst }
+            // A name without a picture: a dark shape that waits for it.
+            if likeness == nil {
+                let wide = min(part.box.width * 0.62, part.box.height * 0.56), top = max(part.box.minY, over && plan.mirrored ? part.name.maxY + 24 * plan.unit : over ? plan.size.height * 0.06 : plan.wide ? plan.size.height * 0.14 : plan.ink.maxY - 6 * plan.unit)
+                EmberUnknown(size: CGSize(width: wide, height: part.box.height)).offset(x: part.box.midX - wide / 2, y: top)
+                    // It stays until the picture over it has come.
+                    .transition(.asymmetric(insertion: .identity, removal: .opacity.animation(.linear(duration: 0.05).delay(0.25))))
+            }
             if let likeness, likeness.figure == nil {
                 ZStack(alignment: .topLeading) {
                     Image(uiImage: likeness.ground).resizable().frame(width: art.width * (1 + 2 * EmberLikeness.reach.width), height: art.height * (1 + 2 * EmberLikeness.reach.height))

@@ -197,6 +197,7 @@ struct EmberStage: View {
 /// Whoever you will meet: a dark shape between two colours, and a question.
 struct EmberUnknown: View {
     let size: CGSize
+    var letter = "?"
 
     var body: some View {
         let w = size.width, shape = Person()
@@ -204,7 +205,7 @@ struct EmberUnknown: View {
             shape.fill(Color(hex: EmberStyle.magenta)).offset(x: 6, y: -3)
             shape.fill(Color(hex: EmberStyle.cyan)).offset(x: -6, y: 3)
             shape.fill(Color(hex: EmberStyle.ink))
-            EmberInk(text: "?", size: w * 0.46, fill: .rose).offset(y: w * 0.12).rotationEffect(.degrees(-4))
+            EmberInk(text: letter, size: w * 0.46, fill: .rose).offset(y: w * 0.12).rotationEffect(.degrees(-4))
         }
         .frame(width: w, height: size.height).accessibilityHidden(true)
     }

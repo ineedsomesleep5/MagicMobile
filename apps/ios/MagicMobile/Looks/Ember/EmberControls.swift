@@ -45,9 +45,9 @@ struct EmberSlab: View {
             if enabled, !pressed {
                 EmberGlow(outline: .plate(slant: slant), size: CGSize(width: size.width.rounded(), height: size.height.rounded()), kind: .glow(blur: 18 * deep, spread: 1), color: Color(hex: EmberStyle.yellow, opacity: 0.5))
             }
-            shape.fill(Color(hex: enabled ? EmberStyle.magenta : 0x3A2A4A)).offset(x: 7 * deep, y: 8 * deep)
+            shape.fill(Color(hex: enabled ? EmberStyle.magenta : 0x8E2A62)).offset(x: 7 * deep, y: 8 * deep)
             ZStack {
-                shape.fill(Color(hex: enabled ? EmberStyle.yellow : 0x8C8568))
+                shape.fill(Color(hex: enabled ? EmberStyle.yellow : 0xCDBB2A))
                 shape.inset(by: 3 * deep).fill(.white.opacity(enabled ? 0.38 : 0.12)).mask(alignment: .top) { Rectangle().frame(height: size.height * 0.42) }
                 if sweeps, enabled { Color.clear.overlay { EmberSlabLight(size: size, after: (0.66 + 0.42) * EmberTime.quick + 0.1) }.clipShape(shape) }
             }

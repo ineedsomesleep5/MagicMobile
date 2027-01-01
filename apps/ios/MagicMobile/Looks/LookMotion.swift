@@ -177,11 +177,17 @@ private struct LookPageLeaving: ViewModifier, Animatable {
     /// A ground: the next one is laid over it.
     var stands = false
 
+    /// Once the stripes have passed, the page is gone for good: a second turn right after the first begins at 0 again and would bring it back.
+    private final class Gone { var yes = false }
+    @State private var gone = Gone()
+
     var animatableData: CGFloat { get { q } set { q = newValue } }
 
     func body(content: Content) -> some View {
         // Ember's sweep takes longer than this clock's first third: told earlier that it is over, it has not begun.
-        let p = q == 0 || stands || manner == .neon && q < 0.35 && LookPageTurn.swept >= 1 ? 0 : LookPageTurn.swept
+        let waits = q == 0 || stands || manner == .neon && q < 0.35 && LookPageTurn.swept >= 1
+        let _ = q == 0 ? (gone.yes = false) : !waits && manner == .neon && LookPageTurn.swept >= 0.5 ? (gone.yes = true) : ()
+        let p = waits ? 0 : gone.yes ? 1 : LookPageTurn.swept
         content
             .clipShape(LookPageClip(p: p, manner: manner, heading: LookPageTurn.heading, leaving: true))
             .animation(nil) { $0.opacity(manner == .drop ? 1 - min(1, Double(p) * 2.2) : 1) }

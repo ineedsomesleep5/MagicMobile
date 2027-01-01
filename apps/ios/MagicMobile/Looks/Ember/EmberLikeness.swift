@@ -1,5 +1,6 @@
 import CoreImage
 import CoreImage.CIFilterBuiltins
+import ImageIO
 import SwiftUI
 import UIKit
 import Vision
@@ -24,6 +25,8 @@ struct EmberLikeness {
     /// What stands behind it: its thick ink line and its hard shadow, as a comic's figure has them, and where that lies.
     var back: (image: UIImage, place: CGRect)?
     let sitter: EmberSitter
+    /// False for the plain art that stands in for it.
+    var made = true
 
     private final class Box { let value: EmberLikeness; init(_ value: EmberLikeness) { self.value = value } }
     private static let cache: NSCache<NSString, Box> = { let cache = NSCache<NSString, Box>(); cache.countLimit = 4; return cache }()
@@ -34,8 +37,10 @@ struct EmberLikeness {
         nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
         func make(_ art: CGImage, gaze: CGPoint?, night: Night, key: NSString) -> EmberLikeness? {
             if let kept = cache.object(forKey: key) { return kept.value }
+            if let stored = EmberLikenessStore.read(key as String) { cache.setObject(Box(stored), forKey: key); return stored }
             guard !Task.isCancelled, let made = autoreleasepool(invoking: { EmberLikeness.make(art, gaze: gaze, night: night) }) else { return nil }
             cache.setObject(Box(made), forKey: key)
+            EmberLikenessStore.write(made, key as String)
             return made
         }
     }
@@ -45,6 +50,24 @@ struct EmberLikeness {
     static func of(_ art: UIImage, name: String, night: Night) async -> EmberLikeness? {
         guard let picture = art.cgImage else { return nil }
         return await worker.make(picture, gaze: ArtFocus.head(art), night: night, key: key(picture, name, night))
+    }
+
+    /// Made while the game still loads, for the page's first frame; let go again when the page closes.
+    @MainActor static var ahead: [String: EmberLikeness] = [:]
+    @MainActor static func ahead(_ name: String, _ night: Night) -> EmberLikeness? { ahead["\(name)|\(night.rawValue)"] }
+    @MainActor static func keep(_ made: EmberLikeness, _ name: String, _ night: Night) { ahead["\(name)|\(night.rawValue)"] = made }
+
+    /// The art as it is, where there was no time to make more of it: nothing but its colours carried on past its edges.
+    static func plain(_ art: UIImage) -> EmberLikeness {
+        let small = CGSize(width: 40, height: 29), wide = CGSize(width: small.width * (1 + 2 * reach.width), height: small.height * (1 + 2 * reach.height))
+        let form = UIGraphicsImageRendererFormat(); form.scale = 1; form.opaque = true
+        let ground = UIGraphicsImageRenderer(size: wide, format: form).image { _ in
+            art.draw(in: CGRect(origin: .zero, size: wide))
+            art.draw(in: CGRect(x: small.width * reach.width, y: small.height * reach.height, width: small.width, height: small.height))
+        }
+        let size = art.cgImage.map { CGSize(width: $0.width, height: $0.height) } ?? art.size
+        let head = ArtFocus.head(art).map { CGRect(x: $0.x - 0.08, y: $0.y - 0.13, width: 0.16, height: 0.27).intersection(CGRect(x: 0, y: 0, width: 1, height: 1)) }
+        return EmberLikeness(art: art.cgImage.flatMap(soft).map(UIImage.init(cgImage:)) ?? art, ground: ground, figure: nil, sitter: EmberSitter(size: size, head: head), made: false)
     }
 
     // MARK: Making it
@@ -379,6 +402,55 @@ struct EmberPaint {
         return CGDataProvider(data: Data(bytes) as CFData).flatMap {
             CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4, space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
                     bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue), provider: $0, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+        }
+    }
+}
+
+/// Finished likenesses on disk, so that a commander met again is there at once. The system may clear them; the oldest go first.
+private enum EmberLikenessStore {
+    private struct Sheet: Codable {
+        var size: CGSize, head: CGRect?, others: [CGRect], maybe: [CGRect], mass: CGRect?, free: CGRect?, cutLeft: Bool, cutRight: Bool, figure: CGRect?, back: CGRect?
+    }
+    /// Raise it whenever `make` draws something else.
+    private static let version = 1, most = 24
+    private static let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("ember-likeness-\(version)", isDirectory: true)
+    private static func place(_ key: String) -> URL {
+        // FNV-1a: the same name in every run.
+        let hash = key.utf8.reduce(UInt64(14_695_981_039_346_656_037)) { ($0 ^ UInt64($1)) &* 1_099_511_628_211 }
+        return folder.appendingPathComponent(String(hash, radix: 36), isDirectory: true)
+    }
+
+    static func read(_ key: String) -> EmberLikeness? {
+        let place = place(key)
+        func image(_ name: String) -> UIImage? { UIImage(contentsOfFile: place.appendingPathComponent(name + ".heic").path)?.preparingForDisplay() }
+        guard let data = try? Data(contentsOf: place.appendingPathComponent("sheet.json")), let sheet = try? JSONDecoder().decode(Sheet.self, from: data) else { return nil }
+        let sitter = EmberSitter(size: sheet.size, head: sheet.head, others: sheet.others, maybe: sheet.maybe, mass: sheet.mass, free: sheet.free, cutLeft: sheet.cutLeft, cutRight: sheet.cutRight)
+        try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: place.path)
+        if let at = sheet.figure {
+            guard let figure = image("figure") else { return nil }
+            return EmberLikeness(art: figure, ground: figure, figure: (figure, at), back: sheet.back.flatMap { at in image("back").map { ($0, at) } }, sitter: sitter)
+        }
+        guard let art = image("art"), let ground = image("ground") else { return nil }
+        return EmberLikeness(art: art, ground: ground, figure: nil, sitter: sitter)
+    }
+
+    /// A page that stands a cut-out needs its art no more.
+    static func write(_ made: EmberLikeness, _ key: String) {
+        let files = FileManager.default, place = place(key), s = made.sitter
+        let sheet = Sheet(size: s.size, head: s.head, others: s.others, maybe: s.maybe, mass: s.mass, free: s.free, cutLeft: s.cutLeft, cutRight: s.cutRight, figure: made.figure?.place, back: made.back?.place)
+        Task.detached(priority: .utility) {
+            try? files.createDirectory(at: place, withIntermediateDirectories: true)
+            let all = made.figure.map { [("figure", $0.image)] + (made.back.map { [("back", $0.image)] } ?? []) } ?? [("art", made.art), ("ground", made.ground)]
+            for (name, image) in all {
+                guard let picture = image.cgImage, let to = CGImageDestinationCreateWithURL(place.appendingPathComponent(name + ".heic") as CFURL, "public.heic" as CFString, 1, nil) else { return }
+                CGImageDestinationAddImage(to, picture, [kCGImageDestinationLossyCompressionQuality: 0.86] as CFDictionary)
+                guard CGImageDestinationFinalize(to) else { return }
+            }
+            // Last, so that half a likeness is none.
+            try? JSONEncoder().encode(sheet).write(to: place.appendingPathComponent("sheet.json"), options: .atomic)
+            let old = ((try? files.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [])
+                .map { ($0, (try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast) }.sorted { $0.1 > $1.1 }
+            for (url, _) in old.dropFirst(most) { try? files.removeItem(at: url) }
         }
     }
 }
