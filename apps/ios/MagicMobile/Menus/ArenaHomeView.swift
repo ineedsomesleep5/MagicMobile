@@ -84,7 +84,10 @@ struct ArenaHomeView: View {
             }
         }
         .animation(.spring(response: 0.36, dampingFraction: 0.9), value: choosingDeck)
-        .background { if LookSkin.look == .today { ArenaGlass.ground.ignoresSafeArea() } else { LookGround(page: .home) } }
+        .background {
+            // On its side Home stands on the menus' own ground, which begins behind their bar.
+            if LookSkin.look == .today { ArenaGlass.ground.ignoresSafeArea() } else if compact { LookGround(page: .home) }
+        }
         .foregroundStyle(ArenaMenuStyle.text)
         // The page steps away while a panel covers the menu, so nothing shows half under a panel's foot.
         .opacity(ambient ? 1 : 0)

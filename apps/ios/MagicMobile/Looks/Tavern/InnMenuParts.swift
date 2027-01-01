@@ -19,8 +19,8 @@ struct InnGround: View {
                 case .sheet, .choice:
                     // One dark hide, its upper edge catching the light.
                     InnHide(color: Color(hex: 0x57301F)).overlay { LinearGradient(colors: [InnStyle.night.opacity(0.1), InnStyle.night.opacity(0.62)], startPoint: .top, endPoint: .bottom) }
-                // On its side a phone has the menu's bar over these: the beam goes up behind it, and its rail ends the bar instead of crossing the page's name.
-                case .home, .decks, .tables, .ranked, .profile: wall(proxy.size, lift: onSide ? 40 : 0)
+                // On its side a phone has the menu's bar over these: the beam goes up behind it, rail and all, or that would cross the page's name.
+                case .home, .decks, .tables, .ranked, .profile: wall(proxy.size, lift: onSide ? 80 : 0)
                 default: wall(proxy.size)
                 }
             }
@@ -29,7 +29,7 @@ struct InnGround: View {
 
     /// The beam hides behind the status bar; a phone without a notch has less room for it.
     private func wall(_ size: CGSize, lift more: CGFloat = 0) -> some View {
-        let lift = more > 0 ? more : size.height < 740 && size.width < size.height ? 28 : 0
+        let lift = more > 0 ? more : size.height < 740 ? 28 : 0
         return Image("inn-wall").resizable()
             .frame(width: size.width, height: max(size.width * 844 / 390, size.height + lift))
             .offset(y: -lift)
