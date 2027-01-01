@@ -33,13 +33,15 @@ private struct InkBanner: View {
         GeometryReader { proxy in
             let above = proxy.safeAreaInsets.top, w = proxy.size.width, h = proxy.size.height + above
             let past: CGFloat = w > 500 ? 900 : 0, fall = 14 / max(w, 1)
+            // The column stands in the middle of the screen; its dots run on to both edges with the field.
+            let screen = past > 0 ? max(w, proxy.frame(in: .global).midX * 2) : w
             ZStack(alignment: .top) {
                 Path { path in
                     path.addLines([CGPoint(x: -past, y: 0), CGPoint(x: w + past, y: 0), CGPoint(x: w + past, y: h - 13 - past * fall), CGPoint(x: -past, y: h + 1 + past * fall)])
                     path.closeSubpath()
                 }
                 .fill(Color(hex: InkStyle.accent(tint)))
-                InkCap(above: above, width: w).frame(height: max(0, h - 14), alignment: .top).clipped()
+                InkCap(above: above, width: screen).frame(height: max(0, h - 14), alignment: .top).clipped()
             }
             .frame(width: w, height: h, alignment: .top).offset(y: -above)
         }

@@ -5,10 +5,12 @@ import UIKit
 /// Home paints its own room.
 struct InnGround: View {
     let page: LookPage
+    @Environment(\.verticalSizeClass) private var tall
 
     var body: some View {
         GeometryReader { proxy in
-            let onSide = proxy.size.width > proxy.size.height
+            // A phone on its side, a page's narrow half included.
+            let w = proxy.size.width, wide = w > proxy.size.height, onSide = tall == .compact || wide
             ZStack(alignment: .top) {
                 InnStyle.night
                 switch page {
@@ -19,8 +21,10 @@ struct InnGround: View {
                 case .sheet, .choice:
                     // One dark hide, its upper edge catching the light.
                     InnHide(color: Color(hex: 0x57301F)).overlay { LinearGradient(colors: [InnStyle.night.opacity(0.1), InnStyle.night.opacity(0.62)], startPoint: .top, endPoint: .bottom) }
-                // On its side a phone has the menu's bar over these: the beam goes up behind it, rail and all, or that would cross the page's name.
-                case .home, .decks, .tables, .ranked, .profile: wall(proxy.size, lift: onSide ? 80 : 0)
+                // On its side these are planks alone: the beam would stand behind the menu's bar or cross the page's first row.
+                case .home, .decks, .tables, .ranked, .profile: wall(proxy.size, lift: onSide ? w * 0.15 : 0)
+                // There the beam's own rail stands behind the strip under the page's name (`InnPanelHead`), never as a second one under it.
+                case .settings where tall == .compact && wide: wall(proxy.size, lift: max(0, w * 49 / 390 - 62))
                 default: wall(proxy.size)
                 }
             }

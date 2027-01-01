@@ -222,7 +222,8 @@ struct GrimoirePaper: View {
     var body: some View {
         Group {
             if tone == .page {
-                PageGround(page: .settings)
+                // Two of these stand side by side on a phone on its side: the inn's carved beam would meet itself there.
+                PageGround(page: LookSkin.look == .tavern ? .decks : .settings)
             } else {
                 ArenaMenuStyle.veil(0.055)
             }
