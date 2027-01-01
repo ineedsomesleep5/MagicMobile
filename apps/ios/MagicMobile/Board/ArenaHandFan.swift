@@ -20,6 +20,8 @@ struct ArenaHandFan: View {
     @Binding var liftedCardID: String?
     /// A spectator's stand-in: their hand stays hidden and only its size shows.
     var hiddenCount: Int? = nil
+    /// How many cards your library has: a card that comes while it stays as it was didn't come from there.
+    let library: Int
     let raise: () -> Void
     /// Puts an opened hand back down (after a card is played from it).
     var lower: () -> Void = {}
@@ -41,7 +43,8 @@ struct ArenaHandFan: View {
     @State private var restTouch: (start: CGPoint, scrubbing: Bool)?
     /// Where a hold began: pulled up off the hand, the held card is carried like a drag.
     @State private var holdStart: CGPoint?
-    @State private var known: Set<String>?
+    @State private var known: ArenaHeldCards?
+    @Environment(\.boardFXCardMotion) private var motion
     /// Cards on their way in from the deck: 0 at the deck, 1 on show, 2 home in the fan.
     @State private var arrivals: [String: Int] = [:]
 
@@ -98,7 +101,7 @@ struct ArenaHandFan: View {
         .frame(width: canvas.screen.width, height: canvas.screen.height)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("board.hand.scroll")
-        .onChange(of: cards.map(\.id), initial: true) { _, ids in noteArrivals(ids) }
+        .onChange(of: held, initial: true) { _, now in noteArrivals(now) }
         .onChange(of: (cards + extraCards).map(\.id)) { _, ids in
             if let dragging, !ids.contains(dragging.id) { self.dragging = nil; carrySurface = nil; isOverPlayerDropZone = false }
             if let liftedCardID, !ids.contains(liftedCardID) { self.liftedCardID = nil }
@@ -125,7 +128,8 @@ struct ArenaHandFan: View {
         let playable = GameBoardInteractionState.legalPlayActions(for: card, actions: legalActions)
         let lifted = liftedCardID == card.id
         let home = slot(index)
-        let arrival = arrivals[card.id]
+        // Its first frame is drawn before `noteArrivals` hears of it: it must be on the library then, not already in the hand.
+        let arrival = arrivals[card.id] ?? (arriving.contains(card.id) ? 0 : nil)
         let position = arrival.map { arrivalPoint($0, home: home) } ?? liftedPoint(home, lifted: lifted)
         let scale = arrival.map { arrivalScale($0, home: home) } ?? (lifted ? liftedScale : home.scale)
         CardTile(card: card, selected: false, pending: pendingCardInstanceId == card.instanceId,
@@ -155,11 +159,13 @@ struct ArenaHandFan: View {
             .scaleEffect(scale)
             .rotationEffect(.degrees(lifted || arrival != nil ? 0 : home.rotation), anchor: .bottom)
             .opacity(dragging?.id == card.id ? 0 : 1)
+            // One that comes back from a pile or from the table is here when its flight is.
+            .modifier(BoardFXMoves(moves: [], hidden: motion.landings[card.instanceId].map { [$0] } ?? []))
             .position(position)
             .zIndex(lifted ? 900 : arrival == 1 ? 950 : Double(index))
             .animation(reduceMotion ? nil : postureAnimation, value: posture)
             .animation(reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.82), value: lifted)
-            .animation(reduceMotion ? nil : .easeInOut(duration: arrival == 0 ? 0.5 : 0.22), value: arrival)
+            .animation(reduceMotion ? nil : .easeInOut(duration: arrival == 1 ? 0.42 : 0.22), value: arrival)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(extra ? "\(card.card.name), playable from your \(playable.first?.sourceZone ?? "zone")" : card.card.name)
             .accessibilityHint("Tap to open the hand or lift the card, tap again to play. Hold to inspect. Slide along the hand, then up onto the table to play.")
@@ -513,11 +519,13 @@ struct ArenaHandFan: View {
 
     /// A card that joins the hand after the opening hand flies in from the deck. Several at once (a new hand, a big draw)
     /// just slide in.
-    private func noteArrivals(_ ids: [String]) {
-        defer { known = Set(ids) }
-        guard let known, !reduceMotion else { return }
-        let new = ids.filter { !known.contains($0) }
-        guard !new.isEmpty, new.count <= 7 else { return }
+    private var held: ArenaHeldCards { ArenaHeldCards(ids: cards.map(\.id), library: library) }
+    private var arriving: [String] { reduceMotion ? [] : held.drawn(since: known) }
+
+    private func noteArrivals(_ now: ArenaHeldCards) {
+        let new = reduceMotion ? [] : now.drawn(since: known)
+        known = now
+        guard !new.isEmpty else { return }
         // Up to three are shown one by one; a new hand is dealt straight into the fan.
         let each = new.count <= 3
         for (offset, id) in new.enumerated() {

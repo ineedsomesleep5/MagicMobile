@@ -1651,7 +1651,11 @@ struct NativeGameView: View {
                         // effects only that long.
                         turnBannerEndsAt = BoardFXTime.now.addingTimeInterval(isArenaBoard ? 0.9 : 1.95)
                         withAnimation(.easeOut(duration: 0.2)) { showsTurnBanner = true; showsTurnCue = !isTavernBoard }
-                        do { try await BoardFXTime.sleep(isArenaBoard ? 0.7 : 1.6) } catch { showsTurnBanner = false; return }
+                        do { try await BoardFXTime.sleep(isArenaBoard ? 0.7 : 1.6) } catch {
+                            // A turn that followed at once has put its own banner up by now.
+                            if lastTurnBannerKey == turnKey { showsTurnBanner = false }
+                            return
+                        }
                         withAnimation(.easeIn(duration: 0.35)) { showsTurnBanner = false }
                         await mergePhaseCueIntoBar()
                         return

@@ -128,7 +128,7 @@ extension BoardFXStage {
             for (index, id) in cards.enumerated() {
                 let p = (item.t - BoardFXWave.delay(index)) / BoardFXWave.turn
                 guard p >= 0, p < 1, let card = rect(id) else { continue }
-                edge(subject(id), card, color: surface.yours, progress: p, in: &context)
+                edge(subject(id), card, color: surface.yours.opacity(0.7), progress: p, in: &context)
             }
         case let .mana(_, sources, _):
             guard motion, item.t < 0.3 else { return }

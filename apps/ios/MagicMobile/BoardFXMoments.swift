@@ -78,6 +78,19 @@ enum BoardFXWave {
     static func length(_ count: Int) -> TimeInterval { delay(count - 1) + turn }
 }
 
+/// Your hand and how large your library is, to tell a drawn card from one that came back from somewhere else.
+struct ArenaHeldCards: Equatable {
+    let ids: [String]
+    let library: Int
+
+    /// The cards that came off the library since `before`. None of a hand that hasn't been seen before, and none of a whole new board.
+    func drawn(since before: ArenaHeldCards?) -> [String] {
+        guard let before, library != before.library else { return [] }
+        let new = ids.filter { !before.ids.contains($0) }
+        return new.count <= 7 ? new : []
+    }
+}
+
 /// Which cards of a row stand up again together, and in which order: one that untaps alone does so at once.
 final class BoardFXUntapMemory {
     private var tapped: Set<String> = []

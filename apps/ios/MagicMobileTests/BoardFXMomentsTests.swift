@@ -244,6 +244,13 @@ final class BoardFXMomentsTests: XCTestCase {
                        "the Hearth board keeps the effects it had")
     }
 
+    func testADrawnCardIsToldFromOneThatCameBack() {
+        let before = ArenaHeldCards(ids: ["a", "b"], library: 60)
+        XCTAssertEqual(ArenaHeldCards(ids: ["a", "b", "c"], library: 59).drawn(since: before), ["c"])
+        XCTAssertEqual(ArenaHeldCards(ids: ["a", "b", "c"], library: 60).drawn(since: before), [], "returned from the table")
+        XCTAssertEqual(ArenaHeldCards(ids: ["a", "b", "c"], library: 59).drawn(since: nil), [])
+    }
+
     func testAPileShowsACardWhenItLands() throws {
         var motion = BoardFXCardMotion()
         let move = BoardFXMoment.moved(playerID: "a", cards: ["x", "y"], from: .hand, to: .graveyard, count: 2)

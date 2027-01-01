@@ -65,6 +65,7 @@ extension NativeGameView {
                     arenaTapTable(snapshot: snapshot)
                 }
                 .accessibilityHidden(true)
+                .anchorPreference(key: PortraitCardBoundsKey.self, value: .bounds) { [Self.arenaCorner: $0] }
             ArtworkReadyView(cards: Array((snapshot.stackTopFirst.compactMap(\.displaySourceCard) + human.zones.command + opponent.zones.command + human.zones.hand).prefix(14)))
             ArenaLayer { arenaTable(snapshot: snapshot, human: human, opponent: opponent, canvas: canvas) }
         }
@@ -950,7 +951,7 @@ extension NativeGameView {
                      pendingCardInstanceId: pendingCardInstanceId, canvas: canvas, posture: posture,
                      inspectedCard: $inspectedCard, interactionState: $interactionState, isOverPlayerDropZone: $isOverPlayerDropZone,
                      liftedCardID: $arenaLiftedCardID,
-                     hiddenCount: snapshot.isViewer(human.playerId) ? nil : human.zones.visibleHandCount,
+                     hiddenCount: snapshot.isViewer(human.playerId) ? nil : human.zones.visibleHandCount, library: human.zones.visibleLibraryCount,
                      raise: { arenaHandOpen = true },
                      lower: { arenaHandOpen = false; arenaHandSpread = false },
                      onDropFeedback: onInteractionFeedback,
@@ -1385,11 +1386,17 @@ extension NativeGameView {
         return CGSize(width: canvas.screen.width - 32, height: canvas.screen.height * 0.78)
     }
 
+    /// The whole board among the anchors: its corner is where the drawn layers count from.
+    private static let arenaCorner = "arena.board"
+
     /// Arrows and effects: drawn layers only, hidden from VoiceOver and touches.
     private func arenaDrawnLayers(anchors: [String: Anchor<CGRect>], snapshot: GameSnapshot, human: PlayerGameState,
                                   opponent: PlayerGameState, canvas: ArenaCanvas) -> some View {
         GeometryReader { geometry in
-            let bounds = anchors.mapValues { geometry[$0] }
+            // While something on the board moves without a new layout, SwiftUI can resolve every anchor short of the safe area for a
+            // frame. The board's own corner is off by as much, so places are measured from it.
+            let corner = anchors[Self.arenaCorner].map { geometry[$0].origin } ?? .zero
+            let bounds = anchors.mapValues { geometry[$0].offsetBy(dx: -corner.x, dy: -corner.y) }
             // Nothing is drawn over a full-table screen (Caleb, 2026-10-21: combat arrows crossed the browsers).
             if inspectedCard == nil && arenaPlayerCardID == nil && !arenaScreenUp(snapshot) {
                 ArenaCombatArrows(snapshot: snapshot, previewArrows: combatPreviewArrows, bounds: bounds, opponentID: opponent.playerId)

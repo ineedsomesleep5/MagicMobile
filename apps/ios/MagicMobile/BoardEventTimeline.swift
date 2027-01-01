@@ -1341,8 +1341,8 @@ struct BoardFXCardMotion: Equatable {
         case let .tappedDown(id): moves[id, default: []].append(move(.shudder, at: fx.delay))
         case let .lifeChanged(id, delta) where delta < 0:
             if seats[id]?.contains(where: { $0.batch == effect.start }) != true { seat(id, BoardFXForce(damage: -delta), at: fx.delay) }
-        case let .leftBattlefield(id, _, destination?, _) where destination != .hand:
-            landings[id] = Hidden(batch: effect.start, from: 0, until: fx.delay + fx.duration * 0.7)
+        case let .leftBattlefield(id, _, destination?, _):
+            landings[id] = Hidden(batch: effect.start, from: 0, until: fx.delay + fx.duration * (destination == .hand ? 1 : 0.7))
         case let .moment(moment):
             switch moment {
             case let .turn(player): seats[player, default: []].append(move(.swell, at: fx.delay + 0.18))
