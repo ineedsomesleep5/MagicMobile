@@ -9,7 +9,8 @@ message or another doc already makes plain. Link to that doc instead.
 
 ## Own icons as symbol sets, and a new test that never ran (2026-12-31)
 
-A custom `.symbolset` needs only the medium-size masters to scale with text, but its drawing must be one filled outline: `scripts/looks/glyphs.py` turns Phosphor's
+A custom `.symbolset` needs only the medium-size drawing to scale with text, but the guide lines of all three sizes: without them `actool` refuses every icon, which a type
+check never shows. Its drawing must be one filled outline: `scripts/looks/glyphs.py` turns Phosphor's
 strokes into that. Write `Image(sign:)`, never `systemName`; `LookGlyphTests` names an icon without a drawing. `apps/ios/Package.swift` lists its test files by name: a
 new portable test runs only once it is added there, so check that the count of tests went up.
 

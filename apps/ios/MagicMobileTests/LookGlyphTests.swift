@@ -18,6 +18,7 @@ final class LookGlyphTests: XCTestCase {
             .map { $0.replacingOccurrences(of: ".symbolset", with: "").split(separator: ".").dropFirst(2).joined(separator: ".") })
         // Apple's and Google's marks are theirs.
         let kept: Set<String> = ["apple.logo", "g.circle.fill"]
+        // In LookSkin "bold" is the weight of a drawing, not the system's letter B.
         let name = try NSRegularExpression(pattern: "\"([a-z0-9]+(?:\\.[a-z0-9]+)*)\"")
         var missing: [String] = []
         for (file, text) in try sources() {
@@ -26,7 +27,7 @@ final class LookGlyphTests: XCTestCase {
                 let about = ["systemName", "systemImage", "sign:", "symbol", "icon", "glyph"].contains(where: line.contains)
                 for match in name.matches(in: String(line), range: NSRange(line.startIndex..., in: line)) {
                     let word = String(line[Range(match.range(at: 1), in: line)!])
-                    if about || word.contains("."), !drawn.contains(word), !kept.contains(word), NSImage(systemSymbolName: word, accessibilityDescription: nil) != nil { missing.append("\(word) in \(file)") }
+                    if about || word.contains("."), !(word == "bold" && file == "LookSkin.swift"), !drawn.contains(word), !kept.contains(word), NSImage(systemSymbolName: word, accessibilityDescription: nil) != nil { missing.append("\(word) in \(file)") }
                 }
             }
         }

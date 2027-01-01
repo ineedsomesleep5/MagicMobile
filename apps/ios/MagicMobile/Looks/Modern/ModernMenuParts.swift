@@ -112,8 +112,7 @@ struct ModernIcon: View {
         if let name = Self.own[symbol] {
             Image(name).renderingMode(.template).resizable().frame(width: size, height: size)
         } else {
-            let line = symbol.replacingOccurrences(of: ".fill", with: "")
-            Image(systemName: UIImage(systemName: line) == nil ? symbol : line).font(.system(size: size * 0.8, weight: .regular))
+            Image(sign: LookGlyph.line(symbol)).font(.system(size: size * 0.8, weight: .regular))
         }
     }
 }

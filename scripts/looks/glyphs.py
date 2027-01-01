@@ -245,15 +245,15 @@ def template(svg, turned):
     d = re.findall(r'<path d="([^"]+)"', svg.read_text())
     assert d, svg
     left, right = box(svg, turned)
-    parts, guides = [], []
+    # Xcode refuses a file without the lines of all three sizes, though one drawing is enough.
+    line = '<line id="{}-{}" style="fill:none;stroke:#27AAE1;stroke-width:0.5;" x1="263" x2="3036" y1="{:.3f}" y2="{:.3f}"/>'
+    parts, guides = [], [line.format(name, size, y, y) for size, base in (("S", 696), ("M", 1126), ("L", 1556)) for name, y in (("Baseline", base), ("Capline", base - CAP))]
     for size, (base, grow) in SIZES.items():
         unit, x = UNIT * grow, 1400.0
         bearing = 9 * grow
         width = (right - left) * unit
         y = base - CAP / 2 - 128 * unit
-        guides += [f'<line id="Baseline-{size}" style="fill:none;stroke:#27AAE1;stroke-width:0.5;" x1="263" x2="3036" y1="{base}" y2="{base}"/>',
-                   f'<line id="Capline-{size}" style="fill:none;stroke:#27AAE1;stroke-width:0.5;" x1="263" x2="3036" y1="{base - CAP:.3f}" y2="{base - CAP:.3f}"/>',
-                   f'<line id="left-margin-Regular-{size}" style="fill:none;stroke:#00AEEF;stroke-width:0.5;" x1="{x:.3f}" x2="{x:.3f}" y1="{base - 95:.3f}" y2="{base + 24:.3f}"/>',
+        guides += [f'<line id="left-margin-Regular-{size}" style="fill:none;stroke:#00AEEF;stroke-width:0.5;" x1="{x:.3f}" x2="{x:.3f}" y1="{base - 95:.3f}" y2="{base + 24:.3f}"/>',
                    f'<line id="right-margin-Regular-{size}" style="fill:none;stroke:#00AEEF;stroke-width:0.5;" x1="{x + width + 2 * bearing:.3f}" x2="{x + width + 2 * bearing:.3f}" y1="{base - 95:.3f}" y2="{base + 24:.3f}"/>']
         spin = ' transform="rotate(90 128 128)"' if turned else ""
         drawn = "".join(f'<path{spin} d="{one}"/>' for one in d)

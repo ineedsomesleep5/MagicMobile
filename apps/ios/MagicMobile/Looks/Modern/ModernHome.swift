@@ -79,7 +79,7 @@ struct ModernHome: View {
             VStack(spacing: 5) {
                 HStack(spacing: 7) {
                     Text(content.deck?.name ?? String(localized: "Choose a deck")).font(ModernStyle.font(.serif(.semibold), size: 25)).lineLimit(1).minimumScaleFactor(0.6)
-                    Image(systemName: "chevron.down").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color(hex: 0xC9C3B8))
+                    Image(sign: "chevron.down").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color(hex: 0xC9C3B8))
                 }
                 HStack(spacing: 9) {
                     if let deck = content.deck { ArenaPips(colors: deck.colors, size: 19) }
@@ -158,7 +158,7 @@ struct ModernHome: View {
                 .foregroundStyle(ModernStyle.ink).lineLimit(1).padding(8)
                 .accessibilityElement(children: .ignore).accessibilityLabel(String(localized: "\(pass.left) XP to go"))
             } else {
-                Image(systemName: "checkmark").font(.system(size: 22, weight: .semibold)).foregroundStyle(ModernStyle.gold).accessibilityLabel(String(localized: "Every reward is yours"))
+                Image(sign: "checkmark").font(.system(size: 22, weight: .semibold)).foregroundStyle(ModernStyle.gold).accessibilityLabel(String(localized: "Every reward is yours"))
             }
         }
         .padding(2)
