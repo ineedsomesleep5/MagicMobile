@@ -82,6 +82,8 @@ struct BoardFXScene {
         /// Seats that are out; with one winner left the game is over.
         var out: Set<Int> = []
         var winner: Int?
+        /// XMage asks whether you keep your opening hand.
+        var asksToKeep = false
 
         mutating func put(_ card: Card, _ seat: Int, _ zone: String = "battlefield") { zones[seat][zone, default: []].append(card) }
 
@@ -152,6 +154,12 @@ struct BoardFXScene {
                                                 "damageToPlayers": [Self.seats[1 - seat]: commanderDamage[seat]]]]
             }
             root["players"] = players
+            if asksToKeep {
+                func answer(_ yes: Bool) -> [String: Any] { ["type": "answer_yes_no", "promptId": "scene-mulligan", "messageId": revision, "confirmed": yes] }
+                root["promptEnvelopeV2"] = ["id": "scene-mulligan", "method": "GAME_ASK", "messageId": revision, "playerId": Self.seats[0], "responseKind": "confirmation",
+                                            "message": "Mulligan to 6 cards?", "required": true, "minChoices": 1, "maxChoices": 1, "responseCommand": answer(true),
+                                            "confirmation": ["yesLabel": "Mulligan", "noLabel": "Keep", "yesCommand": answer(true), "noCommand": answer(false)]] as [String: Any]
+            }
             if let winner { root["gameStatus"] = "completed"; root["winnerPlayerIds"] = [Self.seats[winner]] }
             var combat: [[String: Any]] = []
             for seat in 0...1 {
@@ -189,6 +197,7 @@ struct BoardFXScene {
         case "moments": moments
         case "turns": turns
         case "full": full
+        case "opening": opening
         default: nil
         }
     }
@@ -412,6 +421,20 @@ struct BoardFXScene {
             (table([dreadmaw, lions], [ogre], life: [22, 6]), 0.5, [
                 (0.9, { $0.attack(["dreadmaw"]) }),
                 (3.2, { $0.step = "combat-damage"; $0.life[1] = 0; $0.out = [1]; $0.winner = 0 }),
+            ]),
+        ])
+    }
+
+    /// Seven cards, seven others, and they are kept.
+    static var opening: BoardFXScene {
+        func hand(_ names: [String], _ mark: String) -> [Card] { names.enumerated().map { Card(id: "\(mark)-\($0.offset)", name: $0.element, type: "Sorcery") } }
+        var board = Board()
+        board.library = [92, 92]; board.handCount = 7
+        return BoardFXScene("opening", [
+            (board, 0.5, [
+                (1.5, { $0.asksToKeep = true; $0.zones[0]["hand"] = hand(["Cultivate", "Forest", "Overrun", "Grizzly Bears", "Swords to Plowshares", "Plains", "Hill Giant"], "first") }),
+                (1.5, { $0.zones[0]["hand"] = hand(["Plains", "Forest", "Savannah Lions", "Lightning Bolt", "Sun Titan", "Mountain", "Rancor"], "second") }),
+                (0.8, { $0.asksToKeep = false }),
             ]),
         ])
     }
