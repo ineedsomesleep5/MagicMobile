@@ -105,11 +105,11 @@ struct ModernPortrait: View {
 
     private var life: some View {
         let text = model.out ? String(localized: "Out") : "\(model.life)"
-        let size = diameter * (model.out ? 0.38 : model.viewer ? 0.567 : 0.62)
+        let size = diameter * (model.out ? 0.38 : model.viewer ? 0.48 : 0.52)
         return ModernInk([.init(text: text, color: model.out ? 0xC9C3B8 : model.low ? ModernStyle.danger : ModernStyle.numberInk)],
                          size: ModernInk.fitting(text, size: size, room: diameter * 1.15), outline: 1.25)
             .fixedSize()
-            .offset(y: diameter * 0.04)
+            .offset(y: diameter * 0.06)
     }
 
     private var crown: some View {

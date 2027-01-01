@@ -107,11 +107,11 @@ struct ArcanaPortrait: View {
 
     private var life: some View {
         let text = model.out ? String(localized: "Out") : "\(model.life)"
-        let size = diameter * (model.out ? 0.38 : model.viewer ? 0.617 : 0.66)
+        let size = diameter * (model.out ? 0.38 : model.viewer ? 0.48 : 0.5)
         let color: UInt32 = model.out ? 0xB9C2DC : model.low ? ArcanaStyle.hurt : model.viewer ? ArcanaStyle.sunlight : ArcanaStyle.moonlight
         return ArcanaWords(runs: [.init(text: text, color: color)], face: .number, size: ArcanaArt.fitting(text, .number, size, room: diameter * 1.25), outline: 5)
             .fixedSize()
             // Theirs ends above the ring's foot: on a full board their lands and the edges of a pile begin right under it.
-            .offset(y: diameter * (model.viewer ? 0.06 : -0.04))
+            .offset(y: diameter * (model.viewer ? 0.1 : 0))
     }
 }

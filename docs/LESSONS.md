@@ -26,6 +26,7 @@ seconds a picture, two or three looks side by side). It can't show touch, the Dy
 - `UIScreen.main` is the whole screen, in this window and in iPad split view: measure the window.
 - Sheets and 3D views are missing from `drawHierarchy` of the window: draw the presented view by itself. Vision cuts figures out here, which it does not in a simulator.
 - Compile a copy of the sources: an edit during the build fails it.
+- The Mac sets our own fonts about a tenth of their size lower than an iPhone: a number that hangs out of its plate here may be centred there. Compare with a simulator picture first.
 - Words found in a picture are often teeth, folds or branches. `ArtFocus` leaves out only lettering that can be read (`FigureFit.isWord`), or the face goes with it.
 
 ## Cut a page off, don't make it invisible (2027-01-01)
