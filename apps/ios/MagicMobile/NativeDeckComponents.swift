@@ -492,7 +492,7 @@ struct NativeCardArtworkView<Placeholder: View>: View {
                     artwork = image; completedRequest = request
                     let quality: NativeArtworkQuality = request.variant == .inspection ? .high : .standard
                     if !request.allowNetwork || quality.accepts(data) {
-                        if request.remembers { NativeArtworkMemory.shared.store(image, for: request.memoryKey) }
+                        if request.remembers { NativeArtworkMemory.shared.store(image, for: request.memoryKey, subject: tokenSourceName ?? name) }
                         return
                     }
                     // Keep a safe low-resolution image visible offline or if upgrade fails.
@@ -526,7 +526,7 @@ struct NativeCardArtworkView<Placeholder: View>: View {
                     }
                     completedRequest = request
                     failedRequest = request.allowNetwork && artwork == nil ? request : nil
-                    if request.remembers, let artwork { NativeArtworkMemory.shared.store(artwork, for: request.memoryKey) }
+                    if request.remembers, let artwork { NativeArtworkMemory.shared.store(artwork, for: request.memoryKey, subject: tokenSourceName ?? name) }
                 } catch is CancellationError { } catch {
                     guard !Task.isCancelled else { return }
                     failedRequest = request
@@ -565,21 +565,40 @@ enum NativeArtworkDecoding {
 final class NativeArtworkMemory: @unchecked Sendable {
     static let shared = NativeArtworkMemory()
     private let cache = NSCache<NSString, UIImage>()
+    /// The keys kept for each card the store names, so a picture that was stored again forgets that card and no other (a flying card
+    /// whose picture was forgotten for another's sake flew dark).
+    private var keys: [String: Set<NSString>] = [:]
+    private let lock = NSLock()
     private var observers: [NSObjectProtocol] = []
 
     private init() {
         // About fifty board-size cards beyond the ones on screen (which their views hold anyway).
         cache.totalCostLimit = 64 * 1024 * 1024
-        for name in [NativeAssetDownloads.didFinish, NativeAssetStore.didStoreArtwork] {
-            observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { [cache] _ in
-                cache.removeAllObjects()
-            })
-        }
+        observers.append(NotificationCenter.default.addObserver(forName: NativeAssetDownloads.didFinish, object: nil, queue: nil) { [cache] _ in
+            cache.removeAllObjects()
+        })
+        observers.append(NotificationCenter.default.addObserver(forName: NativeAssetStore.didStoreArtwork, object: nil, queue: nil) { [weak self] note in
+            self?.forget(stored: note.userInfo?["key"] as? String ?? "")
+        })
+    }
+
+    /// A card's usual picture ("card:<name>") was stored: only views of that card are stale. A token's or a chosen printing's
+    /// may be any view's, so everything goes.
+    func forget(stored key: String) {
+        guard key.hasPrefix("card:") else { cache.removeAllObjects(); return }
+        lock.lock()
+        let stale = keys.removeValue(forKey: key) ?? []
+        lock.unlock()
+        stale.forEach { cache.removeObject(forKey: $0) }
     }
 
     func image(_ key: NSString) -> UIImage? { cache.object(forKey: key) }
 
-    func store(_ image: UIImage, for key: NSString) {
+    /// `subject`: the card whose stored picture this is (a token copy's is the card it copies).
+    func store(_ image: UIImage, for key: NSString, subject: String) {
+        lock.lock()
+        keys[NativeAssetStore.cardKey(subject), default: []].insert(key)
+        lock.unlock()
         cache.setObject(image, forKey: key, cost: image.cgImage.map { $0.bytesPerRow * $0.height } ?? 0)
     }
 
