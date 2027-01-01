@@ -125,7 +125,7 @@ struct PremiumCard: View {
         if turning {
             GeometryReader { proxy in
                 SceneBurst(card: proxy.size).position(x: proxy.size.width / 2, y: proxy.size.height / 2)
-                if LookSkin.look == .ember { EmberCardName(name: name, card: proxy.size) }
+                if LookSkin.look == .ember { EmberCardName(name: name, card: proxy.size).anchorPreference(key: EmberPullKey.self, value: .bounds) { $0 } }
             }
             .allowsHitTesting(false)
         }

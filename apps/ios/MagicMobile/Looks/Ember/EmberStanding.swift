@@ -194,6 +194,8 @@ struct EmberHero: View {
     @State private var arrived: UIImage?
     @State private var found: (name: String, figure: EmberStanding?)?
     @State private var waits = false
+    /// No picture came: a dark shape with the name's first letter stands there instead.
+    @State private var empty = false
 
     private var name: String? { shipped.map { $0.card ?? $0.asset } ?? commander }
 
@@ -214,6 +216,7 @@ struct EmberHero: View {
                 ZStack {
                     EmberPlate(slant: 16, edge: EmberStyle.edge(!against), line: 3, drop: Color(hex: against ? EmberStyle.cyan : EmberStyle.magenta))
                     EmberPlateShape(slant: 16, inset: 1).fill(EmberStyle.blend([0x3A1666, EmberStyle.night]))
+                    if empty { EmberUnknown(size: CGSize(width: min(box.width * 0.82, box.height * 0.7), height: box.height), letter: String((name ?? "?").prefix(1))).frame(height: box.height * 0.84, alignment: .top).frame(height: box.height, alignment: .bottom).clipShape(EmberPlateShape(slant: 16, inset: 1)).transition(.opacity) }
                 }
                 .frame(width: box.width, height: box.height).offset(x: box.minX, y: box.minY).transition(.opacity)
             }
@@ -223,6 +226,8 @@ struct EmberHero: View {
             // One that is kept comes at once, and a plate before it would only flicker.
             try? await Task.sleep(for: .milliseconds(90))
             if !Task.isCancelled { waits = true }
+            try? await Task.sleep(for: .milliseconds(700))
+            if !Task.isCancelled { withAnimation(.easeOut(duration: 0.2)) { empty = true } }
         }
         .background {
             if let card {

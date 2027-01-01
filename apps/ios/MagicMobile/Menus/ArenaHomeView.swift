@@ -90,7 +90,8 @@ struct ArenaHomeView: View {
         }
         .foregroundStyle(ArenaMenuStyle.text)
         // The page steps away while a panel covers the menu, so nothing shows half under a panel's foot.
-        .opacity(ambient ? 1 : 0)
+        // Ember's stripes take it away: gone before they come, it would leave its bare ground.
+        .opacity(ambient || LookSkin.look == .ember ? 1 : 0)
         .animation(.easeOut(duration: 0.2), value: ambient)
     }
 

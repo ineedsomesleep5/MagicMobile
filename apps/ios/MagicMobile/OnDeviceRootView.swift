@@ -876,6 +876,8 @@ struct OnDeviceRootView: View {
     private var hostedContent: some View {
         reportedContent
         .task(id: versusCommanders) { await NativeDeckArtwork.shared.saveAhead(versusCommanders) }
+        // Ember's versus page stands cut-out figures: they are made while the engine starts.
+        .background { if LookSkin.look == .ember, !activeGame, setup.isBusy || setup.usingMultiplayer, !versusCommanders.isEmpty { EmberVersusAhead(you: activeMatch?.commander ?? selectedDeck?.commander?.cardName, them: versusCommanders) } }
         // The profile name is the name at every table.
         .onChange(of: account.username) { _, name in if let name { playerDisplayName = name } }
         // Friends see the table this phone hosts while it has open seats.

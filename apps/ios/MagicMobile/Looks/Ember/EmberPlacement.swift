@@ -246,7 +246,7 @@ struct EmberVersusPlan: Equatable {
         } else {
             let rightEnd = h * (crowd ? 0.455 : 0.425), leftEnd = h * (crowd ? 0.545 : 0.575)
             low = CGPoint(x: 0, y: leftEnd); high = CGPoint(x: w, y: rightEnd)
-            let base = h - max(below, 16) - 6 * k, tall = 132 * k, mine = CGRect(x: 16, y: base - tall, width: w - 32, height: tall)
+            let base = h - max(below, 16) - 6 * k, tall = 104 * k, mine = CGRect(x: 16, y: base - tall, width: w - 32, height: tall)
             yours = Part(shape: [], box: CGRect(x: 0, y: rightEnd, width: w, height: h - rightEnd), name: mine, line: CGRect(x: mine.minX, y: mine.minY - 26 * k, width: mine.width, height: 17 * k))
             theirs = []
             if crowd {
@@ -259,13 +259,13 @@ struct EmberVersusPlan: Equatable {
                     theirs.append(Part(shape: Self.slice(a, b, lean, leftEnd + 60), box: CGRect(x: max(0, a), y: 0, width: min(w, b + lean) - max(0, a), height: leftEnd), name: name, line: CGRect(x: inner, y: name.minY - 18 * k, width: name.width, height: 13)))
                 }
             } else {
-                let name = CGRect(x: 16, y: max(above, 12) + 8 * k, width: w - 32, height: 96 * k)
+                let name = CGRect(x: 16, y: max(above, 12) + 8 * k, width: w - 32, height: 84 * k)
                 theirs = [Part(shape: [], box: CGRect(x: 0, y: 0, width: w, height: leftEnd), name: name, line: CGRect(x: name.minX, y: name.maxY + 8 * k, width: name.width, height: 17 * k))]
             }
         }
         vs = .zero
-        Self.set(&yours, you.words, most: 124 * k)
-        for index in theirs.indices { Self.set(&theirs[index], index < them.count ? them[index].words : [3], most: (crowd ? 46 : 112) * k, top: !wide && !crowd) }
+        Self.set(&yours, you.words, most: (wide ? 104 : 92) * k)
+        for index in theirs.indices { Self.set(&theirs[index], index < them.count ? them[index].words : [3], most: (crowd ? 46 : wide ? 104 : 92) * k, top: !wide && !crowd) }
         // VS keeps to the middle unless a face lies there and another place on the cut is free.
         let edges = EdgeRoom(top: max(above, 14) + 2, left: wide ? max(left, 8) : 8, right: wide ? max(right, 8) : 8)
         var best: (cost: CGFloat, vs: CGRect, yours: Part, theirs: [Part])?
@@ -325,19 +325,19 @@ struct EmberVersusPlan: Equatable {
         let y0 = top ? words(part)[0].maxY + 2 : over || wide ? edges.top : box.minY + 8, y1 = top ? box.maxY : part.line.minY - 4, foot = top ? clear[0].minY : y1
         // The height one sees art in, and how far down it must reach: the letters and their shade hide the rest.
         let seen = max(40 * k, (wide || part.name.minY > y0 ? part.line.minY : clear[0].minY) - (over || wide ? y0 : clear[0].maxY)), end = over || wide ? box.maxY : min(box.maxY, part.name.midY)
-        // Points of the page for one point of a 626 wide art: more than 1.45 shows the print's grain. A head takes
+        // Points of the page for one point of a 626 wide art: more than 1.7 shows the print's grain. A head takes
         // about half of what one sees.
         let one = k * 626 / max(art.width, 1), cover = max(box.width / art.width, (end - (over || wide ? y0 : cut(0.5).y)) * 0.96 / art.height)
         let sure = sitter.maybe.isEmpty, wish = (!sure ? (wide ? 0.37 : 0.24) * size.height : wide ? (theirs.count > 1 && over ? 0.24 : 0.29) * size.height : (theirs.count > 1 && over ? 0.42 : 0.5) * seen) / max(face.height * art.height, 1)
         // Only where nobody is sure of the head may the figure's width ask for more.
         let figure = sure ? 0 : sitter.mass.map { 0.95 * box.width / max($0.width * art.width, 1) } ?? 0
         // Nobody knows where the head is: most of the art, from its top, in the middle.
-        let first = known ? max(sitter.free == nil ? cover : 0.7 * one, min(max(wish, figure), 1.45 * one)) : max(cover, 1.0 * one)
+        let first = known ? max(sitter.free == nil ? cover : 0.7 * one, min(max(wish, figure), 1.7 * one)) : max(cover, 1.0 * one)
         var best: (cost: CGFloat, art: CGRect, head: CGRect)?
         for scale in [1, 0.92, 0.84, 0.76, 0.68, 0.6, 0.52, 0.45, 0.37, 0.3, 0.24] as [CGFloat] {
             let zoom = first * scale, whole = CGSize(width: art.width * zoom, height: art.height * zoom), head = CGSize(width: face.width * whole.width, height: face.height * whole.height)
             guard head.width < x1 - x0, head.height < y1 - y0 else { continue }
-            let aim = CGPoint(x: wide ? (x0 + x1) / 2 + (over ? 1 : -1) * size.width * 0.03 : (x0 + x1) / 2, y: y0 + head.height / 2 + (foot - y0 - head.height) * (wide ? 0.42 : over ? (theirs.count > 1 ? 0.4 : 0.5) : 0.8))
+            let aim = CGPoint(x: wide ? (x0 + x1) / 2 + (over ? 1 : -1) * size.width * 0.03 : (x0 + x1) / 2, y: y0 + head.height / 2 + (foot - y0 - head.height) * (wide ? 0.42 : over ? (theirs.count > 1 ? 0.4 : 0.5) : sitter.free == nil ? 0.8 : 0.12))
             for across in 0...14 { for down in 0...14 {
                 let at = CGPoint(x: x0 + (x1 - x0 - head.width) * CGFloat(across) / 14, y: y0 + (y1 - y0 - head.height) * CGFloat(down) / 14), spot = CGRect(origin: at, size: head)
                 guard !clear.contains(where: { $0.intersects(spot) }), inside(spot, part, over: over) else { continue }
@@ -438,13 +438,14 @@ struct EmberResultPlan: Equatable {
     /// How far the word is turned, in degrees.
     static let lean: CGFloat = 5
 
-    init(size: CGSize, above: CGFloat) {
+    /// `numbers`: where what you won begins, once it is there.
+    init(size: CGSize, above: CGFloat, numbers from: CGFloat? = nil) {
         self.size = size
         let top = max(above, 20)
         eye = CGRect(x: size.width - 60, y: top, width: 60, height: 48)
         // Two lines' room: "Unentschieden" is long in every size.
         word = CGRect(x: 12, y: top + 66, width: size.width - 24, height: min(96, size.width * 0.22))
-        let leaning = EmberScene.leaning(word, Self.lean, middle: true), foot = size.height * 0.56
+        let leaning = EmberScene.leaning(word, Self.lean, middle: true), foot = from.map { min(size.height * 0.74, max(size.height * 0.5, $0)) } ?? size.height * 0.56
         numbers = CGRect(x: 0, y: foot, width: size.width, height: size.height - foot)
         scene = EmberScene(size: size, free: CGRect(x: 0, y: leaning.maxY + 2, width: size.width, height: foot - 8 - leaning.maxY - 2), words: [eye, leaning, numbers], foot: size.height * 0.82)
     }

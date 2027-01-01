@@ -39,7 +39,8 @@ struct EmberMoment<Content: View>: View {
     @State private var over = false
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: nil, paused: over || reduceMotion)) { _ in
+        // A warm phone draws it at half the rate.
+        TimelineView(.animation(minimumInterval: DeviceHeat.shared.isLight ? 1 / 30 : nil, paused: over || reduceMotion)) { _ in
             content(over || reduceMotion ? length : start.map { min(length, BoardFXTime.now.timeIntervalSince($0)) } ?? 0)
         }
         .task {
@@ -441,6 +442,21 @@ extension EmberSplash {
     }
 }
 
+extension EmberSplash {
+    /// A short word about the play ("First strike"): a slanted plate that snaps in, leaning as every headline does.
+    static func sign(_ title: String, at point: CGPoint, color: Color, t: Double, in context: GraphicsContext) {
+        var layer = context
+        let words = layer.resolve(Text(EmberStyle.loud(title)).font(EmberStyle.font(.title, 22)).foregroundStyle(.white)), size = words.measure(in: CGSize(width: 300, height: 60))
+        let box = CGRect(x: -size.width / 2 - 16, y: -size.height / 2 - 4, width: size.width + 32, height: size.height + 8), plate = EmberPlateShape(slant: 12).path(in: box)
+        layer.translateBy(x: point.x, y: point.y); layer.rotate(by: .degrees(-3))
+        let big = 1 + 0.7 * (1 - EmberTime.out(EmberTime.part(t, 0, 0.1))); layer.scaleBy(x: big, y: big)
+        layer.fill(plate.offsetBy(dx: 5, dy: 6), with: .color(color))
+        layer.fill(plate, with: .color(Color(hex: EmberStyle.night)))
+        layer.stroke(plate, with: .color(color), lineWidth: 2.5)
+        layer.draw(words, at: .zero)
+    }
+}
+
 /// Its name lands on its foot letter by letter and goes again.
 struct EmberCardName: View {
     let name: String
@@ -455,6 +471,64 @@ struct EmberCardName: View {
                 .rotationEffect(.degrees(-5)).position(x: card.width / 2, y: card.height * 0.86).opacity(gone ? 0 : 1)
                 .onAppear { withAnimation(.easeOut(duration: 0.25).delay(1.65)) { gone = true } }
                 .accessibilityHidden(true)
+        }
+    }
+}
+
+/// Where the first gold card of an opened pack turned (EmberCardName says so).
+struct EmberPullKey: PreferenceKey {
+    static let defaultValue: Anchor<CGRect>? = nil
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = value ?? nextValue() }
+}
+
+/// A gold card pulled from a pack: the page behind the cards breaks into gold rays from it and keeps them while the pack lies open, and
+/// one word stands over the page's head for a moment. Nothing in any other look.
+struct EmberPullStage: ViewModifier {
+    /// A new pack starts from the dark again.
+    let pack: String
+
+    func body(content: Content) -> some View {
+        content
+            .backgroundPreferenceValue(EmberPullKey.self) { pulled in
+                GeometryReader { proxy in if let pulled { EmberPullRays(at: CGPoint(x: proxy[pulled].midX, y: proxy[pulled].midY)).id(pack) } }.ignoresSafeArea()
+            }
+            .overlayPreferenceValue(EmberPullKey.self, alignment: .top) { pulled in if pulled != nil { EmberPullWord().id(pack) } }
+    }
+}
+
+private struct EmberPullRays: View {
+    let at: CGPoint
+    @State private var here = false
+    @Environment(\.magicReduceMotion) private var reduceMotion
+
+    var body: some View {
+        GeometryReader { proxy in
+            Canvas { context, size in
+                context.withCGContext { EmberBurst(at: at, near: hypot(size.width, size.height) * 0.72, tones: [0xFFD96B, 0xFF9F2E, 0xB8324F, 0x4A1560, EmberStyle.night], ray: 0xFFE38A, step: 9, seed: 31, light: 0.12).paint($0, size) }
+            }
+            .mask {
+                // They run out from the card, they don't fade in.
+                Circle().frame(width: 2 * hypot(proxy.size.width, proxy.size.height), height: 2 * hypot(proxy.size.width, proxy.size.height))
+                    .scaleEffect(here || reduceMotion ? 1 : 0.02).position(at)
+            }
+            .opacity(0.9)
+        }
+        .onAppear { withAnimation(reduceMotion ? nil : .timingCurve(0.15, 0.8, 0.3, 1, duration: 0.5).delay(BoardFXSceneArt.edge)) { here = true } }
+        .allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
+private struct EmberPullWord: View {
+    @State private var gone = false
+    @Environment(\.magicReduceMotion) private var reduceMotion
+
+    var body: some View {
+        if !reduceMotion {
+            let words = EmberStyle.loud(String(localized: "Gold") + "!")
+            LookBigWord(text: words, delay: BoardFXSceneArt.edge + 0.1) { EmberLine(text: words, size: 92, fill: .gold, align: .center) }
+                .rotationEffect(.degrees(-3)).padding(.top, 2).scaleEffect(gone ? 1.08 : 1).opacity(gone ? 0 : 1)
+                .onAppear { withAnimation(.easeIn(duration: 0.22).delay(1.9)) { gone = true } }
+                .allowsHitTesting(false).accessibilityHidden(true)
         }
     }
 }

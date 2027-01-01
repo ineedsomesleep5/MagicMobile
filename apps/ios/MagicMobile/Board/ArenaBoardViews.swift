@@ -3307,6 +3307,7 @@ struct ArenaGameResultView: View {
     @State private var landed = false
     @State private var settled = false
     @State private var peeking = false
+    @State private var numbersTop: CGFloat?
 
     /// The picture behind the word: the card that did the work when you won, the commander who beat you when you lost.
     private var hero: (name: String, card: ZoneCard?, line: String?, note: String?) {
@@ -3419,7 +3420,7 @@ struct ArenaGameResultView: View {
         let big = LookBigWord(text: word, quiet: result == .defeat, delay: LookSkin.look.manner.page * 0.85) { LookResultWord(word: word, outcome: result, scale: aside == nil ? 1 : 0.84) }
             .modifier(LookResultHalo(outcome: result)).accessibilityAddTraits(.isHeader)
         return ZStack(alignment: aside == nil ? .center : .topLeading) {
-            LookResultGround(model: LookResultModel(outcome: result, figure: hero.card?.card.name ?? hero.name, card: hero.card, landed: landed || reduceMotion, aside: aside))
+            LookResultGround(model: LookResultModel(outcome: result, figure: hero.card?.card.name ?? hero.name, card: hero.card, landed: landed || reduceMotion, aside: aside, numbers: numbersTop))
             if let aside {
                 VStack(spacing: 0) {
                     Spacer(minLength: 0)
@@ -3443,7 +3444,7 @@ struct ArenaGameResultView: View {
                 // Ember's word stands over the figure's head.
                 if ember {
                     GeometryReader { proxy in
-                        let plan = EmberResultPlan(size: proxy.size, above: safeArea.insets.top)
+                        let plan = EmberResultPlan(size: proxy.size, above: max(safeArea.insets.top, proxy.safeAreaInsets.top))
                         big.frame(width: plan.word.width, height: plan.word.height)
                             .rotationEffect(.degrees(-EmberResultPlan.lean)).offset(x: plan.word.minX, y: plan.word.minY)
                     }
@@ -3457,6 +3458,8 @@ struct ArenaGameResultView: View {
                             details(landscape: false).padding(.top, 14)
                             ways(landscape: false)
                         }
+                        // Ember's picture takes all the room the numbers leave it.
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { top in if ember, top > 0 { withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85)) { numbersTop = top } } }
                         .transition(ember ? .move(edge: .leading) : .opacity.combined(with: .offset(y: 24)))
                     } else {
                         Color.clear.frame(height: 150)
