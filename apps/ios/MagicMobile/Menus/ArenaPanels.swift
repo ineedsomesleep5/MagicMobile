@@ -6,7 +6,14 @@ private struct ArenaPanelCloseKey: EnvironmentKey { static let defaultValue: (()
 /// Opens the Sound Lab as a page of Options (Audio's Sound Lab button) instead of a sheet.
 private struct ArenaOpenSoundLabKey: EnvironmentKey { static let defaultValue: (() -> Void)? = nil }
 
+/// In a question that floats over what you were doing: its head stands on no page of its own.
+private struct ArenaPanelFloatsKey: EnvironmentKey { static let defaultValue = false }
+
 extension EnvironmentValues {
+    var arenaPanelFloats: Bool {
+        get { self[ArenaPanelFloatsKey.self] }
+        set { self[ArenaPanelFloatsKey.self] = newValue }
+    }
     var arenaPanelClose: (() -> Void)? {
         get { self[ArenaPanelCloseKey.self] }
         set { self[ArenaPanelCloseKey.self] = newValue }
@@ -126,6 +133,7 @@ private struct ArenaMenuPanelHost<Content: View>: View {
         return Group {
             if fitsContent { ArenaPanelFit(cap: cap) { shown } } else { shown.frame(height: cap) }
         }
+        .environment(\.arenaPanelFloats, true)
         .frame(width: min(size.width - 28, maxWidth))
     }
 
