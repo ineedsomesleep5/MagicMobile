@@ -37,5 +37,15 @@ enum AppLook: String, CaseIterable, Identifiable, Sendable {
 
 extension AppLook {
     /// The look's upright table. All share one layout; a look only says where its piles lie.
-    var table: ArenaLayout { .lookPortrait }
+    var table: ArenaLayout { self == .modern ? .lookPortraitStacked : .lookPortrait }
+}
+
+/// How a card you read in a game is drawn: our own full-art card (`ShowcaseFace`) or the real printed card. One choice for every
+/// look, in Settings and in the game's menu. Until the player has chosen, each look keeps its own.
+enum CardDesign: String, Sendable {
+    case look, fullArt, printed
+
+    static let key = "magicmobile.cardDesign"
+
+    func fullArt(_ look: AppLook) -> Bool { self == .look ? look == .today : self == .fullArt }
 }

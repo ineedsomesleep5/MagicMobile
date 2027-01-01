@@ -29,6 +29,7 @@ struct ArenaHandFan: View {
     @Environment(\.magicReduceMotion) private var reduceMotion
     @Environment(\.holdCardInspection) private var inspection
     @Environment(\.look) private var look
+    @Environment(\.cardDesign) private var design
     @State private var dragging: (id: String, start: CGPoint, offset: CGSize)?
     /// Where the popped card was when it was picked up: its touch surface stays there until the carry ends.
     @State private var carrySurface: CGRect?
@@ -133,7 +134,7 @@ struct ArenaHandFan: View {
             .overlay(alignment: .top) {
                 // The card shows its own cost; one that came without it (played from another zone) takes the action's.
                 if (card.card.manaCost ?? "").isEmpty, let cost = playable.first?.manaCost, !crowded || lifted || posture == .spread,
-                   look == .today || !costStandsBeside(index) {
+                   design.fullArt(look) || !costStandsBeside(index) {
                     HandManaCost(cost: cost)
                         .offset(y: -14).allowsHitTesting(false).accessibilityHidden(true)
                 }
@@ -141,7 +142,8 @@ struct ArenaHandFan: View {
             .overlay(alignment: .topLeading) {
                 // The next card covers the printed cost, so it stands down the left edge. Where the printed one shows (the last card,
                 // a lifted one, the spread hand) there is no second (Caleb, 2026-12-31).
-                if look != .today, costStandsBeside(index), !card.card.isLand {
+                // Our own card has its cost down the side already.
+                if !design.fullArt(look), costStandsBeside(index), !card.card.isLand {
                     LookCostStrip(cost: (card.card.manaCost ?? "").isEmpty ? playable.first?.manaCost : card.card.manaCost, cardWidth: cardSize.width)
                 }
             }

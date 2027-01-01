@@ -247,19 +247,27 @@ struct ArenaLayout: Equatable {
     /// The table of the new looks, upright (docs/THEMES.md; Caleb approved it on Ink and Modern, 2026-12-31): their portrait
     /// over their lands, the phase and the buttons between the two fields, your portrait over the hand. A look may move its
     /// piles (AppLook.table) but nothing else.
-    static let lookPortrait = ArenaLayout(
+    static let lookPortrait = looks(stacked: false)
+    /// The same with the piles in steps at the screen's edge.
+    static let lookPortraitStacked = looks(stacked: true)
+
+    /// The piles stand side by side, each whole, under your floating mana; `stacked` keeps them in steps at the edge, the mana beside you.
+    private static func looks(stacked: Bool) -> ArenaLayout { ArenaLayout(
         canvas: CGSize(width: 390, height: 844), landscape: false,
         // Real cards that overlap, 59 of each showing, their feet under the screen's edge. The last one's upper right corner stays on
         // the screen, leaning or not: its own printed cost is the one it shows (LookCostStrip).
         hand: Hand(card: CGSize(width: 122, height: 170.5), centerX: 195, upY: 800, upPitch: 63, upSpan: 300, upDrop: 2,
                    tilt: 2.8, maxTilt: 9, downY: 838, downPitch: 59, downSpan: 236, downDrop: 2.2, downScale: 1,
                    lift: 60, liftDown: 128, touchBottom: 826, spreadBottom: 806),
-        opponentHand: CGPoint(x: 117, y: 80), opponentHandCard: CGSize(width: 32, height: 45), opponentHandPitch: 15,
+        opponentHand: CGPoint(x: stacked ? 117 : 133, y: 80), opponentHandCard: stacked ? CGSize(width: 32, height: 45) : CGSize(width: 29, height: 41),
+        opponentHandPitch: stacked ? 15 : 12,
         viewerMedallion: CGPoint(x: 195, y: 705), viewerMedallionDiameter: 60,
         opponentMedallion: CGPoint(x: 195, y: 80), opponentMedallionDiameter: 50,
-        viewerLibrary: CGPoint(x: 372, y: 683), viewerGraveyard: CGPoint(x: 372, y: 709), viewerPile: CGSize(width: 36, height: 50),
-        viewerExile: CGPoint(x: 372, y: 735), opponentExile: CGPoint(x: 54, y: 72),
-        opponentLibrary: CGPoint(x: 18, y: 67), opponentGraveyard: CGPoint(x: 18, y: 93), opponentPile: CGSize(width: 36, height: 50),
+        viewerLibrary: stacked ? CGPoint(x: 372, y: 683) : CGPoint(x: 366, y: 716), viewerGraveyard: stacked ? CGPoint(x: 372, y: 709) : CGPoint(x: 325, y: 716),
+        viewerPile: CGSize(width: 36, height: 50),
+        viewerExile: stacked ? CGPoint(x: 372, y: 735) : CGPoint(x: 284, y: 716), opponentExile: stacked ? CGPoint(x: 54, y: 72) : CGPoint(x: 86, y: 80),
+        opponentLibrary: stacked ? CGPoint(x: 18, y: 67) : CGPoint(x: 20, y: 80), opponentGraveyard: stacked ? CGPoint(x: 18, y: 93) : CGPoint(x: 53, y: 80),
+        opponentPile: stacked ? CGSize(width: 36, height: 50) : CGSize(width: 29, height: 41),
         opponentLands: CGRect(x: 0, y: 110, width: 390, height: 44), viewerLands: CGRect(x: 0, y: 616, width: 390, height: 44),
         opponentCreatureY: 285, viewerCreatureY: 480, creatureLaneX: 0...390, rowBack: 78,
         tile: CGSize(width: 90, height: 112.5), land: CGSize(width: 66, height: 82.5),
@@ -269,11 +277,11 @@ struct ArenaLayout: Equatable {
         phaseStripX: 10...116, phaseStripY: 383, phaseStripRaisedY: 383,
         passAhead: CGRect(x: 181, y: 361, width: 44, height: 44), undo: CGRect(x: 130, y: 361, width: 44, height: 44),
         menu: CGPoint(x: 362, y: 79),
-        floatingMana: CGPoint(x: 292, y: 705),
+        floatingMana: stacked ? CGPoint(x: 306, y: 705) : CGPoint(x: 311, y: 674),
         captionY: 345, bannerY: 383,
         dropArea: CGRect(x: 0, y: 0, width: 390, height: 690),
         railTop: nil,
-        opponentField: CGRect(x: 0, y: 110, width: 390, height: 249), viewerField: CGRect(x: 0, y: 411, width: 390, height: 249))
+        opponentField: CGRect(x: 0, y: 110, width: 390, height: 249), viewerField: CGRect(x: 0, y: 411, width: 390, height: 249)) }
 
     /// Whether a card carried from `start` and let go at `point` (design points) plays: over the table, out of the
     /// controls corner, and carried up at least `dropLift` or `dropCarry` in any direction.

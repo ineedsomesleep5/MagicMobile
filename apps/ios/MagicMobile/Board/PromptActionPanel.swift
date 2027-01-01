@@ -120,7 +120,14 @@ struct UniversalPromptActionPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
-            if tavern && TavernUIKit.available {
+            if LookSkin.look != .today {
+                HStack(alignment: .center, spacing: 10) {
+                    Text(promptPresentation?.title ?? String(localized: "Choose")).font(ArenaMenuStyle.title(24)).foregroundStyle(ArenaGlass.text)
+                        .lineLimit(2).minimumScaleFactor(0.75).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+                    PlayBackButton(symbol: "xmark", identifier: "prompt.details.close") { GameHaptics.selection(); close() }
+                        .accessibilityLabel("Cancel prompt details").accessibilityHint("Returns to the battlefield without submitting a choice")
+                }
+            } else if tavern && TavernUIKit.available {
                 tavernHeader
             } else {
                 classicHeader
@@ -185,16 +192,18 @@ struct UniversalPromptActionPanel: View {
             .accessibilityIdentifier("prompt.details.scroll")
         }
         .padding(8)
-        .background(
-            LinearGradient(
-                colors: [MagicPalette.iron.opacity(0.88), MagicPalette.leather.opacity(0.80), MagicPalette.laneWood.opacity(0.70)],
-                startPoint: .top,
-                endPoint: .bottom
-            ),
-            in: RoundedRectangle(cornerRadius: 8)
-        )
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(MagicPalette.borderBronze.opacity(0.46), lineWidth: 1))
-        .shadow(color: .black.opacity(0.22), radius: 8, x: -3, y: 4)
+        // The look's own panel stands behind it already.
+        .background {
+            if LookSkin.look == .today {
+                RoundedRectangle(cornerRadius: 8).fill(LinearGradient(
+                    colors: [MagicPalette.iron.opacity(0.88), MagicPalette.leather.opacity(0.80), MagicPalette.laneWood.opacity(0.70)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                ))
+            }
+        }
+        .overlay { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 8).stroke(MagicPalette.borderBronze.opacity(0.46), lineWidth: 1) } }
+        .shadow(color: .black.opacity(LookSkin.look == .today ? 0.22 : 0), radius: 8, x: -3, y: 4)
         .overlay {
             if let inspectedCard {
                 CardInspector(card: inspectedCard)
@@ -760,7 +769,7 @@ struct UniversalPromptActionPanel: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(MagicPalette.iron.opacity(0.7), in: RoundedRectangle(cornerRadius: 12))
+        .background { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 12).fill(MagicPalette.iron.opacity(0.7)) } else { LookRow() } }
     }
 
     /// The remember box belongs to one question; a new question starts unticked.
@@ -823,7 +832,7 @@ struct UniversalPromptActionPanel: View {
                     )
                 }
                 .padding(8)
-                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
+                .background { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 8).fill(.white.opacity(0.06)) } else { LookRow() } }
             }
         }
     }
@@ -908,8 +917,8 @@ struct UniversalPromptActionPanel: View {
                 }
                 .padding(.horizontal, 7)
                 .padding(.vertical, 5)
-                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(.white.opacity(0.08)))
+                .background { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 8).fill(.white.opacity(0.06)) } else { LookRow() } }
+                .overlay { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 8).stroke(.white.opacity(0.08)) } }
             }
 
             promptButton(
@@ -1125,8 +1134,8 @@ struct UniversalPromptActionPanel: View {
         }
         .padding(.horizontal, 7)
         .padding(.vertical, 6)
-        .background(MagicPalette.warningAmber.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(MagicPalette.warningAmber.opacity(0.24)))
+        .background { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 8).fill(MagicPalette.warningAmber.opacity(0.10)) } else { LookRow() } }
+        .overlay { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 8).stroke(MagicPalette.warningAmber.opacity(0.24)) } }
     }
 
     @ViewBuilder
@@ -1164,8 +1173,8 @@ struct UniversalPromptActionPanel: View {
         }
         .padding(.horizontal, 7)
         .padding(.vertical, 6)
-        .background(.orange.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(.orange.opacity(0.22)))
+        .background { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 8).fill(.orange.opacity(0.10)) } else { LookRow() } }
+        .overlay { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 8).stroke(.orange.opacity(0.22)) } }
     }
 
     @ViewBuilder
@@ -1183,7 +1192,7 @@ struct UniversalPromptActionPanel: View {
                         .font(.system(size: 10, weight: .black))
                         .foregroundStyle(MagicPalette.antiqueGold)
                         .frame(width: 18, height: 24)
-                        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
+                        .background { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 6).fill(.white.opacity(0.08)) } else { LookRow() } }
 
                     Text(labelById[id] ?? id)
                         .font(.system(size: 10, weight: .bold))
@@ -1217,8 +1226,8 @@ struct UniversalPromptActionPanel: View {
                 }
                 .padding(.horizontal, 7)
                 .padding(.vertical, 5)
-                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(.white.opacity(0.08)))
+                .background { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 8).fill(.white.opacity(0.06)) } else { LookRow() } }
+                .overlay { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 8).stroke(.white.opacity(0.08)) } }
             }
 
             promptButton(
@@ -1722,6 +1731,12 @@ struct PromptPanelSection<Content: View>: View {
     var body: some View {
         if isEmbedded {
             VStack(alignment: .leading, spacing: 7) { content }
+        } else if LookSkin.look != .today {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title).font(ArenaMenuStyle.title(18)).foregroundStyle(isHighlighted ? MagicPalette.warningAmber : ArenaMenuStyle.gold).accessibilityAddTraits(.isHeader)
+                content
+            }
+            .padding(.vertical, 4)
         } else if tavern && TavernUIKit.available {
             tavernSection
         } else {
@@ -1733,15 +1748,15 @@ struct PromptPanelSection<Content: View>: View {
     private var tavernSection: some View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 5) {
-                Text(title.uppercased())
-                    .font(.plaque(10, .heavy))
-                    .tracking(1)
+                Text(title.plated)
+                    .font(.plaque(.plate(10), .heavy))
+                    .plated(1)
                     .foregroundStyle(isHighlighted ? MagicPalette.warningAmber : Color(red: 0.96, green: 0.80, blue: 0.48))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Spacer(minLength: 3)
-                Text(detail.uppercased())
-                    .font(.plaque(9, .bold))
+                Text(detail.plated)
+                    .font(.plaque(.plate(9), .bold))
                     .foregroundStyle(TavernPalette.parchment.opacity(0.7))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -1749,7 +1764,7 @@ struct PromptPanelSection<Content: View>: View {
             content
         }
         .padding(9)
-        .background(Color.black.opacity(0.24), in: RoundedRectangle(cornerRadius: 10))
+        .background { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.24)) } else { LookRow() } }
         .overlay(RoundedRectangle(cornerRadius: 10)
             .strokeBorder(isHighlighted ? AnyShapeStyle(MagicPalette.warningAmber.opacity(0.7)) : AnyShapeStyle(TavernPalette.brassLine),
                           lineWidth: 1))
@@ -1758,14 +1773,14 @@ struct PromptPanelSection<Content: View>: View {
     private var framedSection: some View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 5) {
-                Text(title.uppercased())
-                    .font(.system(size: 8, weight: .black))
+                Text(title.plated)
+                    .font(.system(size: .plate(8), weight: .black))
                     .foregroundStyle(isHighlighted ? MagicPalette.warningAmber : MagicPalette.antiqueGold)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Spacer(minLength: 3)
-                Text(detail.uppercased())
-                    .font(.system(size: 7, weight: .black))
+                Text(detail.plated)
+                    .font(.system(size: .plate(7), weight: .black))
                     .foregroundStyle(isHighlighted ? MagicPalette.warningAmber.opacity(0.86) : MagicPalette.parchment.opacity(0.58))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -1791,14 +1806,16 @@ struct PromptMiniLabel: View {
     @Environment(\.tavernBoard) private var tavern
 
     var body: some View {
-        if tavern {
-            Text(title.uppercased())
-                .font(.plaque(9, .heavy))
-                .tracking(0.8)
+        if LookSkin.look != .today {
+            Text(title).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaGlass.text.opacity(0.8))
+        } else if tavern {
+            Text(title.plated)
+                .font(.plaque(.plate(9), .heavy))
+                .plated(0.8)
                 .foregroundStyle(Color(red: 0.96, green: 0.80, blue: 0.48).opacity(0.85))
         } else {
-            Text(title.uppercased())
-                .font(.system(size: 7, weight: .black))
+            Text(title.plated)
+                .font(.system(size: .plate(7), weight: .black))
                 .foregroundStyle(.white.opacity(0.54))
         }
     }
@@ -1942,7 +1959,7 @@ struct PanelActionButtonStyle: ButtonStyle {
             .padding(.horizontal, compact ? 6 : 7)
             .padding(.vertical, compact ? 4 : 5)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .background(background(isPressed: configuration.isPressed), in: RoundedRectangle(cornerRadius: 7))
+            .background { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 7).fill(background(isPressed: configuration.isPressed)) } else { LookRow() } }
             .overlay(RoundedRectangle(cornerRadius: 7).stroke(isPrimary && !isDanger ? MagicPalette.antiqueGold.opacity(0.95) : .white.opacity(0.10),
                                                               lineWidth: isPrimary ? 1.4 : 1))
             .opacity(configuration.isPressed ? 0.82 : 1)
@@ -1980,8 +1997,8 @@ struct SurfaceChip: View {
                     .foregroundStyle(MagicPalette.parchment)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                Text(title.uppercased())
-                    .font(.system(size: 6, weight: .black))
+                Text(title.plated)
+                    .font(.system(size: .plate(6), weight: .black))
                     .foregroundStyle(MagicPalette.parchment.opacity(0.56))
                     .lineLimit(1)
             }
@@ -1989,8 +2006,8 @@ struct SurfaceChip: View {
         }
         .padding(.horizontal, 6)
         .frame(maxWidth: .infinity, minHeight: 32)
-        .background(MagicPalette.iron.opacity(0.54), in: RoundedRectangle(cornerRadius: 7))
-        .overlay(RoundedRectangle(cornerRadius: 7).stroke(MagicPalette.borderBronze.opacity(0.34), lineWidth: 1))
+        .background { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 7).fill(MagicPalette.iron.opacity(0.54)) } else { LookRow() } }
+        .overlay { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 7).stroke(MagicPalette.borderBronze.opacity(0.34), lineWidth: 1) } }
     }
 }
 

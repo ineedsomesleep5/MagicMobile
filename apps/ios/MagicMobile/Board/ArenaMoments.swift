@@ -35,8 +35,8 @@ struct ArenaCastPlate: View {
 
     private var plate: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text("\(plan.caster) · \(plan.kind)".uppercased())
-                .font(ArenaMenuStyle.font(8.5, .heavy)).tracking(1.2)
+            Text("\(plan.caster) · \(plan.kind)".plated)
+                .font(ArenaMenuStyle.font(.plate(8.5), .heavy)).plated(1.2)
                 .foregroundStyle(ArenaGlass.text.opacity(0.62))
                 .lineLimit(1)
             Text(plan.name)

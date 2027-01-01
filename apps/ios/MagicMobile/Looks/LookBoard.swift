@@ -26,6 +26,25 @@ struct ArenaSeatPortrait: View {
     }
 }
 
+/// The opponent's name beside their portrait; the portrait speaks it for VoiceOver.
+struct LookSeatName: View {
+    let name: String
+    var thinking = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(name).font(ArenaMenuStyle.title(18)).lineLimit(1).minimumScaleFactor(0.65).accessibilityHidden(true)
+            if thinking {
+                Text(String(localized: "Thinking…")).font(ArenaMenuStyle.font(13, .semibold)).lineLimit(1).fixedSize().opacity(0.85).transition(.opacity)
+                    .accessibilityLabel("\(name) is thinking")
+            }
+        }
+        .foregroundStyle(ArenaGlass.text)
+        .shadow(color: LookSkin.current.light ? .white.opacity(0.7) : .black.opacity(0.8), radius: LookSkin.current.light ? 3 : 2)
+        .animation(.easeOut(duration: 0.2), value: thinking)
+    }
+}
+
 /// The game menu's gear, today's on its glass disc or the look's own.
 struct ArenaGear: View {
     @Environment(\.look) private var look

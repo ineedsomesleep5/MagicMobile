@@ -237,6 +237,7 @@ struct BoardOptions: View {
             SettingChoice(title: String(localized: "Reduce Motion"),
                           options: MagicMotion.Setting.allCases.map { ($0.rawValue, $0.title, "settings.reduceMotion.\($0.title)") }, selection: $motion)
         } second: {
+            FullArtCardsToggle()
             if AppLook.resolved(look) == .today { CardFramesToggle() }
             SeasonPassLooks()
         }
@@ -424,6 +425,23 @@ struct CardFramesToggle: View {
     }
 }
 
+/// Our own full-art card, or the real printed one, for every card you read in a game (CardDesign).
+struct FullArtCardsToggle: View {
+    @AppStorage(CardDesign.key) private var design = CardDesign.look
+    @AppStorage(AppLook.key) private var look = AppLook.defaultValue
+    @AppStorage(BoardMode.key) private var mode = BoardMode.defaultValue
+
+    var body: some View {
+        let look = AppLook.resolved(look)
+        // The Hearth board always shows the printed card.
+        if BoardMode.resolved(mode, look: look) == .arena {
+            SettingToggle(title: "Full-Art Cards", isOn: Binding(get: { design.fullArt(look) }, set: { design = $0 ? .fullArt : .printed }),
+                          identifier: "settings.fullArtCards")
+                .modifier(TavernSettingsPanel())
+        }
+    }
+}
+
 struct FollowTurnsToggle: View {
     @AppStorage(BoardFocusTracker.followTurnsKey) private var isOn = true
 
@@ -608,7 +626,7 @@ private struct PhaseStopColumnTitle: View {
             if arena {
                 Text(text).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.dim)
             } else {
-                Text(text.uppercased()).font(ArenaMenuStyle.title(10, .heavy)).tracking(0.8)
+                Text(text.plated).font(ArenaMenuStyle.title(.plate(10), .heavy)).plated(0.8)
                     .foregroundStyle(BrandTheme.brassGradient)
             }
         }

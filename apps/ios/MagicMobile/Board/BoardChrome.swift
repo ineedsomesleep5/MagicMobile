@@ -1730,9 +1730,9 @@ struct TavernPanelTitle: View {
 
     var body: some View {
         // On the Arena board: Arena's serif in plain gold, not the engraved tavern capitals.
-        Text(text.uppercased())
+        Text(text.plated)
             .font(arena ? ArenaMenuStyle.font(16, .bold) : TavernDisplayFont.font(16))
-            .tracking(arena ? 1 : 1.2)
+            .plated(arena ? 1 : 1.2)
             .foregroundStyle(arena ? AnyShapeStyle(ArenaMenuStyle.gold)
                              : AnyShapeStyle(LinearGradient(colors: [Color(red: 1, green: 0.88, blue: 0.56), Color(red: 0.80, green: 0.56, blue: 0.22)],
                                                             startPoint: .top, endPoint: .bottom)))
@@ -2565,9 +2565,9 @@ struct TavernPlayerStatusPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(name.uppercased())
+            Text(name.plated)
                 .font(.plaque(13, .heavy))
-                .tracking(1)
+                .plated(1)
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .foregroundStyle(LinearGradient(colors: [Color(red: 1, green: 0.88, blue: 0.56), Color(red: 0.80, green: 0.56, blue: 0.22)],
                                                 startPoint: .top, endPoint: .bottom))
@@ -2952,12 +2952,16 @@ struct RememberChoiceToggle: View {
     var body: some View {
         Button { isOn.toggle() } label: {
             HStack(spacing: 7) {
+                if LookSkin.look != .today {
+                    LookSwitch(isOn: isOn).padding(.trailing, 3)
+                } else {
                 Image(systemName: arena ? (isOn ? "diamond.fill" : "diamond") : (isOn ? "checkmark.square.fill" : "square"))
                     .font(.system(size: arena ? 12 : 15, weight: .semibold))
                     .foregroundStyle(arena ? (isOn ? ArenaMenuStyle.gold : ArenaGlass.text.opacity(0.7))
                                      : (isOn ? TavernPalette.brass : TavernPalette.parchment.opacity(0.7)))
+                }
                 Text(title)
-                    .font(arena ? ArenaMenuStyle.font(13, .medium) : .plaque(13, .semibold))
+                    .font(arena ? ArenaMenuStyle.font(.plate(13, 15), .medium) : .plaque(13, .semibold))
                     .foregroundStyle(arena ? ArenaGlass.text.opacity(0.9) : TavernPalette.parchment.opacity(0.92))
                     .lineLimit(2).minimumScaleFactor(0.85)
             }

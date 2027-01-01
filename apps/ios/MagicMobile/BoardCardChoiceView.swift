@@ -425,8 +425,10 @@ struct BoardCardChoiceView: View {
         let background: Color = isSelected ? accent.opacity(0.25) : Color.white.opacity(0.06)
         return Button { toggleSelection(target.id) } label: {
             HStack(spacing: 10) {
-                Image(systemName: isMarked ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(accent)
+                if LookSkin.look == .today || isMarked {
+                    Image(systemName: LookSkin.look != .today ? "checkmark" : isMarked ? "checkmark.circle.fill" : "circle")
+                        .foregroundStyle(accent)
+                }
                 VStack(alignment: .leading, spacing: 3) {
                     Text(target.label).fixedSize(horizontal: false, vertical: true)
                     if isMarked { Text(selectionState(target.id)).font(.caption) }
@@ -818,8 +820,8 @@ extension BoardCardChoiceView {
 
     private func arenaWell(_ title: String, ids: [String], top: Bool, zones: ArenaZones, width: CGFloat, fill: Bool) -> some View {
         VStack(spacing: 6) {
-            Text(title.uppercased())
-                .font(ArenaMenuStyle.font(13, .heavy)).tracking(1.2)
+            Text(title.plated)
+                .font(ArenaMenuStyle.font(13, .heavy)).plated(1.2)
                 .foregroundStyle(ArenaMenuStyle.gold)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 10) {
@@ -884,7 +886,9 @@ extension BoardCardChoiceView {
                 }
                 .overlay(alignment: .top) {
                     if let order { ArenaCountBadge(count: order, size: 28).offset(y: -14) }
-                    else if marked && !draftActive { Image(systemName: "checkmark.circle.fill").font(.system(size: 24))
+                    else if marked && !draftActive && LookSkin.look != .today {
+                        Image(systemName: "checkmark").font(.system(size: 14, weight: .heavy)).foregroundStyle(LookChip.words(on: true)).frame(width: 30, height: 28).background { LookChip(on: true) }.offset(y: -14)
+                    } else if marked && !draftActive { Image(systemName: "checkmark.circle.fill").font(.system(size: 24))
                         .foregroundStyle(Color(red: 1, green: 0.82, blue: 0.4)).background(Circle().fill(.black)).offset(y: -12) }
                 }
                 .opacity(selectable ? 1 : 0.42)
@@ -937,7 +941,7 @@ extension BoardCardChoiceView {
             Button(action: confirmSelection) {
                 VStack(spacing: 0) {
                     Text(draftActive || selected != nil ? "Done" : targets.isEmpty ? "Choose a card" : "Choose one")
-                    if let arenaCount { Text(arenaCount.uppercased()).font(ArenaMenuStyle.title(8, .heavy)).opacity(0.85) }
+                    if let arenaCount { Text(arenaCount.plated).font(ArenaMenuStyle.title(.plate(8), .heavy)).opacity(0.85) }
                 }
             }
             .buttonStyle(ArenaPlaqueButtonStyle(kind: .primary, fontSize: 16))

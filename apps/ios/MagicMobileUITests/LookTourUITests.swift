@@ -48,7 +48,13 @@ final class LookTourUITests: XCTestCase {
             } + [
                 board("mana-payment-prompt", "MAGICMOBILE_PREVIEW_AMOUNT=1", as: "ask amount"),
                 board("normal-battlefield", "MAGICMOBILE_PREVIEW_OPEN_LOG=0.5", as: "log"),
+                board("normal-battlefield", "MAGICMOBILE_PREVIEW_OPEN_MENU=1", as: "game settings"),
                 board("normal-battlefield", "MAGICMOBILE_PREVIEW_TURN_ROPE=you", as: "rope"),
+                board("normal-battlefield", "CARD_DESIGN=fullArt", as: "full art"),
+                board("normal-battlefield", "CARD_DESIGN=fullArt|MAGICMOBILE_ARENA_HAND=pop", as: "full art hand pop"),
+                board("normal-battlefield", "CARD_DESIGN=fullArt|MAGICMOBILE_ARENA_HAND=spread", as: "full art hand spread"),
+                board("stack-response-prompt", "CARD_DESIGN=fullArt", as: "full art stack"),
+                board("opening-hand", "CARD_DESIGN=fullArt", as: "full art opening hand"),
                 board("victory", as: "victory first", 1.2), board("victory", as: "victory", 6),
             ]
         start(look, steps)
@@ -67,7 +73,7 @@ final class LookTourUITests: XCTestCase {
     private func pages(_ look: String) {
         let steps = [Step("home", "page:home", 7)] + [
             "decks", "deck", "play", "play-ranked", "play-custom", "play-friends", "play-host", "play-tables", "rankedHall", "leaderboard", "profile", "collection",
-            "draft", "draft:waiting", "draft:pack", "draft:booster", "draft:keep", "draft:build", "friends", "messages", "conversation:Ruthie", "public:Ruthie", "search:ru", "queue", "updates", "downloads", "learn",
+            "draft", "draft:waiting", "draft:pack", "draft:booster", "draft:keep", "draft:build", "friends", "messages", "conversation:Ruthie", "public:ManaFiend", "search:ru", "queue", "updates", "downloads", "learn",
             "settings", "settings:look", "settings:gameplay", "settings:board", "settings:audio", "settings:display", "settings:performance", "settings:about", "settings:feedback",
         ].map { Step($0.replacingOccurrences(of: ":", with: "-"), "page:" + $0) }
         start(look, steps)
@@ -100,7 +106,7 @@ final class LookTourUITests: XCTestCase {
             touch(hard); Thread.sleep(forTimeInterval: 1)
             XCTAssertTrue(hard.isSelected, "\(look): the level is chosen")
             capture("\(look) page play after choosing")
-        case "deck", "rankedHall", "profile", "draft", "collection", "leaderboard", "public-Ruthie": scrolled()
+        case "deck", "rankedHall", "profile", "draft", "collection", "leaderboard", "public-ManaFiend": scrolled()
         case "draft-pack", "draft-keep":
             // A tap tears the 3D pack; its cards fly to their places.
             let pack = app.descendants(matching: .any)["draft.pack"].firstMatch
@@ -118,6 +124,7 @@ final class LookTourUITests: XCTestCase {
         app = XCUIApplication()
         UITestHarness.configure(app, preview: nil, extraArguments: [
             "-magicmobile.boardMode", "arena", "-magicmobile.look", look, "-magicmobile.draft.enabled", "YES", "-magicmobile.deckArtworkNetworkEnabled", "YES",
+            "-deckStudio.cards.layout.v1", "Grid",
         ])
         app.launchEnvironment.removeValue(forKey: "MAGICMOBILE_FORCE_CARD_PLACEHOLDERS")
         app.launchEnvironment["MAGICMOBILE_UI_TEST_SOCIAL"] = "1"

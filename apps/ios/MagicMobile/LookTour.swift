@@ -57,6 +57,8 @@ struct LookTourHost<Page: View>: View {
     private static func prepare(_ step: Step, after before: Step?) {
         for key in (before?.switches ?? [:]).keys { unsetenv(key) }
         for (key, value) in step.switches { setenv(key, value, 1) }
+        // `CARD_DESIGN=fullArt`: the board with our own cards, beside the same board with the printed ones.
+        UserDefaults.standard.set(step.switches["CARD_DESIGN"], forKey: CardDesign.key)
         if let board = step.board { setenv("MAGICMOBILE_DESIGN_PREVIEW", board, 1) } else { unsetenv("MAGICMOBILE_DESIGN_PREVIEW") }
         if let page = step.page, page != "home" { setenv("MAGICMOBILE_UI_TEST_OPEN", page, 1) } else { unsetenv("MAGICMOBILE_UI_TEST_OPEN") }
     }

@@ -472,7 +472,7 @@ struct CompactPromptPopup: View {
 
     private func detailButton() -> some View {
         Button(action: openDetails) {
-            PromptButtonLabel(title: "Open choices", subtitle: "XMage prompt controls", systemImage: "list.bullet.rectangle", isPending: false)
+            PromptButtonLabel(title: "Open choices", subtitle: LookSkin.look == .today ? "XMage prompt controls" : nil, systemImage: LookSkin.look == .today ? "list.bullet.rectangle" : nil, isPending: false)
         }
         .buttonStyle(PanelActionButtonStyle())
         .disabled(pendingActionId != nil)

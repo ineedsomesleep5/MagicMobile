@@ -26,3 +26,17 @@ extension Font {
         LookSkin.look == .today ? .system(size: size, weight: weight, design: .serif) : ArenaMenuStyle.font(size, weight)
     }
 }
+
+// Small spaced capitals belong to today's plates. A new look writes words as words, large enough to read.
+extension String {
+    var plated: String { LookSkin.look == .today ? uppercased() : self }
+}
+
+extension Text {
+    func plated(_ tracking: CGFloat) -> Text { LookSkin.look == .today ? self.tracking(tracking) : self }
+}
+
+extension CGFloat {
+    /// A size on today's plates, and the least a new look sets words in.
+    static func plate(_ today: CGFloat, _ look: CGFloat = 13) -> CGFloat { LookSkin.look == .today ? today : Swift.max(today, look) }
+}

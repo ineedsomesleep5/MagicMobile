@@ -8,6 +8,7 @@ import SwiftUI
 // each taking the value below, then its line in every switch here and its name in AppLook.built.
 
 private struct LookKey: EnvironmentKey { static let defaultValue = AppLook.today }
+private struct CardDesignKey: EnvironmentKey { static let defaultValue = CardDesign.look }
 
 private struct LookTintKey: EnvironmentKey { static let defaultValue = LookTint.none }
 private struct LookTheirTintKey: EnvironmentKey { static let defaultValue = LookTint.none }
@@ -28,6 +29,12 @@ extension EnvironmentValues {
     var lookSeen: LookPermanentModel.Seen {
         get { self[LookSeenKey.self] }
         set { self[LookSeenKey.self] = newValue }
+    }
+
+    /// Our own full-art cards or the printed ones, as the player chose.
+    var cardDesign: CardDesign {
+        get { self[CardDesignKey.self] }
+        set { self[CardDesignKey.self] = newValue }
     }
 
     /// The look this view is drawn in. `.today` everywhere a new look has nothing to say (sideways, the Hearth board).

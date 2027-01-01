@@ -162,6 +162,7 @@ struct NativeGameView: View {
     /// The look the player chose (docs/THEMES.md). Sideways, `arenaBoard` still draws today's.
     @AppStorage(AppLook.key) var lookChoice = AppLook.today.rawValue
     var boardLook: AppLook { AppLook.resolved(lookChoice) }
+    @AppStorage(CardDesign.key) var cardDesign = CardDesign.look
     @AppStorage(CardFramesPreference.hearthKey) var hearthCardFrames = CardFramesPreference.hearthDefault
     @AppStorage(CardFramesPreference.arenaKey) var arenaCardFrames = CardFramesPreference.arenaDefault
     /// The Arena hand opened by a touch (it rests tucked otherwise).
@@ -1141,7 +1142,7 @@ struct NativeGameView: View {
             boardPresentation(boardSurface, snapshot: snapshot)
                 .environment(\.cardFrames, isArenaBoard ? arenaCardFrames : hearthCardFrames)
                 // The Arena board's sheets, menus, dialogs and pop-ups wear its glass, not the Hearth board's leather.
-                .environment(\.arenaBoard, isArenaBoard).environment(\.look, boardLook)
+                .environment(\.arenaBoard, isArenaBoard).environment(\.look, boardLook).environment(\.cardDesign, cardDesign)
                 .environment(\.arenaPeeking, $arenaPeeking)
                 // The tavern's candle sits under the clock: the status bar leaves during a game. On a
                 // hidden background, so the board itself never becomes one big accessibility element.
@@ -1154,7 +1155,7 @@ struct NativeGameView: View {
                         OpeningHandOverlay(choice: choice, cards: hand, pending: pendingActionId != nil,
                                            heading: snapshot.startingPlayerHeading, answer: runCommand)
                             .environment(\.tavernBoard, isTavernBoard)
-                            .environment(\.arenaBoard, isArenaBoard).environment(\.look, boardLook)
+                            .environment(\.arenaBoard, isArenaBoard).environment(\.look, boardLook).environment(\.cardDesign, cardDesign)
                             .transition(.opacity)
                     }
                 }
@@ -1176,7 +1177,7 @@ struct NativeGameView: View {
                     if snapshot.isCompleted {
                         GameCompletionOverlay(snapshot: snapshot, stats: gameStats, newGame: newGame, quitGame: quitGame)
                             .environment(\.tavernBoard, isTavernBoard)
-                            .environment(\.arenaBoard, isArenaBoard).environment(\.look, boardLook)
+                            .environment(\.arenaBoard, isArenaBoard).environment(\.look, boardLook).environment(\.cardDesign, cardDesign)
                             .transition(boardOverlayTransition)
                     }
                 }
@@ -1402,11 +1403,11 @@ struct NativeGameView: View {
             .onChange(of: boardCardChoiceKey(snapshot)) { _, key in noteCardChoice(key) }
     }
 
-    /// Visual QA: MAGICMOBILE_PREVIEW_OPEN_LOG opens a design preview's log. Its own function, not the long chain.
+    /// Visual QA: MAGICMOBILE_PREVIEW_OPEN_LOG opens a design preview's log, MAGICMOBILE_PREVIEW_OPEN_MENU its game settings. Its own function, not the long chain.
     /// `source` is optional: `GameSnapshot.source` is `String?`.
     private func attachPreviewLog<V: View>(_ content: V, source: String?) -> some View {
         #if DEBUG
-        return content.modifier(PreviewLogTask(source: source, openLog: { isLogOpen = true }))
+        return content.modifier(PreviewLogTask(source: source, openLog: { isLogOpen = true }, openMenu: { isGameMenuOpen = true }))
         #else
         return content
         #endif
@@ -1486,10 +1487,12 @@ struct NativeGameView: View {
     private struct PreviewLogTask: ViewModifier {
         var source: String?
         var openLog: () -> Void
+        var openMenu: () -> Void
 
         func body(content: Content) -> some View {
             content.task(id: source) {
                 guard source == "design-preview" else { return }
+                if ProcessInfo.processInfo.environment["MAGICMOBILE_PREVIEW_OPEN_MENU"] != nil { openMenu() }
                 guard let delay = ProcessInfo.processInfo.environment["MAGICMOBILE_PREVIEW_OPEN_LOG"].flatMap(Double.init) else { return }
                 try? await Task.sleep(for: .seconds(delay))
                 openLog()
@@ -1572,7 +1575,7 @@ struct NativeGameView: View {
                     BoardTurnBanner(title: snapshot.isViewer(active) ? "Your turn" : "\(snapshot.playerLabel(active))’s turn",
                                     turn: snapshot.displayTurn, isViewer: snapshot.isViewer(active))
                         .environment(\.tavernBoard, isTavernBoard)
-                        .environment(\.arenaBoard, isArenaBoard).environment(\.look, boardLook)
+                        .environment(\.arenaBoard, isArenaBoard).environment(\.look, boardLook).environment(\.cardDesign, cardDesign)
                         // Leaves by shrinking up toward the top bar's turn label.
                         .transition(.asymmetric(insertion: .opacity,
                                                 removal: .scale(scale: 0.2, anchor: .top).combined(with: .offset(y: -220)).combined(with: .opacity)))

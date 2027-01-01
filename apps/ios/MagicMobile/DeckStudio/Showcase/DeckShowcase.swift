@@ -130,9 +130,10 @@ struct DeckPinnedChapters<Strip: View>: View {
 
 /// Behind what stays at the top while a page scrolls under it: the page's ground, fading out at its foot.
 struct PinnedGround: View {
+    /// Solid behind the words, and only its last stretch lets the page through: names passing under never show between the letters.
     var body: some View {
-        LinearGradient(stops: [.init(color: ArenaGlass.ground.opacity(0.97), location: 0), .init(color: ArenaGlass.ground.opacity(0.94), location: 0.8), .init(color: ArenaGlass.ground.opacity(0), location: 1)],
-                       startPoint: .top, endPoint: .bottom).padding(.top, -160).padding(.bottom, -14).ignoresSafeArea()
+        LinearGradient(stops: [.init(color: ArenaGlass.ground, location: 0), .init(color: ArenaGlass.ground, location: 0.9), .init(color: ArenaGlass.ground.opacity(0), location: 1)],
+                       startPoint: .top, endPoint: .bottom).padding(.top, -160).padding(.bottom, -18).ignoresSafeArea()
     }
 }
 

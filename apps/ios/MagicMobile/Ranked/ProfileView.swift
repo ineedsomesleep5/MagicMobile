@@ -16,6 +16,7 @@ struct PlayerProfileView: View {
     var openCollection: (() -> Void)?
     let back: () -> Void
     @StateObject private var details = ProfileGameDetails()
+    @State private var scrolled = false
     @State private var deckFilter: String?
     @State private var resultFilter: ResultFilter = .all
     @State private var showAllGames = false
@@ -98,10 +99,14 @@ struct PlayerProfileView: View {
 
     /// The scroll runs to the page's edges and keeps the page's margin inside it, so it never cuts the art short.
     private func scroller<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        ScrollView { VStack(alignment: .leading, spacing: 8) { content() }.padding(.horizontal, 16).padding(.bottom, 34) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) { content() }.padding(.horizontal, 16).padding(.bottom, 34)
+                .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY < -24 } action: { scrolled = $0 }
+        }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
-            .mask(ArenaScrollFade())
+            // Once the art has left, a new look's page fades out under its own title.
+            .mask(ArenaScrollFade(top: scrolled && LookSkin.look != .today ? 22 : 0))
             .padding(.horizontal, -16)
             .accessibilityIdentifier("lobby.scroll")
     }

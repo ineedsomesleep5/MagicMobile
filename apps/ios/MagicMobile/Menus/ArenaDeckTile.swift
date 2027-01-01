@@ -71,9 +71,18 @@ struct ArenaNewDeckTile: View {
     var width: CGFloat = 120
 
     var body: some View {
-        Image(systemName: "plus").font(.system(size: width * 0.26, weight: .semibold)).foregroundStyle(ArenaMenuStyle.gold)
-            .frame(width: width, height: ArenaDeckTile.height(width))
-            .background(RoundedRectangle(cornerRadius: width * 0.11, style: .continuous).fill(ArenaMenuStyle.veil(0.06)))
+        Group {
+            if LookSkin.look == .today {
+                Image(systemName: "plus").font(.system(size: width * 0.26, weight: .semibold)).foregroundStyle(ArenaMenuStyle.gold)
+                    .frame(width: width, height: ArenaDeckTile.height(width))
+                    .background(RoundedRectangle(cornerRadius: width * 0.11, style: .continuous).fill(ArenaMenuStyle.veil(0.06)))
+            } else {
+                // An empty place beside the decks, with the look's round button in it.
+                Image(systemName: "plus").font(.system(size: width * 0.2, weight: .semibold)).foregroundStyle(ArenaMenuStyle.gold)
+                    .frame(width: width * 0.5, height: width * 0.5).background { LookWell(round: true) }
+                    .frame(width: width * 0.72, height: ArenaDeckTile.height(width)).contentShape(Rectangle())
+            }
+        }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(String(localized: "New deck"))
     }

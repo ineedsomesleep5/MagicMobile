@@ -466,6 +466,11 @@ enum GameBoardPreviewFixtures {
             root["waitingOnPlayerId"] = nil
             root["promptText"] = nil
         }
+        // The picture run shows a table as it is played: your own commander, real lands.
+        let touring = ProcessInfo.processInfo.environment["MAGICMOBILE_TOUR"] != nil
+        let touredLands = ["Command Tower", "Exotic Orchard", "Reliquary Tower", "Bojuka Bog", "Path of Ancestry", "Evolving Wilds", "Myriad Landscape", "Rogue's Passage",
+                           "Temple of the False God", "Ancient Tomb", "Mosswort Bridge", "Homeward Path"]
+        if touring { players[0]["commanders"] = [["id": "human-commander", "name": "Isamaru, Hound of Konda", "ownerPlayerId": "human"]] }
         for index in players.indices {
             let seat = players[index]["playerId"] as! String
             players[index]["displayName"] = index == 0 ? "You" : ["", "Aurelia", "Kozilek", "Meren"][index]
@@ -497,7 +502,7 @@ enum GameBoardPreviewFixtures {
             if state == .combatArrows {
                 // Distinct development names prevent land grouping from hiding overflow.
                 for number in 0..<12 {
-                    battlefield.append(card("\(seat)-overflow-land-\(number)", "Fixture Land \(number)", "Land", "", "Development scrolling fixture."))
+                    battlefield.append(card("\(seat)-overflow-land-\(number)", touring ? touredLands[number] : "Fixture Land \(number)", "Land", "", "Development scrolling fixture."))
                 }
             }
             if state == .zoneInspection && index == 0 {

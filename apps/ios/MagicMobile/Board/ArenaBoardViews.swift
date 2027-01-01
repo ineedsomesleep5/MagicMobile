@@ -598,7 +598,7 @@ struct ArenaOpponentHandFan: View {
     var body: some View {
         let shown = min(count, 12)
         // A few cards still fan out past the medallion in front of them.
-        let pitch = !spreads ? self.pitch : shown > 1 ? max(self.pitch, card.width * 1.8 / CGFloat(shown - 1)) : 0
+        let pitch = !spreads ? min(self.pitch, shown > 1 ? 37 / CGFloat(shown - 1) : 0) : shown > 1 ? max(self.pitch, card.width * 1.8 / CGFloat(shown - 1)) : 0
         ZStack {
             ForEach(0..<shown, id: \.self) { index in
                 let offset = CGFloat(index) - CGFloat(shown - 1) / 2
@@ -1742,7 +1742,7 @@ struct ArenaStackBrowser: View {
                 Text(objects.count > 1 ? "Resolves left to right" : "Resolves next")
                     .font(ArenaMenuStyle.font(13, .medium))
                     .foregroundStyle(ArenaGlass.text.opacity(0.75))
-                TavernTag(text: choosing ? "CHOOSE ONE" : responding ? "YOUR RESPONSE" : "WAITING", leather: true,
+                TavernTag(text: (choosing ? "Choose one" : responding ? "Your response" : "Waiting").plated, leather: true,
                           accent: choosing || responding ? TavernPalette.ember : nil)
             }
         }
@@ -1813,8 +1813,8 @@ struct ArenaStackBrowser: View {
             }
             .onLongPressGesture(minimumDuration: 0.35) { if let card = object.displaySourceCard { inspect(card) } }
             VStack(spacing: 2) {
-                Text(next ? "RESOLVES NEXT" : owner(object).uppercased())
-                    .font(ArenaMenuStyle.font(10, .heavy)).tracking(0.8)
+                Text(next ? "Resolves next".plated : owner(object).plated)
+                    .font(ArenaMenuStyle.font(.plate(10), .heavy)).plated(0.8)
                     .foregroundStyle(next ? Color(red: 0.98, green: 0.72, blue: 0.4) : ArenaGlass.text.opacity(0.65))
                 if next {
                     Text(owner(object)).font(ArenaMenuStyle.font(11, .regular).italic()).foregroundStyle(ArenaGlass.text.opacity(0.75))
@@ -2143,7 +2143,7 @@ struct ArenaAnswerRow: View {
                     VStack(spacing: 0) {
                         Text(primary.title)
                         if let subtitle = primary.subtitle {
-                            Text(subtitle.uppercased()).font(ArenaMenuStyle.font(8, .heavy)).opacity(0.85)
+                            Text(subtitle.plated).font(ArenaMenuStyle.font(.plate(8), .heavy)).opacity(0.85)
                         }
                     }
                 }
@@ -2363,7 +2363,7 @@ struct ArenaPlayerCard: View {
                         VStack(spacing: 3) {
                             Image(systemName: icon.symbol).font(.system(size: 17, weight: .bold))
                             Text("\(icon.count)").font(ArenaMenuStyle.font(13, .heavy)).monospacedDigit()
-                            Text(icon.name.uppercased()).font(ArenaMenuStyle.font(8, .heavy)).tracking(0.8)
+                            Text(icon.name.plated).font(ArenaMenuStyle.font(.plate(8), .heavy)).plated(0.8)
                                 .lineLimit(1).minimumScaleFactor(0.7)
                         }
                         .foregroundStyle(icon.lit ? Color(red: 1, green: 0.9, blue: 0.7) : ArenaGlass.text)
@@ -2493,8 +2493,9 @@ struct ArenaChoiceBrowser: View {
                                         .foregroundStyle(ArenaGlass.text)
                                         .multilineTextAlignment(.center)
                                         .lineLimit(3)
+                                        .padding(.vertical, LookSkin.look == .today ? 0 : 10)
                                         .frame(maxWidth: .infinity, minHeight: 48)
-                                        .padding(.horizontal, 10)
+                                        .padding(.horizontal, LookSkin.look == .today ? 10 : 18)
                                         .modifier(ArenaGlassRow())
                                 }
                                 .buttonStyle(.plain)
@@ -2566,7 +2567,8 @@ struct ArenaPlayerChoice: View {
                     } label: {
                         VStack(spacing: 10) {
                             if let player = seat.player {
-                                ArenaHeroMedallion(player: player, diameter: diameter)
+                                ArenaSeatPortrait(player: player, name: player.displayName ?? "?", diameter: diameter, viewer: player.isHuman == true, active: false)
+                                    .padding(.bottom, LookSkin.look == .today ? 0 : 10)
                             } else {
                                 Circle().fill(ArenaMenuStyle.veil(0.08)).frame(width: diameter, height: diameter)
                                     .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 2))
@@ -2824,7 +2826,7 @@ struct ArenaSplitBrowser: View {
             CardTile(card: card, selected: false, zoneName: "Split", width: size.width, height: size.height, imageVariant: .inspection)
                 .allowsHitTesting(false)
         } else if let player = row.player {
-            ArenaHeroMedallion(player: player, diameter: size.width * 0.9)
+            ArenaSeatPortrait(player: player, name: player.displayName ?? "?", diameter: size.width * (LookSkin.look == .today ? 0.9 : 0.72), viewer: player.isHuman == true, active: false)
                 .frame(width: size.width, height: size.height)
         } else if let symbol = row.symbol {
             ManaSymbolView(symbol: symbol, size: size.width * 0.6)
@@ -2839,14 +2841,15 @@ struct ArenaSplitBrowser: View {
     private func badge(_ value: Int, lethal: Bool) -> some View {
         let fill: Color = lethal ? Self.blood.opacity(0.92) : Color.black.opacity(0.6)
         let rim: AnyShapeStyle = lethal ? AnyShapeStyle(Color(red: 1, green: 0.45, blue: 0.3)) : AnyShapeStyle(ArenaGlass.hairline)
+        let look = LookSkin.look != .today
         return Text("\(value)")
             .font(ArenaMenuStyle.title(34, .heavy))
             .monospacedDigit()
-            .foregroundStyle(.white)
-            .shadow(color: .black, radius: 3)
-            .frame(width: 62, height: 62)
-            .background(Circle().fill(fill))
-            .overlay(Circle().strokeBorder(rim, lineWidth: 2))
+            .foregroundStyle(look && !lethal ? LookChip.words(on: true) : .white)
+            .shadow(color: look && !lethal ? .clear : .black, radius: 3)
+            .frame(width: look ? 58 : 62, height: look ? 50 : 62)
+            .background { if !look { Circle().fill(fill) } else if lethal { LookRow(state: .danger) } else { LookChip(on: true) } }
+            .overlay { if !look { Circle().strokeBorder(rim, lineWidth: 2) } }
             .opacity(value == 0 && !lethal ? 0.75 : 1)
     }
 
@@ -2913,8 +2916,8 @@ struct ArenaPileBrowser: View {
                 ForEach(piles) { pile in
                     let chosen = picked == pile.id
                     VStack(spacing: 8) {
-                        Text("\(pile.label.uppercased()) · \(pile.cards.count == 1 ? "1 CARD" : "\(pile.cards.count) CARDS")")
-                            .font(ArenaMenuStyle.font(13, .heavy)).tracking(1.2)
+                        Text("\(pile.label) · \(pile.cards.count == 1 ? "1 card" : "\(pile.cards.count) cards")".plated)
+                            .font(ArenaMenuStyle.font(13, .heavy)).plated(1.2)
                             .foregroundStyle(ArenaMenuStyle.gold)
                         HStack(spacing: -width * 0.45) {
                             ForEach(Array(pile.cards.enumerated()), id: \.element.id) { index, card in

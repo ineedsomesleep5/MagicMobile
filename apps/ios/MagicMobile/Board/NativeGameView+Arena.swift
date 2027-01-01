@@ -79,7 +79,7 @@ extension NativeGameView {
         .environment(\.tavernBoard, true)
         .environment(\.arenaBoard, true)
         .modifier(LookTints(look: look, yours: human.commanders?.compactMap(\.name) ?? [], theirs: opponent.commanders?.compactMap(\.name) ?? []))
-        .environment(\.look, look)
+        .environment(\.look, look).environment(\.cardDesign, cardDesign)
         .environment(\.arenaTableTheme, look == .today ? worldTable : .walnut)
         .environment(\.boardFXSurface, look == .today ? .today(theme: worldTable) : .look(look))
         .environment(\.arenaWorldMotion, motion)
@@ -513,7 +513,14 @@ extension NativeGameView {
         }
         arenaOpponentMedallion(snapshot: snapshot, opponent: opponent, canvas: canvas)
             .position(medallionCenter)
-        if snapshot.thinkingPlayerID == opponent.playerId {
+        if layout.controlsInline {
+            // Between the portrait and the menu: who sits there, and that they are thinking.
+            let from = medallionCenter.x + medallionRadius + 12, to = canvas.point(layout.menu).x - 24
+            LookSeatName(name: snapshot.playerLabel(opponent.playerId), thinking: snapshot.thinkingPlayerID == opponent.playerId)
+                .frame(width: max(0, to - from), alignment: .leading)
+                .position(x: (from + to) / 2, y: medallionCenter.y)
+                .allowsHitTesting(false)
+        } else if snapshot.thinkingPlayerID == opponent.playerId {
             Text("Thinking…")
                 .font(ArenaMenuStyle.font(11, .semibold)).italic()
                 .foregroundStyle(TavernPalette.parchment.opacity(0.85))
@@ -1071,7 +1078,7 @@ extension NativeGameView {
             VStack(spacing: 0) {
                 Text(button.title)
                 if let subtitle = button.subtitle {
-                    Text(subtitle.uppercased()).font(ArenaMenuStyle.title(fontSize * 0.42, .heavy)).tracking(1).opacity(0.85)
+                    Text(subtitle.plated).font(ArenaMenuStyle.title(.plate(fontSize * 0.42, 11), .heavy)).plated(1).opacity(0.85)
                 }
             }
         }

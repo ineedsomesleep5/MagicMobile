@@ -1591,7 +1591,7 @@ struct BoardTurnBanner: View {
                 .opacity(shown ? 1 : 0)
             Text(title)
                 .font(.plaque(26, .bold))
-                .tracking(1.5)
+                .plated(1.5)
                 .foregroundStyle(LinearGradient(colors: [.white, accent], startPoint: .top, endPoint: .bottom))
                 .shadow(color: .black.opacity(0.85), radius: 2, y: 1)
                 .shadow(color: accent.opacity(0.7), radius: 10)
@@ -1600,7 +1600,7 @@ struct BoardTurnBanner: View {
                         .frame(width: 46)
                         .offset(x: sweep * 140)
                         .blendMode(.plusLighter)
-                        .mask { Text(title).font(.plaque(26, .bold)).tracking(1.5) }
+                        .mask { Text(title).font(.plaque(26, .bold)).plated(1.5) }
                 }
                 .offset(y: -12)
                 .opacity(shown ? 1 : 0)
@@ -1632,9 +1632,9 @@ struct BoardTurnBanner: View {
             }
             .scaleEffect(x: shown ? 1 : 0.05, y: 1)
             VStack(spacing: 2) {
-                Text(title.uppercased())
+                Text(title.plated)
                     .font(.plaque(40, .black))
-                    .tracking(3)
+                    .plated(3)
                     .foregroundStyle(LinearGradient(colors: [.white, accent, accent.opacity(0.8)], startPoint: .top, endPoint: .bottom))
                     .overlay {
                         // Light sweep across the title.
@@ -1643,9 +1643,9 @@ struct BoardTurnBanner: View {
                             .offset(x: sweep * 220)
                             .blendMode(.plusLighter)
                             .mask {
-                                Text(title.uppercased())
+                                Text(title.plated)
                                     .font(.plaque(40, .black))
-                                    .tracking(3)
+                                    .plated(3)
                             }
                     }
                     .minimumScaleFactor(0.6)
@@ -1655,7 +1655,7 @@ struct BoardTurnBanner: View {
                 } else {
                     Text("Turn \(turn)")
                         .font(.caption.weight(.heavy))
-                        .tracking(2)
+                        .plated(2)
                         .foregroundStyle(accent.opacity(0.85))
                 }
             }

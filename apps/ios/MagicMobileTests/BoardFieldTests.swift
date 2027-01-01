@@ -98,6 +98,13 @@ final class BoardFieldTests: XCTestCase {
         XCTAssertEqual(AppLook.offered(built: [.today, .gate, .modern]), [.today, .modern, .gate])
     }
 
+    /// Until the player chooses, today's look keeps its own cards and the new looks the printed ones; a choice holds in every look.
+    func testTheCardDesignIsOneChoiceForEveryLook() {
+        XCTAssertEqual(AppLook.allCases.filter { CardDesign.look.fullArt($0) }, [.today])
+        XCTAssertEqual(AppLook.allCases.filter { CardDesign.fullArt.fullArt($0) }, AppLook.allCases)
+        XCTAssertEqual(AppLook.allCases.filter { CardDesign.printed.fullArt($0) }, [])
+    }
+
     /// A land's border shows what it makes: several is `many` (white), nothing is `none` (grey).
     func testALandShowsWhatItMakes() {
         func land(_ name: String, _ type: String, _ text: String?) -> LookTint { LookTint(card: CardIdentity(name: name, typeLine: type, oracleText: text)) }

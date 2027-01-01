@@ -2795,10 +2795,13 @@ struct OnDeviceRootView: View {
         .overlay(alignment: .topTrailing) {
             if opponentCount > 1 {
                 Button { removeAISeat(index) } label: {
-                    Image(systemName: "xmark").font(.system(size: 9, weight: .heavy)).foregroundStyle(ArenaMenuStyle.onArt)
+                    Image(systemName: "xmark").font(.system(size: 9, weight: .heavy)).foregroundStyle(LookSkin.look == .today ? ArenaMenuStyle.onArt : ArenaMenuStyle.text)
                         .frame(width: 20, height: 20)
-                        .background(Circle().fill(Color.black.opacity(0.85)))
-                        .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 0.8))
+                        .background {
+                            if LookSkin.look == .today {
+                                Circle().fill(Color.black.opacity(0.85)).overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 0.8))
+                            } else { LookWell(round: true) }
+                        }
                         .frame(width: 34, height: 34).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

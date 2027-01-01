@@ -1101,7 +1101,7 @@ struct DeckStudioWorkspaceScreen: View {
                         } header: {
                             SectionTitle(title: group.title, count: group.count).padding(.top, 14).padding(.bottom, 4)
                                 // Past the pinned chapters this part of the deck is the one named there.
-                                .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY < 64 } action: { [heroScroll] above in
+                                .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY < (LookSkin.look == .today ? 64 : 44) } action: { [heroScroll] above in
                                     heroScroll.heading(group.title, above: above)
                                 }
                         }

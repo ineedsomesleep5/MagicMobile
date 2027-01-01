@@ -28,13 +28,15 @@ struct CardTile: View {
     @Environment(\.look) private var look
 
     private var arenaHand: Bool { arena && zoneName == "Hand" }
-    /// The new looks show the printed card wherever a card is read as a card (Caleb, 2026-12-31).
+    @Environment(\.cardDesign) private var design
+    /// The printed card, or our own full-art card, wherever a card is read as a card: the player's choice (CardDesign).
+    private var fullArt: Bool { design.fullArt(look) }
     private var lookPrinted: Bool {
-        arena && look != .today && !printed && zoneName != "Inspector" && card.tokenCopySourceName == nil && NativeCardArtworkPolicy.permitsLookup(card: card)
+        arena && !fullArt && !printed && zoneName != "Inspector" && card.tokenCopySourceName == nil && NativeCardArtworkPolicy.permitsLookup(card: card)
     }
     /// Every readable card in an Arena game is the showcase face; the inspector keeps the printed card.
     private var showcase: Bool {
-        arena && look == .today && !printed && zoneName != "Inspector" && card.tokenCopySourceName == nil && NativeCardArtworkPolicy.permitsLookup(card: card)
+        arena && fullArt && !printed && zoneName != "Inspector" && card.tokenCopySourceName == nil && NativeCardArtworkPolicy.permitsLookup(card: card)
     }
 
     /// The hand's glow border: a land you can play breathes green, a spell cyan; a card being cast or chosen glows gold.

@@ -289,14 +289,21 @@ struct GameManagementMenu: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                TavernPanelTitle(text: "Game Menu")
-                Spacer()
-                Button("Done") { close() }
-                    .buttonStyle(TavernButtonStyle(kind: .secondary, compact: true))
-                    .accessibilityIdentifier("board.menu.done")
+                if LookSkin.look == .today {
+                    TavernPanelTitle(text: "Game Menu")
+                    Spacer()
+                    Button("Done") { close() }
+                        .buttonStyle(TavernButtonStyle(kind: .secondary, compact: true))
+                        .accessibilityIdentifier("board.menu.done")
+                } else {
+                    Text("Game Settings").font(ArenaMenuStyle.title(24)).foregroundStyle(ArenaGlass.text).lineLimit(1).minimumScaleFactor(0.75)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 10)
+                    PlayBackButton(symbol: "xmark", identifier: "board.menu.done") { close() }.accessibilityLabel("Done")
+                }
             }
             .padding(.horizontal, 18)
-            .padding(.top, 12)
+            .padding(.top, LookSkin.look == .today ? 12 : 18)
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     // The game itself first (Caleb, 2026-10-11): concede, start over or leave without scrolling.
@@ -370,8 +377,10 @@ struct GameManagementMenu: View {
                     RememberedChoicesPanel()
 
                     GameMenuSectionLabel(text: "Options")
-                    BoardModePicker()
-                    CardFramesToggle()
+                    // Only today's look has two tables.
+                    if LookSkin.look == .today { BoardModePicker() }
+                    FullArtCardsToggle()
+                    if LookSkin.look == .today { CardFramesToggle() }
                     PortraitModeToggle(isOn: $portraitModeEnabled)
                     FollowTurnsToggle()
                     AutoPassAfterCastToggle()
@@ -432,9 +441,9 @@ private struct GameMenuSectionLabel: View {
     let text: String
 
     var body: some View {
-        Text(text.uppercased())
-            .font(ArenaMenuStyle.title(12, .heavy))
-            .tracking(1)
+        Text(text.plated)
+            .font(ArenaMenuStyle.title(.plate(12), .heavy))
+            .plated(1)
             .foregroundStyle(TavernPalette.label)
             .padding(.top, 6)
             .accessibilityAddTraits(.isHeader)
@@ -452,9 +461,11 @@ struct RememberedChoicesPanel: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Remembered this game")
                     .font(ArenaMenuStyle.title(15))
-                Text("XMage answers these for you until you forget them.")
-                    .font(ArenaMenuStyle.title(12, .regular).italic())
-                    .foregroundStyle(TavernPalette.parchment.opacity(0.75))
+                if LookSkin.look == .today {
+                    Text("XMage answers these for you until you forget them.")
+                        .font(ArenaMenuStyle.title(12, .regular).italic())
+                        .foregroundStyle(TavernPalette.parchment.opacity(0.75))
+                }
                 if answerActions.rememberedAnswers > 0 {
                     Button("Ask Again (\(answerActions.rememberedAnswers) answered)") { answerActions.forgetAnswers() }
                         .buttonStyle(TavernButtonStyle(kind: .secondary, compact: true))
