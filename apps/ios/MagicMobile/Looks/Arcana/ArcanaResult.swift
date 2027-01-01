@@ -15,7 +15,7 @@ struct ArcanaResultGround: View {
         GeometryReader { proxy in
             let size = proxy.size, height = min(size.height * 0.36, size.width * 0.86), width = height / ArcanaTarot.ratio
             // Under the button that shows the table.
-            let top = size.height * 0.115, middle = top + height * 0.52, sun = min(size.width * 1.34, size.height * 0.72)
+            let top = max(size.height * 0.165, 104), middle = top + height * 0.52, sun = min(size.width * 1.34, size.height * 0.72)
             ZStack(alignment: .top) {
                 paper
                 ZStack(alignment: .top) {

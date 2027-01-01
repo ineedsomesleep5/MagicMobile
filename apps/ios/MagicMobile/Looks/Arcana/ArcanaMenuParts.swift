@@ -3,7 +3,8 @@ import UIKit
 
 // MARK: Behind every page
 
-/// Ivory paper, lighter in the middle. The painted lilies stand only on Home, whose words keep clear of them.
+/// Ivory paper, lighter in the middle. On Home the lilies climb along both sides; on every other page they grow from its foot and thin
+/// out on the way up, so that lists stand on calm paper.
 struct ArcanaGround: View {
     let page: LookPage
 
@@ -15,6 +16,16 @@ struct ArcanaGround: View {
                 GeometryReader { proxy in ArcanaGarden(width: proxy.size.width).offset(y: -22 * proxy.size.width / 390) }
             case .decks, .play, .tables, .ranked, .profile, .draft, .room, .settings:
                 RadialGradient(colors: [Color(hex: 0xFFFDF8), Color(hex: 0xFFFDF8, opacity: 0)], center: UnitPoint(x: 0.5, y: 0.36), startRadius: 0, endRadius: 420)
+                GeometryReader { proxy in
+                    let width = min(proxy.size.width, proxy.size.height), tall = width * 651 / 390
+                    // A page with the foot bar hides the lowest hundred points.
+                    let low: CGFloat = page == .settings || page == .draft || page == .play || page == .room ? 0 : 76
+                    // These have lilies of their own at the top, and a long list below.
+                    let headed = page == .profile || page == .decks
+                    ArcanaGarden(width: width)
+                        .mask { LinearGradient(stops: [.init(color: .clear, location: headed ? 0.46 : 0.1), .init(color: .black.opacity(0.35), location: headed ? 0.62 : 0.5), .init(color: .black, location: 0.86)], startPoint: .top, endPoint: .bottom) }
+                        .frame(width: proxy.size.width).offset(y: proxy.size.height - tall - low).opacity(headed ? 0.42 : 0.55)
+                }
             case .sheet, .choice:
                 Color.clear
             }
@@ -46,7 +57,8 @@ struct ArcanaMenuButton: View {
         label
             .font(model.font)
             .foregroundStyle(words)
-            .shadow(color: main ? Color(hex: 0x6E0F05, opacity: 0.7) : .clear, radius: 1, y: 1)
+            // Pressed into the wax: one sharp edge, no blur.
+            .shadow(color: main ? Color(hex: 0x8E1E0E) : .clear, radius: 0, y: 1)
             .lineLimit(1).minimumScaleFactor(0.6)
             .padding(.horizontal, model.pad).padding(.vertical, model.fills ? 0 : model.inset)
             .frame(maxWidth: model.fills ? .infinity : nil, maxHeight: model.fills ? .infinity : nil)
@@ -321,6 +333,13 @@ struct ArcanaHeader: View {
         }
         .padding(.leading, 20).padding(.trailing, 12)
         .frame(height: ArenaMenuStyle.barHeight)
+        // What scrolls goes under the title, not through it.
+        .background {
+            if !model.home {
+                LinearGradient(stops: [.init(color: ArenaGlass.ground, location: 0), .init(color: ArenaGlass.ground, location: 0.84), .init(color: ArenaGlass.ground.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
+                    .padding(.top, -120).padding(.bottom, -10).allowsHitTesting(false)
+            }
+        }
     }
 }
 

@@ -27,7 +27,7 @@ struct ArcanaStage: View {
                 .allowsHitTesting(false).accessibilityHidden(true)
             ForEach([-2, 2, -1, 1], id: \.self) { place in
                 let far = CGFloat(abs(place)), side = CGFloat(place.signum()), card = CGSize(width: (width * 0.84).rounded(), height: (height * 0.84).rounded())
-                Image(uiImage: ArcanaArt.cardBack(card, scale: scale)).padding(-ArcanaArt.buttonEdge)
+                Image(uiImage: ArcanaArt.back(card, shadow: true, scale: scale)).padding(-ArcanaArt.buttonEdge)
                     .rotationEffect(.degrees(Double(side) * (far == 1 ? 9 : 17)))
                     .offset(x: side * width * (far == 1 ? 0.3 : 0.56), y: top + 12 + height * (far == 1 ? 0.07 : 0.14))
             }
@@ -191,26 +191,25 @@ struct ArcanaRankStage: View {
 
 // MARK: Your profile
 
-/// You are a card of the deck: your commander under the arch, your name on the panel, the title you wear below.
+/// You are a card of the deck: your commander under the arch, your name on the panel, the title you wear below. The page runs up under
+/// its header, so the card begins below that.
 struct ArcanaProfileStage: View {
     let model: LookProfileModel
 
     var body: some View {
         GeometryReader { proxy in
-            let size = proxy.size, height = size.height - 66, width = (height / ArcanaTarot.ratio).rounded(.down)
+            let size = proxy.size, top = ArenaMenuStyle.barHeight + 8, height = size.height - top - 52, width = (height / ArcanaTarot.ratio).rounded(.down)
             ZStack(alignment: .top) {
                 ArcanaGarden(width: size.width).opacity(0.9).frame(height: size.height, alignment: .top).clipped()
                     .mask { LinearGradient(stops: [.init(color: .black, location: 0.7), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
                     .allowsHitTesting(false).accessibilityHidden(true)
                 Image("arcana-sun").resizable().interpolation(.high).frame(width: height * 1.42, height: height * 1.42)
                     .mask { LinearGradient(stops: [.init(color: .black, location: 0.7), .init(color: .clear, location: 0.84)], startPoint: .top, endPoint: .bottom) }
-                    .offset(y: 10 - height * 0.24).frame(width: size.width, height: size.height, alignment: .top).clipped()
-                    // The rays end softly under the page's title.
-                    .mask { LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.12)], startPoint: .top, endPoint: .bottom) }
+                    .offset(y: top - height * 0.21).frame(width: size.width, height: size.height, alignment: .top).clipped()
                     .allowsHitTesting(false).accessibilityHidden(true)
                 LookProfileButton(role: .portrait, model: model) { ArcanaTarot(name: model.commander, title: model.name, width: width) }
                     .overlay { Color.clear.allowsHitTesting(false).accessibilityElement().accessibilityLabel(model.name).accessibilityAddTraits(.isHeader).accessibilityIdentifier("profile.name") }
-                    .offset(y: 10)
+                    .offset(y: top)
                 LookProfileButton(role: .title, model: model) {
                     HStack(spacing: 8) {
                         ArcanaStyle.words(model.title ?? String(localized: "Title"), .word, 20).foregroundStyle(ArenaMenuStyle.gold).lineLimit(1).minimumScaleFactor(0.65)
@@ -264,36 +263,6 @@ struct ArcanaRule: View {
 }
 
 extension ArcanaArt {
-    /// The back of a card of this pack: night, foil lines and a star in a ring.
-    static func cardBack(_ size: CGSize, scale: CGFloat) -> UIImage {
-        made("back", size, edge: buttonEdge, scale: scale) { cg in
-            let box = CGRect(origin: .zero, size: size), middle = CGPoint(x: box.midX, y: box.midY), outer = rounded(box, 8)
-            cg.saveGState()
-            shadow(cg, y: 4, blur: 8, .arcana(ArcanaStyle.shade, 0.6), scale: scale)
-            UIColor.arcana(0xF8EFDF).setFill()
-            outer.fill()
-            cg.restoreGState()
-            UIColor.arcana(ArcanaStyle.foot).setFill()
-            rounded(box.insetBy(dx: 4, dy: 4), 5).fill()
-            func line(_ path: UIBezierPath, _ width: CGFloat) {
-                UIColor.arcana(ArcanaStyle.foilLine).setStroke()
-                path.lineWidth = width
-                path.stroke()
-            }
-            line(rounded(box.insetBy(dx: 9, dy: 9), 3), 1.25)
-            line(arch(box.insetBy(dx: 15, dy: 15), foot: 3), 0.75)
-            let ring = size.width * 0.2
-            line(UIBezierPath(arcCenter: middle, radius: ring, startAngle: 0, endAngle: .pi * 2, clockwise: true), 1)
-            for step in 0..<16 {
-                let angle = CGFloat(step) / 16 * .pi * 2, ray = UIBezierPath(), long = step % 2 == 0 ? 1.45 : 1.25
-                ray.move(to: CGPoint(x: middle.x + cos(angle) * ring * 1.1, y: middle.y + sin(angle) * ring * 1.1))
-                ray.addLine(to: CGPoint(x: middle.x + cos(angle) * ring * long, y: middle.y + sin(angle) * ring * long))
-                line(ray, 1)
-            }
-            foil(UIBezierPath(cgPath: ArcanaStar().path(in: CGRect(x: middle.x - ring * 0.8, y: middle.y - ring * 0.8, width: ring * 1.6, height: ring * 1.6)).cgPath), in: cg)
-        }
-    }
-
     /// A round piece of the page's paper, for an ink icon that stands on the cloth.
     static func paperDisc(_ diameter: CGFloat, scale: CGFloat) -> UIImage {
         let night = LookSkin.night

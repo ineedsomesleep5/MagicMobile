@@ -83,8 +83,8 @@ struct ArcanaTablePaint: Hashable, Sendable {
             let cg = context.cgContext, all = CGRect(origin: .zero, size: size)
             UIColor.arcana(0x17245C).setFill()
             cg.fill(all)
-            // The crescent looks out at the right of their portrait. Each part is as large as it must be to reach the edges.
-            let moon = CGPoint(x: them.x + canvas.length(5), y: them.y)
+            // The crescent looks out a little at the right of their portrait, and ends before their name. Each part is as large as it must be to reach the edges.
+            let moon = CGPoint(x: them.x + canvas.length(1), y: them.y)
             let above = max(moon.x / Self.moon.x, (size.width - moon.x) / (Self.width - Self.moon.x), moon.y / Self.moon.y)
             let below = max(you.x / Self.sun.x, (size.width - you.x) / (Self.width - Self.sun.x), (size.height - you.y) / (Self.near - Self.sun.y))
             let farRect = CGRect(x: moon.x - Self.moon.x * above, y: moon.y - Self.moon.y * above, width: Self.width * above, height: Self.far * above)

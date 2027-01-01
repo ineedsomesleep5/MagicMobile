@@ -1,60 +1,56 @@
 import SwiftUI
 
-/// Library, graveyard and exile in Arcana: small real cards at the edge of the cloth, each with a paper chip on its inner side where
-/// the next pile leaves it free. An exiled card lies across, its colours gone.
+/// Library, graveyard and exile in Arcana: three small cards side by side on the cloth, how many on a paper chip at the foot of each. The
+/// library shows the pack's own back on a thick stack, the graveyard its top card in full colour. An exiled card lies in moonlight: its
+/// colours are gone and a silver ring of light stands on it.
 struct ArcanaPile: View {
     let model: LookPileModel
     @Environment(\.displayScale) private var scale
 
     /// Drawn on a slot of 36 by 50.
     private var unit: CGFloat { model.size.width / 36 }
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 3 * unit) }
-    /// Toward the middle of the table.
-    private var inner: CGFloat { model.viewer ? -1 : 1 }
-    /// Their exile lies beside the other two, small enough to stay clear of the hand; yours is the last of the column.
-    private var beside: Bool { model.kind == .exile && !model.viewer }
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 2.5 * unit) }
+    private var exile: Bool { model.kind == .exile }
 
     var body: some View {
-        ZStack {
-            if model.count > 0 { pile } else if model.kind != .exile { empty }
-        }
-        .frame(width: model.size.width, height: model.size.height)
-        .accessibilityHidden(true)
+        ZStack { if model.count > 0 { pile } else { empty } }
+            .frame(width: model.size.width, height: model.size.height)
+            .accessibilityHidden(true)
     }
 
     private var pile: some View {
         ZStack {
-            ModernHalo(corner: 3 * unit, blur: 6, color: Color(hex: ArcanaStyle.shade, opacity: 0.6)).offset(x: 1.5, y: 3).scaleEffect(x: lying ? 1.36 : 1, y: lying ? 0.72 : 1)
-            if model.kind == .library, model.count > 1 {
+            ModernHalo(corner: 3 * unit, blur: 5, color: Color(hex: ArcanaStyle.shade, opacity: 0.65)).offset(y: 2.5)
+            if !exile, model.count > 1 {
                 ForEach([2, 1], id: \.self) { index in
-                    shape.fill(Color(hex: index == 1 ? 0xE9DFCA : 0xCFC3AA)).offset(x: -inner * CGFloat(index) * 1.5 * unit, y: CGFloat(index) * 1.5 * unit)
+                    if model.kind == .library || index == 1 { shape.fill(Color(hex: index == 1 ? 0xE9DFCA : 0xBFB297)).offset(x: CGFloat(index) * 1.2 * unit, y: CGFloat(index) * 1.2 * unit) }
                 }
             }
-            card
-                .frame(width: model.size.width, height: model.size.height)
-                .overlay(shape.strokeBorder(Color(hex: 0x05081C), lineWidth: 0.5))
-                .rotationEffect(.degrees(lying ? -90 : model.kind == .graveyard ? -5 : 0))
+            card.frame(width: model.size.width, height: model.size.height)
+                .overlay { if exile { moonlight } else { shape.strokeBorder(Color(hex: 0x05081C), lineWidth: 0.5) } }
         }
-        .scaleEffect(beside ? 0.76 : 1)
-        // The outer end of a card lying across runs off the screen.
-        .offset(x: beside ? 5 * unit : lying ? -inner * 7 * unit : 0, y: lying && !beside ? -5 * unit : 0)
-        .overlay {
-            Image(uiImage: ArcanaArt.chip("\(model.count)", .paper, height: (18 * unit).rounded(), scale: scale))
-                .fixedSize()
-                .offset(x: beside ? 5 * unit : inner * 13 * unit, y: beside ? 13 * unit : -10 * unit)
+        // Full size on both sides, so that it is read from the same distance: it stands over the foot and may hang below it.
+        .overlay(alignment: .bottom) {
+            Image(uiImage: ArcanaArt.chip("\(model.count)", .paper, height: (17 * max(unit, 0.94)).rounded(), scale: scale)).fixedSize().frame(height: 17 * unit).offset(y: 5 * unit)
         }
     }
 
-    private var lying: Bool { model.kind == .exile }
+    private var moonlight: some View {
+        ZStack {
+            shape.fill(Color(hex: 0x24357F, opacity: 0.45))
+            shape.strokeBorder(Color(hex: 0xC9D6FF), lineWidth: 1.25 * unit)
+            Image(uiImage: ArcanaArt.moon((15 * unit).rounded(), share: 0.2, scale: scale)).padding(-ArcanaArt.edge).offset(y: -7 * unit)
+        }
+    }
 
     @ViewBuilder private var card: some View {
         if let top = model.top {
-            CardTile(card: top, selected: false, zoneName: model.kind == .exile ? "Exile" : model.kind == .library ? "Library" : "Graveyard",
+            CardTile(card: top, selected: false, zoneName: exile ? "Exile" : model.kind == .library ? "Library" : "Graveyard",
                      width: model.size.width, height: model.size.height, ignoreTappedRotation: true)
                 .id(top.instanceId)
                 .allowsHitTesting(false)
-                .saturation(lying ? 0.35 : 1)
-                .overlay { if lying { shape.fill(Color(hex: ArcanaStyle.night, opacity: 0.25)) } }
+                .saturation(exile ? 0.1 : 1)
+                .clipShape(shape)
         } else if let sleeve = model.sleeve {
             SleeveFace(season: sleeve).clipShape(shape)
         } else {
@@ -62,5 +58,5 @@ struct ArcanaPile: View {
         }
     }
 
-    private var empty: some View { shape.strokeBorder(Color(hex: ArcanaStyle.foilLine, opacity: 0.3), lineWidth: 1) }
+    private var empty: some View { shape.strokeBorder(Color(hex: ArcanaStyle.foilLine, opacity: 0.28), lineWidth: 1) }
 }

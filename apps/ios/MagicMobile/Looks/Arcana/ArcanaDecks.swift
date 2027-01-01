@@ -363,7 +363,7 @@ struct ArcanaCloth: View {
 }
 
 /// The upper edge of a cloth that hangs a little in the middle.
-private struct ArcanaHem: Shape {
+struct ArcanaHem: Shape {
     let closed: Bool
     var runner = false
 
