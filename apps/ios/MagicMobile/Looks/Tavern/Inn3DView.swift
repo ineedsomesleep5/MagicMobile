@@ -317,6 +317,9 @@ private struct Inn3DGlowHost: UIViewRepresentable {
         if view.image !== picture { view.image = picture }
         view.strength = strength; view.state = state
     }
+
+    /// An image view asks for its picture's own size, and SwiftUI would grant it over the frame; the light lies where the frame says.
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: Inn3DGlowView, context: Context) -> CGSize? { proposal.replacingUnspecifiedDimensions() }
 }
 
 private final class Inn3DGlowView: UIImageView, Inn3DMoving {
