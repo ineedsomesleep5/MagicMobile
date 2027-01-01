@@ -21,6 +21,7 @@ touches only where it shows something: on a tile, the strokes of its words. Anyt
 `scripts/looks/mac-window/` builds a copy of the whole app for the Mac (`build.sh`, 1 to 4 minutes) and walks it through boards, pages and moments in a window of a phone's size (`tour.sh`, about 4
 seconds a picture, two or three looks side by side). It can't show touch, the Dynamic Island or a phone's frame times: those stay with GitHub's `ios-screens.yml` and the phone.
 
+- A picture run with the fixture account counted as signed in, so its first call (`mm_app_config`) signed up a guest on the live server, on GitHub too. `SupabaseLite.fetchToken` refuses in every automated run now.
 - A copy with a new identifier is a new player. The first run signed up an empty guest on the live server; `prep.py` now points every address of ours nowhere, and stops if it finds none.
 - `UIScreen.main` is the whole screen, in this window and in iPad split view: measure the window.
 - Sheets and 3D views are missing from `drawHierarchy` of the window: draw the presented view by itself. Vision cuts figures out here, which it does not in a simulator.
