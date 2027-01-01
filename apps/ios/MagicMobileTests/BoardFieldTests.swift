@@ -64,6 +64,17 @@ final class BoardFieldTests: XCTestCase {
         XCTAssertEqual(across.truncatingRemainder(dividingBy: 1), 0.5, accuracy: 0.25, "the last card in view is cut")
     }
 
+    /// With the phone on its side one creature and one artifact stand together in the middle, not at the two ends of a wide field.
+    func testSidewaysTheRowKeepsTogetherInTheMiddle() throws {
+        let field = CGRect(x: 76, y: 214, width: 614, height: 148)
+        let lanes = BoardField.lanes(in: field, seam: .top, creatures: [1], others: [1], lands: [1, 1, 1, 1], rules: .sideways)
+        let creature = try XCTUnwrap(lanes.first { $0.kind == .creatures }), other = try XCTUnwrap(lanes.first { $0.kind == .others })
+        let left = creature.rect.maxX - BoardField.padding - creature.card.width, right = other.rect.minX + BoardField.padding + other.card.width
+        XCTAssertEqual((left + right) / 2, field.midX, accuracy: 0.5)
+        XCTAssertLessThanOrEqual(other.rect.minX - creature.rect.maxX, 22.5)
+        XCTAssertEqual(try XCTUnwrap(lanes.first { $0.kind == .lands }).behind, 0, "the lands show whole")
+    }
+
     func testAnEmptySideAndOnlyLands() throws {
         XCTAssertTrue(BoardField.lanes(in: yours, seam: .top, creatures: [], others: [], lands: []).isEmpty)
         let lands = try lane(.lands, BoardField.lanes(in: yours, seam: .top, creatures: [], others: [], lands: ones(3)))

@@ -91,8 +91,8 @@ struct ObservatoryTable: View {
                     UIImage(cgImage: top).draw(in: CGRect(x: 0, y: 0, width: size.width, height: drawnHead))
                 }
                 // At your left hand, cut off by the table's edge.
-                let k = wide ? 0.72 * size.height / 440 : 0.93 * unit
-                let place = CGRect(x: wide ? 2 * k : 0, y: size.height * (wide ? 0.63 : 657 / 844), width: 100 * k, height: 108 * k)
+                let k = wide ? 0.62 * size.height / 440 : 0.93 * unit
+                let place = CGRect(x: wide ? 2 * k : 0, y: size.height * (wide ? 0.67 : 657 / 844), width: 100 * k, height: 108 * k)
                 let clear = CGColor(srgbRed: 0.008, green: 0.02, blue: 0.086, alpha: 0), space = CGColorSpace(name: CGColorSpace.sRGB)
                 let shade = CGPoint(x: place.minX + 48 * k, y: place.midY + 5 * k)
                 if let dark = clear.copy(alpha: 0.6), let gradient = CGGradient(colorsSpace: space, colors: [dark, dark, clear] as CFArray, locations: [0, 0.78, 1]) {

@@ -309,7 +309,7 @@ struct ArenaLayout: Equatable {
         floatingMana: CGPoint(x: 150, y: 367),
         captionY: 209, bannerY: 209,
         dropArea: landscapeLayout.dropArea, railTop: nil, dropCorner: CGRect(x: 696, y: 286, width: 260, height: 154),
-        opponentField: CGRect(x: 76, y: 56, width: 614, height: 150), viewerField: CGRect(x: 76, y: 212, width: 614, height: 150))
+        opponentField: CGRect(x: 76, y: 56, width: 614, height: 148), viewerField: CGRect(x: 76, y: 214, width: 614, height: 148))
 
     /// Whether a card carried from `start` and let go at `point` (design points) plays: over the table, out of the
     /// controls corner, and carried up at least `dropLift` or `dropCarry` in any direction.
