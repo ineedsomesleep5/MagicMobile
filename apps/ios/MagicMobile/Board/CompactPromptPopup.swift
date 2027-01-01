@@ -676,11 +676,13 @@ struct DragActionChoicePopup: View {
                     .minimumScaleFactor(0.7)
                 Spacer(minLength: 4)
                 Button(action: cancel) {
-                    Image(sign: "xmark")
-                        .font(.system(size: 13, weight: .black))
-                        .foregroundStyle(.white.opacity(0.8))
-                        .frame(width: 32, height: 32)
-                        .background(ArenaMenuStyle.veil(0.08), in: Circle())
+                    LookClose {
+                        Image(sign: "xmark")
+                            .font(.system(size: 13, weight: .black))
+                            .foregroundStyle(.white.opacity(0.8))
+                            .frame(width: 32, height: 32)
+                            .background(ArenaMenuStyle.veil(0.08), in: Circle())
+                    }
                 }
                 .buttonStyle(.plain)
                 .frame(width: 44, height: 44)

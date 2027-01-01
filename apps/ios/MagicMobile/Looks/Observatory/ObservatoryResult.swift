@@ -130,19 +130,19 @@ enum ObservatoryEdge {
 struct ObservatoryResultWord: View {
     let word: String
     let outcome: LookResultModel.Outcome
+    @Environment(\.lookSnapshot) private var snapshot
 
     var body: some View {
         Text(word).font(ObservatoryStyle.titleFont(76))
             .foregroundStyle(fill)
             .shadow(color: ObservatoryStyle.shade.opacity(0.95), radius: 2, y: 2)
-            .shadow(color: outcome == .victory ? ObservatoryStyle.glow.opacity(0.45) : ObservatoryStyle.shade.opacity(0.8), radius: 14)
             .lineLimit(1).minimumScaleFactor(0.4)
             // From its middle, so the size it lands with does not count.
-            .background { GeometryReader { proxy in
+            .background { if !snapshot { GeometryReader { proxy in
                 let top = proxy.frame(in: .global).midY - proxy.size.height / 2
                 Color.clear.onChange(of: top, initial: true) { ObservatoryResultPlace.shared.wordTop = top }
-            } }
-            .onDisappear { ObservatoryResultPlace.shared.wordTop = nil }
+            } } }
+            .onDisappear { if !snapshot { ObservatoryResultPlace.shared.wordTop = nil } }
     }
 
     private var fill: LinearGradient {

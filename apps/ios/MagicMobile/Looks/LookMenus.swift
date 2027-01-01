@@ -98,6 +98,15 @@ struct LookIconFace: View {
     }
 }
 
+/// A close button's face: the look's own, or the one this place has always had.
+struct LookClose<Old: View>: View {
+    @ViewBuilder let old: Old
+
+    var body: some View {
+        if LookSkin.look == .today { old } else { LookIconFace(symbol: "xmark").frame(width: 44, height: 44).contentShape(Rectangle()) }
+    }
+}
+
 // MARK: Words
 
 /// A page's or a sheet's own title.
@@ -423,6 +432,27 @@ struct LookResultWord: View {
         default: ModernResultWord(word: word, outcome: outcome)
         }
     }
+}
+
+/// The soft light or dark round the result's word. It lies round the finished word, never in `LookResultWord`: the letters that land are
+/// cut from that, and a wide shadow would be cut with them.
+struct LookResultHalo: ViewModifier {
+    let outcome: LookResultModel.Outcome
+
+    func body(content: Content) -> some View {
+        switch LookSkin.look {
+        case .ink: content
+        // The sun's rays may stand behind it.
+        case .arcana: content.shadow(color: paper, radius: 5).shadow(color: paper, radius: 8)
+        case .tavern: content.shadow(color: InnStyle.night.opacity(0.9), radius: 7, y: 2)
+        case .observatory: content.shadow(color: outcome == .victory ? ObservatoryStyle.glow.opacity(0.45) : ObservatoryStyle.shade.opacity(0.8), radius: 14)
+        // Dark words in their own light: the figure may stand behind them.
+        case .gate: content.shadow(color: .white.opacity(0.95), radius: 3).shadow(color: outcome == .victory ? Color(hex: 0xFFE9A8) : .white.opacity(0.7), radius: 10)
+        default: content.shadow(color: ModernStyle.ground.opacity(0.85), radius: 6, y: 2)
+        }
+    }
+
+    private var paper: Color { Color(hex: outcome == .defeat ? 0xD9DFEB : ArcanaStyle.paper) }
 }
 
 // MARK: The deck's own cards

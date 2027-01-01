@@ -97,7 +97,7 @@ struct BoardCardChoiceView: View {
                 if arena && !layout.keyboardCompact {
                     arenaStage(geometry.size)
                 } else {
-                    Color.black.opacity(0.58).ignoresSafeArea().accessibilityHidden(true)
+                    ArenaDim.color.opacity(0.58).ignoresSafeArea().accessibilityHidden(true)
                     chooserPanel(layout)
                 }
                 if let inspected { inspectionOverlay(inspected) }

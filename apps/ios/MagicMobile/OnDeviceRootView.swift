@@ -579,6 +579,9 @@ struct OnDeviceRootView: View {
             do { try await Task.sleep(for: .seconds(GameResumeText.noticeSeconds)) } catch { return }
             setup.multiplayer?.tableNotice = nil
         }
+        #if DEBUG
+        .onReceive(NotificationCenter.default.publisher(for: LookFilm.menu)) { film($0.object as? String ?? "") }
+        #endif
         .modifier(AwardCeremonyHost(account: account, busy: activeGame || showSetup || lobby != nil || ceremony != nil || passCeremony != nil))
         .overlay {
             if let reward = passCeremony, !activeGame {
@@ -1556,21 +1559,22 @@ struct OnDeviceRootView: View {
                                  close: { showDraft = false; pendingDraftJoin = nil; openingDraft = nil }, play: startDraftGame,
                                  canHost: setup.relayIdentity != nil, online: draftOnline, opening: openingDraft, joinCode: pendingDraftJoin,
                                  list: { account.setListing($0) })
-                            .transition(.opacity)
+                            .transition(.lookPage(reduceMotion: reduceMotion))
                     } else if showImport {
                         // The Decks tab: Deck Studio under the top bar, as Arena's Decks page.
                         DeckStudioRootView(library: library, selectedDeckID: $selectedDeckID,
                                            isGameLive: { [setup = self.setup] in setup.needsLeave || setup.isBusy }, focus: studioFocus,
                                            preparePlay: { showImport = false; openPlay(playModeRaw == ArenaPlayMode.draft.rawValue ? .quick : nil) }, close: closeDecks, seasonPass: seasonPass)
                             .onDisappear { studioFocus = nil }
-                            .transition(.opacity)
+                            .transition(.lookPage(reduceMotion: reduceMotion))
                     } else if showSetup || (setup.needsLeave && activeMatch?.isPersonTable != true) {
                         setupContent
                     } else if let lobby {
                         lobbyContent(lobby)
-                            .transition(.opacity)
+                            .transition(.lookPage(reduceMotion: reduceMotion))
                     } else {
                         ArenaHomeView(content: homeContent, compact: compact)
+                            .transition(.lookPage(reduceMotion: reduceMotion))
                     }
                 }
                 // Home, the profile and a table's room draw their own top edge upright; a draft has the whole screen.
@@ -1584,7 +1588,7 @@ struct OnDeviceRootView: View {
                     ArenaPlayPanel(model: playModel, compact: compact)
                         .padding(.top, playTab != .tables || (compact && LookSkin.look == .today) ? 0 : ArenaMenuStyle.barHeight)
                         .padding(.bottom, compact && playTab == .tables ? ArenaBottomBar.height : 0)
-                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 24)))
+                        .transition(LookSkin.look == .today && !reduceMotion ? .opacity.combined(with: .offset(y: 24)) : .lookPage(reduceMotion: reduceMotion))
                 }
                 if !showDraft && !(compact && (isHome && !playPanel || isRoom)) && !(playPanel && ((compact && LookSkin.look == .today) || playTab != .tables)) { ArenaTopBar(selected: menuTab, compact: compact, select: selectMenuTab, name: account.username ?? playerDisplayName, rank: profileRecord.rank.shownPosition,
                             rankTitle: profileRecord.rank.isPlacing ? profileRecord.rank.shownTitle : nil,
@@ -1660,6 +1664,7 @@ struct OnDeviceRootView: View {
             showImport = false; playPanel = false
             return
         }
+        LookPageTurn.go(from: menuTab, to: tab)
         switch tab {
         case .learn:
             showHowToPlay = true
@@ -1680,6 +1685,24 @@ struct OnDeviceRootView: View {
         showDraft = false
         if !matchmaker.isSearching && !challenges.isWaiting { playPanel = false }
     }
+
+    #if DEBUG
+    /// The menus' film (LookFilm.pages): the same doors a player's touch opens.
+    private func film(_ step: String) {
+        switch step {
+        case "home": selectMenuTab(.home)
+        case "decks": selectMenuTab(.decks)
+        case "ranked": selectMenuTab(.ranked)
+        case "profile": selectMenuTab(.profile)
+        case "play": openPlay()
+        case "play-close": playPanel = false
+        case "settings", "settings-close": showAppearance = step == "settings"
+        case "friends", "friends-close": showFriends = step == "friends"
+        case "question", "question-close": showGuidedWelcome = step == "question"
+        default: break
+        }
+    }
+    #endif
 
     /// Setting up a game, in the way last played unless one is named.
     private func openPlay(_ mode: ArenaPlayMode? = nil) { playTab = .find; openPlayPanel(mode) }

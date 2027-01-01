@@ -114,14 +114,17 @@ struct LookPlayStage: View {
     let top: CGFloat
 
     var body: some View {
-        switch LookSkin.look {
-        case .ink: InkStage(model: model, size: size, top: top)
-        case .arcana: ArcanaStage(model: model, size: size, top: top)
-        case .tavern: InnStage(model: model, size: size, top: top)
-        case .observatory: ObservatoryStage(model: model, size: size, top: top)
-        case .gate: GateStage(model: model, size: size, top: top)
-        default: ModernStage(model: model, size: size, top: top)
+        Group {
+            switch LookSkin.look {
+            case .ink: InkStage(model: model, size: size, top: top)
+            case .arcana: ArcanaStage(model: model, size: size, top: top)
+            case .tavern: InnStage(model: model, size: size, top: top)
+            case .observatory: ObservatoryStage(model: model, size: size, top: top)
+            case .gate: GateStage(model: model, size: size, top: top)
+            default: ModernStage(model: model, size: size, top: top)
+            }
         }
+        .lookArrive(0)
     }
 }
 
@@ -216,14 +219,17 @@ struct LookRankStage: View {
     let model: LookRankModel
 
     var body: some View {
-        switch LookSkin.look {
-        case .ink: InkRankStage(model: model)
-        case .arcana: ArcanaRankStage(model: model)
-        case .tavern: InnRankStage(model: model)
-        case .observatory: ObservatoryRankStage(model: model)
-        case .gate: GateRankStage(model: model)
-        default: ModernRankStage(model: model)
+        Group {
+            switch LookSkin.look {
+            case .ink: InkRankStage(model: model)
+            case .arcana: ArcanaRankStage(model: model)
+            case .tavern: InnRankStage(model: model)
+            case .observatory: ObservatoryRankStage(model: model)
+            case .gate: GateRankStage(model: model)
+            default: ModernRankStage(model: model)
+            }
         }
+        .lookArrive(0)
     }
 }
 
@@ -242,14 +248,17 @@ struct LookProfileStage: View {
     let model: LookProfileModel
 
     var body: some View {
-        switch LookSkin.look {
-        case .ink: InkProfileStage(model: model)
-        case .arcana: ArcanaProfileStage(model: model)
-        case .tavern: InnProfileStage(model: model)
-        case .observatory: ObservatoryProfileStage(model: model)
-        case .gate: GateProfileStage(model: model)
-        default: ModernProfileStage(model: model)
+        Group {
+            switch LookSkin.look {
+            case .ink: InkProfileStage(model: model)
+            case .arcana: ArcanaProfileStage(model: model)
+            case .tavern: InnProfileStage(model: model)
+            case .observatory: ObservatoryProfileStage(model: model)
+            case .gate: GateProfileStage(model: model)
+            default: ModernProfileStage(model: model)
+            }
         }
+        .lookArrive(0)
     }
 }
 

@@ -700,8 +700,8 @@ enum GameBoardPreviewFixtures {
             xmage["stack"] = [["id": "stack-bolt", "objectId": "stack-bolt", "objectType": "SPELL", "name": "Lightning Bolt",
                 "sourceName": "Lightning Bolt", "sourceCard": spell, "controllerId": "human", "targetIds": ["ai-1"], "paid": true]] + (0..<12).map(trigger)
         }
-        if state == .victory {
-            root["gameStatus"] = "completed"; root["winnerPlayerIds"] = ["human"]; root["endReason"] = "opponent_lost"
+        if state == .victory || state == .defeat {
+            root["gameStatus"] = "completed"; root["winnerPlayerIds"] = [state == .victory ? "human" : "ai-1"]; root["endReason"] = state == .victory ? "opponent_lost" : "life"
         }
         if state == .firstStrike {
             let own = (players[0]["zones"] as! [String: Any])["battlefield"] as! [[String: Any]]

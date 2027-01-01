@@ -26,6 +26,13 @@ final class LookTourUITests: XCTestCase {
     func testGateBoards() { boards("gate") }
     func testGatePages() { pages("gate") }
 
+    func testModernSideways() { sideways("modern") }
+    func testInkSideways() { sideways("ink") }
+    func testArcanaSideways() { sideways("arcana") }
+    func testTavernSideways() { sideways("tavern") }
+    func testObservatorySideways() { sideways("observatory") }
+    func testGateSideways() { sideways("gate") }
+
     /// A picture's name, and the step that shows it.
     private struct Step { let name: String, step: String, wait: TimeInterval
         init(_ name: String, _ step: String, _ wait: TimeInterval = 3.5) { self.name = name; self.step = step; self.wait = wait }
@@ -60,8 +67,11 @@ final class LookTourUITests: XCTestCase {
                 board("normal-battlefield", "CARD_DESIGN=fullArt|MAGICMOBILE_ARENA_HAND=spread", as: "full art hand spread"),
                 board("stack-response-prompt", "CARD_DESIGN=fullArt", as: "full art stack"),
                 board("opening-hand", "CARD_DESIGN=fullArt", as: "full art opening hand"),
-                board("victory", as: "victory first", 1.2), board("victory", as: "victory", 6),
-            ]
+                board("victory", as: "victory first", 1.2), board("victory", as: "victory", 6), board("defeat", as: "defeat", 6),
+            ] + [("versus", 1.6), ("table", 1.9), ("turn", 1.2), ("theirs", 1.2), ("roll", 6), ("up", 4), ("down", 4), ("award", 3), ("reward", 3)].map {
+                // The moments round a game (docs/MOTION.md), each as it stands once it has arrived.
+                Step("moment \($0.0)", "moment:\($0.0)", $0.1)
+            }
         // Tavern's cards also stand without their painted frames (Settings > Card Frames).
         if look == "tavern" {
             steps += ["normal-battlefield", "crowded-battlefield", "attached-permanents", "combat-arrows"].map { board($0, "CARD_FRAMES=off", as: "no frames \($0)") }
@@ -82,6 +92,19 @@ final class LookTourUITests: XCTestCase {
                 self.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.03)).tap(); Thread.sleep(forTimeInterval: 1)
             }
         }
+    }
+
+    /// The phone on its side: the board, what opens over it and the moments round a game.
+    private func sideways(_ look: String) {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let steps = [Step("normal-battlefield", "board:normal-battlefield", 7)]
+            + ["crowded-battlefield", "stack-response-prompt", "ability-choice", "library-choice", "opening-hand", "zone-inspection", "full-hand-inspection"].map { Step($0, "board:" + $0) }
+            + [Step("game settings", "board:normal-battlefield|MAGICMOBILE_PREVIEW_OPEN_MENU=1"), Step("victory", "board:victory", 6)]
+            + [("versus", 1.7), ("table", 1.9), ("turn", 1.2), ("roll", 6), ("up", 4)].map { Step("moment \($0.0)", "moment:\($0.0)", $0.1) }
+            + ["home", "decks", "play"].map { Step("page " + $0, "page:" + $0, 5) }
+        start(look, steps)
+        walk(look, steps, kind: " side") { _ in }
     }
 
     private func pages(_ look: String) {
@@ -185,14 +208,14 @@ final class LookTourUITests: XCTestCase {
         app.terminate()
     }
 
-    /// A draft page shows the draft before it until its own is made up, half a minute's work for a debug build on a busy machine.
+    /// A draft page is photographed once its own draft stands there.
     private func settle(_ page: String, look: String) {
         let packs = ["draft-pack": 1, "draft-keep": 2, "draft-booster": 3]
         let own: XCUIElement
         if let number = packs[page] { own = app.staticTexts["Pack \(number) of 13"].firstMatch }
         else if page == "draft-build" { own = app.descendants(matching: .any)["draft.build"].firstMatch }
         else { return }
-        guard own.waitForExistence(timeout: 90) else { tree("\(look) \(page)"); return XCTFail("\(look): \(page) never came") }
+        guard own.waitForExistence(timeout: 40) else { tree("\(look) \(page)"); return XCTFail("\(look): \(page) never came") }
         // The 3D packs stand up one after the other.
         Thread.sleep(forTimeInterval: 3)
     }

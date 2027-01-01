@@ -269,6 +269,14 @@ contradicting one.
   things that order themselves a `ZStack` of their own.
 - 2026-12-31 (Claude): Judging an effect needs true speed and every frame, and a GitHub simulator draws about 6 frames a second. **Rule:** slow both the effects' clock and
   the simulator's animations ten times (`BoardFXTime`, `SimulatorSlowMotionAnimationState`), film with `simctl recordVideo`, speed it up after. See "Filming" in `docs/MOTION.md`.
+- 2027-01-01 (Claude): Board shaders without a simulator. `xcrun -sdk macosx metal BoardFXShaders.metal -o fx.metallib`, then a small macOS SwiftUI program with `ShaderLibrary(url:)` and `ImageRenderer` draws
+  `Rectangle().colorEffect(...)` at eight times over a picture of a board: a sheet of every scene in seconds, on a dark and a bright look. **Rule:** tune a shader this way first, then film it in the app; it shows the picture, not the timing in
+  the game or the cost on a phone.
+- 2027-01-01 (Claude): Keep what a scene looks like in a file that knows only rectangles and seconds (`BoardFXSceneArt.swift`): the Mac program then compiles the app's own file, and sheet and app cannot drift apart. SwiftUI calls a stitchable function by name with
+  any arguments and the type check says nothing when they don't match: the picture is just missing. **Rule:** change a shader's signature, its call and its line in `BoardFXStage.warmUp` together.
+- 2027-01-01 (Claude): A word cut into letters (`LookLetterSheet`) takes its shadow with it: a wide soft one is cut too and flies along as a grey slab behind a large letter. **Rule:** a tight shadow on words that arrive by letter.
+- 2027-01-01 (Claude): A camera over the board must not move what you reach for. **Fix:** the same `GeometryEffect` twice with one animated clock, the board's forwards and the hand's and the buttons' backwards, both
+  `.ignoredByLayout()`, so touches and anchors never see it. Where: `BoardFXCamera`.
 
 ## Gameplay
 
@@ -1687,6 +1695,19 @@ contradicting one.
   (unsigned AgoraRtcKit).
   Where: `PerformanceAwareness.swift`, `AmbientMotion.swift`, `BrandUI.swift`, `TavernRoomBackdrop.swift`,
   `OnDeviceRootView.swift`, `Ranked/SeasonPassViews.swift`.
+- 2026-12-31 (Claude, board motion, moments): four traps seen only frame by frame. (1) Anchors (`geometry[anchor]`) resolved in
+  `overlayPreferenceValue` were off by up to the top safe area (62 pt) for single frames while a portrait moved in its own
+  `TimelineView`; every glow jumped down and back. The board's own corner is now among the anchors and everything is measured from it
+  (`arenaCorner`). (2) State set in `onChange` comes after the view's first frame: a drawn card stood in the hand, then flew from there,
+  so "off the library" has to be known while the body is made (`ArenaHeldCards.drawn(since:)`). (3) A cancelled `.task(id:)` runs its
+  `catch` after the next one began: a quick second turn lost its banner to the first one's clean-up; check the key before undoing.
+  (4) `NativeArtworkMemory` was emptied whenever any picture was stored, so flights went dark at random; it forgets by card now.
+- 2026-12-31 (Claude, filming): a `simctl recordVideo` file ends with the last change on screen, so its length says nothing about its clock; the app's log
+  runs 1 to 3 s ahead of the picture (a tenth to a third of a second at 1/10 speed). Scenes carry a speck of colour per step and
+  `scripts/ci/board_motion_steps.py` reads it. Free Macs are scarce: name scenes with "," to film them on one. zsh: `"$c:refs/…"` applies the
+  `:r` modifier; write `"${c}:refs/…"`.
+- 2027-01-01 (Claude, board motion): a tile, portrait or page drawn by a look gets none of today's timing by itself. Life fell before the hit on all six looks
+  because only today's medallion used `BoardFXLife`; it now wraps every look's portrait (`ArenaSeatPortrait`, `LookPortraitModel.shownLife`). Film a new moment on a look too.
 
 - **Looks' icons lay over the words beside them (2026-12-31).** `scripts/looks/glyphs.py` measures each Phosphor drawing with ImageMagick to set the
   symbol's margins. The drawings are in `currentColor`, which ImageMagick paints white, so on white every icon measured as nothing and all 438
@@ -1719,3 +1740,15 @@ contradicting one.
   three-core Macs and, in a bench of 60 pictures, three times out of three on a six-core A18 Pro. Cure: an actor whose `unownedExecutor` is a
   `DispatchSerialQueue` of its own (`ArtQueue` in `Looks/ArtFocus.swift`), 60 pictures in 0.6 s. `FigureFitTests` checks every caller.
   The `why/*.txt.gz` beside a failed UI test holds a spindump: look for "exceeded cooperative thread limit".
+
+- **Every draft picture showed the page before it (2027-01-01).** The tour's fixtures (`MAGICMOBILE_UI_TEST_OPEN=draft:<step>`) all used one seed, so `tableKey` never
+  changed and the page kept the last step's draft; it looked like a slow Mac. Each step has its own seed now (`DraftHub.fixture`). When a fixture "never comes",
+  ask first whether anything in it is different from the one before. While there: `PackDraft.Pool` reads the card pool once into rows (colour and theme as
+  bits), eight times faster with exactly the same packs for the same seed.
+- **Effects that belong to one style (2027-01-01, Caleb).** Mechanics move the same in every look. How a word lands, a page turns, a panel opens, the versus screen, the
+  turn's word and a reward's page belong to the look: `Looks/LookManner.swift` (numbers, tested), `LookLetters.swift`, `LookMotion.swift`, `LookMoments.swift` and each
+  `Looks/<Look>/<Prefix>Motion.swift`. White-hot letters, splashes and a shaking page only where `manner.bursts` (Ink; `LookMannerTests`). Never write a burst into shared code.
+- **Letters are cut from the finished word.** `LookBigWord` draws the word once with `ImageRenderer` and cuts it where there is least ink, so painted titles and type move
+  alike and the last frame is the view itself. A view inside it must not report its place: check `\.lookSnapshot` (Observatory's Victory did).
+- **Film a look's own motion:** push to `ci/screens/motion/moments@<look>+pages@<look>` (`LookFilm.swift`, `board-motion.yml`), ten times slower, then `scripts/ci/board_motion_clip.sh`.
+

@@ -231,12 +231,12 @@ private struct LookFloatScreen<Panel: View>: View {
         GeometryReader { proxy in
             let screen = proxy.frame(in: .global), safe = proxy.safeAreaInsets
             ZStack(alignment: .topLeading) {
-                Color.black.opacity(shown ? 0.58 : 0).ignoresSafeArea().contentShape(Rectangle())
+                ArenaDim.color.opacity(shown ? 0.58 : 0).ignoresSafeArea().contentShape(Rectangle())
                     .onTapGesture { isPresented = false }.accessibilityHidden(true)
                 placed(in: screen, safe: safe)
             }
         }
-        .onAppear { withAnimation(reduceMotion ? nil : .spring(response: 0.26, dampingFraction: 0.84)) { shown = true } }
+        .onAppear { withAnimation(reduceMotion ? nil : LookSkin.look.manner.panel.spring) { shown = true } }
         .accessibilityAction(.escape) { isPresented = false }
     }
 
@@ -253,8 +253,7 @@ private struct LookFloatScreen<Panel: View>: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .clipShape(LookPanel.outline(.menu))
                 .background(LookPanel(kind: .menu))
-                .scaleEffect(shown || reduceMotion ? 1 : 0.95, anchor: anchor == nil ? .center : below ? .top : .bottom)
-                .opacity(shown ? 1 : 0)
+                .lookPanelPose(shown, anchor: anchor == nil ? .center : below ? .top : .bottom, reduceMotion: reduceMotion)
                 .accessibilityElement(children: .contain).accessibilityAddTraits(.isModal)
             if let anchor, !below { Color.clear.frame(height: max(0, screen.maxY - anchor.minY + 8)) } else { Spacer(minLength: 0) }
         }
@@ -321,7 +320,8 @@ extension BoardFXSurface {
         var surface = today()
         surface.permanent = { card, size in
             let commander = card.tokenCopySourceName == nil && commanders.contains(card.card.name)
-            return AnyView(LookPermanent(model: LookPermanentModel(card: card, zoneName: "Effect", size: size, commander: commander)).environment(\.look, look))
+            return AnyView(LookPermanent(model: LookPermanentModel(card: card, zoneName: "Effect", size: size, tapped: card.tapped == true && card.isAttacking != true,
+                                                                   commander: commander)).environment(\.look, look))
         }
         surface.portrait = { player, diameter in
             AnyView(LookPortrait(model: LookPortraitModel(player: player, name: player.displayName ?? "", diameter: diameter, viewer: false))
@@ -330,6 +330,13 @@ extension BoardFXSurface {
         // Every look's card is one upright shape; Ink's is cut, the others' corners are round.
         surface.outline = { _, rect in look == .ink ? InkSlab().path(in: rect) : Path(roundedRect: rect, cornerRadius: rect.width * (look == .modern ? 0.04 : 0.07)) }
         surface.brightTable = look == .gate
+        surface.yours = LookSignals.current.mine
+        surface.theirs = LookSignals.current.theirs
+        surface.strength = 1
+        let skin = LookSkin.current
+        surface.shade = skin.light ? skin.text : skin.ground
+        surface.flare = skin.light ? skin.ground : skin.gold
+        surface.title = { skin.title($0, .bold) }
         return surface
     }
 }

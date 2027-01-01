@@ -44,6 +44,8 @@ struct OpeningHandOverlay: View {
     @Environment(\.arenaBoard) private var arena
     @Environment(\.magicReduceMotion) private var reduceMotion
     @State private var dealt = false
+    /// The hand you send back is on its way to the library.
+    @State private var gathered = false
     @State private var focused: ZoneCard?
 
     var body: some View {
@@ -65,7 +67,7 @@ struct OpeningHandOverlay: View {
         GeometryReader { proxy in
             let landscape = proxy.size.width > proxy.size.height
             ZStack {
-                Color.black.opacity(0.84).ignoresSafeArea()
+                ArenaDim.color.opacity(0.84).ignoresSafeArea()
                 VStack(spacing: 0) {
                     VStack(spacing: 3) {
                         Text(String(localized: "Keep this hand?")).font(ArenaMenuStyle.title(landscape ? 25 : 33)).foregroundStyle(ArenaGlass.text).accessibilityAddTraits(.isHeader)
@@ -79,7 +81,7 @@ struct OpeningHandOverlay: View {
                     answers(landscape: landscape).padding(.bottom, landscape ? 10 : 18)
                 }
                 if let focused {
-                    Color.black.opacity(0.75).ignoresSafeArea().onTapGesture { close() }
+                    ArenaDim.color.opacity(0.75).ignoresSafeArea().onTapGesture { close() }
                     CardInspector(card: focused).padding(.horizontal, landscape ? 20 : 18).padding(.vertical, landscape ? 12 : 60)
                         .onTapGesture { close() }.transition(.scale(scale: 0.9).combined(with: .opacity))
                         .accessibilityHint("Tap to return to your hand")
@@ -87,7 +89,26 @@ struct OpeningHandOverlay: View {
             }
         }
         // A mulligan deals another seven.
-        .onChange(of: cards.map(\.id)) { _, _ in focused = nil }
+        .onChange(of: cards.map(\.id)) { _, _ in
+            focused = nil
+            guard !reduceMotion else { return }
+            gathered = false
+            var still = Transaction()
+            still.disablesAnimations = true
+            withTransaction(still) { dealt = false }
+            GameAudio.shared.play(.cardDraw)
+            Task { @MainActor in dealt = true }
+        }
+    }
+
+    /// The hand goes back; if no new one comes (the answer was lost), it lies there again.
+    private func gather() {
+        guard !reduceMotion else { return }
+        gathered = true
+        Task { @MainActor in
+            try? await BoardFXTime.sleep(3)
+            gathered = false
+        }
     }
 
     private func open(_ card: ZoneCard) { GameHaptics.selection(); GameAudio.shared.play(.uiOpen); withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { focused = card } }
@@ -107,7 +128,8 @@ struct OpeningHandOverlay: View {
     }
 
     private func arc(_ held: [ZoneCard], width: CGFloat, from start: Int) -> some View {
-        ZStack {
+        let out = dealt && !gathered
+        return ZStack {
             ForEach(Array(held.enumerated()), id: \.element.id) { index, card in
                 let offset = CGFloat(index) - CGFloat(held.count - 1) / 2
                 CardTile(card: card, selected: false, zoneName: "Opening hand", width: width, height: width * 1.4, ignoreTappedRotation: true, imageVariant: .inspection)
@@ -115,10 +137,13 @@ struct OpeningHandOverlay: View {
                     .contentShape(Rectangle())
                     .onTapGesture { open(card) }
                     .onLongPressGesture(minimumDuration: 0.3) { open(card) }
-                    .rotationEffect(.degrees(dealt ? Double(offset) * 2.2 : 0))
-                    .offset(x: dealt ? offset * width * Self.pitch : 0, y: dealt ? offset * offset * width * 0.028 : 90)
-                    .opacity(dealt ? 1 : 0)
-                    .animation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.8).delay(Double(start + index) * 0.045), value: dealt)
+                    .modifier(ArenaDealtCard(face: dealt && !gathered ? 1 : 0, width: width))
+                    .rotationEffect(.degrees(out ? Double(offset) * 2.2 : 0))
+                    .offset(x: out ? offset * width * Self.pitch : 0, y: out ? offset * offset * width * 0.028 : 260)
+                    .opacity(out ? 1 : 0)
+                    // Dealt one by one, each turning over as it lies down; sent back all at once.
+                    .animation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.84).delay(Double(start + index) * 0.06), value: dealt)
+                    .animation(reduceMotion ? nil : .easeIn(duration: 0.22), value: gathered)
                     .accessibilityLabel(card.card.name).accessibilityAddTraits(.isButton).accessibilityHint("Shows this card full size")
                     .accessibilityIdentifier("board.opening.card.\(start + index + 1)")
             }
@@ -128,7 +153,7 @@ struct OpeningHandOverlay: View {
 
     private func answers(landscape: Bool) -> some View {
         HStack(spacing: 12) {
-            Button(choice.mulliganLabel) { GameAudio.shared.play(.shuffle); answer(choice.mulligan, choice.mulliganLabel, "opening-mulligan-\(choice.promptID)") }
+            Button(choice.mulliganLabel) { gather(); GameAudio.shared.play(.shuffle); answer(choice.mulligan, choice.mulliganLabel, "opening-mulligan-\(choice.promptID)") }
                 .buttonStyle(ArenaPlayButtonStyle(cancel: true, fontSize: 19)).accessibilityIdentifier("board.opening.mulligan")
             Button(choice.keepLabel) { answer(choice.keep, choice.keepLabel, "opening-keep-\(choice.promptID)") }
                 .buttonStyle(ArenaPlayButtonStyle(fontSize: 22)).accessibilityIdentifier("board.opening.keep")
@@ -145,7 +170,7 @@ struct OpeningHandOverlay: View {
             let width = min(116, (available - 72) / (CGFloat(count) * 0.5 + 0.62))
             let height = width * BattlefieldLayoutMetrics.magicCardHeightToWidth
             ZStack {
-                Color.black.opacity(0.78).ignoresSafeArea()
+                ArenaDim.color.opacity(0.78).ignoresSafeArea()
                 RadialGradient(colors: [MagicPalette.antiqueGold.opacity(0.16), .clear], center: .center,
                                startRadius: 10, endRadius: proxy.size.width * 0.7)
                     .ignoresSafeArea()
@@ -191,7 +216,7 @@ struct OpeningHandOverlay: View {
                     Spacer(minLength: 0)
                 }
                 if let focused {
-                    Color.black.opacity(0.6).ignoresSafeArea()
+                    ArenaDim.color.opacity(0.6).ignoresSafeArea()
                         .onTapGesture { withAnimation(.easeOut(duration: 0.2)) { self.focused = nil } }
                     let big = min(proxy.size.width - 56, 320)
                     CardTile(card: focused, selected: false, zoneName: "Opening hand", width: big,

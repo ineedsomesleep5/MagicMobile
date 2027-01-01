@@ -331,10 +331,10 @@ struct ArenaHeroMedallion: View {
 
     private var lifePlaque: some View {
         Group {
-            if player.isOut {
-                Text("Out").font(ArenaMenuStyle.label(diameter * 0.17, .bold)).foregroundStyle(Color.gray)
-            } else {
-                BoardFXLife(playerID: player.playerId, life: player.life) { life in
+            BoardFXLife(playerID: player.playerId, life: player.life) { life in
+                if player.isOut, life == player.life {
+                    Text("Out").font(ArenaMenuStyle.label(diameter * 0.17, .bold)).foregroundStyle(Color.gray)
+                } else {
                     Text("\(life)")
                         .font(ArenaMenuStyle.title(diameter * 0.26, .bold))
                         .monospacedDigit()
@@ -497,9 +497,20 @@ struct ArenaTableLeanEffect: ViewModifier {
     }
 }
 
-/// How dark the table goes behind a question. In a new look darker, so no card's name shows through the words.
+/// How dark the table goes behind a question, and in which look's night: every layer that darkens the screen behind something takes
+/// its colour here. In a new look darker, so no card's name shows through the words.
 enum ArenaDim {
-    static var color: Color { .black }
+    static var color: Color {
+        switch LookSkin.look {
+        case .ink: Color(hex: 0x08070B)
+        case .arcana: Color(hex: 0x0A1339)
+        case .tavern: Color(hex: 0x130704)
+        case .observatory: Color(hex: 0x050A24)
+        case .gate: Color(hex: 0x0B1A3D)
+        case .modern: Color(hex: 0x05070B)
+        default: .black
+        }
+    }
     static var question: Double { LookSkin.look == .today ? 0.8 : 0.9 }
 }
 
@@ -1051,6 +1062,8 @@ struct ArenaStackCard: View {
     var fallbackSource: ZoneCard? = nil
     /// Plays the landing: only the first time this object shows, not again when the one above it resolves.
     var lands = true
+    /// It comes out of an opponent's hand: face down, and turns over as it lands.
+    var opens = false
     let inspect: (ZoneCard) -> Void
     let openStack: () -> Void
 
@@ -1063,6 +1076,7 @@ struct ArenaStackCard: View {
     @AppStorage(BoardFXLevel.key) private var fxLevel = BoardFXLevel.defaultValue
     /// The card settles onto the stack with a little overshoot.
     @State private var settled = false
+    @State private var opened = false
     /// While the landing plays: when it started.
     @State private var landedAt: Date?
     private static let landing: Double = 0.55
@@ -1084,6 +1098,7 @@ struct ArenaStackCard: View {
 
     var body: some View {
         content
+            .modifier(ArenaDealtCard(face: opened || !opens || !lands ? 1 : 0, width: size.width))
             .scaleEffect(settled || !lands ? 1 : 1.07)
             .background {
                 if let landedAt {
@@ -1102,7 +1117,8 @@ struct ArenaStackCard: View {
             .onAppear {
                 // The reference's landing: the card settles with a little overshoot in a bloom of its colour, a shine
                 // runs across it and a few motes drift off (Caleb, 2026-10-21: no rays). About half a second, light only.
-                guard lands, !reduceMotion, BoardFXLevel(rawValue: fxLevel) != .off else { settled = true; return }
+                guard lands, !reduceMotion, BoardFXLevel(rawValue: fxLevel) != .off else { settled = true; opened = true; return }
+                withAnimation(.easeInOut(duration: 0.3)) { opened = true }
                 withAnimation(.spring(response: 0.42, dampingFraction: 0.6)) { settled = true }
                 let start = BoardFXTime.now
                 landedAt = start
@@ -1330,7 +1346,7 @@ struct ArenaPanelOverlay<Content: View>: View {
             let landscape = proxy.size.width > proxy.size.height
             ZStack {
                 if isPresented {
-                    Color.black.opacity(0.55).ignoresSafeArea()
+                    ArenaDim.color.opacity(0.55).ignoresSafeArea()
                         .contentShape(Rectangle())
                         .onTapGesture { isPresented = false }
                         .accessibilityHidden(true)
@@ -1342,12 +1358,12 @@ struct ArenaPanelOverlay<Content: View>: View {
                                maxHeight: proxy.size.height * (landscape ? 0.92 : 0.84))
                         .clipShape(LookSkin.look == .today ? AnyShape(RoundedRectangle(cornerRadius: 22, style: .continuous)) : LookPanel.outline(.table))
                         .modifier(ArenaGlassPanel(cornerRadius: 22, opacity: 0.96))
-                        .transition(.scale(scale: 0.94).combined(with: .opacity))
+                        .transition(LookSkin.look == .today ? .scale(scale: 0.94).combined(with: .opacity) : .lookPanel(reduceMotion: reduceMotion))
                         .accessibilityAddTraits(.isModal)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.86), value: isPresented)
+            .animation(reduceMotion ? nil : LookSkin.look == .today ? .spring(response: 0.3, dampingFraction: 0.86) : LookSkin.look.manner.panel.spring, value: isPresented)
         }
     }
 }
@@ -3253,8 +3269,7 @@ struct ArenaGameResultView: View {
             LookResultGround(model: LookResultModel(outcome: result, figure: hero.card?.card.name ?? hero.name, card: hero.card, landed: landed || reduceMotion))
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
-                LookResultWord(word: word, outcome: result)
-                    .scaleEffect(landed || reduceMotion ? 1 : 1.4).opacity(landed || reduceMotion ? 1 : 0)
+                LookBigWord(text: word, quiet: result == .defeat, delay: 0.15) { LookResultWord(word: word, outcome: result) }.modifier(LookResultHalo(outcome: result))
                     .accessibilityAddTraits(.isHeader).padding(.horizontal, 20)
                 if settled {
                     VStack(spacing: 18) {

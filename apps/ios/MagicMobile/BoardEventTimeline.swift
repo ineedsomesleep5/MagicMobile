@@ -45,6 +45,11 @@ enum BoardFXTint: String, Equatable {
 }
 
 extension BoardFXTint {
+    /// The colours of a land's basic types, in WUBRG order.
+    static func landColors(_ typeLine: String) -> [String] {
+        zip(["plains", "island", "swamp", "mountain", "forest"], ["W", "U", "B", "R", "G"]).filter { typeLine.lowercased().contains($0.0) }.map(\.1)
+    }
+
     /// A card's colours in WUBRG order: from its mana cost, else (a token) its printed colours.
     static func colors(of card: CardIdentity) -> [String] {
         let order = ["W", "U", "B", "R", "G"]
@@ -187,6 +192,14 @@ struct BoardFXState: Equatable {
         var toughness: Int?
         var phasedOut = false
         var tapped = false
+        /// What an Aura or an Equipment sits on.
+        var attachedTo: String? = nil
+        var isCreature = false
+        var isPlaneswalker = false
+        /// The mana a basic land type stands for, "W" to "G".
+        var landColors: [String] = []
+        /// Its place in its zone, as the board lays it out.
+        var place = 0
     }
 
     struct StackItem: Equatable {
@@ -199,6 +212,13 @@ struct BoardFXState: Equatable {
         /// The permanent an ability belongs to, and what the object names as its targets (BoardFXContext).
         var sourceID: String? = nil
         var targets: [String] = []
+        /// What its rules text says it does (BoardFXMomentReader).
+        var counters = false
+        var leavesAWayOut = false
+        var shuffles = false
+        var isPermanentSpell = false
+        /// Its colours, "W" to "G" (BoardFXShow).
+        var colors: [String] = []
     }
 
     let gameID: String
@@ -215,6 +235,8 @@ struct BoardFXState: Equatable {
     /// How many cards each player holds, and how many are left in their library.
     var hands: [String: Int] = [:]
     var libraries: [String: Int] = [:]
+    /// Whose turn, who is out, poison, commander damage and mana (BoardFXMoments).
+    var table = Table()
 
     init(gameID: String, step: String, lives: [String: Int], cards: [String: Card], stack: [StackItem] = [],
          defenders: [String: String] = [:], commandNames: Set<String> = [], blockedAttackers: Set<String> = []) {
@@ -241,7 +263,7 @@ struct BoardFXState: Equatable {
                 (.exile, player.zones.exile), (.command, player.zones.command), (.stack, player.zones.stack),
             ]
             for (zone, zoneCards) in zones {
-                for card in zoneCards where cards[card.instanceId] == nil {
+                for (place, card) in zoneCards.enumerated() where cards[card.instanceId] == nil {
                     cards[card.instanceId] = Card(
                         id: card.instanceId, playerID: player.playerId, zone: zone,
                         name: card.card.name, tint: BoardFXTint(card: card.card),
@@ -256,7 +278,12 @@ struct BoardFXState: Equatable {
                         power: zone == .battlefield ? card.power : nil,
                         toughness: zone == .battlefield ? card.toughness : nil,
                         phasedOut: zone == .battlefield && card.isPhasedOut,
-                        tapped: zone == .battlefield && card.tapped == true)
+                        tapped: zone == .battlefield && card.tapped == true,
+                        attachedTo: zone == .battlefield ? card.attachedToInstanceId : nil,
+                        isCreature: zone == .battlefield && card.isCreature,
+                        isPlaneswalker: zone == .battlefield && card.card.isPlaneswalker,
+                        landColors: zone == .battlefield && card.card.isLand ? BoardFXTint.landColors(card.card.typeLine) : [],
+                        place: place)
                 }
             }
             for card in player.zones.command where card.card.isToken != true {
@@ -270,9 +297,14 @@ struct BoardFXState: Equatable {
             let tint = object.sourceCard.map { BoardFXTint(card: $0.card) } ?? .colorless
             let ability = object.objectType?.localizedCaseInsensitiveContains("ability") == true
                 || object.displayName.localizedCaseInsensitiveContains("ability")
+            let text = (object.rulesText ?? source?.card.oracleText ?? "").lowercased(), type = source?.card.typeLine.lowercased() ?? ""
             return StackItem(id: object.id, name: object.displayName, controllerID: object.controllerId, tint: tint,
                              isAbility: ability, manaValue: BoardFXManaValue.of(source?.card.manaCost),
-                             sourceID: object.sourceInstanceId, targets: object.targetIds ?? [])
+                             sourceID: object.sourceInstanceId, targets: object.targetIds ?? [],
+                             counters: text.range(of: #"\bcounter (target|that|it\b|up to|all|each)"#, options: .regularExpression) != nil,
+                             leavesAWayOut: text.contains("unless"), shuffles: text.contains("shuffle"),
+                             isPermanentSpell: !ability && !type.isEmpty && !type.contains("instant") && !type.contains("sorcery"),
+                             colors: source.map { BoardFXTint.colors(of: $0.card) } ?? [])
         }
         var defenders: [String: String] = [:]
         var blocked = Set<String>()
@@ -285,6 +317,7 @@ struct BoardFXState: Equatable {
         self.defenders = defenders
         blockedAttackers = blocked
         hands = Dictionary(snapshot.players.map { ($0.playerId, $0.zones.visibleHandCount) }, uniquingKeysWith: { first, _ in first })
+        table = Table(snapshot: snapshot)
         libraries = Dictionary(snapshot.players.map { ($0.playerId, $0.zones.visibleLibraryCount) }, uniquingKeysWith: { first, _ in first })
     }
 }
@@ -368,6 +401,8 @@ enum BoardFXEvent: Equatable {
     case cardsDrawn(playerID: String, count: Int)
     /// Something else tapped it.
     case tappedDown(cardID: String)
+    /// What BoardFXMomentReader reads: turns, mana, piles, attachments, players going out.
+    case moment(BoardFXMoment)
 
     /// Presentation order inside one snapshot transition.
     var order: Int {
@@ -384,6 +419,7 @@ enum BoardFXEvent: Equatable {
         case .enteredBattlefield, .transformed, .controlChanged: return 8
         case .countersChanged, .statsChanged: return 9
         case .lifeChanged: return 10
+        case .moment: return 11
         }
     }
 
@@ -401,10 +437,14 @@ enum BoardFXEvent: Equatable {
             return id
         case let .abilityLine(_, target, _, _):
             switch target { case let .card(id), let .player(id), let .library(id): return id }
+        case let .moment(moment): return moment.subjects.first ?? ""
         case .firstStrikeBeat:
             return Self.firstStrikeSubject
         }
     }
+
+    /// Every card it needs the face of.
+    var subjectIDs: [String] { if case let .moment(moment) = self { return moment.subjects }; return [subjectID] }
 
     /// Life totals and the first-strike label are always shown; they carry game information.
     var isEssential: Bool {
@@ -635,6 +675,8 @@ enum BoardFXLevel: String, CaseIterable, Identifiable {
 
     /// Effects are skipped while a combo loop repeats (ComboLoop); the board shows where it ends.
     nonisolated(unsafe) static var suppressedForLoop = false
+    /// A combo loop repeats, short or long: one counter runs up instead of scenes (ComboCounter).
+    nonisolated(unsafe) static var loopRuns = false
 
     /// System Reduce Motion always caps the level at `.reduced`.
     static func resolved(stored: String, reduceMotion: Bool) -> BoardFXLevel {
@@ -706,6 +748,8 @@ struct ScheduledBoardFX: Equatable, Identifiable {
         switch event {
         case .combatStrike: return 0.5
         case .abilityLine: return 0.3
+        // The last hit's light and dust.
+        case .moment(.knockedOut), .moment(.countered): return 0.4
         case .damageMarked: return 0.25
         default: return 0
         }
@@ -904,6 +948,20 @@ enum BoardFXScheduler {
         return result
     }
 
+    /// What leaves at once leaves as one wave over the table: the times stay, and the cards take them in the order they lie in.
+    static func sweep(_ scheduled: [ScheduledBoardFX], upward: Bool, height: (String) -> Double?) -> [ScheduledBoardFX] {
+        let leaving = scheduled.indices.filter { if case .leftBattlefield = scheduled[$0].event { return true }; return false }
+        guard leaving.count >= sweepMinimum, !scheduled.contains(where: { $0.strike != nil }) else { return scheduled }
+        let places = leaving.compactMap { index in height(scheduled[index].event.subjectID).map { (index: index, y: upward ? -$0 : $0) } }
+        guard places.count == leaving.count else { return scheduled }
+        var out = scheduled
+        for (place, from) in zip(places.sorted { ($0.y, $0.index) < ($1.y, $1.index) }, leaving.sorted { scheduled[$0].delay < scheduled[$1].delay }) {
+            let fx = scheduled[place.index]
+            out[place.index] = ScheduledBoardFX(id: fx.id, event: fx.event, delay: scheduled[from].delay, duration: fx.duration, usesMotion: fx.usesMotion, pace: fx.pace, strike: fx.strike, answers: fx.answers)
+        }
+        return out
+    }
+
     /// The pause between the first-strike beat and the regular damage.
     static func firstStrikeBeatPause(motion: Bool) -> TimeInterval { motion ? 0.3 : 0.15 }
 
@@ -968,7 +1026,7 @@ enum BoardFXScheduler {
         case .combatStrike: return motion ? 0.95 : 0.6
         case .firstStrikeBeat: return motion ? 1.2 : 1.0
         case .lifeChanged: return motion ? 1.3 : 0.9
-        case .abilityLine, .cardsDrawn, .tappedDown: return arenaDuration(of: event, motion: motion, viewerID: viewerID)
+        case .abilityLine, .cardsDrawn, .tappedDown, .moment: return arenaDuration(of: event, motion: motion, viewerID: viewerID)
         }
     }
 
@@ -1001,6 +1059,7 @@ enum BoardFXScheduler {
         case .abilityLine: return 0.4
         case .cardsDrawn: return motion ? 0.5 : 0.4
         case .tappedDown: return 0.4
+        case let .moment(moment): return moment.duration
         }
     }
 }
@@ -1031,19 +1090,27 @@ struct BoardFXDirector: Equatable {
     private(set) var commanderNames = Set<String>()
     private(set) var level = BoardFXLevel.full
     private var previousBattlefield: [String: ZoneCard] = [:]
+    /// Every other face everybody here may see, and the stack's, for cards that go from pile to pile (Arena board).
+    private var previousFaces: [String: ZoneCard] = [:]
+    /// The scenes this game has had (the new looks).
+    private var shows = BoardFXShowMemory()
     private var nextID = 0
+    /// The last turn that was one more for the player who had just had theirs (the new looks).
+    private(set) var extraTurn: Int?
 
     /// Returns only the newly scheduled effects, for haptics and accessibility.
     @discardableResult
-    /// `holdUntil`: the centre of the board is taken (the turn banner) until then, so showcases wait.
+    /// `holdUntil`: the centre of the board is taken (the turn banner) until then, so showcases wait. `staged`: this table has
+    /// full-screen scenes (BoardFXShow); `height`: how far down it a card lies, so what goes at once goes as one wave.
     mutating func ingest(_ snapshot: GameSnapshot, level: BoardFXLevel, now: Date, holdUntil: Date? = nil,
-                         pace: BoardFXPace = .hearth, speed: GameSpeed = .standard) -> [ScheduledBoardFX] {
+                         pace: BoardFXPace = .hearth, speed: GameSpeed = .standard, staged: Bool = false, height: (String) -> Double? = { _ in nil }) -> [ScheduledBoardFX] {
         let state = BoardFXState(snapshot: snapshot)
         let battlefield = Dictionary(snapshot.players.flatMap(\.zones.battlefield).map { ($0.instanceId, $0) },
                                      uniquingKeysWith: { first, _ in first })
         let departedFaces = previousBattlefield
+        let faces = pace == .arena ? Self.faces(snapshot) : [:], oldFaces = previousFaces
         self.level = level
-        defer { previous = state; previousBattlefield = battlefield }
+        defer { previous = state; previousBattlefield = battlefield; previousFaces = faces }
         // Lenient: the overlay may start a batch late (first-frame clock) and prunes
         // precisely itself; this only drops effects that are surely finished.
         prune(now: now.addingTimeInterval(-BoardFXDirector.renderGrace))
@@ -1054,6 +1121,8 @@ struct BoardFXDirector: Equatable {
             active = []
             subjects = [:]
             commanderNames = state.commandNames
+            shows = BoardFXShowMemory()
+            extraTurn = nil
             return []
         }
         commanderNames.formUnion(state.commandNames)
@@ -1066,8 +1135,25 @@ struct BoardFXDirector: Equatable {
             effect.scheduled.holdsLaterBatchesUntil.map { effect.start.addingTimeInterval($0) }
         }.max()
         let hold = max(showcaseEnd.map { $0.timeIntervalSince(now) } ?? 0, holdUntil?.timeIntervalSince(now) ?? 0)
-        let scheduled = BoardFXScheduler.schedule(events, level: level, firstID: nextID, hold: hold, pace: pace, viewerID: snapshot.viewerID, speed: speed,
+        var scheduled = BoardFXScheduler.schedule(events, level: level, firstID: nextID, hold: hold, pace: pace, viewerID: snapshot.viewerID, speed: speed,
                                                   context: context)
+        if pace == .arena, level != .off {
+            scheduled += BoardFXScheduler.place(BoardFXMomentReader.moments(from: previous, to: state, events: events), beside: scheduled, level: level,
+                                                firstID: nextID + scheduled.count, hold: hold)
+        }
+        if pace == .arena, staged, level == .full {
+            let waiting = Set(state.stack.map(\.id)), by = previous.stack.first { !waiting.contains($0.id) }?.controllerID
+            scheduled = BoardFXScheduler.sweep(scheduled, upward: by == snapshot.viewerID, height: height)
+        }
+        if pace == .arena, staged, level != .off,
+           let found = BoardFXShowReader.show(from: previous, to: state, scheduled: scheduled, commanders: commanderNames) {
+            let name = previous.stack.first { $0.id == found.show.source }?.name ?? state.stack.first { $0.id == found.show.source }?.name
+                ?? (state.cards[found.show.source] ?? previous.cards[found.show.source])?.name ?? found.show.source
+            if found.show.kind == .extraTurn { extraTurn = state.table.turn }
+            if let admitted = BoardFXShowReader.admit(found, name: name, now: now, speed: speed, memory: &shows) {
+                scheduled = BoardFXScheduler.add(admitted.show, at: admitted.at, to: scheduled, level: level, id: nextID + scheduled.count)
+            }
+        }
         nextID += scheduled.count
         active += scheduled.map { ActiveBoardFX(scheduled: $0, start: now) }
         for fx in scheduled {
@@ -1085,11 +1171,23 @@ struct BoardFXDirector: Equatable {
             case let .attackDeclared(id, _), let .blockDeclared(id, _), let .countersChanged(id, _, _), let .statsChanged(id, _, _):
                 if pace == .arena { subjects[id] = battlefield[id] }
             case let .abilityLine(source?, _, _, _): subjects[source] = battlefield[source] ?? departedFaces[source]
+            case let .moment(moment):
+                for id in moment.subjects { if let face = battlefield[id] ?? faces[id] ?? oldFaces[id] { subjects[id] = face } }
             default: break
             }
         }
         if pace == .arena { notePiles(scheduled, old: previous, new: state) }
         return scheduled
+    }
+
+    private static func faces(_ snapshot: GameSnapshot) -> [String: ZoneCard] {
+        var faces: [String: ZoneCard] = [:]
+        for player in snapshot.players {
+            let hand = snapshot.isViewer(player.playerId) ? player.zones.hand : []
+            for card in player.zones.graveyard + player.zones.exile + player.zones.command + hand { faces[card.instanceId] = card }
+        }
+        for object in snapshot.stackTopFirst { faces[object.id] = object.displaySourceCard }
+        return faces
     }
 
     private mutating func notePiles(_ scheduled: [ScheduledBoardFX], old: BoardFXState, new: BoardFXState) {
@@ -1112,6 +1210,27 @@ struct BoardFXDirector: Equatable {
         active.filter { $0.scheduled.isSequential || $0.scheduled.holdsSmartPass }.map(\.endDate).max()
     }
 
+    /// Until when the end of the game is still being shown.
+    var finaleUntil: Date? {
+        if let show, show.show.kind == .finale, show.effect.scheduled.usesMotion { return show.effect.start.addingTimeInterval(show.effect.scheduled.end) }
+        return active.first { if case .moment(.knockedOut(_, last: true)) = $0.scheduled.event { return true }; return false }
+            .map { $0.start.addingTimeInterval($0.scheduled.delay + BoardFXMoment.finale) }
+    }
+
+    /// The full-screen scene that plays or is about to.
+    var show: (effect: ActiveBoardFX, show: BoardFXShow)? {
+        for effect in active.reversed() { if case let .moment(.show(show)) = effect.scheduled.event { return (effect, show) } }
+        return nil
+    }
+
+    /// A tap ends the scene. `t`: how long the batch it belongs to has been drawn. What the tap was for happens as always.
+    mutating func cutShow(at t: TimeInterval) {
+        guard let (effect, show) = show, let index = active.firstIndex(where: { $0.id == effect.id }) else { return }
+        let fx = effect.scheduled, cut = show.cut(at: t - fx.delay)
+        guard cut != show else { return }
+        active[index] = ActiveBoardFX(scheduled: ScheduledBoardFX(id: fx.id, event: .moment(.show(cut)), delay: fx.delay, duration: cut.length, usesMotion: fx.usesMotion, pace: fx.pace), start: effect.start)
+    }
+
     /// Until when smart auto-pass waits, so the board finishes what it is showing first.
     var smartPassHoldUntil: Date? {
         active.filter { $0.scheduled.holdsSmartPass }.map(\.endDate).max()
@@ -1119,7 +1238,7 @@ struct BoardFXDirector: Equatable {
 
     mutating func prune(now: Date) {
         active.removeAll { $0.drawnUntil <= now }
-        let live = Set(active.map(\.scheduled.event.subjectID))
+        let live = Set(active.flatMap(\.scheduled.event.subjectIDs))
         subjects = subjects.filter { live.contains($0.key) }
     }
 
@@ -1146,11 +1265,17 @@ struct BoardFXDirector: Equatable {
             case let .controlChanged(id, _, _) where subjects[id] != nil:
                 // The dragged card stands in for the tile until it lands on the taker's side.
                 motion.hidden[id, default: []].append(BoardFXCardMotion.Hidden(batch: effect.start, from: 0, until: fx.landing))
+            case let .moment(.countered(id, _, _)):
+                // Its pile has it once it has come apart.
+                if let card = subjects[id] { motion.landings[card.instanceId] = BoardFXCardMotion.Hidden(batch: effect.start, from: 0, until: fx.delay + fx.duration) }
+            case let .moment(.attached(id, _, _, true)) where subjects[id] != nil:
+                motion.hidden[id, default: []].append(BoardFXCardMotion.Hidden(batch: effect.start, from: 0, until: fx.delay + BoardFXMoment.clasp))
             default: break
             }
             if fx.pace == .arena { motion.add(effect, viewerID: viewerID, board: previous) }
         }
         motion.countLives(active, board: previous)
+        motion.calls = active.flatMap { $0.scheduled.event.calls(on: previous) }
         for card in previous?.cards.values.sorted(by: { $0.id < $1.id }) ?? [] where card.zone == .battlefield {
             let direction: Double = card.playerID == viewerID ? -1 : 1
             if card.attacking {
@@ -1231,6 +1356,10 @@ struct BoardFXCardMotion: Equatable {
     var seats: [String: [BoardFXTileMove]] = [:]
     /// The life each portrait shows while the hits of this update land.
     var lives: [String: [BoardFXLifeCount]] = [:]
+    /// Cards on their way to a pile, by card: the pile shows them when they land.
+    var landings: [String: Hidden] = [:]
+    /// The cards on the table something is happening to, in order: a row brings the first of them into view.
+    var calls: [String] = []
 
     /// What one effect does to the tiles and portraits it touches.
     mutating func add(_ effect: ActiveBoardFX, viewerID: String, board: BoardFXState?) {
@@ -1271,6 +1400,19 @@ struct BoardFXCardMotion: Equatable {
         case let .tappedDown(id): moves[id, default: []].append(move(.shudder, at: fx.delay))
         case let .lifeChanged(id, delta) where delta < 0:
             if seats[id]?.contains(where: { $0.batch == effect.start }) != true { seat(id, BoardFXForce(damage: -delta), at: fx.delay) }
+        case let .leftBattlefield(id, _, destination?, _):
+            landings[id] = Hidden(batch: effect.start, from: 0, until: fx.delay + fx.duration * (destination == .hand ? 1 : 0.7))
+        case let .moment(moment):
+            switch moment {
+            case let .turn(player): seats[player, default: []].append(move(.swell, at: fx.delay + 0.18))
+            case let .attached(_, host, _, flies): moves[host, default: []].append(move(.answer, at: fx.delay + (flies ? BoardFXMoment.clasp : 0)))
+            case let .moved(player, cards, _, to, _):
+                for (index, id) in cards.enumerated() { landings[id] = Hidden(batch: effect.start, from: 0, until: fx.delay + BoardFXMoment.landing(index)) }
+                if to == .command { seats[player, default: []].append(move(.swell, at: fx.delay + BoardFXMoment.flight)) }
+            case let .poisoned(player, _, _): seats[player, default: []].append(move(.shudder, at: fx.delay))
+            case let .knockedOut(player, _): seat(player, .crushing, at: fx.delay)
+            case .untapped, .mana, .countered, .shuffled, .commanderDamage, .show: break
+            }
         default: break
         }
     }
@@ -1300,6 +1442,24 @@ extension ScheduledBoardFX {
         switch target {
         case let .card(id): return board?.cards[id]?.playerID == viewerID ? 1 : -1
         case let .player(id), let .library(id): return id == viewerID ? 1 : -1
+        }
+    }
+}
+
+extension BoardFXEvent {
+    /// The cards on the table it happens to, what was reached before what reached it.
+    func calls(on board: BoardFXState?) -> [String] {
+        switch self {
+        // What a spell is aimed at comes into view while it is cast, not when it is gone.
+        case let .spellCast(id, _, _, _, _): return board?.stack.first { $0.id == id }?.targets ?? []
+        case let .abilityLine(source, .card(id), _, _): return [id] + [source].compactMap { $0 }
+        case let .abilityLine(source, _, _, _): return [source].compactMap { $0 }
+        case let .combatStrike(id, .card(target), _, _): return [target, id]
+        case let .moment(.attached(id, host, _, _)): return [host, id]
+        case let .attackDeclared(id, _), let .blockDeclared(id, _), let .combatStrike(id, _, _, _), let .damageMarked(id, _), let .countersChanged(id, _, _),
+             let .statsChanged(id, _, _), let .phased(id, _), let .transformed(id, _), let .controlChanged(id, _, _), let .enteredBattlefield(id, _, _, _, _),
+             let .tappedDown(id): return [id]
+        case .firstStrikeBeat, .leftBattlefield, .lifeChanged, .cardsDrawn, .moment: return []
         }
     }
 }

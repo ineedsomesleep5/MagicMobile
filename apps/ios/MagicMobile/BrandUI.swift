@@ -620,16 +620,44 @@ struct VersusIntroOverlay: View {
         GeometryReader { proxy in
             let size = CGSize(width: proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing,
                               height: proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom)
+            if LookSkin.look != .today {
+                let model = LookVersusModel(phase: phase, you: seat(you), opponents: opponents.map(seat), size: size, insets: proxy.safeAreaInsets)
+                Group { if size.width < size.height { LookVersus(model: model) } else { LookSideVersus(model: model) } }
+                    .offset(x: -proxy.safeAreaInsets.leading, y: -proxy.safeAreaInsets.top)
+            } else { slabs(size, insets: proxy.safeAreaInsets) }
+        }
+        // A look's two sides open onto the table themselves.
+        .background(Color.black.opacity(phase >= 3 || LookSkin.look != .today ? 0 : 1).ignoresSafeArea())
+        .contentShape(Rectangle()).onTapGesture(perform: leave).allowsHitTesting(phase < 3)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(you.name) versus \(opponents.map(\.name).joined(separator: ", "))")
+        .task {
+            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.42, dampingFraction: 0.86)) { phase = 1 }
+            try? await BoardFXTime.sleep(0.33)
+            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.26, dampingFraction: 0.55)) { phase = max(phase, 2) }
+            UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+            try? await BoardFXTime.sleep(opponents.count > 1 ? 2.2 : 1.75)
+            leave()
+        }
+    }
+
+    /// An AI's seat goes by its deck; its commander's name is the large line for everyone.
+    private func seat(_ seat: Seat) -> LookVersusModel.Seat {
+        let title = seat.commander.map(ShowcaseText.short) ?? seat.name
+        return LookVersusModel.Seat(id: seat.id, name: seat.name == title ? nil : seat.name, title: title, commander: seat.commander ?? "", tier: seat.tier, mine: seat.id == you.id)
+    }
+
+    private func slabs(_ size: CGSize, insets: EdgeInsets) -> some View {
             let wide = size.width > size.height, seats = wide ? [you] + opponents : opponents + [you]
             let length = wide ? size.width : size.height, lean = (wide ? size.height : size.width) * (wide ? 0.09 : 0.075)
             // Yours is a little larger than each of theirs.
             let weights = seats.map { $0.id == you.id && opponents.count > 1 ? 1.35 : 1 }, total = weights.reduce(0, +)
             let cuts = weights.indices.map { index in length * weights[..<index].reduce(0, +) / total } + [length]
-            ZStack(alignment: .topLeading) {
+            return ZStack(alignment: .topLeading) {
                 Color.black
                 ForEach(Array(seats.enumerated()), id: \.element.id) { index, seat in
                     let span = cuts[index + 1] - cuts[index], first = index == 0, last = index == seats.count - 1
-                    slab(seat, wide: wide, first: first, insets: proxy.safeAreaInsets, lean: lean)
+                    slab(seat, wide: wide, first: first, insets: insets, lean: lean)
                         .frame(width: wide ? span + lean * 2 : size.width, height: wide ? size.height : span + lean * 2)
                         .clipShape(SlantSlab(first: first, last: last, lean: lean, upright: wide))
                         .offset(x: wide ? cuts[index] - lean : 0, y: wide ? 0 : cuts[index] - lean)
@@ -644,27 +672,14 @@ struct VersusIntroOverlay: View {
                 medal.position(x: wide ? cuts[1] : size.width * along, y: wide ? size.height / 2 : cuts[seats.count - 1] + lean * (1 - 2 * along))
             }
             .frame(width: size.width, height: size.height)
-            .offset(x: -proxy.safeAreaInsets.leading, y: -proxy.safeAreaInsets.top)
+            .offset(x: -insets.leading, y: -insets.top)
             .opacity(phase >= 3 ? 0 : 1).scaleEffect(phase >= 3 && !reduceMotion ? 1.06 : 1)
-        }
-        .background(Color.black.opacity(phase >= 3 ? 0 : 1).ignoresSafeArea())
-        .contentShape(Rectangle()).onTapGesture(perform: leave).allowsHitTesting(phase < 3)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(you.name) versus \(opponents.map(\.name).joined(separator: ", "))")
-        .task {
-            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.42, dampingFraction: 0.86)) { phase = 1 }
-            try? await Task.sleep(for: .milliseconds(330))
-            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.26, dampingFraction: 0.55)) { phase = max(phase, 2) }
-            UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
-            try? await Task.sleep(for: .milliseconds(opponents.count > 1 ? 2200 : 1750))
-            leave()
-        }
     }
 
     private func leave() {
         guard phase < 3 else { return }
         withAnimation(.easeIn(duration: 0.32)) { phase = 3 }
-        Task { try? await Task.sleep(for: .milliseconds(340)); finished() }
+        Task { try? await BoardFXTime.sleep(0.34); finished() }
     }
 
     private func arrive(_ index: Int, of count: Int, wide: Bool, size: CGSize) -> CGSize {
