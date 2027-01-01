@@ -6,7 +6,8 @@ import SwiftUI
 // Today's look never comes here: its drawing stays in the menu kit.
 
 /// Which page a ground is under.
-enum LookPage: Hashable { case home, decks, play, tables, ranked, profile, draft, room, sheet, choice }
+/// `settings`: every page opened over another (Settings, Friends, News, Downloads, How to play). `sheet`: a large panel in a game.
+enum LookPage: Hashable { case home, decks, play, tables, ranked, profile, draft, room, settings, sheet, choice }
 
 /// A page's ground in any look, today's flat one included, to every edge.
 struct PageGround: View {

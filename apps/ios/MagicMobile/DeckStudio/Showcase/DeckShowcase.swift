@@ -119,11 +119,21 @@ struct DeckPinnedChapters<Strip: View>: View {
                 }
             }
             .padding(.horizontal, 6)
-            .background { ArenaGlass.ground.opacity(0.97).padding(.top, -160).ignoresSafeArea() }
+            .background {
+                if LookSkin.look == .today { ArenaGlass.ground.opacity(0.97).padding(.top, -160).ignoresSafeArea() } else { PinnedGround() }
+            }
             .animation(.easeOut(duration: 0.16), value: section(scroll))
         }
     }
     private func section(_ scroll: DeckHeroScroll) -> String { scroll.section?.title ?? "" }
+}
+
+/// Behind what stays at the top while a page scrolls under it: the page's ground, fading out at its foot.
+struct PinnedGround: View {
+    var body: some View {
+        LinearGradient(stops: [.init(color: ArenaGlass.ground.opacity(0.97), location: 0), .init(color: ArenaGlass.ground.opacity(0.94), location: 0.8), .init(color: ArenaGlass.ground.opacity(0), location: 1)],
+                       startPoint: .top, endPoint: .bottom).padding(.top, -160).padding(.bottom, -14).ignoresSafeArea()
+    }
 }
 
 /// The commander's art behind the top of the deck page. It moves up with the page and dims as the cards come up to it.
@@ -137,6 +147,14 @@ struct DeckHeroArt: View {
 
     var body: some View {
         let gone = min(1, max(0, scroll.offset / 220))
+        if LookSkin.look != .today {
+            GeometryReader { proxy in
+                LookDeckHero(model: LookDeckHeroModel(commander: commander, colors: colors, art: art), size: CGSize(width: proxy.size.width, height: Self.height))
+                    .frame(width: proxy.size.width, height: Self.height)
+                    .offset(y: -max(0, scroll.offset) * 0.4).opacity(1 - gone * 0.82)
+            }
+            .background(PageGround(page: .decks)).clipped().accessibilityHidden(true)
+        } else {
         ArenaArt(name: commander, colors: colors, variant: .inspection, focus: 0.1, art: art)
             .frame(height: Self.height)
             .overlay {
@@ -150,6 +168,7 @@ struct DeckHeroArt: View {
             .background(Self.ground)
             .clipped()
             .accessibilityHidden(true)
+        }
     }
 }
 
@@ -213,9 +232,13 @@ struct DeckMakeupBar: View {
                                 Text(LocalizedStringKey(item.kind.rawValue)).font(ArenaMenuStyle.font(15))
                                 Text("\(item.count)").font(ArenaMenuStyle.font(15, .bold)).monospacedDigit()
                             }
-                            .foregroundStyle(ArenaMenuStyle.text)
+                            .foregroundStyle(LookSkin.look == .today ? ArenaMenuStyle.text : LookChip.words(on: on))
                             .padding(.horizontal, 14).frame(height: 40)
-                            .background(Capsule().fill(on ? AnyShapeStyle(item.kind.color.opacity(0.28)) : AnyShapeStyle(LookSkin.current.light ? ArenaMenuStyle.veil(0.08) : Color(red: 0.09, green: 0.106, blue: 0.141))))
+                            .background {
+                                if LookSkin.look == .today {
+                                    Capsule().fill(on ? AnyShapeStyle(item.kind.color.opacity(0.28)) : AnyShapeStyle(Color(red: 0.09, green: 0.106, blue: 0.141)))
+                                } else { LookChip(on: on) }
+                            }
                             .frame(minHeight: 44).contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
@@ -238,9 +261,15 @@ struct ShowcaseRow<Trailing: View>: View {
     var art: CardArtSelection = .active
     @ViewBuilder let trailing: () -> Trailing
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        if LookSkin.look == .today { today } else {
+            LookCardRow(model: LookCardRowModel(name: name, quantity: quantity, note: note, colors: card?.colorIdentity ?? [], cost: card?.manaCost, art: art, trailing: AnyView(trailing())))
+        }
+    }
+
+    private var today: some View {
         let ink = ShowcaseInk(card?.colors ?? card?.colorIdentity ?? []), shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-        HStack(spacing: 8) {
+        return HStack(spacing: 8) {
             if quantity > 1 { Text("\(quantity)").font(ArenaMenuStyle.title(17)).monospacedDigit().foregroundStyle(ArenaMenuStyle.gold) }
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).font(ArenaMenuStyle.title(16)).lineLimit(1).minimumScaleFactor(0.75)

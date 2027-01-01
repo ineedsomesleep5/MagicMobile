@@ -13,7 +13,7 @@ struct ArcanaGround: View {
             switch page {
             case .home:
                 GeometryReader { proxy in ArcanaGarden(width: proxy.size.width).offset(y: -22 * proxy.size.width / 390) }
-            case .decks, .play, .tables, .ranked, .profile, .draft, .room:
+            case .decks, .play, .tables, .ranked, .profile, .draft, .room, .settings:
                 RadialGradient(colors: [Color(hex: 0xFFFDF8), Color(hex: 0xFFFDF8, opacity: 0)], center: UnitPoint(x: 0.5, y: 0.36), startRadius: 0, endRadius: 420)
             case .sheet, .choice:
                 Color.clear

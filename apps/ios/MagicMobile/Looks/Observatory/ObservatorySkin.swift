@@ -82,7 +82,7 @@ struct ObservatoryGround: View {
         case .home:
             // Home hangs its own scene over this.
             ObservatoryStyle.page
-        case .decks, .play, .tables, .ranked, .profile:
+        case .decks, .play, .tables, .ranked, .profile, .settings:
             GeometryReader { proxy in
                 ObservatoryStyle.page
                     .overlay(alignment: .top) {

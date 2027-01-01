@@ -925,7 +925,14 @@ struct DeckStudioWorkspaceScreen: View {
             DeckStudioPlayDeckButton(selection: play, model: model, short: true)
         }
         .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 6)
-        .background { shape.fill(LookSkin.current.glassTop).shadow(color: .black.opacity(0.6), radius: 16, y: -6).ignoresSafeArea(edges: .bottom) }
+        .background {
+            if LookSkin.look == .today {
+                shape.fill(LookSkin.current.glassTop).shadow(color: .black.opacity(0.6), radius: 16, y: -6).ignoresSafeArea(edges: .bottom)
+            } else {
+                LinearGradient(stops: [.init(color: ArenaGlass.ground.opacity(0), location: 0), .init(color: ArenaGlass.ground.opacity(0.95), location: 0.34)], startPoint: .top, endPoint: .bottom)
+                    .padding(.top, -26).ignoresSafeArea(edges: .bottom).allowsHitTesting(false)
+            }
+        }
     }
     private static let listIdentifiers = ["Cards": "deckStudio.cards.list", "Ideas": "deckStudio.ideas.list",
                                           "Analysis": "deckStudio.analysis.list"]

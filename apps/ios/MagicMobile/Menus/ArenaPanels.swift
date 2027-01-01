@@ -102,7 +102,7 @@ private struct ArenaMenuPanelHost<Content: View>: View {
         shown
             .frame(maxWidth: ArenaPanelMetrics.column, maxHeight: .infinity, alignment: .top)
             .frame(maxWidth: .infinity)
-            .background { if LookSkin.look == .today { ArenaGlass.ground.ignoresSafeArea() } else { LookGround(page: .sheet) } }
+            .background { if LookSkin.look == .today { ArenaGlass.ground.ignoresSafeArea() } else { LookGround(page: .settings) } }
     }
 
     /// What you were doing, blurred and dark behind a question.
@@ -147,17 +147,17 @@ struct ArenaPanelHeader: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        if LookSkin.look == .today { today } else {
+            LookPanelHead(model: LookPanelHeadModel(title: title, back: back, close: { if let panelClose { panelClose() } else { dismiss() } }, closeIdentifier: closeIdentifier))
+        }
+    }
+
+    private var today: some View {
         HStack(spacing: 8) {
             if let back { PlayBackButton(identifier: "panel.back", action: back) }
-            Group {
-                if LookSkin.look == .today {
-                    Text(title).font(ArenaMenuStyle.title(verticalSizeClass == .compact ? 25 : 30)).foregroundStyle(ArenaMenuStyle.text)
-                        .lineLimit(1).minimumScaleFactor(0.7)
-                } else {
-                    LookTitle(text: title, size: verticalSizeClass == .compact ? 25 : 30)
-                }
-            }
+            Text(title).font(ArenaMenuStyle.title(verticalSizeClass == .compact ? 25 : 30)).foregroundStyle(ArenaMenuStyle.text)
+                .lineLimit(1).minimumScaleFactor(0.7)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
             ArenaPanelCloseButton(identifier: closeIdentifier) { if let panelClose { panelClose() } else { dismiss() } }

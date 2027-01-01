@@ -254,7 +254,55 @@ struct DeckStudioCardInspector: View {
         case .active: return .active
         }
     }
-    var body: some View {
+    @ViewBuilder var body: some View {
+        if LookSkin.look == .today { today } else { looked }
+    }
+
+    /// A new look: the card large on the page, then only what the print doesn't say or is too small to read.
+    private var looked: some View {
+        VStack(spacing: 0) {
+            LookPanelHead(model: LookPanelHeadModel(title: turned ? otherFace?.name ?? name : name, close: { dismiss() }, closeIdentifier: "deckStudio.inspector.close"))
+            ScrollView {
+                VStack(spacing: 20) {
+                    CardFlipView(flipped: turned && otherFace != nil) { artwork(name, art: art) } back: { if let otherFace { artwork(otherFace.name, art: otherArt) } }
+                        .frame(maxWidth: 330, minHeight: 120, maxHeight: 460).contentShape(Rectangle())
+                        .onTapGesture { if otherFace != nil { turned.toggle() } }
+                    if otherFace != nil {
+                        Button(String(localized: "Turn over")) { turned.toggle() }.buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 17)).accessibilityIdentifier("deckStudio.inspector.flip")
+                    }
+                    if let copies, let change {
+                        HStack(spacing: 18) {
+                            step("minus", "Remove one \(name)") { change(-1); if copies <= 1 { dismiss() } }.disabled(copies < 1)
+                            Text("\(copies)").font(ArenaMenuStyle.title(34)).monospacedDigit().contentTransition(.numericText()).frame(minWidth: 44).accessibilityLabel("\(copies) in deck")
+                            step("plus", "Add one \(name)") { change(1) }
+                        }
+                    }
+                    if let makeCommander {
+                        Button(String(localized: "Make commander")) { makeCommander(); dismiss() }.buttonStyle(ArenaButtonStyle(kind: .primary, fontSize: 18)).accessibilityIdentifier("deckStudio.makeCommander")
+                    }
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack { Text(metadata?.typeLine ?? "").font(ArenaMenuStyle.font(17, .semibold)); Spacer(minLength: 8); ShowcaseCost(cost: metadata?.manaCost, size: 20) }
+                        LookRule()
+                        GameRulesText(source: metadata?.oracleText ?? "", cardName: name).font(ArenaMenuStyle.font(17, .regular)).textSelection(.enabled)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.horizontal, 24).padding(.top, 12).padding(.bottom, 40)
+            }
+            .scrollIndicators(.hidden).mask(ArenaScrollFade(depth: 20))
+        }
+        .foregroundStyle(ArenaMenuStyle.text).tint(ArenaMenuStyle.gold)
+        .background(PageGround(page: .settings)).presentationBackground { PageGround(page: .settings) }
+        .preferredColorScheme(ArenaMenuStyle.scheme)
+        .task(id: name) { otherFace = await DoubleFacedCards.shared.loadedOtherFace(of: name) }
+    }
+
+    private func step(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button { GameAudio.shared.play(.uiTap); action() } label: { LookIconFace(symbol: symbol).frame(width: 52, height: 52).background(LookWell(round: true)).contentShape(Circle()) }
+            .buttonStyle(BrandPressStyle()).accessibilityLabel(label)
+    }
+
+    private var today: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
