@@ -71,9 +71,20 @@ sparks may fade a little longer (`ScheduledBoardFX.aftermath`), and nothing wait
 | Cast, reveal of an opponent's spell | new spell on the stack | 0.35, 1.6 | by card type | kept |
 | Stolen | controller differs | 1.2 | steal | kept |
 | Phasing, transform, token forming | see `BoardEventDiffer` | 0.6-0.8 | exile, card play, arrival | kept |
-| Countered spell, equip and aura, tap and untap wave, mana, discard, mill, shuffle, opening hand, mulligan, commander dying, commander damage, poison, knocked out, last hit | | | | open (3) |
-| Turn change, phase line | | | | kept banner, rest open (4) |
-| Cards out of view | | | | open (5): effects already shrink with the cards |
+| Opponent's spell shown | a spell from their hidden hand | 0.3 of its landing | by card type | new: comes face down in the look's back and turns over |
+| Countered | an object that says "counter" resolved, and what it named went with it; with a way out ("unless") only a permanent spell that never landed | 0.6 | exile, block | new: the card is cut in two, "Countered" |
+| Aura, Equipment | `attachedToInstanceId` gains a host | 0.45 | artifact when it moves | new: an Equipment already on the table flies over; a band in its colour closes round the host |
+| Row untaps | several cards of one row stop being tapped | 0.22 each, 0.035 apart, all within 0.52 | card pickup | new: a wave with a light along it; one card alone untaps at once |
+| Mana | a land or rock taps and the pool grows, or your own object is on top of the stack | 0.45 | tick | new: the symbol goes to the pool, or to the card it pays for |
+| Pile to pile (discard, mill, exile, back to hand, a spell done with) | a card changes zone without touching the table; an unknown one is told by what got smaller, hand or library | 0.4, 0.05 apart, five shown and "+n" | card play or exile; a spell done with is quiet | new: turns over where a hidden zone ends; the pile shows it when it lands |
+| Shuffle | the object that resolved says "shuffle" | 0.5 | shuffle | new: two halves, twice |
+| Cards into your hand | new in hand | up to three 1.16 each as before; four to seven 0.24, 0.06 apart | card draw | new: face down off the library, turned over on the way; a new hand is dealt |
+| Opening hand, mulligan | the hand shown changes | 0.42, 0.06 apart; back in 0.22 | card draw, shuffle | new: dealt one by one and turned over; gathered and dealt again |
+| Commander goes home | graveyard, exile or table to command | 0.4 | life gain | new: gold to its player's portrait |
+| Commander damage, poison | the total rises | 1.0, words | none, counter | new: "Edgar Markov 7/21", "Poison 3/10" by the portrait |
+| Player out, last hit | `hasLeft`, or the game is over and they didn't win | 1.0; the last 1.6, the result comes up after 1.3 | hit, then death | new: the table darkens around them, the portrait cracks |
+| Turn change | the active player changes | 0.6 beside the 0.9 banner | the turn chime | new: a band of light crosses the table to whose turn it is, their portrait rings; the look's phase sign is its own |
+| Card out of view | an effect has a card that slid off its row | 0.18 | none | new: the row brings the first one in, unless a finger is on it or you are choosing; others act from the screen's edge |
 
 **When there is no line:** combat damage, two objects resolving in one update that named nothing, a new object or another step in the same update. A card that changes itself only swells.
 
@@ -91,13 +102,15 @@ board.environment(\.boardFXSurface, surface)
 Then three marks on the look's own views:
 - each permanent: `.anchorPreference(key: PortraitCardBoundsKey.self, ...)` with its id, then `.boardFXCardMotion(id)` (`pile: true` when the tile stands for several);
 - each portrait: its seat anchor (`TavernSeatAnchor`), `.boardFXSeat(playerID)`, and its life inside `BoardFXLife` so it falls with the hits;
-- the two libraries' places, passed to `boardFXOverlay(libraries:)`.
+- the piles, the other hand and the mana, passed to `boardFXOverlay(libraries:opponentHand:piles:mana:)`; a graveyard or exile pile stands inside `BoardFXPile`, which shows a card once it has landed.
+
+The moments of 3 and 4 are read in `BoardFXMoments.swift` (two snapshots in, `BoardFXMoment`s out) and drawn in `BoardFXMomentStage.swift`. They are placed beside the other effects and never move them.
 
 What a tile does is in `BoardFXMotion.swift` (numbers only, tested), what is drawn over the board in `BoardFXStage.swift`, hits and bolts in `BoardFXShaders.metal` (`mmImpact`, `mmBolt`).
 Without a surface (Hearth) `BoardFXOverlay` paints as it always did.
 
 ## Filming
-Push to `ci/screens/motion/<scenes>`, for example `ci/screens/motion/attacks+abilities@utopia`: `board-motion.yml` films `BoardFXScene` at a tenth of the speed on a free GitHub Mac.
+Push to `ci/screens/motion/<scenes>`, for example `ci/screens/motion/attacks+abilities@utopia`: `board-motion.yml` films `BoardFXScene` at a tenth of the speed on a free GitHub Mac. Scenes: `attacks`, `abilities`, `moments`, `turns`, `full`. After the `@` comes a table or a look (`moments@gate`).
 `scripts/ci/board_motion_clip.sh out.mp4 before/attacks-radio-night after/attacks-radio-night` makes the clip at true speed and its contact sheet.
 
 ## Log
