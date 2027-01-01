@@ -250,7 +250,7 @@ private struct BinderContextMenu<Menu: View>: ViewModifier {
 /// Watches for a long press inside its own frame from the window, like the system's context menu: when it fires it
 /// cancels the touch for everything under it. A touch that lands on something presented over this view (a sheet)
 /// is not its own, so it is ignored.
-private struct BinderLongPressWatcher: UIViewRepresentable {
+struct BinderLongPressWatcher: UIViewRepresentable {
     let action: () -> Void
 
     func makeUIView(context: Context) -> WatcherView { WatcherView() }
