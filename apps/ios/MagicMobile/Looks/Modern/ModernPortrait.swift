@@ -13,18 +13,16 @@ struct ModernPortrait: View {
     private var diameter: CGFloat { model.diameter }
 
     var body: some View {
-        ZStack {
-            light
-            picture
-            ring
-            if let figure = cutout?.figure, !model.out { free(figure) }
-        }
-        .frame(width: diameter, height: diameter)
-        .overlay(alignment: .bottom) { life }
-        .overlay { if model.commanderReady, !model.out { crown } }
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: model.active)
-        .task(id: art.map(ObjectIdentifier.init)) { await cut() }
-        .accessibilityHidden(true)
+        picture
+            // Around the picture, never beside it in a stack: a stack grows to the light's size, and the ring grew with it.
+            .background { light }
+            .overlay { ring }
+            .overlay { if let figure = cutout?.figure, !model.out { free(figure) } }
+            .overlay(alignment: .bottom) { life }
+            .overlay { if model.commanderReady, !model.out { crown } }
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: model.active)
+            .task(id: art.map(ObjectIdentifier.init)) { await cut() }
+            .accessibilityHidden(true)
     }
 
     private func cut() async {
@@ -38,7 +36,7 @@ struct ModernPortrait: View {
 
     private var picture: some View {
         ZStack {
-            ModernStyle.ground
+            LinearGradient(colors: [Color(hex: 0x2A313F), Color(hex: 0x12161E)], startPoint: .top, endPoint: .bottom)
             if let commander {
                 NativeCardArtworkView(name: commander, variant: .inspection, contentMode: .fill, artOnly: true, settled: { art = $0 }) { _, _ in initial }
                     .frame(width: diameter, height: diameter)
@@ -73,7 +71,7 @@ struct ModernPortrait: View {
 
     private var initial: some View {
         Text(String(model.name.prefix(1)).uppercased())
-            .font(ModernStyle.font(.serif(.bold), size: diameter * 0.4)).foregroundStyle(Color(hex: 0xC9C3B8))
+            .font(ModernStyle.font(.serif(.bold), size: diameter * 0.4)).foregroundStyle(ModernStyle.accentFill(0xF2DCAE))
             .padding(.bottom, diameter * 0.36)
     }
 
@@ -86,7 +84,7 @@ struct ModernPortrait: View {
         case .none: model.active ? (Color(hex: ModernStyle.accent(model.viewer ? deck : .blue)), 1.5) : (Color(hex: 0xD2DEF5, opacity: 0.6), 1)
         }
     }
-    private var ring: some View { Circle().strokeBorder(edge.color, lineWidth: edge.width).padding(-edge.width) }
+    private var ring: some View { Circle().strokeBorder(edge.color, lineWidth: edge.width).frame(width: diameter + 2 * edge.width, height: diameter + 2 * edge.width) }
 
     @ViewBuilder private var light: some View {
         if model.mark != .none {
@@ -94,7 +92,7 @@ struct ModernPortrait: View {
         } else if model.active, !model.out {
             halo((model.viewer ? ModernStyle.glow(deck) : Color(hex: 0x7C97F0)).opacity(0.85))
         } else {
-            halo(.black.opacity(0.6))
+            halo(.black.opacity(0.36))
         }
     }
     private func halo(_ color: Color) -> some View {
