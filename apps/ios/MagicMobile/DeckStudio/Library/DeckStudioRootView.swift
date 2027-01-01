@@ -412,7 +412,7 @@ struct DeckStudioRootView: View {
 
     private func playButton(_ entry: Entry) -> some View {
         Button { playFromLibrary(entry) } label: { Text("Play").frame(maxWidth: .infinity) }
-            .buttonStyle(ArenaPlayButtonStyle(fontSize: LookSkin.look == .ember ? 38 : 18))
+            .buttonStyle(ArenaPlayButtonStyle(fontSize: LookSkin.look == .ember ? 26 : 18))
             .frame(height: LookSkin.look == .ember ? 68 : 46)
             .disabled(resolver == nil || play.isChecking)
             .accessibilityIdentifier("deckStudio.library.play")
