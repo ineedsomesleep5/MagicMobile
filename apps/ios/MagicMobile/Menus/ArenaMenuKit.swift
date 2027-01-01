@@ -160,7 +160,7 @@ struct ArenaEmblem: View {
     var lit = false
 
     var body: some View {
-        Image(systemName: symbol)
+        Image(sign: symbol)
             .font(.system(size: size, weight: .bold))
             .foregroundStyle(lit ? AnyShapeStyle(ArenaMenuStyle.metal) : AnyShapeStyle(ArenaMenuStyle.pewter))
             .shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 0, y: 1)
@@ -290,7 +290,7 @@ struct MenuIcon: View {
         Button { GameAudio.shared.play(.uiOpen); action() } label: {
             Group {
                 if LookSkin.look == .today {
-                    Image(systemName: symbol).font(.system(size: 15.5, weight: .semibold)).foregroundStyle(lit ? ArenaMenuStyle.gold : ArenaMenuStyle.text)
+                    Image(sign: symbol).font(.system(size: 15.5, weight: .semibold)).foregroundStyle(lit ? ArenaMenuStyle.gold : ArenaMenuStyle.text)
                         .frame(width: 40, height: 40).background(Circle().fill(ArenaMenuStyle.veil(0.09)))
                 } else {
                     LookIconFace(symbol: symbol, lit: lit).frame(width: 40, height: 40)
@@ -388,7 +388,7 @@ struct ArenaTabButton: View {
             select(tab)
         } label: {
             VStack(spacing: compact ? 5 : 2) {
-                Image(systemName: lit ? tab.symbol : tab.line).font(.system(size: compact ? 20 : 16, weight: .medium)).frame(height: compact ? 24 : 20)
+                Image(sign: lit ? tab.symbol : tab.line).font(.system(size: compact ? 20 : 16, weight: .medium)).frame(height: compact ? 24 : 20)
                 Text(tab.title).font(ArenaMenuStyle.label(compact ? 11.5 : 10, .semibold)).lineLimit(1).minimumScaleFactor(0.8)
             }
             .foregroundStyle(lit ? ArenaMenuStyle.gold : ArenaMenuStyle.text.opacity(0.6))
@@ -660,7 +660,7 @@ struct ArenaCloseButton: View {
         } label: {
             Group {
                 if LookSkin.look == .today {
-                    Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).foregroundStyle(ArenaMenuStyle.text)
+                    Image(sign: "xmark").font(.system(size: 15, weight: .bold)).foregroundStyle(ArenaMenuStyle.text)
                         .frame(width: 40, height: 40).background(Circle().fill(ArenaMenuStyle.veil(0.09)))
                 } else {
                     LookIconFace(symbol: "xmark")
@@ -774,7 +774,7 @@ struct ArenaOptionRow: View {
                     Text(value).font(ArenaMenuStyle.font(13, .bold)).foregroundStyle(ArenaMenuStyle.gold).lineLimit(1)
                 }
                 if chevron {
-                    Image(systemName: "chevron.right").font(.system(size: 11, weight: .heavy)).foregroundStyle(ArenaMenuStyle.gold.opacity(0.8))
+                    Image(sign: "chevron.right").font(.system(size: 11, weight: .heavy)).foregroundStyle(ArenaMenuStyle.gold.opacity(0.8))
                 }
             }
             .padding(.horizontal, 4)
@@ -912,7 +912,7 @@ struct ArenaStepper: View {
             GameAudio.shared.play(.uiTap)
             action()
         } label: {
-            Image(systemName: symbol)
+            Image(sign: symbol)
                 .font(.system(size: 11, weight: .heavy))
                 .foregroundStyle(ArenaMenuStyle.text)
                 .frame(width: 28, height: 28)
@@ -936,7 +936,7 @@ struct ArenaSearchField: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.dim)
+            Image(sign: "magnifyingglass").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.dim)
             field
                 .font(ArenaMenuStyle.font(14, .medium))
                 .foregroundStyle(ArenaMenuStyle.text)
@@ -946,7 +946,7 @@ struct ArenaSearchField: View {
                 .accessibilityIdentifier(identifier ?? placeholder)
             if !text.isEmpty {
                 Button { text = "" } label: {
-                    Image(systemName: "xmark.circle.fill").font(.system(size: 14)).foregroundStyle(ArenaMenuStyle.dim)
+                    Image(sign: "xmark.circle.fill").font(.system(size: 14)).foregroundStyle(ArenaMenuStyle.dim)
                         .frame(width: 30, height: 30).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -997,7 +997,7 @@ struct ArenaSectionHeader: View {
     private func label(chevron: Bool) -> some View {
         HStack(spacing: 8) {
             if chevron {
-                Image(systemName: "chevron.down")
+                Image(sign: "chevron.down")
                     .font(.system(size: 11, weight: .heavy))
                     .rotationEffect(.degrees(collapsed?.wrappedValue == true ? -90 : 0))
                     .foregroundStyle(ArenaMenuStyle.gold)
@@ -1120,7 +1120,7 @@ struct ArenaPillSwitch<Value: Hashable>: View {
                             selection = option.value
                         } label: {
                             HStack(spacing: 6) {
-                                if let symbol = option.symbol { Image(systemName: symbol).font(.system(size: 12, weight: .bold)) }
+                                if let symbol = option.symbol { Image(sign: symbol).font(.system(size: 12, weight: .bold)) }
                                 Text(option.label).lineLimit(1).minimumScaleFactor(0.7)
                             }
                             .font(ArenaMenuStyle.font(13, .bold))

@@ -546,7 +546,7 @@ struct BrandIconButton: View {
         Button(action: action) {
             VStack(spacing: 6) {
                 // A round brass medallion with a leather face.
-                Image(systemName: systemImage)
+                Image(sign: systemImage)
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(BrandTheme.brassGradient)
                     .frame(width: 50, height: 50)
@@ -769,7 +769,7 @@ enum TavernAppearance {
                 context.cgContext.restoreGState()
             }
             let config = UIImage.SymbolConfiguration(pointSize: 13, weight: .heavy)
-            if let glyph = UIImage(systemName: symbol, withConfiguration: config)?
+            if let glyph = UIImage.sign(symbol, configuration: config)?
                 .withTintColor(UIColor(red: 1, green: 0.86, blue: 0.52, alpha: 1), renderingMode: .alwaysOriginal) {
                 glyph.draw(at: CGPoint(x: (size.width - glyph.size.width) / 2, y: (size.height - glyph.size.height) / 2))
             }
@@ -947,7 +947,7 @@ struct TavernStepper: View {
     }
 
     private func ring(_ symbol: String, enabled: Bool) -> some View {
-        Image(systemName: symbol)
+        Image(sign: symbol)
             .font(.system(size: 13, weight: .heavy))
             .foregroundStyle(BrandTheme.brassGradient)
             .frame(width: 32, height: 32)
@@ -994,7 +994,7 @@ struct TavernPicker<Value: Hashable>: View {
                     .lineLimit(1).minimumScaleFactor(0.75)
             }
             Spacer(minLength: 6)
-            Image(systemName: "chevron.down")
+            Image(sign: "chevron.down")
                 .font(.system(size: 11, weight: .heavy))
                 .foregroundStyle(ArenaMenuStyle.gold)
         }
@@ -1025,7 +1025,7 @@ struct TavernPicker<Value: Hashable>: View {
                     .lineLimit(1).minimumScaleFactor(0.75)
             }
             Spacer(minLength: 6)
-            Image(systemName: "chevron.up.chevron.down")
+            Image(sign: "chevron.up.chevron.down")
                 .font(.system(size: 12, weight: .bold))
                 .foregroundStyle(rust)
         }

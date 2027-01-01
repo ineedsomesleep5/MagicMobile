@@ -93,3 +93,71 @@ struct LookSkin {
         }
     }
 }
+
+// MARK: Icons
+
+/// An icon by the system's name for it. Today's look shows the system's own; every other look has its own drawing
+/// (`Assets.xcassets/Looks/Glyphs`, made by scripts/looks/glyphs.py), heavy in Ink, the Tavern and Modern, fine in the rest. It sizes
+/// with the letters beside it, as the system's do. Write `Image(sign:)`, `Label(_:sign:)` and `Button(_:sign:)`, never `systemName`.
+enum LookGlyph {
+    private static let lock = NSLock()
+    private static var known: [String: String] = [:]
+
+    /// The asset's name; nil where the system's own is meant (today's look, Apple's and Google's marks).
+    static func asset(_ symbol: String, look: AppLook = LookSkin.look) -> String? {
+        guard look != .today else { return nil }
+        let weight = look == .ink || look == .tavern || look == .modern ? "bold" : "fine", key = "\(weight).\(symbol)"
+        lock.lock()
+        defer { lock.unlock() }
+        if let name = known[key] { return name.isEmpty ? nil : name }
+        let name = ["glyph.fill.\(symbol)", "glyph.\(key)"].first { UIImage(named: $0) != nil } ?? ""
+        known[key] = name
+        return name.isEmpty ? nil : name
+    }
+
+    /// The same icon in outline, where there is one.
+    static func line(_ symbol: String) -> String {
+        let line = symbol.replacingOccurrences(of: ".fill", with: "")
+        return line == symbol || (asset(line) ?? UIImage(systemName: line).map { _ in line }) == nil ? symbol : line
+    }
+
+    /// What VoiceOver says for an icon that stands alone without a label of its own.
+    static func spoken(_ symbol: String) -> String? {
+        switch symbol {
+        case "xmark", "xmark.circle.fill": String(localized: "Close")
+        case "chevron.left", "arrow.uturn.backward": String(localized: "Back")
+        case "plus", "plus.circle", "plus.circle.fill": String(localized: "Add")
+        case "ellipsis", "ellipsis.circle": String(localized: "More")
+        case "magnifyingglass": String(localized: "Search")
+        case "checkmark", "checkmark.circle.fill": String(localized: "Selected")
+        default: nil
+        }
+    }
+}
+
+extension UIImage {
+    static func sign(_ symbol: String, configuration: UIImage.Configuration? = nil) -> UIImage? {
+        LookGlyph.asset(symbol).flatMap { UIImage(named: $0, in: nil, with: configuration) } ?? UIImage(systemName: symbol, withConfiguration: configuration)
+    }
+}
+
+extension Image {
+    init(sign symbol: String) {
+        guard let asset = LookGlyph.asset(symbol) else { self.init(systemName: symbol); return }
+        if let spoken = LookGlyph.spoken(symbol) { self.init(asset, label: Text(spoken)) } else { self.init(decorative: asset) }
+    }
+}
+
+extension Label where Title == Text, Icon == Image {
+    init(_ title: LocalizedStringKey, sign: String) { self.init { Text(title) } icon: { Image(sign: sign) } }
+    @_disfavoredOverload init<S: StringProtocol>(_ title: S, sign: String) { self.init { Text(title) } icon: { Image(sign: sign) } }
+}
+
+extension Button where Label == SwiftUI.Label<Text, Image> {
+    init(_ title: LocalizedStringKey, sign: String, role: ButtonRole? = nil, action: @escaping () -> Void) {
+        self.init(role: role, action: action) { SwiftUI.Label(title, sign: sign) }
+    }
+    @_disfavoredOverload init<S: StringProtocol>(_ title: S, sign: String, role: ButtonRole? = nil, action: @escaping () -> Void) {
+        self.init(role: role, action: action) { SwiftUI.Label(title, sign: sign) }
+    }
+}

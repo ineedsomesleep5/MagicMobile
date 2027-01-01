@@ -494,7 +494,7 @@ struct CompactPromptPopup: View {
 
     private func unsupportedFallback() -> some View {
         HStack(spacing: 7) {
-            Image(systemName: "exclamationmark.triangle.fill")
+            Image(sign: "exclamationmark.triangle.fill")
                 .font(.system(size: 10, weight: .black))
                 .foregroundStyle(MagicPalette.warningAmber)
             Text("Needs app support")
@@ -676,7 +676,7 @@ struct DragActionChoicePopup: View {
                     .minimumScaleFactor(0.7)
                 Spacer(minLength: 4)
                 Button(action: cancel) {
-                    Image(systemName: "xmark")
+                    Image(sign: "xmark")
                         .font(.system(size: 13, weight: .black))
                         .foregroundStyle(.white.opacity(0.8))
                         .frame(width: 32, height: 32)
@@ -826,7 +826,7 @@ struct ManaPaymentTray: View {
                 Button {
                     runAction(action)
                 } label: {
-                    Image(systemName: action.type == "resolve_choice" ? "sparkles" : "arrow.uturn.backward")
+                    Image(sign: action.type == "resolve_choice" ? "sparkles" : "arrow.uturn.backward")
                         .font(.system(size: 10, weight: .black))
                 }
                 .buttonStyle(IconButtonStyle(small: true))

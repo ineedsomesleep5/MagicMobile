@@ -171,7 +171,7 @@ struct OpeningHandOverlay: View {
                             GameAudio.shared.play(.shuffle)
                             answer(choice.mulligan, choice.mulliganLabel, "opening-mulligan-\(choice.promptID)")
                         } label: {
-                            Label(choice.mulliganLabel, systemImage: "arrow.triangle.2.circlepath")
+                            Label(choice.mulliganLabel, sign: "arrow.triangle.2.circlepath")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(OpeningHandButtonStyle(primary: false))
@@ -179,7 +179,7 @@ struct OpeningHandOverlay: View {
                         Button {
                             answer(choice.keep, choice.keepLabel, "opening-keep-\(choice.promptID)")
                         } label: {
-                            Label(choice.keepLabel, systemImage: "hand.thumbsup.fill")
+                            Label(choice.keepLabel, sign: "hand.thumbsup.fill")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(OpeningHandButtonStyle(primary: true))

@@ -55,7 +55,7 @@ struct DeckStudioComboPanel: View {
                 }
                 VStack(alignment: .leading, spacing: 12) {
                     SectionTitle(title: "Search online for more")
-                    Button(snapshot == nil ? "Search Commander Spellbook" : "Search again", systemImage: "magnifyingglass") { approval = input }
+                    Button(snapshot == nil ? "Search Commander Spellbook" : "Search again", sign: "magnifyingglass") { approval = input }
                         .buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 16, fullWidth: true)).disabled(input == nil || model.loading)
                         .accessibilityIdentifier("deckStudio.combos.lookup")
                     Text(input == nil ? "Needs a commander and known card names" : "Sends your card names and IP address to Commander Spellbook.")
@@ -165,13 +165,13 @@ struct DeckStudioComboPanel: View {
                         DisclosureGroup("Deck requirements") {
                             Text(assessment.explanation).font(.caption).foregroundStyle(DeckStudioPalette.secondaryInk)
                         }.font(.caption)
-                        Button("Prerequisites and steps", systemImage: "list.bullet.rectangle") { selected = variant }.frame(minHeight: 44)
+                        Button("Prerequisites and steps", sign: "list.bullet.rectangle") { selected = variant }.frame(minHeight: 44)
                         if case .oneCardAway(let name) = assessment.readiness, !readOnly {
                             BinderMenu(identifier: "deckStudio.combos.addMissing") {
                                 BinderMenuHeading(name)
                                 BinderMenuButton("Add to main deck", systemImage: "plus") { addCard(name, section: "deck", snapshot: snapshot) }
                                 BinderMenuButton("Save to maybeboard", systemImage: "bookmark") { addCard(name, section: "maybeboard", snapshot: snapshot) }
-                            } label: { BinderPlaque { Label("Add \(name)", systemImage: "plus.circle").lineLimit(1).minimumScaleFactor(0.7) } }
+                            } label: { BinderPlaque { Label("Add \(name)", sign: "plus.circle").lineLimit(1).minimumScaleFactor(0.7) } }
                         }
                     }
                 }
@@ -180,9 +180,9 @@ struct DeckStudioComboPanel: View {
     }
     @ViewBuilder private func readiness(_ assessment: SpellbookAssessment) -> some View {
         switch assessment.readiness {
-        case .namedPiecesPresent: Label("Named pieces present", systemImage: "checkmark.circle").font(.caption.weight(.semibold))
-        case .oneCardAway: Label("One named card away", systemImage: "plus.circle").font(.caption.weight(.semibold))
-        case .reviewRequirements: Label("Requirements need review", systemImage: "info.circle").font(.caption.weight(.semibold))
+        case .namedPiecesPresent: Label("Named pieces present", sign: "checkmark.circle").font(.caption.weight(.semibold))
+        case .oneCardAway: Label("One named card away", sign: "plus.circle").font(.caption.weight(.semibold))
+        case .reviewRequirements: Label("Requirements need review", sign: "info.circle").font(.caption.weight(.semibold))
         }
     }
     private func addCard(_ name: String, section: String, snapshot: SpellbookSnapshot) {

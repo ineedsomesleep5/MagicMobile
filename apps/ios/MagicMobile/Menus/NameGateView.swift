@@ -61,12 +61,12 @@ struct NameGateView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(String(localized: "Already have a profile?")).font(ArenaMenuStyle.title(19)).foregroundStyle(ArenaMenuStyle.text)
             Button { signIn("apple") { try await apple.signIn() } } label: {
-                Label(String(localized: "Continue with Apple"), systemImage: "apple.logo")
+                Label(String(localized: "Continue with Apple"), sign: "apple.logo")
             }
             .buttonStyle(ArenaButtonStyle(kind: .secondary, fullWidth: true))
             .accessibilityIdentifier("nameGate.apple")
             Button { signIn("google") { try await google.signIn() } } label: {
-                Label(String(localized: "Continue with Google"), systemImage: "g.circle.fill")
+                Label(String(localized: "Continue with Google"), sign: "g.circle.fill")
             }
             .buttonStyle(ArenaButtonStyle(kind: .secondary, fullWidth: true))
             .accessibilityIdentifier("nameGate.google")

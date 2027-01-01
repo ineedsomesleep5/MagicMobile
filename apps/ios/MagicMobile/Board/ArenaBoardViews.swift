@@ -575,7 +575,7 @@ struct ArenaGraveyardPile: View {
                                                                   Color(red: 0.3, green: 0.25, blue: 0.6).opacity(0.12)],
                                                          startPoint: .top, endPoint: .bottom))
                                     .overlay(alignment: .topLeading) {
-                                        Image(systemName: "sparkles").font(.system(size: size.width * 0.24, weight: .bold))
+                                        Image(sign: "sparkles").font(.system(size: size.width * 0.24, weight: .bold))
                                             .foregroundStyle(.white.opacity(0.9)).shadow(color: .black, radius: 2)
                                             .padding(size.width * 0.06)
                                     }
@@ -926,7 +926,7 @@ struct ArenaPassAheadPill: View {
     }
 
     private var skipGlyph: some View {
-        Image(systemName: "forward.fill").font(.system(size: 13, weight: .black))
+        Image(sign: "forward.fill").font(.system(size: 13, weight: .black))
     }
 }
 
@@ -958,7 +958,7 @@ struct ArenaMenuCard: View {
                 } label: {
                     HStack(spacing: 12) {
                         if let symbol = item.symbol {
-                            Image(systemName: symbol).font(.system(size: 15, weight: .bold))
+                            Image(sign: symbol).font(.system(size: 15, weight: .bold))
                                 .foregroundStyle(item.lit ? TavernPalette.ember : ArenaMenuStyle.gold)
                                 .frame(width: 22)
                         }
@@ -1004,9 +1004,9 @@ struct ArenaStackTab: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 5) {
-                Image(systemName: tucked ? "eye.fill" : "eye.slash.fill").font(.system(size: 12, weight: .bold))
+                Image(sign: tucked ? "eye.fill" : "eye.slash.fill").font(.system(size: 12, weight: .bold))
                 if tucked {
-                    Image(systemName: "chevron.left").font(.system(size: 11, weight: .black))
+                    Image(sign: "chevron.left").font(.system(size: 11, weight: .black))
                     if count > 1 {
                         Text("\(count)").font(ArenaMenuStyle.title(12, .black)).monospacedDigit()
                     }
@@ -1181,7 +1181,7 @@ struct ArenaStackCard: View {
         }
         .overlay(alignment: .top) {
             if commander {
-                Image(systemName: "crown.fill")
+                Image(sign: "crown.fill")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(Color(red: 0.3, green: 0.17, blue: 0.03))
                     .frame(width: 28, height: 28)
@@ -1204,7 +1204,7 @@ struct ArenaStackCard: View {
                             .font(ArenaMenuStyle.font(15, .heavy)).monospacedDigit()
                             .foregroundStyle(ArenaMenuStyle.gold)
                     }
-                    Image(systemName: "chevron.left").font(.system(size: 10, weight: .black))
+                    Image(sign: "chevron.left").font(.system(size: 10, weight: .black))
                         .foregroundStyle(ArenaGlass.text)
                 }
                 .frame(width: 26, height: count > 1 ? 58 : 44)
@@ -1388,7 +1388,7 @@ struct ArenaCloseLabel: View {
     }
 
     private var glass: some View {
-        Image(systemName: "xmark")
+        Image(sign: "xmark")
             .font(.system(size: 13, weight: .black))
             .foregroundStyle(ArenaGlass.text)
             .frame(width: 32, height: 32)
@@ -1475,7 +1475,7 @@ struct ArenaAbilityCard: View {
                         TavernArtCrop(card: source, zoneName: "Stack", tagReserve: 0)
                     } else {
                         LinearGradient(colors: [frame.opacity(0.6), Color(red: 0.1, green: 0.1, blue: 0.12)], startPoint: .top, endPoint: .bottom)
-                            .overlay(Image(systemName: "sparkles").font(.system(size: size.width * 0.2, weight: .bold)).foregroundStyle(.white.opacity(0.5)))
+                            .overlay(Image(sign: "sparkles").font(.system(size: size.width * 0.2, weight: .bold)).foregroundStyle(.white.opacity(0.5)))
                     }
                 }
                 .frame(height: size.height * 0.4)
@@ -1820,7 +1820,7 @@ struct ArenaStackBrowser: View {
                     Text(owner(object)).font(ArenaMenuStyle.font(11, .regular).italic()).foregroundStyle(ArenaGlass.text.opacity(0.75))
                 }
                 if let targets = object.targetIds, !targets.isEmpty {
-                    Label(StackTargetPresentation.labels(for: targets, in: snapshot).joined(separator: ", "), systemImage: "scope")
+                    Label(StackTargetPresentation.labels(for: targets, in: snapshot).joined(separator: ", "), sign: "scope")
                         .font(ArenaMenuStyle.font(11, .semibold))
                         .foregroundStyle(ArenaGlass.text)
                 }
@@ -2332,7 +2332,7 @@ struct ArenaPlayerCard: View {
                 }
                 Spacer(minLength: 0)
                 Button(action: close) {
-                    Image(systemName: "xmark").font(.system(size: 13, weight: .black)).foregroundStyle(ArenaGlass.text.opacity(0.8))
+                    Image(sign: "xmark").font(.system(size: 13, weight: .black)).foregroundStyle(ArenaGlass.text.opacity(0.8))
                         .frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -2361,7 +2361,7 @@ struct ArenaPlayerCard: View {
                 ForEach(zones) { icon in
                     Button { open(.player(playerID: player.playerId, zone: icon.zone)) } label: {
                         VStack(spacing: 3) {
-                            Image(systemName: icon.symbol).font(.system(size: 17, weight: .bold))
+                            Image(sign: icon.symbol).font(.system(size: 17, weight: .bold))
                             Text("\(icon.count)").font(ArenaMenuStyle.font(13, .heavy)).monospacedDigit()
                             Text(icon.name.plated).font(ArenaMenuStyle.font(.plate(8), .heavy)).plated(0.8)
                                 .lineLimit(1).minimumScaleFactor(0.7)
@@ -2854,7 +2854,7 @@ struct ArenaSplitBrowser: View {
     }
 
     private var skull: some View {
-        Image(systemName: "skull.fill")
+        Image(sign: "skull.fill")
             .font(.system(size: 16))
             .foregroundStyle(.white)
             .padding(6)

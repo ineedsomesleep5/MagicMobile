@@ -135,19 +135,19 @@ struct AccountSignInCard: View {
                 Text("Sign in to keep your name, friends and rank on every phone. Your profile on this phone comes with you.")
                     .font(ArenaMenuStyle.font(15, .regular)).foregroundStyle(ArenaMenuStyle.dim).fixedSize(horizontal: false, vertical: true)
                 Button { run(provider: "apple") { try await apple.signIn() } } label: {
-                    Label(String(localized: "Continue with Apple"), systemImage: "apple.logo")
+                    Label(String(localized: "Continue with Apple"), sign: "apple.logo")
                 }
                 .buttonStyle(ArenaButtonStyle(kind: .primary, fullWidth: true))
                 .accessibilityIdentifier("profile.account.apple")
                 Button { run(provider: "google") { try await google.signIn() } } label: {
-                    Label(String(localized: "Continue with Google"), systemImage: "g.circle.fill")
+                    Label(String(localized: "Continue with Google"), sign: "g.circle.fill")
                 }
                 .buttonStyle(ArenaButtonStyle(kind: .secondary, fullWidth: true))
                 .accessibilityIdentifier("profile.account.google")
             } else {
                 ForEach(account.linkedIdentities) { identity in
                     Label(identity.email.map { "\(identity.title) · \($0)" } ?? identity.title,
-                          systemImage: identity.provider == "apple" ? "apple.logo" : "g.circle.fill")
+                          sign: identity.provider == "apple" ? "apple.logo" : "g.circle.fill")
                         .font(ArenaMenuStyle.font(16, .medium)).foregroundStyle(ArenaMenuStyle.text)
                 }
                 Button(String(localized: "Sign Out")) { confirmingSignOut = true }

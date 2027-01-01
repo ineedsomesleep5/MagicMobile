@@ -59,7 +59,7 @@ struct NativeDeckCollectionTile: View {
                 .accessibilityIdentifier("nativeDeck.collection.inspect.\(card.name)")
             Button(action: add) {
                 VStack(spacing: 2) {
-                    Image(systemName: "plus")
+                    Image(sign: "plus")
                     Text("\(count) in deck").font(.caption2).monospacedDigit()
                 }.frame(minWidth: 54, minHeight: 54).contentShape(Rectangle())
             }.buttonStyle(.plain).disabled(!canAdd)
@@ -106,11 +106,11 @@ struct NativeDeckBuilderRow: View {
                     Button("Companion") { move("companions") }
                     Button("Remove all copies", role: .destructive, action: remove)
                 } label: {
-                    Image(systemName: "ellipsis").frame(width: 44, height: 44)
+                    Image(sign: "ellipsis").frame(width: 44, height: 44)
                 }.accessibilityLabel("Section and actions for \(row.cardName)")
-                Button(action: decrease) { Image(systemName: "minus").frame(width: 44, height: 44) }
+                Button(action: decrease) { Image(sign: "minus").frame(width: 44, height: 44) }
                     .accessibilityLabel("Remove one \(row.cardName)")
-                Button(action: increase) { Image(systemName: "plus").frame(width: 44, height: 44) }
+                Button(action: increase) { Image(sign: "plus").frame(width: 44, height: 44) }
                     .disabled(!canAdd).accessibilityLabel("Add one \(row.cardName)")
             }.buttonStyle(.borderless)
         }.background(ArenaMenuStyle.veil(0.07), in: RoundedRectangle(cornerRadius: 8))

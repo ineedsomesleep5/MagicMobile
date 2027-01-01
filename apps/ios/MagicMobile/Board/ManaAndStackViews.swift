@@ -240,7 +240,7 @@ struct SyntheticStackObjectTile: View {
                 .foregroundStyle(MagicPalette.antiqueGold)
                 .lineLimit(1)
                 .minimumScaleFactor(0.55)
-            Image(systemName: "sparkles")
+            Image(sign: "sparkles")
                 .font(.system(size: 13, weight: .black))
                 .foregroundStyle(MagicPalette.antiqueGold)
             Text(object?.syntheticTileTitle ?? "Ability")
@@ -334,7 +334,7 @@ struct PromptPill: View {
 
     private func backButton(_ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label("Back", systemImage: "arrow.uturn.backward")
+            Label("Back", sign: "arrow.uturn.backward")
         }
         .accessibilityLabel("Take back the last declaration")
         .accessibilityIdentifier("board.combat.back")
@@ -425,7 +425,7 @@ struct InlinePaymentPromptBar: View {
             Spacer(minLength: 0)
             if snapshot.source == "xmage-ondevice" {
                 Button(action: openDetails) {
-                    Image(systemName: "list.bullet.rectangle")
+                    Image(sign: "list.bullet.rectangle")
                 }
                 .buttonStyle(IconButtonStyle(small: true))
                 .disabled(pendingActionId != nil)
@@ -467,7 +467,7 @@ struct InlinePaymentPromptBar: View {
             Spacer(minLength: 0)
             if snapshot.source == "xmage-ondevice" {
                 Button(action: openDetails) {
-                    Image(systemName: "list.bullet.rectangle")
+                    Image(sign: "list.bullet.rectangle")
                 }
                 .buttonStyle(IconButtonStyle(small: true))
                 .disabled(pendingActionId != nil)

@@ -56,7 +56,7 @@ struct GameBoardDesignPreviewLabel: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: "paintpalette.fill")
+            Image(sign: "paintpalette.fill")
             Text("DESIGN PREVIEW")
             Text(state.title)
         }

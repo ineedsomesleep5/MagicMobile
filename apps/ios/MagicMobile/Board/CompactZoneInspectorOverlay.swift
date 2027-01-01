@@ -37,7 +37,7 @@ struct CompactZoneInspectorOverlay: View {
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button(action: closeAction) {
-                    Image(systemName: "xmark.circle.fill")
+                    Image(sign: "xmark.circle.fill")
                         .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(MagicPalette.parchment.opacity(0.6))
                         .frame(minWidth: 44, minHeight: 44)
@@ -80,7 +80,7 @@ struct CompactZoneInspectorOverlay: View {
                                               targetableIDs.contains(card.instanceId) || targetableIDs.contains(card.id) else { return }
                                         runTargetAction?(card)
                                     } label: {
-                                        Label("Target", systemImage: "scope")
+                                        Label("Target", sign: "scope")
                                             .font(ArenaMenuStyle.title(13))
                                             .frame(maxWidth: .infinity, minHeight: 44)
                                             .contentShape(Rectangle())

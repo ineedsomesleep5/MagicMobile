@@ -12,7 +12,7 @@ struct DeckStudioSampleHandView: View {
     var body: some View {
         DeckStudioPanel {
             VStack(alignment: .leading, spacing: 12) {
-                Label(DeckStudioPlayText.sampleHand, systemImage: "hand.raised").font(.title2.weight(.semibold))
+                Label(DeckStudioPlayText.sampleHand, sign: "hand.raised").font(.title2.weight(.semibold))
                 Text(DeckStudioPlayText.sampleHandCaption)
                     .font(.caption).foregroundStyle(DeckStudioPalette.secondaryInk)
                 if names.isEmpty {
@@ -32,7 +32,7 @@ struct DeckStudioSampleHandView: View {
                                 }.buttonStyle(DeckStudioArtworkButtonStyle())
                                     // Long-press shows the card large, as on Android.
                                     .contextMenu {
-                                        Button(DeckStudioPlayText.cardDetails, systemImage: "info.circle") { inspect(card.name) }
+                                        Button(DeckStudioPlayText.cardDetails, sign: "info.circle") { inspect(card.name) }
                                     } preview: { DeckStudioCardPreview(name: card.name, card: metadata?.card(named: card.name)) }
                                     .accessibilityLabel(card.name)
                                     .accessibilityHint(hand.toBottom > 0 ? "Puts this card on the bottom of your library" : "Shows the card")
@@ -46,7 +46,7 @@ struct DeckStudioSampleHandView: View {
                         VStack(alignment: .leading, spacing: 8) { controls(hand) }
                     }
                 } else {
-                    Button(DeckStudioPlayText.draw7, systemImage: "hand.draw") { deal() }
+                    Button(DeckStudioPlayText.draw7, sign: "hand.draw") { deal() }
                         .buttonStyle(DeckStudioButtonStyle()).accessibilityIdentifier("deckStudio.sampleHand.draw7")
                 }
             }

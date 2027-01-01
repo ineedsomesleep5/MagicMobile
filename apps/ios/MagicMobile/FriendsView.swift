@@ -302,7 +302,7 @@ struct FriendsView: View {
     private var searchField: some View {
         let title = account.searchAvailable ? String(localized: "Find players") : String(localized: "Their exact player name")
         return HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .semibold)).foregroundStyle(ArenaMenuStyle.dim).accessibilityHidden(true)
+            Image(sign: "magnifyingglass").font(.system(size: 16, weight: .semibold)).foregroundStyle(ArenaMenuStyle.dim).accessibilityHidden(true)
             TextField(title, text: $query, prompt: Text(title).foregroundStyle(ArenaMenuStyle.dim))
                 .focused($searchFocused)
                 .textFieldStyle(.plain)
@@ -314,7 +314,7 @@ struct FriendsView: View {
                 .accessibilityIdentifier(account.searchAvailable ? "friends.search" : "friends.addField")
             if !query.isEmpty {
                 Button { query = "" } label: {
-                    Image(systemName: "xmark.circle.fill").font(.system(size: 17)).foregroundStyle(ArenaMenuStyle.dim)
+                    Image(sign: "xmark.circle.fill").font(.system(size: 17)).foregroundStyle(ArenaMenuStyle.dim)
                         .frame(width: 44, height: 46).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -766,7 +766,7 @@ struct FriendRowIcon: View {
     var tone = ArenaMenuStyle.gold
 
     var body: some View {
-        Image(systemName: symbol).font(.system(size: 18, weight: .semibold)).foregroundStyle(tone)
+        Image(sign: symbol).font(.system(size: 18, weight: .semibold)).foregroundStyle(tone)
             .frame(width: 44, height: 48).contentShape(Rectangle())
     }
 }

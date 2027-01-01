@@ -362,7 +362,7 @@ private struct OptionsRow: View {
             HStack(spacing: 10) {
                 Text(title).font(ArenaMenuStyle.title(20, .semibold)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 8)
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold.opacity(0.8))
+                Image(sign: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold.opacity(0.8))
             }
             .frame(minHeight: 54)
             .settingRule()

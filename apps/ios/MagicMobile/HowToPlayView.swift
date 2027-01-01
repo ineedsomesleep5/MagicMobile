@@ -428,7 +428,7 @@ private struct HowToPlayHourglass: View {
             if let image = UIImage(named: "tavern-hourglass-button") {
                 Image(uiImage: image).resizable().scaledToFit()
             } else {
-                Image(systemName: "hourglass").font(.system(size: size * 0.6, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
+                Image(sign: "hourglass").font(.system(size: size * 0.6, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
             }
         }
         .frame(width: size, height: size)
@@ -444,7 +444,7 @@ struct HowToPlayPlaque: View {
 
     var body: some View {
         ArenaButtonFace(label: HStack(spacing: 5) {
-                            if let icon { Image(systemName: icon).font(.system(size: 11, weight: .bold)) }
+                            if let icon { Image(sign: icon).font(.system(size: 11, weight: .bold)) }
                             Text(text)
                         },
                         kind: primary ? .primary : .secondary, font: ArenaMenuStyle.title(15), fills: false, inset: 9, glow: 0.5)
@@ -695,7 +695,7 @@ private struct HowToPlayPriorityScene: View {
                         if p < 0.6 { HowToPlayTouch(phase: p / 0.6) }
                     }
                     HStack(spacing: 8) {
-                        Image(systemName: "forward.end.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
+                        Image(sign: "forward.end.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
                         HowToPlayWord("Skip")
                     }
                 }
@@ -913,7 +913,7 @@ private struct HowToPlayTurnScene: View {
                 }
                 HStack(spacing: 12) {
                     HowToPlayPlayer(commander: "Emmara, Soul of the Accord", life: nil, size: 44)
-                    Image(systemName: "arrow.right").font(.system(size: 16, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
+                    Image(sign: "arrow.right").font(.system(size: 16, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
                     HowToPlayPlayer(life: nil, size: 44)
                 }
                 .padding(.top, 8)
@@ -977,7 +977,7 @@ private struct HowToPlayStackScene: View {
                 .frame(width: 184, height: 224, alignment: .topLeading)
                 VStack(alignment: .leading, spacing: 12) {
                     HowToPlayWord("Last in", lit: p <= 2.8)
-                    Image(systemName: "arrow.down").font(.system(size: 15, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
+                    Image(sign: "arrow.down").font(.system(size: 15, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
                     HowToPlayWord("First out", lit: p > 2.8)
                 }
             }
@@ -995,7 +995,7 @@ private struct HowToPlayPermanentsScene: View {
                 piece(.forest, "Land")
             }
             HStack(spacing: 9) {
-                Image(systemName: "hourglass").font(.system(size: 15, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
+                Image(sign: "hourglass").font(.system(size: 15, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
                 HowToPlayWord("Creatures wait a turn to attack")
             }
         }

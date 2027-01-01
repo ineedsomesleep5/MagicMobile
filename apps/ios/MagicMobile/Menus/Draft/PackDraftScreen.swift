@@ -274,7 +274,7 @@ struct PackDraftScreen: View {
                 PackStage(items: packs, mode: .choose, still: still, choose: choose).id(packKey)
                 Button { GameAudio.shared.play(.uiOpen); choose(offers.count) } label: {
                     HStack(spacing: 8) {
-                        Image(systemName: "dice.fill").font(.system(size: 17, weight: .semibold))
+                        Image(sign: "dice.fill").font(.system(size: 17, weight: .semibold))
                         Text(String(localized: "Roll for one"))
                     }
                 }

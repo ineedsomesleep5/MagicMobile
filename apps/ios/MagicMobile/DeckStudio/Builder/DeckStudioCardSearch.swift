@@ -108,7 +108,7 @@ struct DeckStudioCardSearch: View {
                     TextField("Card name or rules text", text: $query).textFieldStyle(GrimoireFieldStyle()).autocorrectionDisabled()
                         .focused($searchFocused).submitLabel(.search).onSubmit { searchFocused = false }
                     if !query.isEmpty {
-                        Button { query = "" } label: { Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44) }
+                        Button { query = "" } label: { Image(sign: "xmark.circle.fill").frame(width: 44, height: 44) }
                             .accessibilityLabel("Clear collection search")
                     }
                     if embedded {
@@ -118,7 +118,7 @@ struct DeckStudioCardSearch: View {
                                 ("maybeboard", "Maybeboard"), ("sideboard", "Sideboard"), ("companions", "Companion")])
                             BinderMenuDivider()
                             BinderMenuButton(showEmbeddedFilters ? "Hide filters" : "Show filters", systemImage: "line.3.horizontal.decrease") { showEmbeddedFilters.toggle() }
-                        } label: { BinderPlaque(square: true) { Image(systemName: "slider.horizontal.3") } }
+                        } label: { BinderPlaque(square: true) { Image(sign: "slider.horizontal.3") } }
                     }
                 }
                 if !embedded || showEmbeddedFilters {
@@ -182,10 +182,10 @@ struct DeckStudioCardSearch: View {
                     }.buttonStyle(.plain).accessibilityLabel("Inspect \(card.name)")
                     VStack(spacing: 0) {
                     if model.cardCount(card.name, section: section) > 0 {
-                        Button { removeOne(card) } label: { Image(systemName: "minus.circle").frame(width: 44, height: 44) }
+                        Button { removeOne(card) } label: { Image(sign: "minus.circle").frame(width: 44, height: 44) }
                             .buttonStyle(.borderless).accessibilityLabel("Remove one \(card.name) from \(section)")
                     }
-                    Button { addOne(card) } label: { Image(systemName: "plus.circle.fill").font(.title2).frame(width: 44, height: 44) }.buttonStyle(.borderless).accessibilityLabel("Add \(card.name) to \(section)")
+                    Button { addOne(card) } label: { Image(sign: "plus.circle.fill").font(.title2).frame(width: 44, height: 44) }.buttonStyle(.borderless).accessibilityLabel("Add \(card.name) to \(section)")
                     }
                 }.bookRow()
             }
@@ -316,7 +316,7 @@ struct DeckStudioCardInspector: View {
                     .onTapGesture { if otherFace != nil { turned.toggle() } }
                     if let otherFace {
                         Button(turned ? "Show front face" : (otherFace.isBack ? "Turn over to the back face" : "Turn over to the front face"),
-                               systemImage: "arrow.triangle.2.circlepath") { turned.toggle() }
+                               sign: "arrow.triangle.2.circlepath") { turned.toggle() }
                             .buttonStyle(BinderPlaqueButtonStyle()).frame(maxWidth: .infinity)
                             .accessibilityIdentifier("deckStudio.inspector.flip")
                     }
@@ -327,11 +327,11 @@ struct DeckStudioCardInspector: View {
                     }
                     if let copies, let change {
                         HStack(spacing: 10) {
-                            Button(copies > 1 ? "Take one out" : "Take out", systemImage: "minus") { change(-1); if copies <= 1 { dismiss() } }
+                            Button(copies > 1 ? "Take one out" : "Take out", sign: "minus") { change(-1); if copies <= 1 { dismiss() } }
                                 .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true)).disabled(copies < 1)
                                 .accessibilityLabel("Remove one \(name)")
                             Text("\(copies) in deck").font(ArenaMenuStyle.font(14)).foregroundStyle(ArenaMenuStyle.dim).monospacedDigit()
-                            Button("Add one", systemImage: "plus") { change(1) }
+                            Button("Add one", sign: "plus") { change(1) }
                                 .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true))
                                 .accessibilityLabel("Add one \(name)")
                         }
@@ -341,7 +341,7 @@ struct DeckStudioCardInspector: View {
                     if let cost = metadata?.manaCost { NativeDeckManaCost(cost: cost) }
                     GameRulesText(source: metadata?.oracleText ?? "Text unavailable in the bundled metadata.", cardName: name).textSelection(.enabled)
                     if let makeCommander {
-                        Button("Make commander", systemImage: "crown") { makeCommander(); dismiss() }
+                        Button("Make commander", sign: "crown") { makeCommander(); dismiss() }
                             .buttonStyle(BinderPlaqueButtonStyle()).frame(maxWidth: .infinity)
                             .accessibilityIdentifier("deckStudio.makeCommander")
                     }

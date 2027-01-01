@@ -403,7 +403,7 @@ struct PlayerProfileView: View {
                 Text(value?.title ?? String(localized: "No title")).font(ArenaMenuStyle.title(19, .semibold))
                     .foregroundStyle(on ? ArenaMenuStyle.gold : ArenaMenuStyle.text).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
-                if on { Image(systemName: "checkmark").font(.system(size: 15, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold) }
+                if on { Image(sign: "checkmark").font(.system(size: 15, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold) }
             }
             .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
             .overlay(alignment: .bottom) { Rectangle().fill(ArenaMenuStyle.veil(0.08)).frame(height: 1) }

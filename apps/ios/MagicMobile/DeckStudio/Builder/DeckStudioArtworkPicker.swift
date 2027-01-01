@@ -128,7 +128,7 @@ struct DeckStudioArtworkPicker: View {
                     .overlay(shape.strokeBorder(selected ? DeckStudioPalette.accent : DeckStudioPalette.separator, lineWidth: selected ? 3 : 1))
                     .overlay(alignment: .topTrailing) {
                         if selected {
-                            Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(DeckStudioPalette.accent)
+                            Image(sign: "checkmark.circle.fill").font(.title3).foregroundStyle(DeckStudioPalette.accent)
                                 .background(Circle().fill(DeckStudioPalette.surfaceElevated)).padding(5)
                         }
                     }
@@ -174,7 +174,7 @@ private struct PrintingThumbnail: View {
             if let image {
                 Image(uiImage: image).resizable().aspectRatio(contentMode: .fit)
             } else {
-                Image(systemName: failed ? "photo" : "rectangle.portrait").font(.title3).foregroundStyle(DeckStudioPalette.secondaryInk.opacity(0.5))
+                Image(sign: failed ? "photo" : "rectangle.portrait").font(.title3).foregroundStyle(DeckStudioPalette.secondaryInk.opacity(0.5))
             }
         }
         .accessibilityHidden(true)

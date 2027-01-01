@@ -67,7 +67,7 @@ struct ProfileHistorySettings: View {
                         Text(status).font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim)
                     }
                     Spacer(minLength: 6)
-                    Image(systemName: "chevron.down").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
+                    Image(sign: "chevron.down").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
                         .rotationEffect(.degrees(open ? 180 : 0))
                 }
                 .frame(minHeight: 44)

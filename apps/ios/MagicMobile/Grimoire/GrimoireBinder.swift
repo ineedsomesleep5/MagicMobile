@@ -266,7 +266,7 @@ struct BinderSearchField: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: "magnifyingglass").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.dim)
+            Image(sign: "magnifyingglass").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.dim)
                 .frame(width: 24, height: 24).accessibilityHidden(true)
             TextField(placeholder, text: $text, prompt: Text(placeholder).foregroundStyle(ArenaMenuStyle.dim))
                 .font(ArenaMenuStyle.font(15, .regular))
@@ -279,7 +279,7 @@ struct BinderSearchField: View {
                 .accessibilityIdentifier(identifier)
             if !text.isEmpty {
                 Button { text = "" } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(ArenaMenuStyle.dim).frame(width: 32, height: 40)
+                    Image(sign: "xmark.circle.fill").foregroundStyle(ArenaMenuStyle.dim).frame(width: 32, height: 40)
                 }.buttonStyle(.plain).accessibilityLabel(clearLabel)
             }
         }
@@ -314,7 +314,7 @@ struct BinderShelfSwitch: View {
     private func option(_ value: BinderShelf, title: String, icon: String) -> some View {
         let chosen = shelf == value
         return Button { shelf = value } label: {
-            Label(title, systemImage: icon)
+            Label(title, sign: icon)
                 .labelStyle(compact ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleAndIcon))
                 .font(ArenaMenuStyle.font(14, .bold))
                 .lineLimit(1).minimumScaleFactor(0.8)
@@ -457,7 +457,7 @@ struct BinderSleeve: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(quantity > 0 ? removeLabel ?? "Remove one \(name)" : addLabel ?? "Add one \(name)")
             } else if !notes.isEmpty {
-                Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(.black)
+                Image(sign: "exclamationmark.triangle.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(.black)
                     .frame(width: 28, height: 28).background(DeckStudioPalette.warning, in: Circle()).padding(8)
                     .accessibilityLabel("Quick check: " + notes.joined(separator: ", "))
             }
@@ -467,7 +467,7 @@ struct BinderSleeve: View {
     }
 
     private func corner(_ symbol: String, held: Bool) -> some View {
-        Image(systemName: symbol).font(.system(size: 15, weight: .bold))
+        Image(sign: symbol).font(.system(size: 15, weight: .bold))
             .foregroundStyle(held ? Color(red: 0.11, green: 0.07, blue: 0.03) : ArenaMenuStyle.onArt)
             .frame(width: 34, height: 34)
             .background(Circle().fill(held ? (LookSkin.current.light ? AnyShapeStyle(ArenaMenuStyle.goldFill) : AnyShapeStyle(ArenaMenuStyle.gold)) : AnyShapeStyle(Color.black.opacity(0.65))))
@@ -491,7 +491,7 @@ struct BinderSleeve: View {
 
     private func step(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
+            Image(sign: symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
                 .frame(width: 42, height: 38).contentShape(Rectangle())
         }
         .buttonStyle(.plain)

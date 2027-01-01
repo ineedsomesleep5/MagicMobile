@@ -175,17 +175,17 @@ struct BoardPlayerEffects: View {
     private var effectsLabel: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 3) {
-                if opponents.count > 1 { Image(systemName: "person.2.fill") }
+                if opponents.count > 1 { Image(sign: "person.2.fill") }
                 if let first = counters.first {
                     Text("\(first.name.capitalized) \(first.count)")
                         .contentTransition(.numericText(value: Double(first.count)))
                         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: first.count)
-                } else if !attachments.isEmpty { Image(systemName: "link"); Text("\(attachments.count)") }
-                else if player.monarch == true { Image(systemName: "crown.fill") }
-                else if player.initiative == true { Image(systemName: "flag.fill") }
+                } else if !attachments.isEmpty { Image(sign: "link"); Text("\(attachments.count)") }
+                else if player.monarch == true { Image(sign: "crown.fill") }
+                else if player.initiative == true { Image(sign: "flag.fill") }
             }.fixedSize(horizontal: true, vertical: false)
             HStack(spacing: 2) {
-                Image(systemName: compactIcon)
+                Image(sign: compactIcon)
                 if let first = counters.first { Text("\(first.count)").contentTransition(.numericText(value: Double(first.count))) }
                 else if !attachments.isEmpty { Text("\(attachments.count)") }
             }.fixedSize(horizontal: true, vertical: false)
@@ -221,7 +221,7 @@ struct BoardResponseBanner: View {
     let cue: BoardResponseCue
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Label(cue.title, systemImage: "bolt.circle.fill").font(.caption.bold())
+            Label(cue.title, sign: "bolt.circle.fill").font(.caption.bold())
             Text(cue.detail).font(.caption2).fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(MagicPalette.parchment)
@@ -369,7 +369,7 @@ private struct BattlefieldAbilityBadges: View {
             ForEach(Array(plan.visible.enumerated()), id: \.offset) { _, icon in
                 Group {
                     if icon.textBadge == "Menace" {
-                        Image(systemName: "person.2.fill")
+                        Image(sign: "person.2.fill")
                             .font(.system(size: size * 0.72, weight: .bold))
                     } else if let asset = XmageCardIcon.assetName(for: icon.iconType),
                               let image = UIImage(named: asset) {
@@ -694,7 +694,7 @@ struct ArenaBattlefieldCard: View {
                     }
                     Spacer(minLength: 0)
                     if card.isCreature && card.summoningSickness == true {
-                        Image(systemName: "hourglass").font(.system(size: max(8, width * 0.12), weight: .bold))
+                        Image(sign: "hourglass").font(.system(size: max(8, width * 0.12), weight: .bold))
                             .foregroundStyle(Color(red: 1, green: 0.86, blue: 0.56))
                             .shadow(color: .black, radius: 1)
                             .padding(.bottom, height * 0.03)
@@ -773,7 +773,7 @@ struct ArenaBattlefieldCard: View {
                     }
                     Spacer(minLength: 0)
                     if card.isCreature && card.summoningSickness == true {
-                        Image(systemName: "hourglass").font(.system(size: 10, weight: .bold))
+                        Image(sign: "hourglass").font(.system(size: 10, weight: .bold))
                             .foregroundStyle(Color(red: 1, green: 0.86, blue: 0.56))
                             .shadow(color: .black, radius: 1)
                     }
@@ -923,7 +923,7 @@ struct ArenaBattlefieldCard: View {
                     }
                     Spacer(minLength: 0)
                     if card.isCreature && card.summoningSickness == true {
-                        Image(systemName: "hourglass").font(.system(size: 10, weight: .bold))
+                        Image(sign: "hourglass").font(.system(size: 10, weight: .bold))
                             .foregroundStyle(Color(red: 0.55, green: 0.32, blue: 0.08))
                     }
                     Spacer(minLength: 0)
@@ -936,7 +936,7 @@ struct ArenaBattlefieldCard: View {
             } else if showsFooter {
                 HStack(spacing: 2) {
                     if card.isCreature && card.summoningSickness == true {
-                        Image(systemName: "hourglass").foregroundStyle(MagicPalette.warningAmber)
+                        Image(sign: "hourglass").foregroundStyle(MagicPalette.warningAmber)
                     }
                     Spacer(minLength: 0)
                     if card.showsPowerToughness, let power = card.displayPower, let toughness = card.displayToughness {
@@ -1012,7 +1012,7 @@ struct ArenaBattlefieldCard: View {
         }
         .overlay {
             if arena && showsTapped {
-                Image(systemName: "arrow.clockwise")
+                Image(sign: "arrow.clockwise")
                     .font(.system(size: width * 0.42, weight: .bold))
                     .foregroundStyle(.white.opacity(0.55))
                     .shadow(color: .black.opacity(0.7), radius: 2)
@@ -1022,7 +1022,7 @@ struct ArenaBattlefieldCard: View {
         }
         .overlay(alignment: .bottomTrailing) {
             if card.tapped == true && !arena {
-                Image(systemName: "arrow.turn.down.right")
+                Image(sign: "arrow.turn.down.right")
                     .font(.system(size: max(8, width * 0.12), weight: .black))
                     .foregroundStyle(MagicPalette.parchment)
                     .frame(width: max(15, width * 0.24), height: max(15, width * 0.24))
@@ -1190,7 +1190,7 @@ struct CombatEdgeIndicators: View {
                     }
                 } label: {
                     ZStack(alignment: .topTrailing) {
-                        Image(systemName: "figure.fencing")
+                        Image(sign: "figure.fencing")
                             .font(.system(size: 13, weight: .bold))
                             .foregroundStyle(Color(red: 1, green: 0.55, blue: 0.4))
                             .frame(width: 30, height: 30)
@@ -1212,7 +1212,7 @@ struct CombatEdgeIndicators: View {
                 }
             } label: {
                 ZStack(alignment: .topTrailing) {
-                    Image(systemName: "arrow.left.and.right.circle.fill")
+                    Image(sign: "arrow.left.and.right.circle.fill")
                         .font(.system(size: 24)).foregroundStyle(.white, Color.red)
                         .frame(width: 44, height: 44)
                     if members.count > 1 { Text("\(members.count)").font(.caption2.bold()).padding(3).background(.black, in: Circle()) }
@@ -1355,7 +1355,7 @@ struct TavernArtCrop: View {
                 ZStack {
                     LinearGradient(colors: [Color(red: 0.20, green: 0.24, blue: 0.17), Color(red: 0.09, green: 0.10, blue: 0.08)],
                                    startPoint: .top, endPoint: .bottom)
-                    Image(systemName: "sparkle")
+                    Image(sign: "sparkle")
                         .font(.system(size: min(window.width, window.height) * 0.32, weight: .light))
                         .foregroundStyle(BrandTheme.brassGradient)
                         .opacity(0.7)

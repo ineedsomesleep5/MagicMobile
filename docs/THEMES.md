@@ -79,6 +79,7 @@ its drawing never goes through the parts below.
   sheets stand over a dimmed table. A part that hard-codes dark ink must ask `LookSkin.night`. The result is a page again.
 - No system or old interface inside a look (Caleb, 2026-12-31: "for each style there is no system or old ui"). Small spaced capitals are today's: write
   `text.plated` and `.plated(tracking)`, which leave a look's words as words. A part inside a look's panel has no plate of its own.
+- **Icons:** write `Image(sign: "trash")`, `Label(_:sign:)`, `Button(_:sign:)` with the system's name. Today's look shows Apple's symbol, the others their own drawing (`LookGlyph`; Phosphor, MIT, licence in Resources/Fonts). A new symbol needs a line in `scripts/looks/glyphs.py`; `LookGlyphTests` says which is missing.
 - Cards in a game: full art or printed, by choice (`CardDesign`, Settings > Board and the game's settings), one choice for every look. Until the player
   chooses, today's look shows full art and the new looks the print. Either way a card in the hand shows its cost once, down its left edge.
 - Piles stand upright, whole and side by side (`ArenaLayout.lookPortrait`); Modern keeps its steps. The opponent's name stands right of their portrait

@@ -1150,7 +1150,7 @@ struct GameAudioSettings: View {
                     // Inside Options it is a page of the panel; elsewhere a sheet.
                     if let openSoundLab { openSoundLab() } else { soundLabOpen = true }
                 } label: {
-                    Label("Sound Lab", systemImage: "waveform")
+                    Label("Sound Lab", sign: "waveform")
                 }
                 .buttonStyle(TavernButtonStyle(kind: .secondary, compact: true))
                 .accessibilityIdentifier("settings.soundLab")
@@ -1938,7 +1938,7 @@ extension BoardFXPainter {
         emblem.opacity = fade * press
         emblem.stroke(Path(ellipseIn: CGRect(x: seal.x - r * 0.7, y: seal.y - r * 0.7, width: r * 1.4, height: r * 1.4)),
                       with: .color(Color(red: 0.35, green: 0.03, blue: 0.02).opacity(0.7)), lineWidth: 1)
-        emblem.draw(emblem.resolve(Text(Image(systemName: "crown.fill")).font(.system(size: r * 0.8, weight: .bold))
+        emblem.draw(emblem.resolve(Text(Image(sign: "crown.fill")).font(.system(size: r * 0.8, weight: .bold))
             .foregroundStyle(Color(red: 0.38, green: 0.03, blue: 0.02))), at: seal)
     }
 }

@@ -14,7 +14,7 @@ struct ChallengeInviteBanner: View {
                 if challenge.isRanked, let step = challenge.challengerStep {
                     RankEmblem(tier: RankPosition.atStep(step).tier, size: 44)
                 } else {
-                    Image(systemName: "figure.fencing")
+                    Image(sign: "figure.fencing")
                         .font(.system(size: 24, weight: .bold))
                         .foregroundStyle(BrandTheme.brassGradient)
                         .frame(width: 44, height: 44)

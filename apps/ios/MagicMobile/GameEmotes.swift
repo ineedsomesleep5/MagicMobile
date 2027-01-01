@@ -218,7 +218,7 @@ struct EmoteBubble: View {
     /// A new look: the words on the look's plate.
     private var spoken: some View {
         HStack(spacing: 7) {
-            Image(systemName: emote.symbol).font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
+            Image(sign: emote.symbol).font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
             if let name { Text(name).font(ArenaMenuStyle.font(14)).foregroundStyle(ArenaMenuStyle.dim).fixedSize() }
             Text(emote.text).font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(ArenaMenuStyle.text).fixedSize()
         }
@@ -230,7 +230,7 @@ struct EmoteBubble: View {
 
     private var paper: some View {
         HStack(spacing: 6) {
-            Image(systemName: emote.symbol).font(.system(size: 13, weight: .bold))
+            Image(sign: emote.symbol).font(.system(size: 13, weight: .bold))
                 .foregroundStyle(MagicPalette.oxblood)
             if let name {
                 Text("\(name):")
@@ -274,7 +274,7 @@ struct EmotePicker: View {
                     done()
                 } label: {
                     HStack(spacing: 8) {
-                        Image(systemName: emote.symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
+                        Image(sign: emote.symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
                         Text(emote.text).font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .frame(maxWidth: .infinity, minHeight: 48).background(LookRow()).contentShape(Rectangle())
@@ -298,7 +298,7 @@ struct EmotePicker: View {
                         center.say(emote, in: snapshot)
                         done()
                     } label: {
-                        Label(emote.text, systemImage: emote.symbol)
+                        Label(emote.text, sign: emote.symbol)
                             .font(.system(size: 14, weight: .heavy, design: .rounded))
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
@@ -340,7 +340,7 @@ struct TableChatButton: View {
     var body: some View {
         if center.canChat {
             Button { center.isChatOpen = true } label: {
-                Image(systemName: "bubble.left.and.bubble.right.fill")
+                Image(sign: "bubble.left.and.bubble.right.fill")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(MagicPalette.parchment.opacity(0.9))
                     .frame(minWidth: 44, minHeight: 44)
@@ -418,7 +418,7 @@ struct TableChatPanel: View {
                     HStack(spacing: 8) {
                         ForEach(GameEmote.allCases) { emote in
                             Button { center.say(emote, in: snapshot) } label: {
-                                HStack(spacing: 6) { Image(systemName: emote.symbol); Text(emote.text) }
+                                HStack(spacing: 6) { Image(sign: emote.symbol); Text(emote.text) }
                                     .font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(LookChip.words(on: false))
                                     .padding(.horizontal, 12).frame(minHeight: 36).background(LookChip()).frame(minHeight: 44).contentShape(Rectangle())
                             }
@@ -476,7 +476,7 @@ struct TableChatPanel: View {
             VStack(alignment: line.isLocal ? .trailing : .leading, spacing: 3) {
                 Text(line.name).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.dim)
                 HStack(spacing: 6) {
-                    if let emote = line.emote { Image(systemName: emote.symbol).foregroundStyle(ArenaMenuStyle.gold) }
+                    if let emote = line.emote { Image(sign: emote.symbol).foregroundStyle(ArenaMenuStyle.gold) }
                     Text(shown(line)).font(ArenaMenuStyle.font(16, .regular)).multilineTextAlignment(.leading)
                 }
                 .padding(.horizontal, 14).padding(.vertical, 9)
@@ -515,7 +515,7 @@ struct TableChatPanel: View {
                         HStack(spacing: 8) {
                             ForEach(GameEmote.allCases) { emote in
                                 Button { center.say(emote, in: snapshot) } label: {
-                                    Label(emote.text, systemImage: emote.symbol)
+                                    Label(emote.text, sign: emote.symbol)
                                         .font(.system(size: 13, weight: .heavy, design: .rounded))
                                         .padding(.horizontal, 10).frame(minHeight: 36)
                                 }
@@ -536,7 +536,7 @@ struct TableChatPanel: View {
                         .onSubmit(send)
                         .accessibilityIdentifier("chat.field")
                     Button(action: send) {
-                        Image(systemName: "paperplane.fill").font(.system(size: 17, weight: .semibold))
+                        Image(sign: "paperplane.fill").font(.system(size: 17, weight: .semibold))
                             .frame(minWidth: 44, minHeight: 44)
                     }
                     .disabled(TableChatText.sanitize(draft) == nil)
@@ -560,7 +560,7 @@ struct TableChatPanel: View {
                                 }
                             }
                         }
-                    } label: { Image(systemName: "ellipsis.circle") }
+                    } label: { Image(sign: "ellipsis.circle") }
                     .accessibilityLabel("Chat options")
                 }
             }
@@ -583,7 +583,7 @@ struct TableChatPanel: View {
         VStack(alignment: line.isLocal ? .trailing : .leading, spacing: 3) {
             Text(line.name).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
             HStack(spacing: 6) {
-                if let emote = line.emote { Image(systemName: emote.symbol).foregroundStyle(MagicPalette.antiqueGold) }
+                if let emote = line.emote { Image(sign: emote.symbol).foregroundStyle(MagicPalette.antiqueGold) }
                 Text(shown(line)).font(.body)
             }
             .padding(.horizontal, 12).padding(.vertical, 8)
@@ -598,14 +598,14 @@ struct TableChatPanel: View {
         .contextMenu {
             if !line.isLocal {
                 if let viewProfile {
-                    Button("View \(line.name)'s profile", systemImage: "person.crop.circle") { viewProfile(line.name) }
+                    Button("View \(line.name)'s profile", sign: "person.crop.circle") { viewProfile(line.name) }
                 }
-                Button("Mute \(line.name)", systemImage: "speaker.slash") { center.mute(line.name) }
+                Button("Mute \(line.name)", sign: "speaker.slash") { center.mute(line.name) }
                 if let block {
-                    Button("Block \(line.name)", systemImage: "hand.raised") { block(line.name) }
+                    Button("Block \(line.name)", sign: "hand.raised") { block(line.name) }
                 }
                 if let report, !reported.contains(line.id) {
-                    Button("Report message", systemImage: "exclamationmark.bubble", role: .destructive) {
+                    Button("Report message", sign: "exclamationmark.bubble", role: .destructive) {
                         report(line); reported.insert(line.id)
                     }
                 }

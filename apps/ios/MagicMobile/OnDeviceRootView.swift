@@ -2808,7 +2808,7 @@ struct OnDeviceRootView: View {
         .overlay(alignment: .topTrailing) {
             if opponentCount > 1 {
                 Button { removeAISeat(index) } label: {
-                    Image(systemName: "xmark").font(.system(size: 9, weight: .heavy)).foregroundStyle(LookSkin.look == .today ? ArenaMenuStyle.onArt : ArenaMenuStyle.text)
+                    Image(sign: "xmark").font(.system(size: 9, weight: .heavy)).foregroundStyle(LookSkin.look == .today ? ArenaMenuStyle.onArt : ArenaMenuStyle.text)
                         .frame(width: 20, height: 20)
                         .background {
                             if LookSkin.look == .today {
@@ -2985,7 +2985,7 @@ struct OnDeviceRootView: View {
                     if let report = diagnostics.report {
                         Text(diagnostics.isHistorical ? "Saved report from an earlier session" : "Latest local incident")
                             .font(ArenaMenuStyle.font(15, .bold))
-                        ShareLink(item: report) { Label("Share report", systemImage: "square.and.arrow.up") }
+                        ShareLink(item: report) { Label("Share report", sign: "square.and.arrow.up") }
                             .accessibilityIdentifier("ondevice.shareReport")
                     }
                     if diagnostics.report != nil || diagnostics.errorMessage != nil {
@@ -3001,14 +3001,14 @@ struct OnDeviceRootView: View {
                         Rectangle().fill(ArenaGlass.hairline).frame(height: 1).opacity(0.4)
                         Text("Your last game's record lists every decision so it can be replayed on a computer. It shows your hands and library order.")
                             .font(ArenaMenuStyle.font(12, .medium))
-                        ShareLink(item: latest) { Label("Share last game record", systemImage: "square.and.arrow.up") }
+                        ShareLink(item: latest) { Label("Share last game record", sign: "square.and.arrow.up") }
                             .accessibilityIdentifier("ondevice.shareGameRecord")
                     }
                     // Memory peak and heat per game, to compare builds on this phone. Nothing about cards or players.
                     if let performance = GamePerformanceLog.section(GamePerformanceLog.shared.entries) {
                         Rectangle().fill(ArenaGlass.hairline).frame(height: 1).opacity(0.4)
                         Text("Recent games' memory and heat, to compare app versions on this phone.").font(ArenaMenuStyle.font(12, .medium))
-                        ShareLink(item: performance) { Label("Share game performance", systemImage: "square.and.arrow.up") }
+                        ShareLink(item: performance) { Label("Share game performance", sign: "square.and.arrow.up") }
                             .accessibilityIdentifier("ondevice.sharePerformance")
                         Text(performance).font(.system(size: 11, design: .monospaced)).foregroundStyle(ArenaMenuStyle.dim).textSelection(.enabled)
                     }
@@ -3697,7 +3697,7 @@ private struct RelayTablePanel: View {
                     if let link = TableJoinLink.url(code: tableCode) {
                         ShareLink(item: link, subject: Text("Join my MagicMobile table"),
                                   message: Text("Tap to join my MagicMobile table (code \(tableCode)).")) {
-                            Label("Invite friends", systemImage: "square.and.arrow.up")
+                            Label("Invite friends", sign: "square.and.arrow.up")
                         }
                         .buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 16))
                         .accessibilityIdentifier("ondevice.relay.share")
@@ -3884,7 +3884,7 @@ private struct MatchRoomView: View {
                             .font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(2)
                     }
                     Spacer()
-                    Image(systemName: player.isReady ? "checkmark.circle.fill" : "hourglass")
+                    Image(sign: player.isReady ? "checkmark.circle.fill" : "hourglass")
                         .font(.title3)
                         .foregroundStyle(player.isReady ? ArenaMenuStyle.gold : ArenaMenuStyle.dim)
                         .accessibilityLabel(player.isReady ? "Ready" : "Not ready")
@@ -3893,7 +3893,7 @@ private struct MatchRoomView: View {
             }
             if let aiSummary = room.aiSummary { Text(aiSummary).font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim) }
             if room.localReady {
-                Label("You're ready. The game starts when everyone is.", systemImage: "checkmark.seal.fill")
+                Label("You're ready. The game starts when everyone is.", sign: "checkmark.seal.fill")
                     .font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
             } else {
                 Text("Pick your deck above, then ready up\(deckName.map { " with \($0)" } ?? "").")

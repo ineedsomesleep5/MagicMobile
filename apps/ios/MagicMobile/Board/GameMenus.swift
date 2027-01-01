@@ -44,12 +44,12 @@ struct MagicPathPhaseRail: View {
 
                 HStack(spacing: 6) {
                     Button(action: logAction) {
-                        Image(systemName: "list.bullet.rectangle")
+                        Image(sign: "list.bullet.rectangle")
                     }
                     .buttonStyle(IconButtonStyle(small: true))
                     .accessibilityLabel("Open game log")
                     Button(action: settingsAction) {
-                        Image(systemName: "gearshape.fill")
+                        Image(sign: "gearshape.fill")
                     }
                     .buttonStyle(IconButtonStyle(small: true))
                     .accessibilityLabel("Open game settings")
@@ -110,13 +110,13 @@ struct YieldActionsControl: View {
     private func actionLabel(_ title: String, showsDisclosure: Bool) -> some View {
         HStack(spacing: 5) {
             if iconOnly {
-                Image(systemName: "forward.end").font(.system(size: 16, weight: .semibold))
+                Image(sign: "forward.end").font(.system(size: 16, weight: .semibold))
             } else {
             Text(title)
                 .font(ArenaMenuStyle.title(fontSize, .black))
                 .multilineTextAlignment(.center)
             if showsDisclosure {
-                Image(systemName: "chevron.up.chevron.down")
+                Image(sign: "chevron.up.chevron.down")
                     .font(.system(size: max(fontSize - 2, 7), weight: .bold))
             }
             }
@@ -174,7 +174,7 @@ struct PromptDebugInspector: View {
                         .foregroundStyle(MagicPalette.antiqueGold)
                     Spacer()
                     Button(action: refreshProtocolDebug) {
-                        Image(systemName: "arrow.clockwise")
+                        Image(sign: "arrow.clockwise")
                             .font(.system(size: 12, weight: .black))
                     }
                     .buttonStyle(.borderless)
@@ -308,7 +308,7 @@ struct GameManagementMenu: View {
                 VStack(alignment: .leading, spacing: 12) {
                     // The game itself first (Caleb, 2026-10-11): concede, start over or leave without scrolling.
                     if snapshot.isSpectating {
-                        Label("You’re out of this game and watching the others play. Quit when you’re done.", systemImage: "eye.fill")
+                        Label("You’re out of this game and watching the others play. Quit when you’re done.", sign: "eye.fill")
                             .font(ArenaMenuStyle.title(12, .semibold))
                             .foregroundStyle(TavernPalette.parchment.opacity(0.8))
                             .accessibilityIdentifier("board.menu.spectating")
@@ -317,7 +317,7 @@ struct GameManagementMenu: View {
                         Button {
                             confirmingConcede = true
                         } label: {
-                            Label("Concede", systemImage: "flag.fill")
+                            Label("Concede", sign: "flag.fill")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(CompactActionButtonStyle(isDanger: true, isPrimary: false))
@@ -325,13 +325,13 @@ struct GameManagementMenu: View {
                         .accessibilityIdentifier("board.menu.concede")
 
                         Button(action: confirmStartNew) {
-                            Label("Start New", systemImage: "arrow.clockwise")
+                            Label("Start New", sign: "arrow.clockwise")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(CompactActionButtonStyle(isPrimary: true))
 
                         Button(action: confirmQuit) {
-                            Label("Quit", systemImage: "rectangle.portrait.and.arrow.right")
+                            Label("Quit", sign: "rectangle.portrait.and.arrow.right")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(CompactActionButtonStyle(isPrimary: false))
@@ -339,7 +339,7 @@ struct GameManagementMenu: View {
                     }
 
                     Button { showHowToPlay = true } label: {
-                        Label(HowToPlayText.title, systemImage: "questionmark.circle")
+                        Label(HowToPlayText.title, sign: "questionmark.circle")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(CompactActionButtonStyle(isPrimary: false))
@@ -348,7 +348,7 @@ struct GameManagementMenu: View {
                     // The game stopped moving: send what it looks like now (docs/FREEZE_LOG.md).
                     if gameFreezeReport != nil {
                         Button { confirmingFreezeReport = true } label: {
-                            Label("Report a freeze", systemImage: "exclamationmark.bubble.fill")
+                            Label("Report a freeze", sign: "exclamationmark.bubble.fill")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(CompactActionButtonStyle(isPrimary: false))
@@ -359,7 +359,7 @@ struct GameManagementMenu: View {
                     if let friendMessages {
                         Button { showMessages = true } label: {
                             HStack(spacing: 8) {
-                                Label("Messages", systemImage: "bubble.left.and.bubble.right.fill")
+                                Label("Messages", sign: "bubble.left.and.bubble.right.fill")
                                 if friendMessages.unread > 0 {
                                     Text("\(friendMessages.unread)")
                                         .font(ArenaMenuStyle.label(11, .black)).monospacedDigit().foregroundStyle(.white)
@@ -388,7 +388,7 @@ struct GameManagementMenu: View {
                     BoardEffectsPicker()
 
                     Button(action: openPromptInspector) {
-                        Label("Prompt Debug", systemImage: "ladybug.fill")
+                        Label("Prompt Debug", sign: "ladybug.fill")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(CompactActionButtonStyle(isPrimary: false))

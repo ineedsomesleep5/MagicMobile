@@ -255,7 +255,7 @@ struct HomeFeatureView: View {
         .overlay(alignment: .topLeading) {
             if let dismiss = feature.dismiss {
                 Button { GameAudio.shared.play(.uiTap); withAnimation(.easeOut(duration: 0.2)) { dismiss() } } label: {
-                    Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white).frame(width: 32, height: 32).background(Circle().fill(.black.opacity(0.5)))
+                    Image(sign: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white).frame(width: 32, height: 32).background(Circle().fill(.black.opacity(0.5)))
                         .frame(width: 48, height: 48).contentShape(Rectangle())
                 }
                 .buttonStyle(BrandPressStyle()).accessibilityLabel(String(localized: "Hide \(feature.title)")).accessibilityIdentifier("home.feature.\(feature.id).dismiss")

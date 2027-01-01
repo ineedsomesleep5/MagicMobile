@@ -74,8 +74,7 @@ struct GateIcon: View {
         if let name = Self.own[symbol] {
             Image("gate-icon-" + name).resizable().frame(width: size, height: size)
         } else {
-            let line = symbol.replacingOccurrences(of: ".fill", with: "")
-            Image(systemName: UIImage(systemName: line) == nil ? symbol : line).font(.system(size: size * 0.76, weight: .semibold)).frame(width: size, height: size)
+            Image(sign: LookGlyph.line(symbol)).font(.system(size: size * 0.76, weight: .semibold)).frame(width: size, height: size)
         }
     }
 }

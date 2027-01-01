@@ -92,7 +92,7 @@ struct UniversalPromptActionPanel: View {
 
     private var classicHeader: some View {
         HStack(spacing: 6) {
-            Image(systemName: "wand.and.stars")
+            Image(sign: "wand.and.stars")
                 .font(.system(size: 11, weight: .black))
                 .foregroundStyle(MagicPalette.antiqueGold)
             Text(promptPresentation?.title.uppercased() ?? "PROMPT")
@@ -109,7 +109,7 @@ struct UniversalPromptActionPanel: View {
                     GameHaptics.selection()
                     close()
                 } label: {
-                    Image(systemName: "xmark")
+                    Image(sign: "xmark")
                 }
                 .buttonStyle(IconButtonStyle(small: true))
                 .accessibilityLabel("Cancel prompt details")
@@ -893,7 +893,7 @@ struct UniversalPromptActionPanel: View {
                     Button {
                         adjustMultiAmount(promptId: prompt.id, slots: slots, slot: slot, delta: -1)
                     } label: {
-                        Image(systemName: "minus.circle.fill")
+                        Image(sign: "minus.circle.fill")
                             .font(.system(size: 18, weight: .black))
                     }
                     .buttonStyle(.plain)
@@ -908,7 +908,7 @@ struct UniversalPromptActionPanel: View {
                     Button {
                         adjustMultiAmount(promptId: prompt.id, slots: slots, slot: slot, delta: 1)
                     } label: {
-                        Image(systemName: "plus.circle.fill")
+                        Image(sign: "plus.circle.fill")
                             .font(.system(size: 18, weight: .black))
                     }
                     .buttonStyle(.plain)
@@ -1030,7 +1030,7 @@ struct UniversalPromptActionPanel: View {
             Button {
                 manualAmountValues[prompt.id] = bounds.stepping(currentValue, by: -1)
             } label: {
-                Image(systemName: "minus.circle.fill")
+                Image(sign: "minus.circle.fill")
                     .font(.system(size: 24, weight: .black))
             }
             .buttonStyle(.plain)
@@ -1050,7 +1050,7 @@ struct UniversalPromptActionPanel: View {
             Button {
                 manualAmountValues[prompt.id] = bounds.stepping(currentValue, by: 1)
             } label: {
-                Image(systemName: "plus.circle.fill")
+                Image(sign: "plus.circle.fill")
                     .font(.system(size: 24, weight: .black))
             }
             .buttonStyle(.plain)
@@ -1205,7 +1205,7 @@ struct UniversalPromptActionPanel: View {
                     Button {
                         moveOrder(promptId: prompt.id, defaultIds: defaultIds, from: index, delta: -1)
                     } label: {
-                        Image(systemName: "chevron.up")
+                        Image(sign: "chevron.up")
                             .font(.system(size: 11, weight: .black))
                             .frame(width: 28, height: 24)
                     }
@@ -1216,7 +1216,7 @@ struct UniversalPromptActionPanel: View {
                     Button {
                         moveOrder(promptId: prompt.id, defaultIds: defaultIds, from: index, delta: 1)
                     } label: {
-                        Image(systemName: "chevron.down")
+                        Image(sign: "chevron.down")
                             .font(.system(size: 11, weight: .black))
                             .frame(width: 28, height: 24)
                     }
@@ -1841,7 +1841,7 @@ struct PromptButtonLabel: View {
                     .tint(tavern ? TavernPalette.ink : .white)
                     .scaleEffect(large ? 0.8 : 0.58)
             } else if let systemImage {
-                Image(systemName: systemImage)
+                Image(sign: systemImage)
                     .font(.system(size: large ? 15 : 11, weight: .black))
                     .foregroundStyle(tavern ? AnyShapeStyle(.primary) : AnyShapeStyle(MagicPalette.parchment))
             }
@@ -1986,7 +1986,7 @@ struct SurfaceChip: View {
     var body: some View {
         HStack(spacing: 4) {
             if let systemImage {
-                Image(systemName: systemImage)
+                Image(sign: systemImage)
                     .font(.system(size: 8, weight: .black))
                     .foregroundStyle(MagicPalette.antiqueGold.opacity(0.86))
                     .frame(width: 10)

@@ -127,7 +127,7 @@ struct DeckStudioImportScreen: View {
     /// The page's head: back, and its name.
     private var importHead: some View {
         HStack(spacing: 12) {
-            Button { task?.cancel(); validation.cancelPending(); leave() } label: { Label("Cancel", systemImage: "chevron.left") }
+            Button { task?.cancel(); validation.cancelPending(); leave() } label: { Label("Cancel", sign: "chevron.left") }
                 .buttonStyle(GlassRoundButtonStyle()).disabled(saving).accessibilityIdentifier("deckStudio.import.cancel")
             Text("Import deck").font(ArenaMenuStyle.title(27)).accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
@@ -259,7 +259,7 @@ struct DeckStudioImportScreen: View {
             ForEach(archidektDecks) { deck in
                 Button { if picked.contains(deck.id) { picked.remove(deck.id) } else { picked.insert(deck.id) } } label: {
                     HStack(spacing: 12) {
-                        Image(systemName: picked.contains(deck.id) ? "checkmark.circle.fill" : "circle").font(.title3)
+                        Image(sign: picked.contains(deck.id) ? "checkmark.circle.fill" : "circle").font(.title3)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(deck.name).font(.subheadline.weight(.medium)).multilineTextAlignment(.leading)
                             Text([deck.size.map { "\($0) cards" }, deck.updatedDay.map { "updated \($0)" }].compactMap { $0 }.joined(separator: " · "))
@@ -287,9 +287,9 @@ struct DeckStudioImportScreen: View {
                 ForEach(Array(batch.enumerated()), id: \.offset) { _, item in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         switch item.outcome {
-                        case .waiting: Image(systemName: "clock")
-                        case .saved: Image(systemName: "checkmark.circle")
-                        case .failed: Image(systemName: "exclamationmark.triangle")
+                        case .waiting: Image(sign: "clock")
+                        case .saved: Image(sign: "checkmark.circle")
+                        case .failed: Image(sign: "exclamationmark.triangle")
                         }
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.name).font(.subheadline)
@@ -366,9 +366,9 @@ struct DeckStudioImportScreen: View {
                         }
                     }
                 HStack(spacing: 10) {
-                    Button("Paste", systemImage: "doc.on.clipboard") { if let copied = UIPasteboard.general.string { text = copied } }
+                    Button("Paste", sign: "doc.on.clipboard") { if let copied = UIPasteboard.general.string { text = copied } }
                         .buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 15, fullWidth: true)).accessibilityLabel("Paste from the clipboard")
-                    Button("Choose file", systemImage: "doc") { filePicker = true }.buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 15, fullWidth: true))
+                    Button("Choose file", sign: "doc") { filePicker = true }.buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 15, fullWidth: true))
                 }
                 Text("Name").font(ArenaMenuStyle.title(19)).padding(.top, 12)
                 TextField("Deck name", text: $name).textFieldStyle(GrimoireFieldStyle())

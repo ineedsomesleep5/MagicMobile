@@ -22,7 +22,7 @@ struct GameResumePrompt: View {
                     .accessibilityIdentifier("ondevice.resume.detail")
                 VStack(spacing: 10) {
                     Button(action: resume) {
-                        Label(GameResumeText.resume, systemImage: "play.fill").frame(maxWidth: .infinity)
+                        Label(GameResumeText.resume, sign: "play.fill").frame(maxWidth: .infinity)
                     }
                     .buttonStyle(ArenaButtonStyle(kind: .primary, fullWidth: true))
                     .accessibilityIdentifier("ondevice.resume.resume")
@@ -55,7 +55,7 @@ struct GameResumeNoticeBanner: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 10) {
-            Image(systemName: symbol)
+            Image(sign: symbol)
                 .font(.system(size: 16, weight: .bold))
                 .foregroundStyle(ArenaMenuStyle.gold)
                 .accessibilityHidden(true)
@@ -65,7 +65,7 @@ struct GameResumeNoticeBanner: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 4)
             Button(action: dismiss) {
-                Image(systemName: "xmark").font(.system(size: 13, weight: .heavy))
+                Image(sign: "xmark").font(.system(size: 13, weight: .heavy))
                     .foregroundStyle(LookSkin.current.light ? ArenaMenuStyle.dim : BrandTheme.inkSecondary)
                     .frame(width: 44, height: 44)
             }

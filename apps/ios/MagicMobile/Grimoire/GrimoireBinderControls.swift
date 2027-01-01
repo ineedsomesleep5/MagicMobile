@@ -123,7 +123,7 @@ struct BinderDisclosureStyle: DisclosureGroupStyle {
                 HStack(spacing: 8) {
                     configuration.label.foregroundStyle(ArenaMenuStyle.text).multilineTextAlignment(.leading)
                     Spacer(minLength: 8)
-                    Image(systemName: "chevron.down").font(.system(size: 11, weight: .heavy)).foregroundStyle(ArenaMenuStyle.gold)
+                    Image(sign: "chevron.down").font(.system(size: 11, weight: .heavy)).foregroundStyle(ArenaMenuStyle.gold)
                         .frame(width: 22, height: 22)
                         .rotationEffect(.degrees(configuration.isExpanded ? 180 : 0))
                         .accessibilityHidden(true)
@@ -167,7 +167,7 @@ struct BinderStepper: View {
 
     private func coin(_ symbol: String, active: Bool, step: @escaping () -> Void) -> some View {
         Button(action: step) {
-            Image(systemName: symbol).font(.system(size: 11, weight: .heavy)).foregroundStyle(ArenaMenuStyle.text)
+            Image(sign: symbol).font(.system(size: 11, weight: .heavy)).foregroundStyle(ArenaMenuStyle.text)
                 .frame(width: 30, height: 30)
                 .background {
                     if LookSkin.look == .today { Circle().fill(ArenaMenuStyle.veil(0.07)).overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 1)) }
@@ -199,7 +199,7 @@ struct BinderMenuPicker<Value: Hashable>: View {
             BinderPlaque {
                 HStack(spacing: 6) {
                     Text(current).font(ArenaMenuStyle.font(14, .heavy))
-                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 10, weight: .bold))
+                    Image(sign: "chevron.up.chevron.down").font(.system(size: 10, weight: .bold))
                 }
             }
         }
@@ -224,7 +224,7 @@ struct BinderTag: View {
     var body: some View {
         HStack(spacing: 4) {
             if jewel {
-                Image(systemName: "flame.fill").font(.system(size: 8, weight: .heavy))
+                Image(sign: "flame.fill").font(.system(size: 8, weight: .heavy))
             }
             if let accent {
                 Circle()
@@ -295,7 +295,7 @@ struct BinderChip: View {
 
     var body: some View {
         HStack(spacing: 5) {
-            if let icon { Image(systemName: icon).font(.system(size: 11, weight: .bold)) }
+            if let icon { Image(sign: icon).font(.system(size: 11, weight: .bold)) }
             Text(title).font(ArenaMenuStyle.font(13, .bold)).lineLimit(1)
         }
         .foregroundStyle(LookSkin.look == .today ? (chosen ? Color(red: 0.11, green: 0.06, blue: 0.03) : ArenaMenuStyle.dim) : LookChip.words(on: chosen))
@@ -389,7 +389,7 @@ struct ArenaCheckFace: View {
                            : AnyShapeStyle(ArenaMenuStyle.well(0.45)))
             RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(ArenaGlass.hairline, lineWidth: 1.2)
             if isOn {
-                Image(systemName: "checkmark").font(.system(size: 12, weight: .black)).foregroundStyle(.white)
+                Image(sign: "checkmark").font(.system(size: 12, weight: .black)).foregroundStyle(.white)
             }
         }
         .frame(width: 22, height: 22)

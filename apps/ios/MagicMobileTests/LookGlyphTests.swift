@@ -1,0 +1,41 @@
+#if canImport(AppKit)
+import AppKit
+import XCTest
+
+/// Every look but today's draws its own icons (Looks/LookSkin.swift, `LookGlyph`), so a new symbol needs a drawing too.
+final class LookGlyphTests: XCTestCase {
+    private let app = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("MagicMobile")
+
+    private func sources() throws -> [(String, String)] {
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil)).compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
+        XCTAssertGreaterThan(files.count, 100)
+        return try files.map { ($0.lastPathComponent, try String(contentsOf: $0, encoding: .utf8)) }
+    }
+
+    func testEverySystemSymbolTheAppNamesHasALooksOwnDrawing() throws {
+        let glyphs = app.appendingPathComponent("Assets.xcassets/Looks/Glyphs")
+        let drawn = Set(try FileManager.default.contentsOfDirectory(atPath: glyphs.path).filter { $0.hasSuffix(".symbolset") }
+            .map { $0.replacingOccurrences(of: ".symbolset", with: "").split(separator: ".").dropFirst(2).joined(separator: ".") })
+        // Apple's and Google's marks are theirs.
+        let kept: Set<String> = ["apple.logo", "g.circle.fill"]
+        let name = try NSRegularExpression(pattern: "\"([a-z0-9]+(?:\\.[a-z0-9]+)*)\"")
+        var missing: [String] = []
+        for (file, text) in try sources() {
+            for line in text.split(separator: "\n") {
+                // A name with a dot is an icon wherever it stands; a plain word only beside one of these.
+                let about = ["systemName", "systemImage", "sign:", "symbol", "icon", "glyph"].contains(where: line.contains)
+                for match in name.matches(in: String(line), range: NSRange(line.startIndex..., in: line)) {
+                    let word = String(line[Range(match.range(at: 1), in: line)!])
+                    if about || word.contains("."), !drawn.contains(word), !kept.contains(word), NSImage(systemSymbolName: word, accessibilityDescription: nil) != nil { missing.append("\(word) in \(file)") }
+                }
+            }
+        }
+        XCTAssertEqual(missing, [], "Add a line to ICONS in scripts/looks/glyphs.py")
+    }
+
+    func testNoViewShowsASystemSymbolPastTheLooks() throws {
+        let around = try sources().filter { $0.0 != "LookSkin.swift" && $0.1.contains("Image(systemName:") && !$0.1.contains("UIImage(systemName:") }.map(\.0)
+        XCTAssertEqual(around, [], "Write Image(sign:) instead")
+    }
+}
+#endif

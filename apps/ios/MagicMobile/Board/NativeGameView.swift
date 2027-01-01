@@ -82,11 +82,11 @@ struct OpponentFocusMenu: View {
                     Button {
                         selectOpponent(player.playerId)
                     } label: {
-                        Label(snapshot.playerLabel(player.playerId), systemImage: snapshot.opponent?.playerId == player.playerId ? "checkmark.circle.fill" : "circle")
+                        Label(snapshot.playerLabel(player.playerId), sign: snapshot.opponent?.playerId == player.playerId ? "checkmark.circle.fill" : "circle")
                     }
                 }
             } label: {
-                Image(systemName: "person.2.fill")
+                Image(sign: "person.2.fill")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(MagicPalette.antiqueGold)
                     .frame(width: 44, height: 44)
@@ -943,7 +943,7 @@ struct NativeGameView: View {
                         Button {
                             isLandscapeStackOpen = true
                         } label: {
-                            Label("Stack · \(snapshot.stackTopFirst.count)", systemImage: "square.stack.3d.up")
+                            Label("Stack · \(snapshot.stackTopFirst.count)", sign: "square.stack.3d.up")
                                 .font(ArenaMenuStyle.label(13, .semibold))
                                 .frame(maxWidth: .infinity, minHeight: 44)
                         }

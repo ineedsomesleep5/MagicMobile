@@ -452,7 +452,7 @@ struct TrophyShelf: View {
         ZStack {
             Circle().fill(earned ? AnyShapeStyle(ArenaMenuStyle.metal) : AnyShapeStyle(ArenaMenuStyle.veil(0.07)))
                 .shadow(color: earned ? ProfilePalette.win.opacity(0.4) : .clear, radius: 6)
-            Image(systemName: achievement.systemImage).font(.system(size: Self.coin * 0.4, weight: .bold))
+            Image(sign: achievement.systemImage).font(.system(size: Self.coin * 0.4, weight: .bold))
                 .foregroundStyle(earned ? Color(red: 0.30, green: 0.15, blue: 0.04) : ArenaMenuStyle.veil(0.28))
         }
     }
@@ -522,7 +522,7 @@ struct ProfileGameCard: View {
                 // A crushing loss (the AI kept 30 of its 40 life) costs two pips.
                 if delta <= -2, game.outcome == .loss { Text(String(localized: "Crushing loss")).foregroundStyle(ArenaMenuStyle.dim) }
             } else if onOpenDetail != nil {
-                Image(systemName: "chart.line.uptrend.xyaxis").foregroundStyle(ArenaMenuStyle.gold)
+                Image(sign: "chart.line.uptrend.xyaxis").foregroundStyle(ArenaMenuStyle.gold)
             }
         }
         .font(ArenaMenuStyle.font(13, .semibold)).lineLimit(1).fixedSize()
@@ -536,7 +536,7 @@ struct ProfileGameCard: View {
             if let rankLine = game.rankLine { Text(rankLine).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaMenuStyle.gold) }
             if let rankNote = game.rankNote { Text(rankNote).font(ArenaMenuStyle.font(14, .medium)) }
             if let onOpenDetail {
-                Button(String(localized: "Game review"), systemImage: "chart.line.uptrend.xyaxis", action: onOpenDetail)
+                Button(String(localized: "Game review"), sign: "chart.line.uptrend.xyaxis", action: onOpenDetail)
                     .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true))
                     .accessibilityIdentifier(identifier.replacingOccurrences(of: ".expand", with: ".review"))
             }

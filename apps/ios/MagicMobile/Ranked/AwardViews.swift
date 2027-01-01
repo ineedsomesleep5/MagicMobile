@@ -82,7 +82,7 @@ struct AwardMedal: View {
         return ZStack {
             Circle().fill(RadialGradient(colors: [award.tint, award.tint.opacity(0.45), .black], center: .center, startRadius: 0, endRadius: size * 0.56))
             Circle().strokeBorder(award.rarity == 3 ? AnyShapeStyle(metal) : AnyShapeStyle(award.tint.opacity(0.8)), lineWidth: size * 0.05)
-            Image(systemName: "star.fill").font(.system(size: size * 0.44, weight: .black)).foregroundStyle(metal)
+            Image(sign: "star.fill").font(.system(size: size * 0.44, weight: .black)).foregroundStyle(metal)
         }
     }
 }

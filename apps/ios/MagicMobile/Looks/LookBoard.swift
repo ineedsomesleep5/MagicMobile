@@ -53,7 +53,7 @@ struct ArenaGear: View {
     var body: some View {
         if look == .today {
             // Arena's gear: a light symbol on a dark glass disc, no brass coin.
-            Image(systemName: "gearshape.fill").font(.system(size: 14, weight: .bold))
+            Image(sign: "gearshape.fill").font(.system(size: 14, weight: .bold))
                 .foregroundStyle(ArenaGlass.text)
                 .frame(width: 30, height: 30)
                 .background(Circle().fill(LinearGradient(colors: [ArenaGlass.top, ArenaGlass.bottom], startPoint: .top, endPoint: .bottom)))

@@ -515,7 +515,7 @@ extension NativeGameView {
             .position(medallionCenter)
         if layout.controlsInline {
             // Between the portrait and the menu: who sits there, and that they are thinking.
-            let from = medallionCenter.x + medallionRadius + 12, to = canvas.point(layout.menu).x - 24
+            let from = medallionCenter.x + medallionRadius + 12, to = canvas.point(layout.menu).x - 30
             LookSeatName(name: snapshot.playerLabel(opponent.playerId), thinking: snapshot.thinkingPlayerID == opponent.playerId)
                 .frame(width: max(0, to - from), alignment: .leading)
                 .position(x: (from + to) / 2, y: medallionCenter.y)
@@ -846,7 +846,7 @@ extension NativeGameView {
         } label: {
             Group {
                 if LookSkin.look == .today {
-                    Image(systemName: spread ? "chevron.down" : "chevron.up")
+                    Image(sign: spread ? "chevron.down" : "chevron.up")
                         .font(.system(size: 14, weight: .black))
                         .foregroundStyle(ArenaMenuStyle.gold)
                         .frame(width: 34, height: 34)
@@ -906,7 +906,7 @@ extension NativeGameView {
                 LookSignChip(kind: symbol == "eye.fill" ? .shown : .looked, count: count).frame(minWidth: 52, minHeight: 44).contentShape(Rectangle())
             } else {
             HStack(spacing: 4) {
-                Image(systemName: symbol).font(.system(size: 11, weight: .bold))
+                Image(sign: symbol).font(.system(size: 11, weight: .bold))
                 Text("\(count)").font(ArenaMenuStyle.font(12, .heavy)).monospacedDigit()
             }
             .foregroundStyle(ArenaGlass.text)
@@ -988,7 +988,7 @@ extension NativeGameView {
         } else if asks == nil {
             let paying = ManaPaymentTray.manaUndoActions(in: snapshot).contains { $0.type == "undo_mana" }
             if !paying, let last = nativeTurnControl?.undoSteps.first {
-                Button { arenaCornerMenu = "undo" } label: { Image(systemName: "arrow.uturn.backward") }
+                Button { arenaCornerMenu = "undo" } label: { Image(sign: "arrow.uturn.backward") }
                     .buttonStyle(LookBoardButtonStyle(role: .round))
                     .disabled(pendingActionId != nil)
                     .frame(width: canvas.undo.width, height: canvas.undo.height)
@@ -1061,7 +1061,7 @@ extension NativeGameView {
         if let undo = ManaPaymentTray.manaUndoActions(in: snapshot).first(where: { $0.type == "undo_mana" }) {
             Button { runAction(undo) } label: {
                 // The symbol alone: the word didn't fit the pill and showed as "…".
-                Image(systemName: "arrow.uturn.backward").font(.system(size: 14, weight: .black))
+                Image(sign: "arrow.uturn.backward").font(.system(size: 14, weight: .black))
             }
             .buttonStyle(ArenaPillStyle())
             .disabled(pendingActionId != nil)
@@ -1070,7 +1070,7 @@ extension NativeGameView {
             .accessibilityLabel("Undo mana")
         } else if let last = lastPlay, let place = corner.undo {
             Button { arenaCornerMenu = "undo" } label: {
-                Image(systemName: "arrow.uturn.backward").font(.system(size: 14, weight: .black))
+                Image(sign: "arrow.uturn.backward").font(.system(size: 14, weight: .black))
             }
             .buttonStyle(ArenaPillStyle())
             .disabled(pendingActionId != nil)

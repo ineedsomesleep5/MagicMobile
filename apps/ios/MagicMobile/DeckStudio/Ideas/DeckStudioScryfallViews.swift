@@ -12,7 +12,7 @@ struct DeckStudioScryfallReference: View {
     var body: some View {
         DeckStudioPanel {
             VStack(alignment: .leading, spacing: 12) {
-                Label("Scryfall reference", systemImage: "globe").font(.headline)
+                Label("Scryfall reference", sign: "globe").font(.headline)
                 Text("Optional online reference. Scryfall receives this card name and your IP address. Its current text/legality may differ from the installed XMage version; it never changes the rules engine.")
                     .font(.caption).foregroundStyle(DeckStudioPalette.secondaryInk)
                 if let card = value?.card ?? initialCard {
@@ -118,13 +118,13 @@ struct DeckStudioOnlineSearch: View {
                                     model.removeOne(name, section: destination)
                                     if model.cardCount(name, section: destination) < before { feedback = "Removed one \(name) from \(destination)"; error = nil }
                                     else { feedback = nil; error = "Could not remove this card; check the draft." }
-                                } label: { Image(systemName: "minus.circle").frame(width: 44, height: 44) }.buttonStyle(.borderless)
+                                } label: { Image(sign: "minus.circle").frame(width: 44, height: 44) }.buttonStyle(.borderless)
                                     .accessibilityLabel("Remove one \(name) from \(destination)")
                             }
                             Button {
                                 if add(name, destination) { feedback = "Added \(name) to \(destination)"; error = nil }
                                 else { feedback = nil; error = "Could not add this card; check the draft." }
-                            } label: { Image(systemName: "plus.circle.fill").frame(width: 44, height: 44) }.buttonStyle(.borderless)
+                            } label: { Image(sign: "plus.circle.fill").frame(width: 44, height: 44) }.buttonStyle(.borderless)
                                 .accessibilityLabel("Add \(name) to \(destination)")
                             }
                         }

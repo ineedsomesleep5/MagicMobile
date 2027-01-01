@@ -98,7 +98,7 @@ struct GameplayActionDock: View {
                 } label: {
                     HStack(spacing: 6) {
                         if tavernPart == nil {
-                            Image(systemName: model.mode == .prompt ? "sparkles" : "forward.end.fill")
+                            Image(sign: model.mode == .prompt ? "sparkles" : "forward.end.fill")
                                 .font(.system(size: compact ? 10 : 11, weight: .black))
                         }
                         Text(model.primaryTitle)
@@ -173,7 +173,7 @@ struct GameplayActionDock: View {
             }
             TavernMenuItem(title: "Game Settings", systemImage: "gearshape.fill", action: openSettings)
         } label: {
-            Image(systemName: model.mode == .prompt && model.promptActions.count > 1 ? "ellipsis.circle.fill" : "slider.horizontal.3")
+            Image(sign: model.mode == .prompt && model.promptActions.count > 1 ? "ellipsis.circle.fill" : "slider.horizontal.3")
                 .font(.system(size: 14, weight: .black))
         }
         .buttonStyle(GameplayDockMenuButtonStyle())
@@ -193,22 +193,22 @@ struct GameplayActionDock: View {
                         Divider()
                     }
                     Button(action: openLog) {
-                        Label("Game Log", systemImage: "list.bullet.rectangle")
+                        Label("Game Log", sign: "list.bullet.rectangle")
                     }
                     if let control = nativeTurnControl {
                         Button(action: control.toggleFullControl) {
                             Label(control.isFullControl ? "Full control: on (this turn)" : "Full control this turn",
-                                  systemImage: "hand.raised.fill")
+                                  sign: "hand.raised.fill")
                         }
                     }
                     if snapshot.source == "xmage-ondevice", model.mode != .prompt {
                         Button("More actions", action: openPromptDetails)
                     }
                     Button(action: openSettings) {
-                        Label("Game Settings", systemImage: "gearshape.fill")
+                        Label("Game Settings", sign: "gearshape.fill")
                     }
                 } label: {
-                    Image(systemName: model.mode == .prompt && model.promptActions.count > 1 ? "ellipsis.circle.fill" : "slider.horizontal.3")
+                    Image(sign: model.mode == .prompt && model.promptActions.count > 1 ? "ellipsis.circle.fill" : "slider.horizontal.3")
                         .font(.system(size: 14, weight: .black))
                 }
                 .buttonStyle(GameplayDockMenuButtonStyle())
@@ -274,7 +274,7 @@ struct GameplayActionDock: View {
 
     private func secondaryLabel(_ title: String, icon: String) -> some View {
         HStack(spacing: 5) {
-            Image(systemName: icon)
+            Image(sign: icon)
             if !horizontal { Text(title).lineLimit(2) }
         }
         .font(.system(size: 14, weight: .semibold))
@@ -589,7 +589,7 @@ struct PortraitBottomCommandBar: View {
             if emoteCenter != nil { isEmotePickerOpen = true }
         } label: {
             VStack(spacing: 0) {
-                Image(systemName: "heart.fill").font(.system(size: 9))
+                Image(sign: "heart.fill").font(.system(size: 9))
                     .foregroundStyle(MagicPalette.antiqueGold)
                 BoardLifeTotal(life: human.life).id(human.playerId)
                     .font(.plaque(23, .bold))
@@ -817,7 +817,7 @@ struct PlayerZoneMenu: View {
     }
 
     private var defaultLabel: some View {
-            Image(systemName: "square.grid.2x2")
+            Image(sign: "square.grid.2x2")
                 .font(.system(size: 12, weight: .semibold))
                 .frame(minWidth: 44, minHeight: 44)
                 // Glows whenever a card can be played from these zones: the commander, the graveyard, exile, the top card.
@@ -936,7 +936,7 @@ struct PortraitStackLane: View {
                     Label {
                         Text(StackTargetPresentation.labels(for: targets, in: snapshot).joined(separator: ", "))
                     } icon: {
-                        Image(systemName: "scope")
+                        Image(sign: "scope")
                     }
                     .font(.plaque(13, .semibold))
                     .foregroundStyle(ink)
@@ -987,7 +987,7 @@ struct PortraitStackLane: View {
 
             if stackCount == 0 {
                 VStack(spacing: 5) {
-                    Image(systemName: "square.stack.3d.up")
+                    Image(sign: "square.stack.3d.up")
                         .font(.system(size: 18, weight: .black))
                         .foregroundStyle(MagicPalette.antiqueGold.opacity(0.76))
                     Text("No stack")

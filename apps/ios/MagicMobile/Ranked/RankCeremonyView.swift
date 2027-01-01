@@ -48,7 +48,7 @@ struct RankProgressPanel: View {
                     .font(ArenaMenuStyle.title(20))
                     .foregroundStyle(ArenaMenuStyle.text)
                 if shown.tier == .mythic {
-                    Label("\(shown.pips)", systemImage: "flame.fill")
+                    Label("\(shown.pips)", sign: "flame.fill")
                         .font(ArenaMenuStyle.font(14, .heavy)).foregroundStyle(shown.tier.tint)
                 } else {
                     RankPips(filled: shown.pips, tier: shown.tier, size: 13,

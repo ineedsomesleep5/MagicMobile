@@ -368,9 +368,9 @@ struct SupportBanner: View {
             HStack(spacing: 0) {
                 Button { openURL(SupportProject.url) } label: {
                     HStack(spacing: 7) {
-                        Image(systemName: "heart.fill").foregroundStyle(TavernPalette.ember)
+                        Image(sign: "heart.fill").foregroundStyle(TavernPalette.ember)
                         Text(SupportProject.pitch).lineLimit(1).minimumScaleFactor(0.7)
-                        Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .heavy))
+                        Image(sign: "arrow.up.right").font(.system(size: 10, weight: .heavy))
                     }
                     .font(ArenaMenuStyle.font(13, .semibold))
                     .foregroundStyle(TavernPalette.parchment.opacity(0.85))
@@ -380,7 +380,7 @@ struct SupportBanner: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("menu.support")
                 Button { dismissed = true } label: {
-                    Image(systemName: "xmark")
+                    Image(sign: "xmark")
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(TavernPalette.parchment.opacity(0.6))
                         .frame(width: 44, height: 44)
@@ -409,7 +409,7 @@ struct SupportSettingsPanel: View {
                 .font(ArenaMenuStyle.font(16, .regular))
                 .foregroundStyle(ArenaMenuStyle.text)
                 .fixedSize(horizontal: false, vertical: true)
-            Button { openURL(SupportProject.url) } label: { Label(SupportProject.action, systemImage: "heart.fill") }
+            Button { openURL(SupportProject.url) } label: { Label(SupportProject.action, sign: "heart.fill") }
                 .buttonStyle(ArenaPlayButtonStyle(fontSize: 19))
                 .frame(maxWidth: 420).frame(height: 54)
                 .accessibilityIdentifier("settings.support")

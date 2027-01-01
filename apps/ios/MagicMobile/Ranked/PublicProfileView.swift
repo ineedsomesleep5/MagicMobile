@@ -269,7 +269,7 @@ struct PublicProfileView: View {
         let code = joinFriendTable == nil ? nil : account.friends.first(where: { $0.username == profile.username })?.joinableCode
         let plays = code != nil || (challenge != nil && profile.online == true)
         if account.messagesAvailable {
-            Button { messageWith = profile.username } label: { Label(String(localized: "Message"), systemImage: "bubble.left.fill") }
+            Button { messageWith = profile.username } label: { Label(String(localized: "Message"), sign: "bubble.left.fill") }
                 .buttonStyle(ArenaPlayButtonStyle(cancel: plays, fontSize: 18))
                 .accessibilityIdentifier("publicProfile.message")
         }
@@ -287,7 +287,7 @@ struct PublicProfileView: View {
             TavernMenuItem(title: String(localized: "Report player"), systemImage: "exclamationmark.bubble", destructive: true) { confirmReport = true }
             TavernMenuItem(title: String(localized: "Block player"), systemImage: "hand.raised", destructive: true) { confirmBlock = true }
         } label: {
-            Image(systemName: "ellipsis").font(.system(size: 17, weight: .bold)).foregroundStyle(ArenaMenuStyle.text)
+            Image(sign: "ellipsis").font(.system(size: 17, weight: .bold)).foregroundStyle(ArenaMenuStyle.text)
                 .frame(width: 40, height: 40).background(Circle().fill(ArenaMenuStyle.well(0.45)))
                 .frame(width: 48, height: 48).contentShape(Rectangle())
         }
@@ -331,7 +331,7 @@ struct PublicProfileView: View {
 
     private func restricted(_ profile: PublicProfile) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: "lock.fill").font(.system(size: 19, weight: .semibold)).foregroundStyle(ArenaMenuStyle.dim).accessibilityHidden(true)
+            Image(sign: "lock.fill").font(.system(size: 19, weight: .semibold)).foregroundStyle(ArenaMenuStyle.dim).accessibilityHidden(true)
             Text(profile.visibility == .friends ? String(localized: "Only friends can open this profile.") : String(localized: "This profile is private."))
                 .font(ArenaMenuStyle.title(19)).fixedSize(horizontal: false, vertical: true)
         }

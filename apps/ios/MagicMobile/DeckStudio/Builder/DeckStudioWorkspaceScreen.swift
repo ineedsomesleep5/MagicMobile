@@ -243,7 +243,7 @@ struct DeckStudioWorkspaceScreen: View {
             if model.readOnly {
                 Button("Edit a copy") { model.makeEditableCopy() }.buttonStyle(BinderPlaqueButtonStyle())
             } else {
-                Button { model.save() } label: { Label("Save", systemImage: "square.and.arrow.down") }
+                Button { model.save() } label: { Label("Save", sign: "square.and.arrow.down") }
                     .buttonStyle(BinderPlaqueButtonStyle()).disabled(!model.canSave)
                     .accessibilityIdentifier("deckStudio.save")
                 if let room = fillRoom {
@@ -265,7 +265,7 @@ struct DeckStudioWorkspaceScreen: View {
     /// The upright head: back, Save while there is something to save, undo, and everything else.
     private var heroBar: some View {
         HStack(spacing: 8) {
-            Button { if model.isDirty { confirmClose = true } else { leave() } } label: { Label("Done", systemImage: "chevron.left") }
+            Button { if model.isDirty { confirmClose = true } else { leave() } } label: { Label("Done", sign: "chevron.left") }
                 .buttonStyle(GlassRoundButtonStyle()).accessibilityIdentifier("deckStudio.close")
             Spacer(minLength: 0)
             if model.readOnly {
@@ -274,7 +274,7 @@ struct DeckStudioWorkspaceScreen: View {
                 if model.canSave {
                     Button("Save") { model.save() }.buttonStyle(BinderPlaqueButtonStyle()).accessibilityIdentifier("deckStudio.save")
                 }
-                Button { model.undo() } label: { Label("Undo deck edit", systemImage: "arrow.uturn.backward") }
+                Button { model.undo() } label: { Label("Undo deck edit", sign: "arrow.uturn.backward") }
                     .buttonStyle(GlassRoundButtonStyle()).disabled(!model.history.canUndo)
             }
             DeckStudioOrganizationButton(recordID: model.record?.id, title: model.draft.name, glass: true).id(model.record?.id ?? "new")
@@ -331,7 +331,7 @@ struct DeckStudioWorkspaceScreen: View {
                 BinderMenuButton(DeckStudioPlayText.copyList, systemImage: "doc.on.doc") { copyList(list) }
             }
         } label: {
-            if glass { GlassRound { Image(systemName: "ellipsis") } } else { BinderPlaque(square: true) { Image(systemName: "ellipsis") } }
+            if glass { GlassRound { Image(sign: "ellipsis") } } else { BinderPlaque(square: true) { Image(sign: "ellipsis") } }
         }
     }
     @ViewBuilder private var workspaceTabs: some View {
@@ -398,15 +398,15 @@ struct DeckStudioWorkspaceScreen: View {
             HStack(spacing: 8) {
                 BinderSearchField(placeholder: "Search this deck", text: $query, identifier: "deckStudio.cards.search",
                                   clearLabel: "Clear deck search", focus: $deckSearchFocused)
-                filterMenu(compact: true) { on in GlassRound { Image(systemName: on ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease") } }
-                Button { toggleLayout() } label: { Image(systemName: cardLayout == "Grid" ? "list.bullet" : "square.grid.2x2") }
+                filterMenu(compact: true) { on in GlassRound { Image(sign: on ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease") } }
+                Button { toggleLayout() } label: { Image(sign: cardLayout == "Grid" ? "list.bullet" : "square.grid.2x2") }
                     .buttonStyle(GlassRoundButtonStyle())
                     .accessibilityLabel(cardLayout == "Grid" ? DeckStudioPlayText.showAsList : DeckStudioPlayText.showAsGrid)
                     .accessibilityIdentifier("deckStudio.cards.layout")
             }
             if let listFilter {
                 HStack {
-                    Label(listFilter.title, systemImage: "exclamationmark.triangle").font(ArenaMenuStyle.font(13)).foregroundStyle(DeckStudioPalette.warning)
+                    Label(listFilter.title, sign: "exclamationmark.triangle").font(ArenaMenuStyle.font(13)).foregroundStyle(DeckStudioPalette.warning)
                     Spacer()
                     Button(DeckStudioPlayText.showAll) { self.listFilter = nil }.font(ArenaMenuStyle.font(13, .bold)).foregroundStyle(ArenaMenuStyle.gold)
                         .frame(minHeight: 44).accessibilityIdentifier("deckStudio.cards.showAll")
@@ -631,7 +631,7 @@ struct DeckStudioWorkspaceScreen: View {
     }
     private func deckListStep(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 10, weight: .heavy)).foregroundStyle(ArenaMenuStyle.gold)
+            Image(sign: symbol).font(.system(size: 10, weight: .heavy)).foregroundStyle(ArenaMenuStyle.gold)
                 .frame(width: 28, height: 32).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -920,7 +920,7 @@ struct DeckStudioWorkspaceScreen: View {
         let shape = UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24, style: .continuous)
         return HStack(spacing: 9) {
             if !model.readOnly {
-                Button { showSearch = true } label: { Label("Add", systemImage: "plus").frame(maxWidth: .infinity) }
+                Button { showSearch = true } label: { Label("Add", sign: "plus").frame(maxWidth: .infinity) }
                     .buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 16, fullWidth: true))
                     .accessibilityLabel(DeckStudioPlayText.addCards).accessibilityIdentifier("deckStudio.addCards")
             }
@@ -943,7 +943,7 @@ struct DeckStudioWorkspaceScreen: View {
                                           "Analysis": "deckStudio.analysis.list"]
 
     private var addCardsButton: some View {
-        Button { showSearch = true } label: { Label(DeckStudioPlayText.addCards, systemImage: "plus").frame(maxWidth: .infinity) }
+        Button { showSearch = true } label: { Label(DeckStudioPlayText.addCards, sign: "plus").frame(maxWidth: .infinity) }
             .buttonStyle(BinderPlaqueButtonStyle()).padding(.horizontal, 12).padding(.bottom, 8)
             .accessibilityIdentifier("deckStudio.addCards")
     }
@@ -996,7 +996,7 @@ struct DeckStudioWorkspaceScreen: View {
                 }
                 if let listFilter, shelf == .deck {
                     HStack {
-                        Label(listFilter.title, systemImage: "exclamationmark.triangle").font(.caption.weight(.semibold))
+                        Label(listFilter.title, sign: "exclamationmark.triangle").font(.caption.weight(.semibold))
                             .foregroundStyle(LookSkin.current.light ? DeckStudioPalette.warning : Color(red: 1, green: 0.78, blue: 0.45))
                         Spacer()
                         Button(DeckStudioPlayText.showAll) { self.listFilter = nil }.font(.caption.weight(.bold)).frame(minHeight: 44)
@@ -1030,31 +1030,31 @@ struct DeckStudioWorkspaceScreen: View {
         let deckShelf = shelf == .deck || model.readOnly
         return HStack(spacing: 0) {
             filterMenu(compact: compact) { on in
-                BinderPlaque(square: true, on: on) { Image(systemName: on ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease") }
+                BinderPlaque(square: true, on: on) { Image(sign: on ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease") }
             }
             .frame(maxWidth: .infinity)
             if !compact {
                 BinderMenu(accessibilityLabel: "Group") { BinderMenuPick("Group cards", selection: $grouping, options: Self.groupings.map { ($0, $0) }) }
-                    label: { BinderPlaque(square: true) { Image(systemName: "square.stack.3d.up.fill") } }
+                    label: { BinderPlaque(square: true) { Image(sign: "square.stack.3d.up.fill") } }
                     .disabled(!deckShelf).frame(maxWidth: .infinity)
                 BinderMenu(accessibilityLabel: "Sort") { BinderMenuPick("Sort cards", selection: $sorting, options: Self.sortings.map { ($0, $0) }) }
-                    label: { BinderPlaque(square: true) { Image(systemName: "arrow.up.arrow.down") } }
+                    label: { BinderPlaque(square: true) { Image(sign: "arrow.up.arrow.down") } }
                     .disabled(!deckShelf).frame(maxWidth: .infinity)
-                Button { toggleLayout() } label: { Image(systemName: cardLayout == "Grid" ? "list.bullet" : "square.grid.3x2") }
+                Button { toggleLayout() } label: { Image(sign: cardLayout == "Grid" ? "list.bullet" : "square.grid.3x2") }
                     .buttonStyle(BinderPlaqueButtonStyle(square: true)).disabled(!deckShelf)
                     .accessibilityLabel(cardLayout == "Grid" ? DeckStudioPlayText.showAsList : DeckStudioPlayText.showAsGrid)
                     .accessibilityIdentifier("deckStudio.cards.layout").frame(maxWidth: .infinity)
                 if !model.readOnly {
-                    Button { toggleSelecting() } label: { Image(systemName: "checkmark.circle") }
+                    Button { toggleSelecting() } label: { Image(sign: "checkmark.circle") }
                         .buttonStyle(BinderPlaqueButtonStyle(square: true, on: selecting)).disabled(!deckShelf)
                         .accessibilityLabel(selecting ? DeckStudioPlayText.doneSelecting : DeckStudioPlayText.selectCards)
                         .accessibilityIdentifier("deckStudio.cards.select").frame(maxWidth: .infinity)
                 }
             }
-            Button { model.undo() } label: { Image(systemName: "arrow.uturn.backward") }
+            Button { model.undo() } label: { Image(sign: "arrow.uturn.backward") }
                 .buttonStyle(BinderPlaqueButtonStyle(square: true)).disabled(!model.history.canUndo || model.readOnly)
                 .accessibilityLabel("Undo deck edit").frame(maxWidth: .infinity)
-            Button { model.redo() } label: { Image(systemName: "arrow.uturn.forward") }
+            Button { model.redo() } label: { Image(sign: "arrow.uturn.forward") }
                 .buttonStyle(BinderPlaqueButtonStyle(square: true)).disabled(!model.history.canRedo || model.readOnly)
                 .accessibilityLabel("Redo deck edit").frame(maxWidth: .infinity)
         }
@@ -1124,7 +1124,7 @@ struct DeckStudioWorkspaceScreen: View {
             BinderGuardedButton { if selecting { toggleSelection(row.id) } else { inspect(row) } } label: {
                 ShowcaseRow(name: row.cardName, card: card, quantity: row.quantity, note: note, art: .exact(row.printing)) {
                     if selecting {
-                        Image(systemName: chosen ? "checkmark.circle.fill" : "circle").font(.system(size: 20)).foregroundStyle(chosen ? ArenaMenuStyle.gold : ArenaMenuStyle.text)
+                        Image(sign: chosen ? "checkmark.circle.fill" : "circle").font(.system(size: 20)).foregroundStyle(chosen ? ArenaMenuStyle.gold : ArenaMenuStyle.text)
                             .frame(width: 34)
                     } else if !model.readOnly { Color.clear.frame(width: 72, height: 1) }
                 }
@@ -1144,7 +1144,7 @@ struct DeckStudioWorkspaceScreen: View {
     }
     private func rowStep(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.text).shadow(color: ArenaMenuStyle.shade, radius: 2)
+            Image(sign: symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.text).shadow(color: ArenaMenuStyle.shade, radius: 2)
                 .frame(width: 38, height: 50).contentShape(Rectangle())
         }
         .buttonStyle(.plain).accessibilityLabel(label)

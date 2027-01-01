@@ -387,7 +387,7 @@ struct GamePerformanceSheet: View {
                     .padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 24)
             }
             .mask(ArenaScrollFade(depth: 22))
-            ShareLink(item: report) { Label("Share Report", systemImage: "square.and.arrow.up") }
+            ShareLink(item: report) { Label("Share Report", sign: "square.and.arrow.up") }
                 .buttonStyle(ArenaPlayButtonStyle(fontSize: 20))
                 .frame(maxWidth: 420).frame(height: 54)
                 .padding(.horizontal, 20).padding(.bottom, 10)
@@ -496,7 +496,7 @@ struct SmartAutoPassToggle: View {
             PlayRow(title: String(localized: "Phase Stops"), value: "", identifier: "settings.phaseStops", action: open)
                 .opacity(isOn ? 1 : 0.45)
         } else {
-            Button(action: open) { Label("Phase Stops", systemImage: "hand.raised.fill").frame(maxWidth: .infinity) }
+            Button(action: open) { Label("Phase Stops", sign: "hand.raised.fill").frame(maxWidth: .infinity) }
                 .buttonStyle(TavernButtonStyle(kind: .secondary, compact: true))
                 .accessibilityIdentifier("settings.phaseStops")
         }
@@ -688,13 +688,13 @@ private struct PhaseStopButton: View {
     private var disc: some View {
         Circle().fill(isOn ? AnyShapeStyle(ArenaMenuStyle.orange) : AnyShapeStyle(ArenaMenuStyle.veil(0.09)))
             .frame(width: 34, height: 34)
-            .overlay { if isOn { Image(systemName: "hand.raised.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(.white) } }
+            .overlay { if isOn { Image(sign: "hand.raised.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(.white) } }
             .shadow(color: isOn ? ArenaMenuStyle.ember.opacity(0.35) : .clear, radius: 6)
             .frame(width: 76, height: 44).contentShape(Rectangle())
     }
 
     private var plaque: some View {
-        Image(systemName: isOn ? "hand.raised.fill" : "circle.dotted")
+        Image(sign: isOn ? "hand.raised.fill" : "circle.dotted")
             .font(.system(size: 15, weight: .bold))
             .foregroundStyle(tint)
             .frame(width: 76, height: 36)

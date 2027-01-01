@@ -333,7 +333,7 @@ struct BinderMenuRowLabel: View {
         HStack(spacing: 10) {
             Group {
                 if let mana { ManaSymbolView(symbol: mana, size: 20) }
-                else if let systemImage { Image(systemName: systemImage).font(.system(size: 14, weight: .semibold)) }
+                else if let systemImage { Image(sign: systemImage).font(.system(size: 14, weight: .semibold)) }
                 else { Color.clear }
             }
             .frame(width: 22)
@@ -345,7 +345,7 @@ struct BinderMenuRowLabel: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
             if checked {
-                Image(systemName: "checkmark").font(.system(size: 13, weight: .heavy)).foregroundStyle(DeckStudioPalette.accent)
+                Image(sign: "checkmark").font(.system(size: 13, weight: .heavy)).foregroundStyle(DeckStudioPalette.accent)
             }
         }
         .padding(.horizontal, 14)
@@ -504,7 +504,7 @@ struct BinderMenuSubmenu<Content: View>: View {
         Button { withAnimation(.easeOut(duration: 0.15)) { open.toggle() } } label: {
             HStack(spacing: 0) {
                 BinderMenuRowLabel(title: title, systemImage: systemImage)
-                Image(systemName: "chevron.down").font(.system(size: 11, weight: .heavy)).foregroundStyle(ArenaMenuStyle.gold)
+                Image(sign: "chevron.down").font(.system(size: 11, weight: .heavy)).foregroundStyle(ArenaMenuStyle.gold)
                     .rotationEffect(.degrees(open ? 180 : 0)).padding(.trailing, 14)
             }
         }

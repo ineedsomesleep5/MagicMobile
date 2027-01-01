@@ -40,7 +40,7 @@ struct TavernScreenHeader<Trailing: View>: View {
                 GameAudio.shared.play(.uiBack)
                 back()
             } label: {
-                Image(systemName: "chevron.left")
+                Image(sign: "chevron.left")
                     .font(.system(size: 15, weight: .heavy))
                     .foregroundStyle(BrandTheme.brassGradient)
                     .frame(width: 44, height: 44)
@@ -275,7 +275,7 @@ struct DeckBracketSheet: View {
     private func rule(_ title: LocalizedStringKey, _ symbol: String, _ value: String, held: Int, over: Bool) -> some View {
         let tone = over ? Self.bad : value == String(localized: "None") ? ArenaMenuStyle.dim : Self.good
         return HStack(spacing: 10) {
-            Image(systemName: symbol).font(.system(size: 17, weight: .semibold)).foregroundStyle(tone).frame(width: 24)
+            Image(sign: symbol).font(.system(size: 17, weight: .semibold)).foregroundStyle(tone).frame(width: 24)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(ArenaMenuStyle.font(14)).lineLimit(1).minimumScaleFactor(0.8)
                 Text(held > 0 ? String(localized: "\(value) · you have \(held)") : value).font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(tone).lineLimit(1).minimumScaleFactor(0.8)

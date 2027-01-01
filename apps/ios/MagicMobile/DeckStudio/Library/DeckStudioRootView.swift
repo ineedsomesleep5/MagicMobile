@@ -191,9 +191,9 @@ struct DeckStudioRootView: View {
                 if wide { search.frame(maxWidth: 320) }
                 Spacer(minLength: 0)
                 if wide { narrowMenu }
-                Button { turn(to: .importer) } label: { Label("Import", systemImage: "square.and.arrow.down") }
+                Button { turn(to: .importer) } label: { Label("Import", sign: "square.and.arrow.down") }
                     .buttonStyle(GlassRoundButtonStyle()).accessibilityIdentifier("deckStudio.import").disabled(resolver == nil)
-                Button { turn(to: .deck(nil, false)) } label: { Label("New deck", systemImage: "plus") }
+                Button { turn(to: .deck(nil, false)) } label: { Label("New deck", sign: "plus") }
                     .buttonStyle(ArenaButtonStyle(kind: .primary, compact: true, fontSize: 16))
                     .accessibilityLabel("Create deck").accessibilityIdentifier("deckStudio.create")
             }
@@ -226,9 +226,9 @@ struct DeckStudioRootView: View {
             edit: open.map { AnyView(editButton($0)) }, play: open.map { AnyView(playButton($0)) },
             tools: open.map { entry in AnyView(HStack(spacing: 6) { tools(entry) }.accessibilityElement(children: .contain).accessibilityIdentifier("deckStudio.detail")) },
             search: AnyView(search), narrow: AnyView(narrowMenu),
-            importDeck: AnyView(Button { turn(to: .importer) } label: { Label("Import", systemImage: "square.and.arrow.down") }
+            importDeck: AnyView(Button { turn(to: .importer) } label: { Label("Import", sign: "square.and.arrow.down") }
                 .buttonStyle(GlassRoundButtonStyle()).accessibilityIdentifier("deckStudio.import").disabled(resolver == nil)),
-            newDeck: AnyView(Button { turn(to: .deck(nil, false)) } label: { Label("New deck", systemImage: "plus") }
+            newDeck: AnyView(Button { turn(to: .deck(nil, false)) } label: { Label("New deck", sign: "plus") }
                 .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true, fontSize: 16)).accessibilityLabel("Create deck").accessibilityIdentifier("deckStudio.create")),
             filters: DeckStudioLibraryQuery.Filter.allCases.map { filter in
                 LookOption(id: "\(filter)", title: filter.rawValue, on: query.filter == filter, identifier: "deckStudio.filter.\(filter)") {
@@ -302,7 +302,7 @@ struct DeckStudioRootView: View {
             BinderMenuDivider()
             BinderMenuButton("Artwork & privacy", systemImage: "photo.on.rectangle.angled") { showPreferences = true }
         } label: {
-            GlassRound { Image(systemName: query.isRefined ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease") }
+            GlassRound { Image(sign: query.isRefined ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease") }
         }
     }
 
@@ -420,10 +420,10 @@ struct DeckStudioRootView: View {
     /// Favourite, more, and the deck's own sleeve and table.
     @ViewBuilder private func tools(_ entry: Entry) -> some View {
         let record = entry.record, id = entry.id
-            Button { toggleFavorite(id) } label: { Image(systemName: favorites.contains(id) ? "star.fill" : "star") }
+            Button { toggleFavorite(id) } label: { Image(sign: favorites.contains(id) ? "star.fill" : "star") }
                 .buttonStyle(BinderCoinButtonStyle(lit: favorites.contains(id)))
                 .accessibilityLabel(favorites.contains(id) ? "Unfavorite \(record.name)" : "Favorite \(record.name)")
-            BinderMenu { deckActions(record, included: entry.included) } label: { BinderCoin { Image(systemName: "ellipsis") } }
+            BinderMenu { deckActions(record, included: entry.included) } label: { BinderCoin { Image(sign: "ellipsis") } }
                 .accessibilityLabel("Options for \(record.name)")
             if seasonPass != nil {
                 // The deck's own sleeve and table (web DecksPage "Sleeve & Table").

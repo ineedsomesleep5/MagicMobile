@@ -222,7 +222,7 @@ struct CardInspector: View {
             // An opened card can be reported; one held under a finger can't be tapped.
             if let cardReport, hold?.isActive != true, NativeCardArtworkPolicy.permitsLookup(card: card) {
                 Button { cardReport.open(card.card.name) } label: {
-                    Label(String(localized: "Report"), systemImage: "exclamationmark.bubble")
+                    Label(String(localized: "Report"), sign: "exclamationmark.bubble")
                         .font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaGlass.text.opacity(0.85))
                         .frame(minHeight: 44).contentShape(Rectangle())
                 }
@@ -277,7 +277,7 @@ struct CardInspector: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let reminder {
-                Label(reminder, systemImage: "info.circle")
+                Label(reminder, sign: "info.circle")
                     .font(ArenaMenuStyle.label(footnoteSize * scale, .semibold))
                     .foregroundStyle(MagicPalette.parchment.opacity(0.82))
                     .fixedSize(horizontal: false, vertical: true)
@@ -325,7 +325,7 @@ struct InspectorCardFace: View {
     private func otherSide(_ face: DoubleFacedCards.Face, width: CGFloat, height: CGFloat) -> some View {
         NativeCardArtworkView(name: face.name, variant: .inspection, contentMode: .fit) { _, _ in
             VStack(spacing: 8) {
-                Image(systemName: "arrow.triangle.2.circlepath").font(.title2)
+                Image(sign: "arrow.triangle.2.circlepath").font(.title2)
                 Text(face.name).font(ArenaMenuStyle.title(17)).multilineTextAlignment(.center)
                 Text(face.isBack ? "Back face" : "Front face").font(.caption)
             }.padding(12).frame(width: width, height: height)
@@ -342,7 +342,7 @@ struct InspectorCardFace: View {
     /// Turns the card over. While a finger holds the card it turns by itself instead.
     private func flipButton(_ face: DoubleFacedCards.Face) -> some View {
         Button(action: flip) {
-            Image(systemName: "arrow.triangle.2.circlepath")
+            Image(sign: "arrow.triangle.2.circlepath")
                 .font(.system(size: 17, weight: .bold))
                 .foregroundStyle(tavern ? AnyShapeStyle(BrandTheme.brassGradient) : AnyShapeStyle(MagicPalette.parchment))
                 .frame(width: 38, height: 38)

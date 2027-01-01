@@ -607,7 +607,7 @@ struct BattlefieldRow: View {
         .overlay(alignment: .topTrailing) {
             // Chosen in a multi-card prompt: an ember seal, so it reads apart from the cards still to choose from.
             if look == .today && isChosen(card) {
-                Image(systemName: "checkmark")
+                Image(sign: "checkmark")
                     .font(.system(size: max(9, renderedCardWidth * 0.11), weight: .black))
                     .foregroundStyle(.white)
                     .frame(width: max(18, renderedCardWidth * 0.22), height: max(18, renderedCardWidth * 0.22))
@@ -759,7 +759,7 @@ struct BattlefieldStackChip: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 3) {
-                Image(systemName: "square.stack.3d.down.right.fill").font(.system(size: 9, weight: .black))
+                Image(sign: "square.stack.3d.down.right.fill").font(.system(size: 9, weight: .black))
                 if cardWidth >= 44 { Text("Stack").font(.plaque(10, .heavy)) }
             }
             .foregroundStyle(Color(red: 0.25, green: 0.12, blue: 0.04))

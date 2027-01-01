@@ -69,7 +69,7 @@ struct ShareRow<Mark: View>: View {
                 Spacer(minLength: 8)
                 Text("\(count)").font(ArenaMenuStyle.title(17)).monospacedDigit().foregroundStyle(ArenaMenuStyle.text)
                 if let open {
-                    Image(systemName: "chevron.down").font(.system(size: 12, weight: .bold)).foregroundStyle(ArenaMenuStyle.dim).rotationEffect(.degrees(open ? 180 : 0))
+                    Image(sign: "chevron.down").font(.system(size: 12, weight: .bold)).foregroundStyle(ArenaMenuStyle.dim).rotationEffect(.degrees(open ? 180 : 0))
                 }
             }
             GeometryReader { proxy in
@@ -142,7 +142,7 @@ struct ComboTile: View {
             HStack(spacing: 0) {
                 ForEach(Array(pieces.enumerated()), id: \.offset) { index, name in
                     if index > 0 {
-                        Image(systemName: "plus").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
+                        Image(sign: "plus").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
                             .frame(width: Self.plus).accessibilityHidden(true)
                     }
                     Button { inspect(name) } label: {

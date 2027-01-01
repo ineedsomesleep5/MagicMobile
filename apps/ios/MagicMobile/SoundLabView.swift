@@ -95,7 +95,7 @@ struct SoundLabView: View {
                 Text(title).font(ArenaMenuStyle.font(15, selected ? .bold : .medium)).foregroundStyle(ArenaMenuStyle.text)
                 Spacer(minLength: 8)
                 if let previewID {
-                    Image(systemName: previewing == previewID ? "speaker.wave.2.fill" : "play.fill")
+                    Image(sign: previewing == previewID ? "speaker.wave.2.fill" : "play.fill")
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(ArenaMenuStyle.gold)
                         .frame(width: 34, height: 34)
@@ -176,7 +176,7 @@ private struct SoundLabCategory: View {
                         GameAudio.shared.play(sound, audition: true)
                     } label: {
                         HStack(spacing: 7) {
-                            Image(systemName: "play.fill").font(.system(size: 10, weight: .bold))
+                            Image(sign: "play.fill").font(.system(size: 10, weight: .bold))
                                 .foregroundStyle(ArenaMenuStyle.gold)
                             Text(sound.title).font(ArenaMenuStyle.font(13, .semibold))
                                 .foregroundStyle(enabled ? ArenaMenuStyle.text : ArenaMenuStyle.dim)

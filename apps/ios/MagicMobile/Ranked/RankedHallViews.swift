@@ -572,7 +572,7 @@ struct RankedLeaderboardView: View {
     /// Three straight wins or more: a flame with the count.
     private func streakMark(_ streak: Int) -> some View {
         HStack(spacing: 2) {
-            Image(systemName: "flame.fill").font(.system(size: 12, weight: .bold))
+            Image(sign: "flame.fill").font(.system(size: 12, weight: .bold))
             Text("\(streak)").font(ArenaMenuStyle.font(13, .bold)).monospacedDigit()
         }
         .foregroundStyle(ArenaMenuStyle.emberWord)
@@ -580,7 +580,7 @@ struct RankedLeaderboardView: View {
 
     private func moveMark(_ move: Int) -> some View {
         HStack(spacing: 2) {
-            Image(systemName: move > 0 ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill").font(.system(size: 9, weight: .bold))
+            Image(sign: move > 0 ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill").font(.system(size: 9, weight: .bold))
             Text("\(abs(move))").font(ArenaMenuStyle.font(13, .bold)).monospacedDigit()
         }
         .foregroundStyle(move > 0 ? ArenaMenuStyle.win : ArenaMenuStyle.loss)

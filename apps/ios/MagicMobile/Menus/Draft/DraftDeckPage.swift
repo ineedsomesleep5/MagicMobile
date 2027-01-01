@@ -150,7 +150,7 @@ struct DraftDeckPage: View {
                 HStack(spacing: shown.count > 1 ? -10 : 0) { ForEach(shown) { DraftSeatPortrait(seat: $0, size: 44) } }
                 HStack(spacing: 3) {
                     Text(shown.count == 1 ? shown[0].name : String(localized: "\(shown.count) players")).lineLimit(1).minimumScaleFactor(0.8)
-                    if rival != nil, seats.count > 1 { Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)) }
+                    if rival != nil, seats.count > 1 { Image(sign: "chevron.down").font(.system(size: 9, weight: .bold)) }
                 }
                 .font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(rival == nil ? ArenaMenuStyle.dim : ArenaMenuStyle.gold)
             }
@@ -190,7 +190,7 @@ struct DraftDeckPage: View {
 
     private func step(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
         Button { GameAudio.shared.play(.uiTap); action() } label: {
-            Image(systemName: symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
+            Image(sign: symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
                 .frame(width: 34, height: 34).background(Circle().fill(ArenaMenuStyle.veil(0.08)))
                 .frame(width: 40, height: 48).contentShape(Rectangle())
         }

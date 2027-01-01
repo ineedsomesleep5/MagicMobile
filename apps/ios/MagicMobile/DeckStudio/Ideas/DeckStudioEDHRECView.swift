@@ -210,7 +210,7 @@ private struct EDHRECControls: View {
     var body: some View {
         HStack(spacing: 2) {
             if full {
-                Button(action: toggle) { Label("Deck", systemImage: "chevron.down") }.buttonStyle(ArenaButtonStyle(kind: .primary, compact: true, fontSize: 16))
+                Button(action: toggle) { Label("Deck", sign: "chevron.down") }.buttonStyle(ArenaButtonStyle(kind: .primary, compact: true, fontSize: 16))
                     .accessibilityLabel("Back to your deck").accessibilityIdentifier("deckStudio.edhrec.exitFull")
                 Spacer(minLength: 0)
             }
@@ -227,14 +227,14 @@ private struct EDHRECControls: View {
             } label: { face("ellipsis") }
             if !full {
                 Spacer(minLength: 0)
-                Button(action: toggle) { Label("Full screen", systemImage: "arrow.up.left.and.arrow.down.right") }
+                Button(action: toggle) { Label("Full screen", sign: "arrow.up.left.and.arrow.down.right") }
                     .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true, fontSize: 15)).accessibilityIdentifier("deckStudio.edhrec.full")
             }
         }
     }
 
     private func face(_ name: String) -> some View {
-        Image(systemName: name).font(.system(size: 17, weight: .semibold)).foregroundStyle(ArenaMenuStyle.text).frame(width: 44, height: 44).contentShape(Rectangle())
+        Image(sign: name).font(.system(size: 17, weight: .semibold)).foregroundStyle(ArenaMenuStyle.text).frame(width: 44, height: 44).contentShape(Rectangle())
     }
     private func symbol(_ name: String, _ label: String, _ action: @escaping () -> Void) -> some View {
         Button { GameAudio.shared.play(.uiTap); action() } label: { face(name) }.buttonStyle(FadedWhenOff()).accessibilityLabel(label)

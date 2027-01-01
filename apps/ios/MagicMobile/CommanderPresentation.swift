@@ -64,7 +64,7 @@ struct CommanderDeckPortrait: View {
         ZStack {
             CommanderPresentation.surface
             VStack(spacing: 12) {
-                Image(systemName: "rectangle.stack.fill")
+                Image(sign: "rectangle.stack.fill")
                     .font(.largeTitle.weight(.light))
                     .foregroundStyle(CommanderPresentation.accent)
                 Text(name ?? "Choose your commander")

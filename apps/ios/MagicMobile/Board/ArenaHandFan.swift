@@ -649,7 +649,7 @@ struct ArenaExtraCardShimmer: View {
                                                           Color(red: 0.75, green: 0.6, blue: 1)], startPoint: .topLeading, endPoint: .bottomTrailing),
                                   lineWidth: max(1.5, width * 0.025))
                     .shadow(color: Color(red: 0.6, green: 0.55, blue: 1), radius: width * 0.06)
-                Image(systemName: zone.lowercased() == "graveyard" ? "flame.fill" : "sparkles")
+                Image(sign: zone.lowercased() == "graveyard" ? "flame.fill" : "sparkles")
                     .font(.system(size: max(9, width * 0.12), weight: .black))
                     .foregroundStyle(.white)
                     .padding(width * 0.05)

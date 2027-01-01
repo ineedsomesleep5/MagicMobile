@@ -11,11 +11,11 @@ struct DeckStudioOrganizationButton: View {
     var body: some View {
         Group {
             if glass {
-                Button { presented = true } label: { Image(systemName: "tag") }.buttonStyle(GlassRoundButtonStyle())
+                Button { presented = true } label: { Image(sign: "tag") }.buttonStyle(GlassRoundButtonStyle())
             } else if binder {
-                Button { presented = true } label: { Image(systemName: "tag.fill") }.buttonStyle(BinderPlaqueButtonStyle(square: true))
+                Button { presented = true } label: { Image(sign: "tag.fill") }.buttonStyle(BinderPlaqueButtonStyle(square: true))
             } else {
-                Button { presented = true } label: { Image(systemName: "tag").frame(width: 44, height: 44) }
+                Button { presented = true } label: { Image(sign: "tag").frame(width: 44, height: 44) }
             }
         }
         .disabled(recordID == nil)
@@ -53,7 +53,7 @@ private struct DeckStudioOrganizationSheet: View {
                                 Text(tag)
                                 Spacer()
                                 Button(role: .destructive) { edit { $0.tags.removeAll { $0 == tag } } } label: {
-                                    Image(systemName: "minus.circle").frame(width: 44, height: 44)
+                                    Image(sign: "minus.circle").frame(width: 44, height: 44)
                                 }.accessibilityLabel("Remove tag \(tag)")
                             }
                         }
@@ -64,9 +64,9 @@ private struct DeckStudioOrganizationSheet: View {
                     } header: { Text("Building notes") } footer: { Text("Stored on this device, excluded from backups. Nothing is sent to Scryfall, EDHREC or Commander Spellbook.") }
                     Section {
                         HStack {
-                            Button("Undo", systemImage: "arrow.uturn.backward") { self.history?.undo() }.disabled(!history.canUndo || busy)
+                            Button("Undo", sign: "arrow.uturn.backward") { self.history?.undo() }.disabled(!history.canUndo || busy)
                             Spacer()
-                            Button("Redo", systemImage: "arrow.uturn.forward") { self.history?.redo() }.disabled(!history.canRedo || busy)
+                            Button("Redo", sign: "arrow.uturn.forward") { self.history?.redo() }.disabled(!history.canRedo || busy)
                         }
                         Text(isDirty ? "Unsaved details" : "Saved details").font(.caption).foregroundStyle(DeckStudioPalette.secondaryInk)
                     }
@@ -83,7 +83,7 @@ private struct DeckStudioOrganizationSheet: View {
                             }
                             if let url = history.value.receiptURL {
                                 if FileManager.default.fileExists(atPath: url.path) {
-                                    ShareLink(item: url) { Label("Export full original import receipt", systemImage: "doc.text") }
+                                    ShareLink(item: url) { Label("Export full original import receipt", sign: "doc.text") }
                                 } else {
                                     Text("The original receipt file is unavailable on this device; any inline annotations above are still retained.").font(.caption).foregroundStyle(DeckStudioPalette.warning)
                                 }
@@ -91,7 +91,7 @@ private struct DeckStudioOrganizationSheet: View {
                         } header: { Text("Import receipt") } footer: { Text("These describe the original import. They are preserved as reference, not kept in sync with later card edits or interpreted as card legality.") }
                     }
                     if let json = export(history.value) {
-                        ShareLink(item: json) { Label("Export these details", systemImage: "square.and.arrow.up") }
+                        ShareLink(item: json) { Label("Export these details", sign: "square.and.arrow.up") }
                     }
                 } else if busy { ProgressView("Loading local details…") }
             }

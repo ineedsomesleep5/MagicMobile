@@ -130,7 +130,7 @@ struct PlayBackButton: View {
         Button { GameAudio.shared.play(.uiBack); action() } label: {
             Group {
                 if LookSkin.look == .today {
-                    Image(systemName: symbol).font(.system(size: 17, weight: .bold)).foregroundStyle(ArenaMenuStyle.text)
+                    Image(sign: symbol).font(.system(size: 17, weight: .bold)).foregroundStyle(ArenaMenuStyle.text)
                         .frame(width: 40, height: 40).background(Circle().fill(Color(red: 0.12, green: 0.13, blue: 0.16).opacity(0.82)))
                 } else {
                     LookIconFace(symbol: symbol)
@@ -166,7 +166,7 @@ struct PlayDeckTitle: View {
                     Button(action: explain) {
                         HStack(spacing: 5) {
                             Text(bracket.title).font(ArenaMenuStyle.font(14, .semibold)).lineLimit(1).minimumScaleFactor(0.8)
-                            Image(systemName: "info.circle").font(.system(size: 12, weight: .semibold))
+                            Image(sign: "info.circle").font(.system(size: 12, weight: .semibold))
                         }
                         .foregroundStyle(SwellStyle.bracket(bracket.rawValue)).shadow(color: ArenaMenuStyle.shade, radius: 3)
                         .frame(minHeight: 44).contentShape(Rectangle())
@@ -308,7 +308,7 @@ struct PlayRowLabel: View {
             Text(title).font(ArenaMenuStyle.label(16, .medium)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).fixedSize()
             Spacer(minLength: 8)
             Text(value).font(ArenaMenuStyle.title(16, .semibold)).foregroundStyle(ArenaMenuStyle.gold).lineLimit(1).minimumScaleFactor(0.75)
-            Image(systemName: symbol).font(.system(size: 12, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold.opacity(0.8))
+            Image(sign: symbol).font(.system(size: 12, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold.opacity(0.8))
         }
         .frame(maxWidth: .infinity, minHeight: 52)
         .overlay(alignment: .bottom) { RowRule(strength: 0.08) }
@@ -428,7 +428,7 @@ struct ArenaPlayPanel: View {
         if model.search == nil {
             if !model.rankedEligible, let bracket = model.deckBracket {
                 Label(String(localized: "\(bracket.title) is above \(rank.deckLimitTier.name)'s limit (Bracket \(rank.deckLimitTier.maxDeckBracket)). Choose another deck."),
-                      systemImage: "exclamationmark.triangle.fill")
+                      sign: "exclamationmark.triangle.fill")
                     .font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(LookSkin.current.light ? DeckStudioPalette.warning : Color(red: 1, green: 0.72, blue: 0.5))
                     .fixedSize(horizontal: false, vertical: true).padding(.bottom, 10)
                     .accessibilityIdentifier("ranked.ineligible")
@@ -780,7 +780,7 @@ struct PlayDeckChooser: View {
                     .accessibilityAddTraits(deck.tile.chosen ? [.isButton, .isSelected] : .isButton).accessibilityIdentifier("play.deck.\(deck.id)"))
             },
             newDeck: newDeck.map { action in
-                AnyView(Button(action: action) { Label(String(localized: "New deck"), systemImage: "plus") }
+                AnyView(Button(action: action) { Label(String(localized: "New deck"), sign: "plus") }
                     .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true, fontSize: 16)).accessibilityIdentifier("play.newDeck"))
             },
             close: AnyView(PlayBackButton(symbol: "xmark", identifier: "play.decks.close", action: close)))

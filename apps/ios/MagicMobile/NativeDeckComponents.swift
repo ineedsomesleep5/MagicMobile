@@ -16,7 +16,7 @@ struct NativeDeckCover: View {
                 HStack(alignment: .top) {
                     Text(record.name).font(.headline).lineLimit(2)
                     Spacer(minLength: 0)
-                    if selected { Image(systemName: "checkmark.circle.fill").foregroundStyle(MagicPalette.antiqueGold) }
+                    if selected { Image(sign: "checkmark.circle.fill").foregroundStyle(MagicPalette.antiqueGold) }
                 }
                 Text("Commander · \(CardCountText.label(record.cardCount))").font(.caption)
             }.foregroundStyle(.white).padding(12)
@@ -82,7 +82,7 @@ struct NativeDeckCardRow: View {
             Button(action: inspect) {
                 HStack(spacing: 10) {
                     NativeCardArtworkView(name: name, variant: .board) { _, _ in
-                        Image(systemName: "rectangle.portrait")
+                        Image(sign: "rectangle.portrait")
                             .font(.title3).foregroundStyle(MagicPalette.parchment.opacity(0.7))
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .background(ArenaMenuStyle.veil(0.06))
@@ -104,9 +104,9 @@ struct NativeDeckCardRow: View {
                     Text("\(quantity)").font(.subheadline.bold()).monospacedDigit()
                         .accessibilityLabel("Quantity \(quantity)")
                     HStack(spacing: 0) {
-                        Button { decrease?() } label: { Image(systemName: "minus").frame(width: 44, height: 44) }
+                        Button { decrease?() } label: { Image(sign: "minus").frame(width: 44, height: 44) }
                             .disabled(decrease == nil).accessibilityLabel("Remove one \(name)")
-                        Button { increase?() } label: { Image(systemName: "plus").frame(width: 44, height: 44) }
+                        Button { increase?() } label: { Image(sign: "plus").frame(width: 44, height: 44) }
                             .disabled(increase == nil).accessibilityLabel("Add one \(name)")
                     }.buttonStyle(.borderless)
                 }
@@ -172,10 +172,10 @@ struct NativeDeckBasicLandTools: View {
                         Text(name).font(.caption.bold())
                         Text("\(count(name))").font(.title3.bold()).monospacedDigit()
                         HStack(spacing: 0) {
-                            Button { change(name, -1) } label: { Image(systemName: "minus").frame(width: 44, height: 44) }
+                            Button { change(name, -1) } label: { Image(sign: "minus").frame(width: 44, height: 44) }
                                 .disabled(count(name) == 0).accessibilityLabel("Remove one basic \(name)")
                                 .accessibilityIdentifier("nativeDeck.basic.remove.\(name)")
-                            Button { change(name, 1) } label: { Image(systemName: "plus").frame(width: 44, height: 44) }
+                            Button { change(name, 1) } label: { Image(sign: "plus").frame(width: 44, height: 44) }
                                 .disabled(!supported(name) || !canAdd).accessibilityLabel("Add one basic \(name)")
                                 .accessibilityIdentifier("nativeDeck.basic.add.\(name)")
                         }.buttonStyle(.borderless)
@@ -314,7 +314,7 @@ struct NativeDeckCardImage: View {
     var body: some View {
         NativeCardArtworkView(name: name, variant: inspection ? .inspection : .board, contentMode: contentMode) { _, failed in
             VStack(spacing: 10) {
-                Image(systemName: "rectangle.portrait.on.rectangle.portrait").font(.largeTitle)
+                Image(sign: "rectangle.portrait.on.rectangle.portrait").font(.largeTitle)
                 Text(name.isEmpty ? "Your next deck" : name).font(.caption.bold()).multilineTextAlignment(.center)
                 Text(failed ? "Artwork unavailable" : "Artwork downloads are optional").font(.caption2)
             }.padding(12).frame(maxWidth: .infinity, maxHeight: .infinity)

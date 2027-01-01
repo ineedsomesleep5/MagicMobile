@@ -121,7 +121,7 @@ struct FriendConversationView: View {
         Button {
             Task { await loadEarlier() }
         } label: {
-            Label(String(localized: "Earlier messages"), systemImage: "arrow.up.circle")
+            Label(String(localized: "Earlier messages"), sign: "arrow.up.circle")
         }
         .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true))
         .disabled(loadingEarlier)
@@ -134,7 +134,7 @@ struct FriendConversationView: View {
         if !loaded {
             SocialWaiting(text: String(localized: "Opening your messages…")).padding(.top, 20)
         } else if let failure {
-            Label(failure, systemImage: "wifi.exclamationmark")
+            Label(failure, sign: "wifi.exclamationmark")
                 .font(ArenaMenuStyle.font(16, .medium)).fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 20)
@@ -211,7 +211,7 @@ struct FriendConversationView: View {
                     .frame(minHeight: 48)
                     .grimoireField(cornerRadius: 24)
                     .accessibilityIdentifier("conversation.field")
-                Button { send(draft) } label: { Image(systemName: "paperplane.fill") }
+                Button { send(draft) } label: { Image(sign: "paperplane.fill") }
                     .buttonStyle(FriendSendStyle())
                     .disabled(sending || FriendMessageRules.sanitize(draft) == nil)
                     .accessibilityLabel(String(localized: "Send"))
@@ -473,7 +473,7 @@ struct FriendMessageBanner: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Button(action: dismiss) {
-                Image(systemName: "xmark").font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.dim)
+                Image(sign: "xmark").font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.dim)
                     .frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .buttonStyle(.plain)

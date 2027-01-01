@@ -111,7 +111,7 @@ struct CardTile: View {
             }
 
             if card.tapped == true && !ignoreTappedRotation {
-                Image(systemName: "arrow.turn.down.right")
+                Image(sign: "arrow.turn.down.right")
                     .font(.system(size: max(10, width * 0.15), weight: .bold))
                     .foregroundStyle(.white)
                     .padding(4)
@@ -122,7 +122,7 @@ struct CardTile: View {
             }
 
             if !ignoreTappedRotation && card.isCreature && card.summoningSickness == true {
-                Image(systemName: "hourglass")
+                Image(sign: "hourglass")
                     .font(.system(size: max(width * 0.105, 7), weight: .black))
                     .foregroundStyle(MagicPalette.iron)
                     .frame(width: max(width * 0.22, 13), height: max(width * 0.22, 13))
@@ -144,7 +144,7 @@ struct CardTile: View {
                                                           lineWidth: arenaHand ? 0.8 : strokeWidth))
         .overlay(alignment: .topLeading) {
             if castOffered && !pending && !arenaHand {
-                Image(systemName: "arrow.up")
+                Image(sign: "arrow.up")
                     .font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
                     .padding(4).background(.black.opacity(0.85), in: Circle()).padding(3)
                     .allowsHitTesting(false).accessibilityHidden(true)
@@ -333,7 +333,7 @@ struct FaceDownMark: View {
     var body: some View {
         ZStack(alignment: .top) {
             RoundedRectangle(cornerRadius: 6).fill(Color.black.opacity(0.38))
-            Image(systemName: "eye.slash.fill")
+            Image(sign: "eye.slash.fill")
                 .font(.system(size: max(width * 0.13, 8), weight: .bold))
                 .foregroundStyle(MagicPalette.parchment)
                 .padding(max(width * 0.04, 3))
@@ -354,7 +354,7 @@ struct XmageCardIconStrip: View {
         VStack(spacing: max(cardWidth * 0.018, 1)) {
             ForEach(visibleIcons, id: \.self) { icon in
                 if icon.textBadge == "Menace" {
-                    Image(systemName: "person.2.fill")
+                    Image(sign: "person.2.fill")
                         .font(.system(size: iconSize * 0.75, weight: .bold))
                         .foregroundStyle(MagicPalette.parchment)
                         .frame(width: iconSize + 4, height: iconSize + 4)
@@ -399,7 +399,7 @@ struct TargetingStatusPill: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: "scope")
+            Image(sign: "scope")
                 .font(.system(size: 12, weight: .black))
             VStack(alignment: .leading, spacing: 1) {
                 Text("Choose a glowing target")
@@ -462,7 +462,7 @@ struct CardArtPlaceholder: View {
                                 endPoint: .bottomTrailing
                             )
                         )
-                    Image(systemName: loading ? "hourglass" : "sparkles")
+                    Image(sign: loading ? "hourglass" : "sparkles")
                         .font(.system(size: max(width * 0.18, 10), weight: .semibold))
                         .foregroundStyle(MagicPalette.antiqueGold.opacity(loading ? 0.34 : 0.42))
                 }
@@ -639,7 +639,7 @@ struct TokenCopyCardFace: View {
         ZStack {
             LinearGradient(colors: [MagicPalette.leather.opacity(0.78), MagicPalette.moss.opacity(0.62), MagicPalette.iron.opacity(0.86)],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
-            Image(systemName: loading ? "hourglass" : "sparkles")
+            Image(sign: loading ? "hourglass" : "sparkles")
                 .font(.system(size: max(width * 0.18, 10), weight: .semibold))
                 .foregroundStyle(MagicPalette.antiqueGold.opacity(loading ? 0.34 : 0.42))
         }

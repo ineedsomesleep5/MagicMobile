@@ -322,7 +322,7 @@ struct NativeDownloadsView: View {
                 Text(deck.name).font(ArenaMenuStyle.label(16, on ? .semibold : .regular))
                     .foregroundStyle(on ? ArenaMenuStyle.gold : ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 8)
-                if on { Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold) }
+                if on { Image(sign: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold) }
             }
             .padding(.leading, 16)
             .frame(height: 48).settingRule().contentShape(Rectangle())
@@ -387,7 +387,7 @@ struct NativeDownloadsView: View {
         Label {
             Text(text).font(ArenaMenuStyle.font(14, .medium))
         } icon: {
-            Image(systemName: ok ? "checkmark.seal.fill" : "exclamationmark.circle")
+            Image(sign: ok ? "checkmark.seal.fill" : "exclamationmark.circle")
                 .foregroundStyle(ok ? ArenaMenuStyle.gold : ArenaMenuStyle.loss)
         }
     }

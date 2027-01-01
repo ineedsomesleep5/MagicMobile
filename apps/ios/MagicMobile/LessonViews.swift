@@ -228,7 +228,7 @@ struct LessonListView: View {
             HStack(spacing: 16) {
                 Group {
                     if done {
-                        Image(systemName: "checkmark").font(.system(size: 18, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
+                        Image(sign: "checkmark").font(.system(size: 18, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
                     } else {
                         Text(number).font(ArenaMenuStyle.title(24)).foregroundStyle(next ? ArenaMenuStyle.gold : ArenaMenuStyle.dim)
                     }

@@ -37,7 +37,7 @@ struct PlayerPortrait: View {
         }
         .overlay(alignment: .bottom) {
             if player.isOut {
-                Image(systemName: "skull.fill")
+                Image(sign: "skull.fill")
                     .font(.system(size: size * 0.3, weight: .bold))
                     .foregroundStyle(.white)
                     .padding(3)

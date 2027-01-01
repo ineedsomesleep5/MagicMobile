@@ -246,7 +246,7 @@ struct GildedDeck: View {
             back(rotate: -11, x: -0.2)
             back(rotate: 9, x: 0.2)
             FoilCard(commander: commander, gilded: true, gilt: true, width: width)
-            Image(systemName: "trophy.fill")
+            Image(sign: "trophy.fill")
                 .font(.system(size: width * 0.3, weight: .bold))
                 .foregroundStyle(LinearGradient(colors: [Color(hex: 0xFFF1C4), Color(hex: 0xE8B955), Color(hex: 0x8A5A14)], startPoint: .top, endPoint: .bottom))
                 .shadow(color: .black.opacity(0.7), radius: 2, y: 1)
@@ -296,7 +296,7 @@ private struct PrizeSeal: View {
         ZStack {
             Circle().fill(earned ? AnyShapeStyle(LinearGradient(colors: [Color(hex: 0xFFE9A8), Color(hex: 0xD9A441)], startPoint: .top, endPoint: .bottom))
                                  : AnyShapeStyle(ArenaGlass.ground.opacity(0.9)))
-            Image(systemName: earned ? "checkmark" : "lock.fill")
+            Image(sign: earned ? "checkmark" : "lock.fill")
                 .font(.system(size: earned ? 12 : 11, weight: .heavy))
                 .foregroundStyle(earned ? Color(hex: 0x2A1700) : ArenaMenuStyle.gold)
         }

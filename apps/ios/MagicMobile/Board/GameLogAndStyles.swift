@@ -34,7 +34,7 @@ struct GameLogDrawer: View {
                 }
                 Spacer()
                 Button(action: close) {
-                    Image(systemName: "xmark")
+                    Image(sign: "xmark")
                 }
                 .buttonStyle(IconButtonStyle(small: true))
                 .accessibilityLabel("Close game log")
@@ -53,7 +53,7 @@ struct GameLogDrawer: View {
                             if arena && line.kind == .turn {
                                 ArenaLogTurnDivider(text: line.text).id(entry.id)
                             } else if arena && line.kind == .autoPass {
-                                Label(line.text, systemImage: "forward.fill")
+                                Label(line.text, sign: "forward.fill")
                                     .font(ArenaMenuStyle.title(12, .medium).italic())
                                     .foregroundStyle(LookSkin.look == .today ? .white.opacity(0.45) : ArenaGlass.text.opacity(0.7))
                                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -61,7 +61,7 @@ struct GameLogDrawer: View {
                             } else {
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                             if arena {
-                                Image(systemName: line.symbol)
+                                Image(sign: line.symbol)
                                     .font(.system(size: 12, weight: .bold))
                                     .foregroundStyle(line.tint)
                                     .frame(width: 18)

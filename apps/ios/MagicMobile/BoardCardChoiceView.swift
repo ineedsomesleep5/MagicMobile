@@ -217,7 +217,7 @@ struct BoardCardChoiceView: View {
             if tavern && TavernUIKit.available {
                 TavernSealLabel()
             } else {
-                Image(systemName: "xmark").frame(width: 44, height: 44)
+                Image(sign: "xmark").frame(width: 44, height: 44)
             }
         }
         .buttonStyle(.plain)
@@ -390,11 +390,11 @@ struct BoardCardChoiceView: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .accessibilityIdentifier("board.choice.order.\(top ? "top" : "bottom").\(id)")
-                        Button("Move earlier", systemImage: "chevron.up") { move(id, by: -1, top: top) }
+                        Button("Move earlier", sign: "chevron.up") { move(id, by: -1, top: top) }
                             .labelStyle(.iconOnly)
                             .frame(minWidth: 44, minHeight: 44)
                             .disabled(index == 0 || pendingActionId != nil)
-                        Button("Move later", systemImage: "chevron.down") { move(id, by: 1, top: top) }
+                        Button("Move later", sign: "chevron.down") { move(id, by: 1, top: top) }
                             .labelStyle(.iconOnly)
                             .frame(minWidth: 44, minHeight: 44)
                             .disabled(index == ids.count - 1 || pendingActionId != nil)
@@ -426,7 +426,7 @@ struct BoardCardChoiceView: View {
         return Button { toggleSelection(target.id) } label: {
             HStack(spacing: 10) {
                 if LookSkin.look == .today || isMarked {
-                    Image(systemName: LookSkin.look != .today ? "checkmark" : isMarked ? "checkmark.circle.fill" : "circle")
+                    Image(sign: LookSkin.look != .today ? "checkmark" : isMarked ? "checkmark.circle.fill" : "circle")
                         .foregroundStyle(accent)
                 }
                 VStack(alignment: .leading, spacing: 3) {
@@ -858,9 +858,9 @@ extension BoardCardChoiceView {
     private func arenaMoveArrows(_ id: String, ids: [String], top: Bool) -> some View {
         let index = ids.firstIndex(of: id) ?? 0
         return HStack(spacing: 0) {
-            Button("Move earlier", systemImage: "chevron.left") { move(id, by: -1, top: top) }
+            Button("Move earlier", sign: "chevron.left") { move(id, by: -1, top: top) }
                 .disabled(index == 0 || pendingActionId != nil)
-            Button("Move later", systemImage: "chevron.right") { move(id, by: 1, top: top) }
+            Button("Move later", sign: "chevron.right") { move(id, by: 1, top: top) }
                 .disabled(index == ids.count - 1 || pendingActionId != nil)
         }
         .labelStyle(.iconOnly)
@@ -887,8 +887,8 @@ extension BoardCardChoiceView {
                 .overlay(alignment: .top) {
                     if let order { ArenaCountBadge(count: order, size: 28).offset(y: -14) }
                     else if marked && !draftActive && LookSkin.look != .today {
-                        Image(systemName: "checkmark").font(.system(size: 14, weight: .heavy)).foregroundStyle(LookChip.words(on: true)).frame(width: 30, height: 28).background { LookChip(on: true) }.offset(y: -14)
-                    } else if marked && !draftActive { Image(systemName: "checkmark.circle.fill").font(.system(size: 24))
+                        Image(sign: "checkmark").font(.system(size: 14, weight: .heavy)).foregroundStyle(LookChip.words(on: true)).frame(width: 30, height: 28).background { LookChip(on: true) }.offset(y: -14)
+                    } else if marked && !draftActive { Image(sign: "checkmark.circle.fill").font(.system(size: 24))
                         .foregroundStyle(Color(red: 1, green: 0.82, blue: 0.4)).background(Circle().fill(.black)).offset(y: -12) }
                 }
                 .opacity(selectable ? 1 : 0.42)

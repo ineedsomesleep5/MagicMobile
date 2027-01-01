@@ -39,7 +39,7 @@ struct RankEmblem: View {
                     Circle().fill(RadialGradient(colors: [tier.tint, tier.shade], center: .init(x: 0.35, y: 0.3),
                                                  startRadius: 0, endRadius: size * 0.55))
                     Circle().strokeBorder(TavernPalette.brassLine, lineWidth: size * 0.06)
-                    Image(systemName: tier == .mythic ? "flame.fill" : "crown.fill")
+                    Image(sign: tier == .mythic ? "flame.fill" : "crown.fill")
                         .font(.system(size: size * 0.36, weight: .black))
                         .foregroundStyle(LinearGradient(colors: [.white.opacity(0.95), tier.tint], startPoint: .top, endPoint: .bottom))
                         .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
@@ -146,7 +146,7 @@ struct RankBadge: View {
             }
             if showsPips && !unplaced {
                 if position.tier == .mythic {
-                    Label("\(position.pips)", systemImage: "flame.fill")
+                    Label("\(position.pips)", sign: "flame.fill")
                         .font(.plaque(max(11, size * 0.13), .heavy))
                         .foregroundStyle(position.tier.tint)
                 } else {
@@ -331,7 +331,7 @@ struct SeasonBadgeShelf: View {
                 if let best {
                     SeasonBadgeView(badge: best, size: size * 1.2)
                         .overlay(alignment: .topTrailing) {
-                            Image(systemName: "pin.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
+                            Image(sign: "pin.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
                                 .accessibilityHidden(true)
                         }
                     if badges.count > 1 { Rectangle().fill(TavernPalette.brass.opacity(0.35)).frame(width: 1, height: size) }

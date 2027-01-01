@@ -28,7 +28,7 @@ struct DeckStudioValidationPanel: View {
     var body: some View {
         DeckStudioPanel {
             VStack(alignment: .leading, spacing: 12) {
-                Label("Ready to play?", systemImage: "checkmark.shield").font(.title2.weight(.semibold))
+                Label("Ready to play?", sign: "checkmark.shield").font(.title2.weight(.semibold))
                 Text(DeckStudioPlayText.panelCaption)
                     .font(.caption).foregroundStyle(DeckStudioPalette.secondaryInk)
                 if let prepared, !prepared.excluded.isEmpty {
@@ -37,7 +37,7 @@ struct DeckStudioValidationPanel: View {
                 }
                 if let value = currentReceipt {
                     Label(value.valid ? "Commander validation passed" : "Commander validation found issues",
-                          systemImage: value.valid ? "checkmark.circle" : "exclamationmark.triangle")
+                          sign: value.valid ? "checkmark.circle" : "exclamationmark.triangle")
                         .font(.subheadline.weight(.semibold))
                     DisclosureGroup("Validation details") {
                         Text("\(value.checkedAt.formatted(date: .abbreviated, time: .shortened)) · installed XMage · app \(value.appBuild). Applies to these playing cards and this engine build.")
@@ -67,7 +67,7 @@ struct DeckStudioValidationPanel: View {
                         .accessibilityIdentifier("deckStudio.validate")
                     // The same flow as the header button: it checks the deck when needed.
                     if let play, let prepared {
-                        Button(DeckStudioPlayText.play, systemImage: "play.fill") { play(prepared.playing) }
+                        Button(DeckStudioPlayText.play, sign: "play.fill") { play(prepared.playing) }
                             .buttonStyle(DeckStudioButtonStyle(primary: false))
                             .disabled(service.busy || state.checking || gameLive)
                             .accessibilityIdentifier("deckStudio.playtestValidated")

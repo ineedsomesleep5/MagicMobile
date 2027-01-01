@@ -46,11 +46,11 @@ struct ComboLoopOverlay: View {
     private func offer(_ round: [ComboStep]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 16, weight: .bold)).foregroundStyle(BrandTheme.brassGradient)
+                Image(sign: "arrow.triangle.2.circlepath").font(.system(size: 16, weight: .bold)).foregroundStyle(BrandTheme.brassGradient)
                 Text(String(localized: "Loop spotted")).font(ArenaMenuStyle.title(16, .black))
                 Spacer(minLength: 4)
                 Button { GameAudio.shared.play(.uiBack); session.declineComboLoop() } label: {
-                    Image(systemName: "xmark").font(.system(size: 12, weight: .black)).frame(width: 36, height: 36).contentShape(Rectangle())
+                    Image(sign: "xmark").font(.system(size: 12, weight: .black)).frame(width: 36, height: 36).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(String(localized: "Not now"))
@@ -59,7 +59,7 @@ struct ComboLoopOverlay: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(String(localized: "EACH ROUND")).font(ArenaMenuStyle.title(10, .heavy)).tracking(1.2).foregroundStyle(BrandTheme.brassGradient)
                 ForEach(Array(ComboLoop.preview(round).enumerated()), id: \.offset) { _, line in
-                    Label(line, systemImage: "chevron.right").labelStyle(PreviewLineStyle())
+                    Label(line, sign: "chevron.right").labelStyle(PreviewLineStyle())
                 }
             }
             .accessibilityElement(children: .combine)
@@ -125,7 +125,7 @@ struct ComboLoopOverlay: View {
             GameAudio.shared.play(.uiTick)
             withAnimation(.snappy) { action() }
         } label: {
-            Image(systemName: symbol).font(.system(size: 14, weight: .black))
+            Image(sign: symbol).font(.system(size: 14, weight: .black))
                 .frame(width: 40, height: 40)
                 .background {
                     if LookSkin.look != .today { LookWell(round: true) } else {
@@ -149,7 +149,7 @@ struct ComboLoopOverlay: View {
     private func running(_ run: OnDeviceSession.ComboRun) -> some View {
         VStack(spacing: 10) {
             HStack(spacing: 8) {
-                Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 16, weight: .bold)).foregroundStyle(BrandTheme.brassGradient)
+                Image(sign: "arrow.triangle.2.circlepath").font(.system(size: 16, weight: .bold)).foregroundStyle(BrandTheme.brassGradient)
                     .rotationEffect(.degrees(reduceMotion ? 0 : Double(run.done) * 90))
                     .animation(.easeInOut(duration: 0.3), value: run.done)
                 Text(title(run)).font(ArenaMenuStyle.title(16, .black)).monospacedDigit()
@@ -166,7 +166,7 @@ struct ComboLoopOverlay: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityIdentifier("comboLoop.rounds")
             Button { GameAudio.shared.play(.uiBack); session.stopComboLoop() } label: {
-                Label(String(localized: "Stop"), systemImage: "stop.fill").frame(maxWidth: .infinity)
+                Label(String(localized: "Stop"), sign: "stop.fill").frame(maxWidth: .infinity)
             }
             .buttonStyle(TavernButtonStyle(kind: .danger, compact: false))
             .accessibilityIdentifier("comboLoop.stop")
@@ -183,7 +183,7 @@ struct ComboLoopOverlay: View {
     /// left in view.
     private func runningBar(_ run: OnDeviceSession.ComboRun) -> some View {
         HStack(spacing: 10) {
-            Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 15, weight: .bold)).foregroundStyle(BrandTheme.brassGradient)
+            Image(sign: "arrow.triangle.2.circlepath").font(.system(size: 15, weight: .bold)).foregroundStyle(BrandTheme.brassGradient)
                 .rotationEffect(.degrees(reduceMotion ? 0 : Double(run.done) * 90))
                 .animation(.easeInOut(duration: 0.3), value: run.done)
             VStack(alignment: .leading, spacing: 3) {
@@ -214,7 +214,7 @@ struct ComboLoopOverlay: View {
         ZStack {
             Color.black.opacity(0.72).ignoresSafeArea().contentShape(Rectangle()).onTapGesture {}.accessibilityHidden(true)
             VStack(spacing: 12) {
-                Image(systemName: "crown.fill").font(.system(size: 30, weight: .bold)).foregroundStyle(BrandTheme.brassGradient)
+                Image(sign: "crown.fill").font(.system(size: 30, weight: .bold)).foregroundStyle(BrandTheme.brassGradient)
                 Text(String(localized: "Finishing the loop")).font(ArenaMenuStyle.title(20))
                 Text(String(localized: "Round \(min(run.done + 1, max(rounds, 1))) of \(max(rounds, 1))"))
                     .font(ArenaMenuStyle.title(14, .regular)).monospacedDigit().opacity(0.8)
@@ -243,11 +243,11 @@ struct ComboLoopOverlay: View {
 
     private func resultLine(_ text: String) -> some View {
         HStack(spacing: 10) {
-            Image(systemName: "checkmark.seal.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(BrandTheme.brassGradient)
+            Image(sign: "checkmark.seal.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(BrandTheme.brassGradient)
             Text(text).font(ArenaMenuStyle.title(13, .semibold)).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 4)
             Button { withAnimation { session.comboResult = nil } } label: {
-                Image(systemName: "xmark").font(.system(size: 11, weight: .black)).frame(width: 32, height: 32).contentShape(Rectangle())
+                Image(sign: "xmark").font(.system(size: 11, weight: .black)).frame(width: 32, height: 32).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Dismiss"))
