@@ -76,7 +76,8 @@ struct DeckStudioRootView: View {
     }
     private func colors(of entry: Entry) -> [String] {
         if let official = entry.official { return official.colors.map(String.init) }
-        return DeckStudioDraftPresentation.colors(NativeDeckDraft(deck: entry.record.deckList), metadata: metadata) ?? []
+        if entry.included, let precon = PreconCatalog.all.first(where: { "precon:\($0.id)" == entry.record.id }) { return precon.colors.map(String.init) }
+        return DeckStudioDraftPresentation.colors(NativeDeckDraft(deck: entry.record.deckList), metadata: metadata) ?? (metadata == nil ? DeckStudioDeckColors.unknown : [])
     }
     private func selectionID(_ record: DeckLibraryRecord, included: Bool) -> String { included ? record.id : "local:\(record.id)" }
     private var visible: [Entry] {
