@@ -200,6 +200,7 @@ struct BoardFXScene {
         case "opening": opening
         case "colours": colours
         case "staging": staging
+        case "masses": masses
         default: nil
         }
     }
@@ -545,6 +546,34 @@ struct BoardFXScene {
                 })])
         }
         return BoardFXScene("staging", [arrives(0), arrives(1), charges(blocked: false), charges(blocked: true), charges(blocked: false, last: true)])
+    }
+
+    /// What comes and goes at once, on a board as full as it gets in play.
+    static var masses: BoardFXScene {
+        let board = table(copies("m", 9), copies("t", 9), life: [38, 34])
+        func came(_ name: String, _ type: String, _ cost: String, rest: Double = 2.2, _ deed: @escaping (inout Board) -> Void) -> [(hold: Double, change: (inout Board) -> Void)] {
+            cast(name, type, cost, rest: rest, deed)
+        }
+        var again = board
+        again.turn = 7
+        return BoardFXScene("masses", [
+            (board, 0.6, came("Ghalta, Primal Hunger", "Legendary Creature — Elder Dinosaur", "{10}{G}{G}") {
+                $0.put(Card(id: "ghalta", name: "Ghalta, Primal Hunger", type: "Legendary Creature — Elder Dinosaur", cost: "{10}{G}{G}", power: 12, toughness: 12), 0)
+            }),
+            (board, 0.6, cast("Wrath of God", "Sorcery", "{2}{W}{W}", rules: "Destroy all creatures. They can't be regenerated.", rest: 3) { b in
+                for seat in ["m", "t"] { for i in 0..<9 { b.move("\(seat)-\(i)", to: seat == "m" ? 0 : 1, "graveyard") } }
+            }),
+            (board, 0.6, cast("Secure the Wastes", "Instant", "{X}{W}", rules: "Create X 1/1 white Warrior creature tokens.") { b in
+                for i in 0..<6 { var c = Card(id: "warrior-\(i)", name: "Warrior", type: "Token Creature — Warrior", power: 1, toughness: 1); c.token = true; b.put(c, 0) }
+            }),
+            (board, 0.6, cast("Boundless Realms", "Sorcery", "{6}{C}", rules: "Search your library for basic lands.") { b in
+                for (i, name) in ["Forest", "Island", "Plains", "Swamp"].enumerated() { b.put(land(name, "realm-\(i)"), 0) }
+            }),
+            (board, 0.6, came("Elspeth, Sun's Champion", "Legendary Planeswalker — Elspeth", "{4}{W}{W}") {
+                $0.put(Card(id: "elspeth", name: "Elspeth, Sun's Champion", type: "Legendary Planeswalker — Elspeth", cost: "{4}{W}{W}"), 0)
+            }),
+            (again, 0.8, [(2.2, { $0.turn = 8; $0.step = "upkeep" })]),
+        ])
     }
 }
 #endif

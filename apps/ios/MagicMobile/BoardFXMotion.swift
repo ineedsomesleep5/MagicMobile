@@ -232,6 +232,8 @@ struct BoardFXTileMove: Equatable {
         case swell, shrink
         /// Tapped down by something else.
         case shudder
+        /// Something heavy came down near it (`weight` 1) or far away (0): it hops and settles, tilted `way`.
+        case rock(weight: Double, way: Double)
     }
     let batch: Date
     let from: TimeInterval
@@ -245,6 +247,7 @@ struct BoardFXTileMove: Equatable {
         case .answer: return 0.26
         case .swell, .shrink: return 0.4
         case .shudder: return 0.36
+        case .rock: return 0.34
         }
     }
     var until: TimeInterval { from + length }
@@ -274,6 +277,8 @@ struct BoardFXTileMove: Equatable {
         case .answer: return BoardFXPose(scale: 1 + 0.1 * Self.bump(p))
         case .swell: return BoardFXPose(scale: 1 + 0.12 * Self.bump(min(1, p * 1.2)))
         case .shrink: return BoardFXPose(scale: 1 - 0.09 * Self.bump(p))
+        case let .rock(weight, way):
+            return BoardFXPose(y: -0.16 * weight * Self.bump(min(1, p * 1.9)), scale: 1 + 0.05 * weight * Self.bump(min(1, p * 1.9)), turn: 6 * weight * way * sin(p * .pi * 3) * (1 - p))
         case .shudder: return BoardFXPose(x: 0.045 * sin(p * .pi * 7) * (1 - p), scale: 1 - 0.05 * Self.bump(p))
         }
     }

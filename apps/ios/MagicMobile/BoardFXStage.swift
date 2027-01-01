@@ -16,6 +16,8 @@ struct BoardFXStage: View {
     /// No spell waits on the stack: one the board never saw there may show at its place.
     let stackEmpty: Bool
     let pullOrigins: [Int: CGRect]
+    /// The board as it was when a scene that bends it began.
+    var still: BoardFXSceneArt.Still? = nil
     let rect: (String) -> CGRect?
 
     var body: some View {
@@ -23,6 +25,7 @@ struct BoardFXStage: View {
         ZStack {
             Canvas { context, size in
                 for fx in running { drawUnder(fx, among: running, size: size, in: &context) }
+                drawScene(running, under: true, size: size, in: &context)
             }
             ForEach(scene(running, under: true)) { picture($0) }
             // In a stack of their own: their order among themselves never lifts them over the hits.
@@ -44,6 +47,7 @@ struct BoardFXStage: View {
                 BoardFXMoteView(color: mote.color, size: mote.size).position(mote.center).opacity(mote.opacity)
             }
             Canvas { context, size in
+                drawScene(running, under: false, size: size, in: &context)
                 drawWash(running, in: &context)
                 for fx in running { drawNumbers(fx, among: running, size: size, in: &context) }
                 drawName(running, size: size, in: &context)
@@ -67,10 +71,15 @@ struct BoardFXStage: View {
         try? await ShaderLibrary.mmDissolve(two, one, color).compile(as: .colorEffect)
         guard scenes else { return }
         try? await ShaderLibrary.mmPillar(two, one, one, one, color, one, one).compile(as: .colorEffect)
-        try? await ShaderLibrary.mmWhirl(two, one, one, color, color, one, one).compile(as: .colorEffect)
+        let picture = Shader.Argument.image(BoardFXSceneArt.blank)
+        try? await ShaderLibrary.mmWhirl(two, two, two, one, one, one, color, color, one, one, picture).compile(as: .colorEffect)
         try? await ShaderLibrary.mmSmoke(two, one, one, one, one, color, one).compile(as: .colorEffect)
         try? await ShaderLibrary.mmBlaze(two, two, one, one, one, one, one).compile(as: .colorEffect)
-        try? await ShaderLibrary.mmRoot(two, two, one, one, one, one, color, one).compile(as: .colorEffect)
+        try? await ShaderLibrary.mmBark(.floatArray([0, 0, 1, 0, 1, 1, 1, 1]), one, one, color, one).compile(as: .shapeStyle)
+        try? await ShaderLibrary.mmQuake(two, one, one, one, color, one, one).compile(as: .colorEffect)
+        try? await ShaderLibrary.mmWave(two, one, one, one, one, one, color, one, one).compile(as: .colorEffect)
+        try? await ShaderLibrary.mmGate(two, two, one, one, one, one, one, color, one, one).compile(as: .colorEffect)
+        try? await ShaderLibrary.mmDial(two, one, one, one, color, one, one).compile(as: .colorEffect)
     }
 
     // MARK: Time
@@ -186,6 +195,9 @@ struct BoardFXStage: View {
                 return Flying(id: "\(fx.id)", card: card, face: .permanent, size: from.size, center: place.center, pose: place.pose, lift: 1 + place.lift)
             case let .leftBattlefield(id, player, destination, _):
                 guard let from = rect(id) else { return nil }
+                // The whirl has its picture until it throws it out again.
+                let taken = swallowed(id, item, running)
+                if let taken, item.t > -0.12, item.t < taken { return nil }
                 if item.t < 0 {
                     // It stands where it was, and takes the hit, until its turn to go.
                     guard !running.contains(where: { other in
@@ -195,15 +207,16 @@ struct BoardFXStage: View {
                     let pose = BoardFXTileMove.pose(motion.moves[id] ?? [], now: now, origin: clock.origin(for:))
                     return Flying(id: "\(fx.id)", card: card, face: .permanent, size: from.size, center: middle(from), pose: pose, lift: 0)
                 }
-                guard let p = item.progress else { return nil }
+                guard var p = item.progress else { return nil }
+                if let taken { p = 0.1 + 0.9 * (item.t - taken) / max(0.05, item.fx.duration - taken) }
                 let to = destination == .hand ? anchors.handPoint(player) : destination == .library ? anchors.libraryPoint(player) : anchors.playerPoint(player)
                 var leaving = flight(item, card: card, kind: .depart(from: from, to: to, destination: destination), progress: p)
                 if case let .dissolve(burnt, _) = leaving?.shading {
                     switch scene(of: item.effect.start, running) {
-                    case .black: leaving?.shading = .dissolve(progress: burnt, edge: Self.violet)
+                    case .black: leaving?.shading = .dissolve(progress: burnt, edge: BoardFXSceneArt.violet)
                     // Taken up in the column as it goes.
                     case .white:
-                        leaving?.shading = .dissolve(progress: burnt, edge: Self.holy)
+                        leaving?.shading = .dissolve(progress: burnt, edge: BoardFXSceneArt.holy)
                         leaving?.center.y -= from.height * 1.5 * p * p
                     default: break
                     }

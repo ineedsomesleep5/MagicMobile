@@ -126,6 +126,7 @@ extension BoardFXState {
     /// What a snapshot says beside its cards and its stack.
     struct Table: Equatable {
         var active: String?
+        var turn: Int?
         var over = false
         /// Players out of the game, and when it is over everyone who didn't win.
         var out: Set<String> = []
@@ -140,6 +141,7 @@ extension BoardFXState {
 
         init(snapshot: GameSnapshot) {
             active = snapshot.activePlayerId
+            turn = snapshot.turn
             over = snapshot.isCompleted
             for player in snapshot.players {
                 if player.isOut { out.insert(player.playerId) }

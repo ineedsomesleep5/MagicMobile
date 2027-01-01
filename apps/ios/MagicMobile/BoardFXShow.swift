@@ -17,6 +17,17 @@ struct BoardFXShow: Equatable {
         case crush
         /// The hit that ends the game.
         case finale
+        /// A creature of seven power or more lands.
+        case giant
+        /// Most of a table goes at once.
+        case wipe
+        /// Four or more tokens come at once.
+        case swarm
+        /// Three or more lands come at once, or ten mana is in the pool.
+        case ramp
+        case walker
+        /// The same player's turn again.
+        case extraTurn
 
         var isColour: Bool { [.white, .blue, .black, .red, .green].contains(self) }
     }
@@ -25,6 +36,8 @@ struct BoardFXShow: Equatable {
     struct Mark: Equatable {
         let target: BoardFXStrikeTarget
         var at: TimeInterval = 0
+        /// The mana a land stands for, "W" to "G".
+        var color: String? = nil
     }
 
     let kind: Kind
@@ -32,6 +45,8 @@ struct BoardFXShow: Equatable {
     /// The object on the stack or the card it comes from, and whose it is.
     let source: String
     var controllerID: String? = nil
+    /// The light it has, where that is the card's and not the scene's.
+    var tint: BoardFXTint? = nil
     /// From its start until the deed itself: a line arrives, a blow lands.
     var deed: TimeInterval = 0
     /// What a card does after its first time in a game.
@@ -53,13 +68,20 @@ struct BoardFXShow: Equatable {
     /// What is left of it after the deed.
     private var tail: TimeInterval {
         switch kind {
-        case .white, .blue, .black, .red, .green: return (short ? 0.35 : 0.75) + (marks.map(\.at).max() ?? 0)
+        case .white, .blue, .black, .red, .green: return (short ? 0.35 : 0.75) + last
         case .commander: return short ? 0.6 : 1.4
         case .arrival: return 0.45
         case .crush: return 0.55
         case .finale: return Self.finale
+        case .giant: return short ? 0.25 : 0.45
+        case .wipe: return 0.5 + last
+        case .swarm: return (short ? 0.25 : 0.4) + last
+        case .ramp: return 0.8 + last
+        case .walker: return short ? 0.25 : 0.65
+        case .extraTurn: return 1
         }
     }
+    private var last: TimeInterval { marks.map(\.at).max() ?? 0 }
 
     var length: TimeInterval { cut.map { $0 + Self.cutFade } ?? deed + tail }
 
@@ -90,11 +112,16 @@ struct BoardFXShow: Equatable {
         case .black: depth = 0.3
         case .commander, .finale: depth = 0.65
         case .arrival: depth = 0
-        case .crush: depth = 0.5
+        case .crush, .walker: depth = 0.5
+        case .wipe, .extraTurn: depth = 0.45
+        case .giant, .swarm, .ramp: depth = 0.35
         }
         let whole = deed + tail
         return depth * (short ? 0.7 : 1) * Self.smooth(t / 0.2) * Self.smooth((whole - t) / 0.25) * presence(at: t)
     }
+
+    /// The cards it is about stay lit. What a whirl or a wipe takes goes with the table.
+    var lights: Bool { kind != .blue && kind != .wipe }
 
     /// The camera's most: how near the board comes. 1 stays where it is.
     var nearest: Double {
@@ -103,9 +130,9 @@ struct BoardFXShow: Equatable {
         case .commander, .crush: return 1.12
         case .finale: return 1.2
         case .red: return 1.07
-        case .green, .white, .blue: return 1.05
+        case .green, .white, .blue, .walker, .giant: return 1.05
         case .black: return 1.04
-        case .arrival: return 1
+        case .arrival, .wipe, .swarm, .ramp, .extraTurn: return 1
         }
     }
 
@@ -120,8 +147,8 @@ struct BoardFXShow: Equatable {
     var bends: TimeInterval? {
         guard !short else { return nil }
         switch kind {
-        case .blue, .crush: return deed + (kind == .crush ? BoardFXForce.crushing.stop : 0)
-        case .arrival: return deed
+        case .crush: return deed + BoardFXForce.crushing.stop
+        case .arrival, .giant: return deed
         case .finale: return deed + Self.held
         default: return nil
         }
@@ -135,10 +162,25 @@ struct BoardFXShow: Equatable {
     /// The last hit is held in two colours.
     func isHeld(at t: TimeInterval) -> Bool { kind == .finale && t >= deed && t < deed + Self.held }
 
-    /// How much of a colour's picture there is: in with the deed, out with the scene.
+    /// A flash in the look's own warm light over the whole table, never white and one a scene: 0 to `brightest`.
+    static let brightest = 0.55
+    func flash(at t: TimeInterval) -> Double {
+        guard !short, cut == nil else { return 0 }
+        let since: TimeInterval
+        switch kind {
+        case .arrival, .giant: since = t - deed
+        case .walker: since = t - deed + 0.15
+        case .extraTurn: since = t - 0.55
+        default: return 0
+        }
+        guard since > 0, since < 0.3 else { return 0 }
+        return Self.brightest * min(1, since / 0.034) * pow(1 - since / 0.3, 2)
+    }
+
+    /// How much of a scene's picture there is: in with the deed, out with the scene.
     func colour(at t: TimeInterval) -> Double {
         guard t > 0, t < length else { return 0 }
-        return Self.smooth((deed + tail - t) / (short ? 0.18 : 0.3)) * presence(at: t)
+        return Self.smooth((deed + tail - t) / (kind.isColour && !short ? 0.3 : 0.16)) * presence(at: t)
     }
 
     static func smooth(_ t: Double) -> Double { let u = min(max(t, 0), 1); return u * u * (3 - 2 * u) }
@@ -151,12 +193,10 @@ struct BoardFXShow: Equatable {
         return (parts.first ?? name, parts.count > 1 ? parts[1] : "")
     }
 
-    /// How many letters of a name stand at `t`, and how far the newest has come: one every three frames, all by 0.9 s.
-    static func letters(_ count: Int, at t: TimeInterval) -> (standing: Int, newest: Double) {
-        guard count > 0, t >= 0.1 else { return (0, 0) }
-        let step = min(0.05, 0.75 / Double(count)), place = (t - 0.1) / step
-        return (min(count, Int(place) + 1), min(1, (place - Double(min(count - 1, Int(place)))) * step / 0.09))
-    }
+    /// When letter `index` of a name begins to come down: one after another, all of them standing by 0.95 s.
+    static func letter(_ index: Int, of count: Int) -> TimeInterval { 0.1 + Double(index) * min(0.06, 0.69 / Double(max(1, count))) }
+    /// How long one takes to land.
+    static let landing: TimeInterval = 0.16
 }
 
 /// What has been shown in this game, so a card plays its scene in full once.
@@ -172,6 +212,9 @@ enum BoardFXShowReader {
     static let several = 3
     static let manaValue = 4
     static let growth = 4
+    static let giant = 7, tokens = 4, lands = 3, mana = 10
+    /// How many a colour's picture is drawn for. More than that go as one wave.
+    static let pictures = 6
 
     /// The one show of this update and when it starts (seconds after the update), or none. `scheduled` is only read.
     static func show(from old: BoardFXState, to new: BoardFXState, scheduled: [ScheduledBoardFX], commanders: Set<String> = []) -> (show: BoardFXShow, at: TimeInterval)? {
@@ -186,7 +229,74 @@ enum BoardFXShowReader {
             guard case let .enteredBattlefield(id, player, _, _, _) = fx.event, let card = new.cards[id], !card.isToken, commanders.contains(card.name) else { continue }
             return begin(BoardFXShow(kind: .arrival, marks: [.init(target: .card(id))], source: id, controllerID: player), deed: fx.landing, from: 0)
         }
-        return colour(old, new, scheduled)
+        if let was = old.table.turn, was > 0, new.table.turn == was + 1, let player = new.table.active, player == old.table.active {
+            return (BoardFXShow(kind: .extraTurn, marks: [], source: player, controllerID: player), 0)
+        }
+        let scene = colour(old, new, scheduled), wave = wipe(old, new, scheduled)
+        // The smoke takes any number of them.
+        if let wave, wave.0.marks.count > pictures, scene?.0.kind != .black { return wave }
+        return scene ?? landing(new, scheduled) ?? wave ?? crowd(old, new, scheduled) ?? ramp(old, new, scheduled)
+    }
+
+    // MARK: What comes and goes at once
+
+    /// The spell that is gone from the stack, if it is one alone.
+    private static func resolved(_ old: BoardFXState, _ new: BoardFXState) -> BoardFXState.StackItem? {
+        let waiting = Set(new.stack.map(\.id)), gone = old.stack.filter { !waiting.contains($0.id) }
+        return gone.count == 1 ? gone[0] : nil
+    }
+
+    private static func landing(_ new: BoardFXState, _ scheduled: [ScheduledBoardFX]) -> (BoardFXShow, TimeInterval)? {
+        let came = scheduled.compactMap { fx -> (fx: ScheduledBoardFX, card: BoardFXState.Card)? in
+            guard case let .enteredBattlefield(id, _, _, _, _) = fx.event, let card = new.cards[id] else { return nil }
+            return (fx, card)
+        }
+        func show(_ kind: BoardFXShow.Kind, _ one: (fx: ScheduledBoardFX, card: BoardFXState.Card)) -> (BoardFXShow, TimeInterval) {
+            begin(BoardFXShow(kind: kind, marks: [.init(target: .card(one.card.id))], source: one.card.id, controllerID: one.card.playerID, tint: one.card.tint), deed: one.fx.landing, from: 0)
+        }
+        if let walker = came.first(where: { $0.card.isPlaneswalker }) { return show(.walker, walker) }
+        guard let largest = came.filter({ $0.card.isCreature }).max(by: { ($0.card.power ?? 0) < ($1.card.power ?? 0) }), (largest.card.power ?? 0) >= giant else { return nil }
+        return show(.giant, largest)
+    }
+
+    private static func wipe(_ old: BoardFXState, _ new: BoardFXState, _ scheduled: [ScheduledBoardFX]) -> (BoardFXShow, TimeInterval)? {
+        // What falls in a fight falls one by one.
+        guard !scheduled.contains(where: { $0.strike != nil }) else { return nil }
+        let leaving = scheduled.filter { if case .leftBattlefield = $0.event { return true }; return false }.sorted { $0.delay < $1.delay }
+        guard leaving.count >= BoardFXScheduler.sweepMinimum, let first = leaving.first else { return nil }
+        let by = resolved(old, new)
+        return begin(BoardFXShow(kind: .wipe, marks: leaving.map { .init(target: .card($0.event.subjectID), at: $0.delay - first.delay) }, source: by?.id ?? first.event.subjectID,
+                                 controllerID: by?.controllerID, tint: by?.tint), deed: first.delay, from: 0)
+    }
+
+    private static func crowd(_ old: BoardFXState, _ new: BoardFXState, _ scheduled: [ScheduledBoardFX]) -> (BoardFXShow, TimeInterval)? {
+        let came = arrivals(new, scheduled) { $0.isToken }
+        guard let (player, marks, first) = came, marks.count >= tokens, case let .card(id) = marks[0].target else { return nil }
+        // Who made them: what has just left the stack, else whatever is on it.
+        return begin(BoardFXShow(kind: .swarm, marks: marks.filter { $0.at <= 0.35 }, source: resolved(old, new)?.id ?? id, controllerID: player, tint: new.cards[id]?.tint), deed: first, from: 0)
+    }
+
+    private static func ramp(_ old: BoardFXState, _ new: BoardFXState, _ scheduled: [ScheduledBoardFX]) -> (BoardFXShow, TimeInterval)? {
+        if let (player, marks, first) = arrivals(new, scheduled, where: { $0.isLand }), marks.count >= lands, case let .card(id) = marks[0].target {
+            return (BoardFXShow(kind: .ramp, marks: marks.filter { $0.at <= 0.35 }, source: resolved(old, new)?.id ?? id, controllerID: player), first)
+        }
+        for player in new.table.mana.keys.sorted() {
+            guard new.table.mana[player, default: [:]].values.reduce(0, +) >= mana, old.table.mana[player, default: [:]].values.reduce(0, +) < mana else { continue }
+            let marks = new.cards.values.filter { $0.zone == .battlefield && $0.playerID == player && $0.isLand && $0.tapped }.sorted { ($0.place, $0.id) < ($1.place, $1.id) }
+                .prefix(8).enumerated().map { BoardFXShow.Mark(target: .card($0.element.id), at: Double($0.offset) * 0.03, color: $0.element.landColors.first) }
+            return marks.isEmpty ? nil : (BoardFXShow(kind: .ramp, marks: marks, source: "mana", controllerID: player), 0)
+        }
+        return nil
+    }
+
+    /// What came to one player at once, in order, and when the first of it lands.
+    private static func arrivals(_ new: BoardFXState, _ scheduled: [ScheduledBoardFX], where wanted: (BoardFXState.Card) -> Bool) -> (player: String, marks: [BoardFXShow.Mark], first: TimeInterval)? {
+        var came: [String: [(card: BoardFXState.Card, at: TimeInterval)]] = [:]
+        for fx in scheduled {
+            if case let .enteredBattlefield(id, player, _, _, _) = fx.event, let card = new.cards[id], wanted(card) { came[player, default: []].append((card, fx.landing)) }
+        }
+        guard let most = came.max(by: { ($0.value.count, $1.key) < ($1.value.count, $0.key) }), let first = most.value.map(\.at).min() else { return nil }
+        return (most.key, most.value.sorted { $0.at < $1.at }.map { .init(target: .card($0.card.id), at: $0.at - first, color: $0.card.landColors.first) }, first)
     }
 
     /// Starts a show so that its deed falls on `deed`, with as much lead as there is time for.
@@ -288,6 +398,8 @@ enum BoardFXShowReader {
             }
             let key = "\(show.kind.key)|\(name)"
             if memory.seen.contains(key) || speed == .fast { show.short = true }
+            // More lands are no news.
+            if show.kind == .ramp, show.short { return nil }
             memory.seen.insert(key)
         }
         // The short form starts nearer its deed, which stays where it is.

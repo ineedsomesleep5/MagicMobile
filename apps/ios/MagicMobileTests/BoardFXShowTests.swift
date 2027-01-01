@@ -110,18 +110,20 @@ final class BoardFXShowTests: XCTestCase {
     }
 
     func testTheTableIsBackAsItWas() {
-        let kinds: [BoardFXShow.Kind] = [.white, .blue, .black, .red, .green, .commander("X"), .arrival, .crush, .finale]
+        let kinds: [BoardFXShow.Kind] = [.white, .blue, .black, .red, .green, .commander("X"), .arrival, .crush, .finale, .giant, .wipe, .swarm, .ramp, .walker, .extraTurn]
         for kind in kinds {
             let show = BoardFXShow(kind: kind, marks: [.init(target: .card("x"))], source: "s", deed: 0.2)
             for t in [-0.1, 0, show.length, show.length + 1] {
                 XCTAssertEqual(show.camera(at: t), 1, accuracy: 0.0001)
                 XCTAssertEqual(show.dim(at: t), 0, accuracy: 0.0001)
                 XCTAssertNil(show.bend(at: t))
+                XCTAssertEqual(show.flash(at: t), 0, accuracy: 0.0001)
             }
             for step in 0...100 {
                 let t = show.length * Double(step) / 100
                 XCTAssertLessThanOrEqual(show.dim(at: t), 0.65)
                 XCTAssertLessThanOrEqual(show.camera(at: t), 1.2)
+                XCTAssertLessThanOrEqual(show.flash(at: t), BoardFXShow.brightest, "never a white screen")
             }
         }
     }
@@ -139,11 +141,10 @@ final class BoardFXShowTests: XCTestCase {
     func testLettersStandInTime() {
         XCTAssertEqual(BoardFXShow.title("Jadzia, Somebody Else").name, "Jadzia")
         XCTAssertEqual(BoardFXShow.title("Jadzia, Somebody Else").epithet, "Somebody Else")
-        XCTAssertEqual(BoardFXShow.letters(6, at: 0).standing, 0)
-        XCTAssertEqual(BoardFXShow.letters(6, at: 0.101).standing, 1)
+        XCTAssertEqual(BoardFXShow.letter(0, of: 6), 0.1)
         for count in [1, 6, 24, 40] {
-            XCTAssertEqual(BoardFXShow.letters(count, at: 0.95).standing, count)
-            XCTAssertEqual(BoardFXShow.letters(count, at: 0.95).newest, 1)
+            for index in 1..<max(2, count) { XCTAssertGreaterThan(BoardFXShow.letter(index, of: count), BoardFXShow.letter(index - 1, of: count), "one after another") }
+            XCTAssertLessThanOrEqual(BoardFXShow.letter(count - 1, of: count) + BoardFXShow.landing, 0.9501)
         }
     }
 
@@ -165,6 +166,86 @@ final class BoardFXShowTests: XCTestCase {
         let cast = BoardFXState.StackItem(id: "c", name: "Boss", controllerID: "a", tint: .red)
         XCTAssertEqual(show(state(), state(stack: [cast]), commanders: ["Boss"])?.show.kind, .commander("Boss"))
         XCTAssertEqual(show(state(stack: [cast]), state([card("boss", "a", name: "Boss")]), commanders: ["Boss"])?.show.kind, .arrival)
+    }
+
+    // MARK: What comes and goes at once
+
+    private func token(_ id: String, _ player: String = "a") -> Card { var card = card(id, player, power: 1, name: "Soldier"); card.isToken = true; return card }
+
+    func testSevenPowerLandsAndAPlaneswalkerArrives() {
+        XCTAssertEqual(show(state(stack: [spell("G")]), state([card("big", "a", power: 7)]))?.show.kind, .giant)
+        XCTAssertNil(show(state(stack: [spell("G")]), state([card("big", "a", power: 6)])))
+        XCTAssertNil(show(state([card("big", "a", power: 7)]), state([card("big", "a", power: 9)])), "it was there")
+        var walker = card("w", "a", creature: false)
+        walker.isPlaneswalker = true
+        XCTAssertEqual(show(state(stack: [spell("W")]), state([walker, card("big", "a", power: 8)]))?.show.kind, .walker)
+        let lengths = [(BoardFXShow.Kind.giant, (0.7, 0.4)), (.walker, (0.9, 0.4))]
+        for (kind, length) in lengths {
+            var show = BoardFXShow(kind: kind, marks: [.init(target: .card("x"))], source: "x", deed: BoardFXShow.lead)
+            XCTAssertEqual(show.length, length.0, accuracy: 0.001)
+            show.short = true
+            show.deed = BoardFXShow.shortLead
+            XCTAssertEqual(show.length, length.1, accuracy: 0.001)
+            XCTAssertEqual(show.flash(at: show.deed + 0.03), 0, "the short form has no flash")
+        }
+    }
+
+    func testAWipeIsOneWave() throws {
+        let ids = (0..<8).map { "x\($0)" }, old = state(ids.map { card($0) }, stack: [spell("W")]), new = state(ids.map { card($0, zone: .graveyard) })
+        XCTAssertEqual(show(old, new)?.show.kind, .wipe, "a white spell that destroys has no column")
+        XCTAssertEqual(show(state(ids.map { card($0) }, stack: [spell("W")]), state(ids.map { card($0, zone: .exile) }))?.show.kind, .wipe, "more than a colour is drawn for")
+        XCTAssertEqual(show(state(ids.map { card($0) }, stack: [spell("B")]), new)?.show.kind, .black, "smoke takes them all")
+        XCTAssertNil(show(state([card("x"), card("y")]), state([card("x", zone: .graveyard), card("y", zone: .graveyard)])), "two")
+        // The times are those of today; the cards take them in the order they lie in.
+        let plan = schedule(old, new), places = Dictionary(uniqueKeysWithValues: zip(ids, [5, 1, 7, 3, 0, 6, 2, 4].map(Double.init)))
+        for upward in [false, true] {
+            let swept = BoardFXScheduler.sweep(plan, upward: upward) { places[$0] }
+            XCTAssertEqual(swept.map(\.delay).sorted(), plan.map(\.delay).sorted())
+            XCTAssertEqual(swept.map(\.end).max(), plan.map(\.end).max(), "no longer than it was")
+            XCTAssertEqual(swept.map(\.id), plan.map(\.id))
+            let order = swept.filter { if case .leftBattlefield = $0.event { return true }; return false }.sorted { $0.delay < $1.delay }.compactMap { places[$0.event.subjectID] }
+            XCTAssertEqual(order, upward ? order.sorted(by: >) : order.sorted())
+        }
+        XCTAssertEqual(BoardFXScheduler.sweep(plan, upward: true) { $0 == "x3" ? nil : 1 }, plan, "a card nobody can place: as it was")
+    }
+
+    func testTokensLandsAndMana() {
+        XCTAssertEqual(show(state(stack: [spell("W")]), state((0..<4).map { token("t\($0)") }))?.show.kind, .swarm)
+        XCTAssertNil(show(state(stack: [spell("W")]), state((0..<3).map { token("t\($0)") })))
+        XCTAssertNil(show(state(stack: [spell("W")]), state((0..<4).map { token("t\($0)", $0 % 2 == 0 ? "a" : "b") })), "two each")
+        let lands = (0..<3).map { card("l\($0)", "a", land: true) }
+        XCTAssertEqual(show(state(stack: [spell("")]), state(lands))?.show.kind, .ramp)
+        XCTAssertEqual(show(state(stack: [spell("G")]), state(lands))?.show.kind, .green, "a green spell has its roots")
+        XCTAssertNil(show(state(stack: [spell("")]), state(Array(lands.prefix(2)))))
+        var tapped = lands
+        for i in tapped.indices { tapped[i].tapped = true }
+        func pool(_ had: Int, _ has: Int) -> BoardFXShow.Kind? { show(state(lands) { $0.mana = ["a": ["G": had]] }, state(tapped) { $0.mana = ["a": ["G": has - 2, "C": 2]] })?.show.kind }
+        XCTAssertEqual(pool(8, 10), .ramp)
+        XCTAssertNil(pool(6, 9))
+        XCTAssertNil(pool(10, 12), "once, as it is reached")
+    }
+
+    func testAnExtraTurn() {
+        func turn(_ from: Int, _ to: Int, _ player: String = "a") -> BoardFXShow.Kind? { show(state { $0.turn = from }, state { $0.turn = to; $0.active = player })?.show.kind }
+        XCTAssertEqual(turn(5, 6), .extraTurn)
+        XCTAssertNil(turn(5, 6, "b"))
+        XCTAssertNil(turn(5, 7), "somebody else's turn went by unseen")
+        XCTAssertNil(turn(5, 5))
+        XCTAssertNil(turn(0, 1), "the game begins")
+    }
+
+    func testMoreLandsAreNoNews() {
+        var memory = BoardFXShowMemory()
+        let ramp = BoardFXShow(kind: .ramp, marks: [], source: "l"), start = Date(timeIntervalSinceReferenceDate: 0)
+        XCTAssertNotNil(BoardFXShowReader.admit((ramp, 0), name: "Claim", now: start, speed: .standard, memory: &memory))
+        XCTAssertNil(BoardFXShowReader.admit((ramp, 0), name: "Claim", now: start.addingTimeInterval(20), speed: .standard, memory: &memory))
+    }
+
+    func testTheTableRocksAndLiesStillAgain() {
+        let rock = BoardFXTileMove(batch: .distantPast, from: 0, kind: .rock(weight: 1, way: 1))
+        XCTAssertLessThan(rock.pose(at: 0.08).y, -0.1)
+        XCTAssertEqual(rock.pose(at: rock.length), .rest)
+        XCTAssertEqual(rock.pose(at: -0.01), .rest)
     }
 
     // MARK: How often

@@ -12,6 +12,8 @@ final class BoardFXPlaces {
     var seats: [String: CGRect] = [:]
     /// This table has scenes: one of the new looks, held upright.
     var staged = false
+    /// The screen before a whirl opened, and which effect it was taken for.
+    var still: (id: Int, picture: BoardFXSceneArt.Still)?
 
     func rect(_ target: BoardFXStrikeTarget) -> CGRect? {
         switch target {
@@ -41,79 +43,109 @@ extension BoardFXStage {
         }
     }
 
-    static let scenePictures = 6
+    private var light: BoardFXSceneArt.Light { .init(bright: surface.brightTable) }
+    /// The look's own light. A pale look's is paper, which is no light on a pale table.
+    private var warm: Color { surface.brightTable ? BoardFXPainter.gold : surface.flare }
 
-    /// The colours' pictures. Water and roots lie under the cards that fly, and so does the smoke they are lost in; light and fire stand over them.
-    func scene(_ running: [Running], under: Bool) -> [Burst] {
-        guard surface.strength > 0, let (item, show) = show(running), item.fx.usesMotion, show.kind.isColour else { return [] }
-        let t = item.t - show.deed, life = show.colour(at: item.t), solid = surface.brightTable ? 1.0 : 0
-        // The short form is the same picture, run faster.
-        let pace = show.short ? 1.7 : 1.0
-        guard life > 0 else { return [] }
-        let marks = show.marks.prefix(Self.scenePictures).enumerated().compactMap { index, mark in tile(mark.target).map { (index: index, rect: $0, t: (t - mark.at) * pace) } }
+    /// What a scene is drawn from: the tiles it happens to, how long ago, and how much of it there is.
+    private struct Scene {
+        let id: Int
+        let show: BoardFXShow
+        let spots: [BoardFXSceneArt.Spot]
+        /// Since its deed, in the scene's own time: the short form is the same picture, run faster.
+        let t: TimeInterval
+        let life: Double
+        let size: CGFloat
+    }
+
+    private func scene(_ running: [Running]) -> Scene? {
+        guard surface.strength > 0, let (item, show) = show(running), item.fx.usesMotion else { return nil }
+        let life = show.colour(at: item.t), pace = show.short && show.kind != .wipe && show.kind != .extraTurn ? 1.7 : 1.0, t = item.t - show.deed
+        guard life > 0 else { return nil }
+        let spots = show.marks.prefix(show.kind.isColour ? BoardFXShowReader.pictures : 40).enumerated().compactMap { index, mark in
+            tile(mark.target).map { BoardFXSceneArt.Spot(rect: $0, t: (t - mark.at) * pace, seed: Double((item.id &* 7 &+ index &* 13) % 89) + 0.5, color: mark.color.map(BoardFXMoteView.light)) }
+        }
         // One thing alone gets the larger picture.
-        let size = surface.strength * (marks.count == 1 ? 1.35 : 1)
-        func seed(_ index: Int) -> Double { Double((item.id &* 7 &+ index &* 13) % 89) + 0.5 }
-        func picture(_ id: String, _ frame: CGRect, _ shader: Shader) -> Burst { Burst(id: "\(item.id)-\(id)", frame: frame, shader: shader) }
+        return Scene(id: item.id, show: show, spots: spots, t: t * pace, life: life, size: surface.strength * (spots.count == 1 && show.kind.isColour ? 1.35 : 1))
+    }
+
+    /// The scenes' pictures. Water, the dark and a planeswalker's way lie under the cards that fly; light, fire and dust stand over them.
+    func scene(_ running: [Running], under: Bool) -> [Burst] {
+        guard let scene = scene(running) else { return [] }
+        let show = scene.show, life = scene.life, size = scene.size, seed = Double(scene.id % 89) + 0.5
+        func burst(_ id: String, _ piece: BoardFXSceneArt.Piece) -> Burst { Burst(id: "\(scene.id)-\(id)", frame: piece.frame, shader: piece.shader) }
+        func each(_ id: String, _ piece: (BoardFXSceneArt.Spot) -> BoardFXSceneArt.Piece) -> [Burst] { scene.spots.enumerated().map { burst("\(id)\($0.offset)", piece($0.element)) } }
 
         switch (show.kind, under) {
-        case (.white, false):
-            return marks.map { mark in
-                let wide = mark.rect.width * size, frame = CGRect(x: mark.rect.midX - wide * 1.5, y: 0, width: wide * 3, height: mark.rect.maxY + wide * 0.5)
-                return picture("pillar\(mark.index)", frame, ShaderLibrary.mmPillar(.float2(frame.width / 2, mark.rect.maxY - mark.rect.height * 0.12), .float(wide), .float(mark.t), .float(life),
-                                                                                    .color(Self.holy), .float(seed(mark.index)), .float(solid)))
-            }
+        case (.white, false): return each("pillar") { BoardFXSceneArt.pillar($0, size: size, life: life, light: light) }
         case (.blue, true):
-            return marks.map { mark in
-                let side = max(mark.rect.width, mark.rect.height) * 2.3 * size
-                let frame = CGRect(x: mark.rect.midX - side / 2, y: mark.rect.midY - side / 2, width: side, height: side)
-                return picture("whirl\(mark.index)", frame, ShaderLibrary.mmWhirl(.float2(frame.size), .float(mark.t), .float(life), .color(Self.water), .color(Self.deep),
-                                                                                  .float(seed(mark.index)), .float(solid)))
-            }
+            let t = scene.t / (show.short ? 1.7 : 1) + show.deed
+            return each("whirl") { BoardFXSceneArt.whirl($0, size: size, life: life, dark: show.dim(at: t), still: still, light: light) }
         case (.black, true):
-            let frame = CGRect(origin: .zero, size: anchors.screen), middle = focus(show)
+            let t = scene.t / (show.short ? 1.7 : 1) + show.deed, frame = CGRect(origin: .zero, size: anchors.screen), middle = focus(show)
             // It closes until the cards are lost in it, and opens again.
-            let shut = show.short ? 0.62 : 0.84, left = show.length - item.t
-            let close = (0.26 + (shut - 0.26) * BoardFXShow.smooth(item.t / (show.short ? 0.22 : 0.42))) * BoardFXShow.smooth(item.t / 0.08)
-                * BoardFXShow.smooth(left / (show.short ? 0.25 : 0.36)) * show.presence(at: item.t)
-            return [picture("smoke", frame, ShaderLibrary.mmSmoke(.float2(middle.x, middle.y), .float(frame.height * 0.46), .float(item.t * pace), .float(close), .float(anchors.viewerHandPoint.y - 20), .color(Self.violet), .float(seed(0))))]
+            let shut = show.short ? 0.62 : 0.84, left = show.length - t
+            let close = (0.26 + (shut - 0.26) * BoardFXShow.smooth(t / (show.short ? 0.22 : 0.42))) * BoardFXShow.smooth(t / 0.08)
+                * BoardFXShow.smooth(left / (show.short ? 0.25 : 0.36)) * show.presence(at: t)
+            return [Burst(id: "\(scene.id)-smoke", frame: frame, shader: ShaderLibrary.mmSmoke(.float2(middle.x, middle.y), .float(frame.height * 0.46), .float(t * (show.short ? 1.7 : 1)), .float(close), .float(anchors.viewerHandPoint.y - 20), .color(BoardFXSceneArt.violet), .float(seed)))]
         case (.red, false):
-            return marks.flatMap { mark -> [Burst] in
-                let w = mark.rect.width * size, h = mark.rect.height * size
-                let frame = CGRect(x: mark.rect.midX - w * 1.25, y: mark.rect.midY - h * 2, width: w * 2.5, height: h * 3.1)
-                let fire = picture("fire\(mark.index)", frame, ShaderLibrary.mmBlaze(.float2(frame.width / 2, mark.rect.midY - frame.minY), .float2(w, h), .float(mark.t), .float(life),
-                                                                                    .float(seed(mark.index)), .float(solid), .float(mark.index == 0 && !show.short ? 1 : 0)))
+            return scene.spots.enumerated().flatMap { index, spot -> [Burst] in
+                let w = spot.rect.width * size, h = spot.rect.height * size
+                let frame = CGRect(x: spot.rect.midX - w * 1.25, y: spot.rect.midY - h * 2, width: w * 2.5, height: h * 3.1)
+                let fire = Burst(id: "\(scene.id)-fire\(index)", frame: frame, shader: ShaderLibrary.mmBlaze(.float2(frame.width / 2, spot.rect.midY - frame.minY), .float2(w, h), .float(spot.t), .float(life),
+                                                                                                          .float(spot.seed), .float(light.solid), .float(index == 0 && !show.short ? 1 : 0)))
                 // The blow itself: cracks, sparks and the ring of a heavy hit.
-                return impact("\(item.id)-blow\(mark.index)", at: middle(mark.rect), force: marks.count == 1 ? .crushing : .heavy, height: h, light: Self.flame,
-                              angle: -.pi / 2, t: mark.t, seed: item.id + mark.index, flash: false) + [fire]
+                return impact("\(scene.id)-blow\(index)", at: spot.middle, force: scene.spots.count == 1 ? .crushing : .heavy, height: h, light: BoardFXSceneArt.flame,
+                              angle: -.pi / 2, t: spot.t, seed: scene.id + index, flash: false) + [fire]
             }
-        case (.green, true):
-            let home = show.controllerID.flatMap { tile(.player($0)) } ?? CGRect(origin: anchors.stackPoint, size: .zero), below = home.midY > anchors.screen.height / 2
-            // Two roots to one thing, one each to several.
-            let strands = marks.flatMap { mark in (0..<(marks.count == 1 ? 3 : marks.count < 4 ? 2 : 1)).map { (mark: mark, strand: $0) } }
-            return strands.prefix(7).enumerated().map { place, item in
-                let rect = item.mark.rect, spread = CGFloat(item.strand) - (marks.count == 1 ? 1 : marks.count < 4 ? 0.5 : 0)
-                let to = CGPoint(x: rect.midX + spread * rect.width * 0.34, y: rect.midY + rect.height * (below ? 0.3 : -0.3))
-                // Out of the ground on both sides of its player, never over the life.
-                let seat = CGPoint(x: home.midX + (to.x < home.midX ? -1 : 1) * home.width * (0.62 + 0.16 * CGFloat(place)), y: below ? home.maxY : home.minY)
-                let thick = rect.width * 0.17 * size, length = hypot(to.x - seat.x, to.y - seat.y)
-                let bow = length * (0.12 + 0.05 * CGFloat(item.strand)) * (place % 2 == 0 ? 1 : -1)
-                // They are there when the land lands or the creature grows, and grow thin at the end.
-                let head = BoardFXPainter.easeOut((item.mark.t / pace + show.deed) / max(0.18, show.deed))
-                let pad = abs(bow) + thick * 4.5
-                let frame = CGRect(x: min(seat.x, to.x) - pad, y: min(seat.y, to.y) - pad, width: abs(to.x - seat.x) + pad * 2, height: abs(to.y - seat.y) + pad * 2)
-                return picture("root\(place)", frame, ShaderLibrary.mmRoot(.float2(seat.x - frame.minX, seat.y - frame.minY), .float2(to.x - frame.minX, to.y - frame.minY), .float(bow),
-                                                                           .float(head), .float(thick), .float(life), .color(Self.leaf), .float(seed(place))))
-            }
+        // Dust is dust in every look; only the flash is the look's own.
+        case (.giant, false): return each("quake") { BoardFXSceneArt.quake($0, size: size, life: life, tint: BoardFXPainter.gold, light: light) }
+        case (.walker, true): return each("gate") { BoardFXSceneArt.gate($0, size: size, life: life, tint: show.tint?.color ?? warm, light: light) }
+        case (.wipe, false):
+            guard let tall = scene.spots.map(\.rect.height).max() else { return [] }
+            // From the side of whoever did it.
+            let way: CGFloat = show.controllerID == anchors.viewerID ? -1 : 1, stops = scene.spots.map { (y: $0.rect.midY, at: scene.t - $0.t) }
+            return [burst("wave", BoardFXSceneArt.wave(front: BoardFXSceneArt.front(stops, way: way, tile: tall, t: scene.t), way: way, tile: tall, screen: anchors.screen, t: scene.t + 1, life: life,
+                                                       tint: show.tint?.color ?? warm, seed: seed, light: light))]
+        case (.extraTurn, false):
+            let yours = show.controllerID == anchors.viewerID
+            return [burst("dial", BoardFXSceneArt.dial(at: dial(yours), radius: anchors.screen.width * 0.27 * size, t: scene.t, life: life, tint: yours ? surface.yours : surface.theirs, light: light))]
         default: return []
         }
     }
 
-    static let holy = Color(red: 1, green: 0.84, blue: 0.45)
-    static let water = Color(red: 0.22, green: 0.6, blue: 1), deep = Color(red: 0.01, green: 0.05, blue: 0.16)
-    static let violet = Color(red: 0.62, green: 0.24, blue: 1)
-    static let flame = Color(red: 1, green: 0.42, blue: 0.12)
-    static let leaf = Color(red: 0.45, green: 0.92, blue: 0.3)
+    /// Where the turn's own sign comes up (BoardTurnBanner), on the side of whose it is.
+    private func dial(_ yours: Bool) -> CGPoint { CGPoint(x: anchors.screen.width / 2, y: anchors.screen.height * (yours ? 0.63 : 0.33)) }
+
+    /// What of a scene is drawn with lines and not with light alone.
+    func drawScene(_ running: [Running], under: Bool, size screen: CGSize, in context: inout GraphicsContext) {
+        guard let scene = scene(running) else { return }
+        let show = scene.show, life = scene.life, size = scene.size
+        switch (show.kind, under) {
+        case (.green, true):
+            let home = show.controllerID.flatMap { tile(.player($0)) } ?? CGRect(origin: anchors.stackPoint, size: .zero), below = home.midY > screen.height / 2
+            BoardFXSceneArt.roots(scene.spots, ground: below ? max(home.maxY, anchors.viewerHandPoint.y - 20) : home.minY, seat: home, size: size, lead: max(0.1, show.deed) * (show.short ? 1.7 : 1), life: life,
+                                  light: light, in: &context)
+        case (.swarm, false):
+            let from = point(.card(show.source)) ?? anchors.stackPoint
+            BoardFXSceneArt.swarm(scene.spots, from: scene.spots.contains { $0.middle == from } ? anchors.stackPoint : from, size: size, life: life, tint: show.tint?.color ?? warm, light: light, in: &context)
+        case (.ramp, false):
+            guard let player = show.controllerID else { return }
+            BoardFXSceneArt.ramp(scene.spots, to: anchors.playerPoint(player), size: size, life: life, tint: warm, light: light, in: &context)
+        case (.walker, false):
+            for spot in scene.spots { BoardFXSceneArt.stands(spot, after: 0.3, size: size, life: life, tint: show.tint?.color ?? warm, light: light, in: &context) }
+        default: break
+        }
+        guard !under else { return }
+        let t = scene.t + show.deed, from = show.kind == .extraTurn ? dial(show.controllerID == anchors.viewerID) : focus(show)
+        BoardFXSceneArt.flash(show.flash(at: t) * min(1, surface.strength), from: from, tint: show.tint?.color ?? warm, screen: screen, light: light, in: &context)
+    }
+
+    /// How long after it goes a card comes out of the whirl again, if one takes it.
+    func swallowed(_ id: String, _ item: Running, _ running: [Running]) -> TimeInterval? {
+        guard still != nil, scene(of: item.effect.start, running) == .blue, let (_, show) = show(running), show.marks.prefix(BoardFXShowReader.pictures).contains(where: { $0.target.id == id }) else { return nil }
+        return BoardFXSceneArt.swallowed / (show.short ? 1.7 : 1)
+    }
 
     /// The middle of what a show is about.
     func focus(_ show: BoardFXShow) -> CGPoint {
@@ -169,36 +201,21 @@ extension BoardFXStage {
     func drawName(_ running: [Running], size: CGSize, in context: inout GraphicsContext) {
         guard surface.strength > 0, let (item, show) = show(running), case let .commander(full) = show.kind else { return }
         let (name, epithet) = BoardFXShow.title(full), count = name.count, motion = item.fx.usesMotion && !show.short
-        let (standing, newest) = motion ? BoardFXShow.letters(count, at: item.t) : (count, 1)
-        guard standing > 0 else { return }
         let gone = BoardFXShow.smooth((show.length - item.t) / 0.25) * show.presence(at: item.t) * (motion ? 1 : BoardFXShow.smooth(item.t / 0.15))
-        func line(_ text: String, _ points: CGFloat) -> GraphicsContext.ResolvedText { context.resolve(Text(text).font(surface.title(points)).foregroundStyle(surface.flare)) }
         // As large as the name fits, and never over the card it belongs to.
-        let room = size.width - 40, trial = line(name, 50).measure(in: CGSize(width: 4000, height: 200))
-        let points = 50 * min(1.1, room / max(1, trial.width)), whole = line(name, points).measure(in: CGSize(width: 4000, height: 200))
-        let middle = CGPoint(x: size.width / 2, y: max(whole.height, anchors.stackPoint.y - anchors.stackSize.height / 2 - whole.height * (epithet.isEmpty ? 0.75 : 1.15)))
+        let room = size.width - 40, points: CGFloat = 58, tall = context.resolve(Text(name).font(surface.title(points))).measure(in: CGSize(width: 4000, height: 400)).height
+        let middle = CGPoint(x: size.width / 2, y: max(tall, anchors.stackPoint.y - anchors.stackSize.height / 2 - tall * (epithet.isEmpty ? 0.75 : 1.15)))
+        // Light metal on the table's own dark, whatever the table: a pale look's flare is paper, which reads as metal too.
+        let face = [Color(red: 1, green: 0.98, blue: 0.93), surface.flare]
+        BoardFXSceneArt.letters(name, at: middle, width: room, points: points, font: surface.title, face: face, hot: warm,
+                                t: motion ? item.t : 9, land: BoardFXShow.landing, start: { BoardFXShow.letter($0, of: count) }, opacity: gone, in: &context)
+        guard !epithet.isEmpty else { return }
+        let last = motion ? BoardFXShow.smooth((item.t - BoardFXShow.letter(count - 1, of: count) - BoardFXShow.landing) / 0.2) : 1
         var layer = context
-        layer.opacity = gone
-        layer.addFilter(.shadow(color: .black.opacity(0.9), radius: 5, y: 2))
-        let left = middle.x - whole.width / 2, before = String(name.prefix(standing - 1)), letter = String(name.prefix(standing).suffix(1))
-        if newest >= 1 { layer.draw(line(String(name.prefix(standing)), points), at: CGPoint(x: left, y: middle.y), anchor: .leading) } else {
-            if !before.isEmpty { layer.draw(line(before, points), at: CGPoint(x: left, y: middle.y), anchor: .leading) }
-            // The newest comes down from above the table.
-            let set = line(letter, points), wide = set.measure(in: CGSize(width: 400, height: 200)).width
-            let place = line(String(name.prefix(standing)), points).measure(in: CGSize(width: 4000, height: 200)).width - wide / 2
-            var falling = layer
-            falling.opacity = gone * min(1, newest * 3)
-            falling.translateBy(x: left + place, y: middle.y)
-            let scale = 1 + 1.1 * pow(1 - newest, 2)
-            falling.scaleBy(x: scale, y: scale)
-            falling.draw(set, at: .zero)
-        }
-        guard !epithet.isEmpty, standing == count else { return }
-        let last = motion ? BoardFXShow.smooth((item.t - 0.1 - Double(count) * min(0.05, 0.75 / Double(max(1, count)))) / 0.2) : 1
-        let small = line(epithet, points * 0.42), wide = small.measure(in: CGSize(width: 4000, height: 200)).width
         layer.opacity = gone * last
-        let shrink = min(1, room / max(1, wide))
-        layer.translateBy(x: middle.x, y: middle.y + whole.height * 0.62)
+        layer.addFilter(.shadow(color: .black.opacity(0.95), radius: 4, y: 2))
+        let small = context.resolve(Text(epithet).font(surface.title(points * 0.4)).foregroundStyle(face[0])), wide = small.measure(in: CGSize(width: 4000, height: 200)).width, shrink = min(1, room / max(1, wide))
+        layer.translateBy(x: middle.x, y: middle.y + tall * 0.58)
         layer.scaleBy(x: shrink, y: shrink)
         layer.draw(small, at: .zero)
     }
@@ -208,12 +225,24 @@ extension BoardFXStage {
 
 extension NativeGameView {
     /// A warm phone or one that saves power keeps the usual effects and has no scenes.
-    var stagesShows: Bool { boardFXPlaces.staged && !DeviceHeat.shared.isHot && !ProcessInfo.processInfo.isLowPowerModeEnabled }
+    var stagesShows: Bool { boardFXPlaces.staged && !DeviceHeat.shared.isHot && !ProcessInfo.processInfo.isLowPowerModeEnabled && !BoardFXLevel.loopRuns }
 
     func notePlaces(_ bounds: [String: CGRect], seats: [String: CGRect]) {
         boardFXPlaces.bounds.merge(bounds, uniquingKeysWith: { _, new in new })
         if boardFXPlaces.bounds.count > 400 { boardFXPlaces.bounds = bounds }
         boardFXPlaces.seats = seats
+    }
+
+    /// A heavy thing landed: the cards nearest to it hop, the near ones first and most.
+    func rockBoard(_ motion: inout BoardFXCardMotion) {
+        guard let (effect, show) = boardFX.show, show.kind == .giant, effect.scheduled.usesMotion, let mark = show.marks.first, let from = boardFXPlaces.rect(mark.target) else { return }
+        let others = boardFXPlaces.bounds.filter { boardFX.previous?.cards[$0.key]?.zone == .battlefield && $0.key != mark.target.id }
+            .map { (id: $0.key, dx: $0.value.midX - from.midX, far: hypot($0.value.midX - from.midX, $0.value.midY - from.midY)) }.filter { $0.far > 1 }.sorted { ($0.far, $0.id) < ($1.far, $1.id) }
+        // Each that moves is a tile drawn every frame.
+        for other in others.prefix(14) {
+            let weight = max(0.25, 1 - other.far / (from.height * 5)) * (show.short ? 0.6 : 1)
+            motion.moves[other.id, default: []].append(BoardFXTileMove(batch: effect.start, from: effect.scheduled.delay + show.deed + other.far / 1500, kind: .rock(weight: weight, way: other.dx < 0 ? -1 : 1)))
+        }
     }
 
     func boardCamera(stays: Bool) -> some ViewModifier { BoardFXCamera(animatableData: boardCameraTime, shot: boardCameraShot, stays: stays).ignoredByLayout() }
@@ -266,7 +295,7 @@ struct BoardFXDimmer: View {
                     context.drawLayer { layer in
                         layer.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black.opacity(dark)))
                         layer.blendMode = .destinationOut
-                        for mark in show.show.marks {
+                        for mark in show.show.lights ? show.show.marks : [] {
                             guard let rect = places.rect(mark.target) else { continue }
                             var hole = layer
                             hole.addFilter(.blur(radius: rect.width * 0.1))
@@ -334,7 +363,7 @@ struct BoardFXLens: View {
     @State private var picture: (id: Int, image: Image, size: CGSize)?
 
     var body: some View {
-        if let show, let surface, surface.strength > 0, show.effect.scheduled.usesMotion, show.show.bends != nil {
+        if let show, let surface, surface.strength > 0, show.effect.scheduled.usesMotion, show.show.bends != nil || show.show.kind == .blue {
             GeometryReader { geometry in
                 let origin = geometry.frame(in: .global).origin
                 if let picture, picture.id == show.effect.id {
@@ -361,7 +390,9 @@ struct BoardFXLens: View {
 
     private func take(_ effect: ActiveBoardFX, _ show: BoardFXShow) async {
         // A phone that runs warm leaves the ring out; the last hit is held all the same.
-        guard let bends = show.bends, show.kind == .finale || !DeviceHeat.shared.isLight else { return }
+        // A whirl needs the board as it is before it opens.
+        let water = show.kind == .blue
+        guard let bends = water ? 0 : show.bends, show.kind == .finale || !DeviceHeat.shared.isLight else { return }
         let due = min(show.deed, bends)
         while !Task.isCancelled {
             let t = clock.elapsed(effect, at: BoardFXTime.now)
@@ -369,9 +400,10 @@ struct BoardFXLens: View {
             try? await BoardFXTime.sleep(t.map { max(0.004, due - $0) } ?? 0.02)
         }
         guard !Task.isCancelled, let taken = Self.still() else { return }
-        picture = (effect.id, taken.image, taken.size)
+        if water { places.still = (effect.id, .init(image: taken.image, size: taken.size)) } else { picture = (effect.id, taken.image, taken.size) }
         try? await BoardFXTime.sleep(show.length)
         if picture?.id == effect.id { picture = nil }
+        if places.still?.id == effect.id { places.still = nil }
     }
 
     /// The screen as it is now. Two pixels a point are enough for what moves, and a third of the memory.

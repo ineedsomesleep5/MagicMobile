@@ -195,6 +195,7 @@ struct BoardFXState: Equatable {
         /// What an Aura or an Equipment sits on.
         var attachedTo: String? = nil
         var isCreature = false
+        var isPlaneswalker = false
         /// The mana a basic land type stands for, "W" to "G".
         var landColors: [String] = []
         /// Its place in its zone, as the board lays it out.
@@ -280,6 +281,7 @@ struct BoardFXState: Equatable {
                         tapped: zone == .battlefield && card.tapped == true,
                         attachedTo: zone == .battlefield ? card.attachedToInstanceId : nil,
                         isCreature: zone == .battlefield && card.isCreature,
+                        isPlaneswalker: zone == .battlefield && card.card.isPlaneswalker,
                         landColors: zone == .battlefield && card.card.isLand ? BoardFXTint.landColors(card.card.typeLine) : [],
                         place: place)
                 }
@@ -673,6 +675,8 @@ enum BoardFXLevel: String, CaseIterable, Identifiable {
 
     /// Effects are skipped while a combo loop repeats (ComboLoop); the board shows where it ends.
     nonisolated(unsafe) static var suppressedForLoop = false
+    /// A combo loop repeats, short or long: one counter runs up instead of scenes (ComboCounter).
+    nonisolated(unsafe) static var loopRuns = false
 
     /// System Reduce Motion always caps the level at `.reduced`.
     static func resolved(stored: String, reduceMotion: Bool) -> BoardFXLevel {
@@ -944,6 +948,20 @@ enum BoardFXScheduler {
         return result
     }
 
+    /// What leaves at once leaves as one wave over the table: the times stay, and the cards take them in the order they lie in.
+    static func sweep(_ scheduled: [ScheduledBoardFX], upward: Bool, height: (String) -> Double?) -> [ScheduledBoardFX] {
+        let leaving = scheduled.indices.filter { if case .leftBattlefield = scheduled[$0].event { return true }; return false }
+        guard leaving.count >= sweepMinimum, !scheduled.contains(where: { $0.strike != nil }) else { return scheduled }
+        let places = leaving.compactMap { index in height(scheduled[index].event.subjectID).map { (index: index, y: upward ? -$0 : $0) } }
+        guard places.count == leaving.count else { return scheduled }
+        var out = scheduled
+        for (place, from) in zip(places.sorted { ($0.y, $0.index) < ($1.y, $1.index) }, leaving.sorted { scheduled[$0].delay < scheduled[$1].delay }) {
+            let fx = scheduled[place.index]
+            out[place.index] = ScheduledBoardFX(id: fx.id, event: fx.event, delay: scheduled[from].delay, duration: fx.duration, usesMotion: fx.usesMotion, pace: fx.pace, strike: fx.strike, answers: fx.answers)
+        }
+        return out
+    }
+
     /// The pause between the first-strike beat and the regular damage.
     static func firstStrikeBeatPause(motion: Bool) -> TimeInterval { motion ? 0.3 : 0.15 }
 
@@ -1077,13 +1095,15 @@ struct BoardFXDirector: Equatable {
     /// The scenes this game has had (the new looks).
     private var shows = BoardFXShowMemory()
     private var nextID = 0
+    /// The last turn that was one more for the player who had just had theirs (the new looks).
+    private(set) var extraTurn: Int?
 
     /// Returns only the newly scheduled effects, for haptics and accessibility.
     @discardableResult
     /// `holdUntil`: the centre of the board is taken (the turn banner) until then, so showcases wait. `staged`: this table has
-    /// full-screen scenes (BoardFXShow).
+    /// full-screen scenes (BoardFXShow); `height`: how far down it a card lies, so what goes at once goes as one wave.
     mutating func ingest(_ snapshot: GameSnapshot, level: BoardFXLevel, now: Date, holdUntil: Date? = nil,
-                         pace: BoardFXPace = .hearth, speed: GameSpeed = .standard, staged: Bool = false) -> [ScheduledBoardFX] {
+                         pace: BoardFXPace = .hearth, speed: GameSpeed = .standard, staged: Bool = false, height: (String) -> Double? = { _ in nil }) -> [ScheduledBoardFX] {
         let state = BoardFXState(snapshot: snapshot)
         let battlefield = Dictionary(snapshot.players.flatMap(\.zones.battlefield).map { ($0.instanceId, $0) },
                                      uniquingKeysWith: { first, _ in first })
@@ -1102,6 +1122,7 @@ struct BoardFXDirector: Equatable {
             subjects = [:]
             commanderNames = state.commandNames
             shows = BoardFXShowMemory()
+            extraTurn = nil
             return []
         }
         commanderNames.formUnion(state.commandNames)
@@ -1120,10 +1141,15 @@ struct BoardFXDirector: Equatable {
             scheduled += BoardFXScheduler.place(BoardFXMomentReader.moments(from: previous, to: state, events: events), beside: scheduled, level: level,
                                                 firstID: nextID + scheduled.count, hold: hold)
         }
+        if pace == .arena, staged, level == .full {
+            let waiting = Set(state.stack.map(\.id)), by = previous.stack.first { !waiting.contains($0.id) }?.controllerID
+            scheduled = BoardFXScheduler.sweep(scheduled, upward: by == snapshot.viewerID, height: height)
+        }
         if pace == .arena, staged, level != .off,
            let found = BoardFXShowReader.show(from: previous, to: state, scheduled: scheduled, commanders: commanderNames) {
             let name = previous.stack.first { $0.id == found.show.source }?.name ?? state.stack.first { $0.id == found.show.source }?.name
                 ?? (state.cards[found.show.source] ?? previous.cards[found.show.source])?.name ?? found.show.source
+            if found.show.kind == .extraTurn { extraTurn = state.table.turn }
             if let admitted = BoardFXShowReader.admit(found, name: name, now: now, speed: speed, memory: &shows) {
                 scheduled = BoardFXScheduler.add(admitted.show, at: admitted.at, to: scheduled, level: level, id: nextID + scheduled.count)
             }

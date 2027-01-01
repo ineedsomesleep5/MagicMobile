@@ -24,6 +24,7 @@ struct ComboLoopOverlay: View {
                     .contentShape(Rectangle())
                     .onTapGesture {}
                     .accessibilityHidden(true)
+                if arena, LookSkin.look != .today { ComboCounter(rounds: run.done, still: reduceMotion) }
                 if arena { runningBar(run).padding(.top, 56) } else { running(run).padding(.top, 70) }
             } else if let round = session.comboOffer {
                 offer(round).padding(.top, 70).transition(.move(edge: .top).combined(with: .opacity))
@@ -271,6 +272,34 @@ private struct PreviewLineStyle: LabelStyle {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             configuration.icon.font(ArenaMenuStyle.label(8, .black)).foregroundStyle(TavernPalette.brass)
             configuration.title.font(ArenaMenuStyle.title(13, .regular)).lineLimit(1)
+        }
+    }
+}
+
+/// How often the loop has gone round, over the middle of a look's table: one number that runs up, where every round's own
+/// scene would say the same again. It moves for a third of a second after each round and is a picture between them.
+private struct ComboCounter: View {
+    let rounds: Int
+    let still: Bool
+    @State private var changed: Date?
+
+    var body: some View {
+        let skin = LookSkin.current
+        TimelineView(.animation(minimumInterval: 1 / 60, paused: changed == nil)) { timeline in
+            Canvas { context, size in
+                guard rounds > 0 else { return }
+                BoardFXSceneArt.count(rounds, at: CGPoint(x: size.width / 2, y: size.height * 0.46), points: 74, font: { skin.title($0, .bold) }, face: [Color(red: 1, green: 0.98, blue: 0.93), skin.light ? skin.ground : skin.gold],
+                                      tint: skin.light ? BoardFXPainter.gold : skin.gold, t: changed.map { max(0, timeline.date.timeIntervalSince($0)) } ?? 9, light: .init(bright: skin.light), in: &context)
+            }
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .task(id: rounds) {
+            guard !still, rounds > 0 else { return }
+            changed = .now
+            try? await Task.sleep(for: .seconds(0.55))
+            if !Task.isCancelled { changed = nil }
         }
     }
 }

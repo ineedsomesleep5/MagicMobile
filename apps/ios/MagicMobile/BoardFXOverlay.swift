@@ -73,6 +73,7 @@ struct BoardFXOverlay: View {
     var motion = BoardFXCardMotion()
     /// For a card inside a pile, the pile's cards: one of them has a place on the board.
     var piles: [String: [String]] = [:]
+    var places = BoardFXPlaces()
     /// A full-screen scene begins, and what it is about: the board moves its camera there.
     var showBegins: (ActiveBoardFX, BoardFXShow, CGPoint) -> Void = { _, _, _ in }
     /// The look's cards and outlines (docs/MOTION.md). With one, the shared stage draws every effect; without (Hearth),
@@ -100,7 +101,7 @@ struct BoardFXOverlay: View {
                     let _ = clock.observe(effects, at: now)
                     if let surface {
                         BoardFXStage(effects: effects, subjects: subjects, motion: motion, anchors: anchors, clock: clock, surface: surface, now: now,
-                                     stackEmpty: arenaStackIDs.isEmpty, pullOrigins: pullOrigins, rect: rect)
+                                     stackEmpty: arenaStackIDs.isEmpty, pullOrigins: pullOrigins, still: places.still?.picture, rect: rect)
                     } else {
                     ZStack {
                         Canvas { context, size in
@@ -995,7 +996,14 @@ enum BoardFXSound {
                 + (cards.count > 2 ? [Cue(sound: .cardPickup, at: at + BoardFXMoment.landing(cards.count - 1), volume: 0.5)] : [])
         case .shuffled: return [Cue(sound: .shuffle, at: at, volume: 0.6)]
         // A colour's picture takes the heavy spell's sound; a name, a landing and a hit have their own.
-        case let .show(show): return show.kind.isColour ? [Cue(sound: .spellBig, at: at + max(0, show.deed - 0.1), volume: show.short ? 0.45 : 0.75)] : []
+        case let .show(show):
+            let deed = at + show.deed
+            switch show.kind {
+            case .white, .blue, .black, .red, .green, .wipe, .walker: return [Cue(sound: .spellBig, at: max(at, deed - 0.1), volume: show.short ? 0.45 : 0.75)]
+            case .giant: return [Cue(sound: .playerHit, at: deed, volume: show.short ? 0.5 : 0.85)]
+            case .ramp: return [Cue(sound: .lifeGain, at: deed + 0.34, volume: 0.5)]
+            case .commander, .arrival, .crush, .finale, .swarm, .extraTurn: return []
+            }
         case let .attached(_, _, _, flies): return flies ? [Cue(sound: .arriveArtifact, at: at + BoardFXMoment.clasp, volume: 0.6)] : []
         case .poisoned: return [Cue(sound: .counter, at: at, volume: 0.7)]
         // Your own end of the game has its own music.

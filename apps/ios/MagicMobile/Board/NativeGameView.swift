@@ -1226,7 +1226,7 @@ struct NativeGameView: View {
     func ingestBoardFX(_ snapshot: GameSnapshot) {
         let level = BoardFXLevel.resolved(stored: boardFXLevel, reduceMotion: GameBoardMotion.reduced(accessibilityReduceMotion))
         let scheduled = boardFX.ingest(snapshot, level: level, now: BoardFXTime.now, holdUntil: turnBannerEndsAt, pace: isArenaBoard ? .arena : .hearth,
-                                       speed: GameSpeed.resolved(gameSpeed), staged: stagesShows)
+                                       speed: GameSpeed.resolved(gameSpeed), staged: stagesShows, height: { boardFXPlaces.bounds[$0].map { Double($0.midY) } })
         BoardPresentationHold.shared.record(BoardFXRevisionKey(snapshot: snapshot), until: boardFX.smartPassHoldUntil)
         if isArenaBoard {
             // A spell that just left the stack and took three or more permanents with it is named in the caption.
@@ -1314,6 +1314,7 @@ struct NativeGameView: View {
     /// The effects' movements, and on the Arena board the attackers you picked, lifted until they go.
     private func boardCardMotion(_ snapshot: GameSnapshot) -> BoardFXCardMotion {
         var motion = boardFX.cardMotion(viewerID: snapshot.viewerID)
+        rockBoard(&motion)
         var picked = combatSelection.selectedAttackerIds
         #if DEBUG
         if let scripted = snapshot.endReason, scripted.hasPrefix("chosen:") { picked = Set(scripted.dropFirst(7).split(separator: ",").map(String.init)) }
@@ -1346,7 +1347,7 @@ struct NativeGameView: View {
         return BoardFXOverlay(effects: boardFX.active, subjects: boardFX.subjects, cardBounds: bounds, anchors: anchors,
                               clock: boardFXClock, prune: { boardFX.prune(now: BoardFXTime.now) }, tavern: isTavernBoard, arena: isArenaBoard,
                               arenaStackIDs: Set(snapshot.stackTopFirst.map(\.id)),
-                              motion: isArenaBoard ? boardFX.cardMotion(viewerID: snapshot.viewerID) : BoardFXCardMotion(), piles: boardFX.piles,
+                              motion: isArenaBoard ? boardFX.cardMotion(viewerID: snapshot.viewerID) : BoardFXCardMotion(), piles: boardFX.piles, places: boardFXPlaces,
                               showBegins: beginBoardCamera)
     }
 
@@ -1593,7 +1594,8 @@ struct NativeGameView: View {
             }
             .overlay {
                 if showsTurnBanner, let active = snapshot.activePlayerId, !isCardChoiceOpen, !isPromptDetailOpen {
-                    BoardTurnBanner(title: snapshot.isViewer(active) ? "Your turn" : "\(snapshot.playerLabel(active))’s turn",
+                    let extra = boardFX.extraTurn == snapshot.turn
+                    BoardTurnBanner(title: snapshot.isViewer(active) ? (extra ? "Your extra turn" : "Your turn") : "\(snapshot.playerLabel(active))’s \(extra ? "extra " : "")turn",
                                     turn: snapshot.displayTurn, isViewer: snapshot.isViewer(active))
                         .environment(\.tavernBoard, isTavernBoard)
                         .environment(\.arenaBoard, isArenaBoard).environment(\.look, boardLook).environment(\.cardDesign, cardDesign)
