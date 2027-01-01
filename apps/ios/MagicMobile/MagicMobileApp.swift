@@ -344,6 +344,8 @@ private struct DesignPreviewFixtureScreen: View {
     @State private var status = ""
     @State private var errorMessage: String?
     @State private var boardFXPreviewStep = 0
+    /// The step a filmed scene is at, shown as a speck of colour in the bottom corner: a recording's own clock drifts.
+    @State private var sceneStep: Int?
     @State private var previewClockFeed = ProcessInfo.processInfo.environment["MAGICMOBILE_PREVIEW_TURN_ROPE"] == nil ? nil : TurnClockFeed()
 
     init(fixture: String) {
@@ -446,7 +448,11 @@ private struct DesignPreviewFixtureScreen: View {
                 }
         }
         if fixture == "board-fx", let scene = BoardFXScene.current {
-            Color.clear.frame(width: 0, height: 0).task { await play(scene) }
+            Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity).allowsHitTesting(false)
+                .overlay(alignment: .bottomLeading) {
+                    if let sceneStep { ([.red, .green, .blue, .yellow, .purple, .cyan] as [Color])[sceneStep % 6].frame(width: 6, height: 6) }
+                }
+                .ignoresSafeArea().task { await play(scene) }
         } else if fixture == "board-fx" {
             Button("Next board FX step (\(boardFXPreviewStep))") { advanceBoardFX() }
                 .font(.caption).padding(8).background(.black)
@@ -521,11 +527,12 @@ private struct DesignPreviewFixtureScreen: View {
         let warmup = ProcessInfo.processInfo.environment["MAGICMOBILE_BOARD_FX_WARMUP"].flatMap(Double.init) ?? 4
         do {
             // Every picture the scene will need is on the board once before it starts.
-            for step in scene.steps where step.snapshot.id != snapshot.id { snapshot = step.snapshot; try await Task.sleep(for: .seconds(warmup / 6)) }
+            for step in scene.steps { snapshot = step.snapshot; try await Task.sleep(for: .seconds(warmup / 15)) }
             snapshot = scene.steps[0].snapshot
             try await Task.sleep(for: .seconds(warmup))
             for (index, step) in scene.steps.enumerated() {
                 snapshot = step.snapshot
+                sceneStep = index
                 print("MMSCENE \(Date().timeIntervalSince1970) \(index)")
                 try await BoardFXTime.sleep(step.hold)
             }
