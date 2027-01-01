@@ -2400,7 +2400,7 @@ struct ArenaPlayerCard: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
                 PlayerPortrait(player: player, size: 44)
-                    .overlay(Circle().strokeBorder(LookSkin.look == .ember ? EmberStyle.edge(snapshot.isViewer(player.playerId)) : ArenaGlass.hairline, lineWidth: LookSkin.look == .ember ? 2.5 : 1))
+                    .overlay(Circle().strokeBorder(LookSkin.look == .ember ? AnyShapeStyle(EmberStyle.edge(snapshot.isViewer(player.playerId))) : AnyShapeStyle(ArenaGlass.hairline), lineWidth: LookSkin.look == .ember ? 2.5 : 1))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(name)
                         .font(ArenaMenuStyle.title(17))
