@@ -1574,7 +1574,7 @@ struct OnDeviceRootView: View {
                     }
                 }
                 // Home, the profile and a table's room draw their own top edge upright; a draft has the whole screen.
-                .padding(.top, showDraft || compact && (isHome || isRoom || isProfile) ? 0 : ArenaMenuStyle.barHeight)
+                .padding(.top, showDraft || compact && (isHome || isRoom || isProfile) ? 0 : ArenaMenuStyle.barHeight + (compact && innerPage != nil && LookSkin.look != .today ? 16 : 0))
                 .padding(.bottom, compact && !isRoom && !showDraft ? ArenaBottomBar.height : 0)
                 .environment(\.arenaMenuBackdrop, true)
                 // Only the room shows behind the Play panel, darkened.
@@ -1594,6 +1594,7 @@ struct OnDeviceRootView: View {
                             downloads: { showDownloads = true },
                             lit: showAppearance ? "menu.settings" : showUpdates ? "menu.updates" : showDownloads ? "menu.downloads"
                                 : showFriends ? "menu.friends" : nil,
+                            inner: innerPage,
                             settings: { optionsStartPage = nil; showAppearance = true }) }
                 // Setting up a game and a table's room have the foot to themselves.
                 if compact && !isRoom && !showDraft && (!playPanel || playTab == .tables) {
@@ -1614,6 +1615,16 @@ struct OnDeviceRootView: View {
     private var isProfile: Bool { !isRoom && !showDraft && !showImport && lobby == .profile }
     private var isHome: Bool { !isRoom && !showDraft && !showImport && lobby == nil }
 
+    /// The leaderboard and the collection, pages inside Ranked and the profile.
+    private var innerPage: (title: String, back: () -> Void)? {
+        guard !isRoom, !showDraft, !showImport, !playPanel else { return nil }
+        switch lobby {
+        case .leaderboard: return (String(localized: "Leaderboard"), { lobby = .rankedHall })
+        case .collection: return (String(localized: "Collection"), { lobby = collectionBack })
+        default: return nil
+        }
+    }
+
     /// What a look draws behind the page.
     private var lookPage: LookPage {
         if showDraft { return .draft }
@@ -1622,7 +1633,9 @@ struct OnDeviceRootView: View {
         if isRoom { return .room }
         switch lobby {
         case .profile: return .profile
-        case .rankedHall, .leaderboard, .collection: return .ranked
+        case .rankedHall: return .ranked
+        // Under a panel's head stands a panel's ground.
+        case .leaderboard, .collection: return .settings
         case nil: return .home
         }
     }

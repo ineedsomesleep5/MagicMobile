@@ -60,6 +60,10 @@ its drawing never goes through the parts below.
 | `Looks/LookMenus.swift` | the menus' parts: ground, button, icon, title, word, switch, slider, bar, deck picture, header, foot bar, Home, result |
 | `Looks/LookSkin.swift` | colours and letters; `ArenaMenuStyle` and `ArenaGlass` answer with the chosen look's |
 | `Looks/BoardField.swift` | how large cards stand and in how many rows, shared by all; no drawing |
+| `Looks/LookGame.swift` | what opens over a table: panel, row, chip, plate, spinner, tab, and the words that stand in for a print still loading |
+| `Looks/LookWorlds.swift` | pages over pages: panel head, table tile, deck hero, card row |
+| `Looks/LookCards.swift` | ability card and its words, card back, a mode's door, a person's seat, a deck's name |
+| `Looks/LookWell.swift`, `LookFonts.swift` | hollows to write in; the look's letters in front of `.caption`, `.headline`, `.plaque` and the rest |
 | `Looks/<Name>/` | one look's drawing of every part, and nothing else |
 
 - The app decides what is on a page and what a touch does; a look only draws. Sounds, accessibility and test names stay in the app.
@@ -73,6 +77,15 @@ its drawing never goes through the parts below.
   copies a colour from `ArenaMenuStyle` keeps the old look's: make it computed.
 - A light look (`LookSkin.light`: The Gate, Arcana) turns to night while a game is played: light words on its own dark blue, because questions and
   sheets stand over a dimmed table. A part that hard-codes dark ink must ask `LookSkin.night`. The result is a page again.
+- No system or old interface inside a look (Caleb, 2026-12-31: "for each style there is no system or old ui"). Small spaced capitals are today's: write
+  `text.plated` and `.plated(tracking)`, which leave a look's words as words. A part inside a look's panel has no plate of its own.
+- Cards in a game: full art or printed, by choice (`CardDesign`, Settings > Board and the game's settings), one choice for every look. Until the player
+  chooses, today's look shows full art and the new looks the print. Either way a card in the hand shows its cost once, down its left edge.
+- Piles stand upright, whole and side by side (`ArenaLayout.lookPortrait`); Modern keeps its steps. The opponent's name stands right of their portrait
+  (`LookSeatName`).
+- A commander steps out of its portrait in Ink, Modern, Arcana, Observatory and The Gate, never in Tavern, and only when `FigureFit.Step` finds its head
+  outside the frame, in one piece, with a clear and smooth edge. Else the plain portrait, which has to look finished too.
+- The draft's packs are the live 3D packs in every look (`LookPackStage`); a look draws only the stage under them.
 - In a game the looks show the printed card wherever a card is read as one, with the cost down its left edge in the hand (`LookCostStrip`). What the
   table wants from you stands in the phase's place (`LookCaption`), never over a card.
 - Sideways the board still draws today's table in every look.

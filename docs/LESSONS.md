@@ -7,6 +7,17 @@ lost time to a trap, or learned how a tool or service really behaves.
 Write an entry for what the next agent would otherwise rediscover. Skip what the code, a commit
 message or another doc already makes plain. Link to that doc instead.
 
+## A part that is missing in the app can look finished in every preview (2026-12-31)
+
+Ink's portrait never let its commander step out: the artist's file held a comment where the cut-out belonged, and its own pictures were drawn from the
+design. Compare real-app pictures with the approved design part by part, and search a new look's folder for comments that promise something.
+
+## A theme's picture run must open what hides behind a touch (2026-12-31)
+
+The in-game settings kept an old leather plate in all six looks because no picture showed them. `LookTourUITests` opens sheets through fixture switches
+(`MAGICMOBILE_PREVIEW_OPEN_MENU`, `..._OPEN_LOG`, `CARD_DESIGN`): add a step for every sheet a page can open. GitHub cancels a job that waits about
+15 minutes for a runner, so a missing shard is not a failed one: run it again.
+
 ## An overlay does not get the environment set before it (2026-12-31)
 
 `board.environment(\.look, x).overlay { Hand() }`: `Hand` does not see `x`, because the overlay stands outside what the modifier wraps. The opening hand kept the

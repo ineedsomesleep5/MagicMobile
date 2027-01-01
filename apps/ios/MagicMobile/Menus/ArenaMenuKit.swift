@@ -325,13 +325,23 @@ struct ArenaTopBar: View {
     var downloads: (() -> Void)? = nil
     /// The utility a panel is open for (Options, news, downloads, messages) lights instead of a tab.
     var lit: String? = nil
+    /// A page inside a tab (the leaderboard, the collection): a look heads it once, with the way back, not under the tab's name.
+    var inner: (title: String, back: () -> Void)? = nil
     let settings: () -> Void
 
     var body: some View {
         Group { if compact { upright } else { wide } }.accessibilityElement(children: .contain)
     }
 
-    private var upright: some View {
+    @ViewBuilder private var upright: some View {
+        if let inner, LookSkin.look != .today {
+            LookPanelHead(model: LookPanelHeadModel(title: inner.title, back: nil, close: inner.back, closeIdentifier: "lobby.back"))
+        } else {
+            head
+        }
+    }
+
+    private var head: some View {
         MenuHeader(name: name, rank: rank, rankTitle: rankTitle, friendsOnline: friendsOnline, unread: unread, lit: lit,
                    profile: { select(.profile) }, friends: { messages?() }, settings: settings, page: selected == .home ? nil : selected?.title)
     }

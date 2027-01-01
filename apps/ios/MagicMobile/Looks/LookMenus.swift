@@ -33,8 +33,8 @@ struct LookGround: View {
 
     var body: some View {
         Group {
-            // Over a dimmed table a light look's sheet is its night.
-            if LookSkin.night { ArenaGlass.ground } else { switch LookSkin.look {
+            // Over a dimmed table a light look's sheet is its night; the Gate draws its own.
+            if LookSkin.night, LookSkin.look != .gate { ArenaGlass.ground } else { switch LookSkin.look {
             case .ink: InkGround(page: page)
             case .arcana: ArcanaGround(page: page)
             case .tavern: InnGround(page: page)

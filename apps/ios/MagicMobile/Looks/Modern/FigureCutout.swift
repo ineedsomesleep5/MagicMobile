@@ -7,10 +7,10 @@ import Vision
 /// picture, off the main thread. Until it is ready, and whenever the figure or its head would be cut, a portrait shows plain round
 /// art. Every look may use it. (The Simulator has no such request, so it always shows the plain one.)
 struct FigureCutout {
-    /// The art inside the ring, square.
+    /// The art inside the frame: square for a ring, wide for a panel.
     let round: UIImage
-    /// The figure around the ring, already free above and round below. It covers `reach` radii from the ring's middle to each side
-    /// and upward, and one radius down. Nil when it must stay inside.
+    /// The figure around the frame, already free above and cut to the frame below. It covers `reach` radii (half the frame's height)
+    /// from the middle to each side and upward, and one down; a panel's covers the panel's width. Nil when it must stay inside.
     let figure: UIImage?
 
     static let reachSide = 1 + FigureFit.side, reachTop = 1 + FigureFit.top
@@ -24,9 +24,9 @@ struct FigureCutout {
 
     /// The one worker: two portraits never cut at the same time.
     private actor Worker {
-        func cut(_ art: CGImage, key: NSString) -> FigureCutout? {
+        func cut(_ art: CGImage, key: NSString, shape: FigureFit.Shape) -> FigureCutout? {
             if let kept = cache.object(forKey: key) { return kept.value }
-            let made = autoreleasepool { FigureCutout.make(art) }
+            let made = autoreleasepool { FigureCutout.make(art, shape: shape) }
             cache.setObject(Box(made), forKey: key)
             return made
         }
@@ -34,12 +34,16 @@ struct FigureCutout {
     private static let worker = Worker()
 
     /// Already made for this picture, for the first frame of a portrait seen before.
-    static func kept(_ art: UIImage, name: String) -> FigureCutout? { art.cgImage.flatMap { cache.object(forKey: key($0, name: name))?.value } }
-
-    static func of(_ art: UIImage, name: String) async -> FigureCutout? {
-        guard let picture = art.cgImage else { return nil }
-        return await worker.cut(picture, key: key(picture, name: name))
+    static func kept(_ art: UIImage, name: String, shape: FigureFit.Shape = .ring) -> FigureCutout? {
+        art.cgImage.flatMap { cache.object(forKey: key($0, name: name, shape: shape))?.value }
     }
+
+    static func of(_ art: UIImage, name: String, shape: FigureFit.Shape = .ring) async -> FigureCutout? {
+        guard let picture = art.cgImage else { return nil }
+        return await worker.cut(picture, key: key(picture, name: name, shape: shape), shape: shape)
+    }
+
+    private static func key(_ art: CGImage, name: String, shape: FigureFit.Shape) -> NSString { "\(key(art, name: name))|\(shape.half)" as NSString }
 
     /// The card, the picture's size and a few of its pixels: another printing or the player's own art is another picture.
     static func key(_ art: CGImage, name: String) -> NSString {
@@ -72,15 +76,15 @@ struct FigureCutout {
 
         let width = min(240, art.width), height = max(1, width * art.height / max(art.width, 1))
         let bytes = pixels(figure, width: width, height: height)
-        let mask = FigureFit.Mask(width: width, height: height, filled: (0..<width * height).map { bytes[$0 * 4 + 3] > 110 })
+        let mask = FigureFit.Mask(width: width, height: height, filled: (0..<width * height).map { bytes[$0 * 4 + 3] > 110 }, colors: pixels(art, width: width, height: height))
         // Vision counts from the lower left.
         let face = box.map { CGRect(x: $0.minX * CGFloat(width), y: (1 - $0.maxY) * CGFloat(height), width: $0.width * CGFloat(width), height: $0.height * CGFloat(height)) }
         return (figure, mask, face)
     }
 
-    private static func make(_ art: CGImage) -> FigureCutout? {
-        guard let lifted = lift(art), let fit = FigureFit.place(lifted.mask, face: lifted.face) else { return nil }
-        return draw(art, figure: lifted.figure, fit: fit, scale: CGFloat(art.width) / CGFloat(lifted.mask.width))
+    private static func make(_ art: CGImage, shape: FigureFit.Shape) -> FigureCutout? {
+        guard let lifted = lift(art), let fit = FigureFit.place(lifted.mask, face: lifted.face, shape: shape) else { return nil }
+        return draw(art, figure: lifted.figure, fit: fit, shape: shape, scale: CGFloat(art.width) / CGFloat(lifted.mask.width))
     }
 
     /// The one with the face, else the largest.
@@ -100,7 +104,7 @@ struct FigureCutout {
         return found.allInstances.max { counts[$0, default: 0] < counts[$1, default: 0] }
     }
 
-    private static func draw(_ art: CGImage, figure: CGImage, fit: FigureFit, scale: CGFloat) -> FigureCutout? {
+    private static func draw(_ art: CGImage, figure: CGImage, fit: FigureFit, shape: FigureFit.Shape, scale: CGFloat) -> FigureCutout? {
         let center = CGPoint(x: fit.center.x * scale, y: fit.center.y * scale), radius = fit.radius * scale
         // As large as a 60 point ring needs on the sharpest screen.
         let shown = min(radius, 100), ratio = shown / radius
@@ -113,13 +117,15 @@ struct FigureCutout {
                 UIImage(cgImage: image).draw(in: CGRect(x: -origin.x * ratio, y: -origin.y * ratio, width: CGFloat(image.width) * ratio, height: CGFloat(image.height) * ratio))
             }
         }
-        let round = picture(art, size: CGSize(width: 2 * shown, height: 2 * shown), origin: CGPoint(x: center.x - radius, y: center.y - radius))
+        let half = shape.half, side = half + shape.side, top = 1 + shape.top
+        let round = picture(art, size: CGSize(width: 2 * shown * half, height: 2 * shown), origin: CGPoint(x: center.x - radius * half, y: center.y - radius))
         guard fit.steps else { return FigureCutout(round: round, figure: nil) }
-        let size = CGSize(width: 2 * shown * reachSide, height: shown * (reachTop + 1))
-        let free = picture(figure, size: size, origin: CGPoint(x: center.x - radius * reachSide, y: center.y - radius * reachTop)) { context in
-            let line = (fit.line * scale - center.y) * ratio + shown * reachTop
+        let size = CGSize(width: 2 * shown * side, height: shown * (top + 1))
+        let free = picture(figure, size: size, origin: CGPoint(x: center.x - radius * side, y: center.y - radius * top)) { context in
+            let line = (fit.line * scale - center.y) * ratio + shown * top
             context.addRect(CGRect(x: 0, y: 0, width: size.width, height: line))
-            context.addEllipse(in: CGRect(x: size.width / 2 - shown, y: shown * (reachTop - 1), width: 2 * shown, height: 2 * shown))
+            let frame = CGRect(x: size.width / 2 - shown * half, y: shown * (top - 1), width: 2 * shown * half, height: 2 * shown)
+            if shape == .ring { context.addEllipse(in: frame) } else { context.addRect(frame) }
             context.clip()
         }
         return FigureCutout(round: round, figure: free)

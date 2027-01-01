@@ -885,6 +885,12 @@ extension NativeGameView {
                     .fixedSize()
                     .position(x: canvas.x(818), y: canvas.y(12) + (revealed.isEmpty || lookedAt.isEmpty ? 22 : 44) / 2)
                     .zIndex(36)
+            } else if canvas.layout.controlsInline {
+                // Under the opponent's name, whose piles and hand fill the other side.
+                HStack(spacing: 0) { pills }
+                    .fixedSize().frame(width: 120, alignment: .leading)
+                    .position(x: canvas.x(canvas.layout.opponentMedallion.x + canvas.layout.opponentMedallionDiameter / 2 + 8) + 60, y: canvas.y(canvas.layout.opponentMedallion.y + 24))
+                    .zIndex(36)
             } else {
                 HStack(spacing: 6) { pills }
                     .fixedSize()
@@ -896,6 +902,9 @@ extension NativeGameView {
 
     private func arenaZonePill(_ symbol: String, count: Int, label: String, open: @escaping () -> Void) -> some View {
         Button(action: open) {
+            if LookSkin.look != .today {
+                LookSignChip(kind: symbol == "eye.fill" ? .shown : .looked, count: count).frame(minWidth: 52, minHeight: 44).contentShape(Rectangle())
+            } else {
             HStack(spacing: 4) {
                 Image(systemName: symbol).font(.system(size: 11, weight: .bold))
                 Text("\(count)").font(ArenaMenuStyle.font(12, .heavy)).monospacedDigit()
@@ -907,6 +916,7 @@ extension NativeGameView {
             .shadow(color: .black.opacity(0.5), radius: 3, y: 1)
             .frame(minWidth: 44, minHeight: 22)
             .contentShape(Rectangle())
+            }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(count == 1 ? "\(label), 1 card" : "\(label), \(count) cards")
@@ -968,9 +978,10 @@ extension NativeGameView {
                 .onTapGesture { arenaShowPhaseStops = true }
                 .position(x: canvas.x((layout.phaseStripX.lowerBound + layout.phaseStripX.upperBound) / 2), y: canvas.primary.midY)
         }
-        TavernTableHints(dayNight: snapshot.dayNight, stormCount: snapshot.stormCount, column: true)
+        // Left of your portrait, the one place no card, pile or button ever takes.
+        LookTableSigns(dayNight: snapshot.dayNight, stormCount: snapshot.stormCount)
             .fixedSize()
-            .position(canvas.point(CGPoint(x: 372, y: 340)))
+            .position(canvas.point(CGPoint(x: 112, y: layout.viewerMedallion.y)))
             .allowsHitTesting(false)
         if let second = plan.secondary {
             lookButton(second, role: .second, rect: canvas.secondary)

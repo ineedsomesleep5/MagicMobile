@@ -310,8 +310,9 @@ struct RankedLeaderboardView: View {
     var body: some View {
         let wide = verticalSize == .compact
         ZStack(alignment: .bottom) {
-            TavernLobbyPage(title: String(localized: "Leaderboard"), backTitle: String(localized: "Ranked Hall"), back: back,
-                            contentWidth: wide ? 900 : nil) {
+            // Upright a look's own head names the page and leads back.
+            TavernLobbyPage(title: wide || LookSkin.look == .today ? String(localized: "Leaderboard") : "", backTitle: String(localized: "Ranked Hall"), back: back,
+                            showsBack: wide || LookSkin.look == .today, contentWidth: wide ? 900 : nil) {
                 if wide {
                     HStack(spacing: 16) {
                         scopePicker.frame(width: 330)

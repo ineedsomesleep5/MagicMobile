@@ -34,7 +34,7 @@ struct LookWell: View {
     }
 
     @ViewBuilder private func shape(_ color: Color, edge: Color, width: CGFloat) -> some View {
-        if round { fill(Circle(), color, edge: edge, width: width) } else { fill(RoundedRectangle(cornerRadius: 22, style: .continuous), color, edge: edge, width: width) }
+        if round { fill(Circle(), color, edge: edge, width: width) } else { fill(RoundedRectangle(cornerRadius: LookSkin.look == .gate ? 12 : 22, style: .continuous), color, edge: edge, width: width) }
     }
 
     private func fill<S: InsettableShape>(_ shape: S, _ color: Color, edge: Color, width: CGFloat) -> some View {

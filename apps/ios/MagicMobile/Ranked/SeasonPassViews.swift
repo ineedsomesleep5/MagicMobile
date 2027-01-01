@@ -442,7 +442,9 @@ struct SeasonCollectionView: View {
                         gildedDeck: owns(.gildedDeck) && gildedDeckOn,
                         table: owned.contains(tablePick) ? ArenaTableTheme(rawValue: tablePick) : nil)
         let wide = verticalSize == .compact
-        TavernLobbyPage(title: String(localized: "Collection"), backTitle: String(localized: "Ranked"), back: back, contentWidth: wide ? 920 : nil) {
+        // Upright a look's own head names the page and leads back.
+        TavernLobbyPage(title: wide || LookSkin.look == .today ? String(localized: "Collection") : "", backTitle: String(localized: "Ranked"), back: back,
+                        showsBack: wide || LookSkin.look == .today, contentWidth: wide ? 920 : nil) {
             if wide {
                 HStack(alignment: .top, spacing: 22) {
                     VStack(alignment: .leading, spacing: 26) { cards(earned: earned, look: look); tables(look, owned: owned) }

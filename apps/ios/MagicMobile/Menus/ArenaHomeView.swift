@@ -391,8 +391,9 @@ struct ArenaColorGlass: View {
         // Until the art arrives: a dark band with only a breath of the colours (the judge, 2026-10-22: a bright gradient read
         // as a blurred picture).
         ZStack {
-            Color(red: 0.06, green: 0.05, blue: 0.05)
-            LinearGradient(colors: palette, startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.18)
+            // A look waits on its own page, not on a black hole.
+            LookSkin.look == .today ? Color(red: 0.06, green: 0.05, blue: 0.05) : ArenaGlass.ground
+            LinearGradient(colors: palette, startPoint: .topLeading, endPoint: .bottomTrailing).opacity(LookSkin.current.light ? 0.4 : LookSkin.look == .today ? 0.18 : 0.28)
         }
         .accessibilityHidden(true)
     }
