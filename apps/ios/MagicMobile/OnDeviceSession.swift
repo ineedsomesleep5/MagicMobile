@@ -834,7 +834,8 @@ final class OnDeviceSession: ObservableObject {
         let watch = mode.watchable
         comboFastMode = !watch
         BoardFXLevel.suppressedForLoop = !watch
-        defer { BoardFXLevel.suppressedForLoop = false; comboFastMode = false }
+        BoardFXLevel.loopRuns = true
+        defer { BoardFXLevel.suppressedForLoop = false; BoardFXLevel.loopRuns = false; comboFastMode = false }
         let limit = min(mode.count ?? comboFinishing.map { $0 + 2 } ?? ComboLoop.maxRepeats, ComboLoop.maxRepeats)
         var rounds = 0, unchanged = 0
         var lastDigest = ComboLoop.digest(start)

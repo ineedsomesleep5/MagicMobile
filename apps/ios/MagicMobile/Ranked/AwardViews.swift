@@ -82,7 +82,7 @@ struct AwardMedal: View {
         return ZStack {
             Circle().fill(RadialGradient(colors: [award.tint, award.tint.opacity(0.45), .black], center: .center, startRadius: 0, endRadius: size * 0.56))
             Circle().strokeBorder(award.rarity == 3 ? AnyShapeStyle(metal) : AnyShapeStyle(award.tint.opacity(0.8)), lineWidth: size * 0.05)
-            Image(systemName: "star.fill").font(.system(size: size * 0.44, weight: .black)).foregroundStyle(metal)
+            Image(sign: "star.fill").font(.system(size: size * 0.44, weight: .black)).foregroundStyle(metal)
         }
     }
 }
@@ -130,30 +130,10 @@ struct AwardCeremony: View {
     @State private var shown = false
 
     var body: some View {
-        ZStack {
-            ArenaGlass.ground.opacity(0.95).ignoresSafeArea()
-            RadialGradient(colors: [award.tint.opacity(0.3), .clear], center: UnitPoint(x: 0.5, y: 0.4), startRadius: 0, endRadius: 330)
-                .ignoresSafeArea().opacity(shown ? 1 : 0).accessibilityHidden(true)
-            VStack(spacing: 10) {
-                Spacer(minLength: 0)
-                if isNew { Text(String(localized: "New award")).font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(ArenaMenuStyle.gold) }
-                AwardMedal(award: award, size: 190).scaleEffect(shown ? 1 : 0.6).opacity(shown ? 1 : 0).padding(.vertical, 18)
-                Text(award.name).font(ArenaMenuStyle.title(36)).multilineTextAlignment(.center).foregroundStyle(ArenaMenuStyle.text)
-                    .accessibilityAddTraits(.isHeader)
-                if !award.detail.isEmpty {
-                    Text(award.detail).font(ArenaMenuStyle.font(16, .medium)).foregroundStyle(ArenaMenuStyle.text).multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if !award.caption.isEmpty {
-                    Text(award.caption).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.dim).multilineTextAlignment(.center)
-                }
-                Spacer(minLength: 0)
-                Button(String(localized: "Continue")) { GameAudio.shared.play(.uiClose); close() }
-                    .buttonStyle(ArenaPlayButtonStyle(fontSize: 21)).frame(maxWidth: 440).frame(height: 56)
-                    .accessibilityIdentifier("award.ceremony.continue")
-                    .padding(.bottom, 20)
+        Group {
+            if LookSkin.look == .today { classic } else {
+                LookMomentStage(kind: .rise, tint: award.tint, landed: shown, title: isNew ? String(localized: "New award") : nil) { medal } words: { _ in words } foot: { leave }
             }
-            .padding(.horizontal, 24)
         }
         .contentShape(Rectangle())
         .onTapGesture {}
@@ -163,6 +143,44 @@ struct AwardCeremony: View {
             if isNew { GameAudio.shared.play(.victory, volume: 0.6) }
             withAnimation(reduceMotion ? .easeOut(duration: 0.12) : .spring(response: 0.5, dampingFraction: 0.6)) { shown = true }
         }
+    }
+
+    private var classic: some View {
+        ZStack {
+            ArenaGlass.ground.opacity(0.95).ignoresSafeArea()
+            RadialGradient(colors: [award.tint.opacity(0.3), .clear], center: UnitPoint(x: 0.5, y: 0.4), startRadius: 0, endRadius: 330)
+                .ignoresSafeArea().opacity(shown ? 1 : 0).accessibilityHidden(true)
+            VStack(spacing: 10) {
+                Spacer(minLength: 0)
+                if isNew { Text(String(localized: "New award")).font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(ArenaMenuStyle.gold) }
+                medal.padding(.vertical, 18)
+                words
+                Spacer(minLength: 0)
+                leave.frame(maxWidth: 440).frame(height: 56).padding(.bottom, 20)
+            }
+            .padding(.horizontal, 24)
+        }
+    }
+
+    private var medal: some View { AwardMedal(award: award, size: 190).scaleEffect(shown ? 1 : 0.6).opacity(shown ? 1 : 0) }
+
+    private var words: some View {
+        VStack(spacing: 10) {
+            Text(award.name).font(ArenaMenuStyle.title(36)).multilineTextAlignment(.center).foregroundStyle(ArenaMenuStyle.text)
+                .accessibilityAddTraits(.isHeader).lookArrive(2, onPage: false)
+            if !award.detail.isEmpty {
+                Text(award.detail).font(ArenaMenuStyle.font(16, .medium)).foregroundStyle(ArenaMenuStyle.text).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if !award.caption.isEmpty {
+                Text(award.caption).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.dim).multilineTextAlignment(.center)
+            }
+        }
+    }
+
+    private var leave: some View {
+        Button(String(localized: "Continue")) { GameAudio.shared.play(.uiClose); close() }
+            .buttonStyle(ArenaPlayButtonStyle(fontSize: 21)).accessibilityIdentifier("award.ceremony.continue")
     }
 }
 

@@ -69,7 +69,7 @@ private struct BinderScreenModifier: ViewModifier {
             .background { BinderCover().ignoresSafeArea() }
             .foregroundStyle(ArenaMenuStyle.text)
             .environment(\.arenaBoard, true)
-            .preferredColorScheme(.dark)
+            .preferredColorScheme(ArenaMenuStyle.scheme)
     }
 }
 
@@ -129,19 +129,19 @@ struct BinderIndexTabs: View {
                 Button { choose(chapter) } label: {
                     VStack(spacing: 5) {
                         ArenaEmblem(symbol: Self.icons[chapter] ?? "book.closed.fill", size: 15, lit: chosen)
-                        Text(chapter).font(ArenaMenuStyle.font(9.5, .semibold))
-                            .foregroundStyle(chosen ? Color.white : ArenaMenuStyle.dim)
+                        Text(chapter).font(ArenaMenuStyle.small(9.5, .semibold))
+                            .foregroundStyle(chosen ? ArenaMenuStyle.bright : ArenaMenuStyle.dim)
                             .lineLimit(1).minimumScaleFactor(0.6)
                             .padding(.horizontal, 3)
                     }
                     .frame(width: Binder.tabWidth, height: min(tabHeight, 64))
                     .background {
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(chosen ? Color.white.opacity(0.08) : Color.black.opacity(0.35))
+                            .fill(chosen ? ArenaMenuStyle.veil(0.08) : ArenaMenuStyle.well(0.35))
                     }
                     .overlay(alignment: .leading) {
                         if chosen {
-                            Capsule().fill(ArenaMenuStyle.ember).frame(width: 3).padding(.vertical, 8)
+                            Capsule().fill(ArenaMenuStyle.emberWord).frame(width: 3).padding(.vertical, 8)
                                 .shadow(color: ArenaMenuStyle.ember, radius: 5)
                         }
                     }
@@ -214,13 +214,13 @@ struct BinderPlaque<Label: View>: View {
         Group {
             if square {
                 label
-                    .font(.system(size: 15, weight: .bold))
+                    .font(ArenaMenuStyle.label(15, .bold))
                     .labelStyle(.iconOnly)
                     .foregroundStyle(on ? Color.white : ArenaMenuStyle.gold)
                     .frame(width: 36, height: 36)
                     .background(Circle().fill(on ? AnyShapeStyle(LinearGradient(colors: [Color(red: 1, green: 0.6, blue: 0.3), Color(red: 0.75, green: 0.25, blue: 0.08)],
                                                                                 startPoint: .top, endPoint: .bottom))
-                                                 : AnyShapeStyle(Color.black.opacity(0.5))))
+                                                 : AnyShapeStyle(ArenaMenuStyle.well(0.5))))
                     .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
             } else {
                 // Arena's dark glass pill, orange when lit.
@@ -228,7 +228,8 @@ struct BinderPlaque<Label: View>: View {
                                 font: ArenaMenuStyle.font(14, .semibold), pressed: pressed, fills: false, inset: 7, glow: 0.4)
             }
         }
-        .shadow(color: .black.opacity(pressed ? 0.15 : 0.45), radius: pressed ? 1 : 2.5, y: pressed ? 0 : 2)
+        // A look's button has its own shadow; this one would fall from the letters too.
+        .shadow(color: .black.opacity(LookSkin.look != .today ? 0 : pressed ? 0.15 : 0.45), radius: pressed ? 1 : 2.5, y: pressed ? 0 : 2)
         .brightness(pressed ? 0.06 : 0)
         .saturation(isEnabled ? 1 : 0.2)
         .opacity(isEnabled ? 1 : 0.55)
@@ -266,7 +267,7 @@ struct BinderSearchField: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: "magnifyingglass").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.dim)
+            Image(sign: "magnifyingglass").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.dim)
                 .frame(width: 24, height: 24).accessibilityHidden(true)
             TextField(placeholder, text: $text, prompt: Text(placeholder).foregroundStyle(ArenaMenuStyle.dim))
                 .font(ArenaMenuStyle.font(15, .regular))
@@ -279,7 +280,7 @@ struct BinderSearchField: View {
                 .accessibilityIdentifier(identifier)
             if !text.isEmpty {
                 Button { text = "" } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(ArenaMenuStyle.dim).frame(width: 32, height: 40)
+                    Image(sign: "xmark.circle.fill").foregroundStyle(ArenaMenuStyle.dim).frame(width: 32, height: 40)
                 }.buttonStyle(.plain).accessibilityLabel(clearLabel)
             }
         }
@@ -287,7 +288,7 @@ struct BinderSearchField: View {
         // The whole field is the place to write, not only the line of text in it.
         .contentShape(Rectangle())
         .onTapGesture { focus.wrappedValue = true }
-        .background(Capsule().fill(Color.white.opacity(0.08)))
+        .background { if LookSkin.look == .today { Capsule().fill(Color.white.opacity(0.08)) } else { LookWell() } }
     }
 }
 
@@ -301,12 +302,18 @@ struct BinderShelfSwitch: View {
     var compact = false
 
     var body: some View {
-        HStack(spacing: 0) {
+        if LookSkin.look != .today, !compact {
+            LookWordRow(label: "Show cards", options: [(.deck, "My deck", "My deck"), (.all, "All cards", "All cards")], selection: $shelf, size: 16)
+        } else { pill }
+    }
+
+    private var pill: some View {
+        HStack(spacing: LookSkin.look == .today ? 0 : 6) {
             option(.deck, title: "My deck", icon: "rectangle.stack.fill")
             option(.all, title: "All cards", icon: "books.vertical.fill")
         }
         .padding(3)
-        .background(Capsule().fill(Color.white.opacity(0.055)))
+        .background { if LookSkin.look == .today { Capsule().fill(ArenaMenuStyle.veil(0.055)) } }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Show cards")
     }
@@ -314,15 +321,15 @@ struct BinderShelfSwitch: View {
     private func option(_ value: BinderShelf, title: String, icon: String) -> some View {
         let chosen = shelf == value
         return Button { shelf = value } label: {
-            Label(title, systemImage: icon)
+            Label(title, sign: icon)
                 .labelStyle(compact ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleAndIcon))
                 .font(ArenaMenuStyle.font(14, .bold))
                 .lineLimit(1).minimumScaleFactor(0.8)
-                .foregroundStyle(chosen ? ArenaMenuStyle.gold : ArenaMenuStyle.dim)
+                .foregroundStyle(LookSkin.look != .today ? LookChip.words(on: chosen) : chosen ? ArenaMenuStyle.gold : ArenaMenuStyle.dim)
                 .frame(maxWidth: compact ? nil : .infinity, minHeight: compact ? 34 : 36)
                 .frame(width: compact ? 42 : nil)
                 .background {
-                    if chosen { Capsule().fill(Color.white.opacity(0.12)) }
+                    if LookSkin.look != .today { LookChip(on: chosen) } else if chosen { Capsule().fill(ArenaMenuStyle.veil(0.12)) }
                 }
                 .contentShape(Rectangle())
         }
@@ -355,7 +362,7 @@ struct BinderManaFilter: View {
                         .font(ArenaMenuStyle.font(value == 7 ? 12 : 14, .heavy)).monospacedDigit()
                         .foregroundStyle(on ? Color(red: 0.11, green: 0.06, blue: 0.03) : ArenaMenuStyle.text)
                         .frame(width: 30, height: 30)
-                        .background(Circle().fill(on ? AnyShapeStyle(ArenaMenuStyle.goldFill) : AnyShapeStyle(Color.black.opacity(0.5))))
+                        .background(Circle().fill(on ? AnyShapeStyle(ArenaMenuStyle.goldFill) : AnyShapeStyle(ArenaMenuStyle.well(0.5))))
                         .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 0.9).opacity(on ? 0 : 0.7))
                         .shadow(color: on ? ArenaMenuStyle.gold.opacity(0.6) : .clear, radius: 5)
                         .opacity(on || selection.isEmpty ? 1 : 0.6)
@@ -390,14 +397,14 @@ struct BinderGauge: View {
         HStack(spacing: 8) {
             GeometryReader { proxy in
                 let fraction = min(1, CGFloat(count) / CGFloat(max(1, target)))
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.12))
+                if LookSkin.look != .today { LookBar(share: Double(fraction), tint: ArenaMenuStyle.gold) } else { ZStack(alignment: .leading) {
+                    Capsule().fill(ArenaMenuStyle.veil(0.12))
                     Capsule().fill(LinearGradient(colors: [Color(red: 1, green: 0.7, blue: 0.36), ArenaMenuStyle.ember], startPoint: .leading, endPoint: .trailing))
                         .frame(width: max(0, proxy.size.width * fraction))
                         .shadow(color: ArenaMenuStyle.ember.opacity(0.6), radius: 3)
-                }
+                } }
             }
-            .frame(height: 5)
+            .frame(height: LookSkin.look == .today ? 5 : 6)
             if showsCount {
                 Text("\(count)/\(target)").font(ArenaMenuStyle.font(13, .heavy)).monospacedDigit()
                     .foregroundStyle(ArenaMenuStyle.text)
@@ -457,7 +464,7 @@ struct BinderSleeve: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(quantity > 0 ? removeLabel ?? "Remove one \(name)" : addLabel ?? "Add one \(name)")
             } else if !notes.isEmpty {
-                Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(.black)
+                Image(sign: "exclamationmark.triangle.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(.black)
                     .frame(width: 28, height: 28).background(DeckStudioPalette.warning, in: Circle()).padding(8)
                     .accessibilityLabel("Quick check: " + notes.joined(separator: ", "))
             }
@@ -466,11 +473,19 @@ struct BinderSleeve: View {
         .sensoryFeedback(.selection, trigger: quantity)
     }
 
-    private func corner(_ symbol: String, held: Bool) -> some View {
-        Image(systemName: symbol).font(.system(size: 15, weight: .bold))
-            .foregroundStyle(held ? Color(red: 0.11, green: 0.07, blue: 0.03) : ArenaMenuStyle.text)
+    @ViewBuilder private func corner(_ symbol: String, held: Bool) -> some View {
+        if LookSkin.look != .today {
+            Image(sign: symbol).font(.system(size: 15, weight: .bold)).foregroundStyle(held ? LookChip.words(on: true) : ArenaMenuStyle.text)
+                .frame(width: 34, height: 34).background { if held { LookChip(on: true) } else { LookWell(round: true) } }
+                .padding(5).frame(width: 46, height: 46).contentShape(Rectangle())
+        } else { disc(symbol, held: held) }
+    }
+
+    private func disc(_ symbol: String, held: Bool) -> some View {
+        Image(sign: symbol).font(.system(size: 15, weight: .bold))
+            .foregroundStyle(held ? Color(red: 0.11, green: 0.07, blue: 0.03) : ArenaMenuStyle.onArt)
             .frame(width: 34, height: 34)
-            .background(Circle().fill(held ? AnyShapeStyle(ArenaMenuStyle.gold) : AnyShapeStyle(Color.black.opacity(0.65))))
+            .background(Circle().fill(held ? (LookSkin.current.light ? AnyShapeStyle(ArenaMenuStyle.goldFill) : AnyShapeStyle(ArenaMenuStyle.gold)) : AnyShapeStyle(Color.black.opacity(0.65))))
             .overlay(Circle().strokeBorder(.white.opacity(held ? 0 : 0.3), lineWidth: 1))
             .padding(5).frame(width: 46, height: 46).contentShape(Rectangle())
     }
@@ -484,14 +499,13 @@ struct BinderSleeve: View {
             if editing { step("plus", label: addLabel ?? "Add one \(name)", action: add) }
         }
         .padding(.horizontal, editing ? 0 : 6)
-        .background(Capsule().fill(Color.black.opacity(0.82)))
-        .overlay(Capsule().strokeBorder(.white.opacity(0.2), lineWidth: 1))
+        .lookChip { Capsule().fill(ArenaMenuStyle.haze(0.82)).overlay(Capsule().strokeBorder(ArenaMenuStyle.veil(0.2), lineWidth: 1)) }
         .padding(.bottom, 8)
     }
 
     private func step(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
+            Image(sign: symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
                 .frame(width: 42, height: 38).contentShape(Rectangle())
         }
         .buttonStyle(.plain)

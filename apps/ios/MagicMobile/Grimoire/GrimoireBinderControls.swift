@@ -25,9 +25,13 @@ struct BinderLeafHead: View {
         // Arena's panel head: the title in large type with its actions as pills, over a gold hairline.
         HStack(spacing: 8) {
             plaque(leading).frame(minWidth: 90, alignment: .leading)
-            Text(title)
-                .font(ArenaMenuStyle.font(20, .bold))
-                .foregroundStyle(ArenaMenuStyle.text)
+            Group {
+                if LookSkin.look == .today {
+                    Text(title).font(ArenaMenuStyle.font(20, .bold)).foregroundStyle(ArenaMenuStyle.text)
+                } else {
+                    LookTitle(text: title, size: 24)
+                }
+            }
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity)
                 .accessibilityAddTraits(.isHeader)
@@ -35,9 +39,15 @@ struct BinderLeafHead: View {
         }
         .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 8)
         .background {
-            ArenaGlass.top.opacity(0.97)
-                .overlay(alignment: .bottom) { Rectangle().fill(ArenaGlass.hairline).frame(height: 1).opacity(0.6) }
-                .ignoresSafeArea(edges: .top)
+            if LookSkin.look == .today {
+                ArenaGlass.top.opacity(0.97)
+                    .overlay(alignment: .bottom) { Rectangle().fill(ArenaGlass.hairline).frame(height: 1).opacity(0.6) }
+                    .ignoresSafeArea(edges: .top)
+            } else {
+                // What scrolls fades out under the words; the sheet has one ground.
+                LinearGradient(stops: [.init(color: ArenaGlass.ground, location: 0.72), .init(color: ArenaGlass.ground.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
+                    .ignoresSafeArea(edges: .top)
+            }
         }
     }
 
@@ -113,7 +123,7 @@ struct BinderDisclosureStyle: DisclosureGroupStyle {
                 HStack(spacing: 8) {
                     configuration.label.foregroundStyle(ArenaMenuStyle.text).multilineTextAlignment(.leading)
                     Spacer(minLength: 8)
-                    Image(systemName: "chevron.down").font(.system(size: 11, weight: .heavy)).foregroundStyle(ArenaMenuStyle.gold)
+                    Image(sign: "chevron.down").font(.system(size: 11, weight: .heavy)).foregroundStyle(ArenaMenuStyle.gold)
                         .frame(width: 22, height: 22)
                         .rotationEffect(.degrees(configuration.isExpanded ? 180 : 0))
                         .accessibilityHidden(true)
@@ -157,10 +167,12 @@ struct BinderStepper: View {
 
     private func coin(_ symbol: String, active: Bool, step: @escaping () -> Void) -> some View {
         Button(action: step) {
-            Image(systemName: symbol).font(.system(size: 11, weight: .heavy)).foregroundStyle(ArenaMenuStyle.text)
+            Image(sign: symbol).font(.system(size: 11, weight: .heavy)).foregroundStyle(ArenaMenuStyle.text)
                 .frame(width: 30, height: 30)
-                .background(Circle().fill(Color.white.opacity(0.07)))
-                .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
+                .background {
+                    if LookSkin.look == .today { Circle().fill(ArenaMenuStyle.veil(0.07)).overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 1)) }
+                    else { LookWell(round: true) }
+                }
                 .opacity(active ? 1 : 0.4)
                 .frame(width: 47, height: 32)
                 .contentShape(Rectangle())
@@ -187,7 +199,7 @@ struct BinderMenuPicker<Value: Hashable>: View {
             BinderPlaque {
                 HStack(spacing: 6) {
                     Text(current).font(ArenaMenuStyle.font(14, .heavy))
-                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 10, weight: .bold))
+                    Image(sign: "chevron.up.chevron.down").font(.system(size: 10, weight: .bold))
                 }
             }
         }
@@ -212,7 +224,7 @@ struct BinderTag: View {
     var body: some View {
         HStack(spacing: 4) {
             if jewel {
-                Image(systemName: "flame.fill").font(.system(size: 8, weight: .heavy))
+                Image(sign: "flame.fill").font(.system(size: 8, weight: .heavy))
             }
             if let accent {
                 Circle()
@@ -222,22 +234,22 @@ struct BinderTag: View {
                     .shadow(color: accent.opacity(0.9), radius: 3)
             }
             Text(text)
-                .font(ArenaMenuStyle.font(10, .heavy)).tracking(0.8)
+                .font(ArenaMenuStyle.font(LookSkin.look == .today ? 10 : 13, .heavy)).tracking(LookSkin.look == .today ? 0.8 : 0)
                 .lineLimit(1).minimumScaleFactor(0.7)
         }
-        .foregroundStyle(material == .ember ? Color(red: 1, green: 0.95, blue: 0.82) : ArenaMenuStyle.gold)
+        .foregroundStyle(LookSkin.look != .today ? LookChip.words(on: material == .ember) : material == .ember ? Color(red: 1, green: 0.95, blue: 0.82) : ArenaMenuStyle.gold)
         .padding(.leading, jewel ? 6 : 10).padding(.trailing, 10)
         .frame(minHeight: 22)
         // Arena's tags: gold capitals on dark glass, ember for the deck you play.
         .background {
-            if material == .ember {
+            if LookSkin.look != .today { LookChip(on: material == .ember) } else if material == .ember {
                 Capsule().fill(LinearGradient(colors: [Color(red: 0.95, green: 0.45, blue: 0.18), Color(red: 0.62, green: 0.18, blue: 0.06)],
                                               startPoint: .top, endPoint: .bottom))
             } else {
-                Capsule().fill(Color.black.opacity(0.7))
+                Capsule().fill(ArenaMenuStyle.haze(0.7))
             }
         }
-        .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 0.8))
+        .overlay { if LookSkin.look == .today { Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 0.8) } }
         .fixedSize()
     }
 }
@@ -252,12 +264,17 @@ struct BinderCoin<Label: View>: View {
     var body: some View {
         // A glass circle with a gold symbol; lit is an ember symbol (a favourite).
         label
-            .font(.system(size: 13, weight: .black))
-            .foregroundStyle(lit ? ArenaMenuStyle.ember : ArenaMenuStyle.gold)
+            .font(ArenaMenuStyle.label(13, .black))
+            .foregroundStyle(lit ? ArenaMenuStyle.emberWord : ArenaMenuStyle.gold)
             .shadow(color: lit ? ArenaMenuStyle.ember.opacity(0.8) : .clear, radius: 3)
-            .frame(width: 30, height: 30)
-            .background(Circle().fill(Color.black.opacity(pressed ? 0.7 : 0.5)))
-            .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 0.9).opacity(0.8))
+            .frame(width: LookSkin.look == .today ? 30 : 38, height: LookSkin.look == .today ? 30 : 38)
+            .background {
+                if LookSkin.look == .today {
+                    Circle().fill(ArenaMenuStyle.well(pressed ? 0.7 : 0.5)).overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 0.9).opacity(0.8))
+                } else {
+                    LookWell(round: true, pressed: pressed)
+                }
+            }
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())
     }
@@ -278,14 +295,20 @@ struct BinderChip: View {
 
     var body: some View {
         HStack(spacing: 5) {
-            if let icon { Image(systemName: icon).font(.system(size: 11, weight: .bold)) }
+            if let icon { Image(sign: icon).font(.system(size: 11, weight: .bold)) }
             Text(title).font(ArenaMenuStyle.font(13, .bold)).lineLimit(1)
         }
-        .foregroundStyle(chosen ? Color(red: 0.11, green: 0.06, blue: 0.03) : ArenaMenuStyle.dim)
+        .foregroundStyle(LookSkin.look == .today ? (chosen ? Color(red: 0.11, green: 0.06, blue: 0.03) : ArenaMenuStyle.dim) : LookChip.words(on: chosen))
         .padding(.horizontal, 12).frame(minHeight: 30)
         // Arena's filter chips: dark glass, filled gold when chosen.
-        .background(Capsule().fill(chosen ? AnyShapeStyle(ArenaMenuStyle.goldFill) : AnyShapeStyle(Color.black.opacity(0.5))))
-        .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 0.9).opacity(chosen ? 0 : 0.7))
+        .background {
+            if LookSkin.look == .today {
+                Capsule().fill(chosen ? AnyShapeStyle(ArenaMenuStyle.goldFill) : AnyShapeStyle(ArenaMenuStyle.well(0.5)))
+                    .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 0.9).opacity(chosen ? 0 : 0.7))
+            } else {
+                LookChip(on: chosen)
+            }
+        }
     }
 }
 
@@ -320,7 +343,7 @@ struct BinderEmptyLeaf: View {
     var body: some View {
         VStack(spacing: 10) {
             BinderStamp(icon: icon, size: 56)
-            Text(title).font(.system(size: 20, weight: .bold, design: .serif)).foregroundStyle(ArenaMenuStyle.text)
+            Text(title).font(ArenaMenuStyle.title(20)).foregroundStyle(ArenaMenuStyle.text)
                 .multilineTextAlignment(.center)
             if let message {
                 Text(message).font(ArenaMenuStyle.font(14, .regular)).foregroundStyle(ArenaMenuStyle.dim)
@@ -342,8 +365,10 @@ struct BinderStamp: View {
         // A gold emblem in a glass circle.
         ArenaEmblem(symbol: icon, size: size * 0.42, lit: true)
             .frame(width: size, height: size)
-            .background(Circle().fill(Color.black.opacity(0.5)))
-            .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 0.9))
+            .background {
+                if LookSkin.look == .today { Circle().fill(ArenaMenuStyle.well(0.5)).overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 0.9)) }
+                else { LookWell(round: true) }
+            }
             .accessibilityHidden(true)
     }
 }
@@ -352,15 +377,19 @@ struct BinderStamp: View {
 struct ArenaCheckFace: View {
     let isOn: Bool
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        if LookSkin.look == .today { box } else { LookSwitch(isOn: isOn).accessibilityHidden(true) }
+    }
+
+    private var box: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 4, style: .continuous)
                 .fill(isOn ? AnyShapeStyle(LinearGradient(colors: [Color(red: 1, green: 0.62, blue: 0.32), Color(red: 0.74, green: 0.25, blue: 0.08)],
                                                           startPoint: .top, endPoint: .bottom))
-                           : AnyShapeStyle(Color.black.opacity(0.45)))
+                           : AnyShapeStyle(ArenaMenuStyle.well(0.45)))
             RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(ArenaGlass.hairline, lineWidth: 1.2)
             if isOn {
-                Image(systemName: "checkmark").font(.system(size: 12, weight: .black)).foregroundStyle(.white)
+                Image(sign: "checkmark").font(.system(size: 12, weight: .black)).foregroundStyle(.white)
             }
         }
         .frame(width: 22, height: 22)

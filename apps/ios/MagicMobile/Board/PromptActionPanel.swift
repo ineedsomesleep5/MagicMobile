@@ -2,6 +2,12 @@ import SwiftUI
 import PhotosUI
 import UIKit
 
+/// How tall the panel's questions are.
+private struct PromptPanelHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
 struct UniversalPromptActionPanel: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.boardPanelClose) private var panelClose
@@ -69,6 +75,7 @@ struct UniversalPromptActionPanel: View {
 
     @Environment(\.tavernBoard) private var tavern
     @Environment(\.arenaBoard) private var arena
+    @State private var asked: CGFloat?
 
     /// The tavern's leather title bar: the prompt in engraved gold, whose turn it is on a tag
     /// and a wax seal to close.
@@ -92,15 +99,15 @@ struct UniversalPromptActionPanel: View {
 
     private var classicHeader: some View {
         HStack(spacing: 6) {
-            Image(systemName: "wand.and.stars")
+            Image(sign: "wand.and.stars")
                 .font(.system(size: 11, weight: .black))
                 .foregroundStyle(MagicPalette.antiqueGold)
             Text(promptPresentation?.title.uppercased() ?? "PROMPT")
-                .font(.system(size: 10, weight: .black))
+                .font(.board(10, .black))
                 .foregroundStyle(MagicPalette.antiqueGold)
             Spacer(minLength: 4)
             Text(priorityLabel)
-                .font(.system(size: 8, weight: .black))
+                .font(.board(8, .black))
                 .foregroundStyle(.white.opacity(0.68))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -109,7 +116,7 @@ struct UniversalPromptActionPanel: View {
                     GameHaptics.selection()
                     close()
                 } label: {
-                    Image(systemName: "xmark")
+                    Image(sign: "xmark")
                 }
                 .buttonStyle(IconButtonStyle(small: true))
                 .accessibilityLabel("Cancel prompt details")
@@ -120,7 +127,14 @@ struct UniversalPromptActionPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
-            if tavern && TavernUIKit.available {
+            if LookSkin.look != .today {
+                HStack(alignment: .center, spacing: 10) {
+                    Text(promptPresentation?.title ?? String(localized: "Choose")).font(ArenaMenuStyle.title(24)).foregroundStyle(ArenaGlass.text)
+                        .lineLimit(2).minimumScaleFactor(0.75).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+                    PlayBackButton(symbol: "xmark", identifier: "prompt.details.close") { GameHaptics.selection(); close() }
+                        .accessibilityLabel("Cancel prompt details").accessibilityHint("Returns to the battlefield without submitting a choice")
+                }
+            } else if tavern && TavernUIKit.available {
                 tavernHeader
             } else {
                 classicHeader
@@ -131,7 +145,7 @@ struct UniversalPromptActionPanel: View {
                     if let promptPresentation, snapshot.promptEnvelopeV2 == nil, snapshot.promptEnvelope == nil {
                         PromptPanelSection(title: "Choose", detail: "", isHighlighted: promptPresentation.isUnsupported) {
                             GameRulesText(source: PromptDisplayText.clean(promptPresentation.message), symbolSize: 16)
-                                .font(.system(size: 15, weight: .medium))
+                                .font(.board(15, .medium))
                                 .foregroundStyle(promptPresentation.isUnsupported ? MagicPalette.warningAmber : .white.opacity(0.78))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -181,20 +195,26 @@ struct UniversalPromptActionPanel: View {
                 }
                 .padding(.vertical, 1)
                 .padding(.bottom, 10)
+                .background { GeometryReader { proxy in Color.clear.preference(key: PromptPanelHeightKey.self, value: proxy.size.height) } }
             }
+            .onPreferenceChange(PromptPanelHeightKey.self) { height in if LookSkin.look != .today { asked = height } }
+            // A look's panel is as tall as what it asks, no more.
+            .frame(maxHeight: asked ?? .infinity)
             .accessibilityIdentifier("prompt.details.scroll")
         }
         .padding(8)
-        .background(
-            LinearGradient(
-                colors: [MagicPalette.iron.opacity(0.88), MagicPalette.leather.opacity(0.80), MagicPalette.laneWood.opacity(0.70)],
-                startPoint: .top,
-                endPoint: .bottom
-            ),
-            in: RoundedRectangle(cornerRadius: 8)
-        )
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(MagicPalette.borderBronze.opacity(0.46), lineWidth: 1))
-        .shadow(color: .black.opacity(0.22), radius: 8, x: -3, y: 4)
+        // The look's own panel stands behind it already.
+        .background {
+            if LookSkin.look == .today {
+                RoundedRectangle(cornerRadius: 8).fill(LinearGradient(
+                    colors: [MagicPalette.iron.opacity(0.88), MagicPalette.leather.opacity(0.80), MagicPalette.laneWood.opacity(0.70)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                ))
+            }
+        }
+        .overlay { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 8).stroke(MagicPalette.borderBronze.opacity(0.46), lineWidth: 1) } }
+        .shadow(color: .black.opacity(LookSkin.look == .today ? 0.22 : 0), radius: 8, x: -3, y: 4)
         .overlay {
             if let inspectedCard {
                 CardInspector(card: inspectedCard)
@@ -219,7 +239,7 @@ struct UniversalPromptActionPanel: View {
         PromptPanelSection(title: promptPresentation?.title ?? "Choose", detail: "", isHighlighted: true,
                            isEmbedded: true) {
             GameRulesText(source: PromptDisplayText.clean(prompt.message), symbolSize: 16)
-                .font(.system(size: 16, weight: .semibold))
+                .font(.board(16, .semibold))
                 .foregroundStyle(.white.opacity(0.92))
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -362,7 +382,7 @@ struct UniversalPromptActionPanel: View {
 
             if !hasRenderablePromptControls(prompt) {
                 Text("Unsupported prompt/action: XMage has not exposed a mobile-safe control for this route yet.")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.board(10, .bold))
                     .foregroundStyle(MagicPalette.warningAmber.opacity(0.90))
                     .lineLimit(3)
                     .minimumScaleFactor(0.72)
@@ -374,7 +394,7 @@ struct UniversalPromptActionPanel: View {
     private func promptEnvelopeSection(_ prompt: PromptEnvelope) -> some View {
         PromptPanelSection(title: "Choose", detail: "", isHighlighted: true) {
             Text(prompt.message)
-                .font(.system(size: 11, weight: .bold))
+                .font(.board(11, .bold))
                 .foregroundStyle(.white.opacity(0.86))
                 .lineLimit(3)
                 .minimumScaleFactor(0.68)
@@ -397,7 +417,7 @@ struct UniversalPromptActionPanel: View {
     private func choicePromptSection(_ prompt: ChoicePrompt) -> some View {
         PromptPanelSection(title: "Choice", detail: "\(prompt.minChoices)-\(prompt.maxChoices)", isHighlighted: true) {
             Text(prompt.message)
-                .font(.system(size: 11, weight: .bold))
+                .font(.board(11, .bold))
                 .foregroundStyle(.white.opacity(0.86))
                 .lineLimit(3)
                 .minimumScaleFactor(0.68)
@@ -430,7 +450,7 @@ struct UniversalPromptActionPanel: View {
         PromptPanelSection(title: title, detail: detail) {
             if actions.isEmpty {
                 Text("No exposed actions")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.board(10, .bold))
                     .foregroundStyle(.white.opacity(0.48))
             } else {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: compact ? 72 : 98), spacing: 6)], spacing: 6) {
@@ -460,7 +480,7 @@ struct UniversalPromptActionPanel: View {
     private func selectedCardUnavailableSection(_ card: ZoneCard) -> some View {
         PromptPanelSection(title: "Selected", detail: card.card.name) {
             Text(selectedCardBlockedReason(card))
-                .font(.system(size: 10, weight: .bold))
+                .font(.board(10, .bold))
                 .foregroundStyle(.white.opacity(0.72))
                 .lineLimit(3)
                 .minimumScaleFactor(0.72)
@@ -563,7 +583,7 @@ struct UniversalPromptActionPanel: View {
                                     GameHaptics.impact()
                                 }, release: { if inspectedCard?.id == card.id { inspectedCard = nil } })
                             Text(card.card.name)
-                                .font(.system(size: 8, weight: .black))
+                                .font(.board(8, .black))
                                 .foregroundStyle(.white.opacity(0.74))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.6)
@@ -611,7 +631,7 @@ struct UniversalPromptActionPanel: View {
                 PromptMiniLabel(searchZoneName(for: prompt))
                 Spacer(minLength: 4)
                 Text("\(selectedCount) selected · \(PromptSelectionRules.boundsText(minChoices: prompt.minChoices, maxChoices: prompt.maxChoices))")
-                    .font(.system(size: 7, weight: .black))
+                    .font(.board(7, .black))
                     .foregroundStyle(valid ? MagicPalette.legalEmerald.opacity(0.86) : MagicPalette.warningAmber.opacity(0.86))
                     .lineLimit(1)
                     .minimumScaleFactor(0.62)
@@ -621,7 +641,7 @@ struct UniversalPromptActionPanel: View {
                         selectedSearchCardIds = []
                         GameHaptics.selection()
                     }
-                    .font(.system(size: 9, weight: .black))
+                    .font(.board(9, .black))
                     .foregroundStyle(MagicPalette.parchment)
                     .frame(minWidth: 44, minHeight: 44)
                     .disabled(pendingActionId != nil)
@@ -652,7 +672,7 @@ struct UniversalPromptActionPanel: View {
                             .overlay(alignment: .bottom) {
                                 if !selectable {
                                     Text(card.disabledReason ?? "Not valid")
-                                        .font(.system(size: 6, weight: .black))
+                                        .font(.board(6, .black))
                                         .foregroundStyle(.white.opacity(0.82))
                                         .padding(.horizontal, 3)
                                         .padding(.vertical, 2)
@@ -760,7 +780,7 @@ struct UniversalPromptActionPanel: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(MagicPalette.iron.opacity(0.7), in: RoundedRectangle(cornerRadius: 12))
+        .background { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 12).fill(MagicPalette.iron.opacity(0.7)) } else { LookRow() } }
     }
 
     /// The remember box belongs to one question; a new question starts unticked.
@@ -823,7 +843,7 @@ struct UniversalPromptActionPanel: View {
                     )
                 }
                 .padding(8)
-                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
+                .background { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 8).fill(.white.opacity(0.06)) } else { LookRow() } }
             }
         }
     }
@@ -837,7 +857,7 @@ struct UniversalPromptActionPanel: View {
             } else {
                 PromptMiniLabel("Multi Amount")
                 Text("Unsupported prompt/action: XMage did not expose slot metadata for this multi-amount prompt.")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.board(10, .bold))
                     .foregroundStyle(MagicPalette.warningAmber.opacity(0.90))
                     .lineLimit(3)
                     .minimumScaleFactor(0.72)
@@ -872,19 +892,19 @@ struct UniversalPromptActionPanel: View {
                 HStack(spacing: 7) {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(slot.label)
-                            .font(.system(size: 10, weight: .black))
+                            .font(.board(10, .black))
                             .foregroundStyle(.white.opacity(0.88))
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                         Text("\(slot.min)-\(slot.max)")
-                            .font(.system(size: 7, weight: .bold))
+                            .font(.board(7, .bold))
                             .foregroundStyle(.white.opacity(0.52))
                     }
                     Spacer(minLength: 4)
                     Button {
                         adjustMultiAmount(promptId: prompt.id, slots: slots, slot: slot, delta: -1)
                     } label: {
-                        Image(systemName: "minus.circle.fill")
+                        Image(sign: "minus.circle.fill")
                             .font(.system(size: 18, weight: .black))
                     }
                     .buttonStyle(.plain)
@@ -892,14 +912,14 @@ struct UniversalPromptActionPanel: View {
                     .disabled(pendingActionId != nil || value <= slot.min)
 
                     Text("\(value)")
-                        .font(.system(size: 13, weight: .black))
+                        .font(.board(13, .black))
                         .foregroundStyle(.white)
                         .frame(width: 28)
 
                     Button {
                         adjustMultiAmount(promptId: prompt.id, slots: slots, slot: slot, delta: 1)
                     } label: {
-                        Image(systemName: "plus.circle.fill")
+                        Image(sign: "plus.circle.fill")
                             .font(.system(size: 18, weight: .black))
                     }
                     .buttonStyle(.plain)
@@ -908,8 +928,8 @@ struct UniversalPromptActionPanel: View {
                 }
                 .padding(.horizontal, 7)
                 .padding(.vertical, 5)
-                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(.white.opacity(0.08)))
+                .background { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 8).fill(.white.opacity(0.06)) } else { LookRow() } }
+                .overlay { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 8).stroke(.white.opacity(0.08)) } }
             }
 
             promptButton(
@@ -964,7 +984,7 @@ struct UniversalPromptActionPanel: View {
                         ManaSymbolView(symbol: symbol, size: 24)
                         if let amount = choice.amount {
                             Text("x\(amount)")
-                                .font(.system(size: 8, weight: .black))
+                                .font(.board(8, .black))
                                 .foregroundStyle(.white.opacity(0.76))
                         }
                     }
@@ -1021,7 +1041,7 @@ struct UniversalPromptActionPanel: View {
             Button {
                 manualAmountValues[prompt.id] = bounds.stepping(currentValue, by: -1)
             } label: {
-                Image(systemName: "minus.circle.fill")
+                Image(sign: "minus.circle.fill")
                     .font(.system(size: 24, weight: .black))
             }
             .buttonStyle(.plain)
@@ -1032,7 +1052,7 @@ struct UniversalPromptActionPanel: View {
             TextField("Amount", value: Binding(get: { currentValue }, set: { manualAmountValues[prompt.id] = bounds.clamp($0) }), format: .number)
                 .keyboardType(.numbersAndPunctuation)
                 .multilineTextAlignment(.center)
-                .font(.system(size: 16, weight: .black))
+                .font(.board(16, .black))
                 .foregroundStyle(.white)
                 .frame(minWidth: 70, minHeight: 44)
                 .accessibilityLabel("Amount, from \(bounds.minimum) to \(bounds.maximum)")
@@ -1041,7 +1061,7 @@ struct UniversalPromptActionPanel: View {
             Button {
                 manualAmountValues[prompt.id] = bounds.stepping(currentValue, by: 1)
             } label: {
-                Image(systemName: "plus.circle.fill")
+                Image(sign: "plus.circle.fill")
                     .font(.system(size: 24, weight: .black))
             }
             .buttonStyle(.plain)
@@ -1083,7 +1103,7 @@ struct UniversalPromptActionPanel: View {
         }
         if yesCommand == nil || noCommand == nil {
             Text("XMage did not expose explicit yes/no command metadata for every option, so missing choices stay disabled.")
-                .font(.system(size: 9, weight: .bold))
+                .font(.board(9, .bold))
                 .foregroundStyle(MagicPalette.warningAmber.opacity(0.82))
                 .lineLimit(3)
                 .minimumScaleFactor(0.7)
@@ -1110,23 +1130,23 @@ struct UniversalPromptActionPanel: View {
     private func unsupportedPromptFallback(method: String, responseKind: String) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Text("Unsupported prompt/action")
-                .font(.system(size: 10, weight: .black))
+                .font(.board(10, .black))
                 .foregroundStyle(MagicPalette.warningAmber)
             Text("No default answer will be sent. Refresh or reconnect after the bridge exposes a mobile-safe response.")
-                .font(.system(size: 9, weight: .bold))
+                .font(.board(9, .bold))
                 .foregroundStyle(.white.opacity(0.68))
                 .lineLimit(3)
                 .minimumScaleFactor(0.7)
             Text("\(method) | \(responseKind)")
-                .font(.system(size: 8, weight: .bold))
+                .font(.board(8, .bold))
                 .foregroundStyle(.white.opacity(0.42))
                 .lineLimit(1)
                 .minimumScaleFactor(0.64)
         }
         .padding(.horizontal, 7)
         .padding(.vertical, 6)
-        .background(MagicPalette.warningAmber.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(MagicPalette.warningAmber.opacity(0.24)))
+        .background { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 8).fill(MagicPalette.warningAmber.opacity(0.10)) } else { LookRow() } }
+        .overlay { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 8).stroke(MagicPalette.warningAmber.opacity(0.24)) } }
     }
 
     @ViewBuilder
@@ -1147,25 +1167,25 @@ struct UniversalPromptActionPanel: View {
         PromptMiniLabel("Damage Assignment")
         VStack(alignment: .leading, spacing: 5) {
             Text("Unsupported prompt/action: damage assignment is not mobile-safe yet.")
-                .font(.system(size: 10, weight: .black))
+                .font(.board(10, .black))
                 .foregroundStyle(.orange.opacity(0.9))
                 .lineLimit(2)
                 .minimumScaleFactor(0.72)
             Text("No default damage split will be submitted. Refresh or reconnect after the bridge exposes attacker/blocker allocation choices.")
-                .font(.system(size: 9, weight: .bold))
+                .font(.board(9, .bold))
                 .foregroundStyle(.white.opacity(0.68))
                 .lineLimit(3)
                 .minimumScaleFactor(0.7)
             Text("\(prompt.method) | \(prompt.responseKind)")
-                .font(.system(size: 8, weight: .bold))
+                .font(.board(8, .bold))
                 .foregroundStyle(.white.opacity(0.46))
                 .lineLimit(1)
                 .minimumScaleFactor(0.64)
         }
         .padding(.horizontal, 7)
         .padding(.vertical, 6)
-        .background(.orange.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(.orange.opacity(0.22)))
+        .background { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 8).fill(.orange.opacity(0.10)) } else { LookRow() } }
+        .overlay { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 8).stroke(.orange.opacity(0.22)) } }
     }
 
     @ViewBuilder
@@ -1180,13 +1200,13 @@ struct UniversalPromptActionPanel: View {
             ForEach(Array(currentIds.enumerated()), id: \.element) { index, id in
                 HStack(spacing: 6) {
                     Text("\(index + 1)")
-                        .font(.system(size: 10, weight: .black))
+                        .font(.board(10, .black))
                         .foregroundStyle(MagicPalette.antiqueGold)
                         .frame(width: 18, height: 24)
-                        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
+                        .background { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 6).fill(.white.opacity(0.08)) } else { LookRow() } }
 
                     Text(labelById[id] ?? id)
-                        .font(.system(size: 10, weight: .bold))
+                        .font(.board(10, .bold))
                         .foregroundStyle(.white.opacity(0.84))
                         .lineLimit(2)
                         .minimumScaleFactor(0.7)
@@ -1196,7 +1216,7 @@ struct UniversalPromptActionPanel: View {
                     Button {
                         moveOrder(promptId: prompt.id, defaultIds: defaultIds, from: index, delta: -1)
                     } label: {
-                        Image(systemName: "chevron.up")
+                        Image(sign: "chevron.up")
                             .font(.system(size: 11, weight: .black))
                             .frame(width: 28, height: 24)
                     }
@@ -1207,7 +1227,7 @@ struct UniversalPromptActionPanel: View {
                     Button {
                         moveOrder(promptId: prompt.id, defaultIds: defaultIds, from: index, delta: 1)
                     } label: {
-                        Image(systemName: "chevron.down")
+                        Image(sign: "chevron.down")
                             .font(.system(size: 11, weight: .black))
                             .frame(width: 28, height: 24)
                     }
@@ -1217,8 +1237,8 @@ struct UniversalPromptActionPanel: View {
                 }
                 .padding(.horizontal, 7)
                 .padding(.vertical, 5)
-                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(.white.opacity(0.08)))
+                .background { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 8).fill(.white.opacity(0.06)) } else { LookRow() } }
+                .overlay { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 8).stroke(.white.opacity(0.08)) } }
             }
 
             promptButton(
@@ -1241,7 +1261,8 @@ struct UniversalPromptActionPanel: View {
         } label: {
             PromptButtonLabel(title: label, subtitle: subtitle, systemImage: systemImage, isPending: pendingActionId == pendingId, large: large)
         }
-        .buttonStyle(PanelActionButtonStyle(isPrimary: true))
+        // Equal answers side by side: in a new look none of them is lit as the one to press.
+        .buttonStyle(PanelActionButtonStyle(isPrimary: LookSkin.look == .today || label.count > 2))
         .disabled(pendingActionId != nil || command == nil)
     }
 
@@ -1623,7 +1644,7 @@ struct MobileSurfacesPanel: View {
 
             if let topStackObject = stackObjectNames.first {
                 Text("Stack top: \(topStackObject)")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.board(10, .bold))
                     .foregroundStyle(MagicPalette.priorityArcane.opacity(0.88))
                     .lineLimit(1)
                     .minimumScaleFactor(0.64)
@@ -1722,6 +1743,12 @@ struct PromptPanelSection<Content: View>: View {
     var body: some View {
         if isEmbedded {
             VStack(alignment: .leading, spacing: 7) { content }
+        } else if LookSkin.look != .today {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title).font(ArenaMenuStyle.title(18)).foregroundStyle(isHighlighted ? MagicPalette.warningAmber : ArenaMenuStyle.gold).accessibilityAddTraits(.isHeader)
+                content
+            }
+            .padding(.vertical, 4)
         } else if tavern && TavernUIKit.available {
             tavernSection
         } else {
@@ -1733,15 +1760,15 @@ struct PromptPanelSection<Content: View>: View {
     private var tavernSection: some View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 5) {
-                Text(title.uppercased())
-                    .font(.system(size: 10, weight: .heavy, design: .serif))
-                    .tracking(1)
+                Text(title.plated)
+                    .font(.plaque(.plate(10), .heavy))
+                    .plated(1)
                     .foregroundStyle(isHighlighted ? MagicPalette.warningAmber : Color(red: 0.96, green: 0.80, blue: 0.48))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Spacer(minLength: 3)
-                Text(detail.uppercased())
-                    .font(.system(size: 9, weight: .bold, design: .serif))
+                Text(detail.plated)
+                    .font(.plaque(.plate(9), .bold))
                     .foregroundStyle(TavernPalette.parchment.opacity(0.7))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -1749,7 +1776,7 @@ struct PromptPanelSection<Content: View>: View {
             content
         }
         .padding(9)
-        .background(Color.black.opacity(0.24), in: RoundedRectangle(cornerRadius: 10))
+        .background { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.24)) } else { LookRow() } }
         .overlay(RoundedRectangle(cornerRadius: 10)
             .strokeBorder(isHighlighted ? AnyShapeStyle(MagicPalette.warningAmber.opacity(0.7)) : AnyShapeStyle(TavernPalette.brassLine),
                           lineWidth: 1))
@@ -1758,14 +1785,14 @@ struct PromptPanelSection<Content: View>: View {
     private var framedSection: some View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 5) {
-                Text(title.uppercased())
-                    .font(.system(size: 8, weight: .black))
+                Text(title.plated)
+                    .font(.board(.plate(8), .black))
                     .foregroundStyle(isHighlighted ? MagicPalette.warningAmber : MagicPalette.antiqueGold)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Spacer(minLength: 3)
-                Text(detail.uppercased())
-                    .font(.system(size: 7, weight: .black))
+                Text(detail.plated)
+                    .font(.board(.plate(7), .black))
                     .foregroundStyle(isHighlighted ? MagicPalette.warningAmber.opacity(0.86) : MagicPalette.parchment.opacity(0.58))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -1791,14 +1818,16 @@ struct PromptMiniLabel: View {
     @Environment(\.tavernBoard) private var tavern
 
     var body: some View {
-        if tavern {
-            Text(title.uppercased())
-                .font(.system(size: 9, weight: .heavy, design: .serif))
-                .tracking(0.8)
+        if LookSkin.look != .today {
+            Text(title).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaGlass.text.opacity(0.8))
+        } else if tavern {
+            Text(title.plated)
+                .font(.plaque(.plate(9), .heavy))
+                .plated(0.8)
                 .foregroundStyle(Color(red: 0.96, green: 0.80, blue: 0.48).opacity(0.85))
         } else {
-            Text(title.uppercased())
-                .font(.system(size: 7, weight: .black))
+            Text(title.plated)
+                .font(.board(.plate(7), .black))
                 .foregroundStyle(.white.opacity(0.54))
         }
     }
@@ -1816,6 +1845,8 @@ struct PromptButtonLabel: View {
     @Environment(\.tavernBoard) private var tavern
     /// On an Arena plaque the label is centred serif, sized to its words.
     @Environment(\.arenaPlaques) private var plaques
+    /// A number alone stands in the middle of a look's button.
+    private var short: Bool { LookSkin.look != .today && !plaques && title.count < 3 }
 
     var body: some View {
         HStack(spacing: large ? 10 : 6) {
@@ -1824,7 +1855,7 @@ struct PromptButtonLabel: View {
                     .tint(tavern ? TavernPalette.ink : .white)
                     .scaleEffect(large ? 0.8 : 0.58)
             } else if let systemImage {
-                Image(systemName: systemImage)
+                Image(sign: systemImage)
                     .font(.system(size: large ? 15 : 11, weight: .black))
                     .foregroundStyle(tavern ? AnyShapeStyle(.primary) : AnyShapeStyle(MagicPalette.parchment))
             }
@@ -1838,21 +1869,23 @@ struct PromptButtonLabel: View {
                         Text(text)
                     }
                 }
-                .font(plaques ? .system(size: 15, weight: .bold, design: .serif) : .system(size: large ? 15 : 12, weight: large ? .semibold : .bold))
+                .font(plaques ? .plaque(15, .bold) : .board(large ? 15 : 12, large ? .semibold : .bold))
                 .lineLimit(large ? 8 : 3)
                 .minimumScaleFactor(large ? 0.9 : 0.7)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: large)
                 if let subtitle, !subtitle.isEmpty {
-                    Text(PromptDisplayText.clean(subtitle))
-                        .font(.system(size: large ? 12 : 9, weight: .semibold))
-                        .opacity(0.72)
+                    let words = PromptDisplayText.clean(subtitle)
+                    Group { if words.contains("{") { GameRulesText(source: words, symbolSize: large ? 15 : 13) } else { Text(words) } }
+                        .font(.board(large || LookSkin.look != .today ? 12 : 9, .semibold))
+                        .opacity(words.contains("{") ? 1 : 0.72)
                         .lineLimit(large ? 3 : 1)
                         .minimumScaleFactor(0.7)
                 }
             }
-            if !plaques { Spacer(minLength: 0) }
+            if !plaques, !short { Spacer(minLength: 0) }
         }
+        .frame(maxWidth: short ? .infinity : nil)
         .padding(.vertical, large ? 6 : 0)
     }
 }
@@ -1888,7 +1921,8 @@ struct PanelActionButtonStyle: ButtonStyle {
     private func arenaBody(_ configuration: Configuration) -> some View {
         configuration.label
             .foregroundStyle(ArenaGlass.text)
-            .shadow(color: .black.opacity(0.6), radius: 1, y: 1)
+            // Dark letters on paper or stone want none: it smudged them.
+            .shadow(color: LookSkin.current.light ? .clear : .black.opacity(0.6), radius: 1, y: 1)
             .padding(.horizontal, compact ? 9 : 11)
             .padding(.vertical, compact ? 4 : 5)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -1938,11 +1972,11 @@ struct PanelActionButtonStyle: ButtonStyle {
 
     private func classicBody(_ configuration: Configuration) -> some View {
         configuration.label
-            .foregroundStyle(.white)
+            .foregroundStyle(LookSkin.look == .today ? .white : ArenaMenuStyle.text)
             .padding(.horizontal, compact ? 6 : 7)
             .padding(.vertical, compact ? 4 : 5)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .background(background(isPressed: configuration.isPressed), in: RoundedRectangle(cornerRadius: 7))
+            .background { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 7).fill(background(isPressed: configuration.isPressed)) } else { LookRow() } }
             .overlay(RoundedRectangle(cornerRadius: 7).stroke(isPrimary && !isDanger ? MagicPalette.antiqueGold.opacity(0.95) : .white.opacity(0.10),
                                                               lineWidth: isPrimary ? 1.4 : 1))
             .opacity(configuration.isPressed ? 0.82 : 1)
@@ -1969,19 +2003,19 @@ struct SurfaceChip: View {
     var body: some View {
         HStack(spacing: 4) {
             if let systemImage {
-                Image(systemName: systemImage)
+                Image(sign: systemImage)
                     .font(.system(size: 8, weight: .black))
                     .foregroundStyle(MagicPalette.antiqueGold.opacity(0.86))
                     .frame(width: 10)
             }
             VStack(alignment: .leading, spacing: 0) {
                 Text(value)
-                    .font(.system(size: 10, weight: .black))
+                    .font(.board(10, .black))
                     .foregroundStyle(MagicPalette.parchment)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                Text(title.uppercased())
-                    .font(.system(size: 6, weight: .black))
+                Text(title.plated)
+                    .font(.board(.plate(6), .black))
                     .foregroundStyle(MagicPalette.parchment.opacity(0.56))
                     .lineLimit(1)
             }
@@ -1989,8 +2023,8 @@ struct SurfaceChip: View {
         }
         .padding(.horizontal, 6)
         .frame(maxWidth: .infinity, minHeight: 32)
-        .background(MagicPalette.iron.opacity(0.54), in: RoundedRectangle(cornerRadius: 7))
-        .overlay(RoundedRectangle(cornerRadius: 7).stroke(MagicPalette.borderBronze.opacity(0.34), lineWidth: 1))
+        .background { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 7).fill(MagicPalette.iron.opacity(0.54)) } else { LookRow() } }
+        .overlay { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 7).stroke(MagicPalette.borderBronze.opacity(0.34), lineWidth: 1) } }
     }
 }
 

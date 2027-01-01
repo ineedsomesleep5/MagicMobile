@@ -21,6 +21,9 @@ struct DraftDeckPage: View {
     var commanders: [String] = []
     var tier: (String) -> PackDraft.Tier = { _ in .plain }
     var info: (String) -> NativeDeckMetadataCatalogue.Card? = { _ in nil }
+    /// Cards a booster just brought, above the deck until they are in it.
+    var fresh: [String] = []
+    var record: String?
     /// The other players; `rival` is the one you'll play when only one of them sits down.
     let seats: [DraftSeat]
     var rival: Int? = nil
@@ -47,7 +50,7 @@ struct DraftDeckPage: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .topLeading) {
-                ArenaGlass.ground.ignoresSafeArea()
+                PageGround(page: .draft)
                 if compact {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
@@ -107,8 +110,9 @@ struct DraftDeckPage: View {
                     VStack(alignment: .leading, spacing: 6) {
                         ArenaPips(colors: identity, size: 18)
                         Text(ShowcaseText.short(deck.commander)).font(ArenaMenuStyle.title(31)).lineLimit(2).minimumScaleFactor(0.7)
-                            .shadow(color: .black.opacity(0.9), radius: 5, y: 1)
+                            .shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 5, y: 1)
                             .accessibilityAddTraits(.isHeader).accessibilityIdentifier("draft.build.commander")
+                        if let record { Text(record).font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(ArenaMenuStyle.gold).shadow(color: ArenaMenuStyle.shade, radius: 4).accessibilityIdentifier("draft.record") }
                     }
                     Spacer(minLength: 0)
                     if commanders.count > 1, !ready {
@@ -129,7 +133,7 @@ struct DraftDeckPage: View {
         HStack(alignment: .center, spacing: 18) {
             VStack(alignment: .leading, spacing: 0) {
                 Text("\(deck.size)").font(ArenaMenuStyle.title(34)).monospacedDigit()
-                    .foregroundStyle(deck.size >= 60 ? ArenaMenuStyle.text : ArenaMenuStyle.ember).contentTransition(.numericText())
+                    .foregroundStyle(deck.size >= 60 ? ArenaMenuStyle.text : ArenaMenuStyle.emberWord).contentTransition(.numericText())
                 Text(String(localized: "of 60")).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.dim)
             }
             .accessibilityElement(children: .combine)
@@ -146,7 +150,7 @@ struct DraftDeckPage: View {
                 HStack(spacing: shown.count > 1 ? -10 : 0) { ForEach(shown) { DraftSeatPortrait(seat: $0, size: 44) } }
                 HStack(spacing: 3) {
                     Text(shown.count == 1 ? shown[0].name : String(localized: "\(shown.count) players")).lineLimit(1).minimumScaleFactor(0.8)
-                    if rival != nil, seats.count > 1 { Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)) }
+                    if rival != nil, seats.count > 1 { Image(sign: "chevron.down").font(.system(size: 9, weight: .bold)) }
                 }
                 .font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(rival == nil ? ArenaMenuStyle.dim : ArenaMenuStyle.gold)
             }
@@ -186,8 +190,8 @@ struct DraftDeckPage: View {
 
     private func step(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
         Button { GameAudio.shared.play(.uiTap); action() } label: {
-            Image(systemName: symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
-                .frame(width: 34, height: 34).background(Circle().fill(Color.white.opacity(0.08)))
+            Image(sign: symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
+                .frame(width: 34, height: 34).background(Circle().fill(ArenaMenuStyle.veil(0.08)))
                 .frame(width: 40, height: 48).contentShape(Rectangle())
         }
         .buttonStyle(BrandPressStyle()).accessibilityLabel(label)
@@ -197,10 +201,15 @@ struct DraftDeckPage: View {
 
     private func cards(columns: Int) -> some View {
         let held = owned.filter { inDeck($0.name) > 0 }.sorted { (value($0.name), $0.name) < (value($1.name), $1.name) }
-        let out = owned.filter { inDeck($0.name) == 0 }.sorted { a, b in
+        let brought = owned.filter { fresh.contains($0.name) && inDeck($0.name) == 0 }
+        let out = owned.filter { inDeck($0.name) == 0 && !fresh.contains($0.name) }.sorted { a, b in
             fits(a.name) != fits(b.name) ? fits(a.name) : (value(a.name), a.name) < (value(b.name), b.name)
         }
         return VStack(alignment: .leading, spacing: 0) {
+            if !brought.isEmpty {
+                PlayHead(text: String(localized: "New from your booster"))
+                grid(brought, columns: columns, bright: true)
+            }
             HStack {
                 PlayHead(text: String(localized: "In your deck"))
                 Spacer()
@@ -219,20 +228,20 @@ struct DraftDeckPage: View {
         .accessibilityElement(children: .contain).accessibilityIdentifier("draft.pool")
     }
 
-    private func grid(_ cards: [Owned], columns: Int) -> some View {
+    private func grid(_ cards: [Owned], columns: Int, bright: Bool = false) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: columns), spacing: 14) {
             ForEach(cards) { card in
                 let count = inDeck(card.name), can = fits(card.name)
-                PremiumCard(name: card.name, info: info(card.name) ?? catalogue.card(named: card.name), tier: count > 0 ? tier(card.name) : .plain,
-                            dim: count == 0, still: still, identifier: "draft.build.\(card.name)",
+                PremiumCard(name: card.name, info: info(card.name) ?? catalogue.card(named: card.name), tier: count > 0 || bright ? tier(card.name) : .plain,
+                            dim: count == 0 && !bright, still: still, identifier: "draft.build.\(card.name)",
                             tap: { if can, !ready { toggle(card) } },
                             read: { reading = .init(name: card.name, held: $0) },
                             release: { if reading?.held == true { reading = nil } })
                     .overlay(alignment: .bottomTrailing) {
                         if card.count > 1 {
-                            Text(verbatim: "\(count)/\(card.count)").font(ArenaMenuStyle.font(12, .heavy)).monospacedDigit()
-                                .foregroundStyle(Color(red: 0.11, green: 0.06, blue: 0.03)).padding(.horizontal, 7).padding(.vertical, 3)
-                                .background(Capsule().fill(ArenaMenuStyle.goldFill)).padding(6).allowsHitTesting(false)
+                            Text(verbatim: "\(count)/\(card.count)").font(ArenaMenuStyle.small(12, .heavy)).monospacedDigit()
+                                .foregroundStyle(LookSkin.look == .today ? Color(red: 0.11, green: 0.06, blue: 0.03) : LookChip.words(on: true)).padding(.horizontal, 7).padding(.vertical, 3)
+                                .lookChip(on: true) { Capsule().fill(ArenaMenuStyle.goldFill) }.padding(6).allowsHitTesting(false)
                         }
                     }
                     .accessibilityValue(!can ? String(localized: "Not your commander's colors") : count > 0 ? String(localized: "In the deck") : String(localized: "Out of the deck"))
@@ -265,7 +274,7 @@ struct DraftDeckPage: View {
         let line: String? = online?.waiting ?? (landsFix ? nil : problems.first)
         return VStack(spacing: 8) {
             if let line {
-                Text(line).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(online?.waiting == nil ? ArenaMenuStyle.ember : ArenaMenuStyle.dim)
+                Text(line).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(online?.waiting == nil ? ArenaMenuStyle.emberWord : ArenaMenuStyle.dim)
                     .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("draft.waiting")
             }
             if landsFix, !ready {
@@ -359,7 +368,7 @@ struct DraftCurve: View {
                         RoundedRectangle(cornerRadius: 2.5).fill(ArenaMenuStyle.goldFill)
                             .frame(height: max(3, (proxy.size.height - 15) * CGFloat(counts[index]) / CGFloat(top)))
                             .opacity(counts[index] == 0 ? 0.22 : 1)
-                        Text(verbatim: index == 7 ? "7+" : "\(index)").font(ArenaMenuStyle.font(10, .bold)).foregroundStyle(ArenaMenuStyle.dim).frame(height: 12)
+                        Text(verbatim: index == 7 ? "7+" : "\(index)").font(ArenaMenuStyle.small(10, .bold)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1).fixedSize().frame(height: 12)
                     }
                     .frame(maxWidth: .infinity)
                 }

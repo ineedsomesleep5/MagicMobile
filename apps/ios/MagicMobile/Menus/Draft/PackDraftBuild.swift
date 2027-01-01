@@ -10,6 +10,9 @@ struct PackDraftBuild: View {
     let rivals: [PackDraft.Rival]
     let compact: Bool
     let still: Bool
+    /// The cards from the last booster a game earned, and the deck's record.
+    let fresh: [String]
+    let record: String?
     let setDeck: (CommanderDraft.Deck) -> Void
     let close: () -> Void
     /// Your deck and the AI drafters' (their persona names as the deck names); online, your deck alone (Ready).
@@ -25,11 +28,12 @@ struct PackDraftBuild: View {
     @State private var deck: CommanderDraft.Deck?
 
     init(catalogue: NativeDeckMetadataCatalogue, base: CommanderDraft.Pool, pool: PackDraft.Pool, state: PackDraft.State,
-         deck: CommanderDraft.Deck?, rivals: [PackDraft.Rival], compact: Bool, still: Bool,
+         deck: CommanderDraft.Deck?, rivals: [PackDraft.Rival], compact: Bool, still: Bool, fresh: [String] = [], record: String? = nil,
          setDeck: @escaping (CommanderDraft.Deck) -> Void, close: @escaping () -> Void,
          online: Online? = nil, play: @escaping (CommanderDraft.Deck, [AIDeck]) -> Void) {
         self.catalogue = catalogue; self.base = base; self.pool = pool; self.state = state; self.rivals = rivals
         self.compact = compact; self.still = still; self.setDeck = setDeck; self.close = close; self.play = play
+        self.fresh = fresh; self.record = record
         self.online = online
         _deck = State(initialValue: deck ?? Self.auto(state, base: base, catalogue: catalogue))
     }
@@ -43,7 +47,7 @@ struct PackDraftBuild: View {
             DraftDeckPage(catalogue: catalogue, compact: compact, still: still, deck: deck,
                           owned: state.picks.map { DraftDeckPage.Owned(name: $0, count: 1) },
                           tier: { pool.tier($0) }, info: { pool.entries[$0] },
-                          seats: seats, online: online, change: change,
+                          fresh: fresh, record: record, seats: seats, online: online, change: change,
                           auto: { if let next = Self.auto(state, base: base, catalogue: catalogue) { change(next) } },
                           close: close, play: { start(deck) })
         } else {

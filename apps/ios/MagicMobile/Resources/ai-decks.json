@@ -24656,6 +24656,442 @@
    "first-flight": 6.6,
    "grave-danger": 5.1,
    "token-triumph": 6.4
+  },
+  "counter": {
+   "source": "scripts/ranked/matchups.py --write (docs/RANKED_MODEL.md)",
+   "most": 2.5,
+   "answers": [
+    "removal",
+    "wipes",
+    "counterspells",
+    "speed"
+   ],
+   "styles": {
+    "creatures": {
+     "mean": 31.24,
+     "spread": 5.44,
+     "against": [
+      -0.101,
+      -0.032,
+      0.076,
+      0.041
+     ]
+    },
+    "tokens": {
+     "mean": 7.42,
+     "spread": 4.91,
+     "against": [
+      -0.037,
+      0.074,
+      -0.107,
+      -0.14
+     ]
+    },
+    "gear": {
+     "mean": 2.73,
+     "spread": 3.52,
+     "against": [
+      0.113,
+      0.082,
+      0.132,
+      -0.1
+     ]
+    },
+    "cheap": {
+     "mean": 25.26,
+     "spread": 7.71,
+     "against": [
+      0.081,
+      0.023,
+      0.01,
+      0.0
+     ]
+    },
+    "counterspells": {
+     "mean": 1.03,
+     "spread": 1.74,
+     "against": [
+      -0.126,
+      -0.021,
+      0.0,
+      -0.01
+     ]
+    }
+   },
+   "decks": {
+    "ai-arahbo-roar-of-the-world-core": [
+     -0.83,
+     -1.51,
+     -0.59,
+     -0.03
+    ],
+    "ai-arcades-the-strategist-core": [
+     -0.83,
+     0.95,
+     0.56,
+     1.39
+    ],
+    "ai-atraxa-praetors-voice-upgraded": [
+     -0.55,
+     -0.28,
+     -0.02,
+     0.75
+    ],
+    "ai-edgar-markov-core": [
+     -0.26,
+     0.34,
+     -0.59,
+     -0.03
+    ],
+    "ai-edgar-markov-optimized": [
+     -1.41,
+     0.34,
+     -0.59,
+     0.1
+    ],
+    "ai-edgar-markov-upgraded": [
+     -0.83,
+     0.34,
+     -0.59,
+     0.36
+    ],
+    "ai-gishath-suns-avatar-core": [
+     -0.55,
+     -0.28,
+     -0.59,
+     -1.46
+    ],
+    "ai-gishath-suns-avatar-exhibition": [
+     0.03,
+     -0.28,
+     -0.59,
+     -1.33
+    ],
+    "ai-gishath-suns-avatar-optimized": [
+     -0.83,
+     -0.28,
+     -0.59,
+     -1.2
+    ],
+    "ai-gishath-suns-avatar-upgraded": [
+     0.03,
+     0.34,
+     -0.59,
+     -1.59
+    ],
+    "ai-hakbal-of-the-surging-soul-core": [
+     -0.26,
+     -0.28,
+     1.13,
+     0.23
+    ],
+    "ai-isshin-two-heavens-as-one-core": [
+     -0.83,
+     0.34,
+     -0.59,
+     -0.42
+    ],
+    "ai-kaalia-of-the-vast-core": [
+     1.77,
+     0.95,
+     -0.59,
+     -0.42
+    ],
+    "ai-kaalia-of-the-vast-optimized": [
+     0.03,
+     1.57,
+     -0.59,
+     0.1
+    ],
+    "ai-karador-ghost-chieftain-core": [
+     0.03,
+     -0.28,
+     -0.59,
+     1.0
+    ],
+    "ai-kinnan-bonder-prodigy-optimized": [
+     1.77,
+     -0.89,
+     2.5,
+     2.17
+    ],
+    "ai-kinnan-bonder-prodigy-upgraded": [
+     1.48,
+     -1.51,
+     2.5,
+     2.04
+    ],
+    "ai-korvold-fae-cursed-king-optimized": [
+     0.03,
+     0.34,
+     -0.59,
+     1.26
+    ],
+    "ai-krenko-mob-boss-core": [
+     0.9,
+     -0.28,
+     -0.59,
+     1.26
+    ],
+    "ai-krenko-mob-boss-exhibition": [
+     1.48,
+     -0.89,
+     -0.59,
+     1.26
+    ],
+    "ai-krenko-mob-boss-optimized": [
+     0.9,
+     -0.28,
+     -0.59,
+     0.87
+    ],
+    "ai-krenko-mob-boss-upgraded": [
+     0.9,
+     -0.28,
+     -0.59,
+     1.13
+    ],
+    "ai-kumena-tyrant-of-orazca-core": [
+     -0.83,
+     -0.89,
+     1.7,
+     0.49
+    ],
+    "ai-kynaios-and-tiro-of-meletis-exhibition": [
+     -0.83,
+     -1.51,
+     0.56,
+     -0.42
+    ],
+    "ai-lathliss-dragon-queen-core": [
+     1.19,
+     2.19,
+     -0.59,
+     -0.68
+    ],
+    "ai-lathril-blade-of-the-elves-core": [
+     -0.55,
+     -0.89,
+     -0.59,
+     -0.94
+    ],
+    "ai-lathril-blade-of-the-elves-exhibition": [
+     -0.26,
+     -1.51,
+     -0.59,
+     -0.68
+    ],
+    "ai-lathril-blade-of-the-elves-optimized": [
+     -1.41,
+     -0.89,
+     -0.59,
+     -0.03
+    ],
+    "ai-lathril-blade-of-the-elves-upgraded": [
+     -1.12,
+     -0.28,
+     -0.59,
+     -0.55
+    ],
+    "ai-lord-windgrace-core": [
+     -1.12,
+     -0.28,
+     -0.59,
+     -1.46
+    ],
+    "ai-marisi-breaker-of-the-coil-core": [
+     -0.55,
+     -1.51,
+     -0.59,
+     -0.16
+    ],
+    "ai-marisi-breaker-of-the-coil-exhibition": [
+     -0.26,
+     -0.89,
+     -0.59,
+     0.23
+    ],
+    "ai-marrow-gnawer-core": [
+     -1.7,
+     -0.28,
+     -0.59,
+     -0.16
+    ],
+    "ai-meren-of-clan-nel-toth-core": [
+     2.34,
+     0.34,
+     -0.59,
+     0.49
+    ],
+    "ai-meren-of-clan-nel-toth-exhibition": [
+     1.48,
+     0.34,
+     -0.59,
+     0.75
+    ],
+    "ai-miirym-sentinel-wyrm-core": [
+     0.03,
+     -0.89,
+     0.56,
+     -1.46
+    ],
+    "ai-miirym-sentinel-wyrm-optimized": [
+     0.03,
+     0.34,
+     1.7,
+     -0.94
+    ],
+    "ai-muldrotha-the-gravetide-upgraded": [
+     0.03,
+     -0.28,
+     1.13,
+     1.26
+    ],
+    "ai-old-gnawbone-core": [
+     -1.12,
+     -0.89,
+     -0.59,
+     -0.29
+    ],
+    "ai-omnath-locus-of-creation-optimized": [
+     -0.83,
+     -0.28,
+     0.56,
+     -0.55
+    ],
+    "ai-phelddagrif-core": [
+     0.03,
+     -0.89,
+     0.56,
+     -0.16
+    ],
+    "ai-prosper-tome-bound-upgraded": [
+     0.32,
+     0.95,
+     -0.59,
+     0.1
+    ],
+    "ai-rafiq-of-the-many-upgraded": [
+     0.03,
+     -0.89,
+     1.13,
+     1.52
+    ],
+    "ai-syr-gwyn-hero-of-ashvale-core": [
+     0.61,
+     -0.28,
+     -0.59,
+     0.87
+    ],
+    "ai-sythis-harvests-hand-core": [
+     0.61,
+     -0.28,
+     -0.59,
+     1.13
+    ],
+    "ai-tergrid-god-of-fright-optimized": [
+     2.5,
+     1.57,
+     -0.59,
+     0.75
+    ],
+    "ai-teysa-karlov-core": [
+     0.32,
+     1.57,
+     -0.59,
+     0.75
+    ],
+    "ai-the-ur-dragon-core": [
+     -0.83,
+     0.34,
+     -0.02,
+     -1.2
+    ],
+    "ai-the-ur-dragon-optimized": [
+     -1.12,
+     0.34,
+     -0.02,
+     -0.68
+    ],
+    "ai-the-ur-dragon-upgraded": [
+     -0.83,
+     0.95,
+     -0.02,
+     -1.33
+    ],
+    "ai-tiamat-core": [
+     0.32,
+     -0.28,
+     -0.02,
+     -0.81
+    ],
+    "ai-tormod-the-desecrator-core": [
+     -0.83,
+     0.34,
+     -0.59,
+     1.26
+    ],
+    "ai-wilhelt-the-rotcleaver-core": [
+     -0.55,
+     0.34,
+     0.56,
+     -0.29
+    ],
+    "ai-wilhelt-the-rotcleaver-optimized": [
+     0.32,
+     2.19,
+     2.28,
+     0.49
+    ],
+    "ai-wilhelt-the-rotcleaver-upgraded": [
+     -0.26,
+     2.19,
+     1.13,
+     0.23
+    ],
+    "ai-winota-joiner-of-forces-optimized": [
+     0.03,
+     -1.51,
+     -0.02,
+     1.91
+    ],
+    "ai-zedruu-the-greathearted-core": [
+     -1.12,
+     -1.51,
+     -0.02,
+     -0.68
+    ],
+    "chaos-incarnate": [
+     0.9,
+     0.95,
+     -0.59,
+     -1.33
+    ],
+    "draconic-destruction": [
+     2.34,
+     2.5,
+     -0.59,
+     -1.2
+    ],
+    "first-flight": [
+     0.61,
+     0.34,
+     1.13,
+     -0.94
+    ],
+    "grave-danger": [
+     0.32,
+     0.95,
+     0.56,
+     -1.59
+    ],
+    "token-triumph": [
+     -0.83,
+     -0.28,
+     -0.59,
+     -1.07
+    ]
+   }
   }
  }
 }

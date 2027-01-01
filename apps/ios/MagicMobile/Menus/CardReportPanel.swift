@@ -54,7 +54,7 @@ struct CardReportPanel: View {
             .accessibilityIdentifier("report.note")
         if !table.isEmpty { tableRow }
         if let outcome {
-            Text(FeedbackDraft.notice(for: outcome)).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaMenuStyle.ember)
+            Text(FeedbackDraft.notice(for: outcome)).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaMenuStyle.emberWord)
                 .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("report.status")
         }
         Button(sending ? String(localized: "Sending…") : String(localized: "Send")) { submit() }
@@ -88,7 +88,7 @@ struct CardReportPanel: View {
                 Text(report.card.isEmpty ? String(localized: "Which card?") : report.card)
                     .font(ArenaMenuStyle.title(19)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.75)
                 Spacer(minLength: 6)
-                Image(systemName: "chevron.down").font(.system(size: 12, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold.opacity(0.8))
+                Image(sign: "chevron.down").font(.system(size: 12, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold.opacity(0.8))
             }
             .frame(maxWidth: .infinity, minHeight: 60).settingRule().contentShape(Rectangle())
         }

@@ -63,11 +63,11 @@ struct ProfileHistorySettings: View {
             } label: {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(String(localized: "History settings & privacy")).font(.system(size: 16, weight: .medium)).foregroundStyle(ArenaMenuStyle.text)
+                        Text(String(localized: "History settings & privacy")).font(ArenaMenuStyle.label(16, .medium)).foregroundStyle(ArenaMenuStyle.text)
                         Text(status).font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim)
                     }
                     Spacer(minLength: 6)
-                    Image(systemName: "chevron.down").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
+                    Image(sign: "chevron.down").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
                         .rotationEffect(.degrees(open ? 180 : 0))
                 }
                 .frame(minHeight: 44)

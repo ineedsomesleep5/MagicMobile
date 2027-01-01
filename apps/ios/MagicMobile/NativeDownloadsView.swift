@@ -140,7 +140,7 @@ struct NativeDownloadsView: View {
         .onChange(of: selectedDeckID) { _, deck in
             MagicMobilePreferences.current.set(deck, forKey: "magicmobile.artworkDownloadDeck")
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(ArenaMenuStyle.scheme)
     }
 
     // MARK: What is on this phone
@@ -319,10 +319,10 @@ struct NativeDownloadsView: View {
             withAnimation(.easeOut(duration: 0.18)) { choosingDeck = false }
         } label: {
             HStack(spacing: 10) {
-                Text(deck.name).font(.system(size: 16, weight: on ? .semibold : .regular))
+                Text(deck.name).font(ArenaMenuStyle.label(16, on ? .semibold : .regular))
                     .foregroundStyle(on ? ArenaMenuStyle.gold : ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 8)
-                if on { Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold) }
+                if on { Image(sign: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold) }
             }
             .padding(.leading, 16)
             .frame(height: 48).settingRule().contentShape(Rectangle())
@@ -387,7 +387,7 @@ struct NativeDownloadsView: View {
         Label {
             Text(text).font(ArenaMenuStyle.font(14, .medium))
         } icon: {
-            Image(systemName: ok ? "checkmark.seal.fill" : "exclamationmark.circle")
+            Image(sign: ok ? "checkmark.seal.fill" : "exclamationmark.circle")
                 .foregroundStyle(ok ? ArenaMenuStyle.gold : ArenaMenuStyle.loss)
         }
     }

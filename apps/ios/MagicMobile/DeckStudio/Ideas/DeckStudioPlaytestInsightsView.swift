@@ -74,7 +74,7 @@ struct DeckStudioPlaytestInsightsView: View {
                     Text("Up to 100 recent sessions within 8 MB; oldest sessions are removed first.")
                         .font(.caption2).foregroundStyle(DeckStudioPalette.secondaryInk)
                 } label: {
-                    Label("History settings & privacy", systemImage: "info.circle")
+                    Label("History settings & privacy", sign: "info.circle")
                         .font(.subheadline.weight(.medium))
                 }
                 .accessibilityIdentifier("deckHistory.settings")
@@ -106,7 +106,7 @@ struct DeckStudioPlaytestInsightsView: View {
                             .font(.caption).foregroundStyle(DeckStudioPalette.secondaryInk)
                     }.font(.caption)
                     if let json = export {
-                        ShareLink(item: json) { Label("Export filtered history", systemImage: "square.and.arrow.up") }.frame(minHeight: 44)
+                        ShareLink(item: json) { Label("Export filtered history", sign: "square.and.arrow.up") }.frame(minHeight: 44)
                     }
                 }
             }
@@ -116,15 +116,16 @@ struct DeckStudioPlaytestInsightsView: View {
             if layoutFixture { games = fixtureGames() } else { await refresh() }
         }
         .onChange(of: signature) { _, value in if value == nil { allDecks = true } }
-        .confirmationDialog("Delete all local game history?", isPresented: $clearConfirmation, titleVisibility: .visible) {
-            Button("Delete history", role: .destructive) {
-                generation = UUID()
-                Task {
-                    do { try await DeckStudioPlaytestStore.shared.clear(); games = []; error = nil }
-                    catch { self.error = "Could not remove the saved history. Existing data is preserved." }
-                }
-            }
-        } message: { Text("Decks are not deleted. Games already in progress will not restore the cleared history.") }
+        .tavernConfirmation(active: false, title: "Delete all local game history?",
+                            message: "Decks are not deleted. Games already in progress will not restore the cleared history.",
+                            isPresented: $clearConfirmation,
+                            actions: [TavernDialogAction(title: "Delete history", destructive: true) {
+                                generation = UUID()
+                                Task {
+                                    do { try await DeckStudioPlaytestStore.shared.clear(); games = []; error = nil }
+                                    catch { self.error = "Could not remove the saved history. Existing data is preserved." }
+                                }
+                            }])
     }
     private var export: String? {
         let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -209,8 +210,8 @@ private struct MatchHistoryRow: View {
         Button { onOpen(game) } label: {
             HStack(alignment: .top, spacing: 12) {
                 if opponentCommanders.isEmpty {
-                    Image(systemName: "person.crop.rectangle.stack").font(.title2)
-                        .frame(width: 52, height: 70).background(GrimoirePaper())
+                    Image(sign: "person.crop.rectangle.stack").font(.title2)
+                        .frame(width: 52, height: 70).background(GrimoirePaper.piece)
                         .clipShape(RoundedRectangle(cornerRadius: 5))
                         .accessibilityHidden(true)
                 } else {
@@ -236,7 +237,7 @@ private struct MatchHistoryRow: View {
                     }
                 }
                 Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
+                Image(sign: "chevron.right")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(DeckStudioPalette.secondaryInk)
             }
@@ -372,7 +373,7 @@ struct MatchHistoryDashboard: View {
                     }
                 }
             } else {
-                Label("Opponent identity and commander not recorded", systemImage: "person.crop.rectangle.stack")
+                Label("Opponent identity and commander not recorded", sign: "person.crop.rectangle.stack")
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(DeckStudioPalette.secondaryInk)
             }
@@ -403,10 +404,10 @@ struct MatchHistoryDashboard: View {
                 .lineLimit(2)
             HStack(alignment: .top, spacing: 9) {
                 if opponent.commanders.isEmpty {
-                    Image(systemName: "person.crop.rectangle.stack")
+                    Image(sign: "person.crop.rectangle.stack")
                         .font(.title3)
                         .frame(width: 50, height: 70)
-                        .background(GrimoirePaper())
+                        .background(GrimoirePaper.piece)
                         .clipShape(RoundedRectangle(cornerRadius: 5))
                         .accessibilityHidden(true)
                 } else {
@@ -564,7 +565,7 @@ private struct DeckStudioObservedTimelineView: View {
             }
             HStack(spacing: 8) {
                 Button { sampleIndex = max(0, index - 1) } label: {
-                    Label("Previous observation", systemImage: "chevron.left").labelStyle(.iconOnly)
+                    Label("Previous observation", sign: "chevron.left").labelStyle(.iconOnly)
                         .frame(minWidth: 44, minHeight: 44)
                 }.disabled(index == 0).accessibilityIdentifier("deckHistory.timeline.previous")
                 Slider(value: Binding(get: { Double(index) }, set: { sampleIndex = Int($0.rounded()) }),
@@ -574,7 +575,7 @@ private struct DeckStudioObservedTimelineView: View {
                     .accessibilityValue("Turn \(sample.turn), observation \(index + 1) of \(timeline.samples.count)")
                     .accessibilityIdentifier("deckHistory.timeline.scrubber")
                 Button { sampleIndex = min(timeline.samples.count - 1, index + 1) } label: {
-                    Label("Next observation", systemImage: "chevron.right").labelStyle(.iconOnly)
+                    Label("Next observation", sign: "chevron.right").labelStyle(.iconOnly)
                         .frame(minWidth: 44, minHeight: 44)
                 }.disabled(index == timeline.samples.count - 1)
                     .accessibilityIdentifier("deckHistory.timeline.next")
@@ -675,7 +676,7 @@ private struct DeckStudioObservedTimelineView: View {
                 DeckStudioArtwork(name: card).frame(width: 36, height: 49)
                     .clipShape(RoundedRectangle(cornerRadius: 4))
             } else {
-                Image(systemName: "flag.checkered").frame(width: 36, height: 44)
+                Image(sign: "flag.checkered").frame(width: 36, height: 44)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(eventTitle(event)).font(.caption.weight(.semibold))
@@ -689,7 +690,7 @@ private struct DeckStudioObservedTimelineView: View {
                 Button {
                     onInspect(identifier, card)
                 } label: {
-                    Label("Inspect \(card)", systemImage: "rectangle.portrait.and.arrow.right")
+                    Label("Inspect \(card)", sign: "rectangle.portrait.and.arrow.right")
                         .labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44)
                 }
                 .accessibilityIdentifier(identifier + ".inspect")

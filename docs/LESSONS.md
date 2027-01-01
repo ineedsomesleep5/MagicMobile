@@ -7,6 +7,114 @@ lost time to a trap, or learned how a tool or service really behaves.
 Write an entry for what the next agent would otherwise rediscover. Skip what the code, a commit
 message or another doc already makes plain. Link to that doc instead.
 
+## The last second of a game is still the game (2027-01-01)
+
+Two faults sat between the last hit and the result, where only a film shows them (the photos start at the finished page; "victory first" is
+the one that did catch the second).
+
+- A light look (Arcana, The Gate) wears night colours while a game is played. It went back to day as soon as `snapshot.isCompleted` was true,
+  but the last hit plays for two seconds after that: white words on an ivory plate. `LookSkin.use(_:playing:decided:)` keeps the night until
+  `GameCompletionOverlay` is drawn (`showResult`).
+- A whole page must not use the board's pop-up transition: `.scale` alone starts at 0, so Victory grew out of a small see-through picture. Pages use
+  `.lookPage(…, .over)`, and a big word on them waits until the sweep has all but passed (`manner.page * 0.85`).
+
+## A sideways page is its own page (2027-01-01)
+
+Victory and Defeat drew the card's picture over the whole screen: fine upright, but a phone on its side blew one eye up to the size of a hand, and the words lay on it. Looks that
+draw a scene need one for each way the phone is held: the scene at the left, the words in a column of their own at the right (`LookResultModel.Aside`; rank-ups: `LookMomentStage`).
+Check three more things sideways: a button in the look's colour on a field of that colour (Ink's lime on lime), a number that hangs below its portrait at the foot of the screen
+(Observatory's life), and a word that is drawn larger than its frame next to a second button (Ink's phase).
+
+- A name on a picture is `ArenaMenuStyle.caption` on a foot of `captionShade`, never `text` on a fade to the page's ground: on a light look that is navy on grey haze. Where the whole
+  picture dissolves into a light page instead, it has to be gone before the name starts (`PlayPage.heroBand`). A way in with a picture is the look's own `LookDoor`.
+- `.frame(maxWidth:maxHeight:)` takes all the room it is offered, so a panel with little in it stands as a tall empty box. To be "as high as its content, at most this", measure it in a
+  small `Layout` (`ArenaPanelSize`).
+- A pinned heading covers what a list scrolls to when the list is hardly taller than the row: no pinned headings on a phone on its side.
+- To judge a look's page in seconds, draw it in a little Catalyst window app: the real view files, the real asset folder compiled with `actool` (a copy: links are skipped), and card art
+  from disk. Cut-out figures work there, which the Simulator can't do.
+
+## Never fade something out on a bouncing spring (2027-01-01)
+
+In the rank-up the old badge left on the new one's spring (damping 0.55). While that spring settles the opacity stays a hair from 0 for about half a second, and on film the badge's small tag
+stood there alone at full strength, in every look. It can't be seen in a still picture, `ImageRenderer` or a Catalyst copy (`drawHierarchy`): only in the simulator's film. What leaves gets its own
+`.easeOut` (`.asymmetric(insertion:removal:)`), and a view with filters, shadows and overlays a `.compositingGroup()` under its transition so that it fades as one picture.
+
+## What hangs on a view that draws nothing never runs (2027-01-01)
+
+`content(nil).background { loader }` with a `content` that returns nothing for nil has no view to hang the loader on: The Gate's Profile niche waited for a picture nobody was
+fetching, on phones too, and passed for "the Simulator can't cut figures out" in every photo. Put the content in a `ZStack`. An empty place in a photo is a fault until the
+fallback has been seen working.
+
+## A page that is left goes behind the ground (2027-01-01)
+
+SwiftUI moves a view that is being removed from a `ZStack` behind everything else at its depth. The menus' pages and their ground lay at the same depth, so in every look the old page was
+gone at the first picture, whatever its removal transition said, and a page change showed an empty ground. The ground now has `.zIndex(-1)`. Three more things from the same hunt:
+
+- The ground belongs to its page: switched at the first touch, the next page's ground stood behind the old page's words. It has the page's id and a turn of its own (`.lookPage(…, .ground)`).
+- Play lies over the pages instead of replacing them, so they keep their state. They are uncovered by Play's own sweep (`LookPageUnder`), and a page that changes while Play covers it
+  needs a transition that hides it: with `.identity`, or none, a removed view still stands there for as long as the change around it is animated.
+- While the new page is built the phone is busy, and the old page's removal runs on all the same. Two transitions that must share an edge need one clock: the new page writes how far it is
+  (`LookPageTurn.swept`), the old one reads it.
+- A page that is laid out tipped (`rotation3DEffect`) has no screen edges: its `safeAreaInsets` are 0 and `ignoresSafeArea` does nothing, and in the app that stayed so when it stood
+  again. Tavern's Home came back a head too low, its sheets with a black strip above and below. Tip it with a `GeometryEffect` and `.ignoredByLayout()`.
+- A value computed from an `Animatable`'s own progress is animated a second time by the transaction and runs behind: `.animation(nil) { $0.opacity(x) }`.
+- A page change can be tried on the Mac in seconds: a small Catalyst app with `LookMotion.swift`, `LookManner.swift` and two plain pages, `usleep` in the new one's body, pictures by
+  `drawHierarchy`. That doesn't see a moving `Canvas` (it shows an old picture of it), so the sweep itself is judged on film.
+
+## Words on the effects stage: on the look's plate, in their own place (2027-01-01)
+
+Words drawn inside the stage's `Canvas` can't use a look's views, so "Mirelle is out" stood on one black box in all six. Anything said on a plate goes through
+`BoardFXStage.notice` (shown by `BoardFXNotice` on `LookPlate`). A big word gets a place with a test, not an offset from the nearest thing: a commander's name was pushed up
+from its card and ended behind it (`BoardFXShow.nameSpot`, `testACommandersNameIsNeverBehindItsCard`). A film fixture that plays on to the result must call
+`LookSkin.use(playing:)` each time it draws, as the app does, or a light look's page shows night letters on paper.
+
+## A mark that shows twice: look for the board it was first made for (2027-01-01)
+
+Night and the storm count lay on the opponent's life in every new look. `boardPhasePresentation` (`Board/NativeGameView.swift`) hangs them under the classic board's top bar
+whenever the board is not the Tavern table, and the Arena board came later with its own place for them. When something stands on the Arena board twice, search for
+`!isTavernBoard`: it also means Arena. `LookTourUITests` now counts `board.tableHints` at `zone-inspection`.
+
+## Show what is ready; don't wait for what makes it nicer (2027-01-01)
+
+Four looks showed a commander only once Vision had cut out the figure, so the first page after a start had an empty head. `Patience.show` (`Looks/Modern/FigureFit.swift`)
+gives a view the plain art after 0.35 s and the figure when it comes: use it for any picture that waits for a slow extra. On a GitHub Mac a debug build works half a
+minute on every draft, so a picture run waits for the page's own words ("Pack N of 13"), never a fixed time. And look at numbers at the size a phone shows them: Arcana's
+number face draws "/" as a hairline, so 4/4 read as 44.
+
+## Own icons as symbol sets, and a new test that never ran (2026-12-31)
+
+A custom `.symbolset` needs only the medium-size drawing to scale with text, but the guide lines of all three sizes: without them `actool` refuses every icon, which a type
+check never shows. Its drawing must be one filled outline: `scripts/looks/glyphs.py` turns Phosphor's
+strokes into that. Write `Image(sign:)`, never `systemName`; `LookGlyphTests` names an icon without a drawing. `apps/ios/Package.swift` lists its test files by name: a
+new portable test runs only once it is added there, so check that the count of tests went up.
+
+## A part that is missing in the app can look finished in every preview (2026-12-31)
+
+Ink's portrait never let its commander step out: the artist's file held a comment where the cut-out belonged, and its own pictures were drawn from the
+design. Compare real-app pictures with the approved design part by part, and search a new look's folder for comments that promise something.
+
+## A theme's picture run must open what hides behind a touch (2026-12-31)
+
+The in-game settings kept an old leather plate in all six looks because no picture showed them. `LookTourUITests` opens sheets through fixture switches
+(`MAGICMOBILE_PREVIEW_OPEN_MENU`, `..._OPEN_LOG`, `CARD_DESIGN`): add a step for every sheet a page can open. GitHub cancels a job that waits about
+15 minutes for a runner, so a missing shard is not a failed one: run it again.
+
+## An overlay does not get the environment set before it (2026-12-31)
+
+`board.environment(\.look, x).overlay { Hand() }`: `Hand` does not see `x`, because the overlay stands outside what the modifier wraps. The opening hand kept the
+old cards in every new look for that reason. In `NativeGameView` each layer over the table gets `arenaBoard` and `look` itself.
+
+## A contract that hands out one tile makes every theme look alike (2026-12-31)
+
+Six looks could draw a deck tile and page parts, but the app placed them; the result was one page with six frames. `Looks/LookPages.swift` hands over whole
+pages: the app gives data and its working buttons, a look decides what a deck is and where everything stands. With hundreds of rows, hand over data that is
+worked out when first read (`LookDeck.tile`), or a page that lays itself out loses the laziness of the list it replaced.
+
+## A green test run can fail its GitHub job (2026-12-31)
+
+GitHub starts a step's shell with `bash -e`. `set -uo pipefail` does not turn that off, so a last `grep "failed"` that finds nothing (the good case) ends
+the step with 1. Write `set +e -uo pipefail` when a step collects results and then decides its own exit code (`.github/workflows/ios-screens.yml`).
+
 ## Test card art on an emulator that is online (2026-12-31)
 
 The Android emulator starts with Wi-Fi and data off (`svc wifi enable; svc data enable`), so a build with broken picture addresses looks fine: built-in art shows
@@ -27,6 +135,13 @@ If an entry turns out to be wrong or stale, correct it in place and add the date
 contradicting one.
 
 ## Style and Android parity
+
+- 2026-12-31 (Claude): The whole iOS app can be type-checked in about 80 s without a build: `swiftc -typecheck -wmo` over `apps/ios/MagicMobile`
+  with the voice library's simulator frameworks on `-F`, the on-device package compiled to a module first, and a small module map for
+  `CMagicEngine`. **Without `-wmo` it starts one compiler per file and takes many times longer.** Give every checkout its own output folder: a
+  shared log is overwritten by the next run and then "0 errors" belongs to someone else. And read the errors, not the exit code: a wrapper script
+  that ends in `tail` or `grep` returns 0 for a failed `swift test`.
+  Where: `docs/THEMES.md`, `Looks/`.
 
 - 2026-12-31 (Claude, card art): Scryfall turned its pictures into WebP under new names. After January 1, 2027 `small`, `large`,
   `art_crop`, `border_crop` and PNG hotlinks are gone, and `normal` is called `jpeg`; use `thumb`, `grid`, `display`, `art` and `crop`
@@ -205,6 +320,31 @@ contradicting one.
   explicitly. **Rule:** anything a held inspector must show without a tap happens by itself (the double-faced
   flip turns after 1.4 s); give opened inspectors a real button as well. Where: `Board/CardInspector.swift`,
   `board/InspectorViews.kt`.
+
+- 2026-12-31 (Claude): A `GeometryEffect` on a view that ignores the safe area moves it by more than its own offset: once the view no longer touches the screen's edge
+  SwiftUI gives its safe area back, so `BoardImpactShake` dropped the whole board about 50 points while it shook. Nobody saw it because it lasted half a second.
+  **Fix:** `.modifier(effect.ignoredByLayout())` for any motion that is only for the eye. Where: `NativeGameView.boardObservationChrome`.
+- 2026-12-31 (Claude): A shader's first use builds its program and drops frames, which falls on the first hit of a game. **Fix:** `Shader.compile(as:)` (iOS 18) as the
+  board opens (`BoardFXStage.warmUp`).
+- 2026-12-31 (Claude): `zIndex` counts among all children of a `ZStack`, so flying cards with a `zIndex` covered the hits and numbers drawn after them. **Fix:** give
+  things that order themselves a `ZStack` of their own.
+- 2026-12-31 (Claude): Judging an effect needs true speed and every frame, and a GitHub simulator draws about 6 frames a second. **Rule:** slow both the effects' clock and
+  the simulator's animations ten times (`BoardFXTime`, `SimulatorSlowMotionAnimationState`), film with `simctl recordVideo`, speed it up after. See "Filming" in `docs/MOTION.md`.
+- 2027-01-01 (Claude, The Gate's Profile): a `LookProfileStage` begins under the page's header, so its first `ArenaMenuStyle.barHeight` and a
+  little more are never seen. Place a face below that line, not at the top of the stage. Look at the crop of the face in a page's photo, not only
+  at whether a picture is there: this one hid the eyes through two rounds of "the picture shows now".
+- 2027-01-01 (Claude, TestFlight 92): the committed Xcode project must come from `native-engine.yml` (`cd apps/ios && xcodegen generate --spec
+  native-engine.yml --project . --project-root . --no-env --quiet`). Generated from `project.yml`, as the GitHub photo runs do for themselves, it
+  still compiles and links for the App Store, but without the rules engine: a good Release compile proves nothing here. Run the `ios-fast`
+  preflight (`generated-project`) on a release branch before its first compile, not last.
+- 2027-01-01 (Claude): Board shaders without a simulator. `xcrun -sdk macosx metal BoardFXShaders.metal -o fx.metallib`, then a small macOS SwiftUI program with `ShaderLibrary(url:)` and `ImageRenderer` draws
+  `Rectangle().colorEffect(...)` at eight times over a picture of a board: a sheet of every scene in seconds, on a dark and a bright look. **Rule:** tune a shader this way first, then film it in the app; it shows the picture, not the timing in
+  the game or the cost on a phone.
+- 2027-01-01 (Claude): Keep what a scene looks like in a file that knows only rectangles and seconds (`BoardFXSceneArt.swift`): the Mac program then compiles the app's own file, and sheet and app cannot drift apart. SwiftUI calls a stitchable function by name with
+  any arguments and the type check says nothing when they don't match: the picture is just missing. **Rule:** change a shader's signature, its call and its line in `BoardFXStage.warmUp` together.
+- 2027-01-01 (Claude): A word cut into letters (`LookLetterSheet`) takes its shadow with it: a wide soft one is cut too and flies along as a grey slab behind a large letter. **Rule:** a tight shadow on words that arrive by letter.
+- 2027-01-01 (Claude): A camera over the board must not move what you reach for. **Fix:** the same `GeometryEffect` twice with one animated clock, the board's forwards and the hand's and the buttons' backwards, both
+  `.ignoredByLayout()`, so touches and anchors never see it. Where: `BoardFXCamera`.
 
 ## Gameplay
 
@@ -746,6 +886,23 @@ contradicting one.
   disagree, restore the package to the library's commit rather than rebuilding.
 
 ## Server
+
+- 2026-12-31 (Claude, decks that answer yours): (1) A simulated rule is only as good as its guessed effect: "an answering deck is worth 0.5 log-odds" made it look twice as strong as the 0.03 (gear decks 0.3)
+  the AI games support. **Rule:** measure the effect, then simulate that. (2) `power` in ai-decks.json has two owners: `deck_power.py rate --write` and `matchups.py --write` (`power.counter`). Each keeps the
+  other's part. (3) To undo a function edited with `pg_get_functiondef` + `replace`, compare `prosrc` with a copy taken before the edit (`verify-ranked.mjs`).
+- 2026-12-31 (Claude, game data): a queue in the app (`GameUploader`) must hold back a ranked game's facts until its result has settled, or the server can't check them against the ticket. A new
+  kind of data goes on the privacy page before its switch goes on.
+
+- 2026-12-31 (Claude, news): (1) Scryfall marks every card `not_legal` in Commander until its release day, so a search for upcoming
+  cards with `legal:commander` finds nothing. **Rule:** search `is:commander is:firstprinting date>=<today>` and leave out acorn, silver-bordered
+  and joke sets yourself. A search with no match answers 404 with `code: not_found`: an answer, not an outage. (2) Compare card lists by
+  `oracle_id`, not by name. (3) Node 22.18+ runs an edge function's `.ts` modules directly, so `node --test` can test them if `Deno` stays in `index.ts`.
+  Where: `supabase/functions/news-refresh/`, `supabase/tests/news.test.mjs`.
+- 2026-12-31 (Claude, ranked model): (1) An AI chosen so that *this player* wins 55 to 65% makes rank measure games played, not strength (rank correlation 0.77 → 0.45 in
+  `season_sim.py`), and people can lose on purpose to look weak. **Rule:** difficulty follows the ladder place; tune the tier's average. (2) A one-pip bonus is small where a win
+  pays two and doubles the pay where a win pays one: check every bonus as "which win rate breaks even". (3) Raw records per deck or tier mislead, because strong players meet
+  the hard decks: `joint_fit.py` allows for who was playing. (4) The record check forgives one AI skill step, so a ticket may not ask an old app for more than that. Where:
+  docs/RANKED_MODEL.md, `supabase/pending/ranked_fair_match.sql`.
 
 - 2026-11-17 (Cursor, send feedback): `grant execute ... to service_role` fails on a database that has no such role, and PGlite doesn't
   create it. **Rule:** grant inside `do` after `pg_roles` shows the role, and create `service_role` in the PGlite harness
@@ -1606,3 +1763,92 @@ contradicting one.
   (unsigned AgoraRtcKit).
   Where: `PerformanceAwareness.swift`, `AmbientMotion.swift`, `BrandUI.swift`, `TavernRoomBackdrop.swift`,
   `OnDeviceRootView.swift`, `Ranked/SeasonPassViews.swift`.
+- 2026-12-31 (Claude, board motion, moments): four traps seen only frame by frame. (1) Anchors (`geometry[anchor]`) resolved in
+  `overlayPreferenceValue` were off by up to the top safe area (62 pt) for single frames while a portrait moved in its own
+  `TimelineView`; every glow jumped down and back. The board's own corner is now among the anchors and everything is measured from it
+  (`arenaCorner`). (2) State set in `onChange` comes after the view's first frame: a drawn card stood in the hand, then flew from there,
+  so "off the library" has to be known while the body is made (`ArenaHeldCards.drawn(since:)`). (3) A cancelled `.task(id:)` runs its
+  `catch` after the next one began: a quick second turn lost its banner to the first one's clean-up; check the key before undoing.
+  (4) `NativeArtworkMemory` was emptied whenever any picture was stored, so flights went dark at random; it forgets by card now.
+- 2026-12-31 (Claude, filming): a `simctl recordVideo` file ends with the last change on screen, so its length says nothing about its clock; the app's log
+  runs 1 to 3 s ahead of the picture (a tenth to a third of a second at 1/10 speed). Scenes carry a speck of colour per step and
+  `scripts/ci/board_motion_steps.py` reads it. Free Macs are scarce: name scenes with "," to film them on one. zsh: `"$c:refs/…"` applies the
+  `:r` modifier; write `"${c}:refs/…"`.
+- 2027-01-01 (Claude, board motion): a tile, portrait or page drawn by a look gets none of today's timing by itself. Life fell before the hit on all six looks
+  because only today's medallion used `BoardFXLife`; it now wraps every look's portrait (`ArenaSeatPortrait`, `LookPortraitModel.shownLife`). Film a new moment on a look too.
+
+- **Looks' icons lay over the words beside them (2026-12-31).** `scripts/looks/glyphs.py` measures each Phosphor drawing with ImageMagick to set the
+  symbol's margins. The drawings are in `currentColor`, which ImageMagick paints white, so on white every icon measured as nothing and all 438
+  symbol files said they were 18 units wide: the icon still draws whole, but a `Label` and a round button lay it out as a sliver. A picture of the
+  symbols alone looks perfect; check them in a `Label`. The script now stops on an empty drawing and `LookGlyphTests` reads every file's width.
+- **A page over Home still counted as Home (2026-12-31).** `isHome` stays true while the Play panel is open, so Tables had no title bar in the new
+  looks. Test for `playPanel` as well before hiding anything because of `isHome`.
+- **Fixed system sizes are for icons.** `.font(.system(size:))` on words shows Apple's letters in every look; write `.font(.board(size, weight))`
+  (`Looks/LookFonts.swift`), which is the system's in Classic only. The named styles (`.caption`, `.headline`) already switch.
+- **GitHub's Macs: "The job was not acquired by Runner" shows as `cancelled`.** Nothing ran; run that shard again. In zsh write `"${C}:refs/heads/x"`,
+  a bare `$C:refs` loses letters to a modifier.
+  Where: `scripts/looks/glyphs.py`, `OnDeviceRootView.swift`, `Menus/ArenaTables.swift`, `Looks/LookFonts.swift`.
+
+- **Heads were cut off in every upright window (2026-12-31, again 2027-01-01).** Art is wider than a board tile, a cover or a portrait, and the middle of the
+  art is often a beast's shoulder; face finders don't know hounds or dragons. One finder and one rule serve every look: `ArtFocus` (`Looks/ArtFocus.swift`) asks
+  Vision where the eye goes first, once per decoded picture (about 10 ms), and `FigureFit.cover` lays the art behind any window with that point in the middle,
+  a little closer when it stands at the side. It lay on the head of 96 in 100 commanders (299 arts) and of all 177 the menus show. Never centre art by the
+  figure's own middle, never average two bright spots, and trust a found face only where the eye goes too. A new view of card art uses `NativeCardArtworkView` with
+  `.fill` (it does all this), or `FigureFit.cover` with `HeroFigure.head`. Cutting out a figure doesn't run in the Simulator, so judge those on a Mac with real art.
+- **Vision is blind in the Simulator without saying so (2027-01-01).** The attention map there gives the same point (0.508, 0.418) for every picture, on the GPU and the
+  CPU alike, so a whole photo run looked as if art was never framed. `.github/workflows/vision-probe.yml` shows it. In the Simulator `ArtFocus` now takes the points a Mac
+  found (`Looks/ArtHeads.swift`, `MagicMobileUITests/heads.txt`); a card that is new in a tour needs `scripts/looks/heads.swift` run again, or it shows its middle.
+- **The art itself was cut too low (2027-01-01).** `CardIllustrationCrop.window` is the one place that says where a card's art lies: from 12 % of the card's height
+  (it was 14.5 %), true for the frames of 1993 to today. Crowns, ears and hats stand in that strip, and no framing brings back what was cut off before.
+- **A SwiftUI view that reads a cache in `body` may never draw the new picture.** `InnCaseView` skipped its state change because the cache
+  already answered with the new box; nothing then told SwiftUI to draw. Compare with the state, not with what `body` would show.
+
+- **Vision inside `Task.detached` or a plain actor can freeze the whole app (2026-12-31).** `VNImageRequestHandler.perform` waits for other
+  threads; when as many tasks as the chip has cores call it at once on Swift's shared threads, all of them wait for ever. It hung on GitHub's
+  three-core Macs and, in a bench of 60 pictures, three times out of three on a six-core A18 Pro. Cure: an actor whose `unownedExecutor` is a
+  `DispatchSerialQueue` of its own (`ArtQueue` in `Looks/ArtFocus.swift`), 60 pictures in 0.6 s. `FigureFitTests` checks every caller.
+  The `why/*.txt.gz` beside a failed UI test holds a spindump: look for "exceeded cooperative thread limit".
+
+- **Every draft picture showed the page before it (2027-01-01).** The tour's fixtures (`MAGICMOBILE_UI_TEST_OPEN=draft:<step>`) all used one seed, so `tableKey` never
+  changed and the page kept the last step's draft; it looked like a slow Mac. Each step has its own seed now (`DraftHub.fixture`). When a fixture "never comes",
+  ask first whether anything in it is different from the one before. While there: `PackDraft.Pool` reads the card pool once into rows (colour and theme as
+  bits), eight times faster with exactly the same packs for the same seed.
+- **Effects that belong to one style (2027-01-01, Caleb).** Mechanics move the same in every look. How a word lands, a page turns, a panel opens, the versus screen, the
+  turn's word and a reward's page belong to the look: `Looks/LookManner.swift` (numbers, tested), `LookLetters.swift`, `LookMotion.swift`, `LookMoments.swift` and each
+  `Looks/<Look>/<Prefix>Motion.swift`. White-hot letters, splashes and a shaking page only where `manner.bursts` (Ink; `LookMannerTests`). Never write a burst into shared code.
+- **Letters are cut from the finished word.** `LookBigWord` draws the word once with `ImageRenderer` and cuts it where there is least ink, so painted titles and type move
+  alike and the last frame is the view itself. A view inside it must not report its place: check `\.lookSnapshot` (Observatory's Victory did).
+- **Film a look's own motion:** push to `ci/screens/motion/moments@<look>+pages@<look>` (`LookFilm.swift`, `board-motion.yml`), ten times slower, then `scripts/ci/board_motion_clip.sh`.
+
+- **Photos pass, films don't (2027-01-01).** The first films of each look's own motion showed what no photo could. Four names at once stood still for a second and a half: a `Canvas`
+  `drawLayer`, a mask (`clipToLayer`) and a blur per letter are each an off-screen pass. `LookLetterSheet` now carries its white-hot copy as a second picture, and light is a gradient.
+  Film the page with the most of a thing on it (four players), not the one with two.
+- **A pop-up can lie over a whole film.** A fresh Simulator has every season reward still to come, so the menus' film showed one reward page for 14 seconds and passed. Look at the sheet
+  before believing "success".
+- **Never film against a timed wait.** On a busy Mac `simctl launch` itself took longer than the scene's 30 seconds, so four of six films had no picture at all. The app now prints `MMREADY` and waits
+  for a Darwin notification the recorder posts once it runs (`LookFilm.warmup`, `board_motion_record.sh`).
+- **Words over the table need their own dark (`LookWordShade`).** Pale letters with a shadow read on the felt and vanish on a white lion.
+- **Words round a prize:** `LookMomentStage` measures where the prize stands and gives the ground that point, so no ring, ray or jewel crosses a title. Don't place either by a share of the screen.
+- **Three rows of creatures:** `ArenaRowFit.split` is the one place that cuts a side into rows, for the planner (`BoardField`) and the view (`BattlefieldRow`); before, the planner never tried three
+  and 13 creatures or more slid sideways.
+- **A versus page is a place, not two frames (2027-01-01).** The Gate's first two tries put pictures in arches on a wall and Caleb turned both down. What worked: one painted scene at two depths (their
+  gate far at the head of the stairs, your arch so near that it crosses the page), openings painted in flat magenta and cut out by script (a JPEG, a mask and a shade for each scene, 2.2 MB for all
+  ten pieces). `GateFar` holds the openings' measures; the paintings, prompts and `cut.py` are in `~/Documents/MagicMobile-looks/gate-versus/paint`.
+- **Navy shade on yellow light turns green.** Shadows that fall on sunlit stone use `GateStyle.dusk`.
+- **A sign that waits can be left standing.** The turn's word waits for a big show in the middle (`NativeGameView`, the turn-key task). A new turn cancelled that task while it waited and nobody took
+  the old sign down: "Your turn" stood over the opponent's turn. Take a sign down when the next one is due, not only when its own time is up.
+- **A near camera pushes wide things off the screen.** The board grows up to 1.14 times round the action, so a name as wide as the screen lost its first letter. Size and place wide words with
+  `BoardFXShow.steady`, which knows how near the camera comes. The shock ring's still picture must move with the camera too (`BoardFXLens.camera`), or every card's name shows twice.
+- **A page opened inside a page:** the bar above belongs to the first one, so both titles printed over each other. Page-size panels report `ArenaPageOverPage` and the bar makes way.
+- **Look for the button styles a look never met.** `BrandButtonStyle`, `BinderMenu` and the welcome page still drew the oldest menus in every look: a style that isn't an `Arena…` one needs its own look branch.
+- **A film that stops: the app or the recorder?** On GitHub the recorder sometimes writes two pictures in ten seconds and its clock falls behind, so a word seemed to hang in the air ("Gol") and the clip was
+  cut in the wrong place. Every film now carries the step as a speck of colour (`LookFilm.mark`) and prints `MMSTALL` when the app itself stood still. A moment shown outside the board also needs
+  `.environment(\.look, …)`, or today's banner appears.
+- **Only a whole page asks for the page's paper.** `GrimoirePaper()` paints the look's entire page, so a strip under a button or a thumbnail that asked for it got a small second painting with a seam.
+  A strip takes `PageFootFade`, a small piece `GrimoirePaper.piece`.
+- **A look's painting made for an upright phone ends in the middle of a wide page.** Arcana's garden stood cut off on both sides of a sideways page; it now splits and keeps to the edges
+  (`ArcanaGround`). Photograph every page on its side too (`ci/screens/looks-sideways`).
+- **Each look draws its own sideways versus page** (`LookVersus` hands it a wide model; no shared fallback). Draw them on the Mac first: `LookVersusModel` and the page's file compile alone with a
+  few stand-ins (Catalyst, `ImageRenderer`), which takes seconds instead of a GitHub round.
+- **A rule that says "until its own is drawn" has to be looked for before a release.** Sideways every look fell back to today's table while its pop-ups kept the look: old and new mixed in one
+  game. `testLookTableSidewaysKeepsEverythingApart` holds the looks' own sideways layout on six iPhone sizes.

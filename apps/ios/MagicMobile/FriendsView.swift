@@ -70,8 +70,8 @@ struct FriendsView: View {
                 SocialNotice(text: notice) { account.notice = nil }
             }
         }
-        .background(ArenaGlass.ground.ignoresSafeArea())
-        .preferredColorScheme(.dark)
+        .background(PageGround(page: LookSkin.look == .tavern ? .profile : .settings))
+        .preferredColorScheme(ArenaMenuStyle.scheme)
         .foregroundStyle(ArenaMenuStyle.text)
         .tint(ArenaMenuStyle.gold)
         .task {
@@ -120,7 +120,13 @@ struct FriendsView: View {
     /// the foot.
     private var low: Bool { verticalSizeClass == .compact }
 
-    private var header: some View {
+    @ViewBuilder private var header: some View {
+        if LookSkin.look != .today, !(low && named) {
+            LookPanelHead(model: LookPanelHeadModel(title: String(localized: "Friends"), close: closePanel, closeIdentifier: "friends.done"))
+        } else { plainHeader }
+    }
+
+    private var plainHeader: some View {
         HStack(spacing: 12) {
             if low && named {
                 words
@@ -296,11 +302,11 @@ struct FriendsView: View {
     private var searchField: some View {
         let title = account.searchAvailable ? String(localized: "Find players") : String(localized: "Their exact player name")
         return HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .semibold)).foregroundStyle(ArenaMenuStyle.dim).accessibilityHidden(true)
+            Image(sign: "magnifyingglass").font(.system(size: 16, weight: .semibold)).foregroundStyle(ArenaMenuStyle.dim).accessibilityHidden(true)
             TextField(title, text: $query, prompt: Text(title).foregroundStyle(ArenaMenuStyle.dim))
                 .focused($searchFocused)
                 .textFieldStyle(.plain)
-                .font(.system(size: 16, weight: .medium)).foregroundStyle(ArenaMenuStyle.text)
+                .font(ArenaMenuStyle.label(16, .medium)).foregroundStyle(ArenaMenuStyle.text)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .submitLabel(account.searchAvailable ? .search : .send)
@@ -308,7 +314,7 @@ struct FriendsView: View {
                 .accessibilityIdentifier(account.searchAvailable ? "friends.search" : "friends.addField")
             if !query.isEmpty {
                 Button { query = "" } label: {
-                    Image(systemName: "xmark.circle.fill").font(.system(size: 17)).foregroundStyle(ArenaMenuStyle.dim)
+                    Image(sign: "xmark.circle.fill").font(.system(size: 17)).foregroundStyle(ArenaMenuStyle.dim)
                         .frame(width: 44, height: 46).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -544,7 +550,7 @@ struct FriendsView: View {
                 }
             Text(String(localized: "Search for a player above to add your first friend."))
                 .font(ArenaMenuStyle.title(19)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                .shadow(color: .black, radius: 6).padding(.horizontal, 30).padding(.bottom, 10)
+                .shadow(color: ArenaMenuStyle.shade, radius: 6).padding(.horizontal, 30).padding(.bottom, 10)
         }
         .frame(height: 300)
         .padding(.horizontal, -20)
@@ -607,7 +613,7 @@ struct FriendsView: View {
             TavernMenuItem(title: mayRank ? String(localized: "Ranked") : String(localized: "Ranked · same tier only"), systemImage: "shield.lefthalf.filled") {
                 if mayRank { challenge(friend, .ranked); closePanel() }
             }
-        } label: { FriendRowIcon(symbol: "flag.2.crossed.fill", tone: ArenaMenuStyle.ember) }
+        } label: { FriendRowIcon(symbol: "flag.2.crossed.fill", tone: ArenaMenuStyle.emberWord) }
         .accessibilityLabel(String(localized: "Challenge \(friend.username)"))
         .accessibilityIdentifier("friends.challenge.\(friend.username)")
     }
@@ -760,7 +766,7 @@ struct FriendRowIcon: View {
     var tone = ArenaMenuStyle.gold
 
     var body: some View {
-        Image(systemName: symbol).font(.system(size: 18, weight: .semibold)).foregroundStyle(tone)
+        Image(sign: symbol).font(.system(size: 18, weight: .semibold)).foregroundStyle(tone)
             .frame(width: 44, height: 48).contentShape(Rectangle())
     }
 }
@@ -768,6 +774,6 @@ struct FriendRowIcon: View {
 extension View {
     /// The faint line between one person and the next.
     func friendRowLine() -> some View {
-        overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1) }
+        overlay(alignment: .bottom) { Rectangle().fill(ArenaMenuStyle.veil(0.08)).frame(height: 1) }
     }
 }

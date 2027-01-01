@@ -34,7 +34,8 @@ struct RankedHallView: View {
         let wide = verticalSize == .compact
         TavernLobbyPage(title: "", back: back, showsBack: false, contentWidth: wide ? 920 : nil, scrolls: false) {
             if wide {
-                HStack(alignment: .top, spacing: 26) {
+                // Ink's brush runs on past its button.
+                HStack(alignment: .top, spacing: LookSkin.look == .ink ? 46 : 26) {
                     VStack(spacing: 0) { hero(dial: 168) }.frame(width: 270)
                     pageScroll { tierRow; standings; passCard; seasonStrip }
                 }
@@ -52,11 +53,32 @@ struct RankedHallView: View {
             .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize).mask(ArenaScrollFade()).padding(.horizontal, -16).accessibilityIdentifier("lobby.scroll")
     }
 
-    private func hero(dial: CGFloat) -> some View {
+    @ViewBuilder private func hero(dial: CGFloat) -> some View {
+        if LookSkin.look != .today && verticalSize != .compact { lookHero } else { ownHero(dial: dial) }
+    }
+
+    private var lookHero: some View {
+        LookRankStage(model: LookRankModel(
+            position: rank.shownPosition, placing: rank.isPlacing, title: rank.shownTitle, next: toGo, season: seasonEnds,
+            record: String(localized: "\(rank.wins) wins · \(rank.losses) losses"), share: share, play: AnyView(playButton)))
+            .modifier(HallEntrance(shown: shown, delay: 0))
+            .accessibilityElement(children: .contain).accessibilityIdentifier("ranked.hall.standing")
+    }
+
+    private var share: Double {
+        rank.isPlacing ? Double(RankLadder.placementMatches - rank.placementLeft) / Double(max(1, RankLadder.placementMatches)) : rank.shownPosition.tierShare
+    }
+
+    private var playButton: some View {
+        Button(String(localized: "Play Ranked")) { GameAudio.shared.play(.menuPlay); play() }
+            .buttonStyle(ArenaPlayButtonStyle(fontSize: 23)).accessibilityIdentifier("ranked.hall.play")
+    }
+
+    private func ownHero(dial: CGFloat) -> some View {
         let at = rank.shownPosition
         return VStack(spacing: 0) {
             Text(seasonEnds).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaMenuStyle.dim).padding(.bottom, 6)
-            RankDial(share: rank.isPlacing ? Double(RankLadder.placementMatches - rank.placementLeft) / Double(max(1, RankLadder.placementMatches)) : at.tierShare, tint: tier.tint)
+            RankDial(share: share, tint: tier.tint)
                 .frame(width: dial, height: dial).padding(.bottom, -dial * 0.14)
                 .overlay {
                     RankBadge(position: at, size: dial * 0.55, showsPips: false, spin: .init(start: appeared, turns: 1, duration: 1.2), unplaced: rank.isPlacing)
@@ -64,9 +86,7 @@ struct RankedHallView: View {
                 }
             Text(rank.shownTitle).font(ArenaMenuStyle.title(38)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
             Text(toGo).font(ArenaMenuStyle.font(16, .medium)).foregroundStyle(ArenaMenuStyle.dim).padding(.top, 2)
-            Button(String(localized: "Play Ranked")) { GameAudio.shared.play(.menuPlay); play() }
-                .buttonStyle(ArenaPlayButtonStyle(fontSize: 23)).frame(height: verticalSize == .compact ? 48 : 60).padding(.top, 18)
-                .accessibilityIdentifier("ranked.hall.play")
+            playButton.frame(height: verticalSize == .compact ? 48 : 60).padding(.top, 18)
             Text(String(localized: "\(rank.wins) wins · \(rank.losses) losses")).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.dim).padding(.top, 12)
         }
         .frame(maxWidth: .infinity)
@@ -113,7 +133,7 @@ struct RankedHallView: View {
             Spacer(minLength: 6)
             Text(entry.rank.title).font(ArenaMenuStyle.font(14, .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1)
         }
-        .frame(minHeight: 56).overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1) }
+        .frame(minHeight: 56).overlay(alignment: .bottom) { RowRule(strength: 0.07) }
     }
 
     @ViewBuilder private var passCard: some View {
@@ -143,7 +163,7 @@ struct RankedHallView: View {
                         .shadow(color: current ? step.tint.opacity(0.7) : .clear, radius: 8)
                     Text(step.name).font(ArenaMenuStyle.font(13, .semibold)).lineLimit(1).minimumScaleFactor(0.7)
                         .foregroundStyle(current ? ArenaMenuStyle.gold : ArenaMenuStyle.text)
-                    Text(String(localized: "Bracket \(step.maxDeckBracket)")).font(ArenaMenuStyle.font(11.5, .medium)).lineLimit(1)
+                    Text(String(localized: "Bracket \(step.maxDeckBracket)")).font(ArenaMenuStyle.small(11.5, .medium)).lineLimit(1)
                         .minimumScaleFactor(0.7).foregroundStyle(ArenaMenuStyle.dim)
                 }
                 .frame(maxWidth: .infinity)
@@ -238,7 +258,7 @@ struct RankDial: View {
     var body: some View {
         let sweep = 0.66
         ZStack {
-            Circle().trim(from: 0, to: sweep).stroke(Color.white.opacity(0.12), style: StrokeStyle(lineWidth: 7, lineCap: .round))
+            Circle().trim(from: 0, to: sweep).stroke(ArenaMenuStyle.veil(0.12), style: StrokeStyle(lineWidth: 7, lineCap: .round))
             Circle().trim(from: 0, to: sweep * max(0.012, min(1, share))).stroke(tint, style: StrokeStyle(lineWidth: 7, lineCap: .round))
                 .shadow(color: tint.opacity(0.6), radius: 7)
         }
@@ -291,8 +311,9 @@ struct RankedLeaderboardView: View {
     var body: some View {
         let wide = verticalSize == .compact
         ZStack(alignment: .bottom) {
-            TavernLobbyPage(title: String(localized: "Leaderboard"), backTitle: String(localized: "Ranked Hall"), back: back,
-                            contentWidth: wide ? 900 : nil) {
+            // Upright a look's own head names the page and leads back.
+            TavernLobbyPage(title: wide || LookSkin.look == .today ? String(localized: "Leaderboard") : "", backTitle: String(localized: "Ranked Hall"), back: back,
+                            showsBack: wide || LookSkin.look == .today, contentWidth: wide ? 900 : nil) {
                 if wide {
                     HStack(spacing: 16) {
                         scopePicker.frame(width: 330)
@@ -412,7 +433,9 @@ struct RankedLeaderboardView: View {
             Text(board.online == 1 ? String(localized: "1 player online") : String(localized: "\(board.online) players online"))
                 .font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaMenuStyle.text)
             Spacer(minLength: 8)
-            Text([String(localized: "\(board.total) ranked"), RankLadder.seasonName(board.season), RankLadder.seasonCountdown(board.season)]
+            // A new look writes what fits at a size that can be read: when the season ends.
+            Text(LookSkin.look != .today ? RankLadder.seasonCountdown(board.season).map { String(localized: "Season \($0)") } ?? RankLadder.seasonName(board.season)
+                 : [String(localized: "\(board.total) ranked"), RankLadder.seasonName(board.season), RankLadder.seasonCountdown(board.season)]
                     .compactMap { $0 }.joined(separator: " · "))
                 .font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim)
         }
@@ -526,7 +549,7 @@ struct RankedLeaderboardView: View {
                 form(entry)
             }
             .frame(minHeight: 68)
-            .overlay(alignment: .bottom) { if !pinned { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1) } }
+            .overlay(alignment: .bottom) { if !pinned { Rectangle().fill(ArenaMenuStyle.veil(0.08)).frame(height: 1) } }
             .contentShape(Rectangle())
         }
         .buttonStyle(BrandPressStyle())
@@ -552,15 +575,15 @@ struct RankedLeaderboardView: View {
     /// Three straight wins or more: a flame with the count.
     private func streakMark(_ streak: Int) -> some View {
         HStack(spacing: 2) {
-            Image(systemName: "flame.fill").font(.system(size: 12, weight: .bold))
+            Image(sign: "flame.fill").font(.system(size: 12, weight: .bold))
             Text("\(streak)").font(ArenaMenuStyle.font(13, .bold)).monospacedDigit()
         }
-        .foregroundStyle(ArenaMenuStyle.ember)
+        .foregroundStyle(ArenaMenuStyle.emberWord)
     }
 
     private func moveMark(_ move: Int) -> some View {
         HStack(spacing: 2) {
-            Image(systemName: move > 0 ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill").font(.system(size: 9, weight: .bold))
+            Image(sign: move > 0 ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill").font(.system(size: 9, weight: .bold))
             Text("\(abs(move))").font(ArenaMenuStyle.font(13, .bold)).monospacedDigit()
         }
         .foregroundStyle(move > 0 ? ArenaMenuStyle.win : ArenaMenuStyle.loss)

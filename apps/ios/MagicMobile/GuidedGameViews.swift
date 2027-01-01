@@ -16,7 +16,7 @@ struct GuidedGameCoachCard: View {
                     .accessibilityAddTraits(.isHeader)
             }
             Text(GuidedGameText.body(tip))
-                .font(.system(size: 14, weight: .medium, design: .serif))
+                .font(ArenaMenuStyle.title(14, .medium))
                 .foregroundStyle(TavernPalette.parchment)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("guided.tip.body")
@@ -54,7 +54,14 @@ struct GuidedGameWelcomeView: View {
                 // The first picture a new player sees, fading into the page where the words begin.
                 ArenaFocusedArt(art: ArenaHomeArt(asset: "home-art-giada", focus: UnitPoint(x: 0.6, y: 0.4)))
                     .overlay {
-                        LinearGradient(colors: [.clear, ArenaGlass.ground], startPoint: UnitPoint(x: wide ? 0.6 : 0.5, y: wide ? 0.5 : 0.6),
+                        if LookSkin.look == .today {
+                            LinearGradient(colors: [.clear, ArenaGlass.ground], startPoint: UnitPoint(x: wide ? 0.6 : 0.5, y: wide ? 0.5 : 0.6),
+                                           endPoint: wide ? .trailing : .bottom)
+                        }
+                    }
+                    // A look's ground is painted: the art fades into whatever is there.
+                    .mask {
+                        LinearGradient(colors: [.black, LookSkin.look == .today ? .black : .clear], startPoint: UnitPoint(x: wide ? 0.6 : 0.5, y: wide ? 0.5 : 0.6),
                                        endPoint: wide ? .trailing : .bottom)
                     }
                     .frame(width: wide ? proxy.size.width * 0.44 : nil).ignoresSafeArea()
@@ -62,9 +69,9 @@ struct GuidedGameWelcomeView: View {
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
         }
-        .background(ArenaGlass.ground.ignoresSafeArea())
+        .background(PageGround(page: .sheet))
         .environment(\.tavernBoard, true)
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(ArenaMenuStyle.scheme)
         .presentationDetents([.medium, .large])
         .interactiveDismissDisabled()
     }
@@ -72,8 +79,8 @@ struct GuidedGameWelcomeView: View {
     private var words: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 8) {
-                Text(GuidedGameText.welcomeTitle).font(ArenaMenuStyle.title(34)).foregroundStyle(ArenaMenuStyle.text).accessibilityAddTraits(.isHeader)
-                Text(GuidedGameText.welcomeBody).font(.system(size: 17)).foregroundStyle(ArenaMenuStyle.dim)
+                Text([.today, .tavern].contains(LookSkin.look) ? GuidedGameText.welcomeTitle : GuidedGameText.plainWelcomeTitle).font(ArenaMenuStyle.title(34)).foregroundStyle(ArenaMenuStyle.text).accessibilityAddTraits(.isHeader)
+                Text(GuidedGameText.welcomeBody).font(ArenaMenuStyle.label(17)).foregroundStyle(ArenaMenuStyle.dim)
             }
             .fixedSize(horizontal: false, vertical: true).padding(.bottom, 8)
             Button(LessonText.start, action: playGuided).buttonStyle(ArenaPlayButtonStyle(fontSize: 22)).frame(height: 58)

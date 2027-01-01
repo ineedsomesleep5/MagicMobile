@@ -7,20 +7,24 @@ import UIKit
 /// and icon buttons draw with the tavern kit (Board/BoardChrome.swift) when its assets are
 /// installed, and fall back to these colours alone.
 enum BrandTheme {
-    static let canvas = Color(red: 27 / 255, green: 18 / 255, blue: 11 / 255)          // #1b120b walnut
-    static let surface = Color(red: 43 / 255, green: 27 / 255, blue: 17 / 255)         // #2b1b11 leather
-    static let surfaceRaised = Color(red: 58 / 255, green: 36 / 255, blue: 22 / 255)   // #3a2416
-    static let border = Color(red: 138 / 255, green: 106 / 255, blue: 60 / 255)        // #8a6a3c dim brass
-    static let ink = Color(red: 243 / 255, green: 230 / 255, blue: 200 / 255)          // #f3e6c8 parchment
-    static let inkSecondary = Color(red: 194 / 255, green: 171 / 255, blue: 134 / 255)
-    static let brass = Color(red: 0.88, green: 0.68, blue: 0.36)
-    static let brassGradient = LinearGradient(colors: [Color(red: 1, green: 0.88, blue: 0.56), Color(red: 0.80, green: 0.56, blue: 0.22)],
-                                              startPoint: .top, endPoint: .bottom)
+    /// With a new look on, each is that look's own colour for the same job.
+    private static var own: Bool { LookSkin.look != .today }
+    static var canvas: Color { own ? ArenaGlass.ground : Color(red: 27 / 255, green: 18 / 255, blue: 11 / 255) }          // #1b120b walnut
+    static var surface: Color { own ? ArenaGlass.bottom : Color(red: 43 / 255, green: 27 / 255, blue: 17 / 255) }         // #2b1b11 leather
+    static var surfaceRaised: Color { own ? ArenaGlass.top : Color(red: 58 / 255, green: 36 / 255, blue: 22 / 255) }      // #3a2416
+    static var border: Color { own ? ArenaMenuStyle.veil(0.3) : Color(red: 138 / 255, green: 106 / 255, blue: 60 / 255) } // #8a6a3c dim brass
+    static var ink: Color { own ? ArenaMenuStyle.text : Color(red: 243 / 255, green: 230 / 255, blue: 200 / 255) }        // #f3e6c8 parchment
+    static var inkSecondary: Color { own ? ArenaMenuStyle.dim : Color(red: 194 / 255, green: 171 / 255, blue: 134 / 255) }
+    static var brass: Color { own ? ArenaMenuStyle.gold : Color(red: 0.88, green: 0.68, blue: 0.36) }
+    static var brassGradient: LinearGradient {
+        LinearGradient(colors: own ? [ArenaMenuStyle.gold, ArenaMenuStyle.gold] : [Color(red: 1, green: 0.88, blue: 0.56), Color(red: 0.80, green: 0.56, blue: 0.22)],
+                       startPoint: .top, endPoint: .bottom)
+    }
     static let ember = Color(red: 1, green: 128 / 255, blue: 88 / 255)                 // #ff8058
     static let emberLight = Color(red: 1, green: 157 / 255, blue: 126 / 255)           // #ff9d7e
     static let rust = Color(red: 167 / 255, green: 68 / 255, blue: 41 / 255)           // #a74429
     static let emberInk = Color(red: 34 / 255, green: 23 / 255, blue: 19 / 255)        // #221713, text on ember
-    static let danger = Color(red: 1, green: 112 / 255, blue: 100 / 255)               // #ff7064, destructive text on dark
+    static var danger: Color { own ? LookSkin.current.loss : Color(red: 1, green: 112 / 255, blue: 100 / 255) }           // #ff7064, destructive text on dark
     // The icon's own values, measured from design/brand/icon-master-2026-09-23.png.
     static let markCoral = Color(red: 253 / 255, green: 102 / 255, blue: 72 / 255)
     static let markCream = Color(red: 248 / 255, green: 246 / 255, blue: 241 / 255)
@@ -285,7 +289,7 @@ struct BrandDivider: View {
             BrandSparkle(size: 9, color: BrandTheme.brass)
             if let title {
                 Text(title.uppercased())
-                    .font(.system(size: 11, weight: .heavy, design: .serif)).tracking(2.4)
+                    .font(ArenaMenuStyle.title(11, .heavy)).tracking(2.4)
                     .foregroundStyle(BrandTheme.brassGradient)
                     .fixedSize()
                 BrandSparkle(size: 9, color: BrandTheme.brass)
@@ -352,7 +356,11 @@ struct BrandButtonStyle: ButtonStyle {
     var kind: Kind = .primary
 
     func makeBody(configuration: Configuration) -> some View {
-        BrandButtonFace(label: configuration.label, pressed: configuration.isPressed, kind: kind)
+        if LookSkin.look == .today {
+            BrandButtonFace(label: configuration.label, pressed: configuration.isPressed, kind: kind)
+        } else {
+            ArenaButtonStyle(kind: kind == .primary ? .primary : kind == .destructive ? .danger : .secondary, fontSize: 18, fullWidth: true).makeBody(configuration: configuration)
+        }
     }
 }
 
@@ -377,7 +385,7 @@ private struct BrandButtonFace<Label: View>: View {
         let primary = kind == .primary
         return label
             .pressSound(primary ? .uiConfirm : nil, isPressed: pressed)
-            .font(.system(size: primary ? 19 : 16, weight: .bold, design: .serif))
+            .font(ArenaMenuStyle.title(primary ? 19 : 16))
             .foregroundStyle(primary ? Color(red: 1, green: 0.94, blue: 0.78)
                              : kind == .destructive ? Color(red: 1, green: 0.8, blue: 0.72) : TavernPalette.parchment)
             .shadow(color: .black.opacity(0.75), radius: 1, y: 1)
@@ -451,7 +459,7 @@ private struct BrandButtonFace<Label: View>: View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         return label
             .pressSound(primary ? .uiConfirm : nil, isPressed: pressed)
-            .font(.system(size: primary ? 19 : 17, weight: primary ? .heavy : .bold))
+            .font(ArenaMenuStyle.label(primary ? 19 : 17, primary ? .heavy : .bold))
             .foregroundStyle(primary ? BrandTheme.emberInk : kind == .destructive ? BrandTheme.danger : BrandTheme.ink)
             .padding(.horizontal, 18)
             .padding(.vertical, primary ? 16 : 13)
@@ -470,7 +478,7 @@ private struct BrandButtonFace<Label: View>: View {
                 if primary && isEnabled && !reduceMotion && ambient { ShineSweep().clipShape(shape).allowsHitTesting(false) }
             }
             .overlay {
-                shape.strokeBorder(primary ? AnyShapeStyle(Color.white.opacity(0.22))
+                shape.strokeBorder(primary ? AnyShapeStyle(ArenaMenuStyle.veil(0.22))
                                    : kind == .destructive ? AnyShapeStyle(BrandTheme.rust) : AnyShapeStyle(BrandTheme.border),
                                    lineWidth: 1)
             }
@@ -542,7 +550,7 @@ struct BrandIconButton: View {
         Button(action: action) {
             VStack(spacing: 6) {
                 // A round brass medallion with a leather face.
-                Image(systemName: systemImage)
+                Image(sign: systemImage)
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(BrandTheme.brassGradient)
                     .frame(width: 50, height: 50)
@@ -551,7 +559,7 @@ struct BrandIconButton: View {
                     .overlay(Circle().strokeBorder(.black.opacity(0.35), lineWidth: 1).padding(3))
                     .shadow(color: .black.opacity(0.5), radius: 6, y: 3)
                 Text(title)
-                    .font(.system(size: 12, weight: .semibold, design: .serif))
+                    .font(ArenaMenuStyle.title(12, .semibold))
                     .foregroundStyle(BrandTheme.inkSecondary)
             }
             .frame(minWidth: 72, minHeight: 44)
@@ -616,16 +624,48 @@ struct VersusIntroOverlay: View {
         GeometryReader { proxy in
             let size = CGSize(width: proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing,
                               height: proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom)
+            if LookSkin.look != .today {
+                let model = LookVersusModel(phase: phase, you: seat(you), opponents: opponents.map(seat), size: size, insets: proxy.safeAreaInsets)
+                LookVersus(model: model)
+                    .offset(x: -proxy.safeAreaInsets.leading, y: -proxy.safeAreaInsets.top)
+            } else { slabs(size, insets: proxy.safeAreaInsets) }
+        }
+        // A look's two sides open onto the table themselves.
+        .background(Color.black.opacity(phase >= 3 || LookSkin.look != .today ? 0 : 1).ignoresSafeArea())
+        .contentShape(Rectangle()).onTapGesture(perform: leave).allowsHitTesting(phase < 3)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(you.name) versus \(opponents.map(\.name).joined(separator: ", "))")
+        .task {
+            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.42, dampingFraction: 0.86)) { phase = 1 }
+            try? await BoardFXTime.sleep(0.33)
+            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.26, dampingFraction: 0.55)) { phase = max(phase, 2) }
+            UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+            #if DEBUG
+            // The picture run (LookTour) waits for the art and moves on by itself.
+            if ProcessInfo.processInfo.environment["MAGICMOBILE_TOUR"] != nil { return }
+            #endif
+            try? await BoardFXTime.sleep(opponents.count > 1 ? 2.2 : 1.75)
+            leave()
+        }
+    }
+
+    /// An AI's seat goes by its deck; its commander's name is the large line for everyone.
+    private func seat(_ seat: Seat) -> LookVersusModel.Seat {
+        let title = seat.commander.map(ShowcaseText.short) ?? seat.name
+        return LookVersusModel.Seat(id: seat.id, name: seat.name == title ? nil : seat.name, title: title, commander: seat.commander ?? "", tier: seat.tier, mine: seat.id == you.id)
+    }
+
+    private func slabs(_ size: CGSize, insets: EdgeInsets) -> some View {
             let wide = size.width > size.height, seats = wide ? [you] + opponents : opponents + [you]
             let length = wide ? size.width : size.height, lean = (wide ? size.height : size.width) * (wide ? 0.09 : 0.075)
             // Yours is a little larger than each of theirs.
             let weights = seats.map { $0.id == you.id && opponents.count > 1 ? 1.35 : 1 }, total = weights.reduce(0, +)
             let cuts = weights.indices.map { index in length * weights[..<index].reduce(0, +) / total } + [length]
-            ZStack(alignment: .topLeading) {
+            return ZStack(alignment: .topLeading) {
                 Color.black
                 ForEach(Array(seats.enumerated()), id: \.element.id) { index, seat in
                     let span = cuts[index + 1] - cuts[index], first = index == 0, last = index == seats.count - 1
-                    slab(seat, wide: wide, first: first, insets: proxy.safeAreaInsets, lean: lean)
+                    slab(seat, wide: wide, first: first, insets: insets, lean: lean)
                         .frame(width: wide ? span + lean * 2 : size.width, height: wide ? size.height : span + lean * 2)
                         .clipShape(SlantSlab(first: first, last: last, lean: lean, upright: wide))
                         .offset(x: wide ? cuts[index] - lean : 0, y: wide ? 0 : cuts[index] - lean)
@@ -640,27 +680,14 @@ struct VersusIntroOverlay: View {
                 medal.position(x: wide ? cuts[1] : size.width * along, y: wide ? size.height / 2 : cuts[seats.count - 1] + lean * (1 - 2 * along))
             }
             .frame(width: size.width, height: size.height)
-            .offset(x: -proxy.safeAreaInsets.leading, y: -proxy.safeAreaInsets.top)
+            .offset(x: -insets.leading, y: -insets.top)
             .opacity(phase >= 3 ? 0 : 1).scaleEffect(phase >= 3 && !reduceMotion ? 1.06 : 1)
-        }
-        .background(Color.black.opacity(phase >= 3 ? 0 : 1).ignoresSafeArea())
-        .contentShape(Rectangle()).onTapGesture(perform: leave).allowsHitTesting(phase < 3)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(you.name) versus \(opponents.map(\.name).joined(separator: ", "))")
-        .task {
-            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.42, dampingFraction: 0.86)) { phase = 1 }
-            try? await Task.sleep(for: .milliseconds(330))
-            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.26, dampingFraction: 0.55)) { phase = max(phase, 2) }
-            UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
-            try? await Task.sleep(for: .milliseconds(opponents.count > 1 ? 2200 : 1750))
-            leave()
-        }
     }
 
     private func leave() {
         guard phase < 3 else { return }
         withAnimation(.easeIn(duration: 0.32)) { phase = 3 }
-        Task { try? await Task.sleep(for: .milliseconds(340)); finished() }
+        Task { try? await BoardFXTime.sleep(0.34); finished() }
     }
 
     private func arrive(_ index: Int, of count: Int, wide: Bool, size: CGSize) -> CGSize {
@@ -765,7 +792,7 @@ enum TavernAppearance {
                 context.cgContext.restoreGState()
             }
             let config = UIImage.SymbolConfiguration(pointSize: 13, weight: .heavy)
-            if let glyph = UIImage(systemName: symbol, withConfiguration: config)?
+            if let glyph = UIImage.sign(symbol, configuration: config)?
                 .withTintColor(UIColor(red: 1, green: 0.86, blue: 0.52, alpha: 1), renderingMode: .alwaysOriginal) {
                 glyph.draw(at: CGPoint(x: (size.width - glyph.size.width) / 2, y: (size.height - glyph.size.height) / 2))
             }
@@ -800,10 +827,10 @@ struct TavernToggle: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 16, weight: .semibold, design: .serif))
+                    .font(ArenaMenuStyle.title(16, .semibold))
                 if let subtitle {
                     Text(subtitle)
-                        .font(.system(size: 12, weight: .regular, design: .serif))
+                        .font(ArenaMenuStyle.title(12, .regular))
                         .opacity(0.65)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -924,7 +951,7 @@ struct TavernStepper: View {
     private var tavernStepper: some View {
         HStack(spacing: 12) {
             Text(title)
-                .font(.system(size: 16, weight: .semibold, design: .serif))
+                .font(ArenaMenuStyle.title(16, .semibold))
             Spacer(minLength: 8)
             HStack(spacing: 15) {
                 ring("minus", enabled: value > range.lowerBound)
@@ -943,7 +970,7 @@ struct TavernStepper: View {
     }
 
     private func ring(_ symbol: String, enabled: Bool) -> some View {
-        Image(systemName: symbol)
+        Image(sign: symbol)
             .font(.system(size: 13, weight: .heavy))
             .foregroundStyle(BrandTheme.brassGradient)
             .frame(width: 32, height: 32)
@@ -990,14 +1017,20 @@ struct TavernPicker<Value: Hashable>: View {
                     .lineLimit(1).minimumScaleFactor(0.75)
             }
             Spacer(minLength: 6)
-            Image(systemName: "chevron.down")
+            Image(sign: "chevron.down")
                 .font(.system(size: 11, weight: .heavy))
                 .foregroundStyle(ArenaMenuStyle.gold)
         }
         .padding(.horizontal, 12)
         .frame(maxWidth: .infinity, minHeight: showsTitle ? 50 : 44, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.black.opacity(0.5)))
-        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(ArenaGlass.hairline, lineWidth: 1).opacity(0.75))
+        .background {
+            if LookSkin.look == .today {
+                let slot = RoundedRectangle(cornerRadius: 8, style: .continuous)
+                slot.fill(Color.black.opacity(0.5)).overlay(slot.strokeBorder(ArenaGlass.hairline, lineWidth: 1).opacity(0.75))
+            } else {
+                LookChip()
+            }
+        }
         .contentShape(Rectangle())
     }
 
@@ -1006,16 +1039,16 @@ struct TavernPicker<Value: Hashable>: View {
             VStack(alignment: .leading, spacing: 1) {
                 if showsTitle {
                     Text(title.uppercased())
-                        .font(.system(size: 10, weight: .heavy, design: .serif)).tracking(1.4)
+                        .font(ArenaMenuStyle.title(10, .heavy)).tracking(1.4)
                         .foregroundStyle(rust)
                 }
                 Text(current)
-                    .font(.system(size: 16, weight: .semibold, design: .serif))
+                    .font(ArenaMenuStyle.title(16, .semibold))
                     .foregroundStyle(TavernPalette.ink)
                     .lineLimit(1).minimumScaleFactor(0.75)
             }
             Spacer(minLength: 6)
-            Image(systemName: "chevron.up.chevron.down")
+            Image(sign: "chevron.up.chevron.down")
                 .font(.system(size: 12, weight: .bold))
                 .foregroundStyle(rust)
         }
@@ -1036,7 +1069,7 @@ struct TavernPicker<Value: Hashable>: View {
             ForEach(Array(sections.enumerated()), id: \.offset) { _, section in
                 if let heading = section.title {
                     Text(heading.uppercased())
-                        .font(.system(size: 10, weight: .heavy, design: .serif)).tracking(1.6)
+                        .font(ArenaMenuStyle.title(10, .heavy)).tracking(1.6)
                         .foregroundStyle(BrandTheme.brassGradient)
                         .padding(.top, 4)
                 }

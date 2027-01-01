@@ -151,9 +151,32 @@ enum PackDraft {
         let rules: [HouseRule]
         /// Every pool card's catalogue entry, looked up once (the packs read them on every step).
         let entries: [String: Card]
+        /// The cards in order with their colours and themes, read once: every pack of every drafter goes through all of them.
+        let sheet: [Row]
 
         func tier(_ name: String) -> Tier { gold.contains(name) ? .gold : blue.contains(name) ? .blue : .plain }
         func score(_ name: String) -> Int { played[name] ?? 0 }
+    }
+
+    struct Row {
+        let name: String
+        let colors: UInt8
+        /// One bit for each of `Theme.allCases`.
+        let themes: UInt16
+
+        init(_ card: Card, name: String) {
+            self.name = name
+            colors = PackDraft.colors(card.colorIdentity ?? ["?"])
+            themes = Theme.allCases.enumerated().reduce(0) { PackDraft.themeFits(card, $1.element) ? $0 | 1 << UInt16($1.offset) : $0 }
+        }
+
+        func fits(_ theme: Theme) -> Bool { themes & Self.bits[theme]! != 0 }
+        private static let bits = Dictionary(uniqueKeysWithValues: Theme.allCases.enumerated().map { ($1, UInt16(1) << UInt16($0)) })
+    }
+
+    /// A bit for each colour; one no commander has for anything else.
+    private static func colors(_ identity: [String]) -> UInt8 {
+        identity.reduce(0) { $0 | (["W": 1, "U": 2, "B": 4, "R": 8, "G": 16][$1] ?? 128) }
     }
 
     /// JavaScript's `a < b` on strings: UTF-16 code units.
@@ -185,7 +208,7 @@ enum PackDraft {
         let cards = base.cards.filter(kept)
         let a = tiers(cards, base.played), b = tiers(commanders, base.played)
         return Pool(commanders: commanders, cards: cards, played: base.played, gold: Set(a.gold).union(b.gold),
-                    blue: Set(a.blue).union(b.blue), rules: rules, entries: entries)
+                    blue: Set(a.blue).union(b.blue), rules: rules, entries: entries, sheet: cards.compactMap { name in entries[name].map { Row($0, name: name) } })
     }
 
     // MARK: Seeds
@@ -287,12 +310,16 @@ enum PackDraft {
         /// Kept cards (the commander apart), in pick order.
         var picks: [String]
         var steps: [Step]
+        /// How many cards each booster your games earned keeps, opened after the thirteen (DraftShelf).
+        var earned: [Int] = []
 
-        var isOver: Bool { pack > PackDraft.packs }
+        var isOver: Bool { pack > PackDraft.packs + earned.count }
+        /// A booster a game earned, after the draft itself.
+        var isEarned: Bool { pack > PackDraft.packs && !isOver }
         /// What this pack asks for.
         var stage: Stage { isOver ? .done : pack == 1 ? .commander : opened != nil ? .keep : .booster }
         /// How many to keep from the open booster (fewer only when a booster came up short).
-        var keepCount: Int { min(PackDraft.keep, opened?.cards.count ?? 0) }
+        var keepCount: Int { min(isEarned ? earned[pack - PackDraft.packs - 1] : PackDraft.keep, opened?.cards.count ?? 0) }
         /// Your commander first, then everything kept: what buildDeck takes.
         var drafted: [String] { (commander.map { [$0] } ?? []) + picks }
     }
@@ -319,9 +346,9 @@ enum PackDraft {
         return out
     }
 
-    static func start(_ pool: Pool, catalogue: Catalogue, seed: Int, seat: Int) -> State {
+    static func start(_ pool: Pool, catalogue: Catalogue, seed: Int, seat: Int, earned: [Int] = []) -> State {
         State(seed: seed, seat: seat, commanderPack: commanderPack(pool, catalogue: catalogue, seed: seed, seat: seat), commander: nil,
-              pack: 1, offers: nil, opened: nil, picks: [], steps: [])
+              pack: 1, offers: nil, opened: nil, picks: [], steps: [], earned: earned)
     }
 
     private static func card(_ name: String, _ pool: Pool, _ catalogue: Catalogue) -> Card? {
@@ -329,17 +356,16 @@ enum PackDraft {
     }
 
     /// Cards a booster can hold for this commander: in its colours and not kept yet (copies come only by choice).
-    private static func eligible(_ state: State, _ pool: Pool, _ catalogue: Catalogue) -> [Card] {
-        let identity = state.commander.flatMap { card($0, pool, catalogue) }?.colorIdentity ?? []
+    private static func eligible(_ state: State, _ pool: Pool, _ catalogue: Catalogue) -> [Row] {
+        let identity = colors(state.commander.flatMap { card($0, pool, catalogue) }?.colorIdentity ?? []) & 31
         let kept = Set(state.picks)
-        return pool.cards.filter { !kept.contains($0) }.compactMap { card($0, pool, catalogue) }
-            .filter { ($0.colorIdentity ?? ["?"]).allSatisfy(identity.contains) }
+        return pool.sheet.filter { $0.colors & ~identity == 0 && !kept.contains($0.name) }
     }
 
     /// The themes this pack offers: three with a full booster's worth of cards, drawn from the seed.
     static func boosterOffers(_ state: State, _ pool: Pool, _ catalogue: Catalogue) -> [Theme] {
         let cards = eligible(state, pool, catalogue)
-        let open = Theme.allCases.filter { theme in theme != .everything && cards.filter { themeFits($0, theme) }.count >= boosterSize }
+        let open = Theme.allCases.filter { theme in theme != .everything && cards.filter { $0.fits(theme) }.count >= boosterSize }
         let offered = Array(shuffled(open, random(mixSeed(state.seed, state.seat, state.pack, 1))).prefix(offers))
         return offered.count < offers ? offered + [.everything] : offered
     }
@@ -352,14 +378,14 @@ enum PackDraft {
         let theme: Theme
         switch choice {
         case .roll:
-            let open = Theme.allCases.filter { theme in cards.filter { themeFits($0, theme) }.count >= boosterSize }
+            let open = Theme.allCases.filter { theme in cards.filter { $0.fits(theme) }.count >= boosterSize }
             // The web reads `open[floor(random() * open.length)] ?? "everything"`: the number is drawn either way.
             let roll = next()
             theme = open.isEmpty ? .everything : open[Int(floor(roll * Double(open.count)))]
         case .theme(let chosen):
             theme = chosen
         }
-        let themed = cards.filter { themeFits($0, theme) }.map(\.name)
+        let themed = cards.filter { $0.fits(theme) }.map(\.name)
         let any = cards.map(\.name)
         var chosen: [String] = []
         // Shuffles even when nothing is needed, as the web does, so the draws after it stay the same.
@@ -441,8 +467,8 @@ enum PackDraft {
     }
 
     /// Plays saved steps back; nil when one no longer fits (the cards changed since).
-    static func replay(_ pool: Pool, catalogue: Catalogue, seed: Int, seat: Int, steps: [Step]) -> State? {
-        var state = start(pool, catalogue: catalogue, seed: seed, seat: seat)
+    static func replay(_ pool: Pool, catalogue: Catalogue, seed: Int, seat: Int, steps: [Step], earned: [Int] = []) -> State? {
+        var state = start(pool, catalogue: catalogue, seed: seed, seat: seat, earned: earned)
         for step in steps {
             guard let next = try? apply(step, to: state, pool, catalogue) else { return nil }
             state = next
@@ -474,8 +500,8 @@ enum PackDraft {
     }
 
     /// An AI drafter's whole draft for its seat.
-    static func aiDraft(_ pool: Pool, catalogue: Catalogue, seed: Int, seat: Int) throws -> State {
-        var state = start(pool, catalogue: catalogue, seed: seed, seat: seat)
+    static func aiDraft(_ pool: Pool, catalogue: Catalogue, seed: Int, seat: Int, earned: [Int] = []) throws -> State {
+        var state = start(pool, catalogue: catalogue, seed: seed, seat: seat, earned: earned)
         while !state.isOver { state = try autoStep(state, pool, catalogue) }
         return state
     }
@@ -525,6 +551,10 @@ enum PackDraft {
         var timer: Bool
         var steps: [Step] = []
         var deck: SavedDeck?
+        /// The deck's games and the boosters they earned (DraftShelf); absent in drafts from before 2026-12-31.
+        var earned: [Int]? = nil
+        var wins: Int? = nil
+        var losses: Int? = nil
     }
 
     static let storageKey = "magicmobile.draft.packs.v2"
@@ -551,7 +581,7 @@ enum PackDraft {
 
     /// A draft of either kind is under way: the Play panel's plaque reads Continue.
     static func anyDraftSaved(_ defaults: UserDefaults = .standard) -> Bool {
-        loadSaved(defaults) != nil || CommanderDraft.loadSaved(defaults) != nil
+        loadSaved(defaults) != nil || defaults.data(forKey: shelfKey) != nil || CommanderDraft.loadSaved(defaults) != nil
     }
 
     /// The AI drafters at a solo table: a persona each, drafting seats 1, 2, 3 from the same seed.
@@ -560,9 +590,9 @@ enum PackDraft {
         let state: State
     }
 
-    static func rivals(_ pool: Pool, catalogue: Catalogue, seed: Int, players: Int) -> [Rival] {
+    static func rivals(_ pool: Pool, catalogue: Catalogue, seed: Int, players: Int, earned: [Int] = []) -> [Rival] {
         AIPersonas.personasFor(seed: seed, count: players - 1).enumerated().compactMap { index, persona in
-            (try? aiDraft(pool, catalogue: catalogue, seed: seed, seat: index + 1)).map { Rival(persona: persona, state: $0) }
+            (try? aiDraft(pool, catalogue: catalogue, seed: seed, seat: index + 1, earned: earned)).map { Rival(persona: persona, state: $0) }
         }
     }
 }

@@ -27,7 +27,7 @@ struct NativeUpdateNewsView: View {
             }
         }
         .tint(ArenaMenuStyle.gold)
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(ArenaMenuStyle.scheme)
     }
 
     private func page<Rows: View>(@ViewBuilder _ rows: @escaping () -> Rows) -> some View {
@@ -100,7 +100,7 @@ struct NativeUpdateNewsView: View {
                           footer: String(localized: "Independent fan project. Not affiliated with Wizards of the Coast. Magic: The Gathering and card artwork belong to their respective owners."),
                           footerIdentifier: "updates.fanContentNotice") {
             PlayRow(title: String(localized: "Send feedback"), value: "", identifier: "updates.feedback", action: onFeedback)
-            Text(String(localized: "Card images from Scryfall")).font(.system(size: 16, weight: .medium))
+            Text(String(localized: "Card images from Scryfall")).font(ArenaMenuStyle.label(16, .medium))
                 .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading).settingRule()
             link(String(localized: "Privacy"), URL(string: "https://magicmobile-downloads.vercel.app/privacy/")!, identifier: "updates.privacy")
         }
@@ -138,18 +138,18 @@ private struct UpdateNewsLead: View {
                            startPoint: .top, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 7) {
-                    Text(String(localized: "New")).foregroundStyle(ArenaMenuStyle.ember)
+                    Text(String(localized: "New")).foregroundStyle(ArenaMenuStyle.emberWord)
                     Text(message.date).foregroundStyle(ArenaMenuStyle.text.opacity(0.8))
                 }
                 .font(ArenaMenuStyle.font(14, .semibold))
                 Text(message.title).font(ArenaMenuStyle.title(27)).foregroundStyle(ArenaMenuStyle.text)
                     .multilineTextAlignment(.leading).lineLimit(2).minimumScaleFactor(0.8)
             }
-            .shadow(color: .black.opacity(0.9), radius: 4, y: 1)
+            .shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 4, y: 1)
             .padding(16)
         }
         .frame(height: verticalSizeClass == .compact ? 168 : 236)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .clipShape(LookPicture(radius: 18))
     }
 }
 
@@ -162,7 +162,7 @@ private struct UpdateNewsRow: View {
         HStack(alignment: .top, spacing: 14) {
             ArenaArt(name: message.art, colors: message.colors, focus: 0.3)
                 .frame(width: 112, height: 84)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .clipShape(LookPicture(radius: 12))
             VStack(alignment: .leading, spacing: 3) {
                 Text(message.title).font(ArenaMenuStyle.title(18)).foregroundStyle(ArenaMenuStyle.text)
                     .lineLimit(2).minimumScaleFactor(0.85)
@@ -199,16 +199,17 @@ private struct UpdateNewsNotes: View {
 struct UpdateNewsMessage: Identifiable {
     let id: String
     let title: String
-    /// The day in `month` of 2026 the release notes were written.
+    /// The day the release notes were written.
     let day: Int
     var month = 10
+    var year = 2026
     let art: String
     let colors: [String]
     let lede: String
     let notes: [String]
 
     var date: String {
-        let components = DateComponents(calendar: Calendar(identifier: .gregorian), year: 2026, month: month, day: day)
+        let components = DateComponents(calendar: Calendar(identifier: .gregorian), year: year, month: month, day: day)
         return components.date?.formatted(date: .long, time: .omitted) ?? ""
     }
 }
@@ -216,6 +217,17 @@ struct UpdateNewsMessage: Identifiable {
 /// The releases' notes, newest first, dated by the day they were written (git history of this file).
 enum UpdateNews {
     static let messages: [UpdateNewsMessage] = [
+        UpdateNewsMessage(id: "seven-looks", title: String(localized: "Seven looks to play in"), day: 1, month: 1, year: 2027,
+                          art: "Atraxa, Praetors' Voice", colors: ["W", "U", "B", "G"],
+                          lede: String(localized: "Modern, Ink, Arcana, Tavern, Observatory and The Gate each draw the menus, your decks and the table in their own way. Classic is still here."),
+                          notes: [
+                            String(localized: "Choose one in Settings, under Look. You can change it at any time."),
+                            String(localized: "Full-Art Cards shows our own cards in a game, or the printed ones. In Tavern, Card Frames takes the frames off the battlefield."),
+                            String(localized: "Each look moves in its own way: how a turn is called, a page turns and a rank is won. Attacks, blocks and abilities have new animations in all of them."),
+                            String(localized: "Card art is framed on its character, wherever a picture is cut to fit."),
+                            String(localized: "Drafted decks stay on your shelf and earn a booster after every game."),
+                            String(localized: "Win very fast in Ranked and the AI brings a stronger deck, one that answers yours. Every win still counts."),
+                          ]),
         UpdateNewsMessage(id: "draft-pages", title: String(localized: "Draft, on the whole screen"), day: 31, month: 12,
                           art: "Kenrith, the Returned King", colors: ["W", "U", "B", "R", "G"],
                           lede: String(localized: "The Commander Draft has new pages from the first pack to the finished deck."),
@@ -368,9 +380,9 @@ struct SupportBanner: View {
             HStack(spacing: 0) {
                 Button { openURL(SupportProject.url) } label: {
                     HStack(spacing: 7) {
-                        Image(systemName: "heart.fill").foregroundStyle(TavernPalette.ember)
+                        Image(sign: "heart.fill").foregroundStyle(TavernPalette.ember)
                         Text(SupportProject.pitch).lineLimit(1).minimumScaleFactor(0.7)
-                        Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .heavy))
+                        Image(sign: "arrow.up.right").font(.system(size: 10, weight: .heavy))
                     }
                     .font(ArenaMenuStyle.font(13, .semibold))
                     .foregroundStyle(TavernPalette.parchment.opacity(0.85))
@@ -380,7 +392,7 @@ struct SupportBanner: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("menu.support")
                 Button { dismissed = true } label: {
-                    Image(systemName: "xmark")
+                    Image(sign: "xmark")
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(TavernPalette.parchment.opacity(0.6))
                         .frame(width: 44, height: 44)
@@ -409,7 +421,7 @@ struct SupportSettingsPanel: View {
                 .font(ArenaMenuStyle.font(16, .regular))
                 .foregroundStyle(ArenaMenuStyle.text)
                 .fixedSize(horizontal: false, vertical: true)
-            Button { openURL(SupportProject.url) } label: { Label(SupportProject.action, systemImage: "heart.fill") }
+            Button { openURL(SupportProject.url) } label: { Label(SupportProject.action, sign: "heart.fill") }
                 .buttonStyle(ArenaPlayButtonStyle(fontSize: 19))
                 .frame(maxWidth: 420).frame(height: 54)
                 .accessibilityIdentifier("settings.support")

@@ -40,7 +40,7 @@ struct TavernScreenHeader<Trailing: View>: View {
                 GameAudio.shared.play(.uiBack)
                 back()
             } label: {
-                Image(systemName: "chevron.left")
+                Image(sign: "chevron.left")
                     .font(.system(size: 15, weight: .heavy))
                     .foregroundStyle(BrandTheme.brassGradient)
                     .frame(width: 44, height: 44)
@@ -162,7 +162,7 @@ struct TavernLobbyPage<Content: View>: View {
             }
         }
         .environment(\.tavernBoard, true)
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(ArenaMenuStyle.scheme)
     }
 }
 
@@ -194,7 +194,9 @@ struct DeckBracketSheet: View {
         bracket >= report.minimum ? [] : BracketRules.bundled.cardsOver(bracket, in: report, keeping: commanders)
     }
     private var fits: Bool { DeckBracketPreference.choices(minimum: report.minimum).contains(bracket) || bracket == effective }
-    private static let good = Color(red: 0.50, green: 0.88, blue: 0.55), bad = Color(red: 1, green: 0.62, blue: 0.48)
+    /// Light green and light red read on a dark page only.
+    private static var good: Color { LookSkin.current.light ? Color(hex: 0x1D6B3A) : Color(red: 0.50, green: 0.88, blue: 0.55) }
+    private static var bad: Color { LookSkin.current.light ? Color(hex: 0x9E2A1C) : Color(red: 1, green: 0.62, blue: 0.48) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -222,7 +224,7 @@ struct DeckBracketSheet: View {
         .background { RadialGradient(colors: [SwellStyle.bracket(Double(bracket.rawValue)).opacity(0.17), .clear], center: UnitPoint(x: 0.5, y: 0.28), startRadius: 10, endRadius: 280).ignoresSafeArea() }
         .foregroundStyle(ArenaMenuStyle.text)
         .environment(\.tavernBoard, true)
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(ArenaMenuStyle.scheme)
     }
 
     private var gameChangers: some View {
@@ -275,7 +277,7 @@ struct DeckBracketSheet: View {
     private func rule(_ title: LocalizedStringKey, _ symbol: String, _ value: String, held: Int, over: Bool) -> some View {
         let tone = over ? Self.bad : value == String(localized: "None") ? ArenaMenuStyle.dim : Self.good
         return HStack(spacing: 10) {
-            Image(systemName: symbol).font(.system(size: 17, weight: .semibold)).foregroundStyle(tone).frame(width: 24)
+            Image(sign: symbol).font(.system(size: 17, weight: .semibold)).foregroundStyle(tone).frame(width: 24)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(ArenaMenuStyle.font(14)).lineLimit(1).minimumScaleFactor(0.8)
                 Text(held > 0 ? String(localized: "\(value) · you have \(held)") : value).font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(tone).lineLimit(1).minimumScaleFactor(0.8)

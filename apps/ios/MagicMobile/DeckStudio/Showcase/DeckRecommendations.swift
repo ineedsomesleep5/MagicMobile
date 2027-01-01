@@ -103,8 +103,8 @@ struct DeckRecommendations: View {
         .fullScreenCover(item: $peek) { item in
             PlanPeek(title: item.title, names: item.names, metadata: metadata, chosen: plan.contains(item.id), choose: { build(item.id) },
                      inspect: { name in peek = nil; Task { try? await Task.sleep(for: .milliseconds(420)); inspect(name) } }, close: { GameAudio.shared.play(.uiBack); peek = nil })
-                .presentationBackground { Rectangle().fill(.ultraThinMaterial).overlay(Color.black.opacity(0.55)).ignoresSafeArea() }
-                .preferredColorScheme(.dark)
+                .presentationBackground { PageVeil(haze: 0.55).ignoresSafeArea() }
+                .preferredColorScheme(ArenaMenuStyle.scheme)
         }
     }
 
@@ -209,7 +209,7 @@ struct DeckRecommendations: View {
     private func word(_ title: String, lit: Bool, icon: String? = nil, press: @escaping () -> Void) -> some View {
         Button { GameAudio.shared.play(.uiTap); press() } label: {
             HStack(spacing: 7) {
-                if let icon { Image(systemName: icon).font(.system(size: 16, weight: .semibold)) }
+                if let icon { Image(sign: icon).font(.system(size: 16, weight: .semibold)) }
                 Text(title).font(ArenaMenuStyle.font(15, .semibold)).lineLimit(1).fixedSize()
             }
             .foregroundStyle(lit ? ArenaMenuStyle.gold : ArenaMenuStyle.dim).shadow(color: lit ? ArenaMenuStyle.gold.opacity(0.5) : .clear, radius: 7)
@@ -245,7 +245,7 @@ struct DeckRecommendations: View {
                             Text("\(item.rawValue)").font(ArenaMenuStyle.title(lit ? 32 : 24)).monospacedDigit()
                                 .foregroundStyle(lit ? SwellStyle.bracket(item.rawValue) : ArenaMenuStyle.dim)
                                 .shadow(color: lit ? SwellStyle.bracket(item.rawValue).opacity(0.6) : .clear, radius: 9).frame(height: 36)
-                            Text(item == bracket ? String(localized: "Now") : item.name).font(.system(size: 13, weight: .semibold))
+                            Text(item == bracket ? String(localized: "Now") : item.name).font(ArenaMenuStyle.label(13, .semibold))
                                 .foregroundStyle(lit ? ArenaMenuStyle.text : ArenaMenuStyle.dim).lineLimit(1).minimumScaleFactor(0.65)
                         }
                         .frame(minWidth: 40, minHeight: 60).contentShape(Rectangle())
@@ -278,12 +278,12 @@ struct DeckRecommendations: View {
         return HStack(spacing: 8) {
             Button { inspect(item.old.name) } label: { ShowcaseCard(name: item.old.name, card: item.old, width: width, style: .named).saturation(0.35).opacity(0.75) }
                 .buttonStyle(.plain).accessibilityLabel("\(item.old.name), in your deck")
-            Image(systemName: "arrow.right").font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold).accessibilityHidden(true)
+            Image(sign: "arrow.right").font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold).accessibilityHidden(true)
             Button { inspect(entry.card.name) } label: { ShowcaseCard(name: entry.card.name, card: entry.card, width: width, style: .named) }
                 .buttonStyle(.plain).accessibilityLabel(entry.card.name)
             VStack(alignment: .leading, spacing: 3) {
                 Text(entry.card.name).font(ArenaMenuStyle.title(16)).foregroundStyle(ArenaMenuStyle.text).lineLimit(2).minimumScaleFactor(0.85)
-                Text(entry.reason).font(.system(size: 13, weight: .medium)).foregroundStyle(ArenaMenuStyle.gold).lineLimit(2)
+                Text(entry.reason).font(ArenaMenuStyle.label(13, .medium)).foregroundStyle(ArenaMenuStyle.gold).lineLimit(2)
             }
             .padding(.leading, 6).frame(maxWidth: .infinity, alignment: .leading)
             Button("Swap") { GameAudio.shared.play(.uiConfirm); GameHaptics.selection(); swap?(item.old.name, entry.card.name) }
@@ -308,7 +308,7 @@ struct DeckRecommendations: View {
         HStack(spacing: 10) {
             Button { inspect(item.old.name) } label: { ShowcaseCard(name: item.old.name, card: item.old, width: 100, style: .compact).opacity(0.75) }
                 .buttonStyle(.plain).accessibilityHint("In your deck")
-            Image(systemName: "arrow.right").font(.system(size: 18, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold).accessibilityHidden(true)
+            Image(sign: "arrow.right").font(.system(size: 18, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold).accessibilityHidden(true)
             ForEach(item.picks.prefix(most)) { entry in
                 VStack(alignment: .leading, spacing: 7) {
                     Button { inspect(entry.card.name) } label: { ShowcaseCard(name: entry.card.name, card: entry.card, width: 150) }
@@ -322,7 +322,7 @@ struct DeckRecommendations: View {
     }
 
     private func corner(_ symbol: String, held: Bool) -> some View {
-        Image(systemName: symbol).font(.system(size: 17, weight: .heavy))
+        Image(sign: symbol).font(.system(size: 17, weight: .heavy))
             .foregroundStyle(held ? Color(red: 0.03, green: 0.13, blue: 0.05) : Color(red: 0.17, green: 0.06, blue: 0.01))
             .frame(width: 38, height: 38)
             .background(held ? AnyShapeStyle(Color(red: 0.50, green: 0.88, blue: 0.55)) : AnyShapeStyle(ArenaMenuStyle.orange), in: Circle())

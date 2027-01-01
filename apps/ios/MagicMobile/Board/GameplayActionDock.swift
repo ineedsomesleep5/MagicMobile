@@ -98,13 +98,13 @@ struct GameplayActionDock: View {
                 } label: {
                     HStack(spacing: 6) {
                         if tavernPart == nil {
-                            Image(systemName: model.mode == .prompt ? "sparkles" : "forward.end.fill")
+                            Image(sign: model.mode == .prompt ? "sparkles" : "forward.end.fill")
                                 .font(.system(size: compact ? 10 : 11, weight: .black))
                         }
                         Text(model.primaryTitle)
                             // The tavern's ring plate engraves one small line.
-                            .font(tavernPart != nil ? .system(size: 9, weight: .heavy, design: .serif)
-                                                    : .system(size: compact ? 13 : 15, weight: .bold, design: .serif))
+                            .font(tavernPart != nil ? .plaque(9, .heavy)
+                                                    : .plaque(compact ? 13 : 15, .bold))
                             .lineLimit(tavernPart != nil ? 1 : (landscapeSidebar ? LandscapeActionDockLayout.primaryLineLimit : 2))
                             .minimumScaleFactor(0.62)
                     }
@@ -173,7 +173,7 @@ struct GameplayActionDock: View {
             }
             TavernMenuItem(title: "Game Settings", systemImage: "gearshape.fill", action: openSettings)
         } label: {
-            Image(systemName: model.mode == .prompt && model.promptActions.count > 1 ? "ellipsis.circle.fill" : "slider.horizontal.3")
+            Image(sign: model.mode == .prompt && model.promptActions.count > 1 ? "ellipsis.circle.fill" : "slider.horizontal.3")
                 .font(.system(size: 14, weight: .black))
         }
         .buttonStyle(GameplayDockMenuButtonStyle())
@@ -193,22 +193,22 @@ struct GameplayActionDock: View {
                         Divider()
                     }
                     Button(action: openLog) {
-                        Label("Game Log", systemImage: "list.bullet.rectangle")
+                        Label("Game Log", sign: "list.bullet.rectangle")
                     }
                     if let control = nativeTurnControl {
                         Button(action: control.toggleFullControl) {
                             Label(control.isFullControl ? "Full control: on (this turn)" : "Full control this turn",
-                                  systemImage: "hand.raised.fill")
+                                  sign: "hand.raised.fill")
                         }
                     }
                     if snapshot.source == "xmage-ondevice", model.mode != .prompt {
                         Button("More actions", action: openPromptDetails)
                     }
                     Button(action: openSettings) {
-                        Label("Game Settings", systemImage: "gearshape.fill")
+                        Label("Game Settings", sign: "gearshape.fill")
                     }
                 } label: {
-                    Image(systemName: model.mode == .prompt && model.promptActions.count > 1 ? "ellipsis.circle.fill" : "slider.horizontal.3")
+                    Image(sign: model.mode == .prompt && model.promptActions.count > 1 ? "ellipsis.circle.fill" : "slider.horizontal.3")
                         .font(.system(size: 14, weight: .black))
                 }
                 .buttonStyle(GameplayDockMenuButtonStyle())
@@ -274,10 +274,10 @@ struct GameplayActionDock: View {
 
     private func secondaryLabel(_ title: String, icon: String) -> some View {
         HStack(spacing: 5) {
-            Image(systemName: icon)
+            Image(sign: icon)
             if !horizontal { Text(title).lineLimit(2) }
         }
-        .font(.system(size: 14, weight: .semibold))
+        .font(.board(14, .semibold))
         .frame(maxWidth: .infinity, minHeight: 44)
     }
 }
@@ -589,10 +589,10 @@ struct PortraitBottomCommandBar: View {
             if emoteCenter != nil { isEmotePickerOpen = true }
         } label: {
             VStack(spacing: 0) {
-                Image(systemName: "heart.fill").font(.system(size: 9))
+                Image(sign: "heart.fill").font(.system(size: 9))
                     .foregroundStyle(MagicPalette.antiqueGold)
                 BoardLifeTotal(life: human.life).id(human.playerId)
-                    .font(.system(size: 23, weight: .bold, design: .serif))
+                    .font(.plaque(23, .bold))
                     .foregroundStyle(.white).monospacedDigit()
             }
             .frame(width: 52, height: 52)
@@ -614,12 +614,7 @@ struct PortraitBottomCommandBar: View {
                     .offset(y: -62)
             }
         }
-        .popover(isPresented: $isEmotePickerOpen) {
-            if let emoteCenter {
-                EmotePicker(center: emoteCenter, snapshot: snapshot) { isEmotePickerOpen = false }
-                    .presentationCompactAdaptation(.popover)
-            }
-        }
+        .emotePicker(isPresented: $isEmotePickerOpen, center: emoteCenter, snapshot: snapshot)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Your life: \(human.life)")
         .accessibilityHint(emoteCenter == nil ? "" : "Opens quick chat")
@@ -822,7 +817,7 @@ struct PlayerZoneMenu: View {
     }
 
     private var defaultLabel: some View {
-            Image(systemName: "square.grid.2x2")
+            Image(sign: "square.grid.2x2")
                 .font(.system(size: 12, weight: .semibold))
                 .frame(minWidth: 44, minHeight: 44)
                 // Glows whenever a card can be played from these zones: the commander, the graveyard, exile, the top card.
@@ -887,7 +882,7 @@ struct PortraitStackLane: View {
             .accessibilityElement(children: .combine)
             if stackCount == 0 {
                 Text("Spells and abilities wait here before they resolve.")
-                    .font(.system(size: 14, design: .serif).italic())
+                    .font(.plaque(14).italic())
                     .foregroundStyle(TavernPalette.parchment.opacity(0.8))
                     .frame(maxWidth: .infinity, minHeight: 120)
             } else {
@@ -927,30 +922,30 @@ struct PortraitStackLane: View {
             }
             VStack(alignment: .leading, spacing: 5) {
                 Text(position == 0 ? "RESOLVES NEXT" : "THEN")
-                    .font(.system(size: 10, weight: .heavy, design: .serif)).tracking(0.8)
+                    .font(.plaque(10, .heavy)).tracking(0.8)
                     .foregroundStyle(position == 0 ? (arena ? Color(red: 0.98, green: 0.62, blue: 0.36) : Color(red: 0.62, green: 0.20, blue: 0.08))
                                      : ink.opacity(0.55))
                 Text(object.displayName)
-                    .font(.system(size: 17, weight: .bold, design: .serif))
+                    .font(.plaque(17, .bold))
                     .foregroundStyle(ink)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(sourceLine(object))
-                    .font(.system(size: 12, design: .serif).italic())
+                    .font(.plaque(12).italic())
                     .foregroundStyle(ink.opacity(0.72))
                 if let targets = object.targetIds, !targets.isEmpty {
                     Label {
                         Text(StackTargetPresentation.labels(for: targets, in: snapshot).joined(separator: ", "))
                     } icon: {
-                        Image(systemName: "scope")
+                        Image(sign: "scope")
                     }
-                    .font(.system(size: 13, weight: .semibold, design: .serif))
+                    .font(.plaque(13, .semibold))
                     .foregroundStyle(ink)
                 }
                 if let rules = object.rulesText {
                     GameRulesText(source: rules,
                                   cardName: object.displaySourceCard?.card.name ?? object.sourceName,
                                   isHidden: object.displaySourceCard.map { !NativeCardArtworkPolicy.permitsLookup(card: $0) } ?? false)
-                        .font(.system(size: 13, design: .serif))
+                        .font(.plaque(13))
                         .foregroundStyle(ink)
                 }
             }
@@ -992,14 +987,14 @@ struct PortraitStackLane: View {
 
             if stackCount == 0 {
                 VStack(spacing: 5) {
-                    Image(systemName: "square.stack.3d.up")
+                    Image(sign: "square.stack.3d.up")
                         .font(.system(size: 18, weight: .black))
                         .foregroundStyle(MagicPalette.antiqueGold.opacity(0.76))
                     Text("No stack")
-                        .font(.system(size: 9, weight: .black))
+                        .font(.board(9, .black))
                         .foregroundStyle(.white)
                     Text("Spells and abilities appear here")
-                        .font(.system(size: 7, weight: .bold))
+                        .font(.board(7, .bold))
                         .foregroundStyle(MagicPalette.parchment.opacity(0.68))
                         .multilineTextAlignment(.center)
                         .lineLimit(3)
@@ -1111,9 +1106,13 @@ struct FullControlHold: ViewModifier {
                     if control.isFullControl {
                         Group {
                             if tavern { TavernTag(text: String(localized: "Full control"), leather: true) }
+                            else if LookSkin.look != .today {
+                                Text("Full control").font(ArenaMenuStyle.label(13, .bold)).foregroundStyle(LookChip.words(on: false))
+                                    .padding(.horizontal, 10).padding(.vertical, 4).background { LookChip() }
+                            }
                             else {
                                 Text("Full control")
-                                    .font(.system(size: 10, weight: .heavy, design: .serif))
+                                    .font(.plaque(10, .heavy))
                                     .foregroundStyle(MagicPalette.parchment)
                                     .padding(.horizontal, 8).padding(.vertical, 3)
                                     .background(MagicPalette.iron.opacity(0.92), in: Capsule())

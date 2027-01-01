@@ -501,8 +501,10 @@ export class GuestTable implements GameTable {
     this.set({ isSuspended: paused, status });
   }
 
+  conceded = false;
   async concede() {
     if (!this.session) throw EngineError.invalid("The game has not started.");
+    this.conceded = true;
     await this.session.concede();
   }
 

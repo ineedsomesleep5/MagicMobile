@@ -579,6 +579,38 @@ final class ArenaBoardModelTests: XCTestCase {
         }
     }
 
+    /// The new looks' table with the phone on its side: nothing touches anything else on any iPhone, and all of it is on the screen.
+    func testLookTableSidewaysKeepsEverythingApart() {
+        for screen in [CGSize(width: 667, height: 375), CGSize(width: 812, height: 375), CGSize(width: 852, height: 393), CGSize(width: 874, height: 402),
+                       CGSize(width: 932, height: 430), CGSize(width: 956, height: 440)] {
+            let canvas = ArenaCanvas(screen: screen, look: .ink), layout = canvas.layout
+            XCTAssertEqual(layout, .lookLandscape)
+            func at(_ point: CGPoint, _ size: CGSize) -> CGRect { CGRect(x: canvas.point(point).x - size.width / 2, y: canvas.point(point).y - size.height / 2, width: size.width, height: size.height) }
+            func round(_ point: CGPoint, _ width: CGFloat) -> CGRect { at(point, CGSize(width: canvas.length(width), height: canvas.length(width))) }
+            let yours = canvas.size(layout.viewerPile), theirs = canvas.size(layout.opponentPile), fields = layout.fields!
+            let strip = CGRect(x: canvas.x(layout.phaseStripX.lowerBound), y: canvas.y(layout.phaseStripY) - 20, width: canvas.x(layout.phaseStripX.upperBound) - canvas.x(layout.phaseStripX.lowerBound), height: 40)
+            let apart: [(String, CGRect)] = [
+                ("their portrait", round(layout.opponentMedallion, layout.opponentMedallionDiameter)), ("their exile", at(layout.opponentExile, theirs)),
+                ("their graveyard", at(layout.opponentGraveyard, theirs)), ("their library", at(layout.opponentLibrary, theirs)), ("gear", at(layout.menu, CGSize(width: 44, height: 44))),
+                ("their field", canvas.area(fields.theirs)), ("your field", canvas.area(fields.yours)), ("phase", strip),
+                ("your portrait", round(layout.viewerMedallion, layout.viewerMedallionDiameter)), ("your graveyard", at(layout.viewerGraveyard, yours)),
+                ("your library", at(layout.viewerLibrary, yours)), ("your exile", at(layout.viewerExile, yours))]
+            let round2 = [("main button", canvas.primary), ("skip", canvas.passAhead), ("Undo", canvas.undo)], two = [("main button", canvas.primary), ("second button", canvas.secondary)]
+            for scene in [apart + round2, apart + two] {
+                for (index, one) in scene.enumerated() {
+                    XCTAssertTrue(CGRect(origin: .zero, size: screen).contains(one.1), "\(one.0) leaves a \(Int(screen.width))-wide screen")
+                    for other in scene.dropFirst(index + 1) { XCTAssertFalse(one.1.intersects(other.1), "\(one.0) hits \(other.0) at \(Int(screen.width))×\(Int(screen.height))") }
+                }
+            }
+            XCTAssertGreaterThanOrEqual(canvas.primary.midY - canvas.secondary.midY, 44, "both buttons are a fingertip high")
+            XCTAssertEqual(canvas.seam, canvas.y(209), accuracy: 0.01)
+            // The spell on the stack stands beside the fields, over the phase.
+            let stack = canvas.rect(layout.stack)
+            XCTAssertGreaterThan(stack.minX, canvas.area(fields.yours).maxX)
+            XCTAssertLessThanOrEqual(stack.maxY, strip.minY)
+        }
+    }
+
     /// Sideways, the piles keep room for their counts and clear your medallion (Caleb, 2026-10-21).
     func testLandscapePilesLeaveRoomForTheirCounts() {
         let layout = ArenaLayout.landscapeLayout, half = layout.viewerPile.width / 2

@@ -32,6 +32,30 @@ object AppConfigStore {
         refreshNotice()
     }
 
+    /**
+     * What a deck leans on, kept so the card catalogue is only opened for a deck that is new or changed (iOS DeckStyleStore).
+     * One preference holds them all, newest last.
+     */
+    private const val STYLES_KEY = "magicmobile.deckStyles"
+    private fun styleName(deck: io.magicmobile.android.core.Deck) =
+        deck.entries.map { "${it.quantity} ${it.name} ${it.section}" }.sorted().joinToString("\n").let { "${it.hashCode().toUInt()}-${it.length}" }
+
+    fun keptStyle(deck: io.magicmobile.android.core.Deck): io.magicmobile.android.game.DeckStyle? {
+        val name = styleName(deck)
+        val row = AppPreferences.raw()?.getString(STYLES_KEY, null).orEmpty().lines().lastOrNull { it.substringBefore(' ') == name } ?: return null
+        val n = row.split(' ').drop(1).mapNotNull(String::toIntOrNull)
+        return if (n.size == 5) io.magicmobile.android.game.DeckStyle(n[0], n[1], n[2], n[3], n[4]) else null
+    }
+
+    suspend fun style(deck: io.magicmobile.android.core.Deck, catalogue: suspend () -> io.magicmobile.android.core.Catalogue): io.magicmobile.android.game.DeckStyle? {
+        keptStyle(deck)?.let { return it }
+        val cards = try { catalogue() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { return null }
+        val style = io.magicmobile.android.game.DeckStyle.of(deck, cards::find)
+        val rows = AppPreferences.raw()?.getString(STYLES_KEY, null).orEmpty().lines().filter { it.isNotBlank() }
+        AppPreferences.raw()?.edit()?.putString(STYLES_KEY, (rows + "${styleName(deck)} ${style.counts.joinToString(" ") { it.second.toString() }}").takeLast(60).joinToString("\n"))?.apply()
+        return style
+    }
+
     fun dismissNotice(notice: AppConfig.Notice) {
         AppPreferences.raw()?.edit()?.putString(DISMISSED_KEY, notice.id)?.apply()
         refreshNotice()

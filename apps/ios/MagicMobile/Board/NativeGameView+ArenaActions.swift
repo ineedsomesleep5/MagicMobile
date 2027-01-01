@@ -467,7 +467,7 @@ extension NativeGameView {
         GameHaptics.warning()
         withAnimation(.easeOut(duration: 0.2)) { arenaNotice = text }
         Task { @MainActor in
-            try? await Task.sleep(for: .seconds(seconds))
+            try? await BoardFXTime.sleep(seconds)
             if arenaNotice == text { withAnimation(.easeIn(duration: 0.3)) { arenaNotice = nil } }
         }
     }
@@ -489,8 +489,11 @@ extension NativeGameView {
                 arenaFinishCombat(phase, snapshot: snapshot)
             }
             if declared == 0, arenaAttackQueue == nil, let allAttack = arenaAllAttackTargets(snapshot), !allAttack.isEmpty {
-                return ArenaButtonPlan(primary: .init(title: "All Attack", enabled: pendingActionId == nil) { arenaStartAllAttack(allAttack, snapshot: snapshot) },
-                                       secondary: finish)
+                let all = { kind in
+                    ArenaButtonPlan.Choice(title: "All Attack", kind: kind, enabled: pendingActionId == nil) { arenaStartAllAttack(allAttack, snapshot: snapshot) }
+                }
+                // In the new looks the button under your thumb never attacks by itself: it stood for Next a moment ago.
+                return boardLook == .today ? ArenaButtonPlan(primary: all(.primary), secondary: finish) : ArenaButtonPlan(primary: finish, secondary: all(.secondary))
             }
             if arenaAttackQueue != nil {
                 return ArenaButtonPlan(primary: .init(title: "Attacking…", enabled: false) {},

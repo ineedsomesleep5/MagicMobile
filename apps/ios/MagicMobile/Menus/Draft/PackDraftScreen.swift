@@ -61,7 +61,8 @@ struct PackDraftScreen: View {
     private var showing: Bool { !sealed && (stage == .commander || stage == .keep) }
     private var cards: [String] { stage == .commander ? state.commanderPack : state.opened?.cards ?? [] }
     private var need: Int { stage == .commander ? 1 : state.keepCount }
-    private var seconds: Int? { timer ? DraftTimes.seconds(stage) : nil }
+    /// A booster your own game earned waits for nobody.
+    private var seconds: Int? { timer && !state.isEarned ? DraftTimes.seconds(stage) : nil }
     private var step: Double { stage == .commander ? 0.22 : 0.16 }
     /// The deal's length, which every flip waits for.
     private var lead: Double { deal != nil && !still ? DraftDeal.seconds(cards.count) : 0 }
@@ -89,7 +90,7 @@ struct PackDraftScreen: View {
         VStack(spacing: 0) {
             header
             if let prompt {
-                Text(prompt).font(ArenaMenuStyle.title(compact ? 27 : 22)).foregroundStyle(ArenaMenuStyle.text).shadow(color: .black.opacity(0.7), radius: 4, y: 1)
+                Text(prompt).font(ArenaMenuStyle.title(compact ? 27 : 22)).foregroundStyle(ArenaMenuStyle.text).shadow(color: ArenaMenuStyle.shade.opacity(0.7), radius: 4, y: 1)
                     .lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 20).padding(.top, compact ? 14 : 0)
                     .accessibilityAddTraits(.isHeader).transition(.opacity)
             }
@@ -164,7 +165,7 @@ struct PackDraftScreen: View {
     // MARK: Head and foot
 
     private var you: DraftSeat {
-        DraftSeat(id: "you", name: youName, commander: state.commander, progress: Double(state.pack - 1) / Double(PackDraft.packs),
+        DraftSeat(id: "you", name: youName, commander: state.commander, progress: min(1, Double(state.pack - 1) / Double(PackDraft.packs)),
                   kind: .you, color: DraftSeat.youColor)
     }
 
@@ -206,8 +207,8 @@ struct PackDraftScreen: View {
     }
 
     private var header: some View {
-        DraftBar(title: String(localized: "Pack \(min(state.pack, PackDraft.packs)) of \(PackDraft.packs)"), dots: (PackDraft.packs, state.pack),
-                 compact: compact, leave: leave) { clockPieces }
+        DraftBar(title: state.isEarned ? String(localized: "Your booster") : String(localized: "Pack \(min(state.pack, PackDraft.packs)) of \(PackDraft.packs)"),
+                 dots: state.isEarned ? nil : (PackDraft.packs, state.pack), compact: compact, leave: leave) { clockPieces }
     }
 
     private var footer: some View {
@@ -238,7 +239,7 @@ struct PackDraftScreen: View {
             boosters
         } else if sealed {
             let item = PackItem(look: stage == .commander ? .commander : .theme(state.opened?.theme ?? .everything), title: packTitle,
-                                count: stage == .commander ? String(localized: "Six commanders") : String(localized: "12 cards · keep 5"),
+                                count: stage == .commander ? String(localized: "Six commanders") : keepLine,
                                 id: "draft.pack.\(packKey)")
             PackStage(items: [item], mode: .tear, still: still, opened: { from in
                 deal = from
@@ -252,6 +253,8 @@ struct PackDraftScreen: View {
         }
     }
 
+    private var keepLine: String { String(localized: "12 cards · keep \(state.isEarned ? state.earned[state.pack - PackDraft.packs - 1] : PackDraft.keep)") }
+
     private var packTitle: String {
         guard let opened = state.opened else { return String(localized: "Commanders") }
         return opened.rolled ? String(localized: "\(opened.theme.title) · Rolled") : opened.theme.title
@@ -262,7 +265,7 @@ struct PackDraftScreen: View {
     @ViewBuilder private var boosters: some View {
         let offers = state.offers ?? []
         let packs = offers.map { theme in
-            PackItem(look: .theme(theme), title: theme.title, count: String(localized: "12 cards · keep 5"), id: "draft.booster.\(theme.rawValue)", line: theme.line)
+            PackItem(look: .theme(theme), title: theme.title, count: keepLine, id: "draft.booster.\(theme.rawValue)", line: theme.line)
         }
         let roll = PackItem(look: .roll, title: String(localized: "Roll for one"), count: String(localized: "One gold card"), id: "draft.booster.roll")
         let choose: (Int) -> Void = { index in push(.booster(offers.indices.contains(index) ? .theme(offers[index]) : .roll)) }
@@ -271,7 +274,7 @@ struct PackDraftScreen: View {
                 PackStage(items: packs, mode: .choose, still: still, choose: choose).id(packKey)
                 Button { GameAudio.shared.play(.uiOpen); choose(offers.count) } label: {
                     HStack(spacing: 8) {
-                        Image(systemName: "dice.fill").font(.system(size: 17, weight: .semibold))
+                        Image(sign: "dice.fill").font(.system(size: 17, weight: .semibold))
                         Text(String(localized: "Roll for one"))
                     }
                 }

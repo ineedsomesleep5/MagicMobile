@@ -1,0 +1,106 @@
+name: AI arena
+# Plays AI-vs-AI games in bulk on free GitHub Linux machines (docs/AI_ARENA.md). Measurement only: it changes nothing and nothing
+# waits for it. Start it by pushing to ci/arena/<name> with packages/ondevice-engine/tools/ai-calibration/arena.json saying
+# what to play.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['ci/arena/**']
+permissions:
+  contents: read
+concurrency:
+  group: ai-arena-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: packages/ondevice-engine
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: packages/ondevice-engine/upstream.lock.json
+      - id: plan
+        run: python3 scripts/ai_arena.py plan >> "$GITHUB_OUTPUT"
+      - run: bash scripts/build_jvm.sh
+      - run: python3 scripts/ai_calibration.py decks
+      - name: Pack what a game needs
+        run: |
+          set -euo pipefail
+          python3 scripts/ai_arena.py classpath > "$RUNNER_TEMP/files.txt"
+          tar --zstd -cPf "$RUNNER_TEMP/engine.tar.zst" -T "$RUNNER_TEMP/files.txt"
+          ls -lh "$RUNNER_TEMP/engine.tar.zst"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arena-engine
+          path: ${{ runner.temp }}/engine.tar.zst
+          retention-days: 2
+          compression-level: 0
+  play:
+    needs: engine
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 9 # of 20 machines, so checks on pull requests never wait for it
+      matrix:
+        shard: ${{ fromJson(needs.engine.outputs.shards) }}
+    name: play ${{ matrix.shard.name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          name: arena-engine
+          path: ${{ runner.temp }}
+      - run: tar --zstd -xPf "$RUNNER_TEMP/engine.tar.zst"
+      - name: Play
+        env:
+          ARGS: ${{ matrix.shard.args }}
+        # The time limit leaves room to save what was played.
+        run: |
+          mkdir -p "$RUNNER_TEMP/games"
+          timeout 19200 python3 scripts/ai_calibration.py run $ARGS --out "$RUNNER_TEMP/games" || echo "stopped with $?"
+          wc -l "$RUNNER_TEMP"/games/*.csv
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: games-${{ matrix.shard.name }}
+          path: ${{ runner.temp }}/games
+          retention-days: 30
+  report:
+    needs: play
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: games-*
+          path: ${{ runner.temp }}/games
+      - run: python3 scripts/ai_arena.py report "$RUNNER_TEMP/games" --out "$RUNNER_TEMP/arena.csv" | tee "$RUNNER_TEMP/arena.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arena-report
+          path: |
+            ${{ runner.temp }}/arena.csv
+            ${{ runner.temp }}/arena.md
+          retention-days: 90

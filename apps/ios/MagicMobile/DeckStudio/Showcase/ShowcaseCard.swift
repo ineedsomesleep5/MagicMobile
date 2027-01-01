@@ -60,7 +60,7 @@ struct ShowcaseFace<Art: View>: View {
             if style == .named {
                 LinearGradient(stops: [.init(color: .clear, location: 0.3), .init(color: ink.ground.opacity(0.95), location: 0.72)], startPoint: .top, endPoint: .bottom)
                 Text(ShowcaseText.short(facts.name)).font(ArenaMenuStyle.title(fitted(ShowcaseText.short(facts.name), max(6.5, width * 0.19), width - 3))).lineSpacing(-1).lineLimit(3).minimumScaleFactor(0.7)
-                    .multilineTextAlignment(.center).foregroundStyle(ArenaMenuStyle.text).shadow(color: .black, radius: 1)
+                    .multilineTextAlignment(.center).foregroundStyle(ArenaMenuStyle.onArt).shadow(color: .black, radius: 1)
                     .padding(.horizontal, 1.5).padding(.bottom, 3)
                     .frame(width: width, height: tall, alignment: .bottom)
             } else if style != .art {
@@ -88,17 +88,17 @@ struct ShowcaseFace<Art: View>: View {
             VStack(alignment: .leading, spacing: 3 * unit) {
                 Text(facts.name).font(ArenaMenuStyle.title(fitted(facts.name, type(15.5, least: 10.5), width - 2 * max(5, 10 * unit)))).lineSpacing(-2).lineLimit(2).minimumScaleFactor(0.85)
                     .fixedSize(horizontal: false, vertical: true)
-                    .foregroundStyle(ArenaMenuStyle.text).shadow(color: ink.ground, radius: 3)
-                Text(ShowcaseInk.type(facts.typeLine)).font(Font.system(size: min(15, type(10.5, least: 8)), weight: .semibold)).foregroundStyle(ink.accent).lineLimit(1)
+                    .foregroundStyle(ArenaMenuStyle.onArt).shadow(color: ink.ground, radius: 3)
+                Text(ShowcaseInk.type(facts.typeLine)).font(LookSkin.look == .today ? Font.system(size: min(15, type(10.5, least: 8)), weight: .semibold) : ArenaMenuStyle.label(min(15, type(10.5, least: 8)), .semibold)).foregroundStyle(ink.accent).lineLimit(1)
                 ShowcaseRules(lines: rules, size: min(15, type(11, least: 8)))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 if facts.stats != nil || (facts.artist != nil && width >= 130) {
                     HStack(alignment: .lastTextBaseline, spacing: 6 * unit) {
                         if let artist = facts.artist, width >= 130 {
-                            Text("Art: \(artist)").font(ArenaMenuStyle.font(9 * unit, .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1)
+                            Text("Art: \(artist)").font(ArenaMenuStyle.font(9 * unit, .medium)).foregroundStyle(ArenaMenuStyle.onArt.opacity(LookSkin.current.dimming)).lineLimit(1)
                         }
                         Spacer(minLength: 0)
-                        if let stats = facts.stats { Text(stats).font(ArenaMenuStyle.title(type(17, least: 12))).foregroundStyle(ArenaMenuStyle.text).fixedSize() }
+                        if let stats = facts.stats { Text(stats).font(ArenaMenuStyle.title(type(17, least: 12))).foregroundStyle(ArenaMenuStyle.onArt).fixedSize() }
                     }
                 }
             }
@@ -132,7 +132,7 @@ struct ShowcaseFace<Art: View>: View {
                 Spacer(minLength: 0)
                 if let stats = facts.stats { Text(stats).font(ArenaMenuStyle.title(type(15, least: 10))).fixedSize() }
             }
-            .foregroundStyle(ArenaMenuStyle.text)
+            .foregroundStyle(ArenaMenuStyle.onArt)
             .padding(.horizontal, 8 * unit).padding(.bottom, 8 * unit)
             .frame(maxHeight: .infinity, alignment: .bottom)
         }
@@ -273,7 +273,7 @@ struct ArenaCardFace: View, Equatable {
                         let (width, height, sideCost) = (width, height, sideCost)
                         if let image = await ArenaFaceCache.shared.draw(key, scale: scale, {
                             ShowcaseFace(facts: facts, width: width, height: height, style: .fitting(width), sideCost: sideCost) {
-                                ArtWindow(focus: 0.3) { Image(uiImage: art).resizable().aspectRatio(contentMode: .fill) }
+                                ArtWindow { FocusedArt(head: ArtFocus.head(art), band: 0.3) { Image(uiImage: art).resizable().aspectRatio(contentMode: .fill) } }
                             }
                         }), !Task.isCancelled { drawn = (key, image) }
                     }
@@ -288,7 +288,7 @@ struct ArenaCardFace: View, Equatable {
     /// Everything that decides the picture.
     private func key(_ facts: ShowcaseFacts) -> String {
         [facts.name, facts.cost ?? "", facts.typeLine ?? "", facts.rules ?? "", facts.colors.joined(), facts.stats ?? "",
-         "\(Int(width * 10))x\(Int(height * 10))", sideCost ? "s" : "", variant == .inspection ? "i" : "b", "\(ArenaFaceCache.shared.revision(facts.name))"].joined(separator: "\u{1F}")
+         "\(Int(width * 10))x\(Int(height * 10))", LookSkin.look.rawValue, sideCost ? "s" : "", variant == .inspection ? "i" : "b", "\(ArenaFaceCache.shared.revision(facts.name))"].joined(separator: "\u{1F}")
     }
 
     private var stats: String? {
@@ -363,8 +363,8 @@ struct ShowcaseRules: View {
         lines.enumerated().reduce(Text(verbatim: "")) { text, line in
             text + Text(verbatim: line.offset == 0 ? "" : "\n") + Self.text(line.element, size: size)
         }
-        .font(.system(size: size)).lineSpacing(size * 0.12)
-        .foregroundStyle(ArenaMenuStyle.text.opacity(0.94)).truncationMode(.tail).multilineTextAlignment(.leading)
+        .font(ArenaMenuStyle.label(size)).lineSpacing(size * 0.12)
+        .foregroundStyle(ArenaMenuStyle.onArt.opacity(0.94)).truncationMode(.tail).multilineTextAlignment(.leading)
     }
 
     @MainActor private static var drawn: [String: UIImage] = [:]

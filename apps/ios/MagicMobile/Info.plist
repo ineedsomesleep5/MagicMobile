@@ -42,6 +42,20 @@
 	<key>UIAppFonts</key>
 	<array>
 		<string>CormorantSC-Bold.ttf</string>
+		<string>AlegreyaSans-Bold.ttf</string>
+		<string>AlegreyaSans-ExtraBold.ttf</string>
+		<string>AlegreyaSans-Medium.ttf</string>
+		<string>Anton-Regular.ttf</string>
+		<string>BarlowCondensed-BlackItalic.ttf</string>
+		<string>BarlowCondensed-ExtraBoldItalic.ttf</string>
+		<string>BarlowCondensed-SemiBold.ttf</string>
+		<string>Caprasimo-Regular.ttf</string>
+		<string>Figtree-Variable.ttf</string>
+		<string>Gloock-Regular.ttf</string>
+		<string>HankenGrotesk-Variable.ttf</string>
+		<string>Marcellus-Regular.ttf</string>
+		<string>SofiaSansCondensed-Variable.ttf</string>
+		<string>SourceSerif4-Variable.ttf</string>
 	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>

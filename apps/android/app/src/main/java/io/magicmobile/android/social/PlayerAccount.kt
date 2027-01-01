@@ -436,6 +436,24 @@ class PlayerAccount(context: Context, private val scope: CoroutineScope) {
         }
     }
 
+    /** Sends what one game says about how it plays (GameFacts), on the same terms as the game itself. */
+    suspend fun recordFacts(match: MatchRecord): GameUploadResult {
+        if (phase != Phase.READY || username == null) return GameUploadResult.UNAVAILABLE
+        val report = io.magicmobile.android.game.GameFacts.report(match) ?: return GameUploadResult.REJECTED
+        if (SocialFixtures.isActive) return GameUploadResult.SENT
+        return try {
+            api.rpc("mm_game_facts", report)
+            GameUploadResult.SENT
+        } catch (error: kotlinx.coroutines.CancellationException) { throw error
+        } catch (error: Exception) {
+            when (SupabaseLite.code(error)) {
+                "feature_unavailable", "no_username" -> GameUploadResult.UNAVAILABLE
+                "invalid_report" -> GameUploadResult.REJECTED
+                else -> GameUploadResult.RETRY_LATER
+            }
+        }
+    }
+
     /** Development fixtures (SocialFixtures): a signed-in account with friends, instead of the server. */
     private fun applyFixtureAccount() {
         phase = Phase.READY

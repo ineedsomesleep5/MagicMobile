@@ -3,7 +3,8 @@ import SwiftUI
 /// Commander Draft, on the whole screen: the lobby (DraftLobby), then the draft, the deck and the game. A draft you left waits in
 /// the lobby under Continue; it never opens by itself, or an old one would stand in the way of every new one (Caleb's Classic
 /// draft from December 3 did, for four weeks). A solo pack draft is kept as its settings and steps (PackDraft.Saved), Classic as
-/// its own (CommanderDraftScreen). Online drafts run through DraftRoom (OnlineDraft) and come back here for the screens.
+/// its own (CommanderDraftScreen). Online drafts run through DraftRoom (OnlineDraft) and come back here for the screens. Every
+/// draft stays on the shelf (DraftShelf): its games earn it boosters, opened on the same screen as the first thirteen.
 struct DraftHub: View {
     let compact: Bool
     let youName: String
@@ -15,6 +16,8 @@ struct DraftHub: View {
     var canHost = false
     /// Online drafts: how the finished decks reach a game table; nil keeps the draft solo.
     var online: OnlineDraftPlay?
+    /// The draft to open at once: its game just earned a booster.
+    var opening: String?
     /// A public room picked in the table browser: joined at once.
     var joinCode: String?
     /// Lists a public room in the table browser while it fills (nil takes it off).
@@ -23,7 +26,9 @@ struct DraftHub: View {
     @State private var catalogue: NativeDeckMetadataCatalogue?
     @State private var base: CommanderDraft.Pool?
     @State private var failed = false
-    @State private var saved = PackDraft.loadSaved(MagicMobilePreferences.current)
+    @State private var shelf = PackDraft.loadShelf(MagicMobilePreferences.current)
+    /// The shelf's draft in front: the lobby shows it, and `resumed` opens it.
+    @State private var chosenID: String?
     /// The Classic draft is open; `freshClassic` deals a new one.
     @State private var classic = false
     @State private var freshClassic = false
@@ -39,6 +44,8 @@ struct DraftHub: View {
     @Environment(\.magicReduceMotion) private var reduceMotion
     @AppStorage(BoardFXLevel.key) private var effects = BoardFXLevel.defaultValue
 
+    private var saved: PackDraft.Saved? { shelf.first { $0.id == chosenID } ?? shelf.first }
+
     private struct Table {
         let key: String
         let pool: PackDraft.Pool
@@ -50,7 +57,7 @@ struct DraftHub: View {
 
     private var tableKey: String {
         guard let saved, catalogue != nil, base != nil else { return "" }
-        return "\(saved.seed)|\(saved.seat)|\(saved.players)|\(saved.rules.map(\.rawValue).joined(separator: ","))"
+        return "\(saved.id)|\(saved.players)|\(saved.games)|\(saved.boosters.count)|\(saved.rules.map(\.rawValue).joined(separator: ","))"
     }
 
     var body: some View {
@@ -74,8 +81,8 @@ struct DraftHub: View {
                         DraftMessage(text: String(localized: "Loading cards…"), close: { resumed = false })
                     }
                 } else {
-                    DraftLobby(options: $options, waiting: waiting, catalogue: catalogue, canHost: canHost && online != nil, compact: compact, back: close, start: start,
-                               resume: resume, join: online == nil ? nil : { joinRoom($0, listed: false) })
+                    DraftLobby(options: $options, waiting: waiting, others: others, catalogue: catalogue, canHost: canHost && online != nil, compact: compact, back: close, start: start,
+                               resume: resume, choose: { chosenID = $0 }, letGo: letGo, join: online == nil ? nil : { joinRoom($0, listed: false) })
                 }
             } else {
                 DraftMessage(text: String(localized: "Loading cards…"), close: close)
@@ -83,6 +90,7 @@ struct DraftHub: View {
         }
         .task { await load() }
         .onAppear {
+            if let opening, shelf.contains(where: { $0.id == opening }) { chosenID = opening; resumed = true }
             // A room picked in the table browser is joined once, on opening.
             if let joinCode, online != nil, !joinedFromBrowser {
                 joinedFromBrowser = true
@@ -101,14 +109,14 @@ struct DraftHub: View {
                           base: CommanderDraft.Pool) -> some View {
         if state.isOver {
             PackDraftBuild(catalogue: catalogue, base: base, pool: table.pool, state: state, deck: saved.deck?.deck, rivals: table.rivals,
-                           compact: compact, still: still,
+                           compact: compact, still: still, fresh: saved.newest, record: saved.record,
                            setDeck: { deck in update { $0.deck = PackDraft.SavedDeck(deck) } },
                            close: { resumed = false },
                            play: { deck, opponents in
-                               play(CommanderDraftScreen.aiDeck(deck, name: String(localized: "Draft · \(deck.commander)"), id: "draft-you",
+                               play(CommanderDraftScreen.aiDeck(deck, name: String(localized: "Draft · \(deck.commander)"), id: saved.id,
                                                                 catalogue: catalogue), opponents)
                            })
-                .id(saved.seed)
+                .id("\(saved.id)|\(saved.packsDone)")
         } else {
             let mine = Double(state.pack - 1)
             // The AI drafters draft alongside you: their commanders show once you have chosen yours.
@@ -131,23 +139,30 @@ struct DraftHub: View {
         DraftMessage(text: String(localized: "This draft no longer matches the cards."), close: close, again: restart)
     }
 
-    /// The draft that waits for you, as the lobby shows it; the pack draft before the Classic one.
+    /// The draft that waits for you, as the lobby shows it; the pack drafts before the Classic one.
     private var waiting: DraftLobby.Waiting? {
         if let saved {
-            var commander: String?, picks: [String] = [], packs = 0
-            for step in saved.steps {
-                switch step {
-                case .commander(let name): commander = name; packs += 1
-                case .keep(let names): picks += names; packs += 1
-                case .booster: break
-                }
-            }
-            return .init(commander: saved.deck?.commander ?? commander, picks: picks, pack: min(PackDraft.packs, packs + 1), packs: PackDraft.packs, built: packs >= PackDraft.packs)
+            return .init(id: saved.id, commander: saved.deck?.commander ?? saved.commander, picks: saved.picks, pack: min(PackDraft.packs, saved.packsDone + 1),
+                         packs: PackDraft.packs, built: saved.isBuilt, record: saved.record, boosters: saved.unopened)
         }
         guard let old = CommanderDraft.loadSaved(MagicMobilePreferences.current) else { return nil }
         // Every pack goes round until it is empty: twenty cards, two a pick.
         let turns = CommanderDraft.packSize / CommanderDraft.picksPerTurn
         return .init(commander: nil, picks: old.turns.flatMap { $0 }, pack: min(CommanderDraft.packs, old.turns.count / turns + 1), packs: CommanderDraft.packs, built: old.turns.count >= turns * CommanderDraft.packs)
+    }
+
+    /// The rest of the shelf, latest first.
+    private var others: [DraftLobby.Waiting] {
+        shelf.filter { $0.id != saved?.id }.map {
+            .init(id: $0.id, commander: $0.deck?.commander ?? $0.commander, pack: min(PackDraft.packs, $0.packsDone + 1), packs: PackDraft.packs, built: $0.isBuilt,
+                  record: $0.record, boosters: $0.unopened)
+        }
+    }
+
+    private func letGo(_ id: String) {
+        if shelf.contains(where: { $0.id == id }) { shelf = PackDraft.unshelve(id, MagicMobilePreferences.current) }
+        else { CommanderDraft.save(nil, MagicMobilePreferences.current) }
+        chosenID = nil; state = nil; table = nil
     }
 
     private func resume() {
@@ -159,16 +174,13 @@ struct DraftHub: View {
     private func update(_ change: (inout PackDraft.Saved) -> Void) {
         guard var next = saved else { return }
         change(&next)
-        PackDraft.save(next, MagicMobilePreferences.current)
-        saved = next
+        shelf = PackDraft.shelve(next, MagicMobilePreferences.current)
+        chosenID = next.id
     }
 
     private func start() {
         PackDraft.saveOptions(options, MagicMobilePreferences.current)
         if options.format == .classic {
-            // The newest draft is the one kept.
-            PackDraft.save(nil, MagicMobilePreferences.current)
-            saved = nil; state = nil; table = nil
             freshClassic = true
             classic = true
             return
@@ -184,10 +196,11 @@ struct DraftHub: View {
         }
         GameAudio.shared.play(.shuffle)
         let next = PackDraft.Saved(seed: CommanderDraft.newSeed(), players: options.players, rules: options.rules, timer: options.timer)
-        PackDraft.save(next, MagicMobilePreferences.current)
-        CommanderDraft.save(nil, MagicMobilePreferences.current)
+        // A draft left before its second pack makes way; every other one keeps its place on the shelf.
+        for old in shelf where old.packsDone < 2 { PackDraft.unshelve(old.id, MagicMobilePreferences.current) }
+        shelf = PackDraft.shelve(next, MagicMobilePreferences.current)
+        chosenID = next.id
         state = nil
-        saved = next
         resumed = true
     }
 
@@ -204,10 +217,7 @@ struct DraftHub: View {
     }
 
     private func restart() {
-        PackDraft.save(nil, MagicMobilePreferences.current)
-        saved = nil
-        state = nil
-        table = nil
+        if let saved { letGo(saved.id) }
         resumed = false
     }
 
@@ -221,7 +231,29 @@ struct DraftHub: View {
         guard let loaded else { failed = true; return }
         catalogue = loaded.0
         base = loaded.1
+        #if DEBUG
+        await fixture()
+        #endif
     }
+
+    #if DEBUG
+    /// Development fixture (MAGICMOBILE_UI_TEST_OPEN=draft:pack | booster | keep | build | waiting): a draft as far along as that.
+    private func fixture() async {
+        guard let parts = SocialFixtures.openScreen?.split(separator: ":"), parts.first == "draft", parts.count == 2, let catalogue, let base else { return }
+        let kept = ["pack": 0, "keep": 2, "booster": 3, "waiting": 9][String(parts[1])] ?? Int.max
+        // A draft is known by its seed, so each of these has its own: with one seed the page went on showing the draft before it.
+        let seed = ["pack": 7, "keep": 8, "booster": 9, "waiting": 10][String(parts[1])] ?? 11
+        let steps = await Task.detached(priority: .userInitiated) { () -> [PackDraft.Step] in
+            let pool = PackDraft.pool(base, catalogue: catalogue, rules: [])
+            return Array(((try? PackDraft.aiDraft(pool, catalogue: catalogue, seed: seed, seat: 0))?.steps ?? []).prefix(kept))
+        }.value
+        var next = PackDraft.Saved(seed: seed, players: 4, rules: [], timer: false)
+        next.steps = steps
+        shelf = PackDraft.shelve(next, MagicMobilePreferences.current)
+        chosenID = next.id
+        resumed = parts[1] != "waiting"
+    }
+    #endif
 
     /// The saved draft's pool (its house rules applied), the AI drafters' whole drafts (known from the seed, shown as you
     /// go) and your draft replayed from its steps.
@@ -230,8 +262,8 @@ struct DraftHub: View {
         guard !key.isEmpty, table?.key != key, let saved, let catalogue, let base else { return }
         let prepared = await Task.detached(priority: .userInitiated) { () -> (PackDraft.Pool, [PackDraft.Rival], PackDraft.State?) in
             let pool = PackDraft.pool(base, catalogue: catalogue, rules: saved.rules)
-            let rivals = PackDraft.rivals(pool, catalogue: catalogue, seed: saved.seed, players: saved.players)
-            let state = PackDraft.replay(pool, catalogue: catalogue, seed: saved.seed, seat: saved.seat, steps: saved.steps)
+            let rivals = PackDraft.rivals(pool, catalogue: catalogue, seed: saved.rivalSeed, players: saved.players, earned: saved.boosters)
+            let state = PackDraft.replay(pool, catalogue: catalogue, seed: saved.seed, seat: saved.seat, steps: saved.steps, earned: saved.boosters)
             return (pool, rivals, state)
         }.value
         guard !Task.isCancelled, key == tableKey else { return }
@@ -244,7 +276,8 @@ struct DraftHub: View {
 /// draft you left takes the page over with Continue.
 struct DraftLobby: View {
     /// A draft you left.
-    struct Waiting: Equatable {
+    struct Waiting: Equatable, Identifiable {
+        var id = "classic"
         /// Yours once chosen: its art is the page's.
         var commander: String?
         var picks: [String] = []
@@ -252,21 +285,38 @@ struct DraftLobby: View {
         var packs: Int
         /// Every pack is open: the deck is what's left.
         var built: Bool
+        /// "3 wins, 1 loss", once it has played.
+        var record: String?
+        /// Boosters its games earned, still sealed.
+        var boosters = 0
+
+        /// Where it stands, in a few words.
+        var standing: String {
+            if !built { return String(localized: "Pack \(pack) of \(packs)") }
+            if boosters > 0 { return boosters == 1 ? String(localized: "1 booster to open") : String(localized: "\(boosters) boosters to open") }
+            return record ?? String(localized: "Ready to play")
+        }
     }
 
     @Binding var options: PackDraft.Options
     var waiting: Waiting?
+    /// The other drafts you keep.
+    var others: [Waiting] = []
     var catalogue: NativeDeckMetadataCatalogue?
     let canHost: Bool
     let compact: Bool
     let back: () -> Void
     let start: () -> Void
     var resume: () -> Void = {}
+    /// Puts another of your drafts in front, or lets one go for good.
+    var choose: (String) -> Void = { _ in }
+    var letGo: (String) -> Void = { _ in }
     /// Joins a friend's draft by its code.
     var join: ((String) -> Void)?
     @State private var choosingNew = false
     @State private var choosingRules = false
     @State private var enteringCode = false
+    @State private var lettingGo = false
 
     private var packs: Bool { options.format == .packs }
     private var kind: PackDraft.Options.Lobby { canHost && packs ? options.lobby : .solo }
@@ -283,6 +333,9 @@ struct DraftLobby: View {
         .animation(.easeOut(duration: 0.2), value: choosingNew)
         .animation(.easeOut(duration: 0.2), value: choosingRules)
         .animation(.easeOut(duration: 0.2), value: enteringCode)
+        .tavernConfirmation(active: true, title: String(localized: "Let this draft go?"), message: String(localized: "Its deck and boosters can't be brought back."), isPresented: $lettingGo,
+                            actions: [TavernDialogAction(title: String(localized: "Let it go"), destructive: true) { if let waiting { letGo(waiting.id) } }],
+                            cancelTitle: String(localized: "Keep it"), onCancel: { lettingGo = false })
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("draft.lobby")
     }
@@ -291,31 +344,60 @@ struct DraftLobby: View {
 
     private func carryOn(_ waiting: Waiting) -> some View {
         PlayScaffold(compact: compact, art: waiting.commander.map { PlayHeroArt(commander: $0) } ?? PlayHeroArt(shipped: ArenaPlayMode.draft.art), back: back,
-                     backIdentifier: "draft.back") {
+                     backIdentifier: "draft.back", page: .draft) {
             VStack(alignment: .leading, spacing: 8) {
                 Text(waiting.commander.map(ShowcaseText.short) ?? String(localized: "Your draft")).font(ArenaMenuStyle.title(32)).lineLimit(2).minimumScaleFactor(0.7)
-                    .shadow(color: .black.opacity(0.9), radius: 5, y: 1).accessibilityAddTraits(.isHeader)
-                Text(waiting.built ? String(localized: "Your deck is drafted") : String(localized: "Pack \(waiting.pack) of \(waiting.packs)"))
-                    .font(ArenaMenuStyle.font(17, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
-                DraftPackDots(total: waiting.packs, current: waiting.built ? waiting.packs + 1 : waiting.pack)
+                    .shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 5, y: 1).accessibilityAddTraits(.isHeader)
+                Text(waiting.standing).font(ArenaMenuStyle.font(17, .semibold)).foregroundStyle(ArenaMenuStyle.gold).accessibilityIdentifier("draft.standing")
+                if !waiting.built { DraftPackDots(total: waiting.packs, current: waiting.pack) }
             }
         } words: { EmptyView() } options: {
-            if let catalogue { DraftKeptGrid(commander: waiting.commander, picks: waiting.picks, catalogue: catalogue, columns: 4) }
+            if let catalogue {
+                if !others.isEmpty { shelf(catalogue) }
+                DraftKeptGrid(commander: waiting.commander, picks: waiting.picks, catalogue: catalogue, columns: 4)
+            }
+            Button(String(localized: "Let this draft go")) { GameAudio.shared.play(.uiTap); lettingGo = true }
+                .font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaMenuStyle.dim).buttonStyle(BrandPressStyle())
+                .frame(maxWidth: .infinity, minHeight: 48).padding(.top, 14).accessibilityIdentifier("draft.letGo")
         } foot: {
             Button(String(localized: "New Draft")) { GameAudio.shared.play(.uiTap); choosingNew = true }
                 .buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 18)).accessibilityIdentifier("draft.new")
-            Button(String(localized: "Continue")) { GameAudio.shared.play(.uiConfirm); resume() }
+            Button(waiting.boosters > 0 ? String(localized: "Open Booster") : waiting.record != nil ? String(localized: "Play") : String(localized: "Continue")) { GameAudio.shared.play(.uiConfirm); resume() }
                 .buttonStyle(ArenaPlayButtonStyle(fontSize: 24)).frame(height: compact ? 60 : 50).accessibilityIdentifier("draft.continue")
         }
+    }
+
+    /// Your other drafts by their commanders, a sideways row; one with a booster to open glows gold.
+    private func shelf(_ catalogue: NativeDeckMetadataCatalogue) -> some View {
+        ScrollView(.horizontal) {
+            HStack(alignment: .top, spacing: 14) {
+                ForEach(others) { other in
+                    Button { GameAudio.shared.play(.uiTap); choose(other.id) } label: {
+                        VStack(spacing: 6) {
+                            ArenaArt(name: other.commander ?? "", colors: other.commander.flatMap { catalogue.card(named: $0)?.colorIdentity } ?? [], focus: 0.2)
+                                .frame(width: 64, height: 64).clipShape(Circle())
+                                .overlay(Circle().strokeBorder(other.boosters > 0 ? ArenaMenuStyle.gold : ArenaMenuStyle.veil(0.18), lineWidth: other.boosters > 0 ? 2.5 : 1))
+                                .shadow(color: other.boosters > 0 ? ArenaMenuStyle.gold.opacity(0.7) : .clear, radius: 7)
+                            Text(other.commander.map(ShowcaseText.short) ?? String(localized: "New draft")).font(ArenaMenuStyle.font(14, .semibold)).lineLimit(1)
+                            Text(other.standing).font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(other.boosters > 0 ? ArenaMenuStyle.gold : ArenaMenuStyle.dim).lineLimit(1)
+                        }
+                        .frame(width: 104).contentShape(Rectangle())
+                    }
+                    .buttonStyle(BrandPressStyle()).accessibilityElement(children: .combine).accessibilityIdentifier("draft.shelf.\(other.id)")
+                }
+            }
+            .padding(.vertical, 8)
+        }
+        .scrollIndicators(.hidden).scrollClipDisabled().padding(.bottom, 12)
     }
 
     // MARK: A new one
 
     private var create: some View {
         PlayScaffold(compact: compact, art: PlayHeroArt(shipped: ArenaPlayMode.draft.art), back: { if waiting != nil { choosingNew = false } else { back() } },
-                     backIdentifier: "draft.back") {
+                     backIdentifier: "draft.back", page: .draft, packs: LookPackStageModel(title: String(localized: "Commander Draft"), items: PackFan.sample)) {
             let title = Text(String(localized: "Commander Draft")).font(ArenaMenuStyle.title(34)).lineLimit(2).minimumScaleFactor(0.7)
-                .shadow(color: .black.opacity(0.9), radius: 5, y: 1).accessibilityAddTraits(.isHeader)
+                .shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 5, y: 1).accessibilityAddTraits(.isHeader)
             if compact {
                 HStack(alignment: .bottom, spacing: 8) { title.frame(maxWidth: .infinity, alignment: .leading); fan }
             } else {
@@ -329,11 +411,11 @@ struct DraftLobby: View {
         } options: {
             if packs {
                 HStack(spacing: 10) {
-                    Text(String(localized: "Players")).font(.system(size: 16, weight: .medium)).foregroundStyle(ArenaMenuStyle.text)
+                    Text(String(localized: "Players")).font(ArenaMenuStyle.label(16, .medium)).foregroundStyle(ArenaMenuStyle.text)
                     Spacer(minLength: 8)
                     PlayNumbers(options: [2, 3, 4], selection: $options.players, identifier: "draft.players").padding(.trailing, -10)
                 }
-                .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1) }
+                .overlay(alignment: .bottom) { Rectangle().fill(ArenaMenuStyle.veil(0.08)).frame(height: 1) }
                 PlayRow(title: String(localized: "Leave out"), value: leftOut, identifier: "draft.rules") { choosingRules = true }
             }
             PlayRow(title: String(localized: "Format"), value: packs ? String(localized: "13 packs") : String(localized: "Classic"), symbol: "arrow.left.arrow.right",
@@ -375,7 +457,7 @@ struct DraftLobby: View {
     /// The house rules, over the page: a lit one never shows up in a pack.
     private var rules: some View {
         ZStack {
-            Color.black.opacity(0.84).ignoresSafeArea().onTapGesture { choosingRules = false }.accessibilityHidden(true)
+            ArenaMenuStyle.haze(0.84).ignoresSafeArea().onTapGesture { choosingRules = false }.accessibilityHidden(true)
             VStack(spacing: 24) {
                 Text(String(localized: "Leave out of every pack")).font(ArenaMenuStyle.title(25)).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
                 FlowChips(spacing: 10) {

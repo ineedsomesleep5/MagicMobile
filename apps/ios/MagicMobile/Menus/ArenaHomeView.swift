@@ -39,6 +39,8 @@ struct ArenaHomeContent {
     /// The deck Play starts with, and every deck to change it to.
     var deck: ArenaDeckBoxModel?
     var bracket: CommanderBracket?
+    /// The deck's list, for a look that shows some of its cards (`LookDeckCards`).
+    var deckList: DeckList? = nil
     var sections: [ArenaDeckSection]
     let selectDeck: (String) -> Void
     let newDeck: () -> Void
@@ -71,7 +73,9 @@ struct ArenaHomeView: View {
     var body: some View {
         ZStack {
             GeometryReader { proxy in
-                if compact { portrait(proxy.size) } else { landscape(proxy.size) }
+                if !compact { landscape(proxy.size) }
+                else if LookSkin.look == .today { portrait(proxy.size) }
+                else { LookHome(content: content, size: proxy.size, chooseDeck: { choosingDeck = true }) }
             }
             if choosingDeck {
                 PlayDeckChooser(sections: content.sections, selected: Binding(get: { content.deck?.id ?? "" }, set: { content.selectDeck($0) }), compact: compact,
@@ -80,7 +84,10 @@ struct ArenaHomeView: View {
             }
         }
         .animation(.spring(response: 0.36, dampingFraction: 0.9), value: choosingDeck)
-        .background(ArenaGlass.ground.ignoresSafeArea())
+        .background {
+            // On its side Home stands on the menus' own ground, which begins behind their bar.
+            if LookSkin.look == .today { ArenaGlass.ground.ignoresSafeArea() } else if compact { LookGround(page: .home) }
+        }
         .foregroundStyle(ArenaMenuStyle.text)
         // The page steps away while a panel covers the menu, so nothing shows half under a panel's foot.
         .opacity(ambient ? 1 : 0)
@@ -199,7 +206,7 @@ struct ArenaHomeView: View {
 }
 
 /// The countdown's redraws: only when its words change (HomeEvent.nextCountdownChange), once a minute until its last hour.
-private struct CountdownSchedule: TimelineSchedule {
+struct CountdownSchedule: TimelineSchedule {
     let end: Date
 
     func entries(from startDate: Date, mode: TimelineScheduleMode) -> Entries { Entries(end: end, upcoming: startDate) }
@@ -221,13 +228,13 @@ struct HomeFeatureView: View {
     let feature: ArenaFeature
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        let light = LookSkin.current.light, shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
         Button { GameAudio.shared.play(.uiOpen); feature.action() } label: {
             ZStack(alignment: .bottomLeading) {
                 ArenaFocusedArt(art: feature.art)
-                LinearGradient(stops: [.init(color: .clear, location: 0.42), .init(color: ArenaGlass.ground.opacity(0.85), location: 1)], startPoint: .top, endPoint: .bottom)
+                LinearGradient(stops: [.init(color: .clear, location: 0.42), .init(color: light ? ArenaMenuStyle.captionShade : ArenaGlass.ground.opacity(0.85), location: 1)], startPoint: .top, endPoint: .bottom)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(feature.kicker).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaMenuStyle.gold).lineLimit(1)
+                    Text(feature.kicker).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(light ? ArenaMenuStyle.caption.opacity(0.88) : ArenaMenuStyle.gold).lineLimit(1)
                     Text(feature.title).font(ArenaMenuStyle.title(26)).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.leading)
                 }
                 .shadow(color: .black.opacity(0.9), radius: 4).padding(.leading, 18).padding(.trailing, 90).padding(.bottom, 14)
@@ -236,7 +243,7 @@ struct HomeFeatureView: View {
                 if let countdown = feature.countdown {
                     TimelineView(CountdownSchedule(end: countdown.at)) { context in
                         VStack(alignment: .trailing, spacing: 0) {
-                            Text(countdown.label).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.text.opacity(0.9))
+                            Text(countdown.label).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.caption.opacity(0.9))
                             Text(HomeEvent.countdownText(countdown.at.timeIntervalSince(context.date))).font(ArenaMenuStyle.title(20)).monospacedDigit()
                         }
                         .fixedSize().shadow(color: .black, radius: 4).padding(.horizontal, 16).padding(.vertical, 12)
@@ -244,14 +251,14 @@ struct HomeFeatureView: View {
                     .accessibilityIdentifier("home.feature.\(feature.id).countdown")
                 }
             }
-            .foregroundStyle(ArenaMenuStyle.text).clipShape(shape).contentShape(shape)
+            .foregroundStyle(ArenaMenuStyle.caption).clipShape(shape).contentShape(shape)
         }
         .buttonStyle(BrandPressStyle())
         .accessibilityElement(children: .combine).accessibilityIdentifier("home.feature.\(feature.id)")
         .overlay(alignment: .topLeading) {
             if let dismiss = feature.dismiss {
                 Button { GameAudio.shared.play(.uiTap); withAnimation(.easeOut(duration: 0.2)) { dismiss() } } label: {
-                    Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white).frame(width: 32, height: 32).background(Circle().fill(.black.opacity(0.5)))
+                    Image(sign: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white).frame(width: 32, height: 32).background(Circle().fill(.black.opacity(0.5)))
                         .frame(width: 48, height: 48).contentShape(Rectangle())
                 }
                 .buttonStyle(BrandPressStyle()).accessibilityLabel(String(localized: "Hide \(feature.title)")).accessibilityIdentifier("home.feature.\(feature.id).dismiss")
@@ -266,13 +273,18 @@ struct HomeTileView: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         Button { GameAudio.shared.play(.uiOpen); tile.action() } label: {
+            if LookSkin.look != .today {
+                // A phone on its side: the look's own door, as in Friends and How to play.
+                LookDoor(title: tile.title) { ArenaFocusedArt(art: tile.art) }.contentShape(Rectangle())
+            } else {
             ZStack(alignment: .bottomLeading) {
                 ArenaFocusedArt(art: tile.art)
                 LinearGradient(stops: [.init(color: .clear, location: 0.35), .init(color: ArenaGlass.ground.opacity(0.82), location: 1)], startPoint: .top, endPoint: .bottom)
-                Text(tile.title).font(ArenaMenuStyle.title(19)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.8).shadow(color: .black, radius: 3)
+                Text(tile.title).font(ArenaMenuStyle.title(19)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.8).shadow(color: ArenaMenuStyle.shade, radius: 3)
                     .padding(.horizontal, 14).padding(.bottom, 10)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity).clipShape(shape).contentShape(shape)
+            }
         }
         .buttonStyle(BrandPressStyle())
         .accessibilityElement(children: .combine).accessibilityIdentifier("home.tile.\(tile.id)")
@@ -285,13 +297,19 @@ struct PlainBar: View {
     var tint = ArenaMenuStyle.gold
 
     var body: some View {
+        Group {
+            if LookSkin.look == .today { today } else { LookBar(share: share, tint: tint) }
+        }
+        .frame(height: 6).accessibilityHidden(true)
+    }
+
+    private var today: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.12))
+                Capsule().fill(ArenaMenuStyle.veil(0.12))
                 Capsule().fill(tint).frame(width: max(share > 0 ? 6 : 0, proxy.size.width * min(1, share)))
             }
         }
-        .frame(height: 6).accessibilityHidden(true)
     }
 }
 
@@ -344,21 +362,14 @@ struct ArenaArt: View {
     }
 }
 
-/// Fills its frame with a card's art window, keeping the band `focus` names in view.
+/// Fills its frame with a card's art, the head of its character in view; where that isn't known, the band `focus` names.
 struct ArtWindow<Picture: View>: View {
     var focus: CGFloat = 0.5
     @ViewBuilder let picture: () -> Picture
 
     var body: some View {
         GeometryReader { proxy in
-            let size = proxy.size
-            // A card's art window, height over width.
-            let artHeight = max(size.height, size.width * 0.73)
-            picture()
-                .frame(width: size.width, height: artHeight)
-                .offset(y: -(artHeight - size.height) * focus)
-                .frame(width: size.width, height: size.height, alignment: .top)
-                .clipped()
+            picture().environment(\.artBand, focus).frame(width: proxy.size.width, height: proxy.size.height).clipped()
         }
         .accessibilityHidden(true)
     }
@@ -376,13 +387,14 @@ struct ArenaColorGlass: View {
 
     var body: some View {
         let chosen = ["W", "U", "B", "R", "G"].filter(colors.contains).compactMap { Self.tints[$0] }
-        let palette = chosen.isEmpty ? [Color(red: 0.40, green: 0.41, blue: 0.44), Color(red: 0.16, green: 0.17, blue: 0.19)]
+        let palette = chosen.isEmpty ? LookSkin.current.light ? [ArenaMenuStyle.gold.opacity(0.75), ArenaMenuStyle.gold.opacity(0.3)] : [Color(red: 0.40, green: 0.41, blue: 0.44), Color(red: 0.16, green: 0.17, blue: 0.19)]
             : chosen.count == 1 ? [chosen[0], chosen[0].opacity(0.45)] : chosen
         // Until the art arrives: a dark band with only a breath of the colours (the judge, 2026-10-22: a bright gradient read
         // as a blurred picture).
         ZStack {
-            Color(red: 0.06, green: 0.05, blue: 0.05)
-            LinearGradient(colors: palette, startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.18)
+            // A look waits on its own page, not on a black hole.
+            LookSkin.look == .today ? Color(red: 0.06, green: 0.05, blue: 0.05) : ArenaGlass.ground
+            LinearGradient(colors: palette, startPoint: .topLeading, endPoint: .bottomTrailing).opacity(LookSkin.current.light ? 0.4 : LookSkin.look == .today ? 0.18 : 0.28)
         }
         .accessibilityHidden(true)
     }

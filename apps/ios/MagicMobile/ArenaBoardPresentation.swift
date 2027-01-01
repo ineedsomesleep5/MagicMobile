@@ -175,22 +175,22 @@ struct BoardPlayerEffects: View {
     private var effectsLabel: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 3) {
-                if opponents.count > 1 { Image(systemName: "person.2.fill") }
+                if opponents.count > 1 { Image(sign: "person.2.fill") }
                 if let first = counters.first {
                     Text("\(first.name.capitalized) \(first.count)")
                         .contentTransition(.numericText(value: Double(first.count)))
                         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: first.count)
-                } else if !attachments.isEmpty { Image(systemName: "link"); Text("\(attachments.count)") }
-                else if player.monarch == true { Image(systemName: "crown.fill") }
-                else if player.initiative == true { Image(systemName: "flag.fill") }
+                } else if !attachments.isEmpty { Image(sign: "link"); Text("\(attachments.count)") }
+                else if player.monarch == true { Image(sign: "crown.fill") }
+                else if player.initiative == true { Image(sign: "flag.fill") }
             }.fixedSize(horizontal: true, vertical: false)
             HStack(spacing: 2) {
-                Image(systemName: compactIcon)
+                Image(sign: compactIcon)
                 if let first = counters.first { Text("\(first.count)").contentTransition(.numericText(value: Double(first.count))) }
                 else if !attachments.isEmpty { Text("\(attachments.count)") }
             }.fixedSize(horizontal: true, vertical: false)
         }
-        .font(.system(size: 10, weight: .bold)).foregroundStyle(MagicPalette.antiqueGold)
+        .font(.board(10, .bold)).foregroundStyle(MagicPalette.antiqueGold)
         .lineLimit(1)
         .padding(.horizontal, 3).frame(minHeight: 44)
         .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 7))
@@ -221,7 +221,7 @@ struct BoardResponseBanner: View {
     let cue: BoardResponseCue
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Label(cue.title, systemImage: "bolt.circle.fill").font(.caption.bold())
+            Label(cue.title, sign: "bolt.circle.fill").font(.caption.bold())
             Text(cue.detail).font(.caption2).fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(MagicPalette.parchment)
@@ -298,6 +298,15 @@ struct ArenaPermanentLayout {
         cardHeight = cardWidth * ratio
         contentWidth = 16 + CGFloat(columns) * cardWidth + CGFloat(columns - 1) * 4
     }
+
+    /// A lane BoardField has already measured: exactly this card in exactly these rows.
+    init(card: CGSize, rowCounts: [Int], spacing: CGFloat) {
+        rows = max(1, rowCounts.count)
+        columns = max(1, rowCounts.max() ?? 0)
+        cardWidth = card.width
+        cardHeight = card.height
+        contentWidth = 16 + CGFloat(columns) * cardWidth + CGFloat(columns - 1) * spacing
+    }
 }
 
 /// Presentation only. Printed costs never substitute for XMage's payment prompt.
@@ -360,7 +369,7 @@ private struct BattlefieldAbilityBadges: View {
             ForEach(Array(plan.visible.enumerated()), id: \.offset) { _, icon in
                 Group {
                     if icon.textBadge == "Menace" {
-                        Image(systemName: "person.2.fill")
+                        Image(sign: "person.2.fill")
                             .font(.system(size: size * 0.72, weight: .bold))
                     } else if let asset = XmageCardIcon.assetName(for: icon.iconType),
                               let image = UIImage(named: asset) {
@@ -376,7 +385,7 @@ private struct BattlefieldAbilityBadges: View {
             }
             if plan.hiddenCount > 0 {
                 Text("+\(plan.hiddenCount)")
-                    .font(.system(size: max(7, size * 0.55), weight: .black))
+                    .font(.board(max(7, size * 0.55), .black))
                     .foregroundStyle(MagicPalette.iron)
                     .frame(width: size + 4, height: size + 4)
                     .background(MagicPalette.antiqueGold, in: Circle())
@@ -406,7 +415,7 @@ private struct CombatKeywordBadges: View {
 
     private func badge(_ text: String, size: CGFloat, style: (fill: Color, text: Color)) -> some View {
         Text(text)
-            .font(.system(size: size, weight: .black))
+            .font(.board(size, .black))
             .lineLimit(1).minimumScaleFactor(0.6)
             .foregroundStyle(style.text)
             .padding(.horizontal, 3.5).frame(height: size + 5)
@@ -436,6 +445,10 @@ struct ArenaBattlefieldCard: View {
     let zoneName: String
     let width: CGFloat
     let height: CGFloat
+    /// A pile's cards, for the new looks (today's board marks piles in BattlefieldRow).
+    var count = 1
+    @Environment(\.look) private var look
+    @Environment(\.lookSeen) private var seen
     @Environment(\.magicReduceMotion) private var reduceMotion
     /// Tavern table: parchment frame, ink banner and stat gems, like the board concept.
     @Environment(\.tavernBoard) private var tavern
@@ -447,6 +460,7 @@ struct ArenaBattlefieldCard: View {
     @Environment(\.cardFrames) private var cardFrames
     /// A mana payment is open: what can pay glows orange.
     @Environment(\.arenaPaying) private var paying
+    @Environment(\.untapWave) private var untapWave
 
     private var showsTapped: Bool { card.tapped == true && !(arena && card.isAttacking == true) }
 
@@ -551,7 +565,7 @@ struct ArenaBattlefieldCard: View {
             if !isTokenCard {
                 // On top, where a stack of lands or a card with an Aura over it still shows it.
                 Text(card.card.name)
-                    .font(.system(size: max(7, width * 0.1), weight: .bold, design: .serif))
+                    .font(.plaque(max(7, width * 0.1), .bold))
                     .foregroundStyle(Color(red: 0.98, green: 0.96, blue: 0.92))
                     .shadow(color: .black, radius: 1.2, y: 0.5)
                     .lineLimit(1).minimumScaleFactor(0.75)
@@ -597,7 +611,7 @@ struct ArenaBattlefieldCard: View {
         let fill = battle ? [Color(red: 0.78, green: 0.22, blue: 0.14), Color(red: 0.42, green: 0.08, blue: 0.05)]
                           : [tileInk.accent.opacity(0.45), .clear]
         return Text("\(value)")
-            .font(.system(size: max(9, width * 0.17), weight: .heavy, design: .serif))
+            .font(.plaque(max(9, width * 0.17), .heavy))
             .monospacedDigit()
             .lineLimit(1).minimumScaleFactor(0.6)
             .foregroundStyle(.white)
@@ -620,7 +634,7 @@ struct ArenaBattlefieldCard: View {
             Text(toughness).foregroundStyle((card.damage ?? 0) > 0 ? Color(red: 1, green: 0.48, blue: 0.4) : text)
         }
         .foregroundStyle(text)
-        .font(.system(size: max(10, width * 0.18), weight: .heavy, design: .serif))
+        .font(.plaque(max(10, width * 0.18), .heavy))
         .monospacedDigit()
         .lineLimit(1).minimumScaleFactor(0.6)
         .padding(.horizontal, width * 0.055)
@@ -662,7 +676,7 @@ struct ArenaBattlefieldCard: View {
                 ZStack {
                     Image(uiImage: ribbon).resizable().interpolation(.high)
                     Text(card.card.name)
-                        .font(.system(size: max(7.5, width * 0.105), weight: .bold, design: .serif))
+                        .font(.plaque(max(7.5, width * 0.105), .bold))
                         .foregroundStyle(Self.tavernInk)
                         .lineLimit(1).minimumScaleFactor(0.55)
                         .frame(width: ribbonWidth * 0.62)
@@ -681,7 +695,7 @@ struct ArenaBattlefieldCard: View {
                     }
                     Spacer(minLength: 0)
                     if card.isCreature && card.summoningSickness == true {
-                        Image(systemName: "hourglass").font(.system(size: max(8, width * 0.12), weight: .bold))
+                        Image(sign: "hourglass").font(.system(size: max(8, width * 0.12), weight: .bold))
                             .foregroundStyle(Color(red: 1, green: 0.86, blue: 0.56))
                             .shadow(color: .black, radius: 1)
                             .padding(.bottom, height * 0.03)
@@ -703,7 +717,7 @@ struct ArenaBattlefieldCard: View {
             ZStack {
                 Image(uiImage: image).resizable().interpolation(.high)
                 Text(value)
-                    .font(.system(size: gemWidth * 0.52, weight: .black, design: .serif))
+                    .font(.plaque(gemWidth * 0.52, .black))
                     .foregroundStyle(.white)
                     .lineLimit(1).minimumScaleFactor(0.5)
                     .shadow(color: .black.opacity(0.9), radius: 1, y: 1)
@@ -732,7 +746,7 @@ struct ArenaBattlefieldCard: View {
                 .overlay(RoundedRectangle(cornerRadius: 3.5).strokeBorder(TavernPalette.brassLine, lineWidth: 1.1).padding(-1.6))
                 .padding(4)
             Text(card.card.name)
-                .font(.system(size: max(8, width * 0.115), weight: .semibold, design: .serif))
+                .font(.plaque(max(8, width * 0.115), .semibold))
                 .foregroundStyle(Self.tavernInk)
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .padding(.horizontal, 5)
@@ -760,7 +774,7 @@ struct ArenaBattlefieldCard: View {
                     }
                     Spacer(minLength: 0)
                     if card.isCreature && card.summoningSickness == true {
-                        Image(systemName: "hourglass").font(.system(size: 10, weight: .bold))
+                        Image(sign: "hourglass").font(.system(size: 10, weight: .bold))
                             .foregroundStyle(Color(red: 1, green: 0.86, blue: 0.56))
                             .shadow(color: .black, radius: 1)
                     }
@@ -790,7 +804,7 @@ struct ArenaBattlefieldCard: View {
 
     private func statGem(_ value: String, color: Color) -> some View {
         Text(value)
-            .font(.system(size: max(10, width * 0.15), weight: .heavy, design: .serif))
+            .font(.plaque(max(10, width * 0.15), .heavy))
             .foregroundStyle(.white)
             .lineLimit(1).minimumScaleFactor(0.6)
             .frame(width: max(17, width * 0.25), height: max(17, width * 0.25))
@@ -843,6 +857,47 @@ struct ArenaBattlefieldCard: View {
 
     var body: some View {
         Group {
+            if look == .today { todayBody } else { lookBody }
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityDescription)
+        .accessibilityValue(((card.isPhasedOut ? ["Phased out; inspect only"] : []) +
+                             card.visibleXmageIcons.map(BattlefieldAbilityBadgePlan.accessibleName(for:))).joined(separator: ", "))
+        .accessibilityIdentifier(card.accessibilityIdentifier(zoneName: zoneName))
+        .accessibilityAddTraits(.isButton)
+    }
+
+    /// The new looks (docs/THEMES.md): the same facts, drawn by the look.
+    private var lookBody: some View {
+        LookPermanent(model: LookPermanentModel(card: card, zoneName: zoneName, size: CGSize(width: width, height: height), mark: lookMark,
+                                                tapped: showsTapped, sick: card.isCreature && card.summoningSickness == true,
+                                                commander: BattlefieldRow.isCommander(card), count: count, seen: seen))
+            .frame(width: width, height: height)
+            .opacity(card.isPhasedOut ? 0.42 : 1)
+            .animation(tapAnimation, value: card.tapped)
+    }
+
+    /// Tapping is at once; a row that untaps together does it as a wave (BoardFXWave).
+    private var tapAnimation: Animation? {
+        reduceMotion ? nil : .easeInOut(duration: BoardFXWave.turn).delay(card.tapped == true ? 0 : BoardFXWave.delay(untapWave[card.instanceId] ?? 0))
+    }
+
+    /// What today's glow says, in words. A land you may tap shows nothing until you pay: its border already speaks.
+    private var lookMark: LookPermanentModel.Mark {
+        guard !card.isPhasedOut else { return .none }
+        if selected { return .selected }
+        if card.isAttacking == true { return .attacking }
+        if !(card.blocking ?? []).isEmpty { return .blocking }
+        if targetable { return .target }
+        guard legal else { return .none }
+        if paying { return .payable }
+        if ability { return .ability }
+        return card.card.isLand && !card.isCreature ? .none : .playable
+    }
+
+    private var todayBody: some View {
+        Group {
         if plainTile {
             plainFace
         } else if tavernFrame {
@@ -850,7 +905,7 @@ struct ArenaBattlefieldCard: View {
         } else {
         VStack(spacing: 0) {
             Text(card.card.name)
-                .font(.system(size: max(8, width * 0.115), weight: .semibold, design: .serif))
+                .font(.plaque(max(8, width * 0.115), .semibold))
                 .foregroundStyle(tavern ? Self.tavernInk : .white)
                 .lineLimit(1).minimumScaleFactor(0.62)
                 .frame(maxWidth: .infinity, alignment: tavern ? .center : .leading).padding(.horizontal, 3)
@@ -874,7 +929,7 @@ struct ArenaBattlefieldCard: View {
                     }
                     Spacer(minLength: 0)
                     if card.isCreature && card.summoningSickness == true {
-                        Image(systemName: "hourglass").font(.system(size: 10, weight: .bold))
+                        Image(sign: "hourglass").font(.system(size: 10, weight: .bold))
                             .foregroundStyle(Color(red: 0.55, green: 0.32, blue: 0.08))
                     }
                     Spacer(minLength: 0)
@@ -887,14 +942,14 @@ struct ArenaBattlefieldCard: View {
             } else if showsFooter {
                 HStack(spacing: 2) {
                     if card.isCreature && card.summoningSickness == true {
-                        Image(systemName: "hourglass").foregroundStyle(MagicPalette.warningAmber)
+                        Image(sign: "hourglass").foregroundStyle(MagicPalette.warningAmber)
                     }
                     Spacer(minLength: 0)
                     if card.showsPowerToughness, let power = card.displayPower, let toughness = card.displayToughness {
-                        Text("\(power)/\(toughness)").font(.system(size: max(11, width * 0.17), weight: .black, design: .rounded))
+                        Text("\(power)/\(toughness)").font(.board(max(11, width * 0.17), .black, design: .rounded))
                     }
                 }
-                .font(.system(size: 10, weight: .bold))
+                .font(.board(10, .bold))
                 .padding(.horizontal, 4).frame(height: 20)
             }
         }
@@ -941,7 +996,7 @@ struct ArenaBattlefieldCard: View {
             // A token copy says so inside its frame, under the arch (Caleb, 2026-10-21: "oken copy" ran off the crop).
             if arena && card.tokenCopySourceName != nil && (plainTile || framedTavern) {
                 Text("COPY")
-                    .font(.system(size: max(6.5, width * 0.1), weight: .heavy, design: .serif))
+                    .font(.plaque(max(6.5, width * 0.1), .heavy))
                     .tracking(0.8)
                     .foregroundStyle(MagicPalette.antiqueGold)
                     .lineLimit(1).fixedSize()
@@ -963,7 +1018,7 @@ struct ArenaBattlefieldCard: View {
         }
         .overlay {
             if arena && showsTapped {
-                Image(systemName: "arrow.clockwise")
+                Image(sign: "arrow.clockwise")
                     .font(.system(size: width * 0.42, weight: .bold))
                     .foregroundStyle(.white.opacity(0.55))
                     .shadow(color: .black.opacity(0.7), radius: 2)
@@ -973,7 +1028,7 @@ struct ArenaBattlefieldCard: View {
         }
         .overlay(alignment: .bottomTrailing) {
             if card.tapped == true && !arena {
-                Image(systemName: "arrow.turn.down.right")
+                Image(sign: "arrow.turn.down.right")
                     .font(.system(size: max(8, width * 0.12), weight: .black))
                     .foregroundStyle(MagicPalette.parchment)
                     .frame(width: max(15, width * 0.24), height: max(15, width * 0.24))
@@ -1037,21 +1092,14 @@ struct ArenaBattlefieldCard: View {
         .opacity(card.isPhasedOut ? 0.42 : 1)
         .overlay(alignment: .center) {
             if card.isPhasedOut {
-                Text("Phased out").font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
+                Text("Phased out").font(.board(10, .bold)).foregroundStyle(.white)
                     .padding(3).background(.black.opacity(0.88), in: Capsule()).allowsHitTesting(false)
             }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: card.isPhasedOut)
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: card.tapped)
+        .animation(tapAnimation, value: card.tapped)
         // On the Arena table the tile lies on the table with the plate's own camera (ArenaTableLean).
         .modifier(ArenaTableLeanEffect())
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityDescription)
-        .accessibilityValue(((card.isPhasedOut ? ["Phased out; inspect only"] : []) +
-                             card.visibleXmageIcons.map(BattlefieldAbilityBadgePlan.accessibleName(for:))).joined(separator: ", "))
-        .accessibilityIdentifier(card.accessibilityIdentifier(zoneName: zoneName))
-        .accessibilityAddTraits(.isButton)
     }
 }
 
@@ -1148,7 +1196,7 @@ struct CombatEdgeIndicators: View {
                     }
                 } label: {
                     ZStack(alignment: .topTrailing) {
-                        Image(systemName: "figure.fencing")
+                        Image(sign: "figure.fencing")
                             .font(.system(size: 13, weight: .bold))
                             .foregroundStyle(Color(red: 1, green: 0.55, blue: 0.4))
                             .frame(width: 30, height: 30)
@@ -1170,7 +1218,7 @@ struct CombatEdgeIndicators: View {
                 }
             } label: {
                 ZStack(alignment: .topTrailing) {
-                    Image(systemName: "arrow.left.and.right.circle.fill")
+                    Image(sign: "arrow.left.and.right.circle.fill")
                         .font(.system(size: 24)).foregroundStyle(.white, Color.red)
                         .frame(width: 44, height: 44)
                     if members.count > 1 { Text("\(members.count)").font(.caption2.bold()).padding(3).background(.black, in: Circle()) }
@@ -1289,10 +1337,16 @@ struct TavernArtCrop: View {
         if artAlone {
             ArtWindow(focus: 0.3) {
                 NativeCardArtworkView(card: card, variant: .board, contentMode: .fill, artOnly: true) { _, _ in
-                    ArenaColorGlass(colors: ArenaCardFace.colors(card))
+                    ArenaColorGlass(colors: ArenaCardFace.colors(card)).overlay { if LookSkin.look != .today, card.card.typeLine.contains("Land") { landName } }
                 }
             }
         } else { crop }
+    }
+
+    /// A new look's land wears no name, so until its picture is there it says what it is.
+    private var landName: some View {
+        Text(card.card.name).font(ArenaMenuStyle.label(10, .semibold)).foregroundStyle(.white).multilineTextAlignment(.center)
+            .lineLimit(3).minimumScaleFactor(0.6).padding(.horizontal, 5)
     }
 
     private var crop: some View {
@@ -1313,7 +1367,7 @@ struct TavernArtCrop: View {
                 ZStack {
                     LinearGradient(colors: [Color(red: 0.20, green: 0.24, blue: 0.17), Color(red: 0.09, green: 0.10, blue: 0.08)],
                                    startPoint: .top, endPoint: .bottom)
-                    Image(systemName: "sparkle")
+                    Image(sign: "sparkle")
                         .font(.system(size: min(window.width, window.height) * 0.32, weight: .light))
                         .foregroundStyle(BrandTheme.brassGradient)
                         .opacity(0.7)

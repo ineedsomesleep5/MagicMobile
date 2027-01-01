@@ -15,7 +15,7 @@ struct SocialNotice: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 20).padding(.vertical, 11)
                 .frame(minHeight: 44)
-                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color(red: 0.10, green: 0.105, blue: 0.13)))
+                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(LookSkin.current.light ? LookSkin.current.glassTop : Color(red: 0.10, green: 0.105, blue: 0.13)))
                 .shadow(color: .black.opacity(0.6), radius: 12, y: 4)
         }
         .buttonStyle(.plain)

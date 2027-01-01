@@ -356,6 +356,43 @@ class RankedParityTest {
         }
     }
 
+    // counter-cases.json: decks that answer the player's (aiDeckPool.test.ts, RankedStandingTests.swift).
+    private val counterCases = Json.parseToJsonElement(File(repo, "apps/android/core/src/test/resources/parity/counter-cases.json").readText()).jsonObject
+
+    private fun style(row: JsonObject) = DeckStyle(int(row, "creatures"), int(row, "tokens"), int(row, "gear"), int(row, "cheap"), int(row, "counterspells"))
+
+    @Test fun answeringDecksAsTheCasesSay() {
+        val counted = counterCases["style"]!!.jsonObject
+        val cards = counted["cards"]!!.jsonArray.map { it.jsonObject }
+        val deck = Deck("Style", cards.map { io.magicmobile.android.core.CardEntry(str(it, "name"), int(it, "quantity"), str(it, "section")) })
+        val found = DeckStyle.of(deck) { name ->
+            cards.firstOrNull { str(it, "name") == name && it["unknown"] == null }?.let {
+                io.magicmobile.android.core.CardInfo(name, "", "", it["typeLine"]?.jsonPrimitive?.content, it["oracleText"]?.jsonPrimitive?.content, null, null,
+                    manaValue = it["manaValue"]?.jsonPrimitive?.doubleOrNull)
+            }
+        }
+        assertEquals(style(counted["expect"]!!.jsonObject), found)
+        val counter = AIDeckPool.parseCounter(counterCases["counter"]!!.jsonObject)
+        for (item in counterCases["harder"]!!.jsonArray.map { it.jsonObject }) {
+            assertEquals(str(item, "deck"), item["expect"]!!.jsonPrimitive.double, counter.harder(str(item, "deck"), style(item["style"]!!.jsonObject)), 1e-8)
+        }
+        val decks = counterCases["decks"]!!.jsonArray.map { it.jsonObject }.map {
+            AIDeck(str(it, "id"), str(it, "id"), "", "", str(it, "commander"), CommanderBracket.clamping(int(it, "bracket")),
+                Deck(str(it, "id"), emptyList()), it["power"]!!.jsonPrimitive.doubleOrNull)
+        }
+        for (item in counterCases["picks"]!!.jsonArray.map { it.jsonObject }) {
+            val pick = AIDeckPool.pickByPower(item["target"]!!.jsonPrimitive.double, int(item, "maxBracket"), item["avoid"]?.jsonPrimitive?.content,
+                item["recent"]!!.jsonArray.map { it.jsonPrimitive.content }, decks, int(item, "closest"),
+                item["style"]?.jsonObject?.let(::style), counter) { int(item, "roll") }
+            assertEquals(str(item, "name"), str(item, "expect"), pick?.id)
+        }
+    }
+
+    @Test fun everyAIDeckSaysWhatItAnswers() {
+        val power = AIDeckPool.parsePower(File(repo, "apps/ios/MagicMobile/Resources/ai-decks.json").readText())!!
+        assertEquals(power.decks.keys, power.counter!!.decks.keys)
+    }
+
     @Test fun everyAIDeckShipsAPower() {
         val power = AIDeckPool.parsePower(File(repo, "apps/ios/MagicMobile/Resources/ai-decks.json").readText())!!
         for (deck in pool) assertTrue(deck.id, (power.decks[deck.id] ?: 0.0) >= 1.0)

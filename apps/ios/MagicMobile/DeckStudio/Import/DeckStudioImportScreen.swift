@@ -85,7 +85,8 @@ struct DeckStudioImportScreen: View {
                                     reviewed
                                 }.padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 24).frame(maxWidth: 720).frame(maxWidth: .infinity)
                             }
-                            .safeAreaInset(edge: .bottom, spacing: 0) { VStack(spacing: 0) { if preview == nil { reviewButton.padding(.horizontal, 16).padding(.vertical, 12) }; confirmButton }.background(ArenaGlass.ground) }
+                            .safeAreaInset(edge: .bottom, spacing: 0) { VStack(spacing: 0) { if preview == nil { reviewButton.padding(.horizontal, 16).padding(.vertical, 12) }; confirmButton }
+                                .background { if LookSkin.look == .today { ArenaGlass.ground } else { PageFootFade().padding(.top, -14) } } }
                         }
                     }
                 }
@@ -121,13 +122,13 @@ struct DeckStudioImportScreen: View {
             .task { metadata = await Task.detached(priority: .userInitiated) { try? NativeDeckMetadataCatalogue.bundled() }.value }
             .task(id: commanderQuery) { await suggestCommanders() }
             .onDisappear { task?.cancel(); listTask?.cancel(); validation.cancelPending() }
-        }.foregroundStyle(DeckStudioPalette.ink).tint(DeckStudioPalette.accent).preferredColorScheme(.dark)
+        }.foregroundStyle(DeckStudioPalette.ink).tint(DeckStudioPalette.accent).preferredColorScheme(ArenaMenuStyle.scheme)
         .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { wide = $0 }
     }
     /// The page's head: back, and its name.
     private var importHead: some View {
         HStack(spacing: 12) {
-            Button { task?.cancel(); validation.cancelPending(); leave() } label: { Label("Cancel", systemImage: "chevron.left") }
+            Button { task?.cancel(); validation.cancelPending(); leave() } label: { Label("Cancel", sign: "chevron.left") }
                 .buttonStyle(GlassRoundButtonStyle()).disabled(saving).accessibilityIdentifier("deckStudio.import.cancel")
             Text("Import deck").font(ArenaMenuStyle.title(27)).accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
@@ -241,9 +242,9 @@ struct DeckStudioImportScreen: View {
                 .disabled(busy || listing || archidektUser.trimmingCharacters(in: .whitespaces).isEmpty)
                 .accessibilityIdentifier("deckStudio.import.archidekt.find")
         }
-        Toggle("Leave out the sideboard and maybeboard", isOn: $excludeSideboards).font(.system(size: 15))
+        Toggle("Leave out the sideboard and maybeboard", isOn: $excludeSideboards).font(ArenaMenuStyle.label(15))
         Text("Shows that account's public decks. This contacts Archidekt.")
-            .font(.system(size: 13)).foregroundStyle(DeckStudioPalette.secondaryInk)
+            .font(ArenaMenuStyle.label(13)).foregroundStyle(DeckStudioPalette.secondaryInk)
         if listing { ProgressView("Asking Archidekt…") }
         if archidektSearched && archidektDecks.isEmpty && !listing {
             Text("No public decks found for \"\(archidektUser.trimmingCharacters(in: .whitespaces))\".").font(.callout)
@@ -259,7 +260,7 @@ struct DeckStudioImportScreen: View {
             ForEach(archidektDecks) { deck in
                 Button { if picked.contains(deck.id) { picked.remove(deck.id) } else { picked.insert(deck.id) } } label: {
                     HStack(spacing: 12) {
-                        Image(systemName: picked.contains(deck.id) ? "checkmark.circle.fill" : "circle").font(.title3)
+                        Image(sign: picked.contains(deck.id) ? "checkmark.circle.fill" : "circle").font(.title3)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(deck.name).font(.subheadline.weight(.medium)).multilineTextAlignment(.leading)
                             Text([deck.size.map { "\($0) cards" }, deck.updatedDay.map { "updated \($0)" }].compactMap { $0 }.joined(separator: " · "))
@@ -287,9 +288,9 @@ struct DeckStudioImportScreen: View {
                 ForEach(Array(batch.enumerated()), id: \.offset) { _, item in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         switch item.outcome {
-                        case .waiting: Image(systemName: "clock")
-                        case .saved: Image(systemName: "checkmark.circle")
-                        case .failed: Image(systemName: "exclamationmark.triangle")
+                        case .waiting: Image(sign: "clock")
+                        case .saved: Image(sign: "checkmark.circle")
+                        case .failed: Image(sign: "exclamationmark.triangle")
                         }
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.name).font(.subheadline)
@@ -355,27 +356,27 @@ struct DeckStudioImportScreen: View {
     private var inputPanel: some View {
         VStack(alignment: .leading, spacing: 12) {
             if method == "Paste" {
-                TextEditor(text: $text).font(.system(size: 15, design: .monospaced)).frame(minHeight: 230)
+                TextEditor(text: $text).font(.board(15, design: .monospaced)).frame(minHeight: 230)
                     .scrollContentBackground(.hidden).padding(12).grimoireField(cornerRadius: 18)
                     .textInputAutocapitalization(.never).autocorrectionDisabled().accessibilityLabel("Decklist text")
                     // What a list looks like, until there is one.
                     .overlay(alignment: .topLeading) {
                         if text.isEmpty {
-                            Text("1 Sol Ring\n1 Command Tower\n10 Forest").font(.system(size: 15, design: .monospaced)).foregroundStyle(ArenaMenuStyle.text.opacity(0.32))
+                            Text("1 Sol Ring\n1 Command Tower\n10 Forest").font(.board(15, design: .monospaced)).foregroundStyle(ArenaMenuStyle.text.opacity(0.32))
                                 .padding(.horizontal, 17).padding(.vertical, 20).allowsHitTesting(false).accessibilityHidden(true)
                         }
                     }
                 HStack(spacing: 10) {
-                    Button("Paste", systemImage: "doc.on.clipboard") { if let copied = UIPasteboard.general.string { text = copied } }
+                    Button("Paste", sign: "doc.on.clipboard") { if let copied = UIPasteboard.general.string { text = copied } }
                         .buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 15, fullWidth: true)).accessibilityLabel("Paste from the clipboard")
-                    Button("Choose file", systemImage: "doc") { filePicker = true }.buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 15, fullWidth: true))
+                    Button("Choose file", sign: "doc") { filePicker = true }.buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 15, fullWidth: true))
                 }
                 Text("Name").font(ArenaMenuStyle.title(19)).padding(.top, 12)
                 TextField("Deck name", text: $name).textFieldStyle(GrimoireFieldStyle())
             } else if method == "Link" {
                 TextField("Archidekt or Moxfield link", text: $link)
                     .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().textFieldStyle(GrimoireFieldStyle())
-                Toggle("Leave out the sideboard and maybeboard", isOn: $excludeSideboards).font(.system(size: 15))
+                Toggle("Leave out the sideboard and maybeboard", isOn: $excludeSideboards).font(ArenaMenuStyle.label(15))
             } else {
                 archidektPicker
             }
@@ -393,7 +394,7 @@ struct DeckStudioImportScreen: View {
                 }
                 if !preview.unresolvedNames.isEmpty {
                     Text("Not in MagicMobile yet: \(preview.unresolvedNames.prefix(4).joined(separator: ", "))\(preview.unresolvedNames.count > 4 ? "…" : "")")
-                        .font(.system(size: 14)).foregroundStyle(DeckStudioPalette.warning)
+                        .font(ArenaMenuStyle.label(14)).foregroundStyle(DeckStudioPalette.warning)
                 }
                 DisclosureGroup("All cards") {
                     ForEach(draft.rows) { row in

@@ -37,7 +37,7 @@ struct PlayerPortrait: View {
         }
         .overlay(alignment: .bottom) {
             if player.isOut {
-                Image(systemName: "skull.fill")
+                Image(sign: "skull.fill")
                     .font(.system(size: size * 0.3, weight: .bold))
                     .foregroundStyle(.white)
                     .padding(3)
@@ -55,7 +55,7 @@ struct PlayerPortrait: View {
 
     private var initials: some View {
         Text(String((player.displayName ?? "?").prefix(1)).uppercased())
-            .font(.system(size: size * 0.44, weight: .black, design: .rounded))
+            .font(.board(size * 0.44, .black, design: .rounded))
             .foregroundStyle(MagicPalette.parchment)
     }
 }

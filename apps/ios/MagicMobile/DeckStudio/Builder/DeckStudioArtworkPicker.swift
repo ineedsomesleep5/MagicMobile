@@ -43,14 +43,14 @@ struct DeckStudioArtworkPicker: View {
             .background(GrimoirePaper())
             .binderLeaf("Choose artwork", trailing: BinderLeafAction(title: "Done", identifier: "deckStudio.artwork.done") { dismiss() })
         }
-        .foregroundStyle(DeckStudioPalette.ink).preferredColorScheme(.dark).grimoirePage(.loose)
+        .foregroundStyle(DeckStudioPalette.ink).preferredColorScheme(ArenaMenuStyle.scheme).grimoirePage(.loose)
         .task(id: remoteArtwork) { if remoteArtwork, !loaded { await load(next: 1) } }
         .accessibilityIdentifier("deckStudio.artwork.picker")
     }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(name).font(.system(size: 22, weight: .bold, design: .serif)).fixedSize(horizontal: false, vertical: true)
+            Text(name).font(ArenaMenuStyle.title(22)).fixedSize(horizontal: false, vertical: true)
             Text(custom != nil ? "Showing your picture" : current.map { "Showing \($0.label)" } ?? "Showing the default artwork")
                 .font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(DeckStudioPalette.secondaryInk)
                 .accessibilityIdentifier("deckStudio.artwork.current")
@@ -128,13 +128,13 @@ struct DeckStudioArtworkPicker: View {
                     .overlay(shape.strokeBorder(selected ? DeckStudioPalette.accent : DeckStudioPalette.separator, lineWidth: selected ? 3 : 1))
                     .overlay(alignment: .topTrailing) {
                         if selected {
-                            Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(DeckStudioPalette.accent)
+                            Image(sign: "checkmark.circle.fill").font(.title3).foregroundStyle(DeckStudioPalette.accent)
                                 .background(Circle().fill(DeckStudioPalette.surfaceElevated)).padding(5)
                         }
                     }
                     .shadow(color: .black.opacity(0.3), radius: 3, y: 2)
-                Text(printing?.label ?? item.set.uppercased()).font(ArenaMenuStyle.font(12, .heavy))
-                Text(item.caption).font(ArenaMenuStyle.font(10, .regular)).foregroundStyle(DeckStudioPalette.secondaryInk)
+                Text(printing?.label ?? item.set.uppercased()).font(ArenaMenuStyle.small(12, .heavy))
+                Text(item.caption).font(ArenaMenuStyle.small(10, .regular)).foregroundStyle(DeckStudioPalette.secondaryInk)
                     .lineLimit(2).multilineTextAlignment(.center)
             }
         }
@@ -174,7 +174,7 @@ private struct PrintingThumbnail: View {
             if let image {
                 Image(uiImage: image).resizable().aspectRatio(contentMode: .fit)
             } else {
-                Image(systemName: failed ? "photo" : "rectangle.portrait").font(.title3).foregroundStyle(DeckStudioPalette.secondaryInk.opacity(0.5))
+                Image(sign: failed ? "photo" : "rectangle.portrait").font(.title3).foregroundStyle(DeckStudioPalette.secondaryInk.opacity(0.5))
             }
         }
         .accessibilityHidden(true)

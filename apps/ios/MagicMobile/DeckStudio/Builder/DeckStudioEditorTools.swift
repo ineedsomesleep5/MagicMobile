@@ -34,7 +34,7 @@ struct DeckStudioReplacementPicker: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 4) { Text(card.name).font(.subheadline); Text(card.typeLine ?? "Type unavailable").font(.caption).foregroundStyle(DeckStudioPalette.secondaryInk) }
                             .frame(minHeight: 44)
-                    }.listRowBackground(DeckStudioPalette.surface)
+                    }.bookRow()
                 }.scrollContentBackground(.hidden)
             }.background(GrimoirePaper())
                 .binderLeaf(commander ? "Change commander" : "Replace card", leading: BinderLeafAction(title: "Cancel") { dismiss() })
@@ -48,7 +48,7 @@ struct DeckStudioReplacementPicker: View {
                     guard !Task.isCancelled, captured == request else { return }
                     results = found
                 }
-        }.tint(DeckStudioPalette.accent).preferredColorScheme(.dark).grimoirePage(.loose)
+        }.tint(DeckStudioPalette.accent).preferredColorScheme(ArenaMenuStyle.scheme).grimoirePage(.loose)
     }
 }
 
@@ -74,7 +74,7 @@ struct DeckStudioBasicLandsSheet: View {
                          trailing: BinderLeafAction(title: "Apply", identifier: "deckStudio.basics.apply") {
                              if apply(values, draft) { dismiss() } else { error = "The draft changed or these counts exceed its limits. Nothing was partially applied." }
                          })
-        }.tint(DeckStudioPalette.accent).preferredColorScheme(.dark).grimoirePage(.loose)
+        }.tint(DeckStudioPalette.accent).preferredColorScheme(ArenaMenuStyle.scheme).grimoirePage(.loose)
     }
 }
 
@@ -127,7 +127,7 @@ struct DeckStudioCommanderFirstPicker: View {
             .scrollIndicators(.hidden).scrollDismissesKeyboard(.interactively).mask(ArenaScrollFade(depth: 28))
         }
         .padding(.horizontal, 18)
-        .background(ArenaGlass.ground.ignoresSafeArea()).presentationBackground(ArenaGlass.ground).presentationDragIndicator(.visible).preferredColorScheme(.dark)
+        .background(PageGround(page: .sheet)).presentationBackground { PageGround(page: .sheet) }.presentationDragIndicator(.visible).preferredColorScheme(ArenaMenuStyle.scheme)
         .task(id: Ask(query: query, colors: colors, ready: metadata != nil)) { await search() }
     }
 
@@ -237,7 +237,7 @@ struct DeckStudioTextEditorSheet: View {
                                 else { error = "The deck changed while you were editing, or this list exceeds its limits. Nothing was applied." }
                             }
                         } ?? (unsupported ? nil : BinderLeafAction(title: DeckStudioPlayText.reviewChanges, identifier: "deckStudio.textEditor.review") { prepareReview() }))
-        }.tint(DeckStudioPalette.accent).foregroundStyle(DeckStudioPalette.ink).preferredColorScheme(.dark).grimoirePage(.loose)
+        }.tint(DeckStudioPalette.accent).foregroundStyle(DeckStudioPalette.ink).preferredColorScheme(ArenaMenuStyle.scheme).grimoirePage(.loose)
     }
     private func prepareReview() {
         do {
@@ -256,7 +256,7 @@ struct DeckStudioPreflightBar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("\(preflight.count)/\(DeckStudioPreflight.targetCount)").font(.system(size: 17, weight: .heavy, design: .serif).monospacedDigit())
+                Text("\(preflight.count)/\(DeckStudioPreflight.targetCount)").font(ArenaMenuStyle.title(17, .heavy).monospacedDigit())
                     .foregroundStyle(DeckStudioPalette.ink)
                     .accessibilityLabel("\(CardCountText.label(preflight.count)) of \(DeckStudioPreflight.targetCount)")
                 // One line, still honest: it is a quick check, and XMage decides (the judge, 2026-10-22: no separate caption).
@@ -374,16 +374,16 @@ struct DeckStudioQuickAddBar: View {
     }
     private var field: some View {
         HStack(spacing: 4) {
-            Image(systemName: "plus.magnifyingglass").foregroundStyle(binder ? Binder.brassLight : DeckStudioPalette.secondaryInk).accessibilityHidden(true)
+            Image(sign: "plus.magnifyingglass").foregroundStyle(binder && !LookSkin.current.light ? Binder.brassLight : DeckStudioPalette.secondaryInk).accessibilityHidden(true)
             TextField(DeckStudioPlayText.quickAdd, text: $text,
-                      prompt: binder ? Text(DeckStudioPlayText.quickAdd).foregroundStyle(TavernPalette.parchment.opacity(0.5)) : nil)
-                .foregroundStyle(binder ? TavernPalette.parchment : DeckStudioPalette.ink).tint(binder ? Binder.brassLight : DeckStudioPalette.ink)
+                      prompt: binder ? Text(DeckStudioPlayText.quickAdd).foregroundStyle(LookSkin.current.light ? ArenaMenuStyle.dim : TavernPalette.parchment.opacity(0.5)) : nil)
+                .foregroundStyle(binder && !LookSkin.current.light ? TavernPalette.parchment : DeckStudioPalette.ink).tint(binder && !LookSkin.current.light ? Binder.brassLight : DeckStudioPalette.ink)
                 .autocorrectionDisabled().textInputAutocapitalization(.words)
                 .focused($focused).submitLabel(.done)
                 .onSubmit { commit(nil); DispatchQueue.main.async { focused = true } }
                 .accessibilityIdentifier("deckStudio.quickAdd")
             if !text.isEmpty {
-                Button { text = "" } label: { Image(systemName: "xmark.circle.fill").frame(width: 32, height: 44) }
+                Button { text = "" } label: { Image(sign: "xmark.circle.fill").frame(width: 32, height: 44) }
                     .buttonStyle(.plain).foregroundStyle(DeckStudioPalette.secondaryInk)
                     .accessibilityLabel("Clear quick add")
             }
@@ -419,12 +419,12 @@ struct DeckStudioQuickAddBar: View {
     }
     @ViewBuilder private var addCardsButton: some View {
         if binder {
-            Button(action: openSearch) { Label(DeckStudioPlayText.addCards, systemImage: "plus").fixedSize(horizontal: true, vertical: false) }
+            Button(action: openSearch) { Label(DeckStudioPlayText.addCards, sign: "plus").fixedSize(horizontal: true, vertical: false) }
                 .buttonStyle(BinderPlaqueButtonStyle())
                 .accessibilityIdentifier("deckStudio.addCards")
         } else {
         Button(action: openSearch) {
-            Label(DeckStudioPlayText.addCards, systemImage: "plus").font(.subheadline.weight(.semibold)).lineLimit(1)
+            Label(DeckStudioPlayText.addCards, sign: "plus").font(.subheadline.weight(.semibold)).lineLimit(1)
                 .padding(.horizontal, 12).frame(minHeight: DeckStudioMetrics.controlHeight)
                 .foregroundStyle(DeckStudioPalette.surfaceElevated)
                 .background(DeckStudioPalette.ink, in: RoundedRectangle(cornerRadius: DeckStudioMetrics.controlRadius))
@@ -489,7 +489,7 @@ struct DeckStudioBulkBar: View {
     }
     private func action(_ title: String, _ icon: String, tint: Color) -> some View {
         VStack(spacing: 2) {
-            Image(systemName: icon).font(.body.weight(.semibold))
+            Image(sign: icon).font(.body.weight(.semibold))
             Text(title).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
         }.foregroundStyle(tint).frame(maxWidth: .infinity, minHeight: DeckStudioMetrics.controlHeight)
             .background(DeckStudioPalette.surfaceElevated, in: RoundedRectangle(cornerRadius: DeckStudioMetrics.controlRadius))

@@ -74,7 +74,7 @@ private struct BinderOverlayHostModifier: ViewModifier {
                     let size = proxy.size
                     ZStack(alignment: .topLeading) {
                         if let menu = host.menu {
-                            Color.black.opacity(0.06)
+                            (LookSkin.look == .today ? Color.black.opacity(0.06) : ArenaDim.color.opacity(0.58))
                                 .contentShape(Rectangle())
                                 .onTapGesture { host.dismissMenu() }
                                 .accessibilityHidden(true)
@@ -83,7 +83,7 @@ private struct BinderOverlayHostModifier: ViewModifier {
                                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
                         }
                         if let dialog = host.dialog {
-                            Color.black.opacity(0.35)
+                            (LookSkin.look == .today ? Color.black.opacity(0.35) : ArenaDim.color.opacity(0.58))
                                 .contentShape(Rectangle())
                                 .onTapGesture { if dialog.cancel { host.dismissDialog() } }
                                 .accessibilityHidden(true)
@@ -119,16 +119,17 @@ private struct BinderMenuCard: View {
         let below = container.height - anchor.maxY
         let downward = below >= 280 || below >= anchor.minY
         let room = max(120, (downward ? below : anchor.minY) - 24)
-        let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 11, style: .continuous), own = LookSkin.look != .today
         // As tall as its rows, or as tall as there is room for and scrolling beyond that.
         let card = BinderMenuHeight(width: width, maxHeight: room) {
             rows.hidden().accessibilityHidden(true)
             ScrollView { rows }.scrollBounceBehavior(.basedOnSize)
         }
-        .background { LinearGradient(colors: [ArenaGlass.top.opacity(0.98), ArenaGlass.bottom.opacity(0.98)], startPoint: .top, endPoint: .bottom) }
-        .clipShape(shape)
-        .overlay(shape.strokeBorder(ArenaGlass.hairline, lineWidth: 1))
-        .shadow(color: .black.opacity(0.6), radius: 14, y: 6)
+        .background { if !own { LinearGradient(colors: [ArenaGlass.top.opacity(0.98), ArenaGlass.bottom.opacity(0.98)], startPoint: .top, endPoint: .bottom) } }
+        .clipShape(own ? LookPanel.outline(.menu) : AnyShape(shape))
+        .overlay { if !own { shape.strokeBorder(ArenaGlass.hairline, lineWidth: 1) } }
+        .background { if own { LookPanel(kind: .menu) } }
+        .shadow(color: .black.opacity(own ? 0 : 0.6), radius: 14, y: 6)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape) { dismiss() }
@@ -144,7 +145,8 @@ private struct BinderMenuCard: View {
 
     private var rows: some View {
         VStack(alignment: .leading, spacing: 0) { menu.content }
-            .padding(.vertical, 6)
+            // A look's panel has an edge of its own, torn or carved, which the rows keep clear of.
+            .padding(.vertical, LookSkin.look == .today ? 6 : 14).padding(.horizontal, LookSkin.look == .today ? 0 : 6)
     }
 }
 
@@ -248,7 +250,7 @@ private struct BinderContextMenu<Menu: View>: ViewModifier {
 /// Watches for a long press inside its own frame from the window, like the system's context menu: when it fires it
 /// cancels the touch for everything under it. A touch that lands on something presented over this view (a sheet)
 /// is not its own, so it is ignored.
-private struct BinderLongPressWatcher: UIViewRepresentable {
+struct BinderLongPressWatcher: UIViewRepresentable {
     let action: () -> Void
 
     func makeUIView(context: Context) -> WatcherView { WatcherView() }
@@ -333,7 +335,7 @@ struct BinderMenuRowLabel: View {
         HStack(spacing: 10) {
             Group {
                 if let mana { ManaSymbolView(symbol: mana, size: 20) }
-                else if let systemImage { Image(systemName: systemImage).font(.system(size: 14, weight: .semibold)) }
+                else if let systemImage { Image(sign: systemImage).font(.system(size: 14, weight: .semibold)) }
                 else { Color.clear }
             }
             .frame(width: 22)
@@ -345,7 +347,7 @@ struct BinderMenuRowLabel: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
             if checked {
-                Image(systemName: "checkmark").font(.system(size: 13, weight: .heavy)).foregroundStyle(DeckStudioPalette.accent)
+                Image(sign: "checkmark").font(.system(size: 13, weight: .heavy)).foregroundStyle(DeckStudioPalette.accent)
             }
         }
         .padding(.horizontal, 14)
@@ -358,7 +360,7 @@ private struct BinderMenuRowStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background(configuration.isPressed ? Color.white.opacity(0.08) : .clear)
+            .background(configuration.isPressed ? ArenaMenuStyle.veil(0.08) : .clear)
             .opacity(isEnabled ? 1 : 0.4)
     }
 }
@@ -437,7 +439,7 @@ struct BinderMenuHeading: View {
     init(_ title: String) { self.title = title }
     var body: some View {
         Text(title).textCase(.uppercase)
-            .font(ArenaMenuStyle.font(11, .heavy)).tracking(1)
+            .font(ArenaMenuStyle.small(11, .heavy)).tracking(1)
             .foregroundStyle(DeckStudioPalette.accent)
             .padding(.horizontal, 14).padding(.top, 10).padding(.bottom, 2)
             .accessibilityAddTraits(.isHeader)
@@ -504,7 +506,7 @@ struct BinderMenuSubmenu<Content: View>: View {
         Button { withAnimation(.easeOut(duration: 0.15)) { open.toggle() } } label: {
             HStack(spacing: 0) {
                 BinderMenuRowLabel(title: title, systemImage: systemImage)
-                Image(systemName: "chevron.down").font(.system(size: 11, weight: .heavy)).foregroundStyle(ArenaMenuStyle.gold)
+                Image(sign: "chevron.down").font(.system(size: 11, weight: .heavy)).foregroundStyle(ArenaMenuStyle.gold)
                     .rotationEffect(.degrees(open ? 180 : 0)).padding(.trailing, 14)
             }
         }
@@ -548,6 +550,10 @@ private struct BinderConfirmModifier<Actions: View>: ViewModifier {
                         host.dialog = nil
                     }
                 }
+        } else if LookSkin.look != .today {
+            content.lookFloat(isPresented: $isPresented, width: 340) {
+                BinderDialogCard(dialog: .init(title: title, message: message, actions: AnyView(actions()), cancel: cancel, dismissed: {})) { isPresented = false }
+            }
         } else {
             content.confirmationDialog(title, isPresented: $isPresented, titleVisibility: .visible) { actions() } message: {
                 if let message { Text(message) }
@@ -564,7 +570,7 @@ private struct BinderDialogCard: View {
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         VStack(spacing: 12) {
             Text(dialog.title)
-                .font(.system(size: 19, weight: .bold, design: .serif)).foregroundStyle(DeckStudioPalette.ink)
+                .font(ArenaMenuStyle.title(19)).foregroundStyle(DeckStudioPalette.ink)
                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             if let message = dialog.message {

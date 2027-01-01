@@ -35,6 +35,7 @@ enum GameBoardDesignPreviewState: String, CaseIterable, Identifiable {
     /// A card's "you may" trigger question over a pile of its triggers (Quest for the Goblin Lord): "Don't ask again".
     case mayTriggerPrompt = "may-trigger-prompt"
     case victory = "victory"
+    case defeat = "defeat"
     case spectating = "spectating"
     case fourPlayerSpectating = "four-player-spectating"
     case openingHand = "opening-hand"
@@ -56,11 +57,11 @@ struct GameBoardDesignPreviewLabel: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: "paintpalette.fill")
+            Image(sign: "paintpalette.fill")
             Text("DESIGN PREVIEW")
             Text(state.title)
         }
-        .font(.system(size: 9, weight: .black))
+        .font(ArenaMenuStyle.label(9, .black))
         .foregroundStyle(.black)
         .padding(.horizontal, 10)
         .padding(.vertical, 6)

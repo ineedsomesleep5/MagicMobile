@@ -19,7 +19,7 @@ enum BoardAppearancePreference {
 extension View {
     /// The one line the menus draw, under a row that stands on the page (Caleb, 2026-12-30: no boxes).
     func settingRule(_ drawn: Bool = true) -> some View {
-        overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(drawn ? 0.08 : 0)).frame(height: 1) }
+        overlay(alignment: .bottom) { Rectangle().fill(ArenaMenuStyle.veil(drawn ? 0.08 : 0)).frame(height: 1) }
     }
 }
 
@@ -42,7 +42,7 @@ struct SettingToggle: View {
 
     private var row: some View {
         HStack(spacing: 12) {
-            Text(title).font(.system(size: 16, weight: .medium)).foregroundStyle(ArenaMenuStyle.text)
+            Text(title).font(ArenaMenuStyle.label(16, .medium)).foregroundStyle(ArenaMenuStyle.text)
                 .lineLimit(2).minimumScaleFactor(0.85)
             Spacer(minLength: 8)
             SettingSwitchFace(isOn: isOn)
@@ -69,7 +69,11 @@ struct SettingSwitchFace: View {
                                             startPoint: .top, endPoint: .bottom)
 
     var body: some View {
-        Capsule().fill(isOn ? AnyShapeStyle(Self.lit) : AnyShapeStyle(Color.white.opacity(0.14)))
+        if LookSkin.look == .today { today } else { LookSwitch(isOn: isOn).frame(width: 50, height: 30).accessibilityHidden(true) }
+    }
+
+    private var today: some View {
+        Capsule().fill(isOn ? AnyShapeStyle(Self.lit) : AnyShapeStyle(ArenaMenuStyle.veil(0.14)))
             .frame(width: 50, height: 30)
             .overlay(alignment: isOn ? .trailing : .leading) {
                 Circle().fill(isOn ? Color.white : ArenaMenuStyle.text.opacity(0.62)).frame(width: 24, height: 24)
@@ -113,9 +117,15 @@ private struct SettingWord<Value: Hashable>: View {
             GameAudio.shared.play(.uiTap); GameHaptics.selection()
             withAnimation(.easeOut(duration: 0.2)) { selection = option.value }
         } label: {
-            Text(option.title).font(ArenaMenuStyle.title(size, .semibold)).foregroundStyle(on ? Color.white : ArenaMenuStyle.dim)
-                .lineLimit(1).fixedSize().padding(.vertical, 6)
-                .overlay(alignment: .bottom) { line(on) }
+            Group {
+                if LookSkin.look == .today {
+                    Text(option.title).font(ArenaMenuStyle.title(size, .semibold)).foregroundStyle(on ? Color.white : ArenaMenuStyle.dim)
+                        .lineLimit(1).fixedSize().padding(.vertical, 6)
+                        .overlay(alignment: .bottom) { line(on) }
+                } else {
+                    LookWord(title: option.title, on: on, size: size).fixedSize()
+                }
+            }
                 .frame(minHeight: 48).contentShape(Rectangle().inset(by: -8))
         }
         .buttonStyle(BrandPressStyle())
@@ -155,7 +165,7 @@ struct SettingChoice<Value: Hashable>: View {
     }
 
     private var name: some View {
-        Text(title).font(.system(size: 16, weight: .medium)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1)
+        Text(title).font(ArenaMenuStyle.label(16, .medium)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1)
     }
 }
 
@@ -166,9 +176,9 @@ struct SettingValue: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Text(title).font(.system(size: 16, weight: .medium)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).fixedSize()
+            Text(title).font(ArenaMenuStyle.label(16, .medium)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).fixedSize()
             Spacer(minLength: 8)
-            Text(value).font(.system(size: 15, weight: .semibold)).monospacedDigit().foregroundStyle(ArenaMenuStyle.gold)
+            Text(value).font(ArenaMenuStyle.label(15, .semibold)).monospacedDigit().foregroundStyle(ArenaMenuStyle.gold)
                 .lineLimit(1).minimumScaleFactor(0.75)
         }
         .frame(maxWidth: .infinity, minHeight: 52)
@@ -211,18 +221,23 @@ struct GameplayOptions: View {
 /// Board: the table you play on, how much of it moves, its cards, and the season pass's looks once you have earned one.
 struct BoardOptions: View {
     @AppStorage(BoardMode.key) private var mode = BoardMode.defaultValue
+    @AppStorage(AppLook.key) private var look = AppLook.today.rawValue
     @AppStorage(BoardFXLevel.key) private var effects = BoardFXLevel.defaultValue
     @AppStorage(MagicMotion.key) private var motion = MagicMotion.Setting.system.rawValue
 
     var body: some View {
         SettingColumns {
-            SettingChoice(title: String(localized: "Table"),
-                          options: BoardMode.allCases.map { ($0.rawValue, $0.title, "settings.boardMode.\($0.title)") }, selection: $mode)
+            // Only today's look has two tables.
+            if AppLook.resolved(look) == .today {
+                SettingChoice(title: String(localized: "Table"),
+                              options: BoardMode.allCases.map { ($0.rawValue, $0.title, "settings.boardMode.\($0.title)") }, selection: $mode)
+            }
             SettingChoice(title: String(localized: "Effects"),
                           options: BoardFXLevel.allCases.map { ($0.rawValue, $0.title, "settings.boardEffects.\($0.title)") }, selection: $effects)
             SettingChoice(title: String(localized: "Reduce Motion"),
                           options: MagicMotion.Setting.allCases.map { ($0.rawValue, $0.title, "settings.reduceMotion.\($0.title)") }, selection: $motion)
         } second: {
+            FullArtCardsToggle()
             CardFramesToggle()
             SeasonPassLooks()
         }
@@ -363,7 +378,7 @@ struct GamePerformanceSheet: View {
                 .environment(\.arenaPanelClose, { dismiss() })
             ScrollView {
                 Text(report)
-                    .font(.system(size: 13, design: .monospaced))
+                    .font(.board(13, design: .monospaced))
                     .foregroundStyle(ArenaMenuStyle.text)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
@@ -372,14 +387,14 @@ struct GamePerformanceSheet: View {
                     .padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 24)
             }
             .mask(ArenaScrollFade(depth: 22))
-            ShareLink(item: report) { Label("Share Report", systemImage: "square.and.arrow.up") }
+            ShareLink(item: report) { Label("Share Report", sign: "square.and.arrow.up") }
                 .buttonStyle(ArenaPlayButtonStyle(fontSize: 20))
                 .frame(maxWidth: 420).frame(height: 54)
                 .padding(.horizontal, 20).padding(.bottom, 10)
                 .accessibilityIdentifier("performance.share")
         }
-        .background(ArenaGlass.ground.ignoresSafeArea())
-        .preferredColorScheme(.dark)
+        .background(PageGround(page: .sheet))
+        .preferredColorScheme(ArenaMenuStyle.scheme)
     }
 }
 
@@ -400,13 +415,40 @@ struct CardFramesToggle: View {
     @AppStorage(BoardMode.key) private var mode = BoardMode.defaultValue
     @AppStorage(CardFramesPreference.hearthKey) private var hearth = CardFramesPreference.hearthDefault
     @AppStorage(CardFramesPreference.arenaKey) private var arena = CardFramesPreference.arenaDefault
+    @AppStorage(CardFramesPreference.tavernKey) private var tavern = CardFramesPreference.tavernDefault
+    @AppStorage(AppLook.key) private var look = AppLook.defaultValue
 
     var body: some View {
+        switch AppLook.resolved(look) {
+        case .today: today
+        case .tavern: SettingToggle(title: "Card Frames", isOn: $tavern, identifier: "settings.cardFrames").modifier(TavernSettingsPanel())
+        default: EmptyView()
+        }
+    }
+
+    @ViewBuilder private var today: some View {
         let isArena = BoardMode.resolved(mode) == .arena
         SettingToggle(title: "Card Frames", isOn: isArena ? $arena : $hearth, identifier: "settings.cardFrames",
                      subtitle: isArena ? "Tavern frames on the Arena board's battlefield cards. Off, they show the card's art without the frame."
                                        : "Tavern frames on Hearth's battlefield cards. Off, they show the card's art without the frame.")
             .modifier(TavernSettingsPanel())
+    }
+}
+
+/// Our own full-art card, or the real printed one, for every card you read in a game (CardDesign).
+struct FullArtCardsToggle: View {
+    @AppStorage(CardDesign.key) private var design = CardDesign.look
+    @AppStorage(AppLook.key) private var look = AppLook.defaultValue
+    @AppStorage(BoardMode.key) private var mode = BoardMode.defaultValue
+
+    var body: some View {
+        let look = AppLook.resolved(look)
+        // The Hearth board always shows the printed card.
+        if BoardMode.resolved(mode, look: look) == .arena {
+            SettingToggle(title: "Full-Art Cards", isOn: Binding(get: { design.fullArt(look) }, set: { design = $0 ? .fullArt : .printed }),
+                          identifier: "settings.fullArtCards")
+                .modifier(TavernSettingsPanel())
+        }
     }
 }
 
@@ -464,7 +506,7 @@ struct SmartAutoPassToggle: View {
             PlayRow(title: String(localized: "Phase Stops"), value: "", identifier: "settings.phaseStops", action: open)
                 .opacity(isOn ? 1 : 0.45)
         } else {
-            Button(action: open) { Label("Phase Stops", systemImage: "hand.raised.fill").frame(maxWidth: .infinity) }
+            Button(action: open) { Label("Phase Stops", sign: "hand.raised.fill").frame(maxWidth: .infinity) }
                 .buttonStyle(TavernButtonStyle(kind: .secondary, compact: true))
                 .accessibilityIdentifier("settings.phaseStops")
         }
@@ -516,7 +558,7 @@ struct PhaseStopsSheet: View {
         }
         .background { TavernSheetBackground() }
         .presentationDetents([.medium, .large])
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(ArenaMenuStyle.scheme)
     }
 
     private var tavernHeader: some View {
@@ -551,7 +593,7 @@ struct PhaseStopsGrid: View {
             // In the Arena look the grid speaks for itself (AGENTS.md: no helper text); off, it says why nothing stops.
             if !arena || !enabled {
                 Text(explanation)
-                    .font(arena ? ArenaMenuStyle.font(14, .medium) : .system(size: 13, design: .serif))
+                    .font(arena ? ArenaMenuStyle.font(14, .medium) : .board(13, design: .serif))
                     .foregroundStyle(arena ? ArenaMenuStyle.dim : TavernPalette.parchment.opacity(0.75))
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.bottom, 12)
@@ -594,7 +636,7 @@ private struct PhaseStopColumnTitle: View {
             if arena {
                 Text(text).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.dim)
             } else {
-                Text(text.uppercased()).font(.system(size: 10, weight: .heavy, design: .serif)).tracking(0.8)
+                Text(text.plated).font(ArenaMenuStyle.title(.plate(10), .heavy)).plated(0.8)
                     .foregroundStyle(BrandTheme.brassGradient)
             }
         }
@@ -613,7 +655,7 @@ private struct PhaseStopRow: View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Text(step.title)
-                    .font(arena ? .system(size: 16, weight: .medium) : .system(size: 15, weight: .semibold, design: .serif))
+                    .font(arena ? .board(16, .medium) : .plaque(15, .semibold))
                     .foregroundStyle(arena ? ArenaMenuStyle.text : TavernPalette.parchment)
                     .lineLimit(1).minimumScaleFactor(0.75)
                 Spacer(minLength: 8)
@@ -621,7 +663,7 @@ private struct PhaseStopRow: View {
                 PhaseStopButton(step: step, myTurn: false, isOn: stops.contains(OnDeviceSmartPass.stopKey(step, myTurn: false)), toggle: toggle)
             }
             .frame(minHeight: 48)
-            Rectangle().fill(arena ? Color.white.opacity(0.08) : TavernPalette.brass.opacity(0.35)).frame(height: 1)
+            Rectangle().fill(arena ? ArenaMenuStyle.veil(0.08) : TavernPalette.brass.opacity(0.35)).frame(height: 1)
         }
     }
 }
@@ -654,15 +696,15 @@ private struct PhaseStopButton: View {
     }
 
     private var disc: some View {
-        Circle().fill(isOn ? AnyShapeStyle(ArenaMenuStyle.orange) : AnyShapeStyle(Color.white.opacity(0.09)))
+        Circle().fill(isOn ? AnyShapeStyle(ArenaMenuStyle.orange) : AnyShapeStyle(ArenaMenuStyle.veil(0.09)))
             .frame(width: 34, height: 34)
-            .overlay { if isOn { Image(systemName: "hand.raised.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(.white) } }
+            .overlay { if isOn { Image(sign: "hand.raised.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(.white) } }
             .shadow(color: isOn ? ArenaMenuStyle.ember.opacity(0.35) : .clear, radius: 6)
             .frame(width: 76, height: 44).contentShape(Rectangle())
     }
 
     private var plaque: some View {
-        Image(systemName: isOn ? "hand.raised.fill" : "circle.dotted")
+        Image(sign: isOn ? "hand.raised.fill" : "circle.dotted")
             .font(.system(size: 15, weight: .bold))
             .foregroundStyle(tint)
             .frame(width: 76, height: 36)

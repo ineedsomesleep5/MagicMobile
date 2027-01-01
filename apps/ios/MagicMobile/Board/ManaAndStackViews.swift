@@ -74,7 +74,7 @@ struct ManaPoolHUD: View {
         HStack(spacing: 2) {
                 ManaSymbolView(symbol: symbol, size: compact ? 13 : 18)
                 Text("\(count)")
-                    .font(.system(size: 11, weight: .black))
+                    .font(ArenaMenuStyle.label(11, .black))
                     .foregroundStyle(.white)
                     .frame(minWidth: 8)
             }
@@ -100,7 +100,7 @@ struct ManaSymbolView: View {
                 .frame(width: size, height: size)
         } else {
             Text(symbol)
-                .font(.system(size: size * 0.58, weight: .black))
+                .font(ArenaMenuStyle.label(size * 0.58, .black))
                 .foregroundStyle(foregroundColor)
                 .frame(width: size, height: size)
                 .background(backgroundColor, in: Circle())
@@ -132,7 +132,7 @@ struct StackPeek: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             Text("STACK")
-                .font(.system(size: 10, weight: .black))
+                .font(ArenaMenuStyle.label(10, .black))
                 .foregroundStyle(MagicPalette.antiqueGold)
 
             HStack(spacing: 8) {
@@ -150,7 +150,7 @@ struct StackPeek: View {
                 }
 
                 Text(cards.last?.card.name ?? "Resolving")
-                    .font(.system(size: 11, weight: .black))
+                    .font(ArenaMenuStyle.label(11, .black))
                     .foregroundStyle(.white)
                     .lineLimit(2)
                     .minimumScaleFactor(0.65)
@@ -186,14 +186,14 @@ struct XmageStackPeek: View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 6) {
                 Text("STACK")
-                    .font(.system(size: 10, weight: .black))
+                    .font(ArenaMenuStyle.label(10, .black))
                     .foregroundStyle(MagicPalette.antiqueGold)
                 Text("\(objects.count)")
-                    .font(.system(size: 8, weight: .black))
+                    .font(ArenaMenuStyle.label(8, .black))
                     .foregroundStyle(.white.opacity(0.68))
                 Spacer(minLength: 0)
                 Text(passAvailable ? "RESPOND" : "WAIT")
-                    .font(.system(size: 7, weight: .black))
+                    .font(ArenaMenuStyle.label(7, .black))
                     .foregroundStyle(passAvailable ? MagicPalette.legalEmerald : .white.opacity(0.55))
             }
 
@@ -236,21 +236,21 @@ struct SyntheticStackObjectTile: View {
     var body: some View {
         VStack(spacing: 3) {
             Text(object?.syntheticTileSubtitle.uppercased() ?? "STACK")
-                .font(.system(size: 6, weight: .black))
+                .font(ArenaMenuStyle.label(6, .black))
                 .foregroundStyle(MagicPalette.antiqueGold)
                 .lineLimit(1)
                 .minimumScaleFactor(0.55)
-            Image(systemName: "sparkles")
+            Image(sign: "sparkles")
                 .font(.system(size: 13, weight: .black))
                 .foregroundStyle(MagicPalette.antiqueGold)
             Text(object?.syntheticTileTitle ?? "Ability")
-                .font(.system(size: 7.5, weight: .black))
+                .font(ArenaMenuStyle.label(7.5, .black))
                 .foregroundStyle(.white.opacity(0.88))
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.50)
             Text(object?.syntheticTileDetail ?? "Source card image unavailable")
-                .font(.system(size: 5.8, weight: .bold))
+                .font(ArenaMenuStyle.label(5.8, .bold))
                 .foregroundStyle(MagicPalette.parchment.opacity(0.70))
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
@@ -269,7 +269,7 @@ struct SyntheticStackObjectTile: View {
         .overlay(RoundedRectangle(cornerRadius: 6).stroke(MagicPalette.antiqueGold.opacity(0.55), lineWidth: 1))
         .overlay(alignment: .bottomTrailing) {
             Text("STACK")
-                .font(.system(size: 5.5, weight: .black))
+                .font(ArenaMenuStyle.label(5.5, .black))
                 .foregroundStyle(.black.opacity(0.72))
                 .padding(.horizontal, 3)
                 .padding(.vertical, 1)
@@ -321,7 +321,7 @@ struct PromptPill: View {
         HStack(spacing: 10) {
             TavernTag(text: guidance.label, accent: guidance.color)
             Text(guidance.message)
-                .font(.system(size: 13, weight: .semibold, design: .serif))
+                .font(ArenaMenuStyle.title(13, .semibold))
                 .foregroundStyle(TavernPalette.parchment)
                 .shadow(color: .black.opacity(0.6), radius: 1, y: 1)
                 .lineLimit(2)
@@ -334,7 +334,7 @@ struct PromptPill: View {
 
     private func backButton(_ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label("Back", systemImage: "arrow.uturn.backward")
+            Label("Back", sign: "arrow.uturn.backward")
         }
         .accessibilityLabel("Take back the last declaration")
         .accessibilityIdentifier("board.combat.back")
@@ -348,14 +348,14 @@ struct PromptPill: View {
                 .shadow(color: guidance.color.opacity(0.8), radius: 5)
 
             Text(guidance.label)
-                .font(.system(size: 9, weight: .black))
+                .font(ArenaMenuStyle.label(9, .black))
                 .foregroundStyle(guidance.color)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 2)
                 .background(guidance.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 4))
 
             Text(guidance.message)
-                .font(.system(size: 11, weight: .black))
+                .font(ArenaMenuStyle.label(11, .black))
                 .foregroundStyle(.white)
                 .lineLimit(2)
                 .minimumScaleFactor(0.75)
@@ -419,13 +419,13 @@ struct InlinePaymentPromptBar: View {
                 )
             } else {
                 Text("Tap mana sources")
-                    .font(.system(size: 13, weight: .semibold, design: .serif))
+                    .font(ArenaMenuStyle.title(13, .semibold))
                     .foregroundStyle(TavernPalette.parchment)
             }
             Spacer(minLength: 0)
             if snapshot.source == "xmage-ondevice" {
                 Button(action: openDetails) {
-                    Image(systemName: "list.bullet.rectangle")
+                    Image(sign: "list.bullet.rectangle")
                 }
                 .buttonStyle(IconButtonStyle(small: true))
                 .disabled(pendingActionId != nil)
@@ -443,7 +443,7 @@ struct InlinePaymentPromptBar: View {
                 .shadow(color: MagicPalette.antiqueGold.opacity(0.8), radius: 5)
 
             Text("PAY COST")
-                .font(.system(size: 9, weight: .black))
+                .font(ArenaMenuStyle.label(9, .black))
                 .foregroundStyle(MagicPalette.antiqueGold)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 2)
@@ -460,14 +460,14 @@ struct InlinePaymentPromptBar: View {
                 )
             } else {
                 Text("Tap mana sources")
-                    .font(.system(size: 11, weight: .black))
+                    .font(ArenaMenuStyle.label(11, .black))
                     .foregroundStyle(.white)
             }
 
             Spacer(minLength: 0)
             if snapshot.source == "xmage-ondevice" {
                 Button(action: openDetails) {
-                    Image(systemName: "list.bullet.rectangle")
+                    Image(sign: "list.bullet.rectangle")
                 }
                 .buttonStyle(IconButtonStyle(small: true))
                 .disabled(pendingActionId != nil)

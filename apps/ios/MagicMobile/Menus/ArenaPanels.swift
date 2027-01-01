@@ -6,7 +6,14 @@ private struct ArenaPanelCloseKey: EnvironmentKey { static let defaultValue: (()
 /// Opens the Sound Lab as a page of Options (Audio's Sound Lab button) instead of a sheet.
 private struct ArenaOpenSoundLabKey: EnvironmentKey { static let defaultValue: (() -> Void)? = nil }
 
+/// In a question that floats over what you were doing: its head stands on no page of its own.
+private struct ArenaPanelFloatsKey: EnvironmentKey { static let defaultValue = false }
+
 extension EnvironmentValues {
+    var arenaPanelFloats: Bool {
+        get { self[ArenaPanelFloatsKey.self] }
+        set { self[ArenaPanelFloatsKey.self] = newValue }
+    }
     var arenaPanelClose: (() -> Void)? {
         get { self[ArenaPanelCloseKey.self] }
         set { self[ArenaPanelCloseKey.self] = newValue }
@@ -46,6 +53,12 @@ enum ArenaPanelMetrics {
     static let column: CGFloat = 860
 }
 
+/// A page opened over the one in the menu has a head of its own: the menu's top bar makes way, else two titles stand in one place.
+struct ArenaPageOverPage: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
+
 /// A panel as tall as its page's ideal height, never taller than `cap`; the page scrolls past that.
 private struct ArenaPanelFit: Layout {
     let cap: CGFloat
@@ -76,16 +89,17 @@ private struct ArenaMenuPanelHost<Content: View>: View {
             ZStack {
                 if isPresented {
                     if maxWidth >= ArenaPanelMetrics.page {
-                        page.transition(reduceMotion ? .opacity : .move(edge: edge).combined(with: .opacity))
+                        page.transition(reduceMotion ? .opacity : LookSkin.look == .today ? .move(edge: edge).combined(with: .opacity) : .lookPage(reduceMotion: false, .over))
                     } else {
                         blur.transition(.opacity)
-                        question(proxy.size).transition(reduceMotion ? .opacity : .scale(scale: 0.95).combined(with: .opacity))
+                        question(proxy.size).transition(.lookPanel(reduceMotion: reduceMotion))
                     }
                 }
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
-            .animation(reduceMotion ? .easeOut(duration: 0.12) : .spring(response: 0.34, dampingFraction: 0.9), value: isPresented)
+            .animation(reduceMotion ? .easeOut(duration: 0.12) : LookSkin.look == .today ? .spring(response: 0.34, dampingFraction: 0.9) : LookSkin.look.manner.panel.spring, value: isPresented)
         }
+        .preference(key: ArenaPageOverPage.self, value: isPresented && maxWidth >= ArenaPanelMetrics.page)
         .onChange(of: isPresented) { _, shown in if !shown { onDismiss?() } }
     }
 
@@ -102,12 +116,12 @@ private struct ArenaMenuPanelHost<Content: View>: View {
         shown
             .frame(maxWidth: ArenaPanelMetrics.column, maxHeight: .infinity, alignment: .top)
             .frame(maxWidth: .infinity)
-            .background(ArenaGlass.ground.ignoresSafeArea())
+            .background { if LookSkin.look == .today { ArenaGlass.ground.ignoresSafeArea() } else { LookGround(page: .settings) } }
     }
 
     /// What you were doing, blurred and dark behind a question.
     private var blur: some View {
-        Rectangle().fill(.ultraThinMaterial).overlay(Color.black.opacity(0.6))
+        PageVeil(haze: 0.6)
             .ignoresSafeArea()
             .contentShape(Rectangle())
             .onTapGesture { if dismissable { close() } }
@@ -119,6 +133,7 @@ private struct ArenaMenuPanelHost<Content: View>: View {
         return Group {
             if fitsContent { ArenaPanelFit(cap: cap) { shown } } else { shown.frame(height: cap) }
         }
+        .environment(\.arenaPanelFloats, true)
         .frame(width: min(size.width - 28, maxWidth))
     }
 
@@ -147,7 +162,13 @@ struct ArenaPanelHeader: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        if LookSkin.look == .today { today } else {
+            LookPanelHead(model: LookPanelHeadModel(title: title, back: back, close: { if let panelClose { panelClose() } else { dismiss() } }, closeIdentifier: closeIdentifier))
+        }
+    }
+
+    private var today: some View {
         HStack(spacing: 8) {
             if let back { PlayBackButton(identifier: "panel.back", action: back) }
             Text(title).font(ArenaMenuStyle.title(verticalSizeClass == .compact ? 25 : 30)).foregroundStyle(ArenaMenuStyle.text)
@@ -200,14 +221,15 @@ struct ArenaOptionsView: View {
     }
 
     enum Page: String, CaseIterable, Identifiable {
-        case gameplay, board, audio, display, performance, support, about, feedback, soundLab, phaseStops
+        case look, gameplay, board, audio, display, performance, support, about, feedback, soundLab, phaseStops
         var id: String { rawValue }
         /// The settings, then what stands under them. The Sound Lab opens from Audio and Phase Stops from Gameplay.
-        static let listed: [Page] = [.gameplay, .board, .audio, .display, .performance]
+        static let listed: [Page] = (AppLook.offered().count > 1 ? [.look] : []) + [.gameplay, .board, .audio, .display, .performance]
         static let links: [Page] = [.support, .about, .feedback]
 
         var title: String {
             switch self {
+            case .look: return String(localized: "Look")
             case .gameplay: return String(localized: "Gameplay")
             case .board: return String(localized: "Board")
             case .audio: return String(localized: "Audio")
@@ -296,6 +318,8 @@ struct ArenaOptionsView: View {
 
     @ViewBuilder private func content(_ page: Page) -> some View {
         switch page {
+        case .look:
+            LookPicker()
         case .gameplay:
             GameplayOptions().environment(\.arenaOpenPhaseStops, { self.page = .phaseStops })
         case .phaseStops:
@@ -353,7 +377,7 @@ private struct OptionsRow: View {
             HStack(spacing: 10) {
                 Text(title).font(ArenaMenuStyle.title(20, .semibold)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 8)
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold.opacity(0.8))
+                Image(sign: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold.opacity(0.8))
             }
             .frame(minHeight: 54)
             .settingRule()

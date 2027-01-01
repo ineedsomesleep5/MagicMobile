@@ -20,8 +20,8 @@ struct DeckStudioCardPreview: View {
     var art: CardArtSelection = .active
     var body: some View {
         ShowcaseCard(name: name, card: card, width: 300, art: art)
-           .padding(8).background(GrimoirePaper())
-            .preferredColorScheme(.dark).grimoirePage(.loose)
+           .padding(8).background(GrimoirePaper.piece)
+            .preferredColorScheme(ArenaMenuStyle.scheme).grimoirePage(.loose)
     }
 }
 

@@ -188,6 +188,108 @@ final class RankedStandingTests: XCTestCase {
         XCTAssertNil(PlayerAccount.rankedAITicket(Data(#""\#(id.uuidString)""#.utf8)))
     }
 
+    func testTheTicketMayAskForADeckThatAnswersYours() {
+        let id = UUID(), start = #"{"id":"\#(id.uuidString)","seed":"7","aiSkill":3,"aiMistakePercent":8,"aiPower":5.63,"counter":"#
+        XCTAssertEqual(PlayerAccount.rankedAITicket(Data((start + "true}").utf8)),
+                       .init(id: id, seed: 7, ai: .init(skill: 3, mistakePercent: 8, power: 5.63, counter: true)))
+        XCTAssertEqual(PlayerAccount.rankedAITicket(Data((start + #""true"}"#).utf8)),
+                       .init(id: id, seed: 7, ai: .init(skill: 3, mistakePercent: 8, power: 5.63)))
+    }
+
+    /// counter-cases.json: what a deck leans on, and the AI decks that answer it (RankedParityTest.kt, aiDeckPool.test.ts,
+    /// scripts/ranked/test_ranked_model.py).
+    func testAnsweringDecksAsTheCasesSay() throws {
+        struct Cases: Decodable {
+            struct Card: Decodable { let name: String; let quantity: Int; let section: String; let typeLine: String?; let oracleText: String?; let manaValue: Double?; let unknown: Bool? }
+            struct Style: Decodable { let creatures, tokens, gear, cheap, counterspells: Int
+                var value: DeckStyle { DeckStyle(creatures: creatures, tokens: tokens, gear: gear, cheap: cheap, counterspells: counterspells) } }
+            struct Counted: Decodable { let cards: [Card]; let expect: Style }
+            struct Foe: Decodable { let id: String; let commander: String; let bracket: Int; let power: Double }
+            struct Weight: Decodable { let deck: String; let style: Style; let expect: Double }
+            struct Pick: Decodable { let name: String; let target: Double; let maxBracket: Int; let avoid: String?; let recent: [String]; let closest: Int; let style: Style?; let roll: Int; let expect: String }
+            let style: Counted; let counter: DeckPowerData.Counter; let decks: [Foe]; let harder: [Weight]; let picks: [Pick]
+        }
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("../android/core/src/test/resources/parity/counter-cases.json").standardizedFileURL
+        let cases = try JSONDecoder().decode(Cases.self, from: Data(contentsOf: url))
+
+        let deck = DeckList(name: "", commander: nil, entries: cases.style.cards.map { DeckEntry(cardName: $0.name, quantity: $0.quantity, section: $0.section) })
+        let style = DeckStyle.of(deck) { name in
+            cases.style.cards.first { $0.name == name && $0.unknown != true }.map {
+                .init(name: name, typeLine: $0.typeLine, types: nil, oracleText: $0.oracleText, manaValue: $0.manaValue, manaCost: nil, colors: nil,
+                      colorIdentity: nil, setCodes: [], roles: [])
+            }
+        }
+        XCTAssertEqual(style, cases.style.expect.value)
+        for item in cases.harder { XCTAssertEqual(cases.counter.harder(item.deck, against: item.style.value), item.expect, accuracy: 1e-8, item.deck) }
+        let decks = cases.decks.map {
+            AIDeck(id: $0.id, name: "", subtitle: "", colors: "", commander: $0.commander, bracket: CommanderBracket(clamping: $0.bracket),
+                   deckList: DeckList(name: "", commander: nil, entries: []), power: $0.power)
+        }
+        for item in cases.picks {
+            let pick = AIDeckPool.pick(targetPower: item.target, maxBracket: item.maxBracket, avoidingCommander: item.avoid, recent: item.recent, in: decks,
+                                       closest: item.closest, style: item.style?.value, counter: cases.counter) { _ in item.roll }
+            XCTAssertEqual(pick?.id, item.expect, item.name)
+        }
+    }
+
+    /// game-facts-cases.json: how a game ended, who went first and mulligans (RankedStandingTest.kt, gameFacts.test.ts).
+    func testGameFactsAsTheCasesSay() throws {
+        struct Cases: Decodable {
+            struct Loser: Decodable { let life, poison, commanderDamage, library: Int; let gone: Bool }
+            struct Ending: Decodable { let name: String; let outcome: RankOutcome; let left, conceded, inCombat: Bool; let loser: Loser?; let expect: String? }
+            struct Note: Decodable { let game: String; let turn: Int; let viewerActive: Bool?; let hand: String? }
+            struct Watch: Decodable { let name: String; let notes: [Note]; let wentFirst: Bool?; let mulligans: Int? }
+            let endings: [Ending]; let watch: [Watch]
+        }
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("../android/core/src/test/resources/parity/game-facts-cases.json").standardizedFileURL
+        let cases = try JSONDecoder().decode(Cases.self, from: Data(contentsOf: url))
+        for item in cases.endings {
+            let loser = item.loser.map { GameFacts.Loser(life: $0.life, poison: $0.poison, commanderDamage: $0.commanderDamage, library: $0.library, gone: $0.gone) }
+            XCTAssertEqual(GameFacts.ending(outcome: item.outcome, left: item.left, conceded: item.conceded, inCombat: item.inCombat, loser: loser)?.rawValue, item.expect, item.name)
+        }
+        for item in cases.watch {
+            let watch = GameWatch()
+            for note in item.notes { watch.note(game: note.game, turn: note.turn, viewerActive: note.viewerActive, hand: note.hand) }
+            XCTAssertEqual(watch.wentFirst, item.wentFirst, item.name)
+            XCTAssertEqual(watch.mulligans, item.mulligans, item.name)
+        }
+    }
+
+    func testAGamesFactsGoWithItAndNameNothingElse() throws {
+        var match = MatchRecord(date: october, mode: .quick, opponents: [.init(name: "Grave Danger", commander: nil, isAI: true)], opponentBracket: 2, aiSkill: 3, deckID: "d",
+                                deckName: "Secret name", commander: "Krenko, Mob Boss", colors: ["R"], deckBracket: 3, outcome: .loss, turns: 12, rankChange: nil, season: nil)
+        XCTAssertNil(GameFacts.report(match))
+        match.facts = GameFacts(build: 91, level: "easy", ended: .drain, life: 0, style: DeckStyle(creatures: 30, tokens: 4, gear: 1, cheap: 20, counterspells: 0))
+        XCTAssertEqual(try JSONDecoder().decode(MatchRecord.self, from: JSONEncoder().encode(match)).facts, match.facts)
+        let report = try XCTUnwrap(GameFacts.report(match)), row = try XCTUnwrap(report["p_facts"] as? [String: Any])
+        XCTAssertEqual(row["level"] as? String, "easy"); XCTAssertEqual(row["creatures"] as? Int, 30); XCTAssertNil(row["wentFirst"]); XCTAssertEqual(report["p_build"] as? Int, 91)
+        let text = String(decoding: try JSONSerialization.data(withJSONObject: report), as: UTF8.self)
+        XCTAssertFalse(text.contains("Secret name")); XCTAssertLessThan(text.count, 600)
+    }
+
+    func testADeckStyleIsKeptUntilTheDeckChanges() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "DeckStyle-\(UUID().uuidString)"))
+        func deck(_ forests: Int) -> DeckList { DeckList(name: "", commander: nil, entries: [DeckEntry(cardName: "Forest", quantity: forests, section: "deck")]) }
+        let style = DeckStyle(creatures: 1, tokens: 2, gear: 3, cheap: 4, counterspells: 5)
+        DeckStyleStore.keep(style, for: deck(30), in: defaults)
+        XCTAssertEqual(DeckStyleStore.kept(deck(30), in: defaults), style)
+        XCTAssertNil(DeckStyleStore.kept(deck(31), in: defaults))
+    }
+
+    func testQuickMatchLevelsFromTheServer() {
+        let config = AppConfig.parse(Data(#"{"quickMatch":{"easy":{"power":3.5,"skill":2},"hard":{"power":40,"skill":5},"medium":"no"}}"#.utf8))
+        XCTAssertEqual(config?.quickMatch, ["easy": .init(power: 3.5, skill: 2)])
+    }
+
+    func testTheShippedDecksSayWhatTheyAnswer() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("MagicMobile/Resources/ai-decks.json")
+        let power = try XCTUnwrap(AIDeckPool.decodePower(Data(contentsOf: url)))
+        XCTAssertEqual(Set(try XCTUnwrap(power.counter).decks.keys), Set(power.decks.keys))
+    }
+
     /// mm_ranked_leaderboard's reply (supabase/migrations/20261016180000_ranked_leaderboard.sql).
     func testLeaderboardParsesAndPinsYourRowOffTheList() throws {
         let json = #"{"season":"2026-10","scope":"everyone","total":3,"online":1,"entries":[{"position":1,"username":"Dahlia_Rose","title":"Mythic Legend","commander":"Ayula, Queen Among Bears","points":87,"step":20,"pips":7,"peakStep":20,"wins":28,"losses":11,"online":true,"you":false},{"position":2,"username":"ManaFiend","title":null,"commander":null,"points":71,"step":17,"pips":3,"peakStep":17,"wins":25,"losses":10,"online":false,"you":false}],"me":{"position":3,"username":"CalebM","title":"Contender","commander":"Edgar Markov","points":42,"step":10,"pips":2,"peakStep":11,"wins":14,"losses":9,"online":true,"you":true}}"#

@@ -82,11 +82,11 @@ struct OpponentFocusMenu: View {
                     Button {
                         selectOpponent(player.playerId)
                     } label: {
-                        Label(snapshot.playerLabel(player.playerId), systemImage: snapshot.opponent?.playerId == player.playerId ? "checkmark.circle.fill" : "circle")
+                        Label(snapshot.playerLabel(player.playerId), sign: snapshot.opponent?.playerId == player.playerId ? "checkmark.circle.fill" : "circle")
                     }
                 }
             } label: {
-                Image(systemName: "person.2.fill")
+                Image(sign: "person.2.fill")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(MagicPalette.antiqueGold)
                     .frame(width: 44, height: 44)
@@ -159,8 +159,13 @@ struct NativeGameView: View {
     /// The Arena board (BoardMode): a hand tucked by a tap on the table, the hand card a first tap lifted, a running Auto
     /// Pay and a short notice in the caption (Auto Pay stopping, say).
     @AppStorage(BoardMode.key) var boardMode = BoardMode.defaultValue
+    /// The look the player chose (docs/THEMES.md). Sideways, `arenaBoard` still draws today's.
+    @AppStorage(AppLook.key) var lookChoice = AppLook.today.rawValue
+    var boardLook: AppLook { AppLook.resolved(lookChoice) }
+    @AppStorage(CardDesign.key) var cardDesign = CardDesign.look
     @AppStorage(CardFramesPreference.hearthKey) var hearthCardFrames = CardFramesPreference.hearthDefault
     @AppStorage(CardFramesPreference.arenaKey) var arenaCardFrames = CardFramesPreference.arenaDefault
+    @AppStorage(CardFramesPreference.tavernKey) var tavernCardFrames = CardFramesPreference.tavernDefault
     /// The Arena hand opened by a touch (it rests tucked otherwise).
     @State var arenaHandOpen = false
     /// Triggers still to answer from an order chosen in the Arena ability browser, in the order XMage takes them
@@ -216,6 +221,8 @@ struct NativeGameView: View {
     @State var lastTurnBannerKey: String?
     @State var lastTurnSoundKey: String?
     @State var showsTurnBanner = false
+    /// The last hit has been seen (BoardFXDirector.finaleUntil), so the result may cover the board.
+    @State var finaleShown = false
     /// While the turn banner holds the centre of the board, showcases wait (BoardFXDirector.ingest).
     @State var turnBannerEndsAt: Date?
     /// The phase pill is flying up into the top bar.
@@ -228,6 +235,10 @@ struct NativeGameView: View {
     @State var didAutoDiagnoseAIWaitKey: String?
     @State var boardFX = BoardFXDirector()
     @State var boardFXClock = BoardFXClock()
+    /// The full-screen scenes of the new looks: where things are on the board, and the camera's own clock and its last move.
+    @State var boardFXPlaces = BoardFXPlaces()
+    @State var boardCameraTime: Double = 0
+    @State var boardCameraShot: BoardFXCameraShot?
     @State var boardShake: CGFloat = 0
     @State var boardShakeAmplitude: CGFloat = 6
     @State var hitVignette = 0.0
@@ -393,7 +404,14 @@ struct NativeGameView: View {
     }
 
     var boardOverlayTransition: AnyTransition {
-        GameBoardMotion.reduced(accessibilityReduceMotion) ? .opacity : .scale.combined(with: .opacity)
+        let still = GameBoardMotion.reduced(accessibilityReduceMotion)
+        if LookSkin.look != .today { return .lookPanel(reduceMotion: still) }
+        return still ? .opacity : .scale.combined(with: .opacity)
+    }
+
+    /// The result is a whole page: it comes as the look's pages do, never grown out of a small picture in the middle of the board.
+    private var resultTransition: AnyTransition {
+        LookSkin.look == .today ? boardOverlayTransition : .lookPage(reduceMotion: GameBoardMotion.reduced(accessibilityReduceMotion), .over)
     }
 
     func clearBoardSelection() {
@@ -437,7 +455,7 @@ struct NativeGameView: View {
 
                 if !isTavernBoard {
                     Rectangle()
-                        .fill(.white.opacity(0.13))
+                        .fill(ArenaMenuStyle.veil(0.13))
                         .frame(width: max(metrics.centerStripRect.width - 28, 80), height: 1.5)
                         .position(x: metrics.centerStripRect.midX, y: metrics.centerStripRect.midY)
                 }
@@ -939,8 +957,8 @@ struct NativeGameView: View {
                         Button {
                             isLandscapeStackOpen = true
                         } label: {
-                            Label("Stack · \(snapshot.stackTopFirst.count)", systemImage: "square.stack.3d.up")
-                                .font(.system(size: 13, weight: .semibold))
+                            Label("Stack · \(snapshot.stackTopFirst.count)", sign: "square.stack.3d.up")
+                                .font(ArenaMenuStyle.label(13, .semibold))
                                 .frame(maxWidth: .infinity, minHeight: 44)
                         }
                         .accessibilityLabel("Inspect stack")
@@ -1019,12 +1037,12 @@ struct NativeGameView: View {
                 }
             }
                 .background(Color(red: 0.055, green: 0.085, blue: 0.10).ignoresSafeArea())
-                .preferredColorScheme(.dark)
+                .preferredColorScheme(ArenaMenuStyle.scheme)
                 .overlay(alignment: .top) {
                     #if DEBUG
-                    if snapshot.source == "design-preview" {
+                    if snapshot.source == "design-preview", BoardFXScene.current == nil, !DesignPreview.isClean {
                         Text("DEVELOPMENT FIXTURE · NO ENGINE")
-                            .font(.system(size: 8, weight: .bold)).foregroundStyle(.black)
+                            .font(ArenaMenuStyle.label(8, .bold)).foregroundStyle(.black)
                             .padding(.horizontal, 6).padding(.vertical, 1)
                             .background(Color.yellow, in: Capsule()).allowsHitTesting(false)
                     }
@@ -1138,7 +1156,7 @@ struct NativeGameView: View {
             boardPresentation(boardSurface, snapshot: snapshot)
                 .environment(\.cardFrames, isArenaBoard ? arenaCardFrames : hearthCardFrames)
                 // The Arena board's sheets, menus, dialogs and pop-ups wear its glass, not the Hearth board's leather.
-                .environment(\.arenaBoard, isArenaBoard)
+                .environment(\.arenaBoard, isArenaBoard).environment(\.look, boardLook).environment(\.cardDesign, cardDesign)
                 .environment(\.arenaPeeking, $arenaPeeking)
                 // The tavern's candle sits under the clock: the status bar leaves during a game. On a
                 // hidden background, so the board itself never becomes one big accessibility element.
@@ -1151,7 +1169,7 @@ struct NativeGameView: View {
                         OpeningHandOverlay(choice: choice, cards: hand, pending: pendingActionId != nil,
                                            heading: snapshot.startingPlayerHeading, answer: runCommand)
                             .environment(\.tavernBoard, isTavernBoard)
-                            .environment(\.arenaBoard, isArenaBoard)
+                            .environment(\.arenaBoard, isArenaBoard).environment(\.look, boardLook).environment(\.cardDesign, cardDesign)
                             .transition(.opacity)
                     }
                 }
@@ -1160,25 +1178,34 @@ struct NativeGameView: View {
                 }
                 .overlay(alignment: .bottom) {
                     if snapshot.isSpectating {
-                        SpectatorBar(snapshot: snapshot, leave: quitGame)
+                        SpectatorBar(snapshot: snapshot, arena: isArenaBoard, leave: quitGame)
                             .frame(maxWidth: 460)
                             .padding(.horizontal, 12)
-                            .padding(.bottom, 8)
+                            // Upright, Classic's portrait, life and piles stand along the foot: the bar takes their hand's place above them.
+                            .padding(.bottom, isArenaBoard && boardLook == .today && verticalSizeClass != .compact ? 76 : 8)
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
                 .animation(GameBoardMotion.reduced(accessibilityReduceMotion) ? nil : .easeOut(duration: 0.3),
                            value: snapshot.isSpectating)
                 .overlay {
-                    if snapshot.isCompleted {
+                    if snapshot.isCompleted, finaleShown {
                         GameCompletionOverlay(snapshot: snapshot, stats: gameStats, newGame: newGame, quitGame: quitGame)
                             .environment(\.tavernBoard, isTavernBoard)
-                            .environment(\.arenaBoard, isArenaBoard)
-                            .transition(boardOverlayTransition)
+                            .environment(\.arenaBoard, isArenaBoard).environment(\.look, boardLook).environment(\.cardDesign, cardDesign)
+                            .transition(resultTransition)
                     }
                 }
                 .animation(GameBoardMotion.reduced(accessibilityReduceMotion) ? nil : .easeOut(duration: 0.35),
-                           value: snapshot.isCompleted)
+                           value: snapshot.isCompleted && finaleShown)
+                // The last hit is seen before the result covers it. A game opened when it was over already shows the result.
+                .task(id: snapshot.isCompleted) {
+                    guard snapshot.isCompleted else { finaleShown = false; return }
+                    try? await BoardFXTime.sleep(0.05)
+                    if let until = boardFX.finaleUntil { try? await BoardFXTime.sleep(until.timeIntervalSince(BoardFXTime.now)) }
+                    // A game that goes on (undo) cancels this after the next one has begun.
+                    if !Task.isCancelled { finaleShown = true }
+                }
                 .onChange(of: snapshot.isCompleted) { _, completed in
                     guard completed else { return }
                     isLogOpen = false; isLandscapeStackOpen = false; isPromptDetailOpen = false
@@ -1205,8 +1232,8 @@ struct NativeGameView: View {
 
     func ingestBoardFX(_ snapshot: GameSnapshot) {
         let level = BoardFXLevel.resolved(stored: boardFXLevel, reduceMotion: GameBoardMotion.reduced(accessibilityReduceMotion))
-        let scheduled = boardFX.ingest(snapshot, level: level, now: Date(), holdUntil: turnBannerEndsAt, pace: isArenaBoard ? .arena : .hearth,
-                                       speed: GameSpeed.resolved(gameSpeed))
+        let scheduled = boardFX.ingest(snapshot, level: level, now: BoardFXTime.now, holdUntil: turnBannerEndsAt, pace: isArenaBoard ? .arena : .hearth,
+                                       speed: GameSpeed.resolved(gameSpeed), staged: stagesShows, height: { boardFXPlaces.bounds[$0].map { Double($0.midY) } })
         BoardPresentationHold.shared.record(BoardFXRevisionKey(snapshot: snapshot), until: boardFX.smartPassHoldUntil)
         if isArenaBoard {
             // A spell that just left the stack and took three or more permanents with it is named in the caption.
@@ -1254,10 +1281,14 @@ struct NativeGameView: View {
             default: break
             }
         }
+        if isArenaBoard { shakes = arenaShakes(scheduled, viewerID: snapshot.viewerID) }
         for shake in shakes.prefix(3) {
-            DispatchQueue.main.asyncAfter(deadline: .now() + shake.at) {
-                boardShakeAmplitude = shake.amplitude
-                withAnimation(.linear(duration: shake.amplitude > 8 ? 0.5 : 0.36)) { boardShake += 1 }
+            DispatchQueue.main.asyncAfter(deadline: .now() + shake.at * BoardFXTime.slowdown) {
+                // A shaking page is a comic's: of the looks only Ink shakes, and Classic as it always did.
+                if shake.amplitude > 0, LookSkin.look == .today || LookSkin.look.manner.bursts {
+                    boardShakeAmplitude = shake.amplitude
+                    withAnimation(.linear(duration: shake.amplitude > 8 ? 0.5 : 0.36)) { boardShake += 1 }
+                }
                 if shake.flare {
                     UIImpactFeedbackGenerator(style: .heavy).impactOccurred(intensity: 1)
                     withAnimation(.easeOut(duration: 0.12)) { hitVignette = 1 }
@@ -1267,10 +1298,50 @@ struct NativeGameView: View {
         }
     }
 
+    /// The Arena board shakes once, for one hit of ten or more or a commander touching down: everything lighter shows on
+    /// what it hit. Five or more to you still flares red.
+    private func arenaShakes(_ scheduled: [ScheduledBoardFX], viewerID: String) -> [(at: TimeInterval, amplitude: CGFloat, flare: Bool)] {
+        var shake: (at: TimeInterval, amplitude: CGFloat, flare: Bool)?, flare: TimeInterval?
+        for fx in scheduled {
+            switch fx.event {
+            case .combatStrike where fx.strike?.force == .crushing: if shake == nil { shake = (fx.handoff, 12, false) }
+            case .enteredBattlefield(_, _, _, _, .commander): if shake == nil { shake = (fx.landing, 6, false) }
+            case let .lifeChanged(id, delta) where delta < 0:
+                if id == viewerID, delta <= -5 {
+                    flare = scheduled.first { if case .combatStrike(_, .player(viewerID), _, _) = $0.event { return true }; return $0.strike?.carriesInto == viewerID }?.handoff ?? fx.delay
+                }
+                if delta <= -10, shake == nil, !scheduled.contains(where: { $0.strike != nil }) { shake = (fx.delay, 12, false) }
+            default: break
+            }
+        }
+        guard let flare else { return shake.map { [$0] } ?? [] }
+        guard let hit = shake else { return [(flare, 0, true)] }
+        return abs(hit.at - flare) < 0.05 ? [(hit.at, hit.amplitude, true)] : [hit, (flare, 0, true)]
+    }
+
+    /// The effects' movements, and on the Arena board the attackers you picked, lifted until they go.
+    private func boardCardMotion(_ snapshot: GameSnapshot) -> BoardFXCardMotion {
+        var motion = boardFX.cardMotion(viewerID: snapshot.viewerID)
+        rockBoard(&motion)
+        var picked = combatSelection.selectedAttackerIds
+        #if DEBUG
+        if let scripted = snapshot.endReason, scripted.hasPrefix("chosen:") { picked = Set(scripted.dropFirst(7).split(separator: ",").map(String.init)) }
+        #endif
+        guard isArenaBoard, !picked.isEmpty else { return motion }
+        let level = BoardFXLevel.resolved(stored: boardFXLevel, reduceMotion: GameBoardMotion.reduced(accessibilityReduceMotion))
+        guard level == .full else { return motion }
+        for id in picked where motion.stances[id] == nil {
+            motion.stances[id] = .init(kind: .chosen, direction: -1, moves: true)
+        }
+        return motion
+    }
+
     /// Life points default to the battlefield edges; the portrait board passes its life HUD positions.
     func boardFXOverlay(bounds: [String: CGRect], snapshot: GameSnapshot, opponentRect: CGRect,
                                 playerRect: CGRect, stackRect: CGRect, handRect: CGRect,
-                                viewerLife: CGPoint? = nil, opponentLife: CGPoint? = nil) -> some View {
+                                viewerLife: CGPoint? = nil, opponentLife: CGPoint? = nil, libraries: [String: CGPoint] = [:],
+                                opponentHand: CGPoint? = nil, piles: [String: [BoardFXZone: CGRect]] = [:], mana: [String: CGPoint] = [:], seats: [String: CGRect] = [:],
+                                screen: CGSize = .zero) -> some View {
         let anchors = BoardFXAnchors(
             viewerID: snapshot.viewerID,
             viewerPoint: viewerLife ?? CGPoint(x: playerRect.minX + 50, y: playerRect.maxY - 20),
@@ -1278,11 +1349,14 @@ struct NativeGameView: View {
             // On the tavern table the showcase sits higher, clear of the cost and target ribbons.
             stackPoint: CGPoint(x: stackRect.midX, y: isTavernBoard && !isArenaBoard ? min(stackRect.midY, (opponentRect.midY + stackRect.midY) / 2) : stackRect.midY),
             viewerHandPoint: CGPoint(x: handRect.midX, y: handRect.midY),
-            opponentHandPoint: CGPoint(x: opponentRect.midX, y: opponentRect.minY - 40),
-            playerLabels: Dictionary(snapshot.players.map { ($0.playerId, snapshot.playerLabel($0.playerId)) }, uniquingKeysWith: { first, _ in first }))
+            opponentHandPoint: opponentHand ?? CGPoint(x: opponentRect.midX, y: opponentRect.minY - 40),
+            playerLabels: Dictionary(snapshot.players.map { ($0.playerId, snapshot.playerLabel($0.playerId)) }, uniquingKeysWith: { first, _ in first }),
+            libraries: libraries, piles: piles, mana: mana, seats: seats, stackSize: stackRect.size, screen: screen)
         return BoardFXOverlay(effects: boardFX.active, subjects: boardFX.subjects, cardBounds: bounds, anchors: anchors,
-                              clock: boardFXClock, prune: { boardFX.prune(now: Date()) }, tavern: isTavernBoard, arena: isArenaBoard,
-                              arenaStackIDs: Set(snapshot.stackTopFirst.map(\.id)))
+                              clock: boardFXClock, prune: { boardFX.prune(now: BoardFXTime.now) }, tavern: isTavernBoard, arena: isArenaBoard,
+                              arenaStackIDs: Set(snapshot.stackTopFirst.map(\.id)),
+                              motion: isArenaBoard ? boardFX.cardMotion(viewerID: snapshot.viewerID) : BoardFXCardMotion(), piles: boardFX.piles, places: boardFXPlaces,
+                              showBegins: { beginBoardShow($0, $1, $2, $3, screen: screen) })
     }
 
     func boardObservation<Content: View>(_ content: Content, snapshot: GameSnapshot) -> some View {
@@ -1302,13 +1376,16 @@ struct NativeGameView: View {
         content
             // Touches and game changes keep the breathing glows awake (ScreenActivity.board).
             .modifier(BoardTouchActivityBackground())
-            .modifier(BoardImpactShake(animatableData: boardShake, amplitude: boardShakeAmplitude))
+            // Ignored by layout: a moved board counted as clear of the screen's edges, got its safe area back and dropped 50 points while it shook.
+            .modifier(BoardImpactShake(animatableData: boardShake, amplitude: boardShakeAmplitude).ignoredByLayout())
             .modifier(BoardHitVignetteOverlay(strength: hitVignette))
-            .environment(\.boardFXCardMotion, boardFX.cardMotion(viewerID: snapshot.viewerID))
+            .environment(\.boardFXCardMotion, boardCardMotion(snapshot))
             .environment(\.boardFXClock, boardFXClock)
             .environment(\.boardHUDPulse, hudPulse)
             .environment(\.boardZoneInspectionAction, inspectBoardZone)
             .onChange(of: BoardFXRevisionKey(snapshot: snapshot), initial: true) { _, _ in recordBoardRevision(snapshot) }
+            // A touch ends a full-screen scene, and does what it was for.
+            .onReceive(ScreenActivity.board.touches) { endBoardShow() }
             .modifier(CombatDeclarationObserver(ids: declaredCombatCards(in: snapshot).map(\.id), order: $combatDeclarationOrder))
             .animation(boardObservationMotion, value: inspectingZoneTitle)
             .animation(boardObservationMotion, value: inspectedCard?.id)
@@ -1356,11 +1433,11 @@ struct NativeGameView: View {
             .onChange(of: boardCardChoiceKey(snapshot)) { _, key in noteCardChoice(key) }
     }
 
-    /// Visual QA: MAGICMOBILE_PREVIEW_OPEN_LOG opens a design preview's log. Its own function, not the long chain.
+    /// Visual QA: MAGICMOBILE_PREVIEW_OPEN_LOG opens a design preview's log, MAGICMOBILE_PREVIEW_OPEN_MENU its game settings. Its own function, not the long chain.
     /// `source` is optional: `GameSnapshot.source` is `String?`.
     private func attachPreviewLog<V: View>(_ content: V, source: String?) -> some View {
         #if DEBUG
-        return content.modifier(PreviewLogTask(source: source, openLog: { isLogOpen = true }))
+        return content.modifier(PreviewLogTask(source: source, openLog: { isLogOpen = true }, openMenu: { isGameMenuOpen = true }))
         #else
         return content
         #endif
@@ -1386,6 +1463,7 @@ struct NativeGameView: View {
         reviewCardChoiceAfterPending = false
         lastTurnCueKey = nil
         lastTurnBannerKey = nil
+        showsTurnBanner = false
         inspectingZoneTitle = nil
         inspectingZoneCards = []
         inspectingZoneReference = nil
@@ -1440,10 +1518,12 @@ struct NativeGameView: View {
     private struct PreviewLogTask: ViewModifier {
         var source: String?
         var openLog: () -> Void
+        var openMenu: () -> Void
 
         func body(content: Content) -> some View {
             content.task(id: source) {
                 guard source == "design-preview" else { return }
+                if ProcessInfo.processInfo.environment["MAGICMOBILE_PREVIEW_OPEN_MENU"] != nil { openMenu() }
                 guard let delay = ProcessInfo.processInfo.environment["MAGICMOBILE_PREVIEW_OPEN_LOG"].flatMap(Double.init) else { return }
                 try? await Task.sleep(for: .seconds(delay))
                 openLog()
@@ -1479,7 +1559,7 @@ struct NativeGameView: View {
                     HStack(spacing: 8) {
                         ProgressView().tint(isArenaBoard ? ArenaGlass.text : nil)
                         Text("Applying card choices…")
-                            .font(isArenaBoard ? .system(size: 13, weight: .semibold, design: .serif) : .caption)
+                            .font(isArenaBoard ? .plaque(13, .semibold) : .caption)
                             .foregroundStyle(isArenaBoard ? ArenaGlass.text : .primary)
                         if isArenaBoard {
                             Button("Stop") { cancelCommittedCardChoice() }
@@ -1495,7 +1575,8 @@ struct NativeGameView: View {
                     }
                     .padding(8)
                     .background { if !isArenaBoard { Capsule().fill(MagicPalette.iron) } }
-                    .modifier(ArenaGlassIf(active: isArenaBoard, cornerRadius: 22))
+                    .modifier(ArenaGlassIf(active: isArenaBoard && LookSkin.look == .today, cornerRadius: 22))
+                    .background { if isArenaBoard && LookSkin.look != .today { LookPlate() } }
                     .accessibilityIdentifier("board.choice.progress")
                 }
             }
@@ -1511,10 +1592,10 @@ struct NativeGameView: View {
 
     func boardPhasePresentation<Content: View>(_ content: Content, snapshot: GameSnapshot) -> some View {
         content
-            // The classic board: day or night and the storm count under the top bar (the tavern table hangs them
-            // under its phase plate).
+            // The classic board: day or night and the storm count under the top bar. The tavern table hangs them under its
+            // phase plate and the Arena board by its own controls, where this one would lie on the opponent's life.
             .overlay(alignment: .top) {
-                if !isTavernBoard {
+                if !isTavernBoard && !isArenaBoard {
                     TavernTableHints(dayNight: snapshot.dayNight, stormCount: snapshot.stormCount)
                         .padding(.top, 64)
                         .allowsHitTesting(false)
@@ -1522,12 +1603,14 @@ struct NativeGameView: View {
             }
             .overlay {
                 if showsTurnBanner, let active = snapshot.activePlayerId, !isCardChoiceOpen, !isPromptDetailOpen {
-                    BoardTurnBanner(title: snapshot.isViewer(active) ? "Your turn" : "\(snapshot.playerLabel(active))’s turn",
+                    let extra = boardFX.extraTurn == snapshot.turn
+                    BoardTurnBanner(title: snapshot.isViewer(active) ? (extra ? "Your extra turn" : "Your turn") : "\(snapshot.playerLabel(active))’s \(extra ? "extra " : "")turn",
                                     turn: snapshot.displayTurn, isViewer: snapshot.isViewer(active))
                         .environment(\.tavernBoard, isTavernBoard)
-                        .environment(\.arenaBoard, isArenaBoard)
+                        .environment(\.arenaBoard, isArenaBoard).environment(\.look, boardLook).environment(\.cardDesign, cardDesign)
                         // Leaves by shrinking up toward the top bar's turn label.
-                        .transition(.asymmetric(insertion: .opacity,
+                        // A look's banner stands on its player's side and fades there.
+                        .transition(isArenaBoard && boardLook != .today ? .opacity : .asymmetric(insertion: .opacity,
                                                 removal: .scale(scale: 0.2, anchor: .top).combined(with: .offset(y: -220)).combined(with: .opacity)))
                         .accessibilityIdentifier("board.turn.banner")
                 }
@@ -1542,7 +1625,7 @@ struct NativeGameView: View {
                             Text(cue.owner.uppercased()).font(.caption2.weight(.heavy)).tracking(1)
                                 .foregroundStyle(MagicPalette.antiqueGold)
                         }
-                        Text(cue.title).font(.system(size: 17, weight: .bold, design: .serif))
+                        Text(cue.title).font(ArenaMenuStyle.title(17))
                             .lineLimit(1).minimumScaleFactor(0.7)
                     }
                         .foregroundStyle(MagicPalette.parchment)
@@ -1579,26 +1662,32 @@ struct NativeGameView: View {
                 if turnKey != lastTurnBannerKey && BoardFXLevel(rawValue: boardFXLevel) != .off {
                     let firstBanner = lastTurnBannerKey == nil
                     lastTurnBannerKey = turnKey
+                    // The turn before it is over, and so is its sign: whoever took this one's place while it waits below would not know of it.
+                    showsTurnBanner = false
                     if !firstBanner || snapshot.turn > 1 {
                         // A showcase at the centre finishes first, so the banner and a cast never stack.
-                        if let busy = boardFX.centreBusyUntil, busy > Date() {
-                            do { try await Task.sleep(for: .seconds(min(busy.timeIntervalSinceNow, BoardFXScheduler.maximumHold))) } catch { return }
+                        if let busy = boardFX.centreBusyUntil, busy > BoardFXTime.now {
+                            do { try await BoardFXTime.sleep(min(busy.timeIntervalSince(BoardFXTime.now), BoardFXScheduler.maximumHold)) } catch { return }
                         }
                         // The ribbon plays with the phase pill; it is center stage only briefly.
                         if snapshot.isViewer(snapshot.activePlayerId) { UINotificationFeedbackGenerator().notificationOccurred(.success) }
                         // The Arena banner is the reference's 0.9 s and plays over the draw; it holds the board's
                         // effects only that long.
-                        turnBannerEndsAt = Date().addingTimeInterval(isArenaBoard ? 0.9 : 1.95)
-                        withAnimation(.easeOut(duration: 0.2)) { showsTurnBanner = true; showsTurnCue = !isTavernBoard }
-                        do { try await Task.sleep(for: .seconds(isArenaBoard ? 0.7 : 1.6)) } catch { showsTurnBanner = false; return }
+                        turnBannerEndsAt = BoardFXTime.now.addingTimeInterval(isArenaBoard ? 0.9 : 1.95)
+                        withAnimation(.easeOut(duration: 0.2)) { showsTurnBanner = true; showsTurnCue = !namesPhase }
+                        do { try await BoardFXTime.sleep(isArenaBoard ? 0.7 : 1.6) } catch {
+                            // A turn that followed at once has put its own banner up by now.
+                            if lastTurnBannerKey == turnKey { showsTurnBanner = false }
+                            return
+                        }
                         withAnimation(.easeIn(duration: 0.35)) { showsTurnBanner = false }
                         await mergePhaseCueIntoBar()
                         return
                     }
                 }
                 phaseCueMerging = false
-                // The tavern's phase plate already names the phase; it flashes instead of a pill.
-                if isTavernBoard { hudPulse += 1; return }
+                // The tavern's phase plate and a look's line across the table already name the phase; a pill would cover a life total.
+                if namesPhase { hudPulse += 1; return }
                 withAnimation(.easeOut(duration: 0.2)) { showsTurnCue = true }
                 do { try await Task.sleep(for: .seconds(1.1)) } catch { return }
                 await mergePhaseCueIntoBar()
@@ -1610,6 +1699,9 @@ struct NativeGameView: View {
                 handleAIWaitRecovery(for: snapshot, now: now)
             }
     }
+
+    /// The board itself says which phase it is, so no pill does.
+    private var namesPhase: Bool { isTavernBoard || (isArenaBoard && boardLook != .today) }
 
     /// The pill shrinks up into the top bar, which flashes its turn label as it lands.
     func mergePhaseCueIntoBar() async {
@@ -1667,7 +1759,7 @@ struct NativeGameView: View {
 
     /// The Arena board (BoardMode.arena): the reference game's board on the leaning tavern table, in both orientations.
     /// It dresses in the tavern kit, so the sheets and pop-overs keep their tavern look.
-    var isArenaBoard: Bool { BoardMode.resolved(boardMode) == .arena }
+    var isArenaBoard: Bool { BoardMode.resolved(boardMode, look: boardLook) == .arena }
 
     func portraitGameContent(
         snapshot: GameSnapshot,
@@ -1960,7 +2052,7 @@ struct NativeGameView: View {
             #if DEBUG
             .dynamicTypeSize(snapshot.id == "design-preview-large-text" ? .accessibility2 : dynamicTypeSize)
             #endif
-            .preferredColorScheme(.dark)
+            .preferredColorScheme(ArenaMenuStyle.scheme)
             .coordinateSpace(name: "portrait-board")
             // Drawn layers only (arrows and effects): one hidden layer, so it never covers the cards for
             // VoiceOver or touch tests. The offscreen-combat markers are real buttons in their own overlay.

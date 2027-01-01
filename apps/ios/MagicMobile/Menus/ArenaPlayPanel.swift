@@ -88,6 +88,9 @@ struct ArenaPlayPanelModel {
     var joinPublic: (PublicTable) -> Void = { _ in }
     /// Opens a table this phone hosts with the chosen deck; a listed one shows in the table browser.
     var hostTable: (TableHostChoice) -> Void = { _ in }
+    /// Quick Matches to play again, both decks as they were.
+    var recent: [RecentTable] = []
+    var playAgain: (RecentTable) -> Void = { _ in }
 
     /// The opponents' bracket Quick Match resolves to (0 is "match my deck").
     var quickResolvedBracket: Int {
@@ -118,7 +121,8 @@ struct ArenaTableRow: View {
     @AppStorage(BoardMode.key) private var mode = BoardMode.defaultValue
 
     var body: some View {
-        if BoardMode.resolved(mode) == .arena {
+        // A new look plays on its own table.
+        if BoardMode.resolved(mode) == .arena, LookSkin.look == .today {
             let offered = ArenaTableTheme.allCases.filter { tables?.contains($0.rawValue) ?? true }
             let chosen = ArenaTableTheme(rawValue: pick).flatMap { offered.contains($0) ? $0 : nil }
             TavernMenu(arrowEdge: .top, scrollHeight: 300, scrollAnchor: AnyHashable(pick)) {

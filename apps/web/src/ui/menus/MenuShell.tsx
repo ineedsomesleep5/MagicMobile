@@ -5,7 +5,8 @@
  * recorded in this browser's player record (Ranked moves your rank), as the phones record theirs.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { AIDeckPool, type AIDeck, officialDeckID, playerDeckID } from "../../core/aiDeckPool";
+import { type GameFacts, GameWatch, deckStyles } from "../../core/gameFacts";
+import { AIDeckPool, type AIDeck, type DeckStyle, deckStyle, officialDeckID, playerDeckID } from "../../core/aiDeckPool";
 import { chosenPrintings } from "../../core/artChoices";
 import { setChosenArt } from "../cardArt";
 import { appConfig } from "../../core/appConfig";
@@ -105,7 +106,7 @@ const useEngine = (engine: LocalEngine) => {
 const validPlayerName = (name: string) => name.trim().length >= 1 && name.trim().length <= 24;
 
 interface ActiveGame {
-  table: SoloTable; key: number; mode: PlayMode; deck: AIDeck; deckBracket: number; opponents: AIDeck[]; skill: number;
+  table: SoloTable; key: number; mode: PlayMode; level?: string; aiMistakes?: number; deck: AIDeck; deckBracket: number; opponents: AIDeck[]; skill: number;
   /** A ranked game's server ticket: its result settles there with the game record. */
   ticket?: { id: string; seeded: boolean };
   /** The table Quick Match's Advanced or the Custom Table picked (TableRow); otherwise the game draws one. */
@@ -402,7 +403,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
   };
 
   /** `drafted`: a Commander Draft game, your drafted deck against an AI drafter's, both in the engine's "draft" format. */
-  const begin = (gameMode: PlayMode, opponents: AIDeck[], skill: number, ticket?: RankedAITicket, pickedTable?: string, drafted?: AIDeck) => {
+  const begin = (gameMode: PlayMode, opponents: AIDeck[], skill: number, ticket?: RankedAITicket, pickedTable?: string, drafted?: AIDeck, level?: string) => {
     const playing = drafted ?? deck;
     const bracket = drafted ? drafted.bracket : deckBracket;
     if (!playing || bracket === undefined) return;
@@ -414,6 +415,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     const sleeveSeason = looks.sleeve(selectedDeckID, new PassRewards(storage).sleeves(), storage.get(PASS_SLEEVE_KEY)) ?? null;
     funnel.mark("play_pressed");
     setError(undefined);
+    if (!drafted && appConfig.isOn("gameFacts", false)) void styleOf(playing);
     try {
       const setup: SoloSetup = {
         name: (player.state.username ?? (name.trim() || "Player")).slice(0, 24), deck: engineDeck(playing.deckList),
@@ -432,7 +434,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
           gameMode === "ranked" ? () => startRankedAI() : () => open(++gameKey.current));
         const carried = first && ticket ? { id: ticket.id, seeded: true } : undefined;
         first = false;
-        setGame({ table, key, mode: gameMode, deck: playing, deckBracket: bracket, opponents, skill, ticket: carried, pickedTable: picked, sleeveSeason, aiNames: setup.aiNames, passBefore: pass.points });
+        setGame({ table, key, mode: gameMode, level, aiMistakes: ticket?.ai?.mistakePercent, deck: playing, deckBracket: bracket, opponents, skill, ticket: carried, pickedTable: picked, sleeveSeason, aiNames: setup.aiNames, passBefore: pass.points });
         void table.start();
       };
       setPlayPanel(false); setCustom(false); setDrafting(false);
@@ -444,10 +446,10 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
 
   const startQuick = () => {
     if (!deck || deckBracket === undefined) return;
-    const level = quickLevel === "advanced" ? undefined : pool.power?.quickMatch[quickLevel];
+    const level = quickLevel === "advanced" ? undefined : appConfig.current.quickMatch?.[quickLevel] ?? pool.power?.quickMatch[quickLevel];
     if (level) {
       const opponent = pool.pickByPower({ target: level.power, avoidingCommander: deck.commander, recent: [...record.recentAIDecks] });
-      if (opponent) { begin("quick", [opponent], level.skill, undefined, ownedTable(tablePick)); return; }
+      if (opponent) { begin("quick", [opponent], level.skill, undefined, ownedTable(tablePick), undefined, quickLevel); return; }
     }
     const opponentBracket = quickBracket === 0 ? Math.min(4, deckBracket) : quickBracket;
     const chosen = quickDeckID ? pool.deck(quickDeckID) : undefined;
@@ -472,16 +474,34 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     } else startRankedAI();
   };
 
+  /** What a deck leans on; the card catalogue is only fetched for a deck that is new or changed. */
+  const styleOf = async (of: AIDeck): Promise<DeckStyle | undefined> => {
+    const kept = deckStyles.kept(of.deckList);
+    if (kept) return kept;
+    const catalogue = await loadCatalogue().catch(() => undefined);
+    if (!catalogue) return undefined;
+    const style = deckStyle(of.deckList, (name) => catalogue.card(name));
+    deckStyles.keep(of.deckList, style);
+    return style;
+  };
+
+  /** What a finished game says about how it plays; nothing while the server's switch is off. */
+  const factsOf = (watch: GameWatch, snapshot: Parameters<GameWatch["facts"]>[0], outcome: "win" | "loss" | "draw", more: GameFacts, playing: AIDeck): { facts?: GameFacts } => {
+    if (!appConfig.isOn("gameFacts", false)) return {};
+    const style = deckStyles.kept(playing.deckList);
+    return { facts: { ...watch.facts(snapshot, outcome), ...more, ...(style ? { style } : {}) } };
+  };
+
   const startRankedAI = () => {
     if (!deck || deckBracket === undefined) return;
     const tier = rank.position.tier;
     // The deck nearest the Power target from the tier's bracket or lower (docs/DECK_POWER.md); by bracket if unrated. The
     // server's ticket sets the target, skill and mistakes (ranked_ai_tuning: tuned without a build); else the bundled bands.
-    const pickOpponent = (power?: number) => {
+    const pickOpponent = (power?: number, style?: DeckStyle) => {
       const target = power ?? (pool.power && AIDeckPool.rankedTarget(RankTier.index(tier), rank.position.division, pool.power.rankedTiers));
       return (target !== undefined && pool.power
         ? pool.pickByPower({ target, maxBracket: RankTier.maxDeckBracket(tier), avoidingCommander: deck.commander, recent: [...record.recentAIDecks],
-            closest: pool.power && AIDeckPool.closest(pool.power, RankTier.index(tier)) })
+            closest: pool.power && AIDeckPool.closest(pool.power, RankTier.index(tier)), style })
         : undefined) ?? pool.pick({ bracket: RankPosition.opponentBracket(rank.position), avoidingCommander: deck.commander, recent: [...record.recentAIDecks],
           preconsOnly: RankTier.preconOpponentsOnly(tier), onlyPrecons: RankTier.preconOpponentsOnly(tier) ? AIDeckPool.gentlestPrecons : undefined });
     };
@@ -492,8 +512,9 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     if (player.state.phase === "ready" && player.state.username) {
       // A finished game's result goes up first, so the server never takes an unsent game for one left unfinished.
       const sent = record.pendingRankedResults.length > 0 ? Promise.resolve(account.afterRefresh?.()).catch(() => undefined) : Promise.resolve();
-      void sent.then(() => account.startRankedAIGame(deckBracket)).then((ticket) => {
-        const tuned = ticket?.ai ? pickOpponent(ticket.ai.power) ?? opponent : opponent;
+      void sent.then(() => account.startRankedAIGame(deckBracket)).then(async (ticket) => {
+        // Winning very fast lately: the ticket asks for a deck that answers this one, read from the card catalogue.
+        const tuned = ticket?.ai ? pickOpponent(ticket.ai.power, ticket.ai.counter ? await styleOf(deck) : undefined) ?? opponent : opponent;
         if (ticket?.forfeited) {
           leftGames.current = ticket.forfeited === 1 ? "Your last ranked game was left unfinished, so it counted as a loss."
             : `${ticket.forfeited} ranked games were left unfinished, so they counted as losses.`;
@@ -645,6 +666,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     let opened = table.state.stage !== "idle";
     // When the game itself began, for its length on the profile.
     let playingSince: number | undefined = table.state.stage === "playing" ? Date.now() : undefined;
+    const watch = new GameWatch();
     const check = () => {
       const stage = table.state.stage;
       if (stage !== "idle") opened = true;
@@ -656,6 +678,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
         return;
       }
       const snapshot = table.session?.state.snapshot;
+      if (snapshot) { watch.see(snapshot); if (table.conceded) watch.conceded = true; }
       if (!snapshot || snapshot.gameStatus !== "completed" || recordedOnline.current === online.key) return;
       recordedOnline.current = online.key;
       const viewer = snapshot.viewerPlayerId;
@@ -664,7 +687,7 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
       record.record({
         mode: online.mode, outcome, opponents: table.state.tableSeats.filter((seat) => !seat.isLocal).map((seat) => ({ name: seat.name, commander: seat.commanders[0], isAI: false })),
         deckID: online.deck.id, deckName: online.deck.name, commander: online.deck.commander, colors: [...online.deck.colors], deckBracket: online.deckBracket, turns: snapshot.turn,
-        ...(playingSince !== undefined ? { durationSeconds: (Date.now() - playingSince) / 1000 } : {}),
+        ...(playingSince !== undefined ? { durationSeconds: (Date.now() - playingSince) / 1000 } : {}), ...factsOf(watch, snapshot, outcome, {}, online.deck),
       });
       void (async () => {
         if (online.rankedMatchID) await rankedQueue.report(online.rankedMatchID, outcome);
@@ -698,8 +721,10 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
     sample.current?.cancel();
     sample.current = startPerformanceSample(game.mode, game.skill);
     const startedAt = Date.now();
+    const watch = new GameWatch();
     const check = () => {
       const snapshot = game.table.session?.state.snapshot;
+      if (snapshot) { watch.see(snapshot); if (game.table.conceded) watch.conceded = true; }
       if (!snapshot || snapshot.gameStatus !== "completed" || recorded.current === game.key) return;
       recorded.current = game.key;
       const viewer = snapshot.viewerPlayerId;
@@ -710,6 +735,11 @@ export function MenuShell({ data, initialJoinCode = "" }: { data: MenuData; init
         opponentBracket: game.opponents[0]?.bracket, aiSkill: game.skill, deckID: game.deck.id, deckName: game.deck.name, commander: game.deck.commander,
         colors: [...game.deck.colors], deckBracket: game.deckBracket, turns: snapshot.turn, aiDeckID: game.opponents[0]?.id,
         ...(game.ticket ? { rankedTicket: game.ticket.id } : {}), durationSeconds: (Date.now() - startedAt) / 1000,
+        ...factsOf(watch, snapshot, outcome, {
+          ...(game.level ? { level: game.level } : {}), ...(game.aiMistakes !== undefined ? { aiMistakes: game.aiMistakes } : {}),
+          ...(game.opponents.length === 1 && pool.deck(game.opponents[0].id)
+            ? { aiDeck: game.opponents[0].id, ...(pool.revision !== undefined ? { deckFile: pool.revision } : {}), ...(game.opponents[0].power !== undefined ? { aiPower: game.opponents[0].power } : {}) } : {}),
+        }, game.deck),
       });
       if (change) setRankChange({ key: game.key, change });
       const recordedID = game.ticket ? record.matches[0]?.id : undefined;

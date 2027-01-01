@@ -169,6 +169,10 @@ struct MagicMobileApp: App {
             VersusFixtureScreen()
         } else if ProcessInfo.processInfo.environment["MAGICMOBILE_SOUND_LAB_FIXTURE"] == "1" {
             SoundLabView()
+        } else if LookFilm.current != nil {
+            LookFilmHost(board: { DesignPreviewFixtureScreen(fixture: $0) }, page: { productionRoot })
+        } else if !LookTourHost<EmptyView>.steps.isEmpty {
+            LookTourHost(board: { AnyView(DesignPreviewFixtureScreen(fixture: $0)) }, page: { productionRoot })
         } else if let preview = ProcessInfo.processInfo.environment["MAGICMOBILE_DESIGN_PREVIEW"], !preview.isEmpty {
             DesignPreviewFixtureScreen(fixture: preview)
         } else {
@@ -271,7 +275,7 @@ private struct MultiplayerD20FixtureScreen: View {
 /// question, under the AI table's starting roll exactly as OnDeviceRootView covers it
 /// (StartingRollCover over a startingRollCovered board). It never creates an XMage match,
 /// and the prompt stays unanswered after the roll.
-private struct StartingRollFixtureScreen: View {
+struct StartingRollFixtureScreen: View {
     @State private var selectedCard: ZoneCard?
     @State private var inspectedCard: ZoneCard?
     @State private var portraitModeEnabled = true
@@ -322,6 +326,11 @@ private struct StartingRollFixtureScreen: View {
 #endif
 
 #if DEBUG
+/// `MAGICMOBILE_PREVIEW_CLEAN=1`: pictures of a fixture for a person to judge, without the fixture's own signs on them.
+enum DesignPreview {
+    static let isClean = ProcessInfo.processInfo.environment["MAGICMOBILE_PREVIEW_CLEAN"] == "1"
+}
+
 /// Opt-in visual fixture only: `MAGICMOBILE_DESIGN_PREVIEW=<state>` shows a design-preview board
 /// from GameBoardPreviewFixtures. It never creates an XMage match; taps are captured on screen
 /// ("preview.captured-command") and no command leaves the app. Layout review, not gameplay proof.
@@ -337,12 +346,16 @@ private struct DesignPreviewFixtureScreen: View {
     @State private var status = ""
     @State private var errorMessage: String?
     @State private var boardFXPreviewStep = 0
+    /// The step a filmed scene is at, shown as a speck of colour in the bottom corner: a recording's own clock drifts.
+    @State private var sceneStep: Int?
     @State private var previewClockFeed = ProcessInfo.processInfo.environment["MAGICMOBILE_PREVIEW_TURN_ROPE"] == nil ? nil : TurnClockFeed()
 
     init(fixture: String) {
         self.fixture = fixture
+        // As a real game does (OnDeviceRootView.presentedContent): a light look is at night over its table.
+        LookSkin.use(.stored, playing: fixture != "victory" && fixture != "defeat")
         let state = GameBoardDesignPreviewState(rawValue: fixture) ?? .normalBattlefield
-        let snapshot = fixture == "board-fx" ? GameBoardPreviewFixtures.boardFXStep(0)
+        let snapshot = fixture == "board-fx" ? BoardFXScene.current?.steps.first?.snapshot ?? GameBoardPreviewFixtures.boardFXStep(0)
             : fixture == "arrivals" ? GameBoardPreviewFixtures.arrivalsStep(0) : GameBoardPreviewFixtures.snapshot(state)
         var inspected = GameBoardPreviewFixtures.inspectedCard(for: state, snapshot: snapshot)
         if let id = ProcessInfo.processInfo.environment["MAGICMOBILE_PREVIEW_INSPECT"] {
@@ -354,6 +367,8 @@ private struct DesignPreviewFixtureScreen: View {
     }
 
     var body: some View {
+        // The film of a game's last turn goes on to its result, which is a page again.
+        let _ = LookSkin.use(.stored, playing: fixture != "victory" && fixture != "defeat", decided: snapshot.isCompleted)
         ZStack {
             LinearGradient(colors: [Color(red: 0.03, green: 0.08, blue: 0.08), Color(red: 0.16, green: 0.25, blue: 0.13)],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -401,8 +416,9 @@ private struct DesignPreviewFixtureScreen: View {
                     .accessibilityIdentifier("preview.captured-command")
                     .allowsHitTesting(false)
             }
-            previewControls
+            if !DesignPreview.isClean { previewControls }
         }
+        .lookProgress()
         .holdInspectionScope()
         .alert("MagicMobile", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
             Button("OK", role: .cancel) { errorMessage = nil }
@@ -435,7 +451,13 @@ private struct DesignPreviewFixtureScreen: View {
                     }
                 }
         }
-        if fixture == "board-fx" {
+        if fixture == "board-fx", let scene = BoardFXScene.current {
+            Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity).allowsHitTesting(false)
+                .overlay(alignment: .bottomLeading) {
+                    if let sceneStep { ([.red, .green, .blue, .yellow, .purple, .cyan] as [Color])[sceneStep % 6].frame(width: 6, height: 6) }
+                }
+                .ignoresSafeArea().task { await play(scene) }
+        } else if fixture == "board-fx" {
             Button("Next board FX step (\(boardFXPreviewStep))") { advanceBoardFX() }
                 .font(.caption).padding(8).background(.black)
                 .padding(.top, 24).accessibilityIdentifier("preview.boardFX.next")
@@ -502,6 +524,25 @@ private struct DesignPreviewFixtureScreen: View {
         }
     }
 
+    /// Plays a scene once the recorder runs (LookFilm.warmup), on the effects' clock.
+    /// Each step prints `MMSCENE <unix time> <step>`, so a recording can be cut to the frame.
+    private func play(_ scene: BoardFXScene) async {
+        let filmed = ProcessInfo.processInfo.environment["MAGICMOBILE_BOARD_FX_WARMUP"] != nil
+        do {
+            // Every picture the scene will need is on the board once before it starts.
+            for step in scene.steps { snapshot = step.snapshot; try await Task.sleep(for: .seconds(filmed ? 2 : 0.27)) }
+            snapshot = scene.steps[0].snapshot
+            try await LookFilm.warmup()
+            for (index, step) in scene.steps.enumerated() {
+                snapshot = step.snapshot
+                sceneStep = index
+                print("MMSCENE \(Date().timeIntervalSince1970) \(index)")
+                try await BoardFXTime.sleep(step.hold)
+            }
+            print("MMSCENE \(Date().timeIntervalSince1970) end")
+        } catch { return }
+    }
+
     private func advanceBoardFX() {
         boardFXPreviewStep = (boardFXPreviewStep + 1) % GameBoardPreviewFixtures.boardFXStepCount
         snapshot = GameBoardPreviewFixtures.boardFXStep(boardFXPreviewStep)
@@ -530,7 +571,15 @@ private struct VersusFixtureScreen: View {
 /// Covers the app with the name screen while the profile has no name (PlayerAccount.needsName).
 private struct NameGate: View {
     @ObservedObject private var account = PlayerAccount.shared
+    /// The picture run asks for the page by name (MAGICMOBILE_UI_TEST_OPEN=name).
+    private var asked: Bool {
+        #if DEBUG
+        SocialFixtures.openScreen == "name"
+        #else
+        false
+        #endif
+    }
     var body: some View {
-        if account.needsName { NameGateView(account: account).transition(.opacity) }
+        if account.needsName || asked { NameGateView(account: account).transition(.opacity) }
     }
 }

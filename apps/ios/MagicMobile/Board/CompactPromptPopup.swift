@@ -48,7 +48,7 @@ struct CompactPromptPopup: View {
             if pendingActionId != nil {
                 HStack(spacing: 8) {
                     ProgressView().tint(ArenaGlass.text)
-                    Text("Waiting for the table…").font(.system(size: 14, design: .serif).italic()).foregroundStyle(ArenaGlass.text.opacity(0.8))
+                    Text("Waiting for the table…").font(ArenaMenuStyle.title(14, .regular).italic()).foregroundStyle(ArenaGlass.text.opacity(0.8))
                 }
                 .frame(minHeight: 46)
             } else if let prompt = promptV2 {
@@ -66,7 +66,7 @@ struct CompactPromptPopup: View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(alignment: tavernKit ? .center : .firstTextBaseline, spacing: 8) {
                 GameRulesText(source: PromptDisplayText.clean(messageText), symbolSize: 14)
-                    .font(tavernKit ? .system(size: 15, weight: .semibold, design: .serif) : .system(size: 14, weight: .black))
+                    .font(tavernKit ? .plaque(15, .semibold) : .board(14, .black))
                     .foregroundStyle(tavernKit ? TavernPalette.parchment : .white.opacity(0.94))
                     .lineLimit(3)
                     .minimumScaleFactor(0.72)
@@ -75,7 +75,7 @@ struct CompactPromptPopup: View {
                     TavernTag(text: priorityLabel, leather: true)
                 } else {
                     Text(priorityLabel)
-                        .font(.system(size: 8, weight: .black))
+                        .font(ArenaMenuStyle.label(8, .black))
                         .foregroundStyle(.white.opacity(0.68))
                         .lineLimit(1)
                         .minimumScaleFactor(0.65)
@@ -97,12 +97,12 @@ struct CompactPromptPopup: View {
                         .scaleEffect(0.66)
                     if tavernKit {
                         Text("Waiting for the table…")
-                            .font(.system(size: 13, weight: .medium, design: .serif))
+                            .font(ArenaMenuStyle.title(13, .medium))
                             .italic()
                             .foregroundStyle(TavernPalette.parchment.opacity(0.75))
                     } else {
                         Text("Waiting for XMage")
-                            .font(.system(size: 10, weight: .black))
+                            .font(ArenaMenuStyle.label(10, .black))
                             .foregroundStyle(MagicPalette.arcaneBlue)
                     }
                 }
@@ -472,7 +472,7 @@ struct CompactPromptPopup: View {
 
     private func detailButton() -> some View {
         Button(action: openDetails) {
-            PromptButtonLabel(title: "Open choices", subtitle: "XMage prompt controls", systemImage: "list.bullet.rectangle", isPending: false)
+            PromptButtonLabel(title: "Open choices", subtitle: LookSkin.look == .today ? "XMage prompt controls" : nil, systemImage: LookSkin.look == .today ? "list.bullet.rectangle" : nil, isPending: false)
         }
         .buttonStyle(PanelActionButtonStyle())
         .disabled(pendingActionId != nil)
@@ -494,11 +494,11 @@ struct CompactPromptPopup: View {
 
     private func unsupportedFallback() -> some View {
         HStack(spacing: 7) {
-            Image(systemName: "exclamationmark.triangle.fill")
+            Image(sign: "exclamationmark.triangle.fill")
                 .font(.system(size: 10, weight: .black))
                 .foregroundStyle(MagicPalette.warningAmber)
             Text("Needs app support")
-                .font(.system(size: 10, weight: .black))
+                .font(ArenaMenuStyle.label(10, .black))
                 .foregroundStyle(.white.opacity(0.86))
                 .lineLimit(1)
             Spacer(minLength: 2)
@@ -670,17 +670,19 @@ struct DragActionChoicePopup: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Text(PromptDisplayText.clean(choice.message))
-                    .font(.system(size: 17, weight: .black, design: .serif))
+                    .font(ArenaMenuStyle.title(17, .black))
                     .foregroundStyle(MagicPalette.parchment)
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
                 Spacer(minLength: 4)
                 Button(action: cancel) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 13, weight: .black))
-                        .foregroundStyle(.white.opacity(0.8))
-                        .frame(width: 32, height: 32)
-                        .background(.white.opacity(0.08), in: Circle())
+                    LookClose {
+                        Image(sign: "xmark")
+                            .font(.system(size: 13, weight: .black))
+                            .foregroundStyle(.white.opacity(0.8))
+                            .frame(width: 32, height: 32)
+                            .background(ArenaMenuStyle.veil(0.08), in: Circle())
+                    }
                 }
                 .buttonStyle(.plain)
                 .frame(width: 44, height: 44)
@@ -709,16 +711,14 @@ struct DragActionChoicePopup: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 11)
-        .background(
-            LinearGradient(
-                colors: [MagicPalette.iron.opacity(0.96), MagicPalette.leather.opacity(0.92)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ),
-            in: RoundedRectangle(cornerRadius: 12)
-        )
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(MagicPalette.antiqueGold.opacity(0.7), lineWidth: 1.2))
-        .shadow(color: .black.opacity(0.5), radius: 16, y: 6)
+        .background {
+            if LookSkin.look != .today { LookPanel(kind: .menu) } else {
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(LinearGradient(colors: [MagicPalette.iron.opacity(0.96), MagicPalette.leather.opacity(0.92)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(MagicPalette.antiqueGold.opacity(0.7), lineWidth: 1.2))
+                    .shadow(color: .black.opacity(0.5), radius: 16, y: 6)
+            }
+        }
     }
 }
 
@@ -745,7 +745,7 @@ struct ManaPaymentTray: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Text("Pay cost")
-                    .font(.system(size: 9, weight: .black))
+                    .font(ArenaMenuStyle.label(9, .black))
                     .foregroundStyle(MagicPalette.antiqueGold)
                 paymentPipRow
                 Spacer(minLength: 0)
@@ -754,7 +754,7 @@ struct ManaPaymentTray: View {
             if let choices = prompt.manaChoices, !choices.isEmpty {
                 HStack(spacing: 7) {
                     Text("Use floating mana")
-                        .font(.system(size: 8, weight: .black))
+                        .font(ArenaMenuStyle.label(8, .black))
                         .foregroundStyle(MagicPalette.parchment.opacity(0.72))
                     ForEach(choices.prefix(6)) { choice in
                         let symbol = choice.manaType ?? choice.id
@@ -778,7 +778,7 @@ struct ManaPaymentTray: View {
                 }
             } else if let undoText = Self.manaUndoUnavailableText(in: snapshot) {
                 Text(undoText)
-                    .font(.system(size: 8, weight: .bold))
+                    .font(ArenaMenuStyle.label(8, .bold))
                     .foregroundStyle(MagicPalette.parchment.opacity(0.58))
                     .lineLimit(1)
                     .minimumScaleFactor(0.72)
@@ -786,7 +786,7 @@ struct ManaPaymentTray: View {
 
             if !hasBattlefieldManaSources && prompt.manaChoices?.isEmpty != false {
                 Text("Waiting for XMage mana options")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(ArenaMenuStyle.label(10, .bold))
                     .foregroundStyle(MagicPalette.arcaneBlue)
             }
         }
@@ -801,7 +801,7 @@ struct ManaPaymentTray: View {
                 if tavern {
                     Rectangle().fill(TavernPalette.brass.opacity(0.7)).frame(width: 1, height: 24)
                     Text("Use floating mana")
-                        .font(.system(size: 13, weight: .semibold, design: .serif))
+                        .font(ArenaMenuStyle.title(13, .semibold))
                         .foregroundStyle(TavernPalette.parchment)
                 } else {
                     Divider().frame(height: 24)
@@ -814,7 +814,7 @@ struct ManaPaymentTray: View {
                 }
             } else {
                 Text(hasBattlefieldManaSources ? "Tap sources" : "Waiting for mana options")
-                    .font(.system(size: 9, weight: .black))
+                    .font(ArenaMenuStyle.label(9, .black))
                     .foregroundStyle(hasBattlefieldManaSources ? MagicPalette.parchment.opacity(0.78) : MagicPalette.arcaneBlue)
                     .lineLimit(1)
                     .minimumScaleFactor(0.72)
@@ -828,7 +828,7 @@ struct ManaPaymentTray: View {
                 Button {
                     runAction(action)
                 } label: {
-                    Image(systemName: action.type == "resolve_choice" ? "sparkles" : "arrow.uturn.backward")
+                    Image(sign: action.type == "resolve_choice" ? "sparkles" : "arrow.uturn.backward")
                         .font(.system(size: 10, weight: .black))
                 }
                 .buttonStyle(IconButtonStyle(small: true))
@@ -850,7 +850,7 @@ struct ManaPaymentTray: View {
                         ZStack {
                             Circle().fill(Color.gray.opacity(0.55))
                             Text("\(pips.generic)")
-                                .font(.system(size: 11, weight: .black))
+                                .font(ArenaMenuStyle.label(11, .black))
                                 .foregroundStyle(.white)
                         }
                         .frame(width: 18, height: 18)
@@ -880,7 +880,7 @@ struct ManaPaymentTray: View {
             .accessibilityLabel(requiredManaText)
         } else {
             Text(requiredManaText)
-                .font(.system(size: 9, weight: .black))
+                .font(ArenaMenuStyle.label(9, .black))
                 .foregroundStyle(MagicPalette.antiqueGold)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
@@ -1036,7 +1036,7 @@ private struct PopupPanelBackground: ViewModifier {
     @Environment(\.arenaBoard) private var arena
 
     func body(content: Content) -> some View {
-        if arena {
+        if arena || LookSkin.look != .today {
             content.modifier(ArenaGlassPanel(cornerRadius: 14))
         } else if tavern {
             content

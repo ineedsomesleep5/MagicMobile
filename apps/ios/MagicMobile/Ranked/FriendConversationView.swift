@@ -39,11 +39,12 @@ struct FriendConversationView: View {
                 SocialNotice(text: notice) { account.notice = nil }.padding(.bottom, 120)
             }
         }
-        .background(ArenaGlass.ground.ignoresSafeArea())
+        // A whole page: in the tavern it stands on the planks, as Friends does.
+        .background(PageGround(page: LookSkin.look == .tavern ? .profile : .sheet))
         // Its menu and questions wear the same look when a Hearth game opens it.
         .environment(\.arenaBoard, true)
         .environment(\.tavernBoard, true)
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(ArenaMenuStyle.scheme)
         .foregroundStyle(ArenaMenuStyle.text)
         .tint(ArenaMenuStyle.gold)
         .onChange(of: scenePhase) { _, phase in active = phase == .active }
@@ -121,7 +122,7 @@ struct FriendConversationView: View {
         Button {
             Task { await loadEarlier() }
         } label: {
-            Label(String(localized: "Earlier messages"), systemImage: "arrow.up.circle")
+            Label(String(localized: "Earlier messages"), sign: "arrow.up.circle")
         }
         .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true))
         .disabled(loadingEarlier)
@@ -134,7 +135,7 @@ struct FriendConversationView: View {
         if !loaded {
             SocialWaiting(text: String(localized: "Opening your messages…")).padding(.top, 20)
         } else if let failure {
-            Label(failure, systemImage: "wifi.exclamationmark")
+            Label(failure, sign: "wifi.exclamationmark")
                 .font(ArenaMenuStyle.font(16, .medium)).fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 20)
@@ -157,11 +158,11 @@ struct FriendConversationView: View {
         let shape = RoundedRectangle(cornerRadius: 19, style: .continuous)
         return VStack(alignment: message.fromMe ? .trailing : .leading, spacing: 4) {
             Text(FriendMessageRules.shown(message))
-                .font(.system(size: 16))
+                .font(ArenaMenuStyle.label(16))
                 .foregroundStyle(message.fromMe ? Color(red: 1, green: 0.96, blue: 0.87) : ArenaMenuStyle.text)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 9)
-                .background(message.fromMe ? AnyShapeStyle(Self.warm) : AnyShapeStyle(Color.white.opacity(0.09)), in: shape)
+                .background(message.fromMe ? AnyShapeStyle(Self.warm) : AnyShapeStyle(ArenaMenuStyle.veil(0.09)), in: shape)
                 .textSelection(.enabled)
             if endsRun || isLastMine { sentLine(message, read: isLastMine && message.read) }
         }
@@ -206,12 +207,12 @@ struct FriendConversationView: View {
                     .submitLabel(.send)
                     .onSubmit { send(draft) }
                     .textFieldStyle(.plain)
-                    .font(.system(size: 16)).foregroundStyle(ArenaMenuStyle.text)
+                    .font(ArenaMenuStyle.label(16)).foregroundStyle(ArenaMenuStyle.text)
                     .padding(.horizontal, 16).padding(.vertical, 12)
                     .frame(minHeight: 48)
                     .grimoireField(cornerRadius: 24)
                     .accessibilityIdentifier("conversation.field")
-                Button { send(draft) } label: { Image(systemName: "paperplane.fill") }
+                Button { send(draft) } label: { Image(sign: "paperplane.fill") }
                     .buttonStyle(FriendSendStyle())
                     .disabled(sending || FriendMessageRules.sanitize(draft) == nil)
                     .accessibilityLabel(String(localized: "Send"))
@@ -228,9 +229,9 @@ struct FriendConversationView: View {
             HStack(spacing: 8) {
                 ForEach(Self.quickReplies, id: \.self) { reply in
                     Button { send(reply) } label: {
-                        Text(reply).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaMenuStyle.text)
+                        Text(reply).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(LookSkin.look == .today ? ArenaMenuStyle.text : LookChip.words(on: false))
                             .padding(.horizontal, 14).frame(minHeight: 36)
-                            .background(Capsule().fill(Color.white.opacity(0.08)))
+                            .lookChip { Capsule().fill(ArenaMenuStyle.veil(0.08)) }
                             .frame(minHeight: 46).contentShape(Rectangle())
                     }
                     .buttonStyle(BrandPressStyle())
@@ -306,7 +307,7 @@ struct FriendConversationView: View {
 /// Send: the Ember button as a round mark beside the field, the quiet glass while there is nothing to send.
 private struct FriendSendStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        ArenaButtonFace(label: configuration.label, font: .system(size: 18, weight: .bold), pressed: configuration.isPressed, pad: 0, glow: 0.6)
+        ArenaButtonFace(label: configuration.label, font: .board(18, .bold), pressed: configuration.isPressed, pad: 0, glow: 0.6)
             .frame(width: 48, height: 48)
     }
 }
@@ -364,9 +365,9 @@ struct FriendMessagesList: View {
                 FriendRowLabel(name: name, line: line(conversation), online: online, rank: account.friendRanks[name],
                                lineTone: unread > 0 ? ArenaMenuStyle.text : ArenaMenuStyle.dim, lineWeight: unread > 0 ? .semibold : .medium)
                 if unread > 0 {
-                    Text("\(unread)").font(.system(size: 13, weight: .bold)).monospacedDigit().foregroundStyle(.black)
+                    Text("\(unread)").font(ArenaMenuStyle.label(13, .bold)).monospacedDigit().foregroundStyle(LookSkin.look == .today ? .black : LookChip.words(on: true))
                         .padding(.horizontal, 7).frame(minWidth: 24, minHeight: 24)
-                        .background(ArenaMenuStyle.ember, in: Capsule())
+                        .lookChip(on: true) { Capsule().fill(ArenaMenuStyle.ember) }
                 }
             }
             .contentShape(Rectangle())
@@ -407,6 +408,9 @@ struct FriendMessagesHub: View {
                 FriendConversationView(account: account, username: open) { self.open = nil }
             } else {
                 VStack(spacing: 0) {
+                    if LookSkin.look != .today {
+                        LookPanelHead(model: LookPanelHeadModel(title: String(localized: "Messages"), close: { dismiss() }, closeIdentifier: "messages.done"))
+                    } else {
                     HStack(spacing: 10) {
                         Text(String(localized: "Messages")).font(ArenaMenuStyle.title(32)).accessibilityAddTraits(.isHeader)
                         Spacer(minLength: 8)
@@ -414,6 +418,7 @@ struct FriendMessagesHub: View {
                             .accessibilityLabel(String(localized: "Done"))
                     }
                     .padding(.leading, 20).padding(.trailing, 10).padding(.top, 14)
+                    }
                     ScrollView {
                         FriendMessagesList(account: account) { open = $0 }
                             .padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 36)
@@ -423,10 +428,10 @@ struct FriendMessagesHub: View {
                     .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
                     .mask(ArenaScrollFade(depth: 24))
                 }
-                .background(ArenaGlass.ground.ignoresSafeArea())
+                .background(PageGround(page: .sheet))
                 .environment(\.arenaBoard, true)
                 .environment(\.tavernBoard, true)
-                .preferredColorScheme(.dark)
+                .preferredColorScheme(ArenaMenuStyle.scheme)
                 .foregroundStyle(ArenaMenuStyle.text)
             }
         }
@@ -469,17 +474,22 @@ struct FriendMessageBanner: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Button(action: dismiss) {
-                Image(systemName: "xmark").font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.dim)
-                    .frame(width: 44, height: 44).contentShape(Rectangle())
+                LookClose {
+                    Image(sign: "xmark").font(.system(size: 14, weight: .bold)).foregroundStyle(ArenaMenuStyle.dim)
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                }
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Dismiss"))
         }
         .foregroundStyle(ArenaMenuStyle.text)
         .padding(.leading, 8).padding(.trailing, 4).padding(.vertical, 6)
-        .background(Capsule().fill(ArenaGlass.ground.opacity(0.95)).shadow(color: .black.opacity(0.6), radius: 10, y: 4))
+        .padding(.horizontal, LookSkin.look == .today ? 0 : 8)
+        .background {
+            if LookSkin.look == .today { Capsule().fill(ArenaGlass.ground.opacity(0.95)).shadow(color: .black.opacity(0.6), radius: 10, y: 4) } else { LookPanel(kind: .slip) }
+        }
         .frame(maxWidth: 420)
-        .contentShape(Capsule())
+        .contentShape(Rectangle())
         .onTapGesture(perform: open)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)

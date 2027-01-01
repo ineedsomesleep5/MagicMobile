@@ -16,13 +16,13 @@ struct NativeDeckCover: View {
                 HStack(alignment: .top) {
                     Text(record.name).font(.headline).lineLimit(2)
                     Spacer(minLength: 0)
-                    if selected { Image(systemName: "checkmark.circle.fill").foregroundStyle(MagicPalette.antiqueGold) }
+                    if selected { Image(sign: "checkmark.circle.fill").foregroundStyle(MagicPalette.antiqueGold) }
                 }
                 Text("Commander · \(CardCountText.label(record.cardCount))").font(.caption)
             }.foregroundStyle(.white).padding(12)
         }
         .frame(height: 200)
-        .background(.white.opacity(0.06))
+        .background(ArenaMenuStyle.veil(0.06))
         .clipShape(RoundedRectangle(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(selected ? MagicPalette.antiqueGold : .white.opacity(0.12)))
         .contentShape(Rectangle())
@@ -57,7 +57,7 @@ struct NativeDeckManaCost: View {
                 } else if ["W", "U", "B", "R", "G", "C"].contains(symbol) {
                     ManaSymbolView(symbol: symbol, size: 19)
                 } else {
-                    Text(symbol).font(.system(size: 11, weight: .bold, design: .rounded))
+                    Text(symbol).font(.board(11, .bold, design: .rounded))
                         .foregroundStyle(.black).frame(minWidth: 19, minHeight: 19)
                         .padding(.horizontal, symbol.count > 1 ? 3 : 0)
                         .background(Color.gray.opacity(0.7), in: Capsule())
@@ -82,10 +82,10 @@ struct NativeDeckCardRow: View {
             Button(action: inspect) {
                 HStack(spacing: 10) {
                     NativeCardArtworkView(name: name, variant: .board) { _, _ in
-                        Image(systemName: "rectangle.portrait")
+                        Image(sign: "rectangle.portrait")
                             .font(.title3).foregroundStyle(MagicPalette.parchment.opacity(0.7))
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .background(.white.opacity(0.06))
+                            .background(ArenaMenuStyle.veil(0.06))
                     }
                         .frame(width: 43, height: 60)
                         .clipShape(RoundedRectangle(cornerRadius: 4))
@@ -104,9 +104,9 @@ struct NativeDeckCardRow: View {
                     Text("\(quantity)").font(.subheadline.bold()).monospacedDigit()
                         .accessibilityLabel("Quantity \(quantity)")
                     HStack(spacing: 0) {
-                        Button { decrease?() } label: { Image(systemName: "minus").frame(width: 44, height: 44) }
+                        Button { decrease?() } label: { Image(sign: "minus").frame(width: 44, height: 44) }
                             .disabled(decrease == nil).accessibilityLabel("Remove one \(name)")
-                        Button { increase?() } label: { Image(systemName: "plus").frame(width: 44, height: 44) }
+                        Button { increase?() } label: { Image(sign: "plus").frame(width: 44, height: 44) }
                             .disabled(increase == nil).accessibilityLabel("Add one \(name)")
                     }.buttonStyle(.borderless)
                 }
@@ -128,7 +128,7 @@ struct NativeDeckGroupHeader: View {
             Text(CardCountText.label(count)).font(.caption).foregroundStyle(.secondary)
         }
         .padding(.horizontal, 10).padding(.vertical, 9)
-        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 6))
+        .background(ArenaMenuStyle.veil(0.07), in: RoundedRectangle(cornerRadius: 6))
     }
 }
 
@@ -172,14 +172,14 @@ struct NativeDeckBasicLandTools: View {
                         Text(name).font(.caption.bold())
                         Text("\(count(name))").font(.title3.bold()).monospacedDigit()
                         HStack(spacing: 0) {
-                            Button { change(name, -1) } label: { Image(systemName: "minus").frame(width: 44, height: 44) }
+                            Button { change(name, -1) } label: { Image(sign: "minus").frame(width: 44, height: 44) }
                                 .disabled(count(name) == 0).accessibilityLabel("Remove one basic \(name)")
                                 .accessibilityIdentifier("nativeDeck.basic.remove.\(name)")
-                            Button { change(name, 1) } label: { Image(systemName: "plus").frame(width: 44, height: 44) }
+                            Button { change(name, 1) } label: { Image(sign: "plus").frame(width: 44, height: 44) }
                                 .disabled(!supported(name) || !canAdd).accessibilityLabel("Add one basic \(name)")
                                 .accessibilityIdentifier("nativeDeck.basic.add.\(name)")
                         }.buttonStyle(.borderless)
-                    }.padding(.top, 8).background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 8))
+                    }.padding(.top, 8).background(ArenaMenuStyle.veil(0.05), in: RoundedRectangle(cornerRadius: 8))
                 }
             }
         }.font(.subheadline.weight(.semibold))
@@ -233,7 +233,7 @@ struct NativeDeckStatsPanel: View {
             }
             Text("Counts include quantities. Multitype cards can appear in more than one type total. Unknown type: \(statistics.unknownTypeCount); unknown mana value: \(statistics.unknownManaValueCount); unknown mana cost: \(statistics.unknownManaCostCount). Unknown types are excluded from the curve. These statistics do not certify legality or predict mana production.")
                 .font(.caption).foregroundStyle(.secondary)
-        }.padding(16).background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 14))
+        }.padding(16).background(ArenaMenuStyle.veil(0.05), in: RoundedRectangle(cornerRadius: 14))
     }
 }
 
@@ -314,12 +314,12 @@ struct NativeDeckCardImage: View {
     var body: some View {
         NativeCardArtworkView(name: name, variant: inspection ? .inspection : .board, contentMode: contentMode) { _, failed in
             VStack(spacing: 10) {
-                Image(systemName: "rectangle.portrait.on.rectangle.portrait").font(.largeTitle)
+                Image(sign: "rectangle.portrait.on.rectangle.portrait").font(.largeTitle)
                 Text(name.isEmpty ? "Your next deck" : name).font(.caption.bold()).multilineTextAlignment(.center)
                 Text(failed ? "Artwork unavailable" : "Artwork downloads are optional").font(.caption2)
             }.padding(12).frame(maxWidth: .infinity, maxHeight: .infinity)
                 .foregroundStyle(MagicPalette.parchment)
-                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+                .background(ArenaMenuStyle.veil(0.06), in: RoundedRectangle(cornerRadius: 10))
         }.accessibilityElement(children: .ignore).accessibilityLabel(name.isEmpty ? "Deck cover" : name)
     }
 }
@@ -364,6 +364,7 @@ struct NativeCardArtworkView<Placeholder: View>: View {
     var settled: ((UIImage) -> Void)? = nil
     @ViewBuilder let placeholder: (_ loading: Bool, _ failed: Bool) -> Placeholder
     @AppStorage(NativeArtworkPreference.key) private var remoteArtwork = false
+    @Environment(\.artBand) private var band
     @State private var artwork: UIImage?
     @State private var completedRequest: Request?
     @State private var failedRequest: Request?
@@ -439,7 +440,8 @@ struct NativeCardArtworkView<Placeholder: View>: View {
                 ?? (completedRequest != request && stale?.subject == request.subject ? stale?.image : nil)
         Group {
             if let shown {
-                Image(uiImage: shown).resizable().aspectRatio(contentMode: contentMode)
+                let picture = Image(uiImage: shown).resizable().aspectRatio(contentMode: contentMode)
+                if artOnly, contentMode == .fill { FocusedArt(head: ArtFocus.head(shown), band: band) { picture } } else { picture }
             } else {
                 placeholder(permitted && remoteArtwork && completedRequest != request && failedRequest != request,
                             permitted && failedRequest == request)
@@ -492,7 +494,7 @@ struct NativeCardArtworkView<Placeholder: View>: View {
                     artwork = image; completedRequest = request
                     let quality: NativeArtworkQuality = request.variant == .inspection ? .high : .standard
                     if !request.allowNetwork || quality.accepts(data) {
-                        if request.remembers { NativeArtworkMemory.shared.store(image, for: request.memoryKey) }
+                        if request.remembers { NativeArtworkMemory.shared.store(image, for: request.memoryKey, subject: tokenSourceName ?? name) }
                         return
                     }
                     // Keep a safe low-resolution image visible offline or if upgrade fails.
@@ -526,7 +528,7 @@ struct NativeCardArtworkView<Placeholder: View>: View {
                     }
                     completedRequest = request
                     failedRequest = request.allowNetwork && artwork == nil ? request : nil
-                    if request.remembers, let artwork { NativeArtworkMemory.shared.store(artwork, for: request.memoryKey) }
+                    if request.remembers, let artwork { NativeArtworkMemory.shared.store(artwork, for: request.memoryKey, subject: tokenSourceName ?? name) }
                 } catch is CancellationError { } catch {
                     guard !Task.isCancelled else { return }
                     failedRequest = request
@@ -540,16 +542,20 @@ struct NativeCardArtworkView<Placeholder: View>: View {
 enum NativeArtworkDecoding {
     /// `picture` is the player's own art for the card (CustomCardArt), laid over the art box before any crop.
     static func image(_ data: Data, variant: NativeDeckArtwork.Variant, illustration: Bool, picture: CGImage? = nil) async -> UIImage? {
-        await Task.detached(priority: .userInitiated) { decoded(data, variant: variant, illustration: illustration, picture: picture) }.value
+        let image = await Task.detached(priority: .userInitiated) { decoded(data, variant: variant, illustration: illustration, picture: picture) }.value
+        if illustration, let image { await ArtFocus.note(image) }
+        return image
     }
 
     /// Art an earlier build saved on this phone, with its bytes (for the quality check).
     static func localImage(at url: URL, variant: NativeDeckArtwork.Variant, illustration: Bool, picture: CGImage? = nil) async -> (Data, UIImage)? {
-        await Task.detached(priority: .userInitiated) { () -> (Data, UIImage)? in
+        let found = await Task.detached(priority: .userInitiated) { () -> (Data, UIImage)? in
             guard let data = NativeDeckArtwork.localImageData(at: url),
                   let image = decoded(data, variant: variant, illustration: illustration, picture: picture) else { return nil }
             return (data, image)
         }.value
+        if illustration, let found { await ArtFocus.note(found.1) }
+        return found
     }
 
     private static func decoded(_ data: Data, variant: NativeDeckArtwork.Variant, illustration: Bool, picture: CGImage?) -> UIImage? {
@@ -565,21 +571,40 @@ enum NativeArtworkDecoding {
 final class NativeArtworkMemory: @unchecked Sendable {
     static let shared = NativeArtworkMemory()
     private let cache = NSCache<NSString, UIImage>()
+    /// The keys kept for each card the store names, so a picture that was stored again forgets that card and no other (a flying card
+    /// whose picture was forgotten for another's sake flew dark).
+    private var keys: [String: Set<NSString>] = [:]
+    private let lock = NSLock()
     private var observers: [NSObjectProtocol] = []
 
     private init() {
         // About fifty board-size cards beyond the ones on screen (which their views hold anyway).
         cache.totalCostLimit = 64 * 1024 * 1024
-        for name in [NativeAssetDownloads.didFinish, NativeAssetStore.didStoreArtwork] {
-            observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { [cache] _ in
-                cache.removeAllObjects()
-            })
-        }
+        observers.append(NotificationCenter.default.addObserver(forName: NativeAssetDownloads.didFinish, object: nil, queue: nil) { [cache] _ in
+            cache.removeAllObjects()
+        })
+        observers.append(NotificationCenter.default.addObserver(forName: NativeAssetStore.didStoreArtwork, object: nil, queue: nil) { [weak self] note in
+            self?.forget(stored: note.userInfo?["key"] as? String ?? "")
+        })
+    }
+
+    /// A card's usual picture ("card:<name>") was stored: only views of that card are stale. A token's or a chosen printing's
+    /// may be any view's, so everything goes.
+    func forget(stored key: String) {
+        guard key.hasPrefix("card:") else { cache.removeAllObjects(); return }
+        lock.lock()
+        let stale = keys.removeValue(forKey: key) ?? []
+        lock.unlock()
+        stale.forEach { cache.removeObject(forKey: $0) }
     }
 
     func image(_ key: NSString) -> UIImage? { cache.object(forKey: key) }
 
-    func store(_ image: UIImage, for key: NSString) {
+    /// `subject`: the card whose stored picture this is (a token copy's is the card it copies).
+    func store(_ image: UIImage, for key: NSString, subject: String) {
+        lock.lock()
+        keys[NativeAssetStore.cardKey(subject), default: []].insert(key)
+        lock.unlock()
         cache.setObject(image, forKey: key, cost: image.cgImage.map { $0.bytesPerRow * $0.height } ?? 0)
     }
 
@@ -601,6 +626,21 @@ extension NativeCardArtworkView {
                   tokenColors: token ? (card.card.tokenArtwork?.colors ?? card.card.tokenColors) : nil,
                   tokenSourceName: token ? card.card.copySourceArtworkName : nil,
                   settled: settled, placeholder: placeholder)
+    }
+}
+
+/// Keeps the table-size art of cards that may come to the table next in memory, so a card that flies or lands has its picture
+/// from its first frame. Draws nothing and runs nothing once they are read.
+struct ArtworkReadyView: View {
+    let cards: [ZoneCard]
+
+    var body: some View {
+        ZStack {
+            ForEach(cards.filter { NativeCardArtworkPolicy.permitsLookup(card: $0) && !NativeCardArtworkPolicy.showsBack(card: $0) }) { card in
+                NativeCardArtworkView(card: card, variant: .board, contentMode: .fill, artOnly: true) { _, _ in Color.clear }
+            }
+        }
+        .frame(width: 1, height: 1).clipped().opacity(0).allowsHitTesting(false).accessibilityHidden(true)
     }
 }
 

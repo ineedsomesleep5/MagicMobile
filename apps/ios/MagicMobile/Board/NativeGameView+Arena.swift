@@ -17,6 +17,9 @@ struct ArenaLanePlan: Identifiable {
     let card: CGSize
     let rows: Int
     let alignment: Alignment
+    /// The new looks' lanes (BoardField): how far apart the cards stand, and how much of them looks out.
+    var spacing: CGFloat? = nil
+    var seen = LookPermanentModel.Seen.whole
     var id: String { title }
 }
 
@@ -42,11 +45,19 @@ extension NativeGameView {
     func arenaBoard(snapshot: GameSnapshot, human: PlayerGameState, opponent: PlayerGameState, rootProxy: GeometryProxy) -> some View {
         let screen = CGSize(width: rootProxy.size.width + rootProxy.safeAreaInsets.leading + rootProxy.safeAreaInsets.trailing,
                             height: rootProxy.size.height + rootProxy.safeAreaInsets.top + rootProxy.safeAreaInsets.bottom)
-        let canvas = ArenaCanvas(screen: screen)
+        let look = boardLook
+        let canvas = ArenaCanvas(screen: screen, look: look)
         let motion = WorldMotion.plan(match: snapshot.id, config: AppConfigStore.shared.current)
+        boardFXPlaces.staged = look != .today
         return ZStack {
-            ArenaTableBackdrop()
-            ArenaWorldLife(theme: worldTable, dread: arenaWorldDread(human), covered: arenaScreenUp(snapshot))
+            if look == .today {
+                ArenaTableBackdrop()
+                ArenaWorldLife(theme: worldTable, dread: arenaWorldDread(human), covered: arenaScreenUp(snapshot))
+            } else {
+                ArenaLayer {
+                    LookTableHost(yourTurn: snapshot.isViewer(snapshot.activePlayerId), seam: canvas.seam)
+                }
+            }
             Color.clear
                 .contentShape(Rectangle())
                 .onTapGesture { location in
@@ -54,6 +65,8 @@ extension NativeGameView {
                     arenaTapTable(snapshot: snapshot)
                 }
                 .accessibilityHidden(true)
+                .anchorPreference(key: PortraitCardBoundsKey.self, value: .bounds) { [Self.arenaCorner: $0] }
+            ArtworkReadyView(cards: Array((snapshot.stackTopFirst.compactMap(\.displaySourceCard) + human.zones.command + opponent.zones.command + human.zones.hand).prefix(14)))
             ArenaLayer { arenaTable(snapshot: snapshot, human: human, opponent: opponent, canvas: canvas) }
         }
         .frame(width: screen.width, height: screen.height)
@@ -61,15 +74,25 @@ extension NativeGameView {
         .overlayPreferenceValue(PortraitCardBoundsKey.self) { anchors in
             ArenaLayer { arenaDrawnLayers(anchors: anchors, snapshot: snapshot, human: human, opponent: opponent, canvas: canvas) }
         }
+        // The board comes nearer for a big moment; over it, in the screen's own points, the ring that bends it (BoardFXShowStage).
+        .modifier(boardCamera(stays: false))
+        .overlay { ArenaLayer { BoardFXLens(show: boardFX.show, clock: boardFXClock, places: boardFXPlaces, stack: CGPoint(x: canvas.rect(canvas.layout.stack).midX, y: canvas.rect(canvas.layout.stack).midY), camera: boardCameraShot) } }
+        // What you reach for must not move: a choice on the table or a card in the finger calls the camera off.
+        .onChange(of: boardHoldsStill(snapshot)) { _, still in if still { releaseBoardCamera() } }
         .ignoresSafeArea()
         // A swipe up from the bottom edge first shows the home bar instead of leaving the game: the hand lives there.
         .defersSystemGestures(on: .bottom)
         .persistentSystemOverlays(.hidden)
         .environment(\.tavernBoard, true)
         .environment(\.arenaBoard, true)
-        .environment(\.arenaTableTheme, worldTable)
+        .modifier(LookTints(look: look, yours: human.commanders?.compactMap(\.name) ?? [], theirs: opponent.commanders?.compactMap(\.name) ?? []))
+        .environment(\.look, look).environment(\.cardDesign, cardDesign).environment(\.cardFrames, look == .tavern ? tavernCardFrames : arenaCardFrames)
+        .environment(\.arenaTableTheme, look == .today ? worldTable : .walnut)
+        .environment(\.boardFXSurface, look == .today ? .today(theme: worldTable)
+                     : .look(look, commanders: Set(snapshot.players.flatMap { $0.commanders?.compactMap(\.name) ?? [] })))
         .environment(\.arenaWorldMotion, motion)
-        .environment(\.arenaTableLean, ArenaTableLean(canvas: canvas))
+        // The new looks lie flat: every card one upright shape (Caleb, 2026-12-31).
+        .environment(\.arenaTableLean, look == .today ? ArenaTableLean(canvas: canvas) : nil)
         .environment(\.arenaSafeArea, ArenaSafeArea(insets: rootProxy.safeAreaInsets))
         // Every new answer from XMage steps the helpers: its revision, a new prompt or the pending answer clearing.
         .modifier(ArenaAutoPayDriver(key: "\(snapshot.bridgeRevision ?? -1)|\(snapshot.promptEnvelopeV2?.id ?? "")|"
@@ -150,6 +173,9 @@ extension NativeGameView {
         // about itself.
         let browserOpen = arenaScreenUp(snapshot)
         let amountPrompt = browserOpen ? nil : arenaAmountPrompt(snapshot)
+        // The dark of a full-screen scene: over the table, under the card it is about, your seat, your hand and the buttons.
+        ArenaLayer { BoardFXDimmer(show: boardFX.show, clock: boardFXClock, places: boardFXPlaces) }
+            .zIndex(29)
         // Looking at the table from a choice: the card on the stack is what the choice is about, so it stays, and opens.
         ArenaLayer { arenaStack(snapshot: snapshot, canvas: canvas) }
             .opacity(browserOpen && !arenaPeeking ? 0 : 1)
@@ -175,9 +201,12 @@ extension NativeGameView {
         }
         let openingHand = OpeningHandChoice(snapshot) != nil
         // The opening hand's own screen shows these cards and its buttons; the fan and corner wait behind it.
+        // Nobody reads the backs of a watched player's hand, and the spectator's bar stands there.
         ArenaLayer { arenaHand(snapshot: snapshot, human: human, canvas: canvas, posture: posture) }
-            .opacity(openingHand ? 0 : 1)
-            .allowsHitTesting(!openingHand)
+            .modifier(boardCamera(stays: true))
+            .opacity(openingHand || snapshot.isSpectating ? 0 : 1)
+            .allowsHitTesting(!openingHand && !snapshot.isSpectating)
+            .accessibilityHidden(snapshot.isSpectating)
             // An opened hand, and in landscape a card popped out of it, cover your medallion and mana; controls the table
             // needs stay on top. In portrait a popped card already clears the rail, which keeps the rest tucked behind it.
             .zIndex(posture == .raised || posture == .spread || (arenaLiftedCardID != nil && canvas.layout.railTop == nil) ? 68 : 50)
@@ -185,6 +214,7 @@ extension NativeGameView {
            !BoardOpponentFocus.seatHand(in: snapshot).isEmpty,
            arenaHandPosture(snapshot: snapshot, spread: true) == .spread || posture == .spread {
             arenaHandSpreadTab(snapshot: snapshot, canvas: canvas, spread: posture == .spread)
+                .modifier(boardCamera(stays: true))
                 .zIndex(69)
         }
         if let amountPrompt {
@@ -200,9 +230,11 @@ extension NativeGameView {
                 // The pill where the secondary plaque sits, Cancel under it where the primary does (the reference's corner).
                 .position(x: min(canvas.screen.width - 142, max(142, primary.midX)),
                           y: secondary.midY + (cancel == nil ? 0 : 24))
+                .modifier(boardCamera(stays: true))
                 .zIndex(75)
         } else if !snapshot.isSpectating && !openingHand && !browserOpen {
             ArenaLayer { arenaControls(snapshot: snapshot, canvas: canvas) }
+                .modifier(boardCamera(stays: true))
                 // The spread hand sits over the table, not the rail, so the corner stays on top of it.
                 .zIndex(controlsOnTop || posture != .raised ? 70 : 45)
         }
@@ -258,7 +290,8 @@ extension NativeGameView {
                            choice: ArenaLaneChoice) -> some View {
         ForEach(arenaLanePlans(player, viewer: viewer, canvas: canvas, choice: choice)) { plan in
             arenaLane(title: plan.title, cards: plan.cards, rect: plan.rect, card: plan.card, rows: plan.rows,
-                      alignment: plan.alignment, viewer: viewer, snapshot: snapshot, choice: choice)
+                      alignment: plan.alignment, spacing: plan.spacing, viewer: viewer, snapshot: snapshot, choice: choice)
+                .environment(\.lookSeen, plan.seen)
         }
     }
 
@@ -269,6 +302,9 @@ extension NativeGameView {
     private func arenaLanePlans(_ player: PlayerGameState, viewer: Bool, canvas: ArenaCanvas,
                                 choice: ArenaLaneChoice) -> [ArenaLanePlan] {
         let layout = canvas.layout
+        if let fields = layout.fields {
+            return lookLanePlans(player, viewer: viewer, field: canvas.area(viewer ? fields.yours : fields.theirs), canvas: canvas, choice: choice)
+        }
         let sizes = layout.tiles(frames: arenaCardFrames)
         let tile = canvas.size(sizes.tile), land = canvas.size(sizes.land)
         let units = { (cards: [ZoneCard]) in
@@ -388,6 +424,30 @@ extension NativeGameView {
         return plans
     }
 
+    /// The new looks' lanes: creatures at the middle, then every other permanent, then the lands, sized by BoardField. A land that
+    /// makes mana stands with the lands; mana rocks and Treasures stand with the artifacts.
+    private func lookLanePlans(_ player: PlayerGameState, viewer: Bool, field: CGRect, canvas: ArenaCanvas, choice: ArenaLaneChoice) -> [ArenaLanePlan] {
+        let permanents = arenaSections(landscapePermanents(player.zones.battlefield, resources: false), trailing: { !$0.isCreature },
+                                       rank: { ArenaFrontSection.of($0) == .side ? 0 : 1 })
+        let resources = arenaSections(landscapePermanents(player.zones.battlefield, resources: true), trailing: { !$0.card.isLand }, rank: { _ in 0 })
+        let cards: [BoardField.Kind: [ZoneCard]] = [.creatures: permanents.leading, .others: permanents.trailing + resources.trailing, .lands: resources.leading]
+        let units = { (kind: BoardField.Kind) in
+            BattlefieldRow.arenaTileUnits(cards[kind] ?? [], targetableIds: choice.targetableIds, chosenIds: choice.chosenIds,
+                                          combatHighlightIds: choice.highlights, landsPeek: false)
+        }
+        let owner = viewer ? "Your" : "Opponent"
+        let names: [BoardField.Kind: String] = [.creatures: "board", .others: "artifacts", .lands: "lands"]
+        return BoardField.lanes(in: field, seam: viewer ? .top : .bottom, creatures: units(.creatures), others: units(.others), lands: units(.lands),
+                                rules: (canvas.layout.landscape ? .sideways : BoardField.Rules()).scaled(canvas.scale)).map { lane in
+            let shows = lane.card.height - lane.behind
+            return ArenaLanePlan(title: "\(owner) \(names[lane.kind] ?? "")", cards: cards[lane.kind] ?? [],
+                                 // The row pads its cards 8 above and below, where their glow goes.
+                                 rect: lane.rect.insetBy(dx: 0, dy: -8), card: lane.card, rows: lane.rows,
+                                 alignment: lane.side == .leading ? .leading : lane.side == .trailing ? .trailing : .center,
+                                 spacing: lane.spacing, seen: lane.behind == 0 ? .whole : viewer ? .foot(shows) : .head(shows))
+        }
+    }
+
     /// A lane's cards in its two sections, by the permanent each card is attached to (or itself): the engine's order,
     /// the trailing section sorted by `rank`.
     private func arenaSections(_ cards: [ZoneCard], trailing: (ZoneCard) -> Bool,
@@ -419,12 +479,12 @@ extension NativeGameView {
 
     // swiftlint:disable:next function_parameter_count
     private func arenaLane(title: String, cards: [ZoneCard], rect: CGRect, card: CGSize, rows: Int, alignment: Alignment,
-                           viewer: Bool, snapshot: GameSnapshot, choice: ArenaLaneChoice) -> some View {
+                           spacing: CGFloat?, viewer: Bool, snapshot: GameSnapshot, choice: ArenaLaneChoice) -> some View {
         BattlefieldRow(title: title, cards: cards, legalActions: snapshot.legalActions ?? [], targetableIds: choice.targetableIds,
                        chosenIds: choice.chosenIds, combatHighlightIds: choice.highlights, selectedCard: $selectedCard,
                        inspectedCard: $inspectedCard, flipped: !viewer, cardWidth: card.width, cardHeight: card.height,
                        rowWidth: rect.width, adaptsToDensity: true, availableHeight: rect.height, arrangement: .automatic,
-                       allowsManaUndo: viewer, manaPaymentActive: choice.paying, alignment: alignment, preferredRows: rows,
+                       allowsManaUndo: viewer, manaPaymentActive: choice.paying, alignment: alignment, preferredRows: rows, measuredSpacing: spacing,
                        runAction: runAction,
                        runTargetAction: { submitTarget($0, snapshot: snapshot) },
                        runCombatCardAction: { handleCombatCardTap($0, snapshot: snapshot) })
@@ -437,10 +497,10 @@ extension NativeGameView {
     private func arenaOpponentSeat(snapshot: GameSnapshot, opponent: PlayerGameState, canvas: ArenaCanvas) -> some View {
         let layout = canvas.layout
         ArenaOpponentHandFan(count: opponent.zones.visibleHandCount, card: canvas.size(layout.opponentHandCard),
-                             pitch: canvas.length(layout.opponentHandPitch))
+                             pitch: canvas.length(layout.opponentHandPitch), spreads: !layout.controlsInline)
             .position(canvas.point(layout.opponentHand))
         ArenaDeckPile(count: opponent.zones.visibleLibraryCount, size: canvas.size(layout.opponentPile), lean: layout.pileLean(at: layout.opponentLibrary),
-                      label: "\(snapshot.playerLabel(opponent.playerId))'s library, \(opponent.zones.visibleLibraryCount) cards")
+                      label: "\(snapshot.playerLabel(opponent.playerId))'s library, \(opponent.zones.visibleLibraryCount) cards", viewer: false)
             .overlay {
                 // A revealed top card (Courser of Kruphix, Future Sight…) lies face up on the deck.
                 if let top = Self.arenaRevealedTop(opponent) {
@@ -450,9 +510,11 @@ extension NativeGameView {
                 }
             }
             .position(canvas.point(layout.opponentLibrary))
-        ArenaGraveyardPile(cards: opponent.zones.graveyard, size: canvas.size(layout.opponentPile), lean: layout.pileLean(at: layout.opponentGraveyard),
-                           label: "\(snapshot.playerLabel(opponent.playerId))'s graveyard") {
-            inspectBoardZone(.player(playerID: opponent.playerId, zone: .graveyard))
+        BoardFXPile(cards: opponent.zones.graveyard) { cards in
+            ArenaGraveyardPile(cards: cards, size: canvas.size(layout.opponentPile), lean: layout.pileLean(at: layout.opponentGraveyard),
+                               label: "\(snapshot.playerLabel(opponent.playerId))'s graveyard", viewer: false) {
+                inspectBoardZone(.player(playerID: opponent.playerId, zone: .graveyard))
+            }
         }
         .position(canvas.point(layout.opponentGraveyard))
         let medallionCenter = canvas.point(layout.opponentMedallion)
@@ -460,23 +522,34 @@ extension NativeGameView {
         // Commander damage, poison, the monarch… curve around the medallion, toward the table.
         TavernEffectOrbitBadges(summary: PlayerStatusSummary(player: opponent, snapshot: snapshot), center: medallionCenter,
                                 radius: medallionRadius + 14, bearingDegrees: layout.landscape ? 90 : 45, limit: layout.landscape ? 5 : 3)
+        let beside = layout.landscape || layout.controlsInline
         if !opponent.zones.exile.isEmpty {
-            ArenaGraveyardPile(cards: opponent.zones.exile, size: canvas.size(layout.opponentPile), lean: layout.pileLean(at: layout.opponentExile),
-                               label: "\(snapshot.playerLabel(opponent.playerId))'s exile", exile: true) {
-                inspectBoardZone(.player(playerID: opponent.playerId, zone: .exile))
+            BoardFXPile(cards: opponent.zones.exile) { cards in
+                ArenaGraveyardPile(cards: cards, size: canvas.size(layout.opponentPile), lean: layout.pileLean(at: layout.opponentExile),
+                                   label: "\(snapshot.playerLabel(opponent.playerId))'s exile", exile: true, viewer: false) {
+                    inspectBoardZone(.player(playerID: opponent.playerId, zone: .exile))
+                }
             }
             .position(canvas.point(layout.opponentExile))
         }
         arenaOpponentMedallion(snapshot: snapshot, opponent: opponent, canvas: canvas)
             .position(medallionCenter)
-        if snapshot.thinkingPlayerID == opponent.playerId {
+        if layout.controlsInline {
+            // Between the portrait and the menu: who sits there, and that they are thinking.
+            let from = medallionCenter.x + medallionRadius + 12
+            let to = layout.landscape ? canvas.point(layout.opponentExile).x - canvas.size(layout.opponentPile).width / 2 - 8 : canvas.point(layout.menu).x - 30
+            LookSeatName(name: snapshot.playerLabel(opponent.playerId), thinking: snapshot.thinkingPlayerID == opponent.playerId)
+                .frame(width: max(0, to - from), alignment: .leading)
+                .position(x: (from + to) / 2, y: medallionCenter.y)
+                .allowsHitTesting(false)
+        } else if snapshot.thinkingPlayerID == opponent.playerId {
             Text("Thinking…")
                 .font(ArenaMenuStyle.font(11, .semibold)).italic()
                 .foregroundStyle(TavernPalette.parchment.opacity(0.85))
                 .shadow(color: .black, radius: 2)
                 .fixedSize()
-                .position(x: medallionCenter.x + (layout.landscape ? medallionRadius + 40 : 0),
-                          y: medallionCenter.y + (layout.landscape ? 0 : medallionRadius + 12))
+                .position(x: medallionCenter.x + (beside ? medallionRadius + 40 : 0),
+                          y: medallionCenter.y + (beside ? 0 : medallionRadius + 12))
                 .allowsHitTesting(false)
                 .accessibilityLabel("\(snapshot.playerLabel(opponent.playerId)) is thinking")
         }
@@ -496,13 +569,15 @@ extension NativeGameView {
         let attackID = CombatPlayerIdentity.targetID(for: opponent.playerId, in: snapshot, candidates: defenders)
         let targetID = arenaPlayerTargetID(opponent.playerId, snapshot: snapshot)
         let name = snapshot.playerLabel(opponent.playerId)
-        let medallion = ArenaHeroMedallion(player: opponent, diameter: diameter, active: snapshot.activePlayerId == opponent.playerId,
-                                           glow: attackID != nil && !combatSelection.selectedAttackerIds.isEmpty ? ArenaPalette.attackGlow
-                                               : targetID != nil ? ArenaPalette.targetGlow : nil)
+        let attackable = attackID != nil && !combatSelection.selectedAttackerIds.isEmpty
+        let medallion = ArenaSeatPortrait(player: opponent, name: name, diameter: diameter, viewer: false,
+                                          active: snapshot.activePlayerId == opponent.playerId,
+                                          mark: attackable ? .attackable : targetID != nil ? .target : .none)
             .overlay { if let turnClockFeed, let playerName = opponent.displayName {
                 TurnClockRing(feed: turnClockFeed, playerName: playerName, diameter: diameter * 1.08)
             } }
             .overlay { arenaVoiceHalo(seat: voiceRoom?.seat(named: opponent.displayName), diameter: diameter, badge: true) }
+            .boardFXSeat(opponent.playerId)
             .anchorPreference(key: PortraitCardBoundsKey.self, value: .bounds) { [TavernSeatAnchor.top: $0] }
         let label = opponent.isOut ? "\(name), out of the game" : "\(name), \(opponent.life) life"
         return Group {
@@ -548,26 +623,30 @@ extension NativeGameView {
             .position(canvas.point(layout.viewerLibrary))
             // On the portrait rail, over the rail drawn across a resting hand.
             .zIndex(64)
-        ArenaGraveyardPile(cards: human.zones.graveyard, size: canvas.size(layout.viewerPile), lean: layout.pileLean(at: layout.viewerGraveyard), label: "Your graveyard") {
-            inspectBoardZone(.player(playerID: human.playerId, zone: .graveyard))
+        BoardFXPile(cards: human.zones.graveyard) { cards in
+            ArenaGraveyardPile(cards: cards, size: canvas.size(layout.viewerPile), lean: layout.pileLean(at: layout.viewerGraveyard), label: "Your graveyard") {
+                inspectBoardZone(.player(playerID: human.playerId, zone: .graveyard))
+            }
         }
         .position(canvas.point(layout.viewerGraveyard))
         .zIndex(64)
         if !human.zones.exile.isEmpty {
-            ArenaGraveyardPile(cards: human.zones.exile, size: canvas.size(layout.viewerPile), lean: layout.pileLean(at: layout.viewerExile), label: "Your exile", exile: true) {
-                inspectBoardZone(.player(playerID: human.playerId, zone: .exile))
+            BoardFXPile(cards: human.zones.exile) { cards in
+                ArenaGraveyardPile(cards: cards, size: canvas.size(layout.viewerPile), lean: layout.pileLean(at: layout.viewerExile), label: "Your exile", exile: true) {
+                    inspectBoardZone(.player(playerID: human.playerId, zone: .exile))
+                }
             }
             .position(canvas.point(layout.viewerExile))
             .zIndex(64)
         }
         arenaViewerMedallion(snapshot: snapshot, human: human, canvas: canvas)
-            .position(canvas.point(layout.viewerMedallion))
+            .position(arenaViewerSeat(canvas))
             .zIndex(65)
         if let turnClockFeed {
             // "More time" under your medallion while your rope burns (online tables only).
             MoreTimePill(feed: turnClockFeed, decision: snapshot.promptEnvelopeV2?.id)
-                .position(x: canvas.point(layout.viewerMedallion).x,
-                          y: canvas.point(layout.viewerMedallion).y + canvas.length(layout.viewerMedallionDiameter) / 2 + 16)
+                .position(x: arenaViewerSeat(canvas).x,
+                          y: arenaViewerSeat(canvas).y + (canvas.length(layout.viewerMedallionDiameter) / 2 + 16) * (layout.controlsInline ? -1 : 1))
                 .zIndex(68)
         }
         if let pool = human.manaPool, pool.W + pool.U + pool.B + pool.R + pool.G + pool.C > 0 {
@@ -580,22 +659,31 @@ extension NativeGameView {
             }
             .fixedSize()
             // Upright it starts at the screen's edge: six colours run right, over the hand, never off the screen.
-            .frame(width: layout.landscape ? nil : 240, alignment: .leading)
+            .frame(width: layout.controlsInline ? 150 : layout.landscape ? nil : 240, alignment: .leading)
             // The reference keeps the mana pool right above your avatar; it is tapped there to spend it.
-            .position(x: layout.landscape ? canvas.point(layout.viewerMedallion).x : 128,
-                      y: canvas.point(layout.viewerMedallion).y - canvas.length(layout.viewerMedallionDiameter) / 2 - (layout.landscape ? 13 : 15))
+            .position(layout.controlsInline ? canvas.point(layout.floatingMana)
+                      : CGPoint(x: layout.landscape ? arenaViewerSeat(canvas).x : 128,
+                                y: arenaViewerSeat(canvas).y - canvas.length(layout.viewerMedallionDiameter) / 2 - (layout.landscape ? 13 : 15)))
             .zIndex(67)
         }
+    }
+
+    /// Where your portrait stands. Observatory's life hangs under its dial: on a phone on its side that needs a little more room at the foot.
+    private func arenaViewerSeat(_ canvas: ArenaCanvas) -> CGPoint {
+        let seat = canvas.point(canvas.layout.viewerMedallion)
+        return canvas.layout.landscape && LookSkin.look == .observatory ? CGPoint(x: seat.x, y: seat.y - canvas.length(10)) : seat
     }
 
     private func arenaViewerMedallion(snapshot: GameSnapshot, human: PlayerGameState, canvas: ArenaCanvas) -> some View {
         let diameter = canvas.length(canvas.layout.viewerMedallionDiameter)
         let castable = GameplayAffordances.castableZones(player: human, snapshot: snapshot, pendingActionID: pendingActionId)
         let targetID = arenaPlayerTargetID(human.playerId, snapshot: snapshot)
-        let medallion = ArenaHeroMedallion(player: human, diameter: diameter, active: snapshot.isViewer(snapshot.activePlayerId),
-                                           glow: targetID != nil ? ArenaPalette.targetGlow : nil, commanderReady: !castable.isEmpty)
+        let medallion = ArenaSeatPortrait(player: human, name: snapshot.playerLabel(human.playerId), diameter: diameter, viewer: true,
+                                          active: snapshot.isViewer(snapshot.activePlayerId), mark: targetID != nil ? .target : .none,
+                                          commanderReady: !castable.isEmpty)
             .overlay { if let turnClockFeed { TurnClockRing(feed: turnClockFeed, diameter: diameter * 1.08) } }
             .overlay { arenaVoiceHalo(seat: voiceRoom?.account, diameter: diameter, badge: false) }
+            .boardFXSeat(human.playerId)
             .anchorPreference(key: PortraitCardBoundsKey.self, value: .bounds) { [TavernSeatAnchor.bottom: $0] }
         return Group {
             if let targetID {
@@ -624,8 +712,14 @@ extension NativeGameView {
                     EmoteBubbleSlot(center: emoteCenter, playerID: human.playerId).fixedSize()
                 }
                 .fixedSize().frame(width: 44, height: 44, alignment: .leading)
-                .offset(x: canvas.x(24) - canvas.x(canvas.layout.viewerMedallion.x),
-                        y: canvas.y(792) - 22 - (canvas.y(canvas.layout.viewerMedallion.y) - diameter / 2))
+                .offset(canvas.layout.controlsInline ? CGSize(width: diameter / 2 + 34, height: diameter / 2 - 22)
+                        : CGSize(width: canvas.x(24) - canvas.x(canvas.layout.viewerMedallion.x),
+                                 height: canvas.y(792) - 22 - (canvas.y(canvas.layout.viewerMedallion.y) - diameter / 2)))
+            } else if let emoteCenter, canvas.layout.controlsInline {
+                // On its side: left of your portrait, what you said over it.
+                TableChatButton(center: emoteCenter).frame(width: 44, height: 44)
+                    .overlay(alignment: .bottomLeading) { EmoteBubbleSlot(center: emoteCenter, playerID: human.playerId).fixedSize().offset(y: -46) }
+                    .offset(x: -(diameter / 2 + 26), y: diameter / 2 - 22)
             } else if let emoteCenter {
                 // Above the floating mana when there is some (it sits right over the medallion).
                 let pool = human.manaPool
@@ -666,6 +760,7 @@ extension NativeGameView {
             } else {
                 ArenaStackCard(object: top, count: count, size: rect.size, commander: commander,
                                fallbackSource: arenaSourceCard(top, snapshot: snapshot), lands: !arenaLandedStackIDs.contains(top.id),
+                               opens: !ArenaStackCard.isAbility(top) && !snapshot.isViewer(top.controllerId) && top.sourceZone?.lowercased() == "hand",
                                inspect: { inspectedCard = $0 }, openStack: { isTavernStackOpen = true })
                     // The eye at its lower left, under the tab that opens the whole stack, tucks it aside.
                     .overlay(alignment: .bottomLeading) {
@@ -710,11 +805,13 @@ extension NativeGameView {
     /// card's tabs.
     private func arenaCastPlate(top: XmageStackObject, snapshot: GameSnapshot, canvas: ArenaCanvas, card: CGRect) -> some View {
         let box: CGFloat = 200
-        let landscape = canvas.layout.landscape
+        // A new look has the caster's name under the card on its side too.
+        let landscape = canvas.layout.landscape && !canvas.layout.controlsInline
         // Upright the card is narrow at the screen's edge: the plate is wider than it, its right edge on the card's, so
         // names fit (the first simulator look cut "Prodigal Pyro…").
         let width = landscape ? card.width : max(card.width, 172)
-        return ArenaCastPlate(plan: ArenaCastPlatePlan(top: top, ability: ArenaStackCard.isAbility(top), snapshot: snapshot), width: width)
+        return ArenaCastPlate(plan: ArenaCastPlatePlan(top: top, ability: ArenaStackCard.isAbility(top), snapshot: snapshot), width: width,
+                              quiet: !landscape && LookSkin.look != .today)
             .frame(width: width, height: box, alignment: landscape ? .bottom : .top)
             .position(x: landscape ? card.minX - canvas.length(34) - width / 2 : card.maxX - width / 2,
                       y: landscape ? card.maxY - box / 2 : card.maxY + canvas.length(6) + box / 2)
@@ -727,8 +824,9 @@ extension NativeGameView {
     private func arenaActionStrip(snapshot: GameSnapshot, canvas: ArenaCanvas) -> some View {
         let height: CGFloat = 44
         let landscape = canvas.layout.landscape
-        let left = canvas.x(landscape ? 84 : 200)
-        let right = canvas.x(landscape ? 364 : (voiceRoom == nil ? 430 : 384))
+        let inline = canvas.layout.controlsInline
+        let left = canvas.x(landscape ? 84 : inline ? 228 : 200)
+        let right = canvas.x(landscape ? (inline ? 236 : 364) : inline ? 338 : (voiceRoom == nil ? 430 : 384))
         let top = canvas.y(landscape ? 6 : 56)
         return ArenaActionStrip(log: snapshot.log, viewerName: snapshot.human?.displayName, width: right - left, height: height,
                                 alignment: landscape ? .topLeading : .topTrailing)
@@ -741,7 +839,7 @@ extension NativeGameView {
               !snapshot.isViewer(controller) else { return }
         arenaRevealID = top.id
         Task { @MainActor in
-            try? await Task.sleep(for: .seconds(1.3))
+            try? await BoardFXTime.sleep(1.3)
             if arenaRevealID == top.id { arenaRevealID = nil }
         }
     }
@@ -751,7 +849,13 @@ extension NativeGameView {
         let y = canvas.y(canvas.layout.captionY)
         let band = arenaCaptionBand(snapshot: snapshot, canvas: canvas)
         VStack(spacing: 6) {
-            if let text = arenaNotice ?? arenaCaptionText(snapshot: snapshot) {
+            if canvas.layout.controlsInline {
+                // The looks say what the table wants in the middle row; only a short notice floats, on a plate, over the cards.
+                if let arenaNotice {
+                    ArenaPromptCaption(text: arenaNotice).padding(.horizontal, 14).padding(.vertical, 7)
+                        .background { if boardLook == .today { Capsule().fill(Color(red: 0.05, green: 0.05, blue: 0.07).opacity(0.88)) } else { LookPanel(kind: .slip) } }
+                }
+            } else if let text = arenaNotice ?? arenaCaptionText(snapshot: snapshot) {
                 ArenaPromptCaption(text: text)
             }
             if let lastActionRejection {
@@ -770,7 +874,7 @@ extension NativeGameView {
         let extra = snapshot.human.map { snapshot.isViewer($0.playerId) ? ArenaExtraHand.cards(for: $0, actions: snapshot.legalActions ?? []).count : 0 } ?? 0
         let count = BoardOpponentFocus.seatHand(in: snapshot).count + extra
         let top = ArenaHandFanLayout.spread(count: count, hand: canvas.layout.hand)?.top ?? 700
-        let center = canvas.point(CGPoint(x: 22, y: spread ? top - 6 : 740))
+        let center = canvas.point(CGPoint(x: 22, y: spread ? top - 6 : canvas.layout.controlsInline ? 736 : 740))
         return Button {
             withAnimation(accessibilityReduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.85)) {
                 arenaHandSpread = !spread
@@ -779,15 +883,21 @@ extension NativeGameView {
             GameAudio.shared.play(.cardPickup)
             GameHaptics.selection()
         } label: {
-            Image(systemName: spread ? "chevron.down" : "chevron.up")
-                .font(.system(size: 14, weight: .black))
-                .foregroundStyle(Color(red: 0.98, green: 0.84, blue: 0.52))
-                .frame(width: 34, height: 34)
-                .background(Circle().fill(LinearGradient(colors: [ArenaGlass.top, ArenaGlass.bottom], startPoint: .top, endPoint: .bottom)))
-                .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
-                .shadow(color: .black.opacity(0.55), radius: 3, y: 1)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+            Group {
+                if LookSkin.look == .today {
+                    Image(sign: spread ? "chevron.down" : "chevron.up")
+                        .font(.system(size: 14, weight: .black))
+                        .foregroundStyle(ArenaMenuStyle.gold)
+                        .frame(width: 34, height: 34)
+                        .background(Circle().fill(LinearGradient(colors: [ArenaGlass.top, ArenaGlass.bottom], startPoint: .top, endPoint: .bottom)))
+                        .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
+                        .shadow(color: .black.opacity(0.55), radius: 3, y: 1)
+                } else {
+                    LookIconFace(symbol: spread ? "chevron.down" : "chevron.up")
+                }
+            }
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .position(center)
@@ -814,6 +924,12 @@ extension NativeGameView {
                     .fixedSize()
                     .position(x: canvas.x(818), y: canvas.y(12) + (revealed.isEmpty || lookedAt.isEmpty ? 22 : 44) / 2)
                     .zIndex(36)
+            } else if canvas.layout.controlsInline {
+                // Under the opponent's name, whose piles and hand fill the other side.
+                HStack(spacing: 0) { pills }
+                    .fixedSize().frame(width: 120, alignment: .leading)
+                    .position(x: canvas.x(canvas.layout.opponentMedallion.x + canvas.layout.opponentMedallionDiameter / 2 + 8) + 60, y: canvas.y(canvas.layout.opponentMedallion.y + 24))
+                    .zIndex(36)
             } else {
                 HStack(spacing: 6) { pills }
                     .fixedSize()
@@ -825,8 +941,11 @@ extension NativeGameView {
 
     private func arenaZonePill(_ symbol: String, count: Int, label: String, open: @escaping () -> Void) -> some View {
         Button(action: open) {
+            if LookSkin.look != .today {
+                LookSignChip(kind: symbol == "eye.fill" ? .shown : .looked, count: count).frame(minWidth: 52, minHeight: 44).contentShape(Rectangle())
+            } else {
             HStack(spacing: 4) {
-                Image(systemName: symbol).font(.system(size: 11, weight: .bold))
+                Image(sign: symbol).font(.system(size: 11, weight: .bold))
                 Text("\(count)").font(ArenaMenuStyle.font(12, .heavy)).monospacedDigit()
             }
             .foregroundStyle(ArenaGlass.text)
@@ -836,6 +955,7 @@ extension NativeGameView {
             .shadow(color: .black.opacity(0.5), radius: 3, y: 1)
             .frame(minWidth: 44, minHeight: 22)
             .contentShape(Rectangle())
+            }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(count == 1 ? "\(label), 1 card" : "\(label), \(count) cards")
@@ -844,7 +964,7 @@ extension NativeGameView {
 
     /// Where the caption may run: the middle of the table, kept left of the stack card while one is up.
     private func arenaCaptionBand(snapshot: GameSnapshot, canvas: ArenaCanvas) -> (midX: CGFloat, width: CGFloat) {
-        let center = canvas.layout.landscape ? canvas.x(478) : canvas.screen.width / 2
+        let center = canvas.layout.landscape ? canvas.x(canvas.layout.controlsInline ? 383 : 478) : canvas.screen.width / 2
         let width = canvas.screen.width * (canvas.layout.landscape ? 0.6 : 0.9)
         guard !snapshot.stackTopFirst.isEmpty else { return (center, width) }
         let left = center - width / 2
@@ -859,7 +979,7 @@ extension NativeGameView {
                      pendingCardInstanceId: pendingCardInstanceId, canvas: canvas, posture: posture,
                      inspectedCard: $inspectedCard, interactionState: $interactionState, isOverPlayerDropZone: $isOverPlayerDropZone,
                      liftedCardID: $arenaLiftedCardID,
-                     hiddenCount: snapshot.isViewer(human.playerId) ? nil : human.zones.visibleHandCount,
+                     hiddenCount: snapshot.isViewer(human.playerId) ? nil : human.zones.visibleHandCount, library: human.zones.visibleLibraryCount,
                      raise: { arenaHandOpen = true },
                      lower: { arenaHandOpen = false; arenaHandSpread = false },
                      onDropFeedback: onInteractionFeedback,
@@ -871,6 +991,89 @@ extension NativeGameView {
 
     @ViewBuilder
     private func arenaControls(snapshot: GameSnapshot, canvas: ArenaCanvas) -> some View {
+        if canvas.layout.controlsInline { ArenaLayer { lookControls(snapshot: snapshot, canvas: canvas) } } else { todayControls(snapshot: snapshot, canvas: canvas) }
+    }
+
+    /// The new looks' middle row (docs/THEMES.md): the phase, then two buttons, or one with Undo and skip beside it.
+    @ViewBuilder
+    private func lookControls(snapshot: GameSnapshot, canvas: ArenaCanvas) -> some View {
+        let layout = canvas.layout
+        let plan = arenaButtonPlan(snapshot: snapshot)
+        let phase = LookPhaseModel.describe(step: snapshot.step ?? snapshot.phase)
+        let width = canvas.length(layout.phaseStripX.upperBound - layout.phaseStripX.lowerBound)
+        let stripX = canvas.x((layout.phaseStripX.lowerBound + layout.phaseStripX.upperBound) / 2)
+        // What the table wants from you ("Pay {2}{W}", "Choose a target.") takes the phase's place while it wants it, so it never
+        // lies over a card. Attacking and blocking are already the phase's own word.
+        let asks = lookAsks(snapshot)
+        // On its side Ink's brush writes larger than the other looks: with a second button under it, it writes smaller and higher, or that
+        // button would cover the turn.
+        let tight = layout.landscape && LookSkin.look == .ink && plan.secondary != nil
+        let stripY = (layout.landscape ? canvas.y(layout.phaseStripY) : canvas.primary.midY) - (tight ? canvas.length(asks == nil ? 28 : 18) : 0)
+        if let asks {
+            let room = layout.landscape ? width
+                : (plan.secondary == nil ? canvas.secondary.maxX : canvas.secondary.minX - canvas.length(5)) - canvas.x(layout.phaseStripX.lowerBound)
+            LookCaption(text: asks)
+                .frame(width: room, height: canvas.primary.height, alignment: .leading)
+                .position(x: layout.landscape ? stripX : canvas.x(layout.phaseStripX.lowerBound) + room / 2, y: stripY)
+        } else {
+            let wide = tight ? width * 0.82 : width
+            LookPhase(model: LookPhaseModel(title: phase.title, turn: snapshot.turn, progress: phase.progress,
+                                            yours: snapshot.isViewer(snapshot.activePlayerId), width: wide))
+                .frame(width: wide, height: canvas.primary.height)
+                .contentShape(Rectangle())
+                .onTapGesture { arenaShowPhaseStops = true }
+                .position(x: stripX - (width - wide) / 2, y: stripY)
+        }
+        // Left of your portrait (on its side: right of the stack), the one place no card, pile or button ever takes.
+        LookTableSigns(dayNight: snapshot.dayNight, stormCount: snapshot.stormCount)
+            .fixedSize()
+            .position(canvas.point(layout.landscape ? CGPoint(x: 916, y: 100) : CGPoint(x: 112, y: layout.viewerMedallion.y)))
+            .allowsHitTesting(false)
+        if let second = plan.secondary {
+            lookButton(second, role: .second, rect: canvas.secondary)
+        } else if asks == nil {
+            let paying = ManaPaymentTray.manaUndoActions(in: snapshot).contains { $0.type == "undo_mana" }
+            if !paying, let last = nativeTurnControl?.undoSteps.first {
+                Button { arenaCornerMenu = "undo" } label: { Image(sign: "arrow.uturn.backward") }
+                    .buttonStyle(LookBoardButtonStyle(role: .round))
+                    .disabled(pendingActionId != nil)
+                    .frame(width: canvas.undo.width, height: canvas.undo.height)
+                    .position(x: canvas.undo.midX, y: canvas.undo.midY)
+                    .accessibilityLabel(String(localized: "Undo, last play: \(last.label)"))
+                    .accessibilityIdentifier("board.undo")
+            }
+            ArenaPassAheadPill(openMenu: { arenaCornerMenu = "pass" })
+                .frame(width: canvas.passAhead.width, height: canvas.passAhead.height)
+                .position(x: canvas.passAhead.midX, y: canvas.passAhead.midY)
+        }
+        if let main = plan.primary {
+            lookButton(main, role: main.kind == .waiting ? .waiting : .main, rect: canvas.primary)
+                .modifier(FullControlHold(control: nativeTurnControl, swallowNextPass: $arenaSwallowNextPass, tavern: false))
+                .accessibilityIdentifier("board.action.primary")
+        }
+    }
+
+    private func lookAsks(_ snapshot: GameSnapshot) -> String? {
+        if arenaCombatPhase(snapshot) == .attackers, combatSelection.selectedAttackerIds.isEmpty { return nil }
+        if arenaCombatPhase(snapshot) == .blockers, combatSelection.selectedBlockerId == nil { return nil }
+        return arenaCaptionText(snapshot: snapshot)
+    }
+
+    private func lookButton(_ button: ArenaButtonPlan.Choice, role: LookBoardButtonStyle.Role, rect: CGRect) -> some View {
+        Button {
+            if arenaSwallowNextPass { arenaSwallowNextPass = false; return }
+            button.action()
+        } label: { LookBoardButtonLabel(title: button.title, subtitle: button.subtitle) }
+            .buttonStyle(LookBoardButtonStyle(role: role))
+            .disabled(!button.enabled)
+            .frame(width: rect.width, height: max(44, rect.height))
+            .position(x: rect.midX, y: rect.midY)
+            .accessibilityLabel(button.subtitle.map { "\(button.title), \($0)" } ?? button.title)
+            .id("\(button.title)|\(snapshot?.promptEnvelopeV2?.id ?? "")|\(snapshot?.promptEnvelopeV2?.messageId ?? -1)")
+    }
+
+    @ViewBuilder
+    private func todayControls(snapshot: GameSnapshot, canvas: ArenaCanvas) -> some View {
         let layout = canvas.layout
         let plan = arenaButtonPlan(snapshot: snapshot)
         let primaryRect = canvas.primary, secondaryRect = canvas.secondary, raised = plan.secondary != nil
@@ -904,7 +1107,7 @@ extension NativeGameView {
         if let undo = ManaPaymentTray.manaUndoActions(in: snapshot).first(where: { $0.type == "undo_mana" }) {
             Button { runAction(undo) } label: {
                 // The symbol alone: the word didn't fit the pill and showed as "…".
-                Image(systemName: "arrow.uturn.backward").font(.system(size: 14, weight: .black))
+                Image(sign: "arrow.uturn.backward").font(.system(size: 14, weight: .black))
             }
             .buttonStyle(ArenaPillStyle())
             .disabled(pendingActionId != nil)
@@ -913,7 +1116,7 @@ extension NativeGameView {
             .accessibilityLabel("Undo mana")
         } else if let last = lastPlay, let place = corner.undo {
             Button { arenaCornerMenu = "undo" } label: {
-                Image(systemName: "arrow.uturn.backward").font(.system(size: 14, weight: .black))
+                Image(sign: "arrow.uturn.backward").font(.system(size: 14, weight: .black))
             }
             .buttonStyle(ArenaPillStyle())
             .disabled(pendingActionId != nil)
@@ -932,7 +1135,7 @@ extension NativeGameView {
             VStack(spacing: 0) {
                 Text(button.title)
                 if let subtitle = button.subtitle {
-                    Text(subtitle.uppercased()).font(.system(size: fontSize * 0.42, weight: .heavy, design: .serif)).tracking(1).opacity(0.85)
+                    Text(subtitle.plated).font(ArenaMenuStyle.title(.plate(fontSize * 0.42, 11), .heavy)).plated(1).opacity(0.85)
                 }
             }
         }
@@ -989,17 +1192,7 @@ extension NativeGameView {
     }
 
     private func arenaGameMenu(snapshot: GameSnapshot) -> some View {
-        Button { arenaCornerMenu = "game" } label: {
-            // Arena's gear: a light symbol on a dark glass disc, no brass coin.
-            Image(systemName: "gearshape.fill").font(.system(size: 14, weight: .bold))
-                .foregroundStyle(ArenaGlass.text)
-                .frame(width: 30, height: 30)
-                .background(Circle().fill(LinearGradient(colors: [ArenaGlass.top, ArenaGlass.bottom], startPoint: .top, endPoint: .bottom)))
-                .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
-                .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
-            .frame(width: 44, height: 44)
-            .contentShape(Rectangle())
-        }
+        Button { arenaCornerMenu = "game" } label: { ArenaGear().frame(width: 44, height: 44).contentShape(Rectangle()) }
         .buttonStyle(.plain)
         .accessibilityLabel("Game menu")
         .accessibilityIdentifier("board.arena.menu")
@@ -1011,13 +1204,13 @@ extension NativeGameView {
     private func arenaOverlays(snapshot: GameSnapshot, human: PlayerGameState, canvas: ArenaCanvas) -> some View {
         let promptWidth = min(max(canvas.screen.width * (canvas.layout.landscape ? 0.34 : 0.86), 260), 360)
         let promptCenter = CGPoint(x: canvas.layout.landscape ? canvas.x(478) : canvas.screen.width / 2,
-                                   y: canvas.y(canvas.layout.landscape ? 196 : 446))
+                                   y: canvas.y(canvas.layout.landscape ? 196 : canvas.layout.captionY))
         let targetableIds = GameBoardInteractionState.boardTargetableIds(for: snapshot)
         let abilityPrompt = arenaAbilityPrompt(snapshot)
         if let menu = arenaCornerMenu {
             // The gear's menu under the gear; the skip choices above the corner (in portrait above your lands, so the
             // hand stays in view). A tap anywhere else closes it.
-            Color.black.opacity(0.25).ignoresSafeArea()
+            ArenaDim.color.opacity(0.25).ignoresSafeArea()
                 .contentShape(Rectangle())
                 .onTapGesture { arenaCornerMenu = nil }
                 .accessibilityHidden(true)
@@ -1027,14 +1220,14 @@ extension NativeGameView {
             ArenaMenuCard(items: items, close: { arenaCornerMenu = nil })
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: menu == "game" ? .topTrailing : .bottomTrailing)
                 .padding(.top, menu == "game" ? gear.y + 26 : 0)
-                .padding(.bottom, menu == "game" ? 0 : canvas.screen.height - canvas.y(canvas.layout.landscape ? 326 : 628))
+                .padding(.bottom, menu == "game" ? 0 : canvas.screen.height - canvas.y(canvas.layout.landscape ? 326 : canvas.layout.controlsInline ? 352 : 628))
                 .padding(.trailing, menu == "game" ? max(12, canvas.screen.width - gear.x - 22) : 14)
                 .transition(.scale(scale: 0.95, anchor: menu == "game" ? .topTrailing : .bottomTrailing).combined(with: .opacity))
         }
         // First, so any decision that comes up draws over it (it also closes when one does).
         if let cardOwner = arenaPlayerCardID, let player = snapshot.players.first(where: { $0.playerId == cardOwner }) {
             // A player's card beside their medallion; a tap anywhere else puts it away.
-            Color.black.opacity(0.35).ignoresSafeArea()
+            ArenaDim.color.opacity(0.35).ignoresSafeArea()
                 .contentShape(Rectangle())
                 .onTapGesture { arenaPlayerCardID = nil }
                 .accessibilityHidden(true)
@@ -1182,7 +1375,7 @@ extension NativeGameView {
         }
         if let inspectedCard {
             // The reference dims the table a little behind a card you're reading.
-            Color.black.opacity(0.45).ignoresSafeArea()
+            ArenaDim.color.opacity(0.45).ignoresSafeArea()
                 .onTapGesture { self.inspectedCard = nil }
                 .inspectionTouchPassthrough()
             let size = arenaInspectorSize(canvas: canvas)
@@ -1228,14 +1421,23 @@ extension NativeGameView {
         return CGSize(width: canvas.screen.width - 32, height: canvas.screen.height * 0.78)
     }
 
+    /// The whole board among the anchors: its corner is where the drawn layers count from.
+    private static let arenaCorner = "arena.board"
+
     /// Arrows and effects: drawn layers only, hidden from VoiceOver and touches.
     private func arenaDrawnLayers(anchors: [String: Anchor<CGRect>], snapshot: GameSnapshot, human: PlayerGameState,
                                   opponent: PlayerGameState, canvas: ArenaCanvas) -> some View {
         GeometryReader { geometry in
-            let bounds = anchors.mapValues { geometry[$0] }
+            // While something on the board moves without a new layout, SwiftUI can resolve every anchor short of the safe area for a
+            // frame. The board's own corner is off by as much, so places are measured from it.
+            let corner = anchors[Self.arenaCorner].map { geometry[$0].origin } ?? .zero
+            let bounds = anchors.mapValues { geometry[$0].offsetBy(dx: -corner.x, dy: -corner.y) }
             // Nothing is drawn over a full-table screen (Caleb, 2026-10-21: combat arrows crossed the browsers).
             if inspectedCard == nil && arenaPlayerCardID == nil && !arenaScreenUp(snapshot) {
                 ArenaCombatArrows(snapshot: snapshot, previewArrows: combatPreviewArrows, bounds: bounds, opponentID: opponent.playerId)
+                    // They say who will hit whom. While the hits land and after, the hits have said it.
+                    .opacity(arenaHitsLanded(snapshot) ? 0 : 1)
+                    .animation(.easeOut(duration: 0.12), value: arenaHitsLanded(snapshot))
                 // The top of the stack points at its targets, a spell as well as an ability, with a reticle on each target
                 // while it waits; an ability without targets points back at its source, as in the reference.
                 if let top = snapshot.stackTopFirst.first, let from = bounds["arena.stack"], arenaRevealID != top.id {
@@ -1250,7 +1452,8 @@ extension NativeGameView {
                     }
                     // Yours in the playable cyan, the opponent's in red.
                     let theirs = top.controllerId.map { !snapshot.isViewer($0) } ?? false
-                    let color = theirs ? Color(red: 1, green: 0.38, blue: 0.27) : Color(red: 0.55, green: 0.85, blue: 1)
+                    let color = LookSkin.look != .today ? (theirs ? LookSignals.current.theirs : LookSignals.current.mine)
+                        : theirs ? Color(red: 1, green: 0.38, blue: 0.27) : Color(red: 0.55, green: 0.85, blue: 1)
                     ArenaStackArc(from: from, to: targets, color: color)
                         .id(top.id)
                     if !targetIds.isEmpty {
@@ -1263,16 +1466,38 @@ extension NativeGameView {
             }
             if !lessonFocus.isEmpty { arenaLessonRings(bounds: bounds, human: human, opponent: opponent, canvas: canvas) }
             let stack = canvas.rect(canvas.layout.stack)
+            let seats = [human.playerId: bounds[TavernSeatAnchor.bottom], opponent.playerId: bounds[TavernSeatAnchor.top]].compactMapValues { $0 }
+            let _ = notePlaces(bounds, seats: seats)
             boardFXOverlay(bounds: bounds, snapshot: snapshot,
                            opponentRect: canvas.area(canvas.layout.creatureLane(viewer: false, rows: 1)),
                            playerRect: canvas.area(canvas.layout.creatureLane(viewer: true, rows: 1)),
                            stackRect: stack,
                            handRect: CGRect(x: canvas.x(canvas.layout.hand.centerX) - 60, y: canvas.y(canvas.layout.hand.upY) - 40, width: 120, height: 80),
                            viewerLife: bounds[TavernSeatAnchor.bottom].map { CGPoint(x: $0.midX, y: $0.midY) },
-                           opponentLife: bounds[TavernSeatAnchor.top].map { CGPoint(x: $0.midX, y: $0.midY) })
+                           opponentLife: bounds[TavernSeatAnchor.top].map { CGPoint(x: $0.midX, y: $0.midY) },
+                           libraries: [human.playerId: canvas.point(canvas.layout.viewerLibrary), opponent.playerId: canvas.point(canvas.layout.opponentLibrary)],
+                           opponentHand: canvas.point(canvas.layout.opponentHand),
+                           piles: [human.playerId: arenaPiles(canvas, viewer: true), opponent.playerId: arenaPiles(canvas, viewer: false)],
+                           mana: [human.playerId: canvas.point(canvas.layout.floatingMana)], seats: seats, screen: canvas.screen)
         }
         .allowsHitTesting(false)
         .accessibilityRepresentation { EmptyView() }
+    }
+
+    /// Where a player's piles lie, for the cards that go to and from them.
+    private func arenaPiles(_ canvas: ArenaCanvas, viewer: Bool) -> [BoardFXZone: CGRect] {
+        let layout = canvas.layout, size = canvas.size(viewer ? layout.viewerPile : layout.opponentPile)
+        let places: [BoardFXZone: CGPoint] = viewer ? [.library: layout.viewerLibrary, .graveyard: layout.viewerGraveyard, .exile: layout.viewerExile]
+            : [.library: layout.opponentLibrary, .graveyard: layout.opponentGraveyard, .exile: layout.opponentExile]
+        return places.mapValues { point in
+            let center = canvas.point(point)
+            return CGRect(x: center.x - size.width / 2, y: center.y - size.height / 2, width: size.width, height: size.height)
+        }
+    }
+
+    private func arenaHitsLanded(_ snapshot: GameSnapshot) -> Bool {
+        guard BoardFXLevel(rawValue: boardFXLevel) != .off else { return false }
+        return snapshot.step?.lowercased() == "combat-damage" || boardFX.active.contains { $0.scheduled.strike != nil }
     }
 
     /// The lesson coach's rings: a card on the table or in hand, a player's medallion, or the corner button.

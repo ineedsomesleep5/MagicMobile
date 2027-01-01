@@ -246,7 +246,7 @@ struct GildedDeck: View {
             back(rotate: -11, x: -0.2)
             back(rotate: 9, x: 0.2)
             FoilCard(commander: commander, gilded: true, gilt: true, width: width)
-            Image(systemName: "trophy.fill")
+            Image(sign: "trophy.fill")
                 .font(.system(size: width * 0.3, weight: .bold))
                 .foregroundStyle(LinearGradient(colors: [Color(hex: 0xFFF1C4), Color(hex: 0xE8B955), Color(hex: 0x8A5A14)], startPoint: .top, endPoint: .bottom))
                 .shadow(color: .black.opacity(0.7), radius: 2, y: 1)
@@ -296,7 +296,7 @@ private struct PrizeSeal: View {
         ZStack {
             Circle().fill(earned ? AnyShapeStyle(LinearGradient(colors: [Color(hex: 0xFFE9A8), Color(hex: 0xD9A441)], startPoint: .top, endPoint: .bottom))
                                  : AnyShapeStyle(ArenaGlass.ground.opacity(0.9)))
-            Image(systemName: earned ? "checkmark" : "lock.fill")
+            Image(sign: earned ? "checkmark" : "lock.fill")
                 .font(.system(size: earned ? 12 : 11, weight: .heavy))
                 .foregroundStyle(earned ? Color(hex: 0x2A1700) : ArenaMenuStyle.gold)
         }
@@ -355,7 +355,7 @@ struct SeasonPassTrack: View {
                 Text(String(localized: "Season pass")).font(ArenaMenuStyle.title(21)).foregroundStyle(ArenaMenuStyle.text).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 4)
                 if doubleWeekends && SeasonPass.isWeekend(Date()) {
-                    Text(String(localized: "2× XP")).font(ArenaMenuStyle.font(15, .bold)).foregroundStyle(ArenaMenuStyle.ember)
+                    Text(String(localized: "2× XP")).font(ArenaMenuStyle.font(15, .bold)).foregroundStyle(ArenaMenuStyle.emberWord)
                         .accessibilityIdentifier("ranked.hall.pass.double")
                 }
                 (Text("\(progress.points)").font(ArenaMenuStyle.title(29)).foregroundColor(ArenaMenuStyle.text)
@@ -442,7 +442,9 @@ struct SeasonCollectionView: View {
                         gildedDeck: owns(.gildedDeck) && gildedDeckOn,
                         table: owned.contains(tablePick) ? ArenaTableTheme(rawValue: tablePick) : nil)
         let wide = verticalSize == .compact
-        TavernLobbyPage(title: String(localized: "Collection"), backTitle: String(localized: "Ranked"), back: back, contentWidth: wide ? 920 : nil) {
+        // Upright a look's own head names the page and leads back.
+        TavernLobbyPage(title: wide || LookSkin.look == .today ? String(localized: "Collection") : "", backTitle: String(localized: "Ranked"), back: back,
+                        showsBack: wide || LookSkin.look == .today, contentWidth: wide ? 920 : nil) {
             if wide {
                 HStack(alignment: .top, spacing: 22) {
                     VStack(alignment: .leading, spacing: 26) { cards(earned: earned, look: look); tables(look, owned: owned) }
@@ -590,13 +592,14 @@ private struct LookStage: View {
         .padding(.vertical, bleeds ? 30 : 20)
         .frame(maxWidth: .infinity)
         .background {
-            TablePlate(table: table).overlay {
+            // In a new look the cards stand on its own page.
+            if LookSkin.look == .today { TablePlate(table: table).overlay {
                 if bleeds {
                     LinearGradient(stops: [.init(color: ArenaGlass.ground, location: 0), .init(color: ArenaGlass.ground.opacity(0.15), location: 0.3),
                                            .init(color: ArenaGlass.ground.opacity(0.35), location: 0.62), .init(color: ArenaGlass.ground, location: 1)],
                                    startPoint: .top, endPoint: .bottom)
-                } else { Color.black.opacity(0.3) }
-            }
+                } else { LookSkin.current.light ? ArenaGlass.ground.opacity(0.6) : Color.black.opacity(0.3) }
+            } }
         }
         .clipShape(RoundedRectangle(cornerRadius: bleeds ? 0 : 16, style: .continuous))
     }
@@ -605,7 +608,7 @@ private struct LookStage: View {
         VStack(spacing: 10) {
             art()
             Text(text).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaMenuStyle.text)
-                .lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.8).shadow(color: .black, radius: 3).frame(width: card * 1.2)
+                .lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.8).shadow(color: ArenaMenuStyle.shade, radius: 3).frame(width: card * 1.2)
         }
     }
 }
@@ -615,7 +618,7 @@ private struct ChosenBar: View {
     let on: Bool
 
     var body: some View {
-        Capsule().fill(on ? ArenaMenuStyle.ember : .clear).frame(width: 30, height: 3).shadow(color: on ? ArenaMenuStyle.ember : .clear, radius: 5)
+        Capsule().fill(on ? ArenaMenuStyle.emberWord : .clear).frame(width: 30, height: 3).shadow(color: on ? ArenaMenuStyle.ember : .clear, radius: 5)
             .accessibilityHidden(true)
     }
 }
@@ -639,7 +642,7 @@ private struct CollectionItem<Art: View>: View {
                     .shadow(color: worn ? ArenaMenuStyle.ember.opacity(0.55) : .clear, radius: 12)
                     .overlay(alignment: .topTrailing) { if locked { PrizeSeal(earned: false).offset(x: 6, y: -6) } }
                     .padding(.bottom, 6)
-                Text(title).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(worn ? Color.white : locked ? ArenaMenuStyle.dim : ArenaMenuStyle.text)
+                Text(title).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(worn ? ArenaMenuStyle.bright : locked ? ArenaMenuStyle.dim : ArenaMenuStyle.text)
                     .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: 108)
                 if let note { Text(note).font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim) } else { ChosenBar(on: worn) }
@@ -689,7 +692,7 @@ private struct TableChoices: View {
                     .overlay(alignment: .topTrailing) { if lock != nil { PrizeSeal(earned: false).offset(x: 6, y: -6) } }
                     .padding(.bottom, 6)
                 Text(option == nil ? String(localized: "Default") : table?.title ?? String(localized: "Random"))
-                    .font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(on ? Color.white : lock != nil ? ArenaMenuStyle.dim : ArenaMenuStyle.text)
+                    .font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(on ? ArenaMenuStyle.bright : lock != nil ? ArenaMenuStyle.dim : ArenaMenuStyle.text)
                 if let lock { Text(String(localized: "At \(lock) XP")).font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim) }
                 else { ChosenBar(on: on) }
             }
@@ -704,7 +707,7 @@ private struct TableChoices: View {
 
     @ViewBuilder private func plate(_ table: ArenaTableTheme?, mark: String) -> some View {
         if let table { TablePlate(table: table) } else {
-            Color.white.opacity(0.07).overlay { Text(mark).font(ArenaMenuStyle.title(32)).foregroundStyle(ArenaMenuStyle.gold) }
+            ArenaMenuStyle.veil(0.07).overlay { Text(mark).font(ArenaMenuStyle.title(32)).foregroundStyle(ArenaMenuStyle.gold) }
         }
     }
 }
@@ -733,35 +736,28 @@ struct PassCeremony: View {
         case .livingSleeve: String(localized: "Your sleeve's light now moves.")
         case .gildedDeck: String(localized: "Gold on every card you play, and the season's trophy on your profile.")
         }
-        ZStack {
-            ArenaGlass.ground.opacity(0.95).ignoresSafeArea()
-            RadialGradient(colors: [ArenaMenuStyle.gold.opacity(0.32), Color(red: 1, green: 0.5, blue: 0.2).opacity(0.08), .clear],
-                           center: UnitPoint(x: 0.5, y: 0.42), startRadius: 0, endRadius: 360)
-                .ignoresSafeArea()
-                .opacity(shown ? 1 : 0)
-            VStack(spacing: 8) {
-                Text(String(localized: "Season pass reward")).font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
-                PrizeArt(reward: reward, season: season, commander: commander, width: verticalSize == .compact ? 104 : 170)
-                    .scaleEffect(shown ? 1 : 0.6)
-                    .rotation3DEffect(.degrees(shown ? 0 : 70), axis: (x: 0, y: 1, z: 0))
-                    .opacity(shown ? 1 : 0)
-                    .padding(.vertical, 18)
-                Text(title).font(ArenaMenuStyle.title(36)).foregroundStyle(ArenaMenuStyle.text)
-                    .shadow(color: Color(red: 0.98, green: 0.78, blue: 0.35).opacity(0.45), radius: 12)
-                    .multilineTextAlignment(.center)
-                Text(note).font(ArenaMenuStyle.font(16, .medium)).foregroundStyle(ArenaMenuStyle.dim).multilineTextAlignment(.center)
-                HStack(spacing: 12) {
-                    Button(String(localized: "Continue")) { close() }
-                        .buttonStyle(ArenaPlayButtonStyle(cancel: true, fontSize: 17)).frame(maxWidth: 148)
-                        .accessibilityIdentifier("pass.ceremony.close")
-                    Button(String(localized: "Open Collection")) { close(); openCollection() }
-                        .buttonStyle(ArenaPlayButtonStyle(fontSize: 19))
-                        .accessibilityIdentifier("pass.ceremony.collection")
+        Group {
+            if LookSkin.look == .today {
+                ZStack {
+                    ArenaGlass.ground.opacity(0.95).ignoresSafeArea()
+                    RadialGradient(colors: [ArenaMenuStyle.gold.opacity(0.32), Color(red: 1, green: 0.5, blue: 0.2).opacity(0.08), .clear],
+                                   center: UnitPoint(x: 0.5, y: 0.42), startRadius: 0, endRadius: 360)
+                        .ignoresSafeArea()
+                        .opacity(shown ? 1 : 0)
+                    VStack(spacing: 8) {
+                        Text(String(localized: "Season pass reward")).font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
+                        prize(width: verticalSize == .compact ? 104 : 170).padding(.vertical, 18)
+                        words(title, note: note)
+                        choices.frame(maxWidth: 440).frame(height: 54).padding(.top, 22)
+                    }
+                    .padding(24)
                 }
-                .frame(maxWidth: 440).frame(height: 54)
-                .padding(.top, 22)
+            } else {
+                // The card's corners stay inside the ring.
+                LookMomentStage(kind: .rise, tint: ArenaMenuStyle.gold, landed: shown, title: String(localized: "Season pass reward")) {
+                    prize(width: 146)
+                } words: { _ in words(title, note: note) } foot: { choices }
             }
-            .padding(24)
         }
         .onAppear {
             GameAudio.shared.play(.victory)
@@ -770,6 +766,33 @@ struct PassCeremony: View {
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .accessibilityIdentifier("pass.ceremony")
+    }
+
+    private func prize(width: CGFloat) -> some View {
+        PrizeArt(reward: reward, season: season, commander: commander, width: width)
+            .scaleEffect(shown ? 1 : 0.6)
+            .rotation3DEffect(.degrees(shown ? 0 : 70), axis: (x: 0, y: 1, z: 0))
+            .opacity(shown ? 1 : 0)
+    }
+
+    private func words(_ title: String, note: String) -> some View {
+        VStack(spacing: 8) {
+            Text(title).font(ArenaMenuStyle.title(36)).foregroundStyle(ArenaMenuStyle.text)
+                .shadow(color: Color(red: 0.98, green: 0.78, blue: 0.35).opacity(LookSkin.look == .today ? 0.45 : 0), radius: 12)
+                .multilineTextAlignment(.center).lookArrive(2, onPage: false)
+            Text(note).font(ArenaMenuStyle.font(16, .medium)).foregroundStyle(ArenaMenuStyle.dim).multilineTextAlignment(.center)
+        }
+    }
+
+    private var choices: some View {
+        HStack(spacing: 12) {
+            Button(String(localized: "Continue")) { close() }
+                .buttonStyle(ArenaPlayButtonStyle(cancel: true, fontSize: 17)).frame(maxWidth: 148)
+                .accessibilityIdentifier("pass.ceremony.close")
+            Button(String(localized: "Open Collection")) { close(); openCollection() }
+                .buttonStyle(ArenaPlayButtonStyle(fontSize: 19))
+                .accessibilityIdentifier("pass.ceremony.collection")
+        }
     }
 }
 
@@ -825,7 +848,7 @@ struct DeckLookSheet: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // The decks stand behind it, blurred and dark, with no box round it (`arenaPanel`); a tap beside it closes it.
         .background {
-            Rectangle().fill(.ultraThinMaterial).overlay(Color.black.opacity(0.5)).ignoresSafeArea()
+            PageVeil(haze: 0.5).ignoresSafeArea()
                 .onTapGesture(perform: close).accessibilityHidden(true)
         }
         .onAppear { look = looks.get(deckID) }
@@ -898,19 +921,21 @@ struct SeasonPassGain: View {
                 HStack(spacing: 8) {
                     line.font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1)
                         .minimumScaleFactor(0.8)
-                    if gain.doubled { Text(verbatim: "2×").font(ArenaMenuStyle.font(14, .bold)).foregroundStyle(ArenaMenuStyle.ember) }
+                    if gain.doubled { Text(verbatim: "2×").font(ArenaMenuStyle.font(14, .bold)).foregroundStyle(ArenaMenuStyle.emberWord) }
                 }
                 if let span = gain.span {
                     GeometryReader { proxy in
                         let width = { (points: Int) in
                             proxy.size.width * min(1, max(0, CGFloat(points - span.from) / CGFloat(max(1, span.to - span.from))))
                         }
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(Color.white.opacity(0.12))
-                            Capsule().fill(ArenaMenuStyle.gold).frame(width: width(filled ? gain.after : gain.before))
-                        }
+                        if LookSkin.look == .today {
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(ArenaMenuStyle.veil(0.12))
+                                Capsule().fill(ArenaMenuStyle.gold).frame(width: width(filled ? gain.after : gain.before))
+                            }
+                        } else { LookBar(share: width(filled ? gain.after : gain.before) / max(1, proxy.size.width), tint: ArenaMenuStyle.gold) }
                     }
-                    .frame(height: 6)
+                    .frame(height: LookSkin.look == .today ? 6 : 12)
                     .accessibilityHidden(true)
                 }
             }

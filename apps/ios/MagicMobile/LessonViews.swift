@@ -123,7 +123,7 @@ struct LessonCoachCard: View {
             HStack(spacing: 6) {
                 TavernTag(text: LessonText.coach.uppercased(), accent: TavernPalette.ember)
                 Text(run.coach?.title ?? run.script.title)
-                    .font(.system(size: 13, weight: .semibold, design: .serif))
+                    .font(ArenaMenuStyle.title(13, .semibold))
                     .foregroundStyle(TavernPalette.parchment)
                     .lineLimit(1)
             }
@@ -146,7 +146,7 @@ struct LessonCoachCard: View {
                             .accessibilityAddTraits(.isHeader)
                     }
                     Text(nudged ? LessonText.nudge : run.complete && run.coach == nil ? LessonText.allComplete : run.coach?.text ?? "")
-                        .font(.system(size: 14, weight: .medium, design: .serif))
+                        .font(ArenaMenuStyle.title(14, .medium))
                         .foregroundStyle(TavernPalette.parchment)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("lesson.coach.text")
@@ -228,7 +228,7 @@ struct LessonListView: View {
             HStack(spacing: 16) {
                 Group {
                     if done {
-                        Image(systemName: "checkmark").font(.system(size: 18, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
+                        Image(sign: "checkmark").font(.system(size: 18, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
                     } else {
                         Text(number).font(ArenaMenuStyle.title(24)).foregroundStyle(next ? ArenaMenuStyle.gold : ArenaMenuStyle.dim)
                     }
@@ -239,7 +239,7 @@ struct LessonListView: View {
                 HowToPlayPlaque(text: done ? "Replay" : "Play", icon: "chevron.right", primary: next)
             }
             .frame(minHeight: 68)
-            .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1) }
+            .overlay(alignment: .bottom) { Rectangle().fill(ArenaMenuStyle.veil(0.08)).frame(height: 1) }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

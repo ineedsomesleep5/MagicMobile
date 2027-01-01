@@ -20,7 +20,8 @@ struct TablesPage: View {
 
     var body: some View {
         ZStack {
-            ArenaGlass.ground.ignoresSafeArea()
+            // A look's ground already stands behind the whole page, its head included.
+            if LookSkin.look == .today { PageGround(page: .tables) }
             if let picking {
                 ArenaTableDeckPicker(model: model, table: picking, compact: compact) { self.picking = nil }
             } else {
@@ -49,15 +50,18 @@ struct TablesPage: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(String(localized: "Tables")).font(ArenaMenuStyle.title(34)).foregroundStyle(ArenaMenuStyle.text).shadow(color: .black, radius: 4)
-                    .accessibilityAddTraits(.isHeader)
+                // A new look names the page in its own head, over this one.
+                if LookSkin.look == .today {
+                    Text(String(localized: "Tables")).font(ArenaMenuStyle.title(34)).foregroundStyle(ArenaMenuStyle.text).shadow(color: ArenaMenuStyle.shade, radius: 4)
+                        .accessibilityAddTraits(.isHeader)
+                }
                 Spacer(minLength: 0)
                 if let lobby = model.lobby {
                     HStack(spacing: 7) {
                         Circle().fill(Color(hex: 0x6FD27A)).frame(width: 8, height: 8).shadow(color: Color(hex: 0x6FD27A).opacity(0.8), radius: 4)
-                        Text(String(localized: "\(lobby.online) online")).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(Color.white.opacity(0.85)).lineLimit(1).fixedSize()
+                        Text(String(localized: "\(lobby.online) online")).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaMenuStyle.bright.opacity(0.85)).lineLimit(1).fixedSize()
                     }
-                    .shadow(color: .black, radius: 3)
+                    .shadow(color: ArenaMenuStyle.shade, radius: 3)
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("tables.online")
                 }
@@ -73,7 +77,7 @@ struct TablesPage: View {
                         Spacer(minLength: 6)
                         Text(String(localized: "Change")).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
                     }
-                    .shadow(color: .black.opacity(0.9), radius: 3)
+                    .shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 3)
                     .frame(minHeight: 50).contentShape(Rectangle())
                 }
                 .buttonStyle(BrandPressStyle())
@@ -128,10 +132,16 @@ struct TablesPage: View {
             GameAudio.shared.play(.uiTap)
             action()
         } label: {
-            Text(title).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(on ? Color.white : ArenaMenuStyle.dim)
-                .lineLimit(1).fixedSize()
-                .padding(.bottom, 5)
-                .overlay(alignment: .bottom) { Capsule().fill(on ? ArenaMenuStyle.ember : .clear).frame(height: 2.5) }
+            Group {
+                if LookSkin.look == .today {
+                    Text(title).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(on ? ArenaMenuStyle.bright : ArenaMenuStyle.dim)
+                        .lineLimit(1).fixedSize()
+                        .padding(.bottom, 5)
+                        .overlay(alignment: .bottom) { Capsule().fill(on ? ArenaMenuStyle.emberWord : .clear).frame(height: 2.5) }
+                } else {
+                    LookWord(title: title, on: on, size: 16)
+                }
+            }
                 .frame(minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(BrandPressStyle())
@@ -182,7 +192,7 @@ struct TablesPage: View {
                         .font(ArenaMenuStyle.font(15, .medium)).foregroundStyle(ArenaMenuStyle.text.opacity(0.8)).multilineTextAlignment(.center)
                 }
             }
-            .shadow(color: .black, radius: 6)
+            .shadow(color: ArenaMenuStyle.shade, radius: 6)
             .padding(.horizontal, 30).padding(.bottom, 22)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("tables.empty")
@@ -210,8 +220,32 @@ struct ArenaLobbyTable: View {
         let listing = table.listing
         let taken = listing.seats - listing.openSeats
         let people = [table.host] + listing.players
+        Group {
+            if LookSkin.look == .today { today } else {
+                LookTableTile(model: LookTableTileModel(
+                    title: title, host: table.host, mood: listing.tags.map(\.title).filter { $0 != title }, leftOut: listing.rules.map(\.chip),
+                    commander: listing.commander, draft: listing.kind == .draft, seats: (0..<listing.seats).map { $0 < taken ? ($0 < people.count ? people[$0] : "") : nil },
+                    waited: table.since.map { TableLobby.waitedFor($0) }, join: AnyView(joinButton)))
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(String(localized: "\(title), hosted by \(table.host), \(taken) of \(listing.seats) seats taken"))
+        .accessibilityIdentifier("tables.\(listing.code)")
+    }
+
+    private var joinButton: some View {
+        Button(fits ? String(localized: "Join") : String(localized: "Pick a deck"), action: join)
+            .buttonStyle(ArenaPlayButtonStyle(cancel: !fits, fontSize: LookSkin.look == .today ? 15 : 17))
+            .frame(width: fits ? 92 : LookSkin.look == .today ? 124 : 132, height: LookSkin.look == .today ? 40 : 42)
+            .accessibilityIdentifier("tables.join.\(table.listing.code)")
+    }
+
+    private var today: some View {
+        let listing = table.listing
+        let taken = listing.seats - listing.openSeats
+        let people = [table.host] + listing.players
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
-        ZStack(alignment: .bottomLeading) {
+        return ZStack(alignment: .bottomLeading) {
             // A draft room has no commander yet, and an older app doesn't send its host's.
             ArenaArt(name: listing.commander ?? "Command Tower", focus: 0.2)
             LinearGradient(stops: [.init(color: .black.opacity(0.35), location: 0), .init(color: .black.opacity(0.1), location: 0.3),
@@ -225,7 +259,7 @@ struct ArenaLobbyTable: View {
                     .font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(Color.white.opacity(0.88)).lineLimit(1).minimumScaleFactor(0.8)
                 if !listing.rules.isEmpty {
                     Text(listing.rules.map(\.chip).joined(separator: ", "))
-                        .font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1).truncationMode(.tail)
+                        .font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.onArt.opacity(LookSkin.current.light ? 0.75 : LookSkin.current.dimming)).lineLimit(1).truncationMode(.tail)
                 }
                 HStack(spacing: 6) {
                     ForEach(0..<listing.seats, id: \.self) { seat in
@@ -233,10 +267,7 @@ struct ArenaLobbyTable: View {
                     }
                     .accessibilityHidden(true)
                     Spacer(minLength: 8)
-                    Button(fits ? String(localized: "Join") : String(localized: "Pick a deck"), action: join)
-                        .buttonStyle(ArenaPlayButtonStyle(cancel: !fits, fontSize: 15))
-                        .frame(width: fits ? 92 : 124, height: 40)
-                        .accessibilityIdentifier("tables.join.\(listing.code)")
+                    joinButton
                 }
                 .padding(.top, 4)
             }
@@ -252,9 +283,6 @@ struct ArenaLobbyTable: View {
         .frame(height: 186)
         .clipShape(shape)
         .shadow(color: .black.opacity(0.45), radius: 8, y: 5)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(String(localized: "\(title), hosted by \(table.host), \(taken) of \(listing.seats) seats taken"))
-        .accessibilityIdentifier("tables.\(listing.code)")
     }
 }
 

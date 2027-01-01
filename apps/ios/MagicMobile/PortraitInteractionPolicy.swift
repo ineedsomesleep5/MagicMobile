@@ -237,12 +237,14 @@ enum SpectatorSeatPresentation {
         return "Watching \(snapshot.playerLabel(seat.playerId))"
     }
 
-    static func detail(_ snapshot: GameSnapshot) -> String {
+    /// `arena`: that board shows the life on their portrait and leaves their hand's backs out, so the line counts the hand instead.
+    static func detail(_ snapshot: GameSnapshot, arena: Bool = false) -> String {
         let count = snapshot.remainingOpponents.count
         let players = count == 1 ? "1 player still in" : "\(count) players still in"
         guard let seat = snapshot.seat, !snapshot.isViewer(seat.playerId) else {
             return "You’re out · \(players) · Turn \(snapshot.displayTurn)"
         }
+        if arena { return "\(seat.zones.visibleHandCount) in hand · \(players) · Turn \(snapshot.displayTurn)" }
         // The hand row already shows the stand-in's hand count; this line fits a phone.
         return "\(seat.life) life · \(players) · Turn \(snapshot.displayTurn)"
     }

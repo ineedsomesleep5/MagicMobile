@@ -24,8 +24,8 @@ struct GameLogDrawer: View {
             HStack {
                 if arena {
                     Text("Game Log")
-                        .font(.system(size: 22, weight: .bold, design: .serif))
-                        .foregroundStyle(Color(red: 0.98, green: 0.84, blue: 0.52))
+                        .font(ArenaMenuStyle.title(22))
+                        .foregroundStyle(ArenaMenuStyle.gold)
                         .shadow(color: .black, radius: 2)
                 } else {
                     Text("LOG")
@@ -33,11 +33,13 @@ struct GameLogDrawer: View {
                         .foregroundStyle(.orange)
                 }
                 Spacer()
-                Button(action: close) {
-                    Image(systemName: "xmark")
-                }
-                .buttonStyle(IconButtonStyle(small: true))
-                .accessibilityLabel("Close game log")
+                if LookSkin.look == .today {
+                    Button(action: close) {
+                        Image(sign: "xmark")
+                    }
+                    .buttonStyle(IconButtonStyle(small: true))
+                    .accessibilityLabel("Close game log")
+                } else { PlayBackButton(symbol: "xmark", identifier: "board.log.close", action: close).accessibilityLabel("Close game log") }
             }
 
             ScrollViewReader { proxy in
@@ -53,15 +55,15 @@ struct GameLogDrawer: View {
                             if arena && line.kind == .turn {
                                 ArenaLogTurnDivider(text: line.text).id(entry.id)
                             } else if arena && line.kind == .autoPass {
-                                Label(line.text, systemImage: "forward.fill")
-                                    .font(.system(size: 12, weight: .medium, design: .serif).italic())
-                                    .foregroundStyle(.white.opacity(0.45))
+                                Label(line.text, sign: "forward.fill")
+                                    .font(ArenaMenuStyle.title(12, .medium).italic())
+                                    .foregroundStyle(LookSkin.look == .today ? .white.opacity(0.45) : ArenaGlass.text.opacity(0.7))
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .id(entry.id)
                             } else {
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                             if arena {
-                                Image(systemName: line.symbol)
+                                Image(sign: line.symbol)
                                     .font(.system(size: 12, weight: .bold))
                                     .foregroundStyle(line.tint)
                                     .frame(width: 18)
@@ -101,7 +103,7 @@ struct GameLogDrawer: View {
                                 if let reason = reasons[entry.id] {
                                     Text(reason)
                                         .font(.caption.italic())
-                                        .foregroundStyle(.white.opacity(0.62))
+                                        .foregroundStyle(LookSkin.look == .today ? .white.opacity(0.62) : ArenaGlass.text.opacity(0.75))
                                         .lineLimit(1).minimumScaleFactor(0.8)
                                         .accessibilityIdentifier("log.reason")
                                 }
@@ -129,7 +131,7 @@ struct GameLogDrawer: View {
                         Button("Latest actions ↓") {
                             proxy.scrollTo("log-bottom", anchor: .bottom)
                             followingLatest = true
-                        }.buttonStyle(.borderedProminent).padding(8)
+                        }.modifier(LogLatestStyle()).padding(8)
                     }
                 }
                 .onAppear {
@@ -152,8 +154,9 @@ struct GameLogDrawer: View {
             }
         }
         .padding(10)
-        .background(.black.opacity(0.72), in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(.white.opacity(0.16)))
+        // In a new look the log is written on the look's own panel, which stands behind it already.
+        .background { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 8).fill(.black.opacity(0.72)) } }
+        .overlay { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 8).stroke(ArenaMenuStyle.veil(0.16)) } }
         .overlay {
             // The Arena board reads a logged card on the table, its Arena inspector over a dim; a tap closes it.
             if arena, let card = inspectedLogCard {
@@ -192,7 +195,7 @@ struct CompactActionButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         if arena {
             configuration.label
-                .font(.system(size: 15, weight: .semibold, design: .serif))
+                .font(ArenaMenuStyle.title(15, .semibold))
                 .foregroundStyle(isDanger ? Color(red: 1, green: 0.78, blue: 0.72) : ArenaGlass.text)
                 .lineLimit(1).minimumScaleFactor(0.75)
                 .padding(.horizontal, 12)
@@ -228,7 +231,7 @@ struct CompactActionFace<Label: View>: View {
 
     var body: some View {
         label
-            .font(.system(size: style.isPrimary ? 15 : 13, weight: .black, design: .rounded))
+            .font(.board(style.isPrimary ? 15 : 13, .black, design: .rounded))
             .foregroundStyle(.white.opacity(isEnabled ? 1 : 0.55))
             .lineLimit(1)
             .minimumScaleFactor(0.7)
@@ -244,13 +247,22 @@ struct CompactActionFace<Label: View>: View {
 struct IconButtonStyle: ButtonStyle {
     var small = false
 
-    func makeBody(configuration: Configuration) -> some View {
+    @ViewBuilder func makeBody(configuration: Configuration) -> some View {
+        if LookSkin.look == .today { disc(configuration) } else {
+            // A small button on a look's table or panel stands on the look's own cut, never on a round disc.
+            configuration.label.font(ArenaMenuStyle.label(small ? 14 : 18, .black)).foregroundStyle(LookChip.words(on: false))
+                .frame(width: small ? 32 : 42, height: small ? 32 : 42).background(LookChip()).opacity(configuration.isPressed ? 0.7 : 1)
+                .frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+    }
+
+    private func disc(_ configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: small ? 12 : 16, weight: .black))
+            .font(ArenaMenuStyle.label(small ? 12 : 16, .black))
             .foregroundStyle(.white)
             .frame(width: small ? 28 : 42, height: small ? 28 : 42)
             .background(configuration.isPressed ? Color.white.opacity(0.18) : Color.black.opacity(0.45), in: Circle())
-            .overlay(Circle().stroke(.white.opacity(0.16)))
+            .overlay(Circle().stroke(ArenaMenuStyle.veil(0.16)))
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())
     }
@@ -297,18 +309,35 @@ struct ArenaLogLine {
 }
 
 /// "TURN 9 for AI 1 (40 - 32)" as a gold divider across the log.
+/// "Jump to latest" on the log.
+private struct LogLatestStyle: ViewModifier {
+    func body(content: Content) -> some View {
+        if LookSkin.look == .today { content.buttonStyle(.borderedProminent) } else { content.buttonStyle(ArenaPlaqueButtonStyle(kind: .secondary, fontSize: 15)).frame(height: 40) }
+    }
+}
+
 struct ArenaLogTurnDivider: View {
     let text: String
 
     var body: some View {
-        HStack(spacing: 10) {
-            Rectangle().fill(ArenaGlass.hairline).frame(height: 1)
-            Text(text.replacingOccurrences(of: "TURN ", with: "Turn ").uppercased())
-                .font(.system(size: 11, weight: .heavy, design: .serif)).tracking(1.2)
-                .foregroundStyle(Color(red: 0.98, green: 0.84, blue: 0.52))
-                .lineLimit(1).minimumScaleFactor(0.7)
-                .fixedSize(horizontal: false, vertical: true)
-            Rectangle().fill(ArenaGlass.hairline).frame(height: 1)
+        Group {
+            if LookSkin.look == .today {
+                HStack(spacing: 10) {
+                    Rectangle().fill(ArenaGlass.hairline).frame(height: 1)
+                    Text(text.replacingOccurrences(of: "TURN ", with: "Turn ").uppercased())
+                        .font(ArenaMenuStyle.title(11, .heavy)).tracking(1.2)
+                        .foregroundStyle(ArenaMenuStyle.gold)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Rectangle().fill(ArenaGlass.hairline).frame(height: 1)
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(text.replacingOccurrences(of: "TURN ", with: "Turn ")).font(ArenaMenuStyle.title(17)).foregroundStyle(ArenaMenuStyle.gold).lineLimit(2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    LookRule()
+                }
+            }
         }
         .padding(.top, 14).padding(.bottom, 2)
         .accessibilityElement(children: .ignore)

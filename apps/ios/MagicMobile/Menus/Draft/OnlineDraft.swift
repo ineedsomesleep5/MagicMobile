@@ -47,6 +47,7 @@ struct OnlineDraft: View {
         var deck: CommanderDraft.Deck?
         var ai: () -> [AIDeck] = { [] }
         var others: () -> [String] = { [] }
+        var mine: ((CommanderDraft.Deck) -> AIDeck)?
     }
 
     private var aiSeats: [Int] { room.seats.filter(\.ai).map(\.seat) }
@@ -133,8 +134,16 @@ struct OnlineDraft: View {
         room.report(pack: state.isOver ? PackDraft.packs : state.pack - 1, ready: ready)
     }
 
+    /// The drafted deck, which also takes its place on your shelf: its games earn it boosters like a solo draft's (DraftShelf).
     private func myDeck(_ built: CommanderDraft.Deck) -> AIDeck {
-        CommanderDraftScreen.aiDeck(built, name: String(localized: "Draft · \(built.commander)"), id: "draft-you", catalogue: catalogue)
+        var id = "draft-you"
+        if let settings = room.settings, let state, state.isOver {
+            var saved = PackDraft.Saved(seed: settings.seed, seat: state.seat, players: settings.players, rules: settings.rules, timer: settings.timer, steps: state.steps)
+            saved.deck = PackDraft.SavedDeck(built)
+            id = saved.id
+            PackDraft.shelve(saved, MagicMobilePreferences.current)
+        }
+        return CommanderDraftScreen.aiDeck(built, name: String(localized: "Draft · \(built.commander)"), id: id, catalogue: catalogue)
     }
 
     /// The AI drafters' decks, each named for its drafter.
@@ -155,10 +164,10 @@ struct OnlineDraft: View {
     private func listenForReady() {
         latest.ai = aiDecks
         latest.others = otherPeople
-        let room = room, play = play, latest = latest, catalogue = catalogue
+        latest.mine = myDeck
+        let room = room, play = play, latest = latest
         room.onAllReady = {
-            guard let built = latest.deck else { room.readyFailed(); return }
-            let mine = CommanderDraftScreen.aiDeck(built, name: String(localized: "Draft · \(built.commander)"), id: "draft-you", catalogue: catalogue)
+            guard let built = latest.deck, let mine = latest.mine?(built) else { room.readyFailed(); return }
             let ai = latest.ai(), others = latest.others()
             if room.people.count < 2 { play.solo(mine, ai); return }
             Task { @MainActor in
@@ -191,6 +200,7 @@ struct OnlineDraft: View {
         if state == nil { state = result.2 }
         latest.ai = aiDecks
         latest.others = otherPeople
+        latest.mine = myDeck
     }
 
     static func color(_ seat: DraftRoomSeat) -> Color {
@@ -211,12 +221,12 @@ private struct DraftRoomLobby: View {
     private var canStart: Bool { room.hosting && (people.count >= 2 || room.settings?.aiFill == true) }
 
     var body: some View {
-        PlayScaffold(compact: compact, art: PlayHeroArt(shipped: ArenaPlayMode.draft.art), back: leave, backIdentifier: "draft.room.back") {
+        PlayScaffold(compact: compact, art: PlayHeroArt(shipped: ArenaPlayMode.draft.art), back: leave, backIdentifier: "draft.room.back", page: .draft) {
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(String(localized: "Code")).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaMenuStyle.text)
-                    Text(verbatim: room.code ?? "······").font(.system(size: 38, weight: .black, design: .serif)).tracking(4).foregroundStyle(ArenaMenuStyle.gold)
-                        .lineLimit(1).minimumScaleFactor(0.7).shadow(color: .black, radius: 5).accessibilityIdentifier("draft.room.code")
+                    Text(verbatim: room.code ?? "······").font(ArenaMenuStyle.title(38, .black)).tracking(4).foregroundStyle(ArenaMenuStyle.gold)
+                        .lineLimit(1).minimumScaleFactor(0.7).shadow(color: ArenaMenuStyle.shade, radius: 5).accessibilityIdentifier("draft.room.code")
                 }
                 Spacer(minLength: 8)
                 if let code = room.code {

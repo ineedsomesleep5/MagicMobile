@@ -1,5 +1,7 @@
 # Deck Power
 
+How sure each number is, against the AI and against people, and which games to play next: docs/RANKED_MODEL.md (`scripts/ranked/joint_fit.py`).
+
 Design agreed with Caleb on 2026-10-24. Since 2026-10-25 every AI deck is rated by its own games (below); no app picks
 decks by Power yet, and the numbers wait for Caleb's approval.
 

@@ -113,7 +113,7 @@ struct DraftTimerRing: View {
         let urgent = left <= 10
         let red = Color(red: 1, green: 0.35, blue: 0.24)
         ZStack {
-            Circle().stroke(Color.white.opacity(0.14), lineWidth: 3)
+            Circle().stroke(ArenaMenuStyle.veil(0.14), lineWidth: 3)
             Circle().trim(from: 0, to: share)
                 .stroke(urgent ? red : ArenaMenuStyle.gold, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                 .rotationEffect(.degrees(-90))
@@ -157,7 +157,8 @@ struct DraftSeatPortrait: View {
 
     var body: some View {
         ZStack {
-            Circle().fill(Color.black.opacity(0.6))
+            // On a light page a taken seat is a disc of ink, so its bright letter and ring read; an open one is only hollow.
+            Circle().fill(LookSkin.current.light && seat.kind != .open ? ArenaMenuStyle.text : ArenaMenuStyle.well(0.6))
             if seat.kind == .open {
                 Circle().strokeBorder(ArenaMenuStyle.dim, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
             } else {
@@ -180,8 +181,8 @@ struct DraftSeatPortrait: View {
         .frame(width: size, height: size)
         .overlay(alignment: .bottomTrailing) {
             if seat.kind == .ai {
-                Text(verbatim: "AI").font(.system(size: 8, weight: .heavy)).foregroundStyle(seat.color)
-                    .padding(.horizontal, 3).padding(.vertical, 1)
+                Text(verbatim: "AI").font(ArenaMenuStyle.label(.plate(8), .heavy)).foregroundStyle(seat.color)
+                    .padding(.horizontal, 3).padding(.vertical, LookSkin.look == .today ? 1 : 0)
                     .background(RoundedRectangle(cornerRadius: 5).fill(Color(red: 0.05, green: 0.04, blue: 0.04)))
                     .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(seat.color, lineWidth: 1))
                     .offset(x: 5, y: 4)
@@ -194,7 +195,7 @@ struct DraftSeatPortrait: View {
     private var initial: some View {
         Text(seat.initial).font(ArenaMenuStyle.title(size * 0.42, .bold)).foregroundStyle(seat.color)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color.black.opacity(0.4))
+            .background(LookSkin.current.light ? .clear : Color.black.opacity(0.4))
     }
 }
 
@@ -223,7 +224,7 @@ struct DraftPackDots: View {
             ForEach(1...max(1, total), id: \.self) { index in
                 Circle()
                     .fill(index < current ? AnyShapeStyle(ArenaMenuStyle.gold)
-                          : index == current ? AnyShapeStyle(ArenaMenuStyle.ember) : AnyShapeStyle(Color.white.opacity(0.16)))
+                          : index == current ? AnyShapeStyle(ArenaMenuStyle.emberWord) : AnyShapeStyle(ArenaMenuStyle.veil(0.16)))
                     .frame(width: 7, height: 7)
                     .shadow(color: index == current ? ArenaMenuStyle.ember : .clear, radius: 3.5)
             }
@@ -265,8 +266,26 @@ struct DraftHaze: View {
     var look: PackLook = .commander
 
     var body: some View {
+        if LookSkin.look == .today { today } else { looked }
+    }
+
+    /// A new look's own place, with a breath of the pack's colour in the dark ones.
+    private var looked: some View {
         let foil = look.foil
-        ZStack {
+        return ZStack {
+            LookGround(page: .draft)
+            if !LookSkin.current.light {
+                EllipticalGradient(stops: [.init(color: foil.1.opacity(0.2), location: 0), .init(color: .clear, location: 1)],
+                                   center: UnitPoint(x: 0.5, y: 0.34), startRadiusFraction: 0, endRadiusFraction: 0.6)
+            }
+        }
+        .animation(.easeInOut(duration: 0.7), value: look)
+        .ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
+    }
+
+    private var today: some View {
+        let foil = look.foil
+        return ZStack {
             ArenaGlass.ground
             EllipticalGradient(stops: [.init(color: foil.1.opacity(0.42), location: 0), .init(color: foil.0.opacity(0.5), location: 0.42), .init(color: .clear, location: 1)],
                                center: UnitPoint(x: 0.5, y: 0.3), startRadiusFraction: 0, endRadiusFraction: 0.72)
@@ -310,8 +329,10 @@ struct DraftBar<Trailing: View>: View {
 struct DraftCardBack: View {
     var body: some View {
         GeometryReader { proxy in
-            Image("brand-card-back").resizable()
-                .clipShape(RoundedRectangle(cornerRadius: proxy.size.width * 0.05, style: .continuous))
+            if LookSkin.look == .today {
+                Image("brand-card-back").resizable()
+                    .clipShape(RoundedRectangle(cornerRadius: proxy.size.width * 0.05, style: .continuous))
+            } else { LookCardBack() }
         }
         .accessibilityHidden(true)
     }
@@ -322,12 +343,22 @@ struct DraftTitle: View {
     let title: String
     var detail: String? = nil
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        if LookSkin.look == .today { today } else {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                LookTitle(text: title, size: 25)
+                if let detail { Text(detail).font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1).fixedSize() }
+            }
+            .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+        }
+    }
+
+    private var today: some View {
         (Text(title).foregroundStyle(ArenaMenuStyle.text)
          + Text(detail.map { " · \($0)" } ?? "").foregroundStyle(ArenaMenuStyle.dim))
             .font(ArenaMenuStyle.title(20, .bold))
             .lineLimit(1).minimumScaleFactor(0.7)
-            .shadow(color: .black.opacity(0.8), radius: 3, y: 2)
+            .shadow(color: ArenaMenuStyle.shade.opacity(0.8), radius: 3, y: 2)
             .accessibilityAddTraits(.isHeader)
     }
 }

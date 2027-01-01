@@ -126,7 +126,7 @@ struct PortraitOpponentStatusBar: View {
         if let selectOpponent { OpponentFocusMenu(snapshot: snapshot, selectOpponent: selectOpponent) }
         BoardPlayerEffects(player: opponent, attachments: BattlefieldAttachments.enchanting(playerID: opponent.playerId, allCards: snapshot.players.flatMap { $0.zones.battlefield }), viewZone: viewZone)
         if let viewZone { PlayerZoneMenu(player: opponent, viewZone: viewZone) }
-        Button(action: openLog) { Image(systemName: "text.book.closed").frame(width: 44, height: 44) }
+        Button(action: openLog) { Image(sign: "text.book.closed").frame(width: 44, height: 44) }
             .accessibilityLabel("Game log")
     }
 
@@ -144,7 +144,7 @@ struct PortraitOpponentStatusBar: View {
                     // Name, turn and priority on a leather nameplate in brass trim.
                     VStack(alignment: .leading, spacing: 2) {
                         Text(opponentName)
-                            .font(.system(size: 12, weight: .semibold, design: .serif))
+                            .font(.plaque(12, .semibold))
                             .lineLimit(1).minimumScaleFactor(0.7)
                             .foregroundStyle(TavernPalette.parchment.opacity(0.9))
                         turnColumn
@@ -649,7 +649,7 @@ struct PortraitHandRow: View {
                     Button {
                         withAnimation(GameBoardMotion.reduced(reduceMotion) ? nil : .easeInOut(duration: 0.2)) { handExpanded.toggle() }
                     } label: {
-                        Label("Hand · \(hiddenCount ?? cards.count)", systemImage: handExpanded ? "chevron.down" : "chevron.up")
+                        Label("Hand · \(hiddenCount ?? cards.count)", sign: handExpanded ? "chevron.down" : "chevron.up")
                             .font(.caption2.bold()).padding(.horizontal, 12)
                             .foregroundStyle(MagicPalette.parchment)
                             .frame(minHeight: 44).background(.black.opacity(0.78), in: Capsule())

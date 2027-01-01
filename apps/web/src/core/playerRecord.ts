@@ -19,6 +19,7 @@
  *
  * Optional fields are left out when absent. Positions use the tier names of parity/ranked-cases.json.
  */
+import type { GameFacts } from "./gameFacts";
 import {
   type RankBonus, type RankChange, RankLadder, type RankOutcome, RankPosition, RankSettlement, RankState, RankTier, type ServerRankChange,
 } from "./rankLadder";
@@ -62,6 +63,8 @@ export interface MatchRecord {
   /** How the server counted it (counted, too_soon, capped, unverified) and, for an unverified win, why. */
   settlement?: string;
   settlementCheck?: string;
+  /** What the game says about how it plays (gameFacts.ts); missing while the server doesn't collect them. */
+  facts?: GameFacts;
 }
 
 export const vsHuman = (match: MatchRecord) => match.opponents.some((opponent) => !opponent.isAI);
@@ -198,6 +201,7 @@ export interface FinishedGame {
   rankedTicket?: string;
   /** How long the game ran, in seconds. */
   durationSeconds?: number;
+  facts?: GameFacts;
 }
 
 /**
@@ -339,6 +343,7 @@ export class PlayerRecordStore {
       ...(game.engineMatchID !== undefined ? { engineMatchID: game.engineMatchID } : {}),
       ...(game.mode === "ranked" && game.rankedTicket !== undefined && game.opponents.every((o) => o.isAI) ? { rankedTicket: game.rankedTicket } : {}),
       ...(game.durationSeconds !== undefined ? { durationSeconds: Math.min(86_400, Math.max(0, Math.round(game.durationSeconds))) } : {}),
+      ...(game.facts ? { facts: game.facts } : {}),
     };
     this._matches = [match, ...this._matches].slice(0, PlayerRecordStore.maxMatches);
     const aiDeckID = game.aiDeckID;

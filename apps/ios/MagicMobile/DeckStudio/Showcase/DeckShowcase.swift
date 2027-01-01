@@ -15,8 +15,23 @@ struct DeckBanner: View {
     var art: CardArtSelection = .active
 
     var body: some View {
+        Group {
+            if LookSkin.look == .today {
+                today
+            } else {
+                LookDeckTile(model: LookDeckTileModel(name: name, commander: commander, colors: colors, detail: detail, tag: tag, bracket: bracket, chosen: chosen, art: art))
+            }
+        }
+        .frame(height: chosen ? 190 : 126)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(commander.map { "\(name), \($0)" } ?? name)
+        .accessibilityValue([tag, bracket.name, detail].compactMap(\.self).joined(separator: ", "))
+    }
+
+    private var today: some View {
         let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
-        ZStack(alignment: .bottomLeading) {
+        return ZStack(alignment: .bottomLeading) {
             ArenaArt(name: commander ?? "", colors: colors, variant: .inspection, focus: chosen ? 0.12 : 0.22, art: art)
                 .saturation(chosen ? 1 : 0.85)
             LinearGradient(stops: [.init(color: .black.opacity(chosen ? 0.1 : 0.3), location: 0), .init(color: .black.opacity(0.12), location: 0.4),
@@ -51,10 +66,6 @@ struct DeckBanner: View {
         .clipShape(shape)
         .overlay(shape.strokeBorder(chosen ? ArenaMenuStyle.gold.opacity(0.45) : .white.opacity(0.07), lineWidth: 1))
         .shadow(color: chosen ? ArenaMenuStyle.gold.opacity(0.28) : .black.opacity(0.4), radius: chosen ? 14 : 5, y: chosen ? 0 : 3)
-        .contentShape(shape)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(commander.map { "\(name), \($0)" } ?? name)
-        .accessibilityValue([tag, bracket.name, detail].compactMap(\.self).joined(separator: ", "))
     }
 }
 
@@ -92,6 +103,22 @@ final class DeckHeroScroll: ObservableObject {
     func forgetHeadings() { passed = []; section = nil }
 }
 
+/// A part of the deck's own heading. Past the pinned chapters the part is named there, so here it steps aside.
+struct DeckPartTitle: View {
+    let title: String
+    let count: Int
+    let scroll: DeckHeroScroll
+    @State private var above = false
+
+    var body: some View {
+        SectionTitle(title: title, count: count).opacity(above && LookSkin.look != .today ? 0 : 1).padding(.top, 14).padding(.bottom, 4)
+            .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY < (LookSkin.look == .today ? 64 : 44) } action: { [scroll] now in
+                above = now
+                scroll.heading(title, above: now)
+            }
+    }
+}
+
 /// The deck page's chapters again, at the top of the page once their own place has scrolled away, with the part of the deck
 /// you are in under them: it changes as you scroll from the creatures into the artifacts (Caleb, 2026-12-30).
 struct DeckPinnedChapters<Strip: View>: View {
@@ -108,11 +135,22 @@ struct DeckPinnedChapters<Strip: View>: View {
                 }
             }
             .padding(.horizontal, 6)
-            .background { ArenaGlass.ground.opacity(0.97).padding(.top, -160).ignoresSafeArea() }
+            .background {
+                if LookSkin.look == .today { ArenaGlass.ground.opacity(0.97).padding(.top, -160).ignoresSafeArea() } else { PinnedGround() }
+            }
             .animation(.easeOut(duration: 0.16), value: section(scroll))
         }
     }
     private func section(_ scroll: DeckHeroScroll) -> String { scroll.section?.title ?? "" }
+}
+
+/// Behind what stays at the top while a page scrolls under it: the page's ground, fading out at its foot.
+struct PinnedGround: View {
+    /// Solid behind the words, and only its last stretch lets the page through: names passing under never show between the letters.
+    var body: some View {
+        LinearGradient(stops: [.init(color: ArenaGlass.ground, location: 0), .init(color: ArenaGlass.ground, location: 0.9), .init(color: ArenaGlass.ground.opacity(0), location: 1)],
+                       startPoint: .top, endPoint: .bottom).padding(.top, -160).padding(.bottom, -18).ignoresSafeArea()
+    }
 }
 
 /// The commander's art behind the top of the deck page. It moves up with the page and dims as the cards come up to it.
@@ -121,15 +159,23 @@ struct DeckHeroArt: View {
     let colors: [String]
     var art: CardArtSelection = .active
     @ObservedObject var scroll: DeckHeroScroll
-    static let ground = ArenaGlass.ground
+    static var ground: Color { ArenaGlass.ground }
     static let height: CGFloat = 400
 
     var body: some View {
         let gone = min(1, max(0, scroll.offset / 220))
+        if LookSkin.look != .today {
+            GeometryReader { proxy in
+                LookDeckHero(model: LookDeckHeroModel(commander: commander, colors: colors, art: art), size: CGSize(width: proxy.size.width, height: Self.height))
+                    .frame(width: proxy.size.width, height: Self.height)
+                    .offset(y: -max(0, scroll.offset) * 0.4).opacity(1 - gone)
+            }
+            .background(PageGround(page: .decks)).clipped().accessibilityHidden(true)
+        } else {
         ArenaArt(name: commander, colors: colors, variant: .inspection, focus: 0.1, art: art)
             .frame(height: Self.height)
             .overlay {
-                LinearGradient(stops: [.init(color: .black.opacity(0.45), location: 0), .init(color: .black.opacity(0.1), location: 0.3),
+                LinearGradient(stops: [.init(color: ArenaMenuStyle.shade.opacity(0.45), location: 0), .init(color: ArenaMenuStyle.shade.opacity(0.1), location: 0.3),
                                        .init(color: Self.ground.opacity(0.4), location: 0.5), .init(color: Self.ground, location: 0.8)],
                                startPoint: .top, endPoint: .bottom)
             }
@@ -139,6 +185,7 @@ struct DeckHeroArt: View {
             .background(Self.ground)
             .clipped()
             .accessibilityHidden(true)
+        }
     }
 }
 
@@ -151,10 +198,13 @@ struct GlassRound<Label: View>: View {
     var pressed = false
     @ViewBuilder let label: () -> Label
     var body: some View {
-        label().labelStyle(.iconOnly).font(.system(size: 17, weight: .semibold)).foregroundStyle(ArenaMenuStyle.text)
+        label().labelStyle(.iconOnly).font(ArenaMenuStyle.label(17, .semibold)).foregroundStyle(ArenaMenuStyle.text)
             .frame(width: 44, height: 44)
-            .background(Circle().fill(Color(red: 0.05, green: 0.06, blue: 0.08).opacity(pressed ? 0.85 : 0.6)))
-            .overlay(Circle().strokeBorder(.white.opacity(0.2), lineWidth: 1))
+            .background {
+                if LookSkin.look == .today {
+                    Circle().fill(Color(red: 0.05, green: 0.06, blue: 0.08).opacity(pressed ? 0.95 : 0.6)).overlay(Circle().strokeBorder(ArenaMenuStyle.veil(0.2), lineWidth: 1))
+                } else { LookWell(round: true, pressed: pressed) }
+            }
             .contentShape(Circle())
     }
 }
@@ -199,9 +249,13 @@ struct DeckMakeupBar: View {
                                 Text(LocalizedStringKey(item.kind.rawValue)).font(ArenaMenuStyle.font(15))
                                 Text("\(item.count)").font(ArenaMenuStyle.font(15, .bold)).monospacedDigit()
                             }
-                            .foregroundStyle(ArenaMenuStyle.text)
+                            .foregroundStyle(LookSkin.look == .today ? ArenaMenuStyle.text : LookChip.words(on: on))
                             .padding(.horizontal, 14).frame(height: 40)
-                            .background(Capsule().fill(on ? AnyShapeStyle(item.kind.color.opacity(0.28)) : AnyShapeStyle(Color(red: 0.09, green: 0.106, blue: 0.141))))
+                            .background {
+                                if LookSkin.look == .today {
+                                    Capsule().fill(on ? AnyShapeStyle(item.kind.color.opacity(0.28)) : AnyShapeStyle(Color(red: 0.09, green: 0.106, blue: 0.141)))
+                                } else { LookChip(on: on) }
+                            }
                             .frame(minHeight: 44).contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
@@ -224,9 +278,15 @@ struct ShowcaseRow<Trailing: View>: View {
     var art: CardArtSelection = .active
     @ViewBuilder let trailing: () -> Trailing
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        if LookSkin.look == .today { today } else {
+            LookCardRow(model: LookCardRowModel(name: name, quantity: quantity, note: note, colors: card?.colorIdentity ?? [], cost: card?.manaCost, art: art, trailing: AnyView(trailing())))
+        }
+    }
+
+    private var today: some View {
         let ink = ShowcaseInk(card?.colors ?? card?.colorIdentity ?? []), shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-        HStack(spacing: 8) {
+        return HStack(spacing: 8) {
             if quantity > 1 { Text("\(quantity)").font(ArenaMenuStyle.title(17)).monospacedDigit().foregroundStyle(ArenaMenuStyle.gold) }
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).font(ArenaMenuStyle.title(16)).lineLimit(1).minimumScaleFactor(0.75)
@@ -236,7 +296,7 @@ struct ShowcaseRow<Trailing: View>: View {
             ShowcaseCost(cost: card?.manaCost, size: 17)
             trailing()
         }
-        .shadow(color: .black, radius: 2.5, y: 1)
+        .shadow(color: ArenaMenuStyle.shade, radius: 2.5, y: 1)
         .foregroundStyle(ArenaMenuStyle.text)
         .padding(.leading, 14).padding(.trailing, 8).frame(minHeight: 58)
         .background(alignment: .trailing) {

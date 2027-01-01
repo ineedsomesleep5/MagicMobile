@@ -31,7 +31,7 @@ struct FeedbackForm: View {
                 if let outcome {
                     Text(FeedbackDraft.notice(for: outcome))
                         .font(ArenaMenuStyle.font(14, .semibold))
-                        .foregroundStyle(ArenaMenuStyle.ember)
+                        .foregroundStyle(ArenaMenuStyle.emberWord)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("feedback.status")
                 }
@@ -99,7 +99,7 @@ struct FeedbackForm: View {
             if !FeedbackDraft.contact(contact).ok {
                 Text(FeedbackDraft.notice(for: "invalid_contact"))
                     .font(ArenaMenuStyle.font(13, .semibold))
-                    .foregroundStyle(ArenaMenuStyle.ember)
+                    .foregroundStyle(ArenaMenuStyle.emberWord)
             }
         }
     }

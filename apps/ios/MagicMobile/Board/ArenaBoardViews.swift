@@ -92,8 +92,10 @@ struct ArenaOutlineGlow: View {
         case playable, land, ability, payable, target, selected, attacking, blocking, source, shadow
 
         /// The web board's colours (playable #7ff0ff, target #c6f8ff, selected #ffe08f, attacking #ff5a2e, blocking
-        /// #ffd38a), the duel prototype's orange for a source that can pay, its gold for a spell's source.
-        var color: Color {
+        /// #ffd38a), the duel prototype's orange for a source that can pay, its gold for a spell's source. A new look has its own.
+        var color: Color { LookSkin.look == .today ? classic : looked(.current) }
+
+        private var classic: Color {
             switch self {
             case .playable: Color(red: 0.5, green: 0.94, blue: 1)
             // A land in hand you can play now (Caleb, 2026-12-29).
@@ -107,6 +109,21 @@ struct ArenaOutlineGlow: View {
             case .blocking: Color(red: 1, green: 0.83, blue: 0.54)
             case .source: Color(red: 1, green: 0.84, blue: 0.5)
             case .shadow: .black
+            }
+        }
+
+        private func looked(_ signals: LookSignals) -> Color {
+            switch self {
+            case .playable: signals.playable
+            case .land: signals.land
+            case .ability: signals.ability
+            case .target: signals.target
+            case .payable: signals.payable
+            case .selected: signals.selected
+            case .attacking: signals.attacking
+            case .blocking: signals.blocking
+            case .source: signals.source
+            case .shadow: Color.black
             }
         }
     }
@@ -170,12 +187,12 @@ enum ArenaGlowImages {
         return image
     }
 
-    private struct Tinted: Hashable { let outline: ArenaOutlineGlow.Outline, tone: ArenaOutlineGlow.Tone }
+    private struct Tinted: Hashable { let outline: ArenaOutlineGlow.Outline, tone: ArenaOutlineGlow.Tone, look: AppLook }
     private static var tinted: [Tinted: UIImage] = [:]
 
     /// The same light already in its colour, for a layer that can't tint (BreathingImage).
     static func image(_ outline: ArenaOutlineGlow.Outline, tone: ArenaOutlineGlow.Tone) -> UIImage? {
-        let key = Tinted(outline: outline, tone: tone)
+        let key = Tinted(outline: outline, tone: tone, look: LookSkin.look)
         if let image = tinted[key] { return image }
         guard let light = image(outline) else { return nil }
         let format = UIGraphicsImageRendererFormat()
@@ -314,15 +331,17 @@ struct ArenaHeroMedallion: View {
 
     private var lifePlaque: some View {
         Group {
-            if player.isOut {
-                Text("Out").font(.system(size: diameter * 0.17, weight: .bold)).foregroundStyle(Color.gray)
-            } else {
-                Text("\(player.life)")
-                    .font(ArenaMenuStyle.title(diameter * 0.26, .bold))
-                    .monospacedDigit()
-                    .foregroundStyle(Color.white)
-                    .contentTransition(.numericText(value: Double(player.life)))
-                    .animation(.easeOut(duration: 0.3), value: player.life)
+            BoardFXLife(playerID: player.playerId, life: player.life) { life in
+                if player.isOut, life == player.life {
+                    Text("Out").font(ArenaMenuStyle.label(diameter * 0.17, .bold)).foregroundStyle(Color.gray)
+                } else {
+                    Text("\(life)")
+                        .font(ArenaMenuStyle.title(diameter * 0.26, .bold))
+                        .monospacedDigit()
+                        .foregroundStyle(Color.white)
+                        .contentTransition(.numericText(value: Double(life)))
+                        .animation(.easeOut(duration: 0.3), value: life)
+                }
             }
         }
         .lineLimit(1)
@@ -357,8 +376,10 @@ struct ArenaPlaqueShape: Shape {
 struct ArenaCardBack: View {
     var body: some View {
         GeometryReader { proxy in
-            Image("brand-card-back").resizable()
-                .clipShape(RoundedRectangle(cornerRadius: proxy.size.width * 0.06))
+            if LookSkin.look == .today {
+                Image("brand-card-back").resizable()
+                    .clipShape(RoundedRectangle(cornerRadius: proxy.size.width * 0.06))
+            } else { LookCardBack() }
         }
         .accessibilityHidden(true)
     }
@@ -376,8 +397,18 @@ struct ArenaDeckPile: View {
     var sleeve: String? = nil
     /// The season pass's living sleeve (75 XP): the cloth's light drifts on the table too.
     var living = false
+    var viewer = true
+    @Environment(\.look) private var look
 
     var body: some View {
+        Group {
+            if look == .today { pile } else { LookPile(model: LookPileModel(kind: .library, count: count, size: size, viewer: viewer, sleeve: sleeve)) }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+    }
+
+    private var pile: some View {
         ArenaPileStack(count: count, size: size, lean: lean) {
             if let sleeve {
                 SleeveFace(season: sleeve, moving: living, living: living)
@@ -387,8 +418,6 @@ struct ArenaDeckPile: View {
                 ArenaCardBack()
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
     }
 }
 
@@ -468,6 +497,23 @@ struct ArenaTableLeanEffect: ViewModifier {
     }
 }
 
+/// How dark the table goes behind a question, and in which look's night: every layer that darkens the screen behind something takes
+/// its colour here. In a new look darker, so no card's name shows through the words.
+enum ArenaDim {
+    static var color: Color {
+        switch LookSkin.look {
+        case .ink: Color(hex: 0x08070B)
+        case .arcana: Color(hex: 0x0A1339)
+        case .tavern: Color(hex: 0x130704)
+        case .observatory: Color(hex: 0x050A24)
+        case .gate: Color(hex: 0x0B1A3D)
+        case .modern: Color(hex: 0x05070B)
+        default: .black
+        }
+    }
+    static var question: Double { LookSkin.look == .today ? 0.8 : 0.9 }
+}
+
 /// A count on the Arena table (a pile, the stack, a browser card's order): a white number on a dark oval in a thin gold
 /// line, as Arena marks counts. The Hearth board keeps its brass coin (TavernCoin).
 struct ArenaCountBadge: View {
@@ -475,9 +521,16 @@ struct ArenaCountBadge: View {
     /// The badge's height: 17 on a pile, larger for the stack's size or a browser card's order.
     var size: CGFloat = 17
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        if LookSkin.look == .today { today } else {
+            Text("\(count)").font(ArenaMenuStyle.font(max(12, size * 0.56), .bold)).monospacedDigit().foregroundStyle(LookChip.words(on: true)).lineLimit(1)
+                .padding(.horizontal, max(5, size * 0.2)).frame(minWidth: size + 4, minHeight: size).background { LookChip(on: true) }.fixedSize()
+        }
+    }
+
+    private var today: some View {
         Text("\(count)")
-            .font(.system(size: max(11, size * 0.5), weight: .bold))
+            .font(ArenaMenuStyle.label(max(11, size * 0.5), .bold))
             .monospacedDigit()
             .foregroundStyle(Color.white)
             .padding(.horizontal, max(5, size * 0.18))
@@ -498,10 +551,28 @@ struct ArenaGraveyardPile: View {
     let label: String
     /// An exile pile: the same top card under a cool, ghostly veil with the exile mark.
     var exile = false
+    var viewer = true
     let open: () -> Void
+    @Environment(\.look) private var look
 
     var body: some View {
         Button(action: open) {
+            Group {
+                if look == .today {
+                    pile
+                } else {
+                    LookPile(model: LookPileModel(kind: exile ? .exile : .graveyard, count: cards.count, size: size, viewer: viewer, top: cards.last))
+                }
+            }
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(cards.isEmpty)
+        .accessibilityLabel(cards.isEmpty ? "\(label), empty" : "\(label), \(cards.count) cards")
+    }
+
+    private var pile: some View {
             ArenaPileStack(count: cards.count, size: size, lean: lean) {
                 if let top = cards.last {
                     CardTile(card: top, selected: false, zoneName: exile ? "Exile" : "Graveyard", width: size.width, height: size.height,
@@ -515,7 +586,7 @@ struct ArenaGraveyardPile: View {
                                                                   Color(red: 0.3, green: 0.25, blue: 0.6).opacity(0.12)],
                                                          startPoint: .top, endPoint: .bottom))
                                     .overlay(alignment: .topLeading) {
-                                        Image(systemName: "sparkles").font(.system(size: size.width * 0.24, weight: .bold))
+                                        Image(sign: "sparkles").font(.system(size: size.width * 0.24, weight: .bold))
                                             .foregroundStyle(.white.opacity(0.9)).shadow(color: .black, radius: 2)
                                             .padding(size.width * 0.06)
                                     }
@@ -524,12 +595,6 @@ struct ArenaGraveyardPile: View {
                         }
                 }
             }
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(cards.isEmpty)
-        .accessibilityLabel(cards.isEmpty ? "\(label), empty" : "\(label), \(cards.count) cards")
     }
 }
 
@@ -538,18 +603,22 @@ struct ArenaOpponentHandFan: View {
     let count: Int
     let card: CGSize
     let pitch: CGFloat
+    /// The medallion stands in front of the fan; in the looks the hand is beside it.
+    var spreads = true
 
     var body: some View {
         let shown = min(count, 12)
         // A few cards still fan out past the medallion in front of them.
-        let pitch = shown > 1 ? max(self.pitch, card.width * 1.8 / CGFloat(shown - 1)) : 0
+        let pitch = !spreads ? min(self.pitch, shown > 1 ? self.pitch * 2.5 / CGFloat(shown - 1) : 0) : shown > 1 ? max(self.pitch, card.width * 1.8 / CGFloat(shown - 1)) : 0
+        // Beside the medallion the outer cards may lean only so far: on their other side lie the piles.
+        let lean = spreads ? 4 : min(4, 16 / CGFloat(max(shown - 1, 1)))
         ZStack {
             ForEach(0..<shown, id: \.self) { index in
                 let offset = CGFloat(index) - CGFloat(shown - 1) / 2
                 ArenaCardBack()
                     .frame(width: card.width, height: card.height)
-                    .rotationEffect(.degrees(180 - Double(offset) * 4))
-                    .offset(x: offset * pitch, y: -offset * offset * 0.9)
+                    .rotationEffect(.degrees(180 - Double(offset * lean)))
+                    .offset(x: offset * pitch, y: -offset * offset * 0.225 * lean)
                     .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
             }
         }
@@ -826,11 +895,19 @@ struct ArenaPillStyle: ButtonStyle {
     }
 }
 
+extension View {
+    /// Today's glass pill, or the look's round button.
+    @ViewBuilder func arenaPill(_ look: AppLook, lit: Bool = false) -> some View {
+        if look == .today { buttonStyle(ArenaPillStyle(lit: lit)) } else { buttonStyle(LookBoardButtonStyle(role: .round, lit: lit)) }
+    }
+}
+
 /// Pass ahead: the skip options while you play, Stop while the table skips for you.
 struct ArenaPassAheadPill: View {
     /// Opens the skip choices on the table (ArenaMenuCard), not in a system pop-over.
     var openMenu: () -> Void = {}
     @Environment(\.nativeTurnControl) private var control
+    @Environment(\.look) private var look
 
     /// The skip choices in a few words each (Caleb, 2026-10-21: the long labels wrapped and covered the hand).
     static func items(_ control: NativeTurnControl) -> [ArenaMenuItem] {
@@ -848,12 +925,12 @@ struct ArenaPassAheadPill: View {
         if let control {
             if control.isAutoPassing {
                 Button(action: control.stop) { skipGlyph }
-                    .buttonStyle(ArenaPillStyle(lit: true))
+                    .arenaPill(look, lit: true)
                     .accessibilityLabel("Stop skipping")
                     .accessibilityHint(control.status ?? "Stops future automatic passes")
             } else {
                 Button(action: openMenu) { skipGlyph }
-                .buttonStyle(ArenaPillStyle())
+                .arenaPill(look)
                 .disabled(!control.canEndTurn && !control.canSkipResponses && !control.canSkipToMyTurn)
                 .accessibilityLabel("Skip options")
                 .accessibilityHint("Choose how long to skip responses. Required choices always stop skipping.")
@@ -862,7 +939,7 @@ struct ArenaPassAheadPill: View {
     }
 
     private var skipGlyph: some View {
-        Image(systemName: "forward.fill").font(.system(size: 13, weight: .black))
+        Image(sign: "forward.fill").font(.system(size: 13, weight: .black))
     }
 }
 
@@ -894,14 +971,14 @@ struct ArenaMenuCard: View {
                 } label: {
                     HStack(spacing: 12) {
                         if let symbol = item.symbol {
-                            Image(systemName: symbol).font(.system(size: 15, weight: .bold))
-                                .foregroundStyle(item.lit ? TavernPalette.ember : Color(red: 0.98, green: 0.84, blue: 0.52))
+                            Image(sign: symbol).font(.system(size: 15, weight: .bold))
+                                .foregroundStyle(item.lit ? TavernPalette.ember : ArenaMenuStyle.gold)
                                 .frame(width: 22)
                         }
                         VStack(alignment: .leading, spacing: 1) {
                             Text(item.title).font(ArenaMenuStyle.font(16, .semibold))
                             if let subtitle = item.subtitle {
-                                Text(subtitle).font(ArenaMenuStyle.font(11, .medium)).opacity(0.65)
+                                Text(subtitle).font(ArenaMenuStyle.font(.plate(11), .medium)).opacity(0.65)
                             }
                         }
                         .foregroundStyle(ArenaGlass.text)
@@ -940,22 +1017,26 @@ struct ArenaStackTab: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 5) {
-                Image(systemName: tucked ? "eye.fill" : "eye.slash.fill").font(.system(size: 12, weight: .bold))
+                Image(sign: tucked ? "eye.fill" : "eye.slash.fill").font(.system(size: 12, weight: .bold))
                 if tucked {
-                    Image(systemName: "chevron.left").font(.system(size: 11, weight: .black))
+                    Image(sign: "chevron.left").font(.system(size: 11, weight: .black))
                     if count > 1 {
-                        Text("\(count)").font(.system(size: 12, weight: .black, design: .serif)).monospacedDigit()
+                        Text("\(count)").font(ArenaMenuStyle.title(12, .black)).monospacedDigit()
                     }
                 }
             }
             .foregroundStyle(ArenaMenuStyle.gold)
             .frame(width: tucked ? Self.tuckedWidth : 26, height: tucked ? 84 : 40)
             .background {
-                let shape = UnevenRoundedRectangle(topLeadingRadius: 12, bottomLeadingRadius: 12, bottomTrailingRadius: tucked ? 4 : 0,
-                                                   topTrailingRadius: tucked ? 4 : 0)
-                shape.fill(LinearGradient(colors: [ArenaGlass.top.opacity(0.96), ArenaGlass.bottom.opacity(0.96)], startPoint: .top, endPoint: .bottom))
-                    .overlay(shape.strokeBorder(ArenaMenuStyle.gold.opacity(0.55), lineWidth: 1))
-                    .shadow(color: .black.opacity(0.5), radius: 6, y: 2)
+                if LookSkin.look == .today {
+                    let shape = UnevenRoundedRectangle(topLeadingRadius: 12, bottomLeadingRadius: 12, bottomTrailingRadius: tucked ? 4 : 0,
+                                                       topTrailingRadius: tucked ? 4 : 0)
+                    shape.fill(LinearGradient(colors: [ArenaGlass.top.opacity(0.96), ArenaGlass.bottom.opacity(0.96)], startPoint: .top, endPoint: .bottom))
+                        .overlay(shape.strokeBorder(ArenaMenuStyle.gold.opacity(0.55), lineWidth: 1))
+                        .shadow(color: .black.opacity(0.5), radius: 6, y: 2)
+                } else {
+                    LookTabFace()
+                }
             }
             // A 44 pt target around the slim tab, the tab at its right edge (against the card, or the table's edge).
             .frame(width: 44, height: tucked ? 92 : 44, alignment: .trailing)
@@ -981,6 +1062,8 @@ struct ArenaStackCard: View {
     var fallbackSource: ZoneCard? = nil
     /// Plays the landing: only the first time this object shows, not again when the one above it resolves.
     var lands = true
+    /// It comes out of an opponent's hand: face down, and turns over as it lands.
+    var opens = false
     let inspect: (ZoneCard) -> Void
     let openStack: () -> Void
 
@@ -993,6 +1076,7 @@ struct ArenaStackCard: View {
     @AppStorage(BoardFXLevel.key) private var fxLevel = BoardFXLevel.defaultValue
     /// The card settles onto the stack with a little overshoot.
     @State private var settled = false
+    @State private var opened = false
     /// While the landing plays: when it started.
     @State private var landedAt: Date?
     private static let landing: Double = 0.55
@@ -1014,30 +1098,32 @@ struct ArenaStackCard: View {
 
     var body: some View {
         content
+            .modifier(ArenaDealtCard(face: opened || !opens || !lands ? 1 : 0, width: size.width))
             .scaleEffect(settled || !lands ? 1 : 1.07)
             .background {
                 if let landedAt {
-                    TimelineView(.animation(minimumInterval: DeviceHeat.shared.effectsFrameInterval)) { timeline in
-                        arrivalBloom(min(1, timeline.date.timeIntervalSince(landedAt) / Self.landing))
+                    TimelineView(.animation(minimumInterval: DeviceHeat.shared.effectsFrameInterval)) { _ in
+                        arrivalBloom(min(1, BoardFXTime.now.timeIntervalSince(landedAt) / Self.landing))
                     }
                 }
             }
             .overlay {
                 if let landedAt {
-                    TimelineView(.animation(minimumInterval: DeviceHeat.shared.effectsFrameInterval)) { timeline in
-                        arrivalShine(min(1, timeline.date.timeIntervalSince(landedAt) / Self.landing))
+                    TimelineView(.animation(minimumInterval: DeviceHeat.shared.effectsFrameInterval)) { _ in
+                        arrivalShine(min(1, BoardFXTime.now.timeIntervalSince(landedAt) / Self.landing))
                     }
                 }
             }
             .onAppear {
                 // The reference's landing: the card settles with a little overshoot in a bloom of its colour, a shine
                 // runs across it and a few motes drift off (Caleb, 2026-10-21: no rays). About half a second, light only.
-                guard lands, !reduceMotion, BoardFXLevel(rawValue: fxLevel) != .off else { settled = true; return }
+                guard lands, !reduceMotion, BoardFXLevel(rawValue: fxLevel) != .off else { settled = true; opened = true; return }
+                withAnimation(.easeInOut(duration: 0.3)) { opened = true }
                 withAnimation(.spring(response: 0.42, dampingFraction: 0.6)) { settled = true }
-                let start = Date()
+                let start = BoardFXTime.now
                 landedAt = start
                 Task { @MainActor in
-                    try? await Task.sleep(for: .seconds(Self.landing + 0.05))
+                    try? await BoardFXTime.sleep(Self.landing + 0.05)
                     if landedAt == start { landedAt = nil }
                 }
             }
@@ -1113,7 +1199,7 @@ struct ArenaStackCard: View {
         }
         .overlay(alignment: .top) {
             if commander {
-                Image(systemName: "crown.fill")
+                Image(sign: "crown.fill")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(Color(red: 0.3, green: 0.17, blue: 0.03))
                     .frame(width: 28, height: 28)
@@ -1134,17 +1220,22 @@ struct ArenaStackCard: View {
                     if count > 1 {
                         Text("\(count)")
                             .font(ArenaMenuStyle.font(15, .heavy)).monospacedDigit()
-                            .foregroundStyle(Color(red: 0.98, green: 0.84, blue: 0.52))
+                            .foregroundStyle(ArenaMenuStyle.gold)
                     }
-                    Image(systemName: "chevron.left").font(.system(size: 10, weight: .black))
+                    Image(sign: "chevron.left").font(.system(size: 10, weight: .black))
                         .foregroundStyle(ArenaGlass.text)
                 }
                 .frame(width: 26, height: count > 1 ? 58 : 44)
-                .background(UnevenRoundedRectangle(topLeadingRadius: 9, bottomLeadingRadius: 9)
-                    .fill(LinearGradient(colors: [ArenaGlass.top, ArenaGlass.bottom], startPoint: .top, endPoint: .bottom)))
-                .overlay(UnevenRoundedRectangle(topLeadingRadius: 9, bottomLeadingRadius: 9)
-                    .strokeBorder(ArenaGlass.hairline, lineWidth: 1))
-                .shadow(color: .black.opacity(0.5), radius: 3, x: -1, y: 2)
+                .background {
+                    if LookSkin.look == .today {
+                        let shape = UnevenRoundedRectangle(topLeadingRadius: 9, bottomLeadingRadius: 9)
+                        shape.fill(LinearGradient(colors: [ArenaGlass.top, ArenaGlass.bottom], startPoint: .top, endPoint: .bottom))
+                            .overlay(shape.strokeBorder(ArenaGlass.hairline, lineWidth: 1))
+                            .shadow(color: .black.opacity(0.5), radius: 3, x: -1, y: 2)
+                    } else {
+                        LookTabFace()
+                    }
+                }
                 .frame(width: 44, height: max(44, count > 1 ? 58 : 44), alignment: .trailing)
                 .contentShape(Rectangle())
             }
@@ -1166,33 +1257,40 @@ struct ArenaStackCard: View {
 /// leather and parchment: one flat dark tone with a faint pale edge. No gradients and no gold lines (Caleb, 2026-12-30: "we
 /// have that light gradient background, it doesn't look modern, there's too many boxes"); gold is for what is chosen.
 enum ArenaGlass {
-    static let top = Color(red: 0.078, green: 0.09, blue: 0.122)
-    static let bottom = Color(red: 0.071, green: 0.082, blue: 0.112)
-    static let hairline = LinearGradient(colors: [Color(red: 0.96, green: 0.94, blue: 0.88).opacity(0.2),
-                                                  Color(red: 0.96, green: 0.94, blue: 0.88).opacity(0.14)],
-                                         startPoint: .top, endPoint: .bottom)
+    // The chosen look's (LookSkin); today's values stand there.
+    static var top: Color { LookSkin.current.glassTop }
+    static var bottom: Color { LookSkin.current.glassBottom }
+    static var hairline: LinearGradient { LookSkin.current.hairline }
     /// The page itself, under everything.
-    static let ground = Color(red: 0.043, green: 0.051, blue: 0.067)
-    static let text = Color(red: 0.95, green: 0.92, blue: 0.86)
+    static var ground: Color { LookSkin.current.ground }
+    static var text: Color { LookSkin.current.text }
 }
 
-/// A filled glass surface (sheets, pop-overs, full-width backings).
+/// A filled glass surface (sheets, pop-overs, full-width backings). A new look lays its own ground.
 struct ArenaGlassBackground: View {
     var body: some View {
+        if LookSkin.look == .today { glass } else { LookGround(page: .sheet) }
+    }
+
+    private var glass: some View {
         LinearGradient(colors: [ArenaGlass.top.opacity(0.97), ArenaGlass.bottom.opacity(0.98)], startPoint: .top, endPoint: .bottom)
             .overlay(alignment: .top) { Rectangle().fill(ArenaGlass.hairline).frame(height: 1) }
             .ignoresSafeArea()
     }
 }
 
-/// A floating panel over a page or the table: flat, round-cornered, a faint edge.
+/// A floating panel over a page or the table: flat, round-cornered, a faint edge; in a new look, the look's own.
 struct ArenaGlassPanel: ViewModifier {
     var cornerRadius: CGFloat = 14
     var opacity: Double = 0.92
 
-    func body(content: Content) -> some View {
+    @ViewBuilder func body(content: Content) -> some View {
+        if LookSkin.look == .today { glass(content) } else { content.background { LookPanel(kind: cornerRadius >= 20 ? .table : .menu) } }
+    }
+
+    private func glass(_ content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        content
+        return content
             .background {
                 // The shadow is the panel shape's alone. On the whole panel it would be worked out from everything inside,
                 // again on every frame a scroll moves it, and a page of panels (the profile) dropped frames.
@@ -1248,7 +1346,7 @@ struct ArenaPanelOverlay<Content: View>: View {
             let landscape = proxy.size.width > proxy.size.height
             ZStack {
                 if isPresented {
-                    Color.black.opacity(0.55).ignoresSafeArea()
+                    ArenaDim.color.opacity(0.55).ignoresSafeArea()
                         .contentShape(Rectangle())
                         .onTapGesture { isPresented = false }
                         .accessibilityHidden(true)
@@ -1256,16 +1354,40 @@ struct ArenaPanelOverlay<Content: View>: View {
                     content()
                         .environment(\.boardPanelClose, { isPresented = false })
                         .environment(\.arenaBoard, true)
-                        .frame(maxWidth: min(proxy.size.width - 32, landscape ? 640 : 560),
-                               maxHeight: proxy.size.height * (landscape ? 0.92 : 0.84))
-                        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                        .modifier(ArenaPanelSize(width: min(proxy.size.width - 32, landscape ? 640 : 560), height: proxy.size.height * (landscape ? 0.92 : 0.84)))
+                        .clipShape(LookSkin.look == .today ? AnyShape(RoundedRectangle(cornerRadius: 22, style: .continuous)) : LookPanel.outline(.table))
                         .modifier(ArenaGlassPanel(cornerRadius: 22, opacity: 0.96))
-                        .transition(.scale(scale: 0.94).combined(with: .opacity))
+                        .transition(LookSkin.look == .today ? .scale(scale: 0.94).combined(with: .opacity) : .lookPanel(reduceMotion: reduceMotion))
                         .accessibilityAddTraits(.isModal)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.86), value: isPresented)
+            .animation(reduceMotion ? nil : LookSkin.look == .today ? .spring(response: 0.3, dampingFraction: 0.86) : LookSkin.look.manner.panel.spring, value: isPresented)
+        }
+    }
+}
+
+/// A panel on the table is as wide as it may be and, in the looks, no higher than what it holds: a frame with only a greatest height takes
+/// all of it, and a question of two lines stood in the middle of an empty board (photos, 2027-01-01).
+private struct ArenaPanelSize: ViewModifier {
+    let width: CGFloat, height: CGFloat
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if LookSkin.look == .today { content.frame(maxWidth: width, maxHeight: height) } else { Hug(height: height) { content }.frame(maxWidth: width) }
+    }
+
+    private struct Hug: Layout {
+        let height: CGFloat
+
+        private func room(_ proposal: ProposedViewSize) -> ProposedViewSize { ProposedViewSize(width: proposal.width, height: min(proposal.height ?? height, height)) }
+
+        func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+            let size = subviews.first?.sizeThatFits(room(proposal)) ?? .zero
+            return CGSize(width: max(size.width, proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? 0), height: min(size.height, height))
+        }
+
+        func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+            subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
         }
     }
 }
@@ -1276,9 +1398,13 @@ struct ArenaGlassRow: ViewModifier {
     var danger = false
     var cornerRadius: CGFloat = 10
 
-    func body(content: Content) -> some View {
+    @ViewBuilder func body(content: Content) -> some View {
+        if LookSkin.look == .today { glass(content) } else { content.background { LookRow(state: danger ? .danger : primary ? .chosen : .plain) } }
+    }
+
+    private func glass(_ content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        content
+        return content
             .background {
                 shape.fill(danger ? Color(red: 0.42, green: 0.08, blue: 0.07).opacity(0.85)
                                   : Color.white.opacity(primary ? 0.11 : 0.06))
@@ -1300,11 +1426,15 @@ struct ArenaGlassRowIf: ViewModifier {
 /// The glass close button that stands in for the Hearth board's wax seal.
 struct ArenaCloseLabel: View {
     var body: some View {
-        Image(systemName: "xmark")
+        if LookSkin.look == .today { glass } else { LookIconFace(symbol: "xmark") }
+    }
+
+    private var glass: some View {
+        Image(sign: "xmark")
             .font(.system(size: 13, weight: .black))
             .foregroundStyle(ArenaGlass.text)
             .frame(width: 32, height: 32)
-            .background(Circle().fill(Color.white.opacity(0.1)))
+            .background(Circle().fill(ArenaMenuStyle.veil(0.1)))
             .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
     }
 }
@@ -1342,8 +1472,8 @@ enum ArenaCardColor {
     }
 }
 
-/// An ability on the stack the reference game's way: its source's frame colour and art, a type line that says
-/// "Ability", only the ability's own text, a rounded foot, and the keyword's icon in the corner when it has one.
+/// An ability where a card would stand: on the stack, in a choice, as a mode or a replacement effect. Each look draws its own; today's is
+/// one of our own cards (Caleb, 2026-12-31: the parchment one was "that old look").
 struct ArenaAbilityCard: View {
     let source: ZoneCard?
     var name: String? = nil
@@ -1351,81 +1481,84 @@ struct ArenaAbilityCard: View {
     var kind = "Ability"
     let text: String
     let size: CGSize
-    /// A planeswalker ability's loyalty cost ("+1", "−4"), on a shield at the card's foot as in the reference.
+    /// A planeswalker ability's loyalty cost ("+1", "−4").
     var loyalty: String? = nil
 
     var body: some View {
-        let frame = source.map(ArenaCardColor.frame(for:)) ?? Color(red: 0.62, green: 0.62, blue: 0.66)
-        let edge = max(3, size.width * 0.035)
-        let shape = ArenaAbilityShape(corner: size.width * 0.05)
-        let icon = XmageCardIcon.keywordIcons(rules: text).first.flatMap { XmageCardIcon.assetName(for: $0.iconType) }
-        ZStack {
-            shape.fill(LinearGradient(colors: [frame, frame.opacity(0.75)], startPoint: .top, endPoint: .bottom))
-            VStack(spacing: 0) {
-                Text(source?.card.name ?? name ?? "Ability")
-                    .font(.system(size: max(10, size.width * 0.075), weight: .bold, design: .serif))
-                    .foregroundStyle(Color(red: 0.08, green: 0.07, blue: 0.06))
-                    .lineLimit(1).minimumScaleFactor(0.6)
-                    .padding(.horizontal, size.width * 0.05)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .frame(height: size.height * 0.085)
-                    .background(ZStack { Color(white: 0.94); frame.opacity(0.28) })
-                Group {
-                    if let source {
-                        TavernArtCrop(card: source, zoneName: "Stack", tagReserve: 0)
-                    } else {
-                        LinearGradient(colors: [frame.opacity(0.6), Color(red: 0.1, green: 0.1, blue: 0.12)], startPoint: .top, endPoint: .bottom)
-                            .overlay(Image(systemName: "sparkles").font(.system(size: size.width * 0.2, weight: .bold)).foregroundStyle(.white.opacity(0.5)))
-                    }
-                }
-                .frame(height: size.height * 0.4)
-                .clipped()
-                Text(kind)
-                    .font(.system(size: max(9, size.width * 0.062), weight: .semibold, design: .serif))
-                    .foregroundStyle(Color(red: 0.08, green: 0.07, blue: 0.06))
-                    .padding(.horizontal, size.width * 0.05)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .frame(height: size.height * 0.07)
-                    .background(ZStack { Color(white: 0.9); frame.opacity(0.22) })
-                ZStack(alignment: .topLeading) {
-                    Color(red: 0.97, green: 0.95, blue: 0.9)
-                    GameRulesText(source: PromptDisplayText.clean(text), symbolSize: max(9, size.width * 0.06))
-                        .font(.system(size: max(9, size.width * 0.062), weight: .regular, design: .serif))
-                        .foregroundStyle(Color(red: 0.1, green: 0.08, blue: 0.06))
-                        .minimumScaleFactor(0.55)
-                        .padding(size.width * 0.06)
-                }
-            }
-            .padding(edge)
-            .clipShape(shape.inset(by: edge * 0.5))
-            shape.strokeBorder(.black.opacity(0.85), lineWidth: 1)
-        }
-        .frame(width: size.width, height: size.height)
-        .overlay(alignment: .bottom) {
-            if let loyalty {
-                Text(loyalty)
-                    .font(.system(size: max(12, size.width * 0.1), weight: .heavy, design: .serif))
-                    .foregroundStyle(.white)
-                    .frame(width: size.width * 0.32, height: size.width * 0.24)
-                    .background(ArenaShieldShape().fill(Color(red: 0.08, green: 0.08, blue: 0.1)))
-                    .overlay(ArenaShieldShape().stroke(Color.white.opacity(0.85), lineWidth: 1.2))
-                    .offset(y: size.width * 0.1)
-                    .accessibilityLabel("Loyalty \(loyalty)")
-            }
-        }
-        .overlay(alignment: .topLeading) {
-            if let icon, let image = UIImage(named: icon) {
-                Image(uiImage: image).resizable().scaledToFit()
-                    .padding(4)
-                    .frame(width: size.width * 0.16, height: size.width * 0.16)
-                    .background(Circle().fill(Color(red: 0.12, green: 0.1, blue: 0.08)))
-                    .overlay(Circle().stroke(TavernPalette.brass, lineWidth: 1))
-                    .offset(x: -size.width * 0.06, y: size.height * 0.1)
-                    .accessibilityHidden(true)
-            }
+        let model = LookAbilityModel(source: source, name: source?.card.name ?? name ?? String(localized: "Ability"), kind: kind, text: text, size: size,
+                                     tint: source.map(ArenaCardColor.frame(for:)) ?? ArenaMenuStyle.gold, icon: icon.flatMap { UIImage(named: $0) }, loyalty: loyalty)
+        Group {
+            if LookSkin.look == .today { ShowcaseAbility(model: model) } else { LookAbilityCard(model: model) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Ability of \(source?.card.name ?? name ?? "a permanent"): \(PromptDisplayText.clean(text))")
+    }
+
+    private var icon: String? { XmageCardIcon.keywordIcons(rules: text).first.flatMap { XmageCardIcon.assetName(for: $0.iconType) } }
+}
+
+/// Light that follows an ability card's outline, whatever its look cut it to: picked, or there to choose.
+struct ArenaAbilityLight: ViewModifier {
+    let color: Color?
+
+    func body(content: Content) -> some View {
+        content.shadow(color: color ?? .clear, radius: color == nil ? 0 : 2).shadow(color: color ?? .clear, radius: color == nil ? 0 : 9)
+    }
+}
+
+/// An ability in the showcase look (`ShowcaseFace`): its source's art sinking into ink of its colour, the source's name small, "Ability"
+/// in the accent, and what it does as the largest words. The rounded foot and the brighter edge say it is no card.
+struct ShowcaseAbility: View {
+    let model: LookAbilityModel
+
+    private var unit: CGFloat { model.size.width / 171 }
+    private var ink: ShowcaseInk { ShowcaseInk(model.source.map(ArenaCardFace.colors) ?? []) }
+    private func type(_ size: CGFloat, least: CGFloat) -> CGFloat { max(size * unit, least) }
+
+    var body: some View {
+        let ink = ink, width = model.size.width, height = model.size.height
+        let shape = ArenaAbilityShape(corner: 11 * unit), side = max(6, 11 * unit)
+        return ZStack(alignment: .top) {
+            ink.ground
+            if let source = model.source {
+                TavernArtCrop(card: source, zoneName: "Stack", tagReserve: 0).frame(width: width, height: height * 0.46).clipped()
+            } else {
+                EllipticalGradient(colors: [ink.accent.opacity(0.34), .clear], center: .top, startRadiusFraction: 0, endRadiusFraction: 0.8).frame(height: height * 0.46)
+            }
+            LinearGradient(stops: [.init(color: .clear, location: 0.14), .init(color: ink.ground, location: 0.455)], startPoint: .top, endPoint: .bottom)
+            VStack(alignment: .leading, spacing: 2 * unit) {
+                Text(model.name).font(ArenaMenuStyle.title(type(14, least: 10))).lineLimit(1).minimumScaleFactor(0.65)
+                    .foregroundStyle(ArenaMenuStyle.onArt).shadow(color: ink.ground, radius: 3)
+                Text(model.kind).font(.board(min(15, type(10.5, least: 8)), .semibold)).foregroundStyle(ink.accent).lineLimit(1)
+                // A short ability takes the room in larger words.
+                let words = type(model.text.count < 90 ? 15.5 : 13, least: 9)
+                GameRulesText(source: PromptDisplayText.clean(model.text), symbolSize: words)
+                    .font(ArenaMenuStyle.label(words, .medium)).lineSpacing(unit)
+                    .foregroundStyle(ArenaMenuStyle.onArt.opacity(0.95)).multilineTextAlignment(.leading).minimumScaleFactor(0.55)
+                    .padding(.top, 3 * unit)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
+            .padding(.horizontal, side).padding(.top, height * 0.34).padding(.bottom, height * (model.loyalty == nil ? 0.055 : 0.13))
+        }
+        .frame(width: width, height: height)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(ink.accent.opacity(0.75), lineWidth: max(1, 1.5 * unit)))
+        .overlay(alignment: .topLeading) {
+            if let icon = model.icon {
+                Image(uiImage: icon).resizable().scaledToFit().padding(width * 0.03)
+                    .frame(width: width * 0.15, height: width * 0.15)
+                    .background(Circle().fill(ink.ground.opacity(0.85))).overlay(Circle().strokeBorder(ink.accent.opacity(0.75), lineWidth: 1))
+                    .padding(8 * unit)
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if let loyalty = model.loyalty {
+                Text(loyalty).font(ArenaMenuStyle.title(type(17, least: 12), .heavy)).foregroundStyle(ArenaMenuStyle.onArt)
+                    .frame(width: width * 0.32, height: width * 0.24)
+                    .background(ArenaShieldShape().fill(ink.ground)).overlay(ArenaShieldShape().stroke(ink.accent, lineWidth: 1.2))
+                    .offset(y: width * 0.1)
+            }
+        }
     }
 }
 
@@ -1459,10 +1592,10 @@ struct ArenaAbilityBrowser: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(peeking ? 0 : 0.8).ignoresSafeArea().allowsHitTesting(!peeking).accessibilityHidden(true)
+            ArenaDim.color.opacity(peeking ? 0 : ArenaDim.question).ignoresSafeArea().allowsHitTesting(!peeking).accessibilityHidden(true)
             VStack(spacing: 12) {
                 Text(ordering ? "Order your triggers" : "Choose an ability")
-                    .font(.system(size: 22, weight: .bold, design: .serif))
+                    .font(ArenaMenuStyle.title(22))
                     .foregroundStyle(ArenaGlass.text)
                     .shadow(color: .black, radius: 2)
                 Text(ordering ? "Tap them in the order they resolve: 1 resolves first." : PromptDisplayText.clean(prompt.message))
@@ -1519,12 +1652,8 @@ struct ArenaAbilityBrowser: View {
         let loyalty = ArenaLoyalty.split(ability.rulesText ?? ability.label)
         return ArenaAbilityCard(source: ability.sourceCard, name: ability.sourceName, text: loyalty?.text ?? ability.rulesText ?? ability.label,
                                 size: cardSize, loyalty: loyalty?.cost)
-            .overlay {
-                if number != nil {
-                    ArenaAbilityShape(corner: cardSize.width * 0.05).strokeBorder(Color(red: 1, green: 0.82, blue: 0.4), lineWidth: 3)
-                        .shadow(color: Color(red: 1, green: 0.75, blue: 0.3), radius: 8)
-                }
-            }
+            // Light round the card's own outline: every look cuts its ability cards in its own way.
+            .modifier(ArenaAbilityLight(color: number == nil ? nil : Color(red: 1, green: 0.8, blue: 0.36)))
             .overlay(alignment: .top) {
                 if let number { ArenaCountBadge(count: number, size: 34).offset(y: -17).transition(.scale) }
             }
@@ -1586,7 +1715,7 @@ struct ArenaStackBrowser: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.8).ignoresSafeArea()
+            ArenaDim.color.opacity(ArenaDim.question).ignoresSafeArea()
                 .contentShape(Rectangle())
                 .onTapGesture(perform: close)
                 .accessibilityHidden(true)
@@ -1627,7 +1756,7 @@ struct ArenaStackBrowser: View {
         VStack(spacing: 6) {
             HStack(spacing: 10) {
                 Text(choosing ? PromptDisplayText.clean(snapshot.promptEnvelopeV2?.message ?? "Choose one") : "The Stack")
-                    .font(.system(size: choosing ? 19 : 22, weight: .bold, design: .serif))
+                    .font(ArenaMenuStyle.title(choosing ? 19 : 22))
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
@@ -1644,7 +1773,7 @@ struct ArenaStackBrowser: View {
                 Text(objects.count > 1 ? "Resolves left to right" : "Resolves next")
                     .font(ArenaMenuStyle.font(13, .medium))
                     .foregroundStyle(ArenaGlass.text.opacity(0.75))
-                TavernTag(text: choosing ? "CHOOSE ONE" : responding ? "YOUR RESPONSE" : "WAITING", leather: true,
+                TavernTag(text: (choosing ? "Choose one" : responding ? "Your response" : "Waiting").plated, leather: true,
                           accent: choosing || responding ? TavernPalette.ember : nil)
             }
         }
@@ -1692,8 +1821,11 @@ struct ArenaStackBrowser: View {
                         .allowsHitTesting(false)
                 }
             }
+            .modifier(ArenaAbilityLight(color: !ability ? nil : choice ? ArenaPalette.targetGlow : next && !choosing ? Color(red: 1, green: 0.8, blue: 0.36) : nil))
             .overlay {
-                if choice {
+                if ability {
+                    EmptyView()
+                } else if choice {
                     RoundedRectangle(cornerRadius: cardSize.width * 0.05)
                         .strokeBorder(ArenaPalette.targetGlow, lineWidth: 3)
                         .shadow(color: ArenaPalette.targetGlow, radius: 9)
@@ -1715,15 +1847,15 @@ struct ArenaStackBrowser: View {
             }
             .onLongPressGesture(minimumDuration: 0.35) { if let card = object.displaySourceCard { inspect(card) } }
             VStack(spacing: 2) {
-                Text(next ? "RESOLVES NEXT" : owner(object).uppercased())
-                    .font(ArenaMenuStyle.font(10, .heavy)).tracking(0.8)
+                Text(next ? "Resolves next".plated : owner(object).plated)
+                    .font(ArenaMenuStyle.font(.plate(10), .heavy)).plated(0.8)
                     .foregroundStyle(next ? Color(red: 0.98, green: 0.72, blue: 0.4) : ArenaGlass.text.opacity(0.65))
                 if next {
-                    Text(owner(object)).font(ArenaMenuStyle.font(11, .regular).italic()).foregroundStyle(ArenaGlass.text.opacity(0.75))
+                    Text(owner(object)).font(ArenaMenuStyle.font(.plate(11), .regular).italic()).foregroundStyle(ArenaGlass.text.opacity(0.75))
                 }
                 if let targets = object.targetIds, !targets.isEmpty {
-                    Label(StackTargetPresentation.labels(for: targets, in: snapshot).joined(separator: ", "), systemImage: "scope")
-                        .font(ArenaMenuStyle.font(11, .semibold))
+                    Label(StackTargetPresentation.labels(for: targets, in: snapshot).joined(separator: ", "), sign: "scope")
+                        .font(ArenaMenuStyle.font(.plate(11), .semibold))
                         .foregroundStyle(ArenaGlass.text)
                 }
             }
@@ -1790,13 +1922,13 @@ struct ArenaQuestionStage<Answers: View>: View {
         let headline = Self.headline(title, object: object, card: card)
         let art = object?.displaySourceCard ?? card
         ZStack {
-            Color.black.opacity(peeking ? 0 : 0.8).ignoresSafeArea()
+            ArenaDim.color.opacity(peeking ? 0 : ArenaDim.question).ignoresSafeArea()
                 .allowsHitTesting(!peeking)
                 .accessibilityHidden(true)
             VStack(spacing: landscape ? 10 : 18) {
                 VStack(spacing: 4) {
                 GameRulesText(source: headline.title, cardName: object?.displaySourceName ?? card?.card.name, symbolSize: 18)
-                    .font(.system(size: landscape ? 20 : 22, weight: .bold, design: .serif))
+                    .font(ArenaMenuStyle.title(landscape ? 20 : 22))
                     .foregroundStyle(ArenaGlass.text)
                     .shadow(color: .black, radius: 2)
                     .multilineTextAlignment(.center)
@@ -1876,7 +2008,7 @@ struct ArenaModeBrowser: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(peeking ? 0 : 0.8).ignoresSafeArea().allowsHitTesting(!peeking).accessibilityHidden(true)
+            ArenaDim.color.opacity(peeking ? 0 : ArenaDim.question).ignoresSafeArea().allowsHitTesting(!peeking).accessibilityHidden(true)
             VStack(spacing: 12) {
                 Text(title)
                     .font(ArenaMenuStyle.title(22, .bold))
@@ -1966,13 +2098,13 @@ struct ArenaBrowserFrame<Content: View, Footer: View>: View {
         let landscape = screen.width > screen.height
         let showsSource = landscape && (source != nil || sourceCard != nil)
         ZStack {
-            Color.black.opacity(peeking ? 0 : 0.8).ignoresSafeArea()
+            ArenaDim.color.opacity(peeking ? 0 : ArenaDim.question).ignoresSafeArea()
                 .allowsHitTesting(!peeking)
                 .accessibilityHidden(true)
             VStack(spacing: landscape ? 8 : 12) {
                 VStack(spacing: 4) {
                     Text(title)
-                        .font(.system(size: landscape ? 22 : 24, weight: .bold, design: .serif))
+                        .font(ArenaMenuStyle.title(landscape ? 22 : 24))
                         .foregroundStyle(ArenaGlass.text)
                         .shadow(color: .black, radius: 2)
                         .multilineTextAlignment(.center)
@@ -2045,7 +2177,7 @@ struct ArenaAnswerRow: View {
                     VStack(spacing: 0) {
                         Text(primary.title)
                         if let subtitle = primary.subtitle {
-                            Text(subtitle.uppercased()).font(ArenaMenuStyle.font(8, .heavy)).opacity(0.85)
+                            Text(subtitle.plated).font(ArenaMenuStyle.font(.plate(8), .heavy)).opacity(0.85)
                         }
                     }
                 }
@@ -2225,16 +2357,16 @@ struct ArenaPlayerCard: View {
                     .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(name)
-                        .font(.system(size: 17, weight: .bold, design: .serif))
+                        .font(ArenaMenuStyle.title(17))
                         .foregroundStyle(ArenaGlass.text)
                         .lineLimit(1).minimumScaleFactor(0.7)
                     Text(player.isOut ? "Out of the game" : "\(player.life) life")
                         .font(ArenaMenuStyle.font(13, .heavy))
-                        .foregroundStyle(Color(red: 0.98, green: 0.84, blue: 0.52))
+                        .foregroundStyle(ArenaMenuStyle.gold)
                 }
                 Spacer(minLength: 0)
                 Button(action: close) {
-                    Image(systemName: "xmark").font(.system(size: 13, weight: .black)).foregroundStyle(ArenaGlass.text.opacity(0.8))
+                    Image(sign: "xmark").font(.system(size: 13, weight: .black)).foregroundStyle(ArenaGlass.text.opacity(0.8))
                         .frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -2263,9 +2395,9 @@ struct ArenaPlayerCard: View {
                 ForEach(zones) { icon in
                     Button { open(.player(playerID: player.playerId, zone: icon.zone)) } label: {
                         VStack(spacing: 3) {
-                            Image(systemName: icon.symbol).font(.system(size: 17, weight: .bold))
+                            Image(sign: icon.symbol).font(.system(size: 17, weight: .bold))
                             Text("\(icon.count)").font(ArenaMenuStyle.font(13, .heavy)).monospacedDigit()
-                            Text(icon.name.uppercased()).font(ArenaMenuStyle.font(8, .heavy)).tracking(0.8)
+                            Text(icon.name.plated).font(ArenaMenuStyle.font(.plate(8), .heavy)).plated(0.8)
                                 .lineLimit(1).minimumScaleFactor(0.7)
                         }
                         .foregroundStyle(icon.lit ? Color(red: 1, green: 0.9, blue: 0.7) : ArenaGlass.text)
@@ -2395,8 +2527,9 @@ struct ArenaChoiceBrowser: View {
                                         .foregroundStyle(ArenaGlass.text)
                                         .multilineTextAlignment(.center)
                                         .lineLimit(3)
+                                        .padding(.vertical, LookSkin.look == .today ? 0 : 10)
                                         .frame(maxWidth: .infinity, minHeight: 48)
-                                        .padding(.horizontal, 10)
+                                        .padding(.horizontal, LookSkin.look == .today ? 10 : 18)
                                         .modifier(ArenaGlassRow())
                                 }
                                 .buttonStyle(.plain)
@@ -2468,9 +2601,10 @@ struct ArenaPlayerChoice: View {
                     } label: {
                         VStack(spacing: 10) {
                             if let player = seat.player {
-                                ArenaHeroMedallion(player: player, diameter: diameter)
+                                ArenaSeatPortrait(player: player, name: player.displayName ?? "?", diameter: diameter, viewer: player.isHuman == true, active: false)
+                                    .padding(.bottom, LookSkin.look == .today ? 0 : 10)
                             } else {
-                                Circle().fill(Color.white.opacity(0.08)).frame(width: diameter, height: diameter)
+                                Circle().fill(ArenaMenuStyle.veil(0.08)).frame(width: diameter, height: diameter)
                                     .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 2))
                             }
                             Text(seat.name)
@@ -2511,11 +2645,17 @@ struct ArenaAmountPill: View {
             HStack(spacing: -6) {
                 if range.values.count > 6 { lens("−5", places: -5, current: current, wide: false) }
                 lens("−", places: -1, current: current, wide: false)
+                if LookSkin.look != .today {
+                    Button(label.hasSuffix("X") ? "X = \(current)" : "\(label) \(current)") { submit(current) }
+                        .buttonStyle(ArenaPlaqueButtonStyle(kind: .primary, fontSize: 19)).monospacedDigit().frame(width: 128, height: 54).padding(.horizontal, 12)
+                        .zIndex(1).disabled(pending)
+                        .accessibilityLabel("\(label) \(current)").accessibilityHint("Locks in the value").accessibilityIdentifier("arena.amount.submit")
+                } else {
                 Button { submit(current) } label: {
                     VStack(spacing: -1) {
-                        Text(label).font(ArenaMenuStyle.font(12, .bold))
+                        Text(label).font(ArenaMenuStyle.font(.plate(12), .bold))
                         Text(label.hasSuffix("X") ? "X = \(current)" : "\(current)")
-                            .font(.system(size: 18, weight: .heavy, design: .serif)).monospacedDigit()
+                            .font(ArenaMenuStyle.title(18, .heavy)).monospacedDigit()
                             .contentTransition(.numericText(value: Double(current)))
                     }
                     .foregroundStyle(Color(red: 1, green: 0.93, blue: 0.75))
@@ -2531,6 +2671,7 @@ struct ArenaAmountPill: View {
                 .accessibilityLabel("\(label) \(current)")
                 .accessibilityHint("Locks in the value")
                 .accessibilityIdentifier("arena.amount.submit")
+                }
                 lens("+", places: 1, current: current, wide: false)
                 if range.values.count > 6 { lens("+5", places: 5, current: current, wide: false) }
             }
@@ -2557,11 +2698,15 @@ struct ArenaAmountPill: View {
             return true
         } label: {
             Text(title)
-                .font(.system(size: abs(places) == 1 ? 22 : 15, weight: .heavy, design: .serif))
+                .font(ArenaMenuStyle.title(abs(places) == 1 ? 22 : 15, .heavy))
                 .foregroundStyle(ArenaGlass.text.opacity(blocked ? 0.35 : 1))
                 .frame(width: abs(places) == 1 ? 48 : 42, height: 42)
-                .background(Capsule().fill(LinearGradient(colors: [ArenaGlass.top, ArenaGlass.bottom], startPoint: .top, endPoint: .bottom)))
-                .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
+                .background {
+                    if LookSkin.look != .today { LookWell(round: true) } else {
+                        Capsule().fill(LinearGradient(colors: [ArenaGlass.top, ArenaGlass.bottom], startPoint: .top, endPoint: .bottom))
+                            .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
+                    }
+                }
         }
         .disabled(blocked || pending)
         .accessibilityLabel(places < 0 ? "Lower by \(abs(places))" : "Raise by \(places)")
@@ -2689,16 +2834,18 @@ struct ArenaSplitBrowser: View {
         let value = current[index]
         let lethal = row.lethal.map { value >= $0 } ?? false
         let name = row.card?.card.name ?? ArenaSplit.name(of: row.label)
+        let wordsOnly = LookSkin.look != .today && row.card == nil && row.player == nil && row.symbol == nil
         return VStack(spacing: 8) {
             face(row, size: size)
-                .overlay(alignment: .center) { badge(value, lethal: lethal) }
+                // On a card of words the number stands under them, never on them.
+                .overlay(alignment: wordsOnly ? .bottom : .center) { badge(value, lethal: lethal).padding(.bottom, wordsOnly ? size.height * 0.1 : 0) }
                 .overlay(alignment: .topTrailing) { if lethal { skull } }
                 .shadow(color: .black.opacity(0.6), radius: 8, y: 5)
                 .contentShape(Rectangle())
                 .onLongPressGesture(minimumDuration: 0.3) { if let card = row.card { inspect(card) } }
             Text(name)
-                .font(ArenaMenuStyle.font(12, .semibold)).foregroundStyle(ArenaGlass.text)
-                .lineLimit(1).frame(width: size.width)
+                .font(ArenaMenuStyle.small(12, .semibold)).foregroundStyle(ArenaGlass.text)
+                .lineLimit(1).minimumScaleFactor(0.8).frame(width: size.width)
             HStack(spacing: 10) {
                 stepper("−", by: -1, index: index, row: row)
                 stepper("+", by: 1, index: index, row: row)
@@ -2715,7 +2862,7 @@ struct ArenaSplitBrowser: View {
             CardTile(card: card, selected: false, zoneName: "Split", width: size.width, height: size.height, imageVariant: .inspection)
                 .allowsHitTesting(false)
         } else if let player = row.player {
-            ArenaHeroMedallion(player: player, diameter: size.width * 0.9)
+            ArenaSeatPortrait(player: player, name: player.displayName ?? "?", diameter: size.width * (LookSkin.look == .today ? 0.9 : 0.72), viewer: player.isHuman == true, active: false)
                 .frame(width: size.width, height: size.height)
         } else if let symbol = row.symbol {
             ManaSymbolView(symbol: symbol, size: size.width * 0.6)
@@ -2730,19 +2877,20 @@ struct ArenaSplitBrowser: View {
     private func badge(_ value: Int, lethal: Bool) -> some View {
         let fill: Color = lethal ? Self.blood.opacity(0.92) : Color.black.opacity(0.6)
         let rim: AnyShapeStyle = lethal ? AnyShapeStyle(Color(red: 1, green: 0.45, blue: 0.3)) : AnyShapeStyle(ArenaGlass.hairline)
+        let look = LookSkin.look != .today
         return Text("\(value)")
-            .font(.system(size: 34, weight: .heavy, design: .serif))
+            .font(ArenaMenuStyle.title(34, .heavy))
             .monospacedDigit()
-            .foregroundStyle(.white)
-            .shadow(color: .black, radius: 3)
-            .frame(width: 62, height: 62)
-            .background(Circle().fill(fill))
-            .overlay(Circle().strokeBorder(rim, lineWidth: 2))
+            .foregroundStyle(look && !lethal ? LookChip.words(on: true) : .white)
+            .shadow(color: look && !lethal ? .clear : .black, radius: 3)
+            .frame(width: look ? 58 : 62, height: look ? 50 : 62)
+            .background { if !look { Circle().fill(fill) } else if lethal { LookRow(state: .danger) } else { LookChip(on: true) } }
+            .overlay { if !look { Circle().strokeBorder(rim, lineWidth: 2) } }
             .opacity(value == 0 && !lethal ? 0.75 : 1)
     }
 
     private var skull: some View {
-        Image(systemName: "skull.fill")
+        Image(sign: "skull.fill")
             .font(.system(size: 16))
             .foregroundStyle(.white)
             .padding(6)
@@ -2766,11 +2914,15 @@ struct ArenaSplitBrowser: View {
             return true
         } label: {
             Text(title)
-                .font(.system(size: 22, weight: .heavy, design: .serif))
+                .font(ArenaMenuStyle.title(22, .heavy))
                 .foregroundStyle(ArenaGlass.text.opacity(blocked ? 0.35 : 1))
                 .frame(width: 50, height: 40)
-                .background(Capsule().fill(LinearGradient(colors: [ArenaGlass.top, ArenaGlass.bottom], startPoint: .top, endPoint: .bottom)))
-                .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
+                .background {
+                    if LookSkin.look != .today { LookWell(round: true) } else {
+                        Capsule().fill(LinearGradient(colors: [ArenaGlass.top, ArenaGlass.bottom], startPoint: .top, endPoint: .bottom))
+                            .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
+                    }
+                }
         }
         .disabled(blocked || pending)
         .accessibilityLabel(delta < 0 ? "One less to \(ArenaSplit.name(of: row.label))" : "One more to \(ArenaSplit.name(of: row.label))")
@@ -2800,9 +2952,9 @@ struct ArenaPileBrowser: View {
                 ForEach(piles) { pile in
                     let chosen = picked == pile.id
                     VStack(spacing: 8) {
-                        Text("\(pile.label.uppercased()) · \(pile.cards.count == 1 ? "1 CARD" : "\(pile.cards.count) CARDS")")
-                            .font(ArenaMenuStyle.font(13, .heavy)).tracking(1.2)
-                            .foregroundStyle(Color(red: 0.98, green: 0.84, blue: 0.52))
+                        Text("\(pile.label) · \(pile.cards.count == 1 ? "1 card" : "\(pile.cards.count) cards")".plated)
+                            .font(ArenaMenuStyle.font(13, .heavy)).plated(1.2)
+                            .foregroundStyle(ArenaMenuStyle.gold)
                         HStack(spacing: -width * 0.45) {
                             ForEach(Array(pile.cards.enumerated()), id: \.element.id) { index, card in
                                 CardTile(card: card, selected: false, zoneName: pile.label, width: width, height: width * 1.4,
@@ -2821,10 +2973,14 @@ struct ArenaPileBrowser: View {
                         .frame(minWidth: width * 1.6)
                     }
                     .padding(10)
-                    .background(RoundedRectangle(cornerRadius: 16).fill(Color.black.opacity(chosen ? 0.5 : 0.35)))
-                    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(chosen ? AnyShapeStyle(Color(red: 1, green: 0.82, blue: 0.4))
-                                                                             : AnyShapeStyle(ArenaGlass.hairline), lineWidth: chosen ? 3 : 1))
-                    .shadow(color: chosen ? Color(red: 1, green: 0.75, blue: 0.3).opacity(0.7) : .clear, radius: 10)
+                    .background {
+                        if LookSkin.look != .today { LookRow(state: chosen ? .chosen : .plain) } else {
+                            RoundedRectangle(cornerRadius: 16).fill(Color.black.opacity(chosen ? 0.5 : 0.35))
+                                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(chosen ? AnyShapeStyle(Color(red: 1, green: 0.82, blue: 0.4))
+                                                                                         : AnyShapeStyle(ArenaGlass.hairline), lineWidth: chosen ? 3 : 1))
+                                .shadow(color: chosen ? Color(red: 1, green: 0.75, blue: 0.3).opacity(0.7) : .clear, radius: 10)
+                        }
+                    }
                     .contentShape(Rectangle())
                     .onTapGesture { guard !pending else { return }; picked = pile.id; GameHaptics.selection() }
                     .accessibilityElement(children: .ignore)
@@ -2966,6 +3122,7 @@ struct ArenaPromptCaption: View {
 /// Floating mana the reference's way: plain mana symbols by your portrait, one per mana; a symbol takes a tap while
 /// you pay (XMage asks for floating mana then).
 struct ArenaFloatingMana: View {
+    @Environment(\.look) private var look
     let pool: ManaPool?
     let payable: Set<String>
     let spend: (String) -> Void
@@ -2975,7 +3132,7 @@ struct ArenaFloatingMana: View {
                                        ("R", pool?.R ?? 0), ("G", pool?.G ?? 0), ("C", pool?.C ?? 0)].filter { $0.1 > 0 }
         HStack(spacing: 2) {
             ForEach(values, id: \.0) { symbol, count in
-                let symbols = ManaSymbolView(symbol: symbol, size: 20)
+                let symbols = ManaSymbolView(symbol: symbol, size: look == .today ? 20 : 23)
                     .shadow(color: .black.opacity(0.75), radius: 1.5, y: 1)
                     .overlay(alignment: .bottomTrailing) {
                         if count > 1 {
@@ -3001,8 +3158,8 @@ struct ArenaFloatingMana: View {
             }
         }
         .padding(.horizontal, 5)
-        .background(Capsule().fill(Color.black.opacity(0.45)).frame(height: 28))
-        .overlay(Capsule().strokeBorder(TavernPalette.brass.opacity(0.55), lineWidth: 1).frame(height: 28))
+        .background { if look == .today { Capsule().fill(Color.black.opacity(0.45)).frame(height: 28) } }
+        .overlay { if look == .today { Capsule().strokeBorder(TavernPalette.brass.opacity(0.55), lineWidth: 1).frame(height: 28) } }
     }
 }
 
@@ -3020,6 +3177,8 @@ struct ArenaGameResultView: View {
     var rankNote: String?
     /// The season pass XP this game earned.
     var passGain: SeasonPass.Gain?
+    /// The booster this game earned your drafted deck.
+    var draftPrize: PackDraft.Prize?
     var rematchTitle: String?
     let newGame: () -> Void
     let quitGame: () -> Void
@@ -3067,7 +3226,9 @@ struct ArenaGameResultView: View {
         GeometryReader { proxy in
             let landscape = proxy.size.width > proxy.size.height
             ZStack {
-                if !peeking {
+                if !peeking, LookSkin.look != .today {
+                    lookResult(proxy.size).frame(width: proxy.size.width).transition(.opacity)
+                } else if !peeking {
                     backdrop(landscape: landscape).transition(.opacity)
                     VStack(spacing: 0) {
                         Text(word).font(ArenaMenuStyle.title(landscape ? 46 : 66)).foregroundStyle(outcome == .defeat ? Color(white: 0.9) : .white)
@@ -3090,13 +3251,23 @@ struct ArenaGameResultView: View {
                     .contentShape(Rectangle())
                     .onTapGesture { settle() }
                 }
-                Button(peeking ? String(localized: "Back") : String(localized: "View Battlefield")) {
-                    withAnimation(.easeOut(duration: 0.2)) { peeking.toggle() }
+                Group {
+                    if LookSkin.look != .today, !peeking {
+                        // A look's scene fills the head of the page, so only an eye stands over it.
+                        Button { withAnimation(.easeOut(duration: 0.2)) { peeking = true } } label: {
+                            LookIconFace(symbol: "eye.fill").frame(width: 44, height: 44).contentShape(Rectangle())
+                        }
+                        .buttonStyle(BrandPressStyle()).accessibilityLabel(String(localized: "View Battlefield"))
+                    } else {
+                        Button(peeking ? String(localized: "Back") : String(localized: "View Battlefield")) {
+                            withAnimation(.easeOut(duration: 0.2)) { peeking.toggle() }
+                        }
+                        .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true))
+                    }
                 }
-                .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true))
                 .accessibilityIdentifier("board.result.viewBattlefield")
                 .padding(.top, landscape ? 6 : 50)
-                .padding(.trailing, landscape ? 120 : 16)
+                .padding(.trailing, !landscape ? 16 : LookSkin.look == .today || peeking ? 120 : max(safeArea.side, 12))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
@@ -3111,6 +3282,58 @@ struct ArenaGameResultView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Game completed. \(word)")
+    }
+
+    /// The new looks: the look's own scene, and the word right over what it brought you; on a phone on its side they stand beside each other.
+    private func lookResult(_ size: CGSize) -> some View {
+        let result: LookResultModel.Outcome = switch outcome {
+        case .victory: .victory
+        case .defeat: .defeat
+        case .draw: .draw
+        }
+        let aside = size.width > size.height ? LookResultModel.Aside(size, inset: safeArea.side) : nil
+        // The first letter comes when the page has all but opened, so the sweep never passes over the word.
+        let big = LookBigWord(text: word, quiet: result == .defeat, delay: LookSkin.look.manner.page * 0.85) { LookResultWord(word: word, outcome: result, scale: aside == nil ? 1 : 0.84) }
+            .modifier(LookResultHalo(outcome: result)).accessibilityAddTraits(.isHeader)
+        return ZStack(alignment: aside == nil ? .center : .topLeading) {
+            LookResultGround(model: LookResultModel(outcome: result, figure: hero.card?.card.name ?? hero.name, card: hero.card, landed: landed || reduceMotion, aside: aside))
+            if let aside {
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    // Clear of the eye in the corner.
+                    big.padding(.horizontal, 44)
+                    if settled {
+                        // All of it while there is room; a game with much to tell scrolls between the word and the buttons.
+                        ViewThatFits(in: .vertical) {
+                            details(landscape: true, beside: true)
+                            ScrollView { details(landscape: true, beside: true) }.scrollIndicators(.hidden)
+                        }
+                        .padding(.top, 8).layoutPriority(1)
+                        .transition(.opacity.combined(with: .offset(y: 24)))
+                        ways(landscape: true, beside: true).transition(.opacity.combined(with: .offset(y: 24)))
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.top, 8).padding(.bottom, max(safeArea.insets.bottom, 10))
+                .frame(width: aside.words.width, height: size.height).offset(x: aside.words.minX)
+            } else {
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    big.padding(.horizontal, 20)
+                    if settled {
+                        VStack(spacing: 18) {
+                            details(landscape: false).padding(.top, 14)
+                            ways(landscape: false)
+                        }
+                        .transition(.opacity.combined(with: .offset(y: 24)))
+                    } else {
+                        Color.clear.frame(height: 150)
+                    }
+                }
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { settle() }
     }
 
     private func settle() {
@@ -3149,7 +3372,7 @@ struct ArenaGameResultView: View {
     }
 
     /// What won it, your rank after it, the game's numbers, then the two ways on.
-    private func details(landscape: Bool) -> some View {
+    private func details(landscape: Bool, beside: Bool = false) -> some View {
         VStack(spacing: landscape ? 8 : 16) {
             if let line = hero.line {
                 VStack(spacing: 3) {
@@ -3157,7 +3380,7 @@ struct ArenaGameResultView: View {
                     Text(line).font(ArenaMenuStyle.title(landscape ? 24 : 30)).foregroundStyle(ArenaGlass.text).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
                     if let note = hero.note { Text(note).font(ArenaMenuStyle.font(16, .medium)).foregroundStyle(ArenaGlass.text) }
                 }
-                .shadow(color: .black, radius: 5).accessibilityElement(children: .combine)
+                .shadow(color: ArenaMenuStyle.shade, radius: 5).accessibilityElement(children: .combine)
             }
             if let rankChange {
                 HStack(spacing: 10) {
@@ -3174,6 +3397,7 @@ struct ArenaGameResultView: View {
                     .multilineTextAlignment(.center)
                     .accessibilityIdentifier("board.result.rankNote")
             }
+            if let draftPrize { prize(draftPrize, landscape: landscape) }
             if let passGain { SeasonPassGain(gain: passGain) }
             if let stats, stats.turns > 0 {
                 // Only what happened: a game won without combat has no biggest hit to show.
@@ -3186,10 +3410,33 @@ struct ArenaGameResultView: View {
                 .frame(maxWidth: 400)
             }
         }
-        .padding(.horizontal, landscape ? max(20, safeArea.side) : 20)
+        // Beside the picture they have a column of their own, clear of the cutout.
+        .padding(.horizontal, beside ? 0 : landscape ? max(20, safeArea.side) : 20)
     }
 
-    private func ways(landscape: Bool) -> some View {
+    /// The booster, in its foil, and what it keeps.
+    private func prize(_ prize: PackDraft.Prize, landscape: Bool) -> some View {
+        let width: CGFloat = landscape ? 40 : 66
+        return HStack(spacing: 16) {
+            Group {
+                if LookSkin.look == .today {
+                    PackFace(look: .roll, title: String(localized: "Booster")).frame(width: width, height: width * CGFloat(PackPouch.height / PackPouch.width))
+                        .rotationEffect(.degrees(-6)).shadow(color: ArenaMenuStyle.gold.opacity(0.7), radius: 14).shadow(color: .black.opacity(0.7), radius: 6, y: 5)
+                } else {
+                    PackFan(items: [PackItem(look: .roll, title: String(localized: "Booster"), count: nil, id: "prize")]).frame(width: width * 1.6, height: width * 2)
+                        .background(Circle().fill(RadialGradient(colors: [ArenaMenuStyle.gold.opacity(0.55), .clear], center: .center, startRadius: 0, endRadius: width)).scaleEffect(1.5))
+                }
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(String(localized: "Your deck earned a booster")).font(ArenaMenuStyle.title(landscape ? 18 : 21)).foregroundStyle(ArenaGlass.text).fixedSize(horizontal: false, vertical: true)
+                Text(String(localized: "Keep \(prize.keep) of 12")).font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
+            }
+            .shadow(color: .black, radius: 5)
+        }
+        .accessibilityElement(children: .combine).accessibilityIdentifier("board.result.booster")
+    }
+
+    private func ways(landscape: Bool, beside: Bool = false) -> some View {
         HStack(spacing: 12) {
             Button(String(localized: "Main menu"), action: quitGame)
                 .buttonStyle(ArenaPlayButtonStyle(cancel: true, fontSize: 18))
@@ -3198,7 +3445,7 @@ struct ArenaGameResultView: View {
                 .accessibilityIdentifier("board.result.rematch")
         }
         .frame(maxWidth: 440).frame(height: landscape ? 46 : 58).padding(.top, landscape ? 12 : 4)
-        .padding(.horizontal, landscape ? max(20, safeArea.side) : 20).padding(.bottom, landscape ? 14 : max(28, safeArea.insets.bottom + 12))
+        .padding(.horizontal, beside ? 0 : landscape ? max(20, safeArea.side) : 20).padding(.bottom, beside ? 0 : landscape ? 14 : max(28, safeArea.insets.bottom + 12))
     }
 
     private func figure(_ value: String, _ label: String) -> some View {

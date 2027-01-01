@@ -97,6 +97,11 @@ enum GameBoardPreviewFixtures {
 
     static let boardFXStepCount = 16
 
+    /// The plain board a scripted scene (BoardFXScene) fills in.
+    static func sceneRoot() -> [String: Any] {
+        try! JSONSerialization.jsonObject(with: Data(json(for: .normalBattlefield).utf8)) as! [String: Any]
+    }
+
     /// Cards arriving one by one for `MAGICMOBILE_DESIGN_PREVIEW=arrivals`, to hear each arrival and cast sound
     /// (BoardFXArrivalSound, BoardFXCastSound): the five basic lands, a creature for every voice slot, creatures with
     /// no voice yet (small and big), an artifact, an enchantment, a planeswalker, and an instant and a sorcery cast onto
@@ -461,6 +466,11 @@ enum GameBoardPreviewFixtures {
             root["waitingOnPlayerId"] = nil
             root["promptText"] = nil
         }
+        // The picture run shows a table as it is played: your own commander, real lands.
+        let touring = ProcessInfo.processInfo.environment["MAGICMOBILE_TOUR"] != nil
+        let touredLands = ["Command Tower", "Exotic Orchard", "Reliquary Tower", "Bojuka Bog", "Path of Ancestry", "Evolving Wilds", "Myriad Landscape", "Rogue's Passage",
+                           "Temple of the False God", "Ancient Tomb", "Mosswort Bridge", "Homeward Path"]
+        if touring { players[0]["commanders"] = [["id": "human-commander", "name": "Isamaru, Hound of Konda", "ownerPlayerId": "human"]] }
         for index in players.indices {
             let seat = players[index]["playerId"] as! String
             players[index]["displayName"] = index == 0 ? "You" : ["", "Aurelia", "Kozilek", "Meren"][index]
@@ -492,7 +502,7 @@ enum GameBoardPreviewFixtures {
             if state == .combatArrows {
                 // Distinct development names prevent land grouping from hiding overflow.
                 for number in 0..<12 {
-                    battlefield.append(card("\(seat)-overflow-land-\(number)", "Fixture Land \(number)", "Land", "", "Development scrolling fixture."))
+                    battlefield.append(card("\(seat)-overflow-land-\(number)", touring ? touredLands[number] : "Fixture Land \(number)", "Land", "", "Development scrolling fixture."))
                 }
             }
             if state == .zoneInspection && index == 0 {
@@ -690,8 +700,8 @@ enum GameBoardPreviewFixtures {
             xmage["stack"] = [["id": "stack-bolt", "objectId": "stack-bolt", "objectType": "SPELL", "name": "Lightning Bolt",
                 "sourceName": "Lightning Bolt", "sourceCard": spell, "controllerId": "human", "targetIds": ["ai-1"], "paid": true]] + (0..<12).map(trigger)
         }
-        if state == .victory {
-            root["gameStatus"] = "completed"; root["winnerPlayerIds"] = ["human"]; root["endReason"] = "opponent_lost"
+        if state == .victory || state == .defeat {
+            root["gameStatus"] = "completed"; root["winnerPlayerIds"] = [state == .victory ? "human" : "ai-1"]; root["endReason"] = state == .victory ? "opponent_lost" : "life"
         }
         if state == .firstStrike {
             let own = (players[0]["zones"] as! [String: Any])["battlefield"] as! [[String: Any]]

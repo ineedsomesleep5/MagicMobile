@@ -272,7 +272,15 @@ final class MagicMobileTests: XCTestCase {
         XCTAssertEqual(CardImageURL.bundledSymbolAssetName(for: "{R}"), "mana-r")
         XCTAssertEqual(CardImageURL.bundledSymbolAssetName(for: "{G}"), "mana-g")
         XCTAssertEqual(CardImageURL.bundledSymbolAssetName(for: "{C}"), "mana-c")
-        XCTAssertNil(CardImageURL.bundledSymbolAssetName(for: "{2}"))
+        // Every printed cost has its own sign, so a split colour never shows as a grey dot (2026-12-31).
+        XCTAssertEqual(CardImageURL.bundledSymbolAssetName(for: "{2}"), "mana-2")
+        XCTAssertEqual(CardImageURL.bundledSymbolAssetName(for: "{G/W}"), "mana-gw")
+        XCTAssertEqual(CardImageURL.bundledSymbolAssetName(for: "{W/G}"), "mana-gw")
+        XCTAssertEqual(CardImageURL.bundledSymbolAssetName(for: "{2/B}"), "mana-2b")
+        XCTAssertEqual(CardImageURL.bundledSymbolAssetName(for: "{G/U/P}"), "mana-gup")
+        XCTAssertEqual(CardImageURL.bundledSymbolAssetName(for: "{X}"), "mana-x")
+        XCTAssertNil(CardImageURL.bundledSymbolAssetName(for: "{21}"))
+        XCTAssertNil(CardImageURL.bundledSymbolAssetName(for: "{CHAOS}"))
     }
 
     func testCommanderHudSummaryUsesLiveSnapshotCounts() {

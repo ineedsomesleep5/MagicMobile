@@ -15,11 +15,12 @@ struct NameGateView: View {
 
     var body: some View {
         PlayScaffold(compact: verticalSize != .compact, art: PlayHeroArt(shipped: ArenaHomeArt(asset: "home-art-ur-dragon", focus: UnitPoint(x: 0.64, y: 0.3)))) {
-            Text(String(localized: "Choose your name")).font(ArenaMenuStyle.title(34)).foregroundStyle(ArenaMenuStyle.text)
-                .shadow(color: .black.opacity(0.9), radius: 5, y: 1).accessibilityAddTraits(.isHeader)
+            // Dark words don't read on dark art: a light look sets them on its own ground.
+            if !LookSkin.current.light { title.shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 5, y: 1) }
         } words: {
             EmptyView()
         } options: {
+            if LookSkin.current.light { title.padding(.bottom, 10) }
             nameField
             accounts.padding(.top, 34)
         } foot: {
@@ -33,6 +34,10 @@ struct NameGateView: View {
         .accessibilityIdentifier("nameGate")
     }
 
+    private var title: some View {
+        Text(String(localized: "Choose your name")).font(ArenaMenuStyle.title(34)).foregroundStyle(ArenaMenuStyle.text).accessibilityAddTraits(.isHeader)
+    }
+
     /// The name in large type over a lit line, and under it what a name may be or what went wrong.
     private var nameField: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -40,7 +45,7 @@ struct NameGateView: View {
                 .textFieldStyle(.plain).textInputAutocapitalization(.never).autocorrectionDisabled()
                 .font(ArenaMenuStyle.title(29)).foregroundStyle(ArenaMenuStyle.gold).tint(ArenaMenuStyle.gold)
                 .frame(minHeight: 52)
-                .overlay(alignment: .bottom) { Capsule().fill(focused ? ArenaMenuStyle.ember : Color.white.opacity(0.2)).frame(height: 2) }
+                .overlay(alignment: .bottom) { Capsule().fill(focused ? ArenaMenuStyle.emberWord : ArenaMenuStyle.veil(0.2)).frame(height: 2) }
                 .focused($focused)
                 .submitLabel(.go)
                 .onSubmit(save)
@@ -61,12 +66,12 @@ struct NameGateView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(String(localized: "Already have a profile?")).font(ArenaMenuStyle.title(19)).foregroundStyle(ArenaMenuStyle.text)
             Button { signIn("apple") { try await apple.signIn() } } label: {
-                Label(String(localized: "Continue with Apple"), systemImage: "apple.logo")
+                Label(String(localized: "Continue with Apple"), sign: "apple.logo")
             }
             .buttonStyle(ArenaButtonStyle(kind: .secondary, fullWidth: true))
             .accessibilityIdentifier("nameGate.apple")
             Button { signIn("google") { try await google.signIn() } } label: {
-                Label(String(localized: "Continue with Google"), systemImage: "g.circle.fill")
+                Label(String(localized: "Continue with Google"), sign: "g.circle.fill")
             }
             .buttonStyle(ArenaButtonStyle(kind: .secondary, fullWidth: true))
             .accessibilityIdentifier("nameGate.google")

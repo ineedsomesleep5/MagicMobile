@@ -3,16 +3,19 @@ import SwiftUI
 /// Deck Studio's colours in the Arena menus (Caleb, 2026-10-22): light type on dark glass, gold for accents.
 /// (It was parchment in dark brown ink.) The names stay: `ink` is the main type, `background` and the surfaces glass.
 enum DeckStudioPalette {
-    static let background = Color(red: 0.07, green: 0.075, blue: 0.09)
-    static let surface = Color(red: 0.12, green: 0.125, blue: 0.15)
-    static let surfaceElevated = Color(red: 0.17, green: 0.17, blue: 0.20)
-    static let ink = Color(red: 0.95, green: 0.92, blue: 0.86)
-    static let secondaryInk = Color(red: 0.95, green: 0.92, blue: 0.86).opacity(0.66)
-    static let accent = Color(red: 0.98, green: 0.84, blue: 0.52)
-    static let success = Color(red: 0.60, green: 0.86, blue: 0.58)
-    static let warning = Color(red: 1.0, green: 0.74, blue: 0.40)
-    static let danger = Color(red: 1.0, green: 0.52, blue: 0.46)
-    static let separator = Color(red: 0.62, green: 0.47, blue: 0.24)
+    // The chosen look's (LookSkin); today's values stand beside each.
+    private static var today: Bool { LookSkin.look == .today }
+    private static var light: Bool { LookSkin.current.light }
+    static var background: Color { today ? Color(red: 0.07, green: 0.075, blue: 0.09) : LookSkin.current.ground }
+    static var surface: Color { today ? Color(red: 0.12, green: 0.125, blue: 0.15) : LookSkin.current.glassBottom }
+    static var surfaceElevated: Color { today ? Color(red: 0.17, green: 0.17, blue: 0.20) : LookSkin.current.glassTop }
+    static var ink: Color { LookSkin.current.text }
+    static var secondaryInk: Color { ArenaMenuStyle.dim }
+    static var accent: Color { LookSkin.current.gold }
+    static var success: Color { light ? Color(red: 0.13, green: 0.42, blue: 0.18) : Color(red: 0.60, green: 0.86, blue: 0.58) }
+    static var warning: Color { light ? Color(red: 0.58, green: 0.32, blue: 0.02) : Color(red: 1.0, green: 0.74, blue: 0.40) }
+    static var danger: Color { light ? Color(red: 0.70, green: 0.15, blue: 0.11) : Color(red: 1.0, green: 0.52, blue: 0.46) }
+    static var separator: Color { today ? Color(red: 0.62, green: 0.47, blue: 0.24) : LookSkin.current.text.opacity(0.3) }
 }
 
 /// Geometry and motion shared with the rest of the app, so a Deck Studio control has the

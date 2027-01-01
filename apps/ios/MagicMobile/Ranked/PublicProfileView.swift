@@ -31,6 +31,8 @@ struct PublicProfileView: View {
     @State private var confirmReport = false
     @State private var showAllGames = false
     @State private var messageWith: String?
+    /// The name has left the screen, so the bar says it, on ground of its own.
+    @State private var passed = false
 
     private var shown: String { stack.last ?? username }
     private var isLoaded: Bool { if case .loaded = load { return true } else { return false } }
@@ -39,7 +41,7 @@ struct PublicProfileView: View {
         GeometryReader { proxy in
             let wide = proxy.size.width > proxy.size.height
             ZStack(alignment: .bottom) {
-                ArenaGlass.ground.ignoresSafeArea()
+                PageGround(page: .profile)
                 Group {
                     if case .loaded(let profile) = load { page(profile, wide: wide, size: proxy.size, top: proxy.safeAreaInsets.top) } else { waiting }
                 }
@@ -53,7 +55,7 @@ struct PublicProfileView: View {
         }
         .environment(\.arenaBoard, true)
         .environment(\.tavernBoard, true)
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(ArenaMenuStyle.scheme)
         .foregroundStyle(ArenaMenuStyle.text)
         .tint(ArenaMenuStyle.gold)
         .task(id: shown) { await reload() }
@@ -99,6 +101,10 @@ struct PublicProfileView: View {
             PlayBackButton(action: goBack)
                 .accessibilityLabel(stack.count > 1 ? String(localized: "Back") : String(localized: "Friends"))
             if case .loaded(let profile) = load {
+                if passed {
+                    Text(profile.username).font(ArenaMenuStyle.title(24)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.7)
+                        .accessibilityHidden(true).transition(.opacity)
+                }
                 Spacer(minLength: 0)
                 if !profile.isSelf { moreMenu(profile) }
             } else {
@@ -108,6 +114,17 @@ struct PublicProfileView: View {
             }
         }
         .padding(.horizontal, 10)
+        .background {
+            if passed {
+                // Whole under the name, and only then thinner: a heading passing there touched it.
+                VStack(spacing: 0) {
+                    ArenaGlass.ground.opacity(0.97)
+                    LinearGradient(colors: [ArenaGlass.ground.opacity(0.97), ArenaGlass.ground.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 24)
+                }
+                // Up under the clock too: the bar hangs over the page, so the safe area is not its own to ignore.
+                .padding(.bottom, -26).padding(.top, -140).allowsHitTesting(false).transition(.opacity)
+            }
+        }
     }
 
     /// Before there is a profile to show: opening it, or why it can't.
@@ -147,6 +164,7 @@ struct PublicProfileView: View {
             scroller {
                 let hasArt = commander(profile) != nil
                 header(profile, wide: false).frame(height: (hasArt ? max(230, min(360, size.height * 0.42)) : 220) + top)
+                    .onGeometryChange(for: Bool.self) { $0.frame(in: .global).maxY < top + 104 } action: { now in withAnimation(.easeOut(duration: 0.15)) { passed = now } }
                 parts(profile).padding(.horizontal, 20).padding(.top, 10)
             }
             .ignoresSafeArea(edges: .top)
@@ -184,7 +202,7 @@ struct PublicProfileView: View {
                     .accessibilityIdentifier("publicProfile.name")
                 standing(profile)
             }
-            .shadow(color: .black.opacity(0.85), radius: 5, y: 1)
+            .shadow(color: ArenaMenuStyle.shade.opacity(0.85), radius: 5, y: 1)
             .padding(.horizontal, 20).padding(.bottom, wide ? 22 : 8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
@@ -269,7 +287,7 @@ struct PublicProfileView: View {
         let code = joinFriendTable == nil ? nil : account.friends.first(where: { $0.username == profile.username })?.joinableCode
         let plays = code != nil || (challenge != nil && profile.online == true)
         if account.messagesAvailable {
-            Button { messageWith = profile.username } label: { Label(String(localized: "Message"), systemImage: "bubble.left.fill") }
+            Button { messageWith = profile.username } label: { Label(String(localized: "Message"), sign: "bubble.left.fill") }
                 .buttonStyle(ArenaPlayButtonStyle(cancel: plays, fontSize: 18))
                 .accessibilityIdentifier("publicProfile.message")
         }
@@ -287,8 +305,9 @@ struct PublicProfileView: View {
             TavernMenuItem(title: String(localized: "Report player"), systemImage: "exclamationmark.bubble", destructive: true) { confirmReport = true }
             TavernMenuItem(title: String(localized: "Block player"), systemImage: "hand.raised", destructive: true) { confirmBlock = true }
         } label: {
-            Image(systemName: "ellipsis").font(.system(size: 17, weight: .bold)).foregroundStyle(ArenaMenuStyle.text)
-                .frame(width: 40, height: 40).background(Circle().fill(.black.opacity(0.45)))
+            Image(sign: "ellipsis").font(.system(size: 17, weight: .bold)).foregroundStyle(ArenaMenuStyle.text)
+                .frame(width: 40, height: 40)
+                .background { if LookSkin.look == .today { Circle().fill(ArenaMenuStyle.well(0.45)) } else { LookWell(round: true) } }
                 .frame(width: 48, height: 48).contentShape(Rectangle())
         }
         .accessibilityLabel(String(localized: "More about \(profile.username)"))
@@ -331,7 +350,7 @@ struct PublicProfileView: View {
 
     private func restricted(_ profile: PublicProfile) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: "lock.fill").font(.system(size: 19, weight: .semibold)).foregroundStyle(ArenaMenuStyle.dim).accessibilityHidden(true)
+            Image(sign: "lock.fill").font(.system(size: 19, weight: .semibold)).foregroundStyle(ArenaMenuStyle.dim).accessibilityHidden(true)
             Text(profile.visibility == .friends ? String(localized: "Only friends can open this profile.") : String(localized: "This profile is private."))
                 .font(ArenaMenuStyle.title(19)).fixedSize(horizontal: false, vertical: true)
         }

@@ -1,0 +1,97 @@
+# Seven looks in one app
+
+Caleb, 2026-12-31: all six new looks go into the real game, "the entire game and menu and everything", to swap between in the menu and test on a phone, and today's look
+stays as the seventh ("what we have now isn't bad, and maybe after testing I want to take some of that stuff into it"). Ink is his favourite so far; Ink, Arcana and Modern are
+"pretty much ready". First every look is finished as a design, then it is built.
+
+Design page (private): six looks and today's, with Home, a second deck, deck building, a normal and a full board, every button. Sources and pictures:
+`~/Documents/MagicMobile-looks` (not in git: it holds card pictures). Rules he gave: BRIEF4 to BRIEF7 there.
+
+## What the app has today
+- 169 Swift files, 89,000 lines. The menus take their colours from `BrandTheme` in only 67 places in 12 files; much of the rest names its colours where it draws.
+- The Arena board has its own kit (`ArenaBoardViews`, `ArenaBoardPresentation`) and five table worlds (`ArenaTableTheme`). None of it changes for the look "Today".
+
+## How it is built
+1. **`AppLook`**: today, modern, ink, arcana, tavern, observatory, gate. Stored on the phone (`magicmobile.look`), today by default, switched in Settings at once, without a restart.
+2. **`LookKit`**, in the environment: colours by job, type, spacing, and the parts as views: buttons, icon button, tab bar, field, chip, switch, row, sheet, card tile, permanent, land,
+   portrait, pile, phase line, table, backdrop. A look is one folder, `Looks/<Name>/`, that fills this list. A part it leaves out comes from Modern, so nothing is ever missing.
+3. **One new layout, shared by all six**: where things stand on the board and how large they are is plain code without a look in it (`BoardField`): cards as large as fit, three rows a side,
+   rows that slide beyond six, the two button places. Tested once with numbers. A fix here reaches every look. Home and the head of the deck page are the only pages each look
+   lays out itself; they share their data (`HomeModel`, `DeckPageModel`).
+   The hand is shared too: real cards that overlap, each with its mana cost as a column of the original symbols down the left edge, under the name (Caleb, 2026-12-31).
+4. **Today** keeps its own views, untouched, behind the same switch.
+5. Because every part has one name in every look, a piece of one look can be put into another by changing one line. That is how pieces of today's look can move over later.
+
+6. **Animations are shared by all seven looks** (Caleb, 2026-12-31): one motion system, `docs/MOTION.md`. A look only hands it the tile that flies and the outline that glows.
+
+## Order
+| Step | What | Done when |
+|---|---|---|
+| 0 | Designs finished: missing controls, twelve more moments and pages, a kit with numbers and cut images for each look | the lead signs each look off against the list below |
+| 1 | `AppLook`, `LookKit`, the switcher, `BoardField` with tests; Modern as the first look on the board | a full game against the AI in Modern on a simulator in the cloud |
+| 2 | Modern on every menu page | the picture tour shows no page of the old look by accident |
+| 3 | Ink and Arcana, one builder each, only in their folder | the same tour, seven times |
+| 4 | Tavern, Observatory, The Gate | the same |
+| 5 | TestFlight, internal first, "Look" on Home for testers | Caleb swaps them on his phone |
+
+Builders work only in `Looks/<Name>/`; one lead owns the shared parts and joins the work. Heavy builds and the picture tours run on GitHub (`ios-screens.yml`, one run a look).
+
+## A look is ready when
+- every state in BRIEF5 section 4 and every page in BRIEF7 exists in it; nothing covers a card, a name or a number on a full board;
+- text on cards is 11.5 pt or more and 13 pt elsewhere, contrast 4.5 to 1, and Larger Text, Reduce Motion and VoiceOver work;
+- its images stay under 6 MB, its fonts may ship in an app, and an untouched board rests as today's does (heat);
+- the same UI tests pass in it as in Today.
+
+Android and the web follow once Caleb has chosen: the kit's numbers and images are the same.
+
+## Log
+- 2026-12-31: animations shared, with their own agent (branch `claude/shared-motion`).
+- 2026-12-31: six looks designed through eight rounds with Caleb; approved layout on Ink and Modern; plan written.
+
+## How a look is built on iOS (2026-12-31)
+
+One choice, `magicmobile.look` (`Looks/AppLook.swift`), changes the board and every menu. `AppLook.built` lists the looks a player can pick;
+Settings > Look shows each as a picture (`Looks/LookPicker.swift`, pictures in `Assets.xcassets/Looks/Pictures`). `today` is the app as it was and
+its drawing never goes through the parts below.
+
+| File | What it holds |
+|---|---|
+| `Looks/LookParts.swift` | the board's eight parts: permanent, portrait, pile, phase, button, button label, table, icon |
+| `Looks/LookMenus.swift` | the menus' parts: ground, button, icon, title, word, switch, slider, bar, deck picture, header, foot bar, Home, result |
+| `Looks/LookSkin.swift` | colours and letters; `ArenaMenuStyle` and `ArenaGlass` answer with the chosen look's |
+| `Looks/BoardField.swift` | how large cards stand and in how many rows, shared by all; no drawing |
+| `Looks/LookGame.swift` | what opens over a table: panel, row, chip, plate, spinner, tab, and the words that stand in for a print still loading |
+| `Looks/LookWorlds.swift` | pages over pages: panel head, table tile, deck hero, card row |
+| `Looks/LookCards.swift` | ability card and its words, card back, a mode's door, a person's seat, a deck's name |
+| `Looks/LookWell.swift`, `LookFonts.swift` | hollows to write in; the look's letters in front of `.caption`, `.headline`, `.plaque` and the rest |
+| `Looks/<Name>/` | one look's drawing of every part, and nothing else |
+
+- The app decides what is on a page and what a touch does; a look only draws. Sounds, accessibility and test names stay in the app.
+- `Looks/LookPages.swift`: what a look lays out itself (Decks and the deck chooser, the head of Play, mode and level, the tops of Ranked and Profile, headings,
+  rules). `Looks/<Name>/<Prefix>Pages.swift` draws them; `LookPlain.swift` stands in until it does. A deck is a different thing in each world: Tavern a leather
+  box with the art engraved in it, Observatory a world on an orbit, The Gate a gateway, Arcana a tarot card, Ink a comic panel, Modern a magazine cover.
+- Fonts and where they come from: `docs/LOOK_SOURCES.md`.
+- A new page needs no work per look if it uses `ArenaMenuStyle` colours and fonts, `ArenaMenuStyle.veil` for soft fills, `well` for dark hollows, `onArt`
+  for words over a dark foot of art, and the kit's buttons and controls. Never write `Color.white.opacity` or `.system(size:)` for words on a page.
+- `LookSkin.use` runs before the root draws, and the menus carry the look as their identity, so a change redraws everything. A `static let` that
+  copies a colour from `ArenaMenuStyle` keeps the old look's: make it computed.
+- A light look (`LookSkin.light`: The Gate, Arcana) turns to night while a game is played: light words on its own dark blue, because questions and
+  sheets stand over a dimmed table. A part that hard-codes dark ink must ask `LookSkin.night`. The result is a page again.
+- No system or old interface inside a look (Caleb, 2026-12-31: "for each style there is no system or old ui"). Small spaced capitals are today's: write
+  `text.plated` and `.plated(tracking)`, which leave a look's words as words. A part inside a look's panel has no plate of its own.
+- **Icons:** write `Image(sign: "trash")`, `Label(_:sign:)`, `Button(_:sign:)` with the system's name. Today's look shows Apple's symbol, the others their own drawing (`LookGlyph`; Phosphor, MIT, licence in Resources/Fonts). A new symbol needs a line in `scripts/looks/glyphs.py`; `LookGlyphTests` says which is missing.
+- Tavern's battlefield cards: painted frames or the art in a thin border, by choice (`CardFramesPreference.tavernKey`, `\.cardFrames`, Settings > Board and the game's settings). On by default.
+- Cards in a game: full art or printed, by choice (`CardDesign`, Settings > Board and the game's settings), one choice for every look. Until the player
+  chooses, today's look shows full art and the new looks the print. Either way a card in the hand shows its cost once, down its left edge.
+- Piles stand upright, whole and side by side (`ArenaLayout.lookPortrait`); Modern keeps its steps. The opponent's name stands right of their portrait
+  (`LookSeatName`).
+- A commander steps out of its portrait in Ink, Modern, Arcana, Observatory and The Gate, never in Tavern, and only when `FigureFit.Step` finds its head
+  outside the frame, in one piece, with a clear and smooth edge. Else the plain portrait, which has to look finished too.
+- The draft's packs are the live 3D packs in every look (`LookPackStage`); a look draws only the stage under them.
+- In a game the looks show the printed card wherever a card is read as one, with the cost down its left edge in the hand (`LookCostStrip`). What the
+  table wants from you stands in the phase's place (`LookCaption`), never over a card.
+- With the phone on its side every look keeps its own board (`ArenaLayout.lookLandscape`): two fields over each other, lands whole under the creatures
+  (`BoardField.Rules.sideways`), the phase and the buttons in a column at the right under the stack, and a table painted for it (`<look>-table-wide`, its seam at 47.5 % of
+  the height; Arcana's moon and sun lie where the layout has the portraits). Paintings and the script that cuts them: `~/Documents/MagicMobile-looks/side-table`.
+- Pictures of every look in the real app: push to `ci/screens/looks` (`LookTourUITests`).
+

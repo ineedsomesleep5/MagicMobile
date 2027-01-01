@@ -88,7 +88,7 @@ struct BattlefieldRowOverflowMarkers: View {
 
     private func marker(_ count: Int, side: String) -> some View {
         Text("+\(count)")
-            .font(.system(size: 11, weight: .black))
+            .font(.board(11, .black))
             .monospacedDigit()
             .foregroundStyle(.white)
             .padding(.horizontal, 6)
@@ -111,15 +111,27 @@ extension View {
     }
 
     /// The lane's clipping mask with its edge fade, the "+N" markers and the offset they read.
-    func battlefieldRowOverflow(_ lane: BattlefieldRowOverflowLane, offsets: BattlefieldRowScrollOffsets) -> some View {
+    /// Without a lane the row neither fades nor counts (the new looks: a cut card says there is more).
+    func battlefieldRowOverflow(_ lane: BattlefieldRowOverflowLane?, offsets: BattlefieldRowScrollOffsets) -> some View {
         coordinateSpace(.named(BattlefieldRow.scrollSpace))
-            .mask { BattlefieldRowFadeMask(lane: lane, offsets: offsets) }
-            .overlay { BattlefieldRowOverflowMarkers(lane: lane, offsets: offsets) }
+            .mask { if let lane { BattlefieldRowFadeMask(lane: lane, offsets: offsets) } else { BattlefieldRowMask() } }
+            .overlay { if let lane { BattlefieldRowOverflowMarkers(lane: lane, offsets: offsets) } }
             .onPreferenceChange(BattlefieldRowOffsetKey.self) { values in
                 for (scroller, offset) in values where offsets.byScroller[scroller] != offset {
                     offsets.byScroller[scroller] = offset
                 }
             }
+    }
+}
+
+/// Whether a finger moves the row. Before iOS 18 a row can't tell, and always answers no.
+private struct BattlefieldRowTouch: ViewModifier {
+    @Binding var scrolls: Bool
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 18.0, macOS 15.0, *) {
+            content.onScrollPhaseChange { _, phase in scrolls = phase == .tracking || phase == .interacting || phase == .decelerating }
+        } else { content }
     }
 }
 
@@ -146,6 +158,8 @@ struct BattlefieldRow: View {
     var alignment: Alignment = .center
     /// The Arena board sizes its rows itself (ArenaRowFit): this many rows, whatever the tile count.
     var preferredRows: Int? = nil
+    /// The new looks' lanes come measured from BoardField: exactly this card, this far apart, without fades or "+2" marks.
+    var measuredSpacing: CGFloat? = nil
     let runAction: (LegalAction) -> Void
     let runTargetAction: (ZoneCard) -> Void
     let runCombatCardAction: (ZoneCard) -> Bool
@@ -155,17 +169,21 @@ struct BattlefieldRow: View {
     @State private var choiceOpenedGroupIds: Set<String> = []
     @State private var scrollOffsets = BattlefieldRowScrollOffsets()
     @State private var layoutCache = BattlefieldRowLayoutCache()
+    @State private var untaps = BoardFXUntapMemory()
+    @State private var userScrolls = false
+    @Environment(\.boardFXCardMotion) private var motion
     @Environment(\.magicReduceMotion) private var reduceMotion
     @Environment(\.tavernBoard) private var tavern
     /// The Arena board piles identical lands the reference's way: each copy peeks out from under the one on top.
     @Environment(\.arenaBoard) private var arena
     @Environment(\.cardFrames) private var cardFrames
+    @Environment(\.look) private var look
 
     /// The row's groups, sizes and arrangement, recomputed only when an input changes.
     private var layout: BattlefieldRowLayout {
         layoutCache.layout(BattlefieldRowLayout.Input(
             flipped: flipped, adaptsToDensity: adaptsToDensity, arrangement: arrangement, preferredRows: preferredRows,
-            rowWidth: rowWidth, cardWidth: cardWidth, cardHeight: cardHeight, availableHeight: availableHeight,
+            rowWidth: rowWidth, cardWidth: cardWidth, cardHeight: cardHeight, availableHeight: availableHeight, measuredSpacing: measuredSpacing,
             expandedGroupIds: expandedGroupIds, chosenIds: chosenIds, targetableIds: targetableIds,
             combatHighlightIds: combatHighlightIds, cards: cards), make: makeLayout)
     }
@@ -173,7 +191,12 @@ struct BattlefieldRow: View {
     private func makeLayout() -> BattlefieldRowLayout {
         let groups = BattlefieldAttachments.groups(cards)
         let rendered = groups.flatMap(displayGroups)
+        // A lane BoardField measured has as many rows as it says.
+        let measured = measuredSpacing == nil || availableHeight == nil ? nil : ArenaRowFit.split(rendered, count: preferredRows ?? 1)
         let permanent = availableHeight.map { height in
+            if let measured, let measuredSpacing {
+                return ArenaPermanentLayout(card: CGSize(width: cardWidth, height: cardHeight), rowCounts: measured.map(\.count), spacing: measuredSpacing)
+            }
             let proposed = arrangement.rows(rendered, flipped: flipped,
                 twoRows: preferredRows.map { $0 == 2 } ?? (arrangement == .landscapeResources || rendered.count > 5))
             return ArenaPermanentLayout(rowCounts: proposed.map(\.count), width: rowWidth,
@@ -193,7 +216,7 @@ struct BattlefieldRow: View {
         return BattlefieldRowLayout(
             groups: groups, rendered: rendered, permanent: permanent, cardWidth: width,
             cardHeight: cardHeight * width / max(cardWidth, 1),
-            arranged: arrangement.rows(rendered, flipped: flipped, twoRows: (permanent?.rows ?? 1) == 2),
+            arranged: measured ?? arrangement.rows(rendered, flipped: flipped, twoRows: (permanent?.rows ?? 1) == 2),
             stackChips: expandedGroupIds.isEmpty ? [:] : Self.stackChipPiles(groups, expanded: expandedGroupIds))
     }
 
@@ -242,8 +265,9 @@ struct BattlefieldRow: View {
     /// Each tile's width in cards as the Arena board draws these cards, for ArenaRowFit: an attached Aura or Equipment
     /// peeks out 0.3 of a card per layer, a pile of lands 0.12 per copy underneath, and piles open into single cards
     /// while they are chosen from, as `isExpanded` opens them. A pile the player opened by hand scrolls like any overflow.
+    /// `landsPeek`: a pile of lands shows each copy (today's board); the new looks show one card and the number.
     static func arenaTileUnits(_ cards: [ZoneCard], targetableIds: Set<String>, chosenIds: Set<String>,
-                               combatHighlightIds: Set<String>) -> [CGFloat] {
+                               combatHighlightIds: Set<String>, landsPeek: Bool = true) -> [CGFloat] {
         BattlefieldAttachments.groups(cards).flatMap { group -> [BattlefieldCardGroup] in
             let choosing = group.cards.contains { targetableIds.contains($0.instanceId) || targetableIds.contains($0.id) } ||
                 requiresIndividualCombatCards(group, highlightedIDs: combatHighlightIds)
@@ -251,7 +275,7 @@ struct BattlefieldRow: View {
             return displayGroups(group, expanded: expanded, chosenIds: chosenIds)
         }.map { group in
             if group.id.hasPrefix("attachment:") { return 1 + 0.3 * CGFloat(min(group.count - 1, 3)) }
-            if group.count > 1, group.representative.card.isLand { return 1 + 0.12 * CGFloat(min(group.count - 1, 5)) }
+            if landsPeek, group.count > 1, group.representative.card.isLand { return 1 + 0.12 * CGFloat(min(group.count - 1, 5)) }
             return 1
         }
     }
@@ -301,7 +325,25 @@ struct BattlefieldRow: View {
     private var renderedCardHeight: CGFloat { layout.cardHeight }
     private var permanentLayout: ArenaPermanentLayout? { layout.permanent }
 
+    /// The pile on this row that something happens to now (Arena board).
+    private var calledGroup: String? {
+        guard arena, !motion.calls.isEmpty else { return nil }
+        let groups = cardGroups
+        return motion.calls.lazy.compactMap { id in groups.first { $0.cards.contains { $0.instanceId == id } }?.id }.first
+    }
+
     var body: some View {
+        // What happens to a card that slid out of view brings it in; a finger on the row, or a choice, keeps it where it is.
+        ScrollViewReader { scroll in
+            content.onChange(of: calledGroup) { _, group in
+                guard let group, !userScrolls, targetableIds.isEmpty else { return }
+                withAnimation(GameBoardMotion.reduced(reduceMotion) ? nil : .easeOut(duration: 0.18)) { scroll.scrollTo(group) }
+            }
+        }
+        .environment(\.untapWave, arena && !reduceMotion ? untaps.places(cards.map { ($0.instanceId, $0.tapped == true) }) : [:])
+    }
+
+    private var content: some View {
         ZStack(alignment: .topLeading) {
             let rows = permanentLayout?.rows ?? 1
             let arranged = layout.arranged
@@ -315,6 +357,7 @@ struct BattlefieldRow: View {
                                 .reportsBattlefieldRowOffset(row)
                         }
                         .scrollClipDisabled()
+                        .modifier(BattlefieldRowTouch(scrolls: $userScrolls))
                         .battlefieldRowOverflow(overflowLane(scroller: row, rows: [arranged[row]]), offsets: scrollOffsets)
                         // Each resource row scrolls on its own, so each needs its own identifier:
                         // the first keeps the lane's, the second adds ".row2".
@@ -323,7 +366,8 @@ struct BattlefieldRow: View {
                 }
             } else {
                 ScrollView(.horizontal, showsIndicators: showsOverflowIndicator) {
-                    VStack(alignment: .leading, spacing: 4) {
+                    // The looks centre a shorter row under a longer one.
+                    VStack(alignment: measuredSpacing == nil ? .leading : .center, spacing: 4) {
                         ForEach(0..<rows, id: \.self) { row in rowTiles(arranged[row], tucked: row > 0) }
                     }
                     .padding(.horizontal, 8)
@@ -332,7 +376,8 @@ struct BattlefieldRow: View {
                     .reportsBattlefieldRowOffset(0)
                 }
                 .scrollClipDisabled()
-                .battlefieldRowOverflow(overflowLane(scroller: 0, rows: Array(arranged.prefix(rows))), offsets: scrollOffsets)
+                .modifier(BattlefieldRowTouch(scrolls: $userScrolls))
+                .battlefieldRowOverflow(measuredSpacing == nil ? overflowLane(scroller: 0, rows: Array(arranged.prefix(rows))) : nil, offsets: scrollOffsets)
                 .accessibilityIdentifier("board.battlefield.\(title)")
             }
         }
@@ -363,7 +408,7 @@ struct BattlefieldRow: View {
     @ViewBuilder
     /// `tucked`: a row sits above this one in the lane, so attachment tabs stay inside their creature.
     private func rowTiles(_ groups: [BattlefieldCardGroup], tucked: Bool = false) -> some View {
-        HStack(alignment: .center, spacing: 4) {
+        HStack(alignment: .center, spacing: measuredSpacing ?? 4) {
             ForEach(groups) { group in
                 if group.id.hasPrefix("attachment:") { attachmentGroupTile(group, tucked: tucked) }
                 else if group.count > 1 { collapsedGroupTile(group) }
@@ -405,7 +450,7 @@ struct BattlefieldRow: View {
                 .overlay(alignment: .topTrailing) {
                     if attachments.count > shown.count {
                         Text("+\(attachments.count - shown.count)")
-                            .font(.system(size: max(9, renderedCardWidth * 0.13), weight: .heavy, design: .serif))
+                            .font(.plaque(max(9, renderedCardWidth * 0.13), .heavy))
                             .foregroundStyle(TavernPalette.label)
                             .padding(.horizontal, 4)
                             .background(TavernPalette.leather, in: Capsule())
@@ -476,7 +521,7 @@ struct BattlefieldRow: View {
         let combatHighlighted = !combatHighlightIds.isDisjoint(with: groupIds)
         let legal = group.cards.contains { legalAction(for: $0) != nil }
         let ability = group.cards.contains(where: hasAbility)
-        let peeks = arena && card.card.isLand ? min(group.count - 1, 5) : 0
+        let peeks = arena && look == .today && card.card.isLand ? min(group.count - 1, 5) : 0
 
         ArenaBattlefieldCard(
             card: card,
@@ -486,7 +531,8 @@ struct BattlefieldRow: View {
             targetable: targetable || combatHighlighted,
             zoneName: title,
             width: renderedCardWidth,
-            height: renderedCardHeight
+            height: renderedCardHeight,
+            count: group.count
         )
         .frame(width: renderedCardWidth, height: renderedCardHeight)
         .background(alignment: .topLeading) {
@@ -504,7 +550,7 @@ struct BattlefieldRow: View {
         .padding(.leading, CGFloat(peeks) * renderedCardWidth * 0.12)
         .background {
             // A big stack reads as a pile: two more frames peek out behind it (frame art only).
-            if tavern, cardFrames, group.count >= Self.stackThreshold, let frame = TavernFrameKind(card).image {
+            if tavern, look == .today, cardFrames, group.count >= Self.stackThreshold, let frame = TavernFrameKind(card).image {
                 ForEach(0..<2, id: \.self) { layer in
                     Image(uiImage: frame).resizable()
                         .frame(width: renderedCardWidth, height: renderedCardHeight)
@@ -516,12 +562,12 @@ struct BattlefieldRow: View {
             }
         }
         .anchorPreference(key: PortraitCardBoundsKey.self, value: .bounds) { [card.instanceId: $0] }
-        .boardFXCardMotion(card.instanceId)
+        .boardFXCardMotion(card.instanceId, pile: true)
         .opacity(!targetableIds.isEmpty && !targetable ? 0.54 : 1)
         .overlay(alignment: .bottomLeading) {
-            if group.count > peeks + 1 {
+            if look == .today, group.count > peeks + 1 {
             Text("×\(group.count)")
-                .font(.system(size: 10, weight: .black))
+                .font(.board(10, .black))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 5)
                 .padding(.vertical, 3)
@@ -553,7 +599,7 @@ struct BattlefieldRow: View {
                 GameHaptics.impact()
             }
         }, release: { if inspectedCard?.id == card.id { inspectedCard = nil } })
-        .offset(y: card.tapped == true && (permanentLayout?.rows ?? 1) == 1 ? 5 : 0)
+        .offset(y: look == .today && card.tapped == true && (permanentLayout?.rows ?? 1) == 1 ? 5 : 0)
         .accessibilityLabel("\(group.count) grouped \(card.card.name) cards in \(title)")
         .accessibilityHint(nextChoosable(in: group) != nil ? "Tap to choose the next one. Long press to open the group."
                                                            : "Tap to expand the group. Long press to inspect a card.")
@@ -585,10 +631,10 @@ struct BattlefieldRow: View {
         .frame(width: renderedCardWidth, height: renderedCardHeight)
         // A commander on the table wears a slow foil (web arena.css `.acard.foil`, 2026-12-02).
         // Yours is gilded once the season pass gave you that (SeasonPass).
-        .overlay { if arena && Self.isCommander(card) { ArenaCommanderFoil(cornerRadius: renderedCardWidth * 0.09, gilded: !flipped && SeasonPass.gilded()) } }
+        .overlay { if arena && look == .today && Self.isCommander(card) { ArenaCommanderFoil(cornerRadius: renderedCardWidth * 0.09, gilded: !flipped && SeasonPass.gilded()) } }
         // The season pass's gilded deck (100 XP): a still gold edge on every card of yours (web arena.css `.acard.gilt`).
         .overlay {
-            if arena && !flipped && SeasonPass.gildedDeck() {
+            if arena && look == .today && !flipped && SeasonPass.gildedDeck() {
                 RoundedRectangle(cornerRadius: renderedCardWidth * 0.06, style: .continuous)
                     .strokeBorder(Color(red: 0.91, green: 0.73, blue: 0.33).opacity(0.95), lineWidth: max(1.2, renderedCardWidth * 0.025))
                     .allowsHitTesting(false)
@@ -596,8 +642,8 @@ struct BattlefieldRow: View {
         }
         .overlay(alignment: .topTrailing) {
             // Chosen in a multi-card prompt: an ember seal, so it reads apart from the cards still to choose from.
-            if isChosen(card) {
-                Image(systemName: "checkmark")
+            if look == .today && isChosen(card) {
+                Image(sign: "checkmark")
                     .font(.system(size: max(9, renderedCardWidth * 0.11), weight: .black))
                     .foregroundStyle(.white)
                     .frame(width: max(18, renderedCardWidth * 0.22), height: max(18, renderedCardWidth * 0.22))
@@ -622,7 +668,7 @@ struct BattlefieldRow: View {
         .overlay(alignment: .bottomTrailing) {
             if let pile { BattlefieldStackChip(cardWidth: renderedCardWidth) { restack(pile) } }
         }
-        .offset(y: card.tapped == true && (permanentLayout?.rows ?? 1) == 1 ? 5 : 0)
+        .offset(y: look == .today && card.tapped == true && (permanentLayout?.rows ?? 1) == 1 ? 5 : 0)
         .accessibilityAction(named: Text(targetable ? "Choose target" : "Select")) {
             handleCardTap(card, action: action, targetable: targetable, combatHighlighted: combatHighlighted)
         }
@@ -702,6 +748,7 @@ struct BattlefieldRowLayout {
         let cardWidth: CGFloat
         let cardHeight: CGFloat
         let availableHeight: CGFloat?
+        let measuredSpacing: CGFloat?
         let expandedGroupIds: Set<String>
         let chosenIds: Set<String>
         let targetableIds: Set<String>
@@ -748,14 +795,17 @@ struct BattlefieldStackChip: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 3) {
-                Image(systemName: "square.stack.3d.down.right.fill").font(.system(size: 9, weight: .black))
-                if cardWidth >= 44 { Text("Stack").font(.system(size: 10, weight: .heavy, design: .serif)) }
+                Image(sign: "square.stack.3d.down.right.fill").font(.system(size: 9, weight: .black))
+                if cardWidth >= 44 { Text("Stack").font(.plaque(10, .heavy)) }
             }
-            .foregroundStyle(Color(red: 0.25, green: 0.12, blue: 0.04))
-            .padding(.horizontal, 6)
-            .frame(minHeight: 20)
-            .background(Capsule().fill(BrandTheme.brassGradient))
-            .overlay(Capsule().strokeBorder(Color.black.opacity(0.45), lineWidth: 1))
+            .foregroundStyle(LookSkin.look == .today ? Color(red: 0.25, green: 0.12, blue: 0.04) : LookChip.words(on: true))
+            .padding(.horizontal, LookSkin.look == .today ? 6 : 9)
+            .frame(minHeight: LookSkin.look == .today ? 20 : 26)
+            .background {
+                if LookSkin.look == .today {
+                    Capsule().fill(BrandTheme.brassGradient).overlay(Capsule().strokeBorder(Color.black.opacity(0.45), lineWidth: 1))
+                } else { LookChip(on: true) }
+            }
             .shadow(color: .black.opacity(0.6), radius: 2, y: 1)
             .padding(8)
             .contentShape(Rectangle())

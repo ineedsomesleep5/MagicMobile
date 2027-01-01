@@ -59,7 +59,7 @@ struct DeckStudioPlayDeckButton: View {
     var body: some View {
         let action = DeckStudioPlayAction(selection: selection, model: model)
         Button { DeckStudioPlayAction.perform(selection, model: model) } label: {
-            Label(short ? String(localized: "Play") : action.title, systemImage: action.icon).frame(maxWidth: .infinity)
+            Label(short ? String(localized: "Play") : action.title, sign: action.icon).frame(maxWidth: .infinity)
         }
         // Beside other buttons it is their size exactly.
         .modifier(PlaySize(short: short, settled: false, compact: compact))
@@ -83,7 +83,7 @@ struct DeckStudioPlayMenuItem: View {
     @ObservedObject var model: DeckStudioEditorModel
     var body: some View {
         let action = DeckStudioPlayAction(selection: selection, model: model)
-        Button(action.title, systemImage: "play.circle") {
+        Button(action.title, sign: "play.circle") {
             DeckStudioPlayAction.perform(selection, model: model)
         }.disabled(!action.enabled)
     }
@@ -122,21 +122,21 @@ struct DeckStudioNowPlayingStrip: View {
     var body: some View {
         Button(action: open) {
             HStack(spacing: 10) {
-                Image(systemName: "flame.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(ArenaMenuStyle.ember)
+                Image(sign: "flame.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(ArenaMenuStyle.emberWord)
                     .frame(width: 26, height: 26)
                 Text(DeckStudioPlayText.nowPlayingStrip(name, status))
                     .font(ArenaMenuStyle.font(14, .bold))
                     .foregroundStyle(ArenaMenuStyle.text)
                     .lineLimit(2).multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.system(size: 12, weight: .heavy)).foregroundStyle(ArenaMenuStyle.gold)
+                Image(sign: "chevron.right").font(.system(size: 12, weight: .heavy)).foregroundStyle(ArenaMenuStyle.gold)
             }
             .padding(.horizontal, 14).frame(minHeight: DeckStudioMetrics.touchTarget + 4)
             .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
         }
         .buttonStyle(DeckStudioArtworkButtonStyle())
         .background {
-            Color.black.opacity(0.55)
+            ArenaMenuStyle.haze(0.55)
                 .overlay(alignment: .bottom) { Rectangle().fill(ArenaGlass.hairline).frame(height: 1).opacity(0.6) }
         }
         .accessibilityHint("Opens your playing deck")
@@ -182,10 +182,10 @@ private struct DeckStudioPlayFeedback: ViewModifier {
                     selection.dismiss()
                 }
             }
-            .alert(DeckStudioPlayText.gameLive, isPresented: Binding(get: { active && selection.outcome == .gameLive },
-                                                                   set: { if !$0, selection.outcome == .gameLive { selection.dismiss() } })) {
-                Button("OK", role: .cancel) { selection.dismiss() }
-            }
+            .tavernConfirmation(active: false, title: DeckStudioPlayText.gameLive, message: nil,
+                                isPresented: Binding(get: { active && selection.outcome == .gameLive },
+                                                     set: { if !$0, selection.outcome == .gameLive { selection.dismiss() } }),
+                                actions: [], cancelTitle: "OK", onCancel: { selection.dismiss() })
             .onAppear {
                 validation?.deckID = deckID
                 if let cards = selection.takeFix(for: deckID) { fix(deckID, cards) }
@@ -234,7 +234,7 @@ private struct DeckStudioPlaySheet: View {
             }
         }
         .background(GrimoirePaper().ignoresSafeArea())
-        .foregroundStyle(DeckStudioPalette.ink).tint(DeckStudioPalette.accent).preferredColorScheme(.dark).grimoirePage(.loose)
+        .foregroundStyle(DeckStudioPalette.ink).tint(DeckStudioPalette.accent).preferredColorScheme(ArenaMenuStyle.scheme).grimoirePage(.loose)
     }
 }
 
@@ -256,7 +256,7 @@ struct DeckStudioPlayIssues: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Label(title, systemImage: "exclamationmark.triangle.fill").font(.title2.weight(.bold))
+                    Label(title, sign: "exclamationmark.triangle.fill").font(.title2.weight(.bold))
                         .foregroundStyle(DeckStudioPalette.ink).accessibilityAddTraits(.isHeader)
                     Text(deckName).font(.subheadline).foregroundStyle(DeckStudioPalette.secondaryInk)
                     if let message { Text(message).font(.subheadline).textSelection(.enabled).fixedSize(horizontal: false, vertical: true) }
@@ -285,12 +285,12 @@ struct DeckStudioPlayIssues: View {
             }
             VStack(spacing: 10) {
                 if let fix {
-                    Button { fix(cards) } label: { Label(DeckStudioPlayText.fixDeck, systemImage: "wrench.and.screwdriver").frame(maxWidth: .infinity) }
+                    Button { fix(cards) } label: { Label(DeckStudioPlayText.fixDeck, sign: "wrench.and.screwdriver").frame(maxWidth: .infinity) }
                         .buttonStyle(DeckStudioButtonStyle()).accessibilityIdentifier("deckStudio.play.fix")
                 }
                 Button(DeckStudioPlayText.notNow, action: notNow).buttonStyle(DeckStudioButtonStyle(primary: false))
                     .frame(maxWidth: .infinity).accessibilityIdentifier("deckStudio.play.notNow")
-            }.padding(.horizontal, 24).padding(.vertical, 12).background(GrimoirePaper())
+            }.padding(.horizontal, 24).padding(.vertical, 12)
         }
         .presentationDetents([.medium, .large])
     }
@@ -298,7 +298,7 @@ struct DeckStudioPlayIssues: View {
     @ViewBuilder private func cardButton(_ card: String) -> some View {
         if let fix {
             Button { fix([card]) } label: {
-                Label(card, systemImage: "magnifyingglass").font(.subheadline.weight(.semibold)).frame(minHeight: 32)
+                Label(card, sign: "magnifyingglass").font(.subheadline.weight(.semibold)).frame(minHeight: 32)
             }.buttonStyle(.plain).foregroundStyle(DeckStudioPalette.accent)
                 .accessibilityHint("Shows this card in the deck")
         } else {
@@ -373,7 +373,7 @@ struct OnDeviceSetupDeckDetails: View {
             if let deck {
                 if status == .needsFixes {
                     Button { openStudio(fixCards(key: key, deck: deck)) } label: {
-                        Label(status.setupLine, systemImage: "exclamationmark.triangle.fill").font(ArenaMenuStyle.font(15, .semibold)).frame(minHeight: 44)
+                        Label(status.setupLine, sign: "exclamationmark.triangle.fill").font(ArenaMenuStyle.font(15, .semibold)).frame(minHeight: 44)
                     }
                     .foregroundStyle(DeckStudioPalette.warning)
                     .accessibilityIdentifier("ondevice.deckStatus.fix")
@@ -392,7 +392,7 @@ struct OnDeviceSetupDeckDetails: View {
                                  hidden: presented.check.issueCount - presented.check.issues.count,
                                  fix: { cards in fixAfterDismiss = cards; issues = nil }, notNow: { issues = nil })
                 .background(GrimoirePaper().ignoresSafeArea())
-                .foregroundStyle(DeckStudioPalette.ink).tint(DeckStudioPalette.accent).preferredColorScheme(.dark).grimoirePage(.loose)
+                .foregroundStyle(DeckStudioPalette.ink).tint(DeckStudioPalette.accent).preferredColorScheme(ArenaMenuStyle.scheme).grimoirePage(.loose)
         }
     }
 

@@ -70,48 +70,48 @@
       "pages": [
         {
           "id": "welcome",
-          "title": "Welcome to the tavern",
-          "body": "Play Commander against AI opponents or your friends, right on your phone. The XMage rules engine runs on this device and handles every rule for you."
+          "title": "Welcome to MagicMobile",
+          "body": "Play Commander against the AI or your friends, right on your phone. The game knows every rule and keeps them for you."
         },
         {
           "id": "decks",
           "title": "Choose your deck",
-          "body": "Tap Decks to open Deck Studio. Paste, link or scan a deck list, or tap Create deck to build your own. Tap Play this deck to check it against the Commander rules; your pick then shows the Playing badge."
+          "body": "Tap Decks for every deck you can play. Build your own with New deck, or bring in a list: paste it, or use a link or a file. The deck at the top is the one you play with."
         },
         {
           "id": "start",
           "title": "Start a game",
-          "body": "Tap Play Commander, then pick your deck, one to three AI opponents and their skill. Under Who goes first?, choose the starting player or roll a D20: the highest roll starts. Then keep your opening hand or take a mulligan."
+          "body": "Tap Play, then how: Quick for a game right away, Ranked for the ladder, Custom to choose up to three AI opponents and their skill. When the game starts, keep your opening hand or take a mulligan."
         },
         {
           "id": "board",
           "title": "Know the table",
-          "body": "Your hand rests along the bottom, with your battlefield on the mat above it. Opponents sit across the table: tap a medallion for that player's zones, counters, poison and commander damage, and swap between opponents. The plate at the top right shows the turn and the current step."
+          "body": "Your hand is along the bottom, with your cards on the table above it. Your opponent sits across from you. Tap a portrait for that player's counters, poison and commander damage, and tap a pile to look through it."
         },
         {
           "id": "casting",
           "title": "Cast a spell",
-          "body": "Drag a card from your hand up onto the mat to play it. When a spell needs mana, the Pay cost tray shows what's left, so tap your lands to pay. The spell rises to the centre of the table while it waits on the stack."
+          "body": "Drag a card from your hand onto the table to play it. If it costs mana, tap your lands to pay, or tap Auto Pay. The spell waits at the side of the table until every player has let it through."
         },
         {
           "id": "glow",
           "title": "Follow the glow",
-          "body": "A green glow means a card can be played or chosen; a red glow marks something you can target, even when it's tapped. Tapped permanents turn grey until they untap. Your commander's medallion glows whenever you can cast it."
+          "body": "A green glow marks a card you can play now, lands too. When a card needs a target, everything it can choose lights up. Your commander glows whenever you can cast it."
         },
         {
           "id": "priority",
-          "title": "Pass with the hourglass",
-          "body": "When you're done, tap the hourglass to pass priority and let this step continue. With a spell on the stack, respond with an instant or ability, or pass to let it resolve. Skip ends your turn or jumps to your next one, and still stops when a choice needs you."
+          "title": "Next, Pass and Resolve",
+          "body": "The large button says what it will do. Next moves on, Pass lets a moment go by, Resolve lets the spell happen. The double arrow beside it skips ahead, and still stops when a choice needs you."
         },
         {
           "id": "combat",
           "title": "Attack and block",
-          "body": "To attack, tap each creature you want to send, then the player to attack if there's a choice, and tap Done Attacking. To block, tap your creature, then the attacker it blocks, and tap Done Blocking. Back lets you change your mind before you confirm."
+          "body": "To attack, tap the creatures you want to send, or tap All Attack, then confirm. To block, tap your creature, then the attacker it should stop, then confirm. No Attacks and No Blocks stay out of the fight."
         },
         {
           "id": "piles",
           "title": "Big boards",
-          "body": "Once you have eight or more identical tokens, they stack into one pile with a count. Tap the pile to pick the next token, or hold it to spread them out."
+          "body": "Copies of the same token share one pile with their number on it. Tap the pile to use the next one, or hold it to see them all."
         },
         {
           "id": "reading",
@@ -121,12 +121,12 @@
         {
           "id": "resume",
           "title": "Leave and come back",
-          "body": "Games against the AI are saved when you leave the app. Come back within 10 minutes and tap Resume to pick up at your last decision. Quitting from the game menu ends the game for good."
+          "body": "Games against the AI are saved when you leave the app. Come back within 10 minutes and tap Resume to go on at your last decision. Quitting from the game menu ends the game for good."
         },
         {
           "id": "friends",
           "title": "Play with friends",
-          "body": "In game setup, choose Online to host a table and share its code, or join a friend's table with their code. Online works between iPhone and Android. On iPhone, Game Center can find players too."
+          "body": "Tap Play, then Friends, to host a table and share its code, or to join one. Add them as friends to see when they're online and invite them. iPhone and Android play together."
         }
       ]
     },
@@ -158,7 +158,7 @@
         {
           "id": "mana",
           "title": "Mana and costs",
-          "body": "Lands tap for mana, shown as gems on the rail, and a card's cost sits in its corner. Creatures, sorceries and other permanents are cast in your main phase with nothing on the stack. Instants and abilities can be used whenever you have priority, even on another player's turn."
+          "body": "Lands tap for mana, shown beside your portrait, and a card's cost is printed on it. Creatures, sorceries and other permanents are cast in your main phase with nothing on the stack. Instants and abilities can be used whenever you have priority, even on another player's turn."
         },
         {
           "id": "stack",

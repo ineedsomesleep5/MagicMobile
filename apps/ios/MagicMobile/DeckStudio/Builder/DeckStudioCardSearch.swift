@@ -37,7 +37,7 @@ struct DeckStudioCardSearch: View {
             }
         }
         .sheet(item: $inspection) { card in DeckStudioCardInspector(name: card.name, metadata: card, makeCommander: model.commanderOffer(card)) }
-        .tint(DeckStudioPalette.accent).preferredColorScheme(.dark).grimoirePage(.loose)
+        .tint(DeckStudioPalette.accent).preferredColorScheme(ArenaMenuStyle.scheme).grimoirePage(.loose)
     }
     private var searchContent: some View {
         VStack(spacing: 8) {
@@ -108,7 +108,7 @@ struct DeckStudioCardSearch: View {
                     TextField("Card name or rules text", text: $query).textFieldStyle(GrimoireFieldStyle()).autocorrectionDisabled()
                         .focused($searchFocused).submitLabel(.search).onSubmit { searchFocused = false }
                     if !query.isEmpty {
-                        Button { query = "" } label: { Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44) }
+                        Button { query = "" } label: { Image(sign: "xmark.circle.fill").frame(width: 44, height: 44) }
                             .accessibilityLabel("Clear collection search")
                     }
                     if embedded {
@@ -118,7 +118,7 @@ struct DeckStudioCardSearch: View {
                                 ("maybeboard", "Maybeboard"), ("sideboard", "Sideboard"), ("companions", "Companion")])
                             BinderMenuDivider()
                             BinderMenuButton(showEmbeddedFilters ? "Hide filters" : "Show filters", systemImage: "line.3.horizontal.decrease") { showEmbeddedFilters.toggle() }
-                        } label: { BinderPlaque(square: true) { Image(systemName: "slider.horizontal.3") } }
+                        } label: { BinderPlaque(square: true) { Image(sign: "slider.horizontal.3") } }
                     }
                 }
                 if !embedded || showEmbeddedFilters {
@@ -182,12 +182,12 @@ struct DeckStudioCardSearch: View {
                     }.buttonStyle(.plain).accessibilityLabel("Inspect \(card.name)")
                     VStack(spacing: 0) {
                     if model.cardCount(card.name, section: section) > 0 {
-                        Button { removeOne(card) } label: { Image(systemName: "minus.circle").frame(width: 44, height: 44) }
+                        Button { removeOne(card) } label: { Image(sign: "minus.circle").frame(width: 44, height: 44) }
                             .buttonStyle(.borderless).accessibilityLabel("Remove one \(card.name) from \(section)")
                     }
-                    Button { addOne(card) } label: { Image(systemName: "plus.circle.fill").font(.title2).frame(width: 44, height: 44) }.buttonStyle(.borderless).accessibilityLabel("Add \(card.name) to \(section)")
+                    Button { addOne(card) } label: { Image(sign: "plus.circle.fill").font(.title2).frame(width: 44, height: 44) }.buttonStyle(.borderless).accessibilityLabel("Add \(card.name) to \(section)")
                     }
-                }.listRowBackground(DeckStudioPalette.surface)
+                }.bookRow()
             }
             }
             Text("\(results.count) matches\(results.count == 80 ? " · refine search for more" : "") · validate before playing")
@@ -254,7 +254,55 @@ struct DeckStudioCardInspector: View {
         case .active: return .active
         }
     }
-    var body: some View {
+    @ViewBuilder var body: some View {
+        if LookSkin.look == .today { today } else { looked }
+    }
+
+    /// A new look: the card large on the page, then only what the print doesn't say or is too small to read.
+    private var looked: some View {
+        VStack(spacing: 0) {
+            LookPanelHead(model: LookPanelHeadModel(title: turned ? otherFace?.name ?? name : name, close: { dismiss() }, closeIdentifier: "deckStudio.inspector.close"))
+            ScrollView {
+                VStack(spacing: 20) {
+                    CardFlipView(flipped: turned && otherFace != nil) { artwork(name, art: art) } back: { if let otherFace { artwork(otherFace.name, art: otherArt) } }
+                        .frame(maxWidth: 330, minHeight: 120, maxHeight: 460).contentShape(Rectangle())
+                        .onTapGesture { if otherFace != nil { turned.toggle() } }
+                    if otherFace != nil {
+                        Button(String(localized: "Turn over")) { turned.toggle() }.buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 17)).accessibilityIdentifier("deckStudio.inspector.flip")
+                    }
+                    if let copies, let change {
+                        HStack(spacing: 18) {
+                            step("minus", "Remove one \(name)") { change(-1); if copies <= 1 { dismiss() } }.disabled(copies < 1)
+                            Text("\(copies)").font(ArenaMenuStyle.title(34)).monospacedDigit().contentTransition(.numericText()).frame(minWidth: 44).accessibilityLabel("\(copies) in deck")
+                            step("plus", "Add one \(name)") { change(1) }
+                        }
+                    }
+                    if let makeCommander {
+                        Button(String(localized: "Make commander")) { makeCommander(); dismiss() }.buttonStyle(ArenaButtonStyle(kind: .primary, fontSize: 18)).accessibilityIdentifier("deckStudio.makeCommander")
+                    }
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack { Text(metadata?.typeLine ?? "").font(ArenaMenuStyle.font(17, .semibold)); Spacer(minLength: 8); ShowcaseCost(cost: metadata?.manaCost, size: 20) }
+                        LookRule()
+                        GameRulesText(source: metadata?.oracleText ?? "", cardName: name).font(ArenaMenuStyle.font(17, .regular)).textSelection(.enabled)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.horizontal, 24).padding(.top, 12).padding(.bottom, 40)
+            }
+            .scrollIndicators(.hidden).mask(ArenaScrollFade(depth: 20))
+        }
+        .foregroundStyle(ArenaMenuStyle.text).tint(ArenaMenuStyle.gold)
+        .background(PageGround(page: .settings)).presentationBackground { PageGround(page: .settings) }
+        .preferredColorScheme(ArenaMenuStyle.scheme)
+        .task(id: name) { otherFace = await DoubleFacedCards.shared.loadedOtherFace(of: name) }
+    }
+
+    private func step(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button { GameAudio.shared.play(.uiTap); action() } label: { LookIconFace(symbol: symbol).frame(width: 52, height: 52).background(LookWell(round: true)).contentShape(Circle()) }
+            .buttonStyle(BrandPressStyle()).accessibilityLabel(label)
+    }
+
+    private var today: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
@@ -268,7 +316,7 @@ struct DeckStudioCardInspector: View {
                     .onTapGesture { if otherFace != nil { turned.toggle() } }
                     if let otherFace {
                         Button(turned ? "Show front face" : (otherFace.isBack ? "Turn over to the back face" : "Turn over to the front face"),
-                               systemImage: "arrow.triangle.2.circlepath") { turned.toggle() }
+                               sign: "arrow.triangle.2.circlepath") { turned.toggle() }
                             .buttonStyle(BinderPlaqueButtonStyle()).frame(maxWidth: .infinity)
                             .accessibilityIdentifier("deckStudio.inspector.flip")
                     }
@@ -279,11 +327,11 @@ struct DeckStudioCardInspector: View {
                     }
                     if let copies, let change {
                         HStack(spacing: 10) {
-                            Button(copies > 1 ? "Take one out" : "Take out", systemImage: "minus") { change(-1); if copies <= 1 { dismiss() } }
+                            Button(copies > 1 ? "Take one out" : "Take out", sign: "minus") { change(-1); if copies <= 1 { dismiss() } }
                                 .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true)).disabled(copies < 1)
                                 .accessibilityLabel("Remove one \(name)")
                             Text("\(copies) in deck").font(ArenaMenuStyle.font(14)).foregroundStyle(ArenaMenuStyle.dim).monospacedDigit()
-                            Button("Add one", systemImage: "plus") { change(1) }
+                            Button("Add one", sign: "plus") { change(1) }
                                 .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true))
                                 .accessibilityLabel("Add one \(name)")
                         }
@@ -293,7 +341,7 @@ struct DeckStudioCardInspector: View {
                     if let cost = metadata?.manaCost { NativeDeckManaCost(cost: cost) }
                     GameRulesText(source: metadata?.oracleText ?? "Text unavailable in the bundled metadata.", cardName: name).textSelection(.enabled)
                     if let makeCommander {
-                        Button("Make commander", systemImage: "crown") { makeCommander(); dismiss() }
+                        Button("Make commander", sign: "crown") { makeCommander(); dismiss() }
                             .buttonStyle(BinderPlaqueButtonStyle()).frame(maxWidth: .infinity)
                             .accessibilityIdentifier("deckStudio.makeCommander")
                     }
@@ -302,7 +350,7 @@ struct DeckStudioCardInspector: View {
                 }.padding(24)
             }
                 .binderLeaf("Card details", trailing: BinderLeafAction(title: "Done", identifier: "deckStudio.inspector.close") { dismiss() })
-        }.foregroundStyle(DeckStudioPalette.ink).preferredColorScheme(.dark).grimoirePage(.loose)
+        }.foregroundStyle(DeckStudioPalette.ink).preferredColorScheme(ArenaMenuStyle.scheme).grimoirePage(.loose)
         .task(id: name) { otherFace = await DoubleFacedCards.shared.loadedOtherFace(of: name) }
     }
     private func artwork(_ name: String, art: CardArtSelection) -> some View {

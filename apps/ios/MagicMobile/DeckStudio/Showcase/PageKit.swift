@@ -20,10 +20,16 @@ struct SectionTitle: View {
     var count: Int? = nil
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 9) {
-            Text(LocalizedStringKey(title)).font(ArenaMenuStyle.title(21)).foregroundStyle(ArenaMenuStyle.text)
-            if let count { Text("\(count)").font(ArenaMenuStyle.font(14)).monospacedDigit().foregroundStyle(ArenaMenuStyle.dim) }
-            Spacer(minLength: 0)
+        Group {
+            if LookSkin.look == .today {
+                HStack(alignment: .firstTextBaseline, spacing: 9) {
+                    Text(LocalizedStringKey(title)).font(ArenaMenuStyle.title(21)).foregroundStyle(ArenaMenuStyle.text)
+                    if let count { Text("\(count)").font(ArenaMenuStyle.font(14)).monospacedDigit().foregroundStyle(ArenaMenuStyle.dim) }
+                    Spacer(minLength: 0)
+                }
+            } else {
+                LookHead(title: String(localized: String.LocalizationValue(title)), count: count)
+            }
         }
         .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
     }
@@ -37,7 +43,7 @@ struct BigNumber: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(value).font(ArenaMenuStyle.title(29)).monospacedDigit().foregroundStyle(ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.6)
-            Text(LocalizedStringKey(label)).font(.system(size: 13, weight: .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1).minimumScaleFactor(0.8)
+            Text(LocalizedStringKey(label)).font(ArenaMenuStyle.label(13, .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -58,17 +64,17 @@ struct ShareRow<Mark: View>: View {
         VStack(spacing: 8) {
             HStack(spacing: 10) {
                 mark
-                Text(LocalizedStringKey(label)).font(.system(size: 16, weight: .medium)).foregroundStyle(ArenaMenuStyle.text)
-                if let note { Text(note).font(.system(size: 13)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1) }
+                Text(LocalizedStringKey(label)).font(ArenaMenuStyle.label(16, .medium)).foregroundStyle(ArenaMenuStyle.text)
+                if let note { Text(note).font(ArenaMenuStyle.label(13)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1) }
                 Spacer(minLength: 8)
                 Text("\(count)").font(ArenaMenuStyle.title(17)).monospacedDigit().foregroundStyle(ArenaMenuStyle.text)
                 if let open {
-                    Image(systemName: "chevron.down").font(.system(size: 12, weight: .bold)).foregroundStyle(ArenaMenuStyle.dim).rotationEffect(.degrees(open ? 180 : 0))
+                    Image(sign: "chevron.down").font(.system(size: 12, weight: .bold)).foregroundStyle(ArenaMenuStyle.dim).rotationEffect(.degrees(open ? 180 : 0))
                 }
             }
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.07))
+                    Capsule().fill(ArenaMenuStyle.veil(0.07))
                     Capsule().fill(color).frame(width: count == 0 ? 0 : max(5, proxy.size.width * CGFloat(count) / CGFloat(max(1, most))))
                 }
             }
@@ -99,8 +105,8 @@ struct CardStrip: View {
                         ShowcaseCard(name: card.name, card: metadata?.card(named: card.name), width: width)
                             .overlay(alignment: .topLeading) {
                                 if card.quantity > 1 {
-                                    Text("×\(card.quantity)").font(ArenaMenuStyle.title(15)).foregroundStyle(ArenaMenuStyle.text)
-                                        .padding(.horizontal, 9).frame(height: 26).background(Capsule().fill(.black.opacity(0.8))).padding(6)
+                                    Text("×\(card.quantity)").font(ArenaMenuStyle.title(15)).foregroundStyle(LookSkin.look == .today ? ArenaMenuStyle.onArt : LookChip.words(on: true))
+                                        .padding(.horizontal, 9).frame(height: 26).lookChip(on: true) { Capsule().fill(.black.opacity(0.8)) }.padding(6)
                                 }
                             }
                     }
@@ -136,7 +142,7 @@ struct ComboTile: View {
             HStack(spacing: 0) {
                 ForEach(Array(pieces.enumerated()), id: \.offset) { index, name in
                     if index > 0 {
-                        Image(systemName: "plus").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
+                        Image(sign: "plus").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold)
                             .frame(width: Self.plus).accessibilityHidden(true)
                     }
                     Button { inspect(name) } label: {
@@ -144,8 +150,8 @@ struct ComboTile: View {
                             .overlay(RoundedRectangle(cornerRadius: width / 13, style: .continuous).strokeBorder(name == missing ? ArenaMenuStyle.gold : .clear, lineWidth: 2.5))
                             .overlay(alignment: .topTrailing) {
                                 if index == 2, combo.cards.count > 3 {
-                                    Text("+\(combo.cards.count - 3)").font(ArenaMenuStyle.title(15)).foregroundStyle(ArenaMenuStyle.text)
-                                        .padding(.horizontal, 8).frame(height: 26).background(Capsule().fill(.black.opacity(0.8))).padding(5)
+                                    Text("+\(combo.cards.count - 3)").font(ArenaMenuStyle.title(15)).foregroundStyle(LookSkin.look == .today ? ArenaMenuStyle.onArt : LookChip.words(on: true))
+                                        .padding(.horizontal, 8).frame(height: 26).lookChip(on: true) { Capsule().fill(.black.opacity(0.8)) }.padding(5)
                                         .accessibilityLabel("and \(combo.cards.count - 3) more")
                                 }
                             }
@@ -156,7 +162,7 @@ struct ComboTile: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(combo.results.prefix(2).joined(separator: ", ")).font(ArenaMenuStyle.title(16)).foregroundStyle(ArenaMenuStyle.text)
                     .lineLimit(2, reservesSpace: true)
-                Text(note ?? " ").font(.system(size: 13, weight: .medium)).foregroundStyle(SwellStyle.bracket(4)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(note ?? " ").font(ArenaMenuStyle.label(13, .medium)).foregroundStyle(SwellStyle.bracket(4)).lineLimit(1).minimumScaleFactor(0.8)
                     .accessibilityHidden(note == nil)
             }
             HStack(spacing: 14) {

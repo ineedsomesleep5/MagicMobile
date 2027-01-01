@@ -50,7 +50,7 @@ struct ArenaVoiceMic: View {
         let state = room.state
         let live = state.stage == .live
         let talking = live && state.speaking.contains(room.account)
-        return Image(systemName: live && !state.muted ? "mic.fill" : "mic.slash.fill")
+        return Image(sign: live && !state.muted ? "mic.fill" : "mic.slash.fill")
             .font(.system(size: 13, weight: .bold))
             .foregroundStyle(talking ? ArenaVoice.talking : live && state.muted ? ArenaVoice.muted
                              : live ? ArenaMenuStyle.gold : ArenaMenuStyle.gold.opacity(0.7))
@@ -89,7 +89,7 @@ struct ArenaVoiceHalo: View {
                     .onDisappear { pulse = false }
             }
             if badge, state.stage == .live, state.inVoice.contains(seat) {
-                Image(systemName: quiet ? "mic.slash.fill" : "mic.fill")
+                Image(sign: quiet ? "mic.slash.fill" : "mic.fill")
                     .font(.system(size: diameter * 0.18, weight: .bold))
                     .foregroundStyle(quiet ? ArenaVoice.muted : ArenaMenuStyle.gold)
                     .frame(width: diameter * 0.34, height: diameter * 0.34)

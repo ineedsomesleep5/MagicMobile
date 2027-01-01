@@ -10,12 +10,12 @@ struct CombatSubmitPill: View {
     var body: some View {
         Button(action: submit) {
             HStack(spacing: 8) {
-                Image(systemName: "arrow.triangle.branch")
+                Image(sign: "arrow.triangle.branch")
                     .font(.system(size: 11, weight: .black))
                 Text(title.uppercased())
-                    .font(.system(size: 10, weight: .black))
+                    .font(ArenaMenuStyle.label(10, .black))
                 Text("\(count)")
-                    .font(.system(size: 10, weight: .black))
+                    .font(ArenaMenuStyle.label(10, .black))
                     .padding(.horizontal, 7)
                     .padding(.vertical, 3)
                     .background(.black.opacity(0.28), in: Capsule())

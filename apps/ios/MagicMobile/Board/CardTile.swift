@@ -25,11 +25,18 @@ struct CardTile: View {
     @Environment(\.nativeTurnControl) private var nativeTurnControl
     /// The Arena board: the hand's cards glow around their own outline (ArenaOutlineGlow) instead of a coloured line.
     @Environment(\.arenaBoard) private var arena
+    @Environment(\.look) private var look
 
     private var arenaHand: Bool { arena && zoneName == "Hand" }
+    @Environment(\.cardDesign) private var design
+    /// The printed card, or our own full-art card, wherever a card is read as a card: the player's choice (CardDesign).
+    private var fullArt: Bool { design.fullArt(look) }
+    private var lookPrinted: Bool {
+        arena && !fullArt && !printed && zoneName != "Inspector" && card.tokenCopySourceName == nil && NativeCardArtworkPolicy.permitsLookup(card: card)
+    }
     /// Every readable card in an Arena game is the showcase face; the inspector keeps the printed card.
     private var showcase: Bool {
-        arena && !printed && zoneName != "Inspector" && card.tokenCopySourceName == nil && NativeCardArtworkPolicy.permitsLookup(card: card)
+        arena && fullArt && !printed && zoneName != "Inspector" && card.tokenCopySourceName == nil && NativeCardArtworkPolicy.permitsLookup(card: card)
     }
 
     /// The hand's glow border: a land you can play breathes green, a spell cyan; a card being cast or chosen glows gold.
@@ -55,6 +62,12 @@ struct CardTile: View {
                                       tagTrailingReserve: tokenCopyTagTrailingReserve)
                 } else if showcase {
                     ArenaCardFace(card: card, width: width, height: height, variant: imageVariant, sideCost: arenaHand).equatable()
+                } else if lookPrinted {
+                    // Until the print has arrived, or without a connection, its words stand where the print has them. In the hand the
+                    // cost is the column's (LookCostStrip).
+                    NativeCardArtworkView(card: card, variant: imageVariant) { _, _ in
+                        LookPrintStandIn(card: card, width: width, height: height, showsCost: zoneName != "Hand")
+                    }
                 } else if nativeTurnControl != nil {
                     NativeCardArtworkView(card: card, variant: imageVariant) { loading, _ in
                         CardArtPlaceholder(card: card, width: width, height: height, loading: loading)
@@ -86,10 +99,10 @@ struct CardTile: View {
                 .allowsHitTesting(false)
 
             // A token copy's frame and the showcase face print the live P/T themselves.
-            if !showcase && !ignoreTappedRotation && card.showsPowerToughness && card.tokenCopySourceName == nil,
+            if !showcase && !lookPrinted && !ignoreTappedRotation && card.showsPowerToughness && card.tokenCopySourceName == nil,
                let power = card.displayPower, let toughness = card.displayToughness {
                 Text("\(power)/\(toughness)")
-                    .font(.system(size: 10, weight: .black))
+                    .font(.board(10, .black))
                     .foregroundStyle(.black)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 2)
@@ -98,7 +111,7 @@ struct CardTile: View {
             }
 
             if card.tapped == true && !ignoreTappedRotation {
-                Image(systemName: "arrow.turn.down.right")
+                Image(sign: "arrow.turn.down.right")
                     .font(.system(size: max(10, width * 0.15), weight: .bold))
                     .foregroundStyle(.white)
                     .padding(4)
@@ -109,7 +122,7 @@ struct CardTile: View {
             }
 
             if !ignoreTappedRotation && card.isCreature && card.summoningSickness == true {
-                Image(systemName: "hourglass")
+                Image(sign: "hourglass")
                     .font(.system(size: max(width * 0.105, 7), weight: .black))
                     .foregroundStyle(MagicPalette.iron)
                     .frame(width: max(width * 0.22, 13), height: max(width * 0.22, 13))
@@ -131,7 +144,7 @@ struct CardTile: View {
                                                           lineWidth: arenaHand ? 0.8 : strokeWidth))
         .overlay(alignment: .topLeading) {
             if castOffered && !pending && !arenaHand {
-                Image(systemName: "arrow.up")
+                Image(sign: "arrow.up")
                     .font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
                     .padding(4).background(.black.opacity(0.85), in: Circle()).padding(3)
                     .allowsHitTesting(false).accessibilityHidden(true)
@@ -287,9 +300,9 @@ struct CardCounterBadgeStrip: View {
                 // Shrinks rather than wraps when a caller caps the strip's width.
                 HStack(spacing: 2) {
                     Text(badge.label)
-                        .font(.system(size: max(cardWidth * 0.065, 5.5), weight: .black))
+                        .font(.board(max(cardWidth * 0.065, 5.5), .black))
                     Text("\(badge.count)")
-                        .font(.system(size: max(cardWidth * 0.083, 6.5), weight: .black))
+                        .font(.board(max(cardWidth * 0.083, 6.5), .black))
                 }
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .foregroundStyle(.white)
@@ -320,7 +333,7 @@ struct FaceDownMark: View {
     var body: some View {
         ZStack(alignment: .top) {
             RoundedRectangle(cornerRadius: 6).fill(Color.black.opacity(0.38))
-            Image(systemName: "eye.slash.fill")
+            Image(sign: "eye.slash.fill")
                 .font(.system(size: max(width * 0.13, 8), weight: .bold))
                 .foregroundStyle(MagicPalette.parchment)
                 .padding(max(width * 0.04, 3))
@@ -341,7 +354,7 @@ struct XmageCardIconStrip: View {
         VStack(spacing: max(cardWidth * 0.018, 1)) {
             ForEach(visibleIcons, id: \.self) { icon in
                 if icon.textBadge == "Menace" {
-                    Image(systemName: "person.2.fill")
+                    Image(sign: "person.2.fill")
                         .font(.system(size: iconSize * 0.75, weight: .bold))
                         .foregroundStyle(MagicPalette.parchment)
                         .frame(width: iconSize + 4, height: iconSize + 4)
@@ -364,7 +377,7 @@ struct XmageCardIconStrip: View {
             }
             if icons.count > visibleIcons.count {
                 Text("+\(icons.count - visibleIcons.count)")
-                    .font(.system(size: max(cardWidth * 0.08, 6), weight: .black))
+                    .font(.board(max(cardWidth * 0.08, 6), .black))
                     .foregroundStyle(MagicPalette.iron)
                     .frame(width: iconSize, height: iconSize)
                     .background(MagicPalette.antiqueGold.opacity(0.9), in: Circle())
@@ -386,13 +399,13 @@ struct TargetingStatusPill: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: "scope")
+            Image(sign: "scope")
                 .font(.system(size: 12, weight: .black))
             VStack(alignment: .leading, spacing: 1) {
                 Text("Choose a glowing target")
-                    .font(.system(size: 11, weight: .black))
+                    .font(.board(11, .black))
                 Text("\(count) eligible target\(count == 1 ? "" : "s")")
-                    .font(.system(size: 8, weight: .bold))
+                    .font(.board(8, .bold))
                     .opacity(0.75)
             }
         }
@@ -426,7 +439,7 @@ struct CardArtPlaceholder: View {
             VStack(spacing: max(height * 0.025, 2)) {
                 HStack(alignment: .top, spacing: 3) {
                     Text(card.card.name)
-                        .font(.system(size: max(width * 0.115, 6), weight: .black, design: .serif))
+                        .font(.plaque(max(width * 0.115, 6), .black))
                         .foregroundStyle(MagicPalette.iron)
                         .lineLimit(2)
                         .minimumScaleFactor(0.58)
@@ -449,14 +462,14 @@ struct CardArtPlaceholder: View {
                                 endPoint: .bottomTrailing
                             )
                         )
-                    Image(systemName: loading ? "hourglass" : "sparkles")
+                    Image(sign: loading ? "hourglass" : "sparkles")
                         .font(.system(size: max(width * 0.18, 10), weight: .semibold))
                         .foregroundStyle(MagicPalette.antiqueGold.opacity(loading ? 0.34 : 0.42))
                 }
                 .frame(height: max(height * 0.38, 22))
 
                 Text(card.card.typeLine.isEmpty ? "Card" : card.card.typeLine)
-                    .font(.system(size: max(width * 0.075, 5), weight: .bold, design: .serif))
+                    .font(.plaque(max(width * 0.075, 5), .bold))
                     .foregroundStyle(MagicPalette.iron.opacity(0.78))
                     .lineLimit(2)
                     .minimumScaleFactor(0.55)
@@ -514,7 +527,7 @@ struct TokenCopyCardFace: View {
                            startPoint: .topLeading, endPoint: .bottomTrailing)
 
             Text(card.card.name)
-                .font(.system(size: frame.nameFontSize, weight: .black, design: .serif))
+                .font(.plaque(frame.nameFontSize, .black))
                 .foregroundStyle(MagicPalette.iron)
                 .lineLimit(1).minimumScaleFactor(0.5)
                 .padding(.horizontal, max(width * 0.03, 2))
@@ -529,7 +542,7 @@ struct TokenCopyCardFace: View {
                 .offset(x: frame.art.minX, y: frame.art.minY)
 
             Text(card.card.typeLine.isEmpty ? "Token" : card.card.typeLine)
-                .font(.system(size: frame.typeFontSize, weight: .bold, design: .serif))
+                .font(.rules(frame.typeFontSize, .bold, plaque: true))
                 .foregroundStyle(MagicPalette.iron.opacity(0.85))
                 .lineLimit(1).minimumScaleFactor(0.5)
                 .padding(.horizontal, max(width * 0.03, 2))
@@ -545,7 +558,7 @@ struct TokenCopyCardFace: View {
             if frame.showsRules && !rules.isEmpty {
                 let area = frame.rulesArea(showsPowerToughness: card.showsPowerToughness)
                 GameRulesText(source: rules, cardName: card.card.name, symbolSize: frame.rulesFontSize)
-                    .font(.system(size: frame.rulesFontSize, weight: .medium, design: .serif))
+                    .font(.rules(frame.rulesFontSize, .medium, plaque: true))
                     .foregroundStyle(MagicPalette.iron)
                     .lineLimit(frame.rulesLineLimit(showsPowerToughness: card.showsPowerToughness))
                     .frame(width: area.width, height: area.height, alignment: .topLeading)
@@ -556,7 +569,7 @@ struct TokenCopyCardFace: View {
             if card.showsPowerToughness, let power = card.displayPower, let toughness = card.displayToughness {
                 let box = frame.powerToughnessBox
                 Text("\(power)/\(toughness)")
-                    .font(.system(size: frame.powerToughnessFontSize, weight: .black))
+                    .font(.board(frame.powerToughnessFontSize, .black))
                     .foregroundStyle(MagicPalette.iron)
                     .lineLimit(1).minimumScaleFactor(0.5)
                     .frame(width: box.width, height: box.height)
@@ -568,7 +581,7 @@ struct TokenCopyCardFace: View {
             let slot = frame.tagSlot
             if showsTag {
             Text(TokenCopyPresentation.tag(source: source, cardWidth: width))
-                .font(.system(size: frame.tagFontSize, weight: .black))
+                .font(.board(frame.tagFontSize, .black))
                 .tracking(0.3)
                 .foregroundStyle(MagicPalette.antiqueGold)
                 .lineLimit(1).minimumScaleFactor(0.6)
@@ -626,7 +639,7 @@ struct TokenCopyCardFace: View {
         ZStack {
             LinearGradient(colors: [MagicPalette.leather.opacity(0.78), MagicPalette.moss.opacity(0.62), MagicPalette.iron.opacity(0.86)],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
-            Image(systemName: loading ? "hourglass" : "sparkles")
+            Image(sign: loading ? "hourglass" : "sparkles")
                 .font(.system(size: max(width * 0.18, 10), weight: .semibold))
                 .foregroundStyle(MagicPalette.antiqueGold.opacity(loading ? 0.34 : 0.42))
         }

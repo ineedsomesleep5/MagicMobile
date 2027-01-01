@@ -28,7 +28,7 @@ struct MagicPathPhaseRail: View {
                         }
                     } label: {
                         Text(GameplayActionPresentation.title(for: passAction, snapshot: snapshot))
-                            .font(.system(size: 12, weight: .black, design: .serif))
+                            .font(ArenaMenuStyle.title(12, .black))
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(CompactActionButtonStyle(isPrimary: true))
@@ -44,12 +44,12 @@ struct MagicPathPhaseRail: View {
 
                 HStack(spacing: 6) {
                     Button(action: logAction) {
-                        Image(systemName: "list.bullet.rectangle")
+                        Image(sign: "list.bullet.rectangle")
                     }
                     .buttonStyle(IconButtonStyle(small: true))
                     .accessibilityLabel("Open game log")
                     Button(action: settingsAction) {
-                        Image(systemName: "gearshape.fill")
+                        Image(sign: "gearshape.fill")
                     }
                     .buttonStyle(IconButtonStyle(small: true))
                     .accessibilityLabel("Open game settings")
@@ -110,13 +110,13 @@ struct YieldActionsControl: View {
     private func actionLabel(_ title: String, showsDisclosure: Bool) -> some View {
         HStack(spacing: 5) {
             if iconOnly {
-                Image(systemName: "forward.end").font(.system(size: 16, weight: .semibold))
+                Image(sign: "forward.end").font(.system(size: 16, weight: .semibold))
             } else {
             Text(title)
-                .font(.system(size: fontSize, weight: .black, design: .serif))
+                .font(ArenaMenuStyle.title(fontSize, .black))
                 .multilineTextAlignment(.center)
             if showsDisclosure {
-                Image(systemName: "chevron.up.chevron.down")
+                Image(sign: "chevron.up.chevron.down")
                     .font(.system(size: max(fontSize - 2, 7), weight: .bold))
             }
             }
@@ -162,7 +162,7 @@ struct PromptDebugInspector: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Prompt Debug")
-                    .font(.system(size: 22, weight: .black, design: .rounded))
+                    .font(.board(22, .black, design: .rounded))
                     .foregroundStyle(.white)
                 Text("XMage prompt and bridge state")
                     .font(.caption.weight(.semibold))
@@ -170,11 +170,11 @@ struct PromptDebugInspector: View {
 
                 HStack {
                     Text(isProtocolDebugLoading ? "Loading gateway protocol..." : "Gateway protocol")
-                        .font(.system(size: 10, weight: .black))
+                        .font(ArenaMenuStyle.label(10, .black))
                         .foregroundStyle(MagicPalette.antiqueGold)
                     Spacer()
                     Button(action: refreshProtocolDebug) {
-                        Image(systemName: "arrow.clockwise")
+                        Image(sign: "arrow.clockwise")
                             .font(.system(size: 12, weight: .black))
                     }
                     .buttonStyle(.borderless)
@@ -183,7 +183,7 @@ struct PromptDebugInspector: View {
 
                 if let protocolDebugError {
                     Text(protocolDebugError)
-                        .font(.system(size: 10, weight: .bold))
+                        .font(ArenaMenuStyle.label(10, .bold))
                         .foregroundStyle(MagicPalette.warningAmber)
                 }
 
@@ -224,7 +224,7 @@ struct PromptDebugInspector: View {
                 if let lastActionRejection {
                     PromptPanelSection(title: "Last rejection", detail: lastActionRejection.category.rawValue, isHighlighted: true) {
                         Text(lastActionRejection.message)
-                            .font(.system(size: 11, weight: .bold))
+                            .font(ArenaMenuStyle.label(11, .bold))
                             .foregroundStyle(MagicPalette.warningAmber)
                     }
                 }
@@ -232,7 +232,7 @@ struct PromptDebugInspector: View {
                 if let actions = snapshot.legalActions, !actions.isEmpty {
                     PromptPanelSection(title: "Legal action types", detail: "\(actions.count)", isHighlighted: false) {
                         Text(Array(Set(actions.map(\.type))).sorted().joined(separator: ", "))
-                            .font(.system(size: 10, weight: .bold))
+                            .font(ArenaMenuStyle.label(10, .bold))
                             .foregroundStyle(.white.opacity(0.72))
                     }
                 }
@@ -247,11 +247,11 @@ struct PromptDebugInspector: View {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 HStack(spacing: 8) {
                     Text(row.0.uppercased())
-                        .font(.system(size: 8, weight: .black))
+                        .font(ArenaMenuStyle.label(8, .black))
                         .foregroundStyle(MagicPalette.antiqueGold)
                         .frame(width: 76, alignment: .leading)
                     Text(row.1)
-                        .font(.system(size: 10, weight: .bold))
+                        .font(ArenaMenuStyle.label(10, .bold))
                         .foregroundStyle(.white.opacity(0.82))
                         .lineLimit(2)
                         .minimumScaleFactor(0.7)
@@ -289,20 +289,27 @@ struct GameManagementMenu: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                TavernPanelTitle(text: "Game Menu")
-                Spacer()
-                Button("Done") { close() }
-                    .buttonStyle(TavernButtonStyle(kind: .secondary, compact: true))
-                    .accessibilityIdentifier("board.menu.done")
+                if LookSkin.look == .today {
+                    TavernPanelTitle(text: "Game Menu")
+                    Spacer()
+                    Button("Done") { close() }
+                        .buttonStyle(TavernButtonStyle(kind: .secondary, compact: true))
+                        .accessibilityIdentifier("board.menu.done")
+                } else {
+                    Text("Game Settings").font(ArenaMenuStyle.title(24)).foregroundStyle(ArenaGlass.text).lineLimit(1).minimumScaleFactor(0.75)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 10)
+                    PlayBackButton(symbol: "xmark", identifier: "board.menu.done") { close() }.accessibilityLabel("Done")
+                }
             }
             .padding(.horizontal, 18)
-            .padding(.top, 12)
+            .padding(.top, LookSkin.look == .today ? 12 : 18)
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     // The game itself first (Caleb, 2026-10-11): concede, start over or leave without scrolling.
                     if snapshot.isSpectating {
-                        Label("You’re out of this game and watching the others play. Quit when you’re done.", systemImage: "eye.fill")
-                            .font(.system(size: 12, weight: .semibold, design: .serif))
+                        Label("You’re out of this game and watching the others play. Quit when you’re done.", sign: "eye.fill")
+                            .font(ArenaMenuStyle.title(.plate(12), .semibold))
                             .foregroundStyle(TavernPalette.parchment.opacity(0.8))
                             .accessibilityIdentifier("board.menu.spectating")
                     }
@@ -310,7 +317,7 @@ struct GameManagementMenu: View {
                         Button {
                             confirmingConcede = true
                         } label: {
-                            Label("Concede", systemImage: "flag.fill")
+                            Label("Concede", sign: "flag.fill")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(CompactActionButtonStyle(isDanger: true, isPrimary: false))
@@ -318,13 +325,13 @@ struct GameManagementMenu: View {
                         .accessibilityIdentifier("board.menu.concede")
 
                         Button(action: confirmStartNew) {
-                            Label("Start New", systemImage: "arrow.clockwise")
+                            Label("Start New", sign: "arrow.clockwise")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(CompactActionButtonStyle(isPrimary: true))
 
                         Button(action: confirmQuit) {
-                            Label("Quit", systemImage: "rectangle.portrait.and.arrow.right")
+                            Label("Quit", sign: "rectangle.portrait.and.arrow.right")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(CompactActionButtonStyle(isPrimary: false))
@@ -332,7 +339,7 @@ struct GameManagementMenu: View {
                     }
 
                     Button { showHowToPlay = true } label: {
-                        Label(HowToPlayText.title, systemImage: "questionmark.circle")
+                        Label(HowToPlayText.title, sign: "questionmark.circle")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(CompactActionButtonStyle(isPrimary: false))
@@ -341,7 +348,7 @@ struct GameManagementMenu: View {
                     // The game stopped moving: send what it looks like now (docs/FREEZE_LOG.md).
                     if gameFreezeReport != nil {
                         Button { confirmingFreezeReport = true } label: {
-                            Label("Report a freeze", systemImage: "exclamationmark.bubble.fill")
+                            Label("Report a freeze", sign: "exclamationmark.bubble.fill")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(CompactActionButtonStyle(isPrimary: false))
@@ -352,10 +359,10 @@ struct GameManagementMenu: View {
                     if let friendMessages {
                         Button { showMessages = true } label: {
                             HStack(spacing: 8) {
-                                Label("Messages", systemImage: "bubble.left.and.bubble.right.fill")
+                                Label("Messages", sign: "bubble.left.and.bubble.right.fill")
                                 if friendMessages.unread > 0 {
                                     Text("\(friendMessages.unread)")
-                                        .font(.system(size: 11, weight: .black)).monospacedDigit().foregroundStyle(.white)
+                                        .font(ArenaMenuStyle.label(11, .black)).monospacedDigit().foregroundStyle(.white)
                                         .padding(.horizontal, 6).frame(minWidth: 20, minHeight: 20)
                                         .background(TavernPalette.ember, in: Capsule())
                                 }
@@ -370,7 +377,9 @@ struct GameManagementMenu: View {
                     RememberedChoicesPanel()
 
                     GameMenuSectionLabel(text: "Options")
-                    BoardModePicker()
+                    // Only today's look has two tables.
+                    if LookSkin.look == .today { BoardModePicker() }
+                    FullArtCardsToggle()
                     CardFramesToggle()
                     PortraitModeToggle(isOn: $portraitModeEnabled)
                     FollowTurnsToggle()
@@ -379,7 +388,7 @@ struct GameManagementMenu: View {
                     BoardEffectsPicker()
 
                     Button(action: openPromptInspector) {
-                        Label("Prompt Debug", systemImage: "ladybug.fill")
+                        Label("Prompt Debug", sign: "ladybug.fill")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(CompactActionButtonStyle(isPrimary: false))
@@ -392,7 +401,8 @@ struct GameManagementMenu: View {
         }
         .background {
             // The leather sheet backing on the tavern (`.tavernSheet`); the table plate behind a menu read as clutter.
-            if tavern && TavernUIKit.available { Color.clear } else { BattlefieldSurface().ignoresSafeArea() }
+            // A look's panel brings its own ground (`LookPanel`).
+            if LookSkin.look != .today || tavern && TavernUIKit.available { Color.clear } else { BattlefieldSurface().ignoresSafeArea() }
         }
         .sheet(isPresented: $showHowToPlay) { HowToPlayView().environment(\.boardPanelClose, nil) }
         .sheet(isPresented: $showMessages) { friendMessages?.hub().environment(\.boardPanelClose, nil) }
@@ -432,9 +442,9 @@ private struct GameMenuSectionLabel: View {
     let text: String
 
     var body: some View {
-        Text(text.uppercased())
-            .font(.system(size: 12, weight: .heavy, design: .serif))
-            .tracking(1)
+        Text(text.plated)
+            .font(ArenaMenuStyle.title(.plate(12), .heavy))
+            .plated(1)
             .foregroundStyle(TavernPalette.label)
             .padding(.top, 6)
             .accessibilityAddTraits(.isHeader)
@@ -451,10 +461,12 @@ struct RememberedChoicesPanel: View {
         if answerActions.rememberedAnswers > 0 || answerActions.rememberedTriggerOrders > 0 {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Remembered this game")
-                    .font(.system(size: 15, weight: .bold, design: .serif))
-                Text("XMage answers these for you until you forget them.")
-                    .font(.system(size: 12, design: .serif).italic())
-                    .foregroundStyle(TavernPalette.parchment.opacity(0.75))
+                    .font(ArenaMenuStyle.title(15))
+                if LookSkin.look == .today {
+                    Text("XMage answers these for you until you forget them.")
+                        .font(ArenaMenuStyle.title(12, .regular).italic())
+                        .foregroundStyle(TavernPalette.parchment.opacity(0.75))
+                }
                 if answerActions.rememberedAnswers > 0 {
                     Button("Ask Again (\(answerActions.rememberedAnswers) answered)") { answerActions.forgetAnswers() }
                         .buttonStyle(TavernButtonStyle(kind: .secondary, compact: true))
@@ -480,10 +492,10 @@ struct PhaseChip: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(label.uppercased())
-                .font(.system(size: 6, weight: .black))
+                .font(ArenaMenuStyle.label(6, .black))
                 .foregroundStyle(active ? .black.opacity(0.7) : .white.opacity(0.55))
             Text(phase.compactPhaseTitle)
-                .font(.system(size: 9, weight: .black))
+                .font(ArenaMenuStyle.label(9, .black))
                 .foregroundStyle(active ? .black : .white)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)

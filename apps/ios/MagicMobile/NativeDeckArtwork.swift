@@ -188,6 +188,14 @@ actor NativeDeckArtwork {
             }
         }
     }
+    /// Saves a few cards' large pictures before the page that shows them, one at a time. Only with live images on.
+    func saveAhead(_ names: [String]) async {
+        guard UserDefaults.standard.bool(forKey: NativeArtworkPreference.key) else { return }
+        for name in names {
+            guard !Task.isCancelled else { return }
+            _ = try? await imageData(name: name, variant: .inspection, allowNetwork: true)
+        }
+    }
     /// Scryfall's image route for a card name; a double-faced card's reverse face asks its front for `face=back`.
     private func nameRequest(_ name: String, variant: Variant) async throws -> URLRequest {
         if let front = await frontFaceOfReverse(name) { return try Self.request(name: front, variant: variant, back: true) }
@@ -345,8 +353,8 @@ actor NativeDeckArtwork {
     /// Deck-cover presentation only: crop inside the illustration window of a
     /// conventional card, leaving the stored/full inspection image untouched.
     static func illustrationImage(_ image: CGImage) -> CGImage? {
-        let bounds = CGRect(x: Double(image.width) * 0.08, y: Double(image.height) * 0.145,
-                            width: Double(image.width) * 0.84, height: Double(image.height) * 0.385)
+        let window = CardIllustrationCrop.window, width = CGFloat(image.width), height = CGFloat(image.height)
+        let bounds = CGRect(x: width * window.minX, y: height * window.minY, width: width * window.width, height: height * window.height)
         return image.cropping(to: bounds.integral)
     }
     static func localImageData(at url: URL) -> Data? {

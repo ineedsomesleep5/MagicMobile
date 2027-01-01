@@ -20,6 +20,8 @@ struct ArenaHandFan: View {
     @Binding var liftedCardID: String?
     /// A spectator's stand-in: their hand stays hidden and only its size shows.
     var hiddenCount: Int? = nil
+    /// How many cards your library has: a card that comes while it stays as it was didn't come from there.
+    let library: Int
     let raise: () -> Void
     /// Puts an opened hand back down (after a card is played from it).
     var lower: () -> Void = {}
@@ -28,6 +30,8 @@ struct ArenaHandFan: View {
     let runAction: (LegalAction) -> Void
     @Environment(\.magicReduceMotion) private var reduceMotion
     @Environment(\.holdCardInspection) private var inspection
+    @Environment(\.look) private var look
+    @Environment(\.cardDesign) private var design
     @State private var dragging: (id: String, start: CGPoint, offset: CGSize)?
     /// Where the popped card was when it was picked up: its touch surface stays there until the carry ends.
     @State private var carrySurface: CGRect?
@@ -39,7 +43,8 @@ struct ArenaHandFan: View {
     @State private var restTouch: (start: CGPoint, scrubbing: Bool)?
     /// Where a hold began: pulled up off the hand, the held card is carried like a drag.
     @State private var holdStart: CGPoint?
-    @State private var known: Set<String>?
+    @State private var known: ArenaHeldCards?
+    @Environment(\.boardFXCardMotion) private var motion
     /// Cards on their way in from the deck: 0 at the deck, 1 on show, 2 home in the fan.
     @State private var arrivals: [String: Int] = [:]
 
@@ -66,8 +71,8 @@ struct ArenaHandFan: View {
                         let track = canvas.length(90)
                         let thumb = track * ArenaHandFanLayout.spreadWidth / grid.contentWidth
                         ZStack(alignment: .leading) {
-                            Capsule().fill(.white.opacity(0.18)).frame(width: track, height: 3)
-                            Capsule().fill(Color(red: 0.98, green: 0.84, blue: 0.52)).frame(width: thumb, height: 3)
+                            Capsule().fill(ArenaMenuStyle.veil(0.18)).frame(width: track, height: 3)
+                            Capsule().fill(ArenaMenuStyle.gold).frame(width: thumb, height: 3)
                                 .offset(x: (track - thumb) * min(1, max(0, spreadScroll / grid.maxScroll)))
                         }
                         .position(x: canvas.screen.width / 2, y: canvas.y(grid.top) - canvas.length(2))
@@ -96,7 +101,7 @@ struct ArenaHandFan: View {
         .frame(width: canvas.screen.width, height: canvas.screen.height)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("board.hand.scroll")
-        .onChange(of: cards.map(\.id), initial: true) { _, ids in noteArrivals(ids) }
+        .onChange(of: held, initial: true) { _, now in noteArrivals(now) }
         .onChange(of: (cards + extraCards).map(\.id)) { _, ids in
             if let dragging, !ids.contains(dragging.id) { self.dragging = nil; carrySurface = nil; isOverPlayerDropZone = false }
             if let liftedCardID, !ids.contains(liftedCardID) { self.liftedCardID = nil }
@@ -123,17 +128,29 @@ struct ArenaHandFan: View {
         let playable = GameBoardInteractionState.legalPlayActions(for: card, actions: legalActions)
         let lifted = liftedCardID == card.id
         let home = slot(index)
-        let arrival = arrivals[card.id]
+        // Its first frame is drawn before `noteArrivals` hears of it: it must be on the library then, not already in the hand.
+        let arrival = arrivals[card.id] ?? (arriving.contains(card.id) ? 0 : nil)
         let position = arrival.map { arrivalPoint($0, home: home) } ?? liftedPoint(home, lifted: lifted)
         let scale = arrival.map { arrivalScale($0, home: home) } ?? (lifted ? liftedScale : home.scale)
         CardTile(card: card, selected: false, pending: pendingCardInstanceId == card.instanceId,
                  legal: playable.contains { $0.type == "play_land" }, castOffered: playable.contains { $0.type == "cast_spell" },
                  zoneName: "Hand", width: cardSize.width, height: cardSize.height)
+            // Off the library it is still face down, and turns over on its way.
+            .modifier(ArenaDealtCard(face: arrival == 0 ? 0 : 1, width: cardSize.width))
             .overlay(alignment: .top) {
                 // The card shows its own cost; one that came without it (played from another zone) takes the action's.
-                if (card.card.manaCost ?? "").isEmpty, let cost = playable.first?.manaCost, !crowded || lifted || posture == .spread {
+                if (card.card.manaCost ?? "").isEmpty, let cost = playable.first?.manaCost, !crowded || lifted || posture == .spread,
+                   design.fullArt(look) || !costStandsBeside(index) {
                     HandManaCost(cost: cost)
                         .offset(y: -14).allowsHitTesting(false).accessibilityHidden(true)
+                }
+            }
+            .overlay(alignment: .topLeading) {
+                // The next card covers the printed cost, so it stands down the left edge. Where the printed one shows (the last card,
+                // a lifted one, the spread hand) there is no second (Caleb, 2026-12-31).
+                // Our own card has its cost down the side already.
+                if !design.fullArt(look), costStandsBeside(index), !card.card.isLand {
+                    LookCostStrip(cost: (card.card.manaCost ?? "").isEmpty ? playable.first?.manaCost : card.card.manaCost, cardWidth: cardSize.width)
                 }
             }
             .overlay { if extra { ArenaExtraCardShimmer(zone: playable.first?.sourceZone ?? "") } }
@@ -142,11 +159,13 @@ struct ArenaHandFan: View {
             .scaleEffect(scale)
             .rotationEffect(.degrees(lifted || arrival != nil ? 0 : home.rotation), anchor: .bottom)
             .opacity(dragging?.id == card.id ? 0 : 1)
+            // One that comes back from a pile or from the table is here when its flight is.
+            .modifier(BoardFXMoves(moves: [], hidden: motion.landings[card.instanceId].map { [$0] } ?? []))
             .position(position)
             .zIndex(lifted ? 900 : arrival == 1 ? 950 : Double(index))
             .animation(reduceMotion ? nil : postureAnimation, value: posture)
             .animation(reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.82), value: lifted)
-            .animation(reduceMotion ? nil : .easeInOut(duration: arrival == 0 ? 0.5 : 0.22), value: arrival)
+            .animation(reduceMotion ? nil : .easeInOut(duration: arrival == 1 ? 0.42 : 0.22), value: arrival)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(extra ? "\(card.card.name), playable from your \(playable.first?.sourceZone ?? "zone")" : card.card.name)
             .accessibilityHint("Tap to open the hand or lift the card, tap again to play. Hold to inspect. Slide along the hand, then up onto the table to play.")
@@ -154,6 +173,13 @@ struct ArenaHandFan: View {
             .accessibilityAction(named: "Inspect card") { inspectedCard = card }
             .accessibilityAction(named: "Play card") { play(card) }
             .accessibilityIdentifier(card.accessibilityIdentifier(zoneName: "Hand"))
+    }
+
+    /// The card after this one lies over its printed cost.
+    private func costStandsBeside(_ index: Int) -> Bool {
+        let all = cards + extraCards
+        guard posture != .spread, index + 1 < all.count, all[index].id != liftedCardID else { return false }
+        return all[index + 1].id != dragging?.id
     }
 
     /// Up: a quick ease-out with a small overshoot; down: a quicker ease-in (the reference's 0.22 s and 0.18 s).
@@ -493,20 +519,26 @@ struct ArenaHandFan: View {
 
     /// A card that joins the hand after the opening hand flies in from the deck. Several at once (a new hand, a big draw)
     /// just slide in.
-    private func noteArrivals(_ ids: [String]) {
-        defer { known = Set(ids) }
-        guard let known, !reduceMotion else { return }
-        let new = ids.filter { !known.contains($0) }
-        guard !new.isEmpty, new.count <= 3 else { return }
+    private var held: ArenaHeldCards { ArenaHeldCards(ids: cards.map(\.id), library: library) }
+    private var arriving: [String] { reduceMotion ? [] : held.drawn(since: known) }
+
+    private func noteArrivals(_ now: ArenaHeldCards) {
+        let new = reduceMotion ? [] : now.drawn(since: known)
+        known = now
+        guard !new.isEmpty else { return }
+        // Up to three are shown one by one; a new hand is dealt straight into the fan.
+        let each = new.count <= 3
         for (offset, id) in new.enumerated() {
             arrivals[id] = 0
-            let delay = Double(offset) * 0.25
+            let delay = Double(offset) * (each ? 0.25 : 0.06)
             Task { @MainActor in
-                try? await Task.sleep(for: .seconds(delay + 0.02))
-                arrivals[id] = 1
-                try? await Task.sleep(for: .seconds(0.5 + 0.4))
+                try? await BoardFXTime.sleep(delay + 0.02)
+                if each {
+                    arrivals[id] = 1
+                    try? await BoardFXTime.sleep(0.5 + 0.4)
+                }
                 arrivals[id] = 2
-                try? await Task.sleep(for: .seconds(0.24))
+                try? await BoardFXTime.sleep(0.24)
                 arrivals[id] = nil
             }
         }
@@ -526,6 +558,24 @@ struct ArenaHandFan: View {
         case 1: return layout.draw.width / layout.hand.card.width
         default: return home.scale
         }
+    }
+}
+
+/// A card that comes off a library: its back at 0, its face at 1, turned over in between. At rest it is the card itself.
+struct ArenaDealtCard: ViewModifier, Animatable {
+    var face: Double
+    let width: CGFloat
+
+    var animatableData: Double {
+        get { face }
+        set { face = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        let turn = BoardFXTurnOver(face)
+        content.opacity(turn.showsBack ? 0 : 1)
+            .overlay { if turn.showsBack { ArenaCardBack().frame(width: width, height: width * 88 / 63) } }
+            .rotation3DEffect(.degrees(turn.angle), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
     }
 }
 
@@ -631,7 +681,7 @@ struct ArenaExtraCardShimmer: View {
                                                           Color(red: 0.75, green: 0.6, blue: 1)], startPoint: .topLeading, endPoint: .bottomTrailing),
                                   lineWidth: max(1.5, width * 0.025))
                     .shadow(color: Color(red: 0.6, green: 0.55, blue: 1), radius: width * 0.06)
-                Image(systemName: zone.lowercased() == "graveyard" ? "flame.fill" : "sparkles")
+                Image(sign: zone.lowercased() == "graveyard" ? "flame.fill" : "sparkles")
                     .font(.system(size: max(9, width * 0.12), weight: .black))
                     .foregroundStyle(.white)
                     .padding(width * 0.05)

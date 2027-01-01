@@ -16,6 +16,8 @@ struct PlayerProfileView: View {
     var openCollection: (() -> Void)?
     let back: () -> Void
     @StateObject private var details = ProfileGameDetails()
+    /// How far the words have come up behind a new look's title; they end below it. The art may run under it.
+    @State private var tucked: CGFloat = 0
     @State private var deckFilter: String?
     @State private var resultFilter: ResultFilter = .all
     @State private var showAllGames = false
@@ -70,7 +72,13 @@ struct PlayerProfileView: View {
             } else {
                 scroller {
                     // The art runs to the page's edges and up under the bar.
-                    hero(wide: false).frame(height: 400).padding(.horizontal, -16).padding(.top, -8)
+                    Group {
+                        if LookSkin.look == .today { hero(wide: false) } else {
+                            LookProfileStage(model: LookProfileModel(name: playerName.isEmpty ? String(localized: "Player") : playerName, title: record.title?.title,
+                                                                     commander: portrait, choosePortrait: { choose(.picture) }, chooseTitle: { choose(.title) }))
+                        }
+                    }
+                    .frame(height: 400).padding(.horizontal, -16).padding(.top, -8)
                     page(scoped)
                 }
             }
@@ -92,10 +100,13 @@ struct PlayerProfileView: View {
 
     /// The scroll runs to the page's edges and keeps the page's margin inside it, so it never cuts the art short.
     private func scroller<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        ScrollView { VStack(alignment: .leading, spacing: 8) { content() }.padding(.horizontal, 16).padding(.bottom, 34) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) { content() }.padding(.horizontal, 16).padding(.bottom, 34)
+                .onGeometryChange(for: CGFloat.self) { min(42, max(0, -$0.frame(in: .scrollView).minY - 290)) } action: { tucked = $0 }
+        }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
-            .mask(ArenaScrollFade())
+            .mask(ArenaScrollFade(top: tucked > 0 && LookSkin.look != .today ? 16 : 0, clear: LookSkin.look == .today ? 0 : tucked))
             .padding(.horizontal, -16)
             .accessibilityIdentifier("lobby.scroll")
     }
@@ -206,14 +217,14 @@ struct PlayerProfileView: View {
     private func nameBlock(size: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(playerName.isEmpty ? String(localized: "Player") : playerName)
-                .font(.system(size: size, weight: .bold, design: .serif))
+                .font(ArenaMenuStyle.title(size))
                 .foregroundStyle(ArenaMenuStyle.text)
-                .shadow(color: .black.opacity(0.8), radius: 4)
+                .shadow(color: ArenaMenuStyle.shade.opacity(0.8), radius: 4)
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("profile.name")
             if let title = record.title {
-                Text(title.title).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaMenuStyle.gold).shadow(color: .black.opacity(0.8), radius: 4)
+                Text(title.title).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaMenuStyle.gold).shadow(color: ArenaMenuStyle.shade.opacity(0.8), radius: 4)
             }
         }
     }
@@ -298,7 +309,7 @@ struct PlayerProfileView: View {
             HStack(alignment: .top, spacing: 14) {
                 look(String(localized: "Portrait"), width: width, identifier: "profile.customize.picture", action: { choosing = .picture }) {
                     ArenaArt(name: portrait ?? "", colors: [], focus: 0.2).frame(width: width, height: width * 1.395)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .clipShape(LookPicture(radius: 10))
                 }
                 if let openCollection {
                     // What the season pass dressed the player in; both open the Collection.
@@ -392,10 +403,10 @@ struct PlayerProfileView: View {
                 Text(value?.title ?? String(localized: "No title")).font(ArenaMenuStyle.title(19, .semibold))
                     .foregroundStyle(on ? ArenaMenuStyle.gold : ArenaMenuStyle.text).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
-                if on { Image(systemName: "checkmark").font(.system(size: 15, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold) }
+                if on { Image(sign: "checkmark").font(.system(size: 15, weight: .bold)).foregroundStyle(ArenaMenuStyle.gold) }
             }
             .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
-            .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1) }
+            .overlay(alignment: .bottom) { Rectangle().fill(ArenaMenuStyle.veil(0.08)).frame(height: 1) }
             .contentShape(Rectangle())
         }
         .buttonStyle(BrandPressStyle())
@@ -419,7 +430,7 @@ struct PlayerProfileView: View {
 
     /// One portrait: the commander's art with its name under it; "Most played" (nil) follows the games.
     private func pictureTile(_ value: String?, art: String?) -> some View {
-        let on = record.favoriteCommander == value, shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        let on = record.favoriteCommander == value, shape = LookPicture(radius: 14)
         return Button {
             GameAudio.shared.play(.uiConfirm)
             record.favoriteCommander = value
@@ -429,10 +440,10 @@ struct PlayerProfileView: View {
                 Color.clear.aspectRatio(0.86, contentMode: .fit)
                     .overlay { ArenaArt(name: art ?? "", colors: [], focus: 0.2) }
                     .clipShape(shape)
-                    .overlay(shape.strokeBorder(on ? ArenaMenuStyle.ember : .clear, lineWidth: 2))
+                    .overlay(shape.strokeBorder(on ? ArenaMenuStyle.emberWord : .clear, lineWidth: 2))
                     .shadow(color: on ? ArenaMenuStyle.ember.opacity(0.5) : .clear, radius: 9)
                 Text(value ?? String(localized: "Most played"))
-                    .font(ArenaMenuStyle.title(14, .semibold)).foregroundStyle(on ? Color.white : ArenaMenuStyle.text)
+                    .font(ArenaMenuStyle.title(14, .semibold)).foregroundStyle(on ? ArenaMenuStyle.bright : ArenaMenuStyle.text)
                     .lineLimit(2, reservesSpace: true).multilineTextAlignment(.center).minimumScaleFactor(0.9)
                     .frame(maxWidth: .infinity)
             }
@@ -478,7 +489,7 @@ struct PlayerProfileView: View {
             Text("\(past.wins)–\(past.losses)").font(ArenaMenuStyle.title(17)).monospacedDigit().foregroundStyle(ArenaMenuStyle.text)
         }
         .frame(minHeight: 60)
-        .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1) }
+        .overlay(alignment: .bottom) { Rectangle().fill(ArenaMenuStyle.veil(0.08)).frame(height: 1) }
         .accessibilityElement(children: .combine)
     }
 

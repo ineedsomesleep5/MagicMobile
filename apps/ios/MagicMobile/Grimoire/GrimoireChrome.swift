@@ -36,7 +36,9 @@ extension View {
 
     /// A place to write on the page (a search or text field): a darker pane in the gold hairline.
     func grimoireField(cornerRadius: CGFloat) -> some View {
-        background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        background {
+            if LookSkin.look == .today { RoundedRectangle(cornerRadius: cornerRadius, style: .continuous).fill(ArenaMenuStyle.veil(0.08)) } else { LookWell() }
+        }
     }
 
     /// Turns the page on a sideways drag anywhere on it: leftward for `next`, rightward for `previous`. The
@@ -220,16 +222,32 @@ struct GrimoirePaper: View {
     var body: some View {
         Group {
             if tone == .page {
-                ArenaGlass.ground
+                // Two of these stand side by side on a phone on its side: the inn's carved beam would meet itself there.
+                PageGround(page: LookSkin.look == .tavern ? .decks : .settings)
             } else {
-                Color.white.opacity(0.055)
+                ArenaMenuStyle.veil(0.055)
             }
         }
         .accessibilityHidden(true)
     }
 }
 
+/// Behind the buttons at the foot of a page that scrolls under them: the page's own colour, rising out of nothing so cards slip under it
+/// (Caleb, 2026-10-06: no foot of its own; the page runs from top to bottom). Never `GrimoirePaper`, which would
+/// paint a look's whole page again inside the strip.
+struct PageFootFade: View {
+    var body: some View {
+        ArenaGlass.ground
+            .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black.opacity(0.85), location: 0.35),
+                                         .init(color: .black, location: 1)], startPoint: .top, endPoint: .bottom))
+            .ignoresSafeArea(edges: [.horizontal, .bottom]).allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
 extension GrimoirePaper {
+    /// Behind a picture's stand-in or a card's preview: a small piece, so a look's painting would be squeezed into it.
+    @MainActor static var piece: GrimoirePaper { GrimoirePaper(tone: LookSkin.look == .today ? .page : .plate) }
+
     /// The page's surface as a fill for navigation bars, so a bar is the head of the same page.
     @MainActor static var barStyle: AnyShapeStyle { AnyShapeStyle(ArenaGlass.ground) }
 }
@@ -242,10 +260,11 @@ private struct GrimoirePageModifier: ViewModifier {
             // Lists and forms on a page show the page, not the system's grouped grey.
             .scrollContentBackground(.hidden)
             .background { GrimoirePaper().ignoresSafeArea() }
-            .fontDesign(.serif)
+            .fontDesign(LookSkin.look == .today ? .serif : nil)
+            .transformEnvironment(\.font) { if LookSkin.look != .today { $0 = ArenaMenuStyle.label(17, .medium) } }
             .foregroundStyle(ArenaMenuStyle.text)
             .environment(\.arenaBoard, true)
-            .preferredColorScheme(.dark)
+            .preferredColorScheme(ArenaMenuStyle.scheme)
     }
 }
 
@@ -265,19 +284,37 @@ struct GrimoireSpread<Left: View, Right: View>: View {
     }
 }
 
+extension View {
+    /// A row of a searched list: today's paler paper, or in a new look the page itself with the look's own line under it.
+    @ViewBuilder func bookRow() -> some View {
+        if LookSkin.look == .today { listRowBackground(DeckStudioPalette.surface) } else {
+            listRowBackground(Color.clear).listRowSeparator(.hidden).overlay(alignment: .bottom) { LookRule().offset(y: 10) }
+        }
+    }
+}
+
 /// A form on a loose leaf: its rows are paler paper, not the system's white cells.
 struct GrimoireForm<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        Form { Group { content }.listRowBackground(Color.white.opacity(0.06)) }
+        if LookSkin.look == .today {
+            Form { Group { content }.listRowBackground(ArenaMenuStyle.veil(0.06)) }
+        } else {
+            // No system list: its rows stand on the page.
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) { content }
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 22).padding(.vertical, 16)
+            }
+            .textFieldStyle(GrimoireFieldStyle()).scrollDismissesKeyboard(.interactively)
+        }
     }
 }
 
 /// A text field: a soft fill, no line.
 struct GrimoireFieldStyle: TextFieldStyle {
     func _body(configuration: TextField<Self._Label>) -> some View {
-        configuration.font(.system(size: 16)).padding(.horizontal, 14).frame(minHeight: 46).grimoireField(cornerRadius: 14)
+        configuration.font(ArenaMenuStyle.label(16)).padding(.horizontal, 14).frame(minHeight: 46).grimoireField(cornerRadius: 14)
     }
 }
 
@@ -289,6 +326,12 @@ struct GrimoireChoice<Option: Hashable>: View {
     @Binding var selection: Option
 
     var body: some View {
+        if LookSkin.look == .today { pill } else {
+            LookWordRow(label: title, options: options.map { ($0.0, $0.1, $0.1) }, selection: $selection, size: 16)
+        }
+    }
+
+    private var pill: some View {
         HStack(spacing: 0) {
             ForEach(options, id: \.0) { option, label in
                 let chosen = selection == option
@@ -296,13 +339,13 @@ struct GrimoireChoice<Option: Hashable>: View {
                     Text(label).font(ArenaMenuStyle.font(15)).lineLimit(1).minimumScaleFactor(0.75)
                         .foregroundStyle(chosen ? ArenaMenuStyle.gold : ArenaMenuStyle.dim)
                         .padding(.horizontal, 10).frame(minHeight: 38).frame(maxWidth: .infinity)
-                        .background { if chosen { Capsule().fill(Color.white.opacity(0.12)) } }
+                        .background { if chosen { Capsule().fill(ArenaMenuStyle.veil(0.12)) } }
                         .contentShape(Capsule())
                 }.buttonStyle(.plain).accessibilityAddTraits(chosen ? [.isSelected] : [])
             }
         }
         .padding(3)
-        .background(Capsule().fill(Color.white.opacity(0.055)))
+        .background(Capsule().fill(ArenaMenuStyle.veil(0.055)))
         .animation(.easeOut(duration: 0.16), value: selection)
         .accessibilityElement(children: .contain).accessibilityLabel(title)
     }
@@ -320,11 +363,11 @@ struct GrimoireSubheading: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
             Text(title).textCase(.uppercase)
-                .font(ArenaMenuStyle.font(11, .heavy)).tracking(1.8)
+                .font(ArenaMenuStyle.small(11, .heavy)).tracking(1.8)
                 .foregroundStyle(ArenaMenuStyle.gold)
             Spacer()
             if let count {
-                Text("\(count)").font(ArenaMenuStyle.font(12, .bold)).monospacedDigit()
+                Text("\(count)").font(ArenaMenuStyle.small(12, .bold)).monospacedDigit()
                     .foregroundStyle(ArenaMenuStyle.dim)
                     .accessibilityLabel(CardCountText.label(count))
             }
@@ -347,9 +390,9 @@ struct GrimoireHeading: View {
         VStack(alignment: .leading, spacing: 6) {
             ArenaCaps(text: kicker, size: 11)
             Text(title)
-                .font(.system(size: 30, weight: .bold, design: .serif))
+                .font(ArenaMenuStyle.title(30))
                 .foregroundStyle(ArenaMenuStyle.text)
-                .shadow(color: .black, radius: 2)
+                .shadow(color: ArenaMenuStyle.shade, radius: 2)
             if let subtitle {
                 Text(subtitle).font(ArenaMenuStyle.font(14, .regular))
                     .foregroundStyle(ArenaMenuStyle.dim)

@@ -33,7 +33,7 @@ struct DeckStudioRoleInsightsView: View {
     }
     var body: some View {
         PageSection(title: "What your cards do") {
-            if let error { Text(error).font(.system(size: 14)).foregroundStyle(DeckStudioPalette.warning) }
+            if let error { Text(error).font(ArenaMenuStyle.label(14)).foregroundStyle(DeckStudioPalette.warning) }
             if let analysis {
                 let most = max(1, DeckStudioRole.allCases.map(analysis.count).max() ?? 1)
                 VStack(alignment: .leading, spacing: 6) {
@@ -46,7 +46,7 @@ struct DeckStudioRoleInsightsView: View {
                         .buttonStyle(.plain).accessibilityLabel("\(role.title), \(CardCountText.label(analysis.count(role))). Review detected cards.")
                         if open {
                             let matching = analysis.cards.filter { $0.evidence.contains { $0.role == role } }
-                            if matching.isEmpty { Text("No cards tagged").font(.system(size: 15)).foregroundStyle(ArenaMenuStyle.dim).padding(.bottom, 10) }
+                            if matching.isEmpty { Text("No cards tagged").font(ArenaMenuStyle.label(15)).foregroundStyle(ArenaMenuStyle.dim).padding(.bottom, 10) }
                             else { CardStrip(cards: matching.map { ($0.name, $0.quantity) }, metadata: metadata, inspect: inspect).padding(.vertical, 8) }
                         }
                     }
@@ -61,9 +61,9 @@ struct DeckStudioRoleInsightsView: View {
                         ForEach(analysis.cards) { card in
                             Button { review = RoleReview(name: card.name, roles: Set(card.evidence.map(\.role)), key: key) } label: {
                                 HStack(spacing: 10) {
-                                    Text(card.name).font(.system(size: 16, weight: .medium)).lineLimit(1)
+                                    Text(card.name).font(ArenaMenuStyle.label(16, .medium)).lineLimit(1)
                                     Spacer(minLength: 8)
-                                    Text(card.evidence.isEmpty ? "None" : card.evidence.map(\.role.title).joined(separator: ", ")).font(.system(size: 14))
+                                    Text(card.evidence.isEmpty ? "None" : card.evidence.map(\.role.title).joined(separator: ", ")).font(ArenaMenuStyle.label(14))
                                         .foregroundStyle(card.userReviewed ? ArenaMenuStyle.gold : ArenaMenuStyle.dim).lineLimit(1)
                                 }
                                 .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading).contentShape(Rectangle())
@@ -74,11 +74,11 @@ struct DeckStudioRoleInsightsView: View {
                 }
                 DisclosureGroup("Where roles come from") {
                     Text("Scryfall's community card tags, bundled with the app, then the card's own text. \(analysis.unclassifiedCount) of \(analysis.mainCount) cards have none. A card can have several, and your own changes always win.\(contextID == nil ? " Save the deck once to change roles or set targets." : "")")
-                        .font(.system(size: 14)).foregroundStyle(ArenaMenuStyle.dim)
+                        .font(ArenaMenuStyle.label(14)).foregroundStyle(ArenaMenuStyle.dim)
                 }
-                .font(.system(size: 15, weight: .medium))
+                .font(ArenaMenuStyle.label(15, .medium))
             } else {
-                Text("Not available for this draft").font(.system(size: 15)).foregroundStyle(ArenaMenuStyle.dim)
+                Text("Not available for this draft").font(ArenaMenuStyle.label(15)).foregroundStyle(ArenaMenuStyle.dim)
             }
         }
         .task(id: key) { load() }
@@ -149,7 +149,7 @@ private struct DeckStudioRoleReviewSheet: View {
                 Button("Use automatic hints again") { if save(nil) { dismiss() } }
             }.binderLeaf("Review roles", leading: BinderLeafAction(title: "Cancel") { dismiss() },
                          trailing: BinderLeafAction(title: "Save") { if save(selected) { dismiss() } })
-        }.tint(DeckStudioPalette.accent).preferredColorScheme(.dark).grimoirePage(.loose)
+        }.tint(DeckStudioPalette.accent).preferredColorScheme(ArenaMenuStyle.scheme).grimoirePage(.loose)
     }
 }
 
@@ -183,6 +183,6 @@ private struct DeckStudioRoleTargetsSheet: View {
                 }
             }.binderLeaf("My target ranges", leading: BinderLeafAction(title: "Cancel") { dismiss() },
                          trailing: BinderLeafAction(title: "Save") { if save(targets) { dismiss() } })
-        }.tint(DeckStudioPalette.accent).preferredColorScheme(.dark).grimoirePage(.loose)
+        }.tint(DeckStudioPalette.accent).preferredColorScheme(ArenaMenuStyle.scheme).grimoirePage(.loose)
     }
 }

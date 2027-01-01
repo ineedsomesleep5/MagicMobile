@@ -74,6 +74,8 @@ struct OnDeviceRootView: View {
     @State private var confirmLeave = false
     /// When this game's engine match began, for the game's length on the profile.
     @State private var gameStartedAt: Date?
+    /// Who went first, mulligans and a concession, for the game's facts. A class, so noting a snapshot draws nothing again.
+    @State private var gameWatch = GameWatch()
     @StateObject private var emotes = EmoteCenter()
     /// Voice chat for this online game (VoiceRoom); nil in solo games and while the server's switch is off.
     @State private var voiceRoom: VoiceRoom?
@@ -119,16 +121,23 @@ struct OnDeviceRootView: View {
     @State private var collectionBack: LobbyScreen = .rankedHall
     /// The Play panel over the menu (Arena's blade), its way to play and its tab.
     @State private var playPanel = false
+    /// The page in the menu has opened one of its own over itself (ArenaPageOverPage).
+    @State private var pageOverPage = false
     /// Your decks are open over a table's room.
     @State private var roomChoosesDeck = false
     @AppStorage(ArenaPlayMode.storageKey) private var playModeRaw = ArenaPlayMode.quick.rawValue
     @State private var playTab: ArenaPlayTab = .find
     /// Commander Draft over the menus (CommanderDraftScreen), from the Play panel's Draft.
     @State private var showDraft = false
+    /// The drafted deck whose booster to open when the draft page comes up.
+    @State private var openingDraft: String?
+    @State private var draftPrize: PackDraft.Prize?
     /// Bumped once your decks' colours are read from the card catalogue (their boxes' pips).
     @State private var deckColorsRevision = 0
     /// Development fixture: the Options page to open on (MAGICMOBILE_UI_TEST_OPEN=settings:board).
     @State private var optionsStartPage: ArenaOptionsView.Page?
+    /// The look the player chose (docs/THEMES.md): every page takes its colours and parts from it.
+    @AppStorage(AppLook.key) private var lookChoice = AppLook.defaultValue
     @AppStorage("magicmobile.quick.opponentBracket") private var quickBracket = 0
     @AppStorage("magicmobile.quick.opponentDeck") private var quickDeckID = ""
     @AppStorage("magicmobile.quick.aiSkill") private var quickSkill = 3
@@ -173,6 +182,9 @@ struct OnDeviceRootView: View {
         /// A table for one particular person (a friend challenge): readied automatically, never shown to friends.
         var privateTable = false
         var recorded = false
+        /// For the game's facts (GameFacts): Quick Match's level and the AI's mistake chance.
+        var level: String?
+        var aiMistakes: Int?
 
         var isPersonTable: Bool { rankedMatchID != nil || privateTable }
     }
@@ -183,6 +195,13 @@ struct OnDeviceRootView: View {
     }
 
     /// Seats for the intro: the table's own players when known, else the chosen decks.
+    /// Whose pictures the versus page will want: known seconds before the table opens, while the engine starts.
+    private var versusCommanders: [String] {
+        let seated = setup.usingMultiplayer ? (setup.multiplayer?.tableSeats ?? []).filter { !$0.isLocal }.compactMap(\.commanders.first) : []
+        guard seated.isEmpty else { return Array(seated.prefix(3)) }
+        return (activeMatch?.opponents ?? []).compactMap(\.commander)
+    }
+
     private func makeVersusIntro() -> VersusIntro {
         let name = playerDisplayName.trimmingCharacters(in: .whitespacesAndNewlines)
         let tier = profileRecord.rank.shownPosition.tier
@@ -272,7 +291,7 @@ struct OnDeviceRootView: View {
         guidedTip = nil
         if !guidedGame { applyResumeSetup(record.setup) }
         activeMatch = resumedMatch(record.setup, deckName: record.playerDeckName)
-        rankChange = nil; rankNote = nil; passGain = nil
+        rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
         showSetup = false
         skipNextVersusIntro = true
         Task {
@@ -420,6 +439,7 @@ struct OnDeviceRootView: View {
     }
 
     private var presentedContent: some View {
+        LookSkin.use(AppLook.resolved(lookChoice), playing: activeGame, decided: session.snapshot?.isCompleted == true)
         // Split in three so the compiler can type-check the long modifier chain in reasonable time.
         let menu = ZStack {
             if activeGame {
@@ -427,12 +447,14 @@ struct OnDeviceRootView: View {
                     .environment(\.arenaBoard, BoardMode.resolved(boardMode) == .arena)
             } else {
                 BrandTheme.canvas.ignoresSafeArea()
-                arenaMenu
+                // A new look draws every page again.
+                arenaMenu.id(LookSkin.look).environment(\.lookTint, LookTint(colors: Set(selectedDeckColors)))
             }
         }
         // The roll's own answer to "Select a starting player" stays quiet while it is on its way.
         .startingRollCovered(startingRollVisible || startingChoicePending)
-        .preferredColorScheme(.dark)
+        .lookProgress()
+        .preferredColorScheme(ArenaMenuStyle.scheme)
         .animation(reduceMotion ? .easeOut(duration: 0.12) : .easeOut(duration: 0.26), value: showSetup)
         .animation(reduceMotion ? .easeOut(duration: 0.12) : .easeOut(duration: 0.26), value: lobby)
         .animation(reduceMotion ? .easeOut(duration: 0.12) : .spring(response: 0.34, dampingFraction: 0.88), value: playPanel)
@@ -450,7 +472,7 @@ struct OnDeviceRootView: View {
                              ], sendFeedback: { kind, message, contact in
                                  await account.sendFeedback(kind: kind, message: message, contact: contact)
                              })
-            .id(optionsStartPage?.rawValue ?? "root")
+            .id("\(LookSkin.look.rawValue).\(optionsStartPage?.rawValue ?? "root")")
         }
         .arenaPanel(isPresented: $showUpdates, placement: .trailing) {
             NativeUpdateNewsView(upstreamCommit: setup.identity?.upstreamCommit, onFeedback: {
@@ -566,6 +588,9 @@ struct OnDeviceRootView: View {
             do { try await Task.sleep(for: .seconds(GameResumeText.noticeSeconds)) } catch { return }
             setup.multiplayer?.tableNotice = nil
         }
+        #if DEBUG
+        .onReceive(NotificationCenter.default.publisher(for: LookFilm.menu)) { film($0.object as? String ?? "") }
+        #endif
         .modifier(AwardCeremonyHost(account: account, busy: activeGame || showSetup || lobby != nil || ceremony != nil || passCeremony != nil))
         .overlay {
             if let reward = passCeremony, !activeGame {
@@ -583,15 +608,14 @@ struct OnDeviceRootView: View {
                 OnDeviceGameCenterPresentation(multiplayer: multiplayer)
             }
         }
-        .confirmationDialog("Leave this game?", isPresented: $confirmLeave, titleVisibility: .visible) {
-            Button("Leave game", role: .destructive) { closeGame() }
-        } message: {
-            Text(setup.multiplayer?.endpoint?.isHost == true
-                 ? "You are hosting. Leaving ends this match for everyone; it cannot be resumed."
-                 : setup.multiplayer?.endpoint != nil
-                 ? "You leave the table and the others play on without you. You can't come back to this game."
-                 : "This closes the current match. It cannot be resumed after leaving.")
-        }
+        .tavernConfirmation(active: false, title: "Leave this game?",
+                            message: setup.multiplayer?.endpoint?.isHost == true
+                                ? "You are hosting. Leaving ends this match for everyone; it cannot be resumed."
+                                : setup.multiplayer?.endpoint != nil
+                                ? "You leave the table and the others play on without you. You can't come back to this game."
+                                : "This closes the current match. It cannot be resumed after leaving.",
+                            isPresented: $confirmLeave,
+                            actions: [TavernDialogAction(title: "Leave game", destructive: true) { closeGame() }])
         // Every menu, sheet and overlay wears the Arena look (the game sets its own board's).
         .environment(\.arenaBoard, true)
         // A friend's profile can join their open table: every page over the menu closes first, then the table setup opens.
@@ -829,7 +853,11 @@ struct OnDeviceRootView: View {
             case "play-host": playTab = .host; playPanel = true
             case "play-tables": playTab = .tables; playPanel = true
             case "decks", "deck": openDecks()
+            case "draft": openDraft()
             case "custom": openPlayPanel(.custom)
+            case "bracket": showBracketSheet = true
+            case "guided": showGuidedWelcome = true
+            case "report": cardReport = CardReportRequest(card: "Sol Ring", names: ["Arcane Signet", "Emmara, Soul of the Accord", "Sol Ring"], table: "")
             case "room": playWithFriends = true; playOnline = true; showSetup = true
             case "settings":
                 optionsStartPage = SocialFixtures.openScreen?.split(separator: ":").dropFirst().first.flatMap { ArenaOptionsView.Page(rawValue: String($0)) }
@@ -847,6 +875,7 @@ struct OnDeviceRootView: View {
 
     private var hostedContent: some View {
         reportedContent
+        .task(id: versusCommanders) { await NativeDeckArtwork.shared.saveAhead(versusCommanders) }
         // The profile name is the name at every table.
         .onChange(of: account.username) { _, name in if let name { playerDisplayName = name } }
         // Friends see the table this phone hosts while it has open seats.
@@ -932,6 +961,8 @@ struct OnDeviceRootView: View {
 
     var body: some View {
         lifecycleContent
+        // Changing the look draws Settings again too, so it opens where you were.
+        .onChange(of: lookChoice) { _, _ in if showAppearance { optionsStartPage = .look } }
         .onChange(of: setup.multiplayer?.isConnected) { _, _ in setup.updateSessionForeground() }
         .onChange(of: setup.multiplayer?.isSuspended) { _, _ in setup.updateSessionForeground() }
         .onChange(of: setup.multiplayer?.endpoint?.matchID) { _, matchID in
@@ -941,8 +972,10 @@ struct OnDeviceRootView: View {
         .onChange(of: session.snapshot?.bridgeRevision) { _, _ in
             refreshInspections()
             prepareAIRollIfNeeded()
+            if let snapshot = session.snapshot { gameWatch.note(snapshot) }
         }
         .onChange(of: session.snapshot?.promptEnvelopeV2?.id) { _, _ in
+            if let snapshot = session.snapshot { gameWatch.note(snapshot) }
             prepareAIRollIfNeeded()
             submitStartingChoiceIfNeeded()
         }
@@ -968,6 +1001,11 @@ struct OnDeviceRootView: View {
             // Finished games go to the profile server too: now, and again whenever the app is open and online.
             let upload: () async -> Void = { [account, profileRecord] in
                 await GameUploader.shared.flush(matches: profileRecord.matches) { await account.recordGame($0) }
+                // A ranked game's facts wait for its result, which the server checks them against.
+                let waiting = Set(profileRecord.pendingRankedResults.map(\.ticket))
+                await GameUploader.facts.flush(matches: profileRecord.matches.filter { $0.facts != nil && !($0.rankedTicket.map(waiting.contains) ?? false) }) {
+                    await account.recordFacts($0)
+                }
             }
             // A ranked game goes up after its result counts on the server, which records its rank points then.
             profileRecord.didRecord = { match in if match.mode != .ranked { Task { await upload() } } }
@@ -1083,7 +1121,7 @@ struct OnDeviceRootView: View {
                         .foregroundStyle(arena ? ArenaGlass.text.opacity(0.8) : Color(red: 0.84, green: 0.72, blue: 0.52))
                     if !arena || multiplayer.hostAISeatSummary != nil {
                         Text(multiplayer.hostAISeatSummary ?? "Each player rolls a D20. Highest starts; ties reroll.")
-                            .font(arena ? ArenaMenuStyle.font(12, .regular) : .system(.caption, design: .serif)).multilineTextAlignment(.center)
+                            .font(arena ? ArenaMenuStyle.font(.plate(12), .regular) : .system(.caption, design: .serif)).multilineTextAlignment(.center)
                             .foregroundStyle(arena ? ArenaGlass.text.opacity(0.7) : Color(red: 0.84, green: 0.72, blue: 0.52))
                     }
                     Button(multiplayer.hasRolled ? "Waiting for other players…" : "Roll D20") {
@@ -1275,11 +1313,14 @@ struct OnDeviceRootView: View {
         .disabled(setup.isBusy)
         .environment(\.gameRematchTitle, lessonRun.map { LessonCatalog.next(after: $0.script.id) == nil ? LessonText.guided : LessonText.next }
                      ?? (setup.usingMultiplayer ? nil
+                     : draftPrize != nil ? String(localized: "Open It")
+                     : activeMatch?.deckID.hasPrefix("draft-") == true ? String(localized: "Your Drafts")
                      : activeMatch?.mode == .quick ? String(localized: "Play Again")
                      : activeMatch?.mode == .ranked ? String(localized: "Next Match") : "Rematch"))
         .environment(\.gameRankChange, rankChange)
         .environment(\.gameRankNote, rankNote)
         .environment(\.gamePassGain, passGain)
+        .environment(\.gameDraftPrize, draftPrize)
         .environment(\.boardAnswerActions, BoardAnswerActions(
             supported: session.supportedAnswerActions, rememberedAnswers: session.rememberedAnswers,
             rememberedTriggerOrders: session.rememberedTriggerOrders,
@@ -1385,6 +1426,7 @@ struct OnDeviceRootView: View {
     private func concede() {
         Task {
             do {
+                gameWatch.conceded = true
                 try await session.concede()
                 resume.gameFinished()
             } catch let EngineError.rejected(code, _) where code == "unknown_operation" || code == "concede_unavailable" {
@@ -1404,11 +1446,20 @@ struct OnDeviceRootView: View {
         let mode = activeMatch?.mode
         let guided = guidedGame
         if lessonRun != nil { return nextLesson() }
+        let draft = activeMatch.flatMap { $0.deckID.hasPrefix("draft-") ? $0.deckID : nil }
         Task {
             guard await setup.close() else { return }
             if guided { return startGuidedGame() }
+            if let draft {
+                // A drafted deck's next stop is its booster, then its next table.
+                selectedCard = nil; inspectedCard = nil; zone = nil
+                activeMatch = nil; rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
+                openDraft()
+                openingDraft = draft
+                return
+            }
             selectedCard = nil; inspectedCard = nil; zone = nil
-            activeMatch = nil; rankChange = nil; rankNote = nil; passGain = nil
+            activeMatch = nil; rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
             // Quick Match deals a new opponent; Ranked looks for the next match.
             switch mode {
             case .quick: startQuickMatch()
@@ -1466,6 +1517,10 @@ struct OnDeviceRootView: View {
     /// A reward reached for the first time is kept, and its ceremony shows once, back in the menus.
     private func checkSeasonPass() {
         guard !activeGame else { return }
+        #if DEBUG
+        // A fresh Simulator has every reward of the season still to come: one would lie over the whole film of the menus.
+        guard LookFilm.current == nil else { return }
+        #endif
         let progress = seasonPass
         guard SeasonPass.keep(progress), let newest = SeasonPass.rewards.reversed().first(where: { progress.reached.contains($0.reward) }) else { return }
         passCeremony = newest.reward
@@ -1512,46 +1567,53 @@ struct OnDeviceRootView: View {
     private var arenaMenu: some View {
         GeometryReader { proxy in
             let compact = proxy.size.width < proxy.size.height
+            // Home, the profile and a table's room draw their own top edge upright; a draft has the whole screen. Every page keeps its own
+            // edges, so the one being left doesn't move to where the next one stands.
+            let edges = EdgeInsets(top: showDraft || compact && (isHome || isRoom || isProfile) ? 0 : ArenaMenuStyle.barHeight + (compact && innerPage != nil && LookSkin.look != .today ? 16 : 0),
+                                   leading: 0, bottom: compact && !isRoom && !showDraft ? ArenaBottomBar.height : 0, trailing: 0)
+            // What is taken from below Play goes by the turn it had while it lay there: unseen.
+            let pageTurn = AnyTransition.lookPage(reduceMotion: reduceMotion, playPanel && LookSkin.look != .today ? .hidden : .next)
             ZStack(alignment: .top) {
                 // Every page stands on the flat dark ground, home and Play included (Caleb, 2026-12-30: art, not the room).
-                ArenaGlass.ground.ignoresSafeArea()
+                // A page being left is moved behind everything else at its depth, so a look's ground says that it lies deeper: with the ground
+                // over it, the old page would be gone at the first touch.
+                if LookSkin.look == .today { ArenaGlass.ground.ignoresSafeArea() } else { LookGround(page: lookPage).id(lookPage).transition(.lookPage(reduceMotion: reduceMotion, .ground)).zIndex(-1) }
                 Group {
                     if showDraft {
                         DraftHub(compact: compact, youName: account.username ?? playerDisplayName,
-                                 close: { showDraft = false; pendingDraftJoin = nil }, play: startDraftGame,
-                                 canHost: setup.relayIdentity != nil, online: draftOnline, joinCode: pendingDraftJoin,
+                                 close: { showDraft = false; pendingDraftJoin = nil; openingDraft = nil }, play: startDraftGame,
+                                 canHost: setup.relayIdentity != nil, online: draftOnline, opening: openingDraft, joinCode: pendingDraftJoin,
                                  list: { account.setListing($0) })
-                            .transition(.opacity)
+                            .padding(edges).transition(pageTurn)
                     } else if showImport {
                         // The Decks tab: Deck Studio under the top bar, as Arena's Decks page.
                         DeckStudioRootView(library: library, selectedDeckID: $selectedDeckID,
                                            isGameLive: { [setup = self.setup] in setup.needsLeave || setup.isBusy }, focus: studioFocus,
                                            preparePlay: { showImport = false; openPlay(playModeRaw == ArenaPlayMode.draft.rawValue ? .quick : nil) }, close: closeDecks, seasonPass: seasonPass)
                             .onDisappear { studioFocus = nil }
-                            .transition(.opacity)
+                            .padding(edges).transition(pageTurn)
                     } else if showSetup || (setup.needsLeave && activeMatch?.isPersonTable != true) {
-                        setupContent
+                        setupContent.padding(edges).transition(pageTurn)
                     } else if let lobby {
-                        lobbyContent(lobby)
-                            .transition(.opacity)
+                        lobbyContent(lobby).id(lobby)
+                            .padding(edges).transition(pageTurn)
                     } else {
                         ArenaHomeView(content: homeContent, compact: compact)
+                            .padding(edges).transition(pageTurn)
                     }
                 }
-                // Home, the profile and a table's room draw their own top edge upright; a draft has the whole screen.
-                .padding(.top, showDraft || compact && (isHome || isRoom || isProfile) ? 0 : ArenaMenuStyle.barHeight)
-                .padding(.bottom, compact && !isRoom && !showDraft ? ArenaBottomBar.height : 0)
                 .environment(\.arenaMenuBackdrop, true)
-                // Only the room shows behind the Play panel, darkened.
-                .opacity(playPanel ? 0 : 1)
+                // Nothing of them shows behind the Play panel, and VoiceOver doesn't read what nobody sees.
+                .modifier(LookPageUnder(covered: playPanel, reduceMotion: reduceMotion))
+                .onPreferenceChange(ArenaPageOverPage.self) { open in pageOverPage = open }
                 if playPanel {
                     // Tables is a page like the others: the foot bar stays. Setting up a game has the whole screen.
                     ArenaPlayPanel(model: playModel, compact: compact)
-                        .padding(.top, compact || playTab != .tables ? 0 : ArenaMenuStyle.barHeight)
+                        .padding(.top, playTab != .tables || (compact && LookSkin.look == .today) ? 0 : ArenaMenuStyle.barHeight)
                         .padding(.bottom, compact && playTab == .tables ? ArenaBottomBar.height : 0)
-                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 24)))
+                        .transition(LookSkin.look == .today && !reduceMotion ? .opacity.combined(with: .offset(y: 24)) : .lookPage(reduceMotion: reduceMotion, .play))
                 }
-                if !showDraft && !(compact && (isHome || isRoom)) && !(playPanel && (compact || playTab != .tables)) { ArenaTopBar(selected: menuTab, compact: compact, select: selectMenuTab, name: account.username ?? playerDisplayName, rank: profileRecord.rank.shownPosition,
+                if !showDraft && !(compact && pageOverPage) && !(compact && (isHome && !playPanel || isRoom)) && !(playPanel && ((compact && LookSkin.look == .today) || playTab != .tables)) { ArenaTopBar(selected: menuTab, compact: compact, select: selectMenuTab, name: account.username ?? playerDisplayName, rank: profileRecord.rank.shownPosition,
                             rankTitle: profileRecord.rank.isPlacing ? profileRecord.rank.shownTitle : nil,
                             openRank: { selectMenuTab(.ranked) },
                             friendsOnline: account.onlineFriendCount, unread: account.incomingCount + account.unreadMessages > 0,
@@ -1559,7 +1621,10 @@ struct OnDeviceRootView: View {
                             downloads: { showDownloads = true },
                             lit: showAppearance ? "menu.settings" : showUpdates ? "menu.updates" : showDownloads ? "menu.downloads"
                                 : showFriends ? "menu.friends" : nil,
-                            settings: { optionsStartPage = nil; showAppearance = true }) }
+                            inner: innerPage,
+                            settings: { optionsStartPage = nil; showAppearance = true })
+                    // Home's head is part of its page: this one goes softly, and never comes half seen over the page's own name.
+                    .transition(LookSkin.look == .today ? .opacity : .asymmetric(insertion: .identity, removal: .opacity.animation(.easeOut(duration: 0.12)))) }
                 // Setting up a game and a table's room have the foot to themselves.
                 if compact && !isRoom && !showDraft && (!playPanel || playTab == .tables) {
                     ArenaBottomBar(selected: menuTab, select: selectMenuTab).frame(maxHeight: .infinity, alignment: .bottom)
@@ -1578,6 +1643,31 @@ struct OnDeviceRootView: View {
     /// The profile's art runs up behind the bar.
     private var isProfile: Bool { !isRoom && !showDraft && !showImport && lobby == .profile }
     private var isHome: Bool { !isRoom && !showDraft && !showImport && lobby == nil }
+
+    /// The leaderboard and the collection, pages inside Ranked and the profile.
+    private var innerPage: (title: String, back: () -> Void)? {
+        guard !isRoom, !showDraft, !showImport, !playPanel else { return nil }
+        switch lobby {
+        case .leaderboard: return (String(localized: "Leaderboard"), { lobby = .rankedHall })
+        case .collection: return (String(localized: "Collection"), { lobby = collectionBack })
+        default: return nil
+        }
+    }
+
+    /// What a look draws behind the page.
+    private var lookPage: LookPage {
+        if showDraft { return .draft }
+        if playPanel { return playTab == .tables ? .tables : .play }
+        if showImport { return .decks }
+        if isRoom { return .room }
+        switch lobby {
+        case .profile: return .profile
+        case .rankedHall: return .ranked
+        // Under a panel's head stands a panel's ground.
+        case .leaderboard, .collection: return .settings
+        case nil: return .home
+        }
+    }
 
     /// The top bar's lit tab for what the menu shows.
     private var menuTab: ArenaMenuTab? {
@@ -1599,6 +1689,7 @@ struct OnDeviceRootView: View {
             showImport = false; playPanel = false
             return
         }
+        LookPageTurn.go(from: menuTab, to: tab)
         switch tab {
         case .learn:
             showHowToPlay = true
@@ -1619,6 +1710,24 @@ struct OnDeviceRootView: View {
         showDraft = false
         if !matchmaker.isSearching && !challenges.isWaiting { playPanel = false }
     }
+
+    #if DEBUG
+    /// The menus' film (LookFilm.pages): the same doors a player's touch opens.
+    private func film(_ step: String) {
+        switch step {
+        case "home": selectMenuTab(.home)
+        case "decks": selectMenuTab(.decks)
+        case "ranked": selectMenuTab(.ranked)
+        case "profile": selectMenuTab(.profile)
+        case "play": openPlay()
+        case "play-close": playPanel = false
+        case "settings", "settings-close": showAppearance = step == "settings"
+        case "friends", "friends-close": showFriends = step == "friends"
+        case "question", "question-close": showGuidedWelcome = step == "question"
+        default: break
+        }
+    }
+    #endif
 
     /// Setting up a game, in the way last played unless one is named.
     private func openPlay(_ mode: ArenaPlayMode? = nil) { playTab = .find; openPlayPanel(mode) }
@@ -1699,7 +1808,7 @@ struct OnDeviceRootView: View {
                 draftReady ? ArenaHomeTile(id: "draft", title: String(localized: "Draft"), art: ArenaPlayMode.draft.art, action: openDraft)
                     : ArenaHomeTile(id: "friends", title: String(localized: "Friends"), art: ArenaPlayMode.friends.art, action: { openPlay(.friends) }),
             ],
-            deck: selectedDeckBox, bracket: selectedDeckBracket, sections: deckBoxSections, selectDeck: { selectedDeckID = $0 }, newDeck: { openDecks() },
+            deck: selectedDeckBox, bracket: selectedDeckBracket, deckList: LookSkin.look == .today ? nil : selectedDeck, sections: deckBoxSections, selectDeck: { selectedDeckID = $0 }, newDeck: { openDecks() },
             pass: next.map { (left: $0.left, title: $0.title) }, passShare: SeasonPass.share(pass.points),
             rank: rank.shownPosition, rankTitle: rank.isPlacing ? rank.shownTitle : nil,
             friendsOnline: account.onlineFriendCount, unread: account.incomingCount + account.unreadMessages > 0,
@@ -1833,7 +1942,8 @@ struct OnDeviceRootView: View {
             lobby: account.lobby,
             refreshLobby: { [account] in await account.refreshLobby() },
             joinPublic: { table in joinPublicTable(table) },
-            hostTable: { choice in hostLobbyTable(choice) })
+            hostTable: { choice in hostLobbyTable(choice) },
+            recent: recentTables, playAgain: playAgain)
     }
 
     /// Hosts a casual table from the Tables tab with the chosen deck, for that many people and no AI; its room opens listed
@@ -1926,7 +2036,7 @@ struct OnDeviceRootView: View {
             }
             guard session.matchID == nil else { return }
             selectedCard = nil; inspectedCard = nil; zone = nil
-            activeMatch = nil; rankChange = nil; rankNote = nil; passGain = nil
+            activeMatch = nil; rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
             showSetup = true
         }
     }
@@ -1968,13 +2078,27 @@ struct OnDeviceRootView: View {
         pinnedTableMatch = match
     }
 
+    private var recentTables: [RecentTable] {
+        RecentTable.list(profileRecord.matches, decks: allDeckIDs) { foe in AIDeckPool.all.first { $0.name == foe.name && $0.commander == foe.commander }?.id }
+    }
+
+    /// The same two decks and the same skill, at once.
+    private func playAgain(_ table: RecentTable) {
+        guard let opponent = AIDeckPool.deck(id: table.opponentDeckID) else { return }
+        selectedDeckID = table.deckID
+        guard let deck = selectedDeck, let bracket = selectedDeckBracket else { return }
+        playPanel = false
+        startSolo(mode: .quick, deck: deck, deckBracket: bracket, opponent: opponent, skill: table.skill)
+    }
+
     private func startQuickMatch() {
         guard let deck = selectedDeck, let bracket = selectedDeckBracket else { return }
         pendingTable = quickLevel == "advanced" ? tablePick : nil
-        if let level = AIDeckPool.power?.quickMatch[quickLevel],
+        let tuned = AppConfigStore.shared.current.quickMatch[quickLevel]
+        if let level = tuned.map({ DeckPowerData.Level(power: $0.power, skill: $0.skill) }) ?? AIDeckPool.power?.quickMatch[quickLevel],
            let opponent = AIDeckPool.pick(targetPower: level.power, maxBracket: nil, avoidingCommander: deck.commander?.cardName,
                                           recent: profileRecord.recentAIDecks) {
-            return startSolo(mode: .quick, deck: deck, deckBracket: bracket, opponent: opponent, skill: level.skill)
+            return startSolo(mode: .quick, deck: deck, deckBracket: bracket, opponent: opponent, skill: level.skill, level: quickLevel)
         }
         let opponentBracket = quickBracket == 0 ? min(4, bracket.rawValue) : quickBracket
         let chosen = quickDeckID.isEmpty ? nil : AIDeckPool.deck(id: quickDeckID)
@@ -2006,9 +2130,10 @@ struct OnDeviceRootView: View {
                                   colors: mine.colors.map(String.init), deckBracket: mine.bracket.rawValue,
                                   opponents: opponents.map { .init(name: $0.name, commander: $0.commander, isAI: true) },
                                   opponentBracket: opponent.bracket.rawValue, aiSkill: skill, aiDeckID: nil)
-        rankChange = nil; rankNote = nil; passGain = nil
+        rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
         pendingTable = deckOwnTable ?? ownedPick
         showDraft = false
+        openingDraft = nil
         Task {
             await setup.startAI(name: playerDisplayName, deck: mine.deckList, aiDecks: opponents.map(\.deckList), aiSkill: skill,
                                 deckID: mine.id, aiDeckIDs: [], startingPlayerMode: PlayMode.casual.startingPlayerMode(preference: aiStartingPlayerMode),
@@ -2037,7 +2162,7 @@ struct OnDeviceRootView: View {
         do { playerDisplayName = try OnDeviceSetupModel.playerName(playerDisplayName) }
         catch { setup.errorMessage = error.localizedDescription; return nil }
         activeMatch = draftMatch(mine, ai: ai, others: others)
-        rankChange = nil; rankNote = nil; passGain = nil
+        rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
         diagnostics.beginAttempt()
         await setup.hostRelay(name: playerDisplayName, deck: mine.deckList, playerCount: others.count + 1, aiDecks: ai.map(\.deckList),
                               aiSkill: 6, deckFormat: "draft")
@@ -2057,7 +2182,7 @@ struct OnDeviceRootView: View {
         do { playerDisplayName = try OnDeviceSetupModel.playerName(playerDisplayName) }
         catch { setup.errorMessage = error.localizedDescription; return }
         activeMatch = draftMatch(mine, ai: [], others: others)
-        rankChange = nil; rankNote = nil; passGain = nil
+        rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
         diagnostics.beginAttempt()
         pendingTable = ownedPick
         showDraft = false
@@ -2100,14 +2225,14 @@ struct OnDeviceRootView: View {
         // The deck nearest the division's Power from the tier's bracket or lower (docs/DECK_POWER.md); by bracket if unrated.
         // The server's ticket can name the Power instead (ranked_ai_tuning), when the game starts.
         let recent = profileRecord.recentAIDecks
-        let pickByPower = { (target: Double) -> AIDeck? in
+        let pickByPower = { (target: Double, style: DeckStyle?) -> AIDeck? in
             AIDeckPool.power.flatMap { power in
                 AIDeckPool.pick(targetPower: target, maxBracket: position.tier.maxDeckBracket, avoidingCommander: deck.commander?.cardName,
-                                recent: recent, closest: power.closest(tier: position.tier.rawValue))
+                                recent: recent, closest: power.closest(tier: position.tier.rawValue), style: style)
             }
         }
         let byPower = AIDeckPool.power.flatMap { power in
-            pickByPower(AIDeckPool.rankedTarget(tier: position.tier.rawValue, division: position.division, tiers: power.rankedTiers))
+            pickByPower(AIDeckPool.rankedTarget(tier: position.tier.rawValue, division: position.division, tiers: power.rankedTiers), nil)
         }
         guard let opponent = byPower ?? AIDeckPool.pick(bracket: position.opponentBracket, avoidingCommander: deck.commander?.cardName,
                                              recent: profileRecord.recentAIDecks,
@@ -2124,7 +2249,7 @@ struct OnDeviceRootView: View {
                                   colors: selectedDeckColors, deckBracket: bracket.rawValue,
                                   opponents: [.init(name: ticket.opponent ?? String(localized: "Challenger"), commander: nil, isAI: false)],
                                   opponentBracket: nil, aiSkill: nil, aiDeckID: nil, rankedMatchID: matchID)
-        rankChange = nil; rankNote = nil; passGain = nil
+        rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
         diagnostics.beginAttempt()
         if ticket.isHost {
             await setup.hostRelay(name: playerDisplayName, deck: deck, playerCount: 2, aiDecks: [], aiSkill: 2)
@@ -2187,7 +2312,7 @@ struct OnDeviceRootView: View {
                                       colors: selectedDeckColors, deckBracket: bracket.rawValue,
                                       opponents: [.init(name: friend, commander: nil, isAI: false)],
                                       opponentBracket: nil, aiSkill: nil, aiDeckID: nil, privateTable: true)
-            rankChange = nil; rankNote = nil; passGain = nil
+            rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
             challengeTarget = (friend, mode)
             diagnostics.beginAttempt()
             await setup.hostRelay(name: playerDisplayName, deck: deck, playerCount: 2, aiDecks: [], aiSkill: 2)
@@ -2229,7 +2354,7 @@ struct OnDeviceRootView: View {
                                           opponents: [.init(name: friend, commander: nil, isAI: false)],
                                           opponentBracket: nil, aiSkill: nil, aiDeckID: nil, rankedMatchID: accepted.matchId,
                                           privateTable: true)
-                rankChange = nil; rankNote = nil; passGain = nil
+                rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
                 diagnostics.beginAttempt()
                 setup.joinRelay(code: code, name: playerDisplayName, deck: deck)
                 watchPersonTable(friend)
@@ -2273,7 +2398,7 @@ struct OnDeviceRootView: View {
                                   deckBracket: CommanderBracket.battlecruiser.rawValue,
                                   opponents: [.init(name: opponent.name, commander: opponent.commander, isAI: true)],
                                   opponentBracket: opponent.bracket.rawValue, aiSkill: GuidedGameSetup.aiSkill, aiDeckID: opponent.id)
-        rankChange = nil; rankNote = nil; passGain = nil
+        rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
         Task {
             await setup.startAI(name: name, deck: precon.deckList, aiDecks: [opponent.deckList], aiSkill: GuidedGameSetup.aiSkill,
                                 deckID: GuidedGameSetup.playerDeckID, aiDeckIDs: [opponent.id],
@@ -2296,7 +2421,7 @@ struct OnDeviceRootView: View {
         run.refresh = { [session] in Task { try? await session.refresh() } }
         lessonRun = run
         lobby = nil; showSetup = false
-        activeMatch = nil; rankChange = nil; rankNote = nil; passGain = nil
+        activeMatch = nil; rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
         Task {
             await setup.startLesson(script, run: run)
             if session.matchID == nil { lessonRun = nil }
@@ -2369,17 +2494,18 @@ struct OnDeviceRootView: View {
         }
     }
 
-    /// `repick`: a ranked game's AI deck for the Power its server ticket names (ranked_ai_tuning).
-    private func startSolo(mode: PlayMode, deck: DeckList, deckBracket: CommanderBracket, opponent: AIDeck, skill: Int,
-                           repick: ((Double) -> AIDeck?)? = nil) {
+    /// `repick`: a ranked game's AI deck for the Power its server ticket names (ranked_ai_tuning), and for the player's own
+    /// deck when the ticket asks for one that answers it.
+    private func startSolo(mode: PlayMode, deck: DeckList, deckBracket: CommanderBracket, opponent: AIDeck, skill: Int, level: String? = nil,
+                           repick: ((Double, DeckStyle?) -> AIDeck?)? = nil) {
         diagnostics.beginAttempt()
         do { playerDisplayName = try OnDeviceSetupModel.playerName(playerDisplayName) }
         catch { setup.errorMessage = error.localizedDescription; return }
         activeMatch = ActiveMatch(mode: mode, deckID: selectedDeckID, deckName: deck.name, commander: deck.commander?.cardName,
                                   colors: selectedDeckColors, deckBracket: deckBracket.rawValue,
                                   opponents: [.init(name: opponent.name, commander: opponent.commander, isAI: true)],
-                                  opponentBracket: opponent.bracket.rawValue, aiSkill: skill, aiDeckID: opponent.id)
-        rankChange = nil; rankNote = nil; passGain = nil
+                                  opponentBracket: opponent.bracket.rawValue, aiSkill: skill, aiDeckID: opponent.id, level: level)
+        rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
         // The season pass's third reward: you choose the table in Quick Match and Ranked, the deck's own first.
         if let own = deckOwnTable { pendingTable = own }
         else if pendingTable == nil, mode == .quick || mode == .ranked { pendingTable = ownedPick }
@@ -2395,14 +2521,18 @@ struct OnDeviceRootView: View {
                 seed = ticket?.seed
                 // The server tunes the AI without an app build: its skill, mistakes and the deck's Power.
                 if let tuned = ticket?.ai {
-                    foe = repick?(tuned.power) ?? opponent
+                    var style: DeckStyle?
+                    if tuned.counter { style = await DeckStyleStore.style(of: deck) }
+                    foe = repick?(tuned.power, style) ?? opponent
                     aiSkill = tuned.skill; mistakes = tuned.mistakePercent
                     activeMatch = ActiveMatch(mode: mode, deckID: selectedDeckID, deckName: deck.name, commander: deck.commander?.cardName,
                                               colors: selectedDeckColors, deckBracket: deckBracket.rawValue,
                                               opponents: [.init(name: foe.name, commander: foe.commander, isAI: true)],
-                                              opponentBracket: foe.bracket.rawValue, aiSkill: aiSkill, aiDeckID: foe.id)
+                                              opponentBracket: foe.bracket.rawValue, aiSkill: aiSkill, aiDeckID: foe.id, aiMistakes: mistakes)
                 }
             }
+            // Before the engine takes its memory, and only for a deck that is new or changed.
+            if AppConfigStore.shared.current.isOn("gameFacts", default: false) { _ = await DeckStyleStore.style(of: deck) }
             await setup.startAI(name: playerDisplayName, deck: deck, aiDecks: [foe.deckList], aiSkill: aiSkill,
                                 deckID: selectedDeckID, aiDeckIDs: [foe.id],
                                 startingPlayerMode: mode.startingPlayerMode(preference: aiStartingPlayerMode),
@@ -2448,12 +2578,12 @@ struct OnDeviceRootView: View {
     /// Leaving a ranked game before it ends counts as a loss.
     private func recordAbandonedRankedGame() {
         guard var match = activeMatch, match.mode == .ranked, !match.recorded, session.matchID != nil else { return }
-        saveResult(match, outcome: .loss, turns: session.snapshot?.turn ?? 0, snapshot: session.snapshot)
+        saveResult(match, outcome: .loss, turns: session.snapshot?.turn ?? 0, snapshot: session.snapshot, left: true)
         match.recorded = true
         activeMatch = match
     }
 
-    private func saveResult(_ match: ActiveMatch, outcome: RankOutcome, turns: Int, snapshot: GameSnapshot?, gameRecordFile: String? = nil) {
+    private func saveResult(_ match: ActiveMatch, outcome: RankOutcome, turns: Int, snapshot: GameSnapshot?, gameRecordFile: String? = nil, left: Bool = false) {
         let colors = match.colors.isEmpty ? PlayerStats.colors(manaCost: snapshot?.human?.zones.command.first?.card.manaCost) : match.colors
         let doubleWeekends = AppConfigStore.shared.current.isOn("doubleWeekends")
         passGain = SeasonPass.gain(before: SeasonPass.progress(profileRecord.matches, doubleWeekends: doubleWeekends).points, outcome: outcome,
@@ -2462,9 +2592,10 @@ struct OnDeviceRootView: View {
                                    aiSkill: match.aiSkill, deckID: match.deckID, deckName: match.deckName, commander: match.commander,
                                    colors: colors, deckBracket: match.deckBracket, turns: turns,
                                    durationSeconds: gameStartedAt.map { Int(Date().timeIntervalSince($0)) }, aiDeckID: match.aiDeckID,
-                                   engineMatchID: session.matchID, gameRecordFile: gameRecordFile)
+                                   engineMatchID: session.matchID, gameRecordFile: gameRecordFile, facts: facts(match, outcome: outcome, snapshot: snapshot, left: left))
         rankChange = change
         rankNote = nil
+        draftPrize = PackDraft.finishGame(deckID: match.deckID, won: outcome == .win, MagicMobilePreferences.current)
         let rankedMatchID = match.rankedMatchID, ranked = match.mode == .ranked
         let recordedID = ranked ? profileRecord.matches.first?.id : nil
         Task { [account] in
@@ -2482,6 +2613,19 @@ struct OnDeviceRootView: View {
             // After the result screen's own reveal.
             Task { try? await Task.sleep(for: .milliseconds(1500)); if rankChange == change { ceremony = change } }
         }
+    }
+
+    /// What this game says about how it plays; nothing while the server's switch is off.
+    private func facts(_ match: ActiveMatch, outcome: RankOutcome, snapshot: GameSnapshot?, left: Bool) -> GameFacts? {
+        guard AppConfigStore.shared.current.isOn("gameFacts", default: false) else { return nil }
+        var facts = gameWatch.facts(snapshot, outcome: outcome, left: left)
+        facts.build = Int(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "")
+        facts.level = match.level
+        if let id = match.aiDeckID {
+            facts.aiDeck = id; facts.deckFile = AIDeckPool.revision; facts.aiPower = AIDeckPool.power?.decks[id]; facts.aiMistakes = match.aiMistakes
+        }
+        if match.deckID == selectedDeckID, let deck = selectedDeck { facts.style = DeckStyleStore.kept(deck) }
+        return facts
     }
 
     /// A custom-table game, recorded for the profile only.
@@ -2534,7 +2678,11 @@ struct OnDeviceRootView: View {
             let mayChange = !setup.isBusy && (!setup.needsLeave || editableInRoom)
             ZStack {
                 PlayScaffold(compact: compact, art: PlayHeroArt(commander: box?.commander, colors: box?.colors ?? []),
-                             back: setup.isBusy || setup.needsLeave ? nil : { showSetup = false; playTab = playOnline ? .tables : .find; openPlayPanel() }) {
+                             back: setup.isBusy || setup.needsLeave ? nil : { showSetup = false; playTab = playOnline ? .tables : .find; openPlayPanel() },
+                             stage: LookStageModel(art: PlayHeroArt(commander: box?.commander, colors: box?.colors ?? []),
+                                                   deck: box.map { LookDeckTileModel(name: $0.name, commander: $0.commander, colors: $0.colors, bracket: selectedDeckBracket) },
+                                                   name: box?.name ?? String(localized: "Choose a deck"), explain: selectedDeckBracket == nil ? nil : { showBracketSheet = true },
+                                                   change: mayChange ? { roomChoosesDeck = true } : nil)) {
                     PlayDeckTitle(name: box?.name, colors: box?.colors ?? [], bracket: selectedDeckBracket, explain: { showBracketSheet = true },
                                   change: mayChange ? { roomChoosesDeck = true } : nil)
                 } words: { EmptyView() } options: {
@@ -2571,7 +2719,7 @@ struct OnDeviceRootView: View {
     private var setupSkill: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(String(localized: "AI skill")).font(.system(size: 16, weight: .medium)).foregroundStyle(ArenaMenuStyle.text)
+                Text(String(localized: "AI skill")).font(ArenaMenuStyle.label(16, .medium)).foregroundStyle(ArenaMenuStyle.text)
                 Spacer()
                 Text("\(aiSkill)").font(ArenaMenuStyle.title(20)).monospacedDigit().foregroundStyle(ArenaMenuStyle.gold)
             }
@@ -2708,10 +2856,13 @@ struct OnDeviceRootView: View {
         .overlay(alignment: .topTrailing) {
             if opponentCount > 1 {
                 Button { removeAISeat(index) } label: {
-                    Image(systemName: "xmark").font(.system(size: 9, weight: .heavy)).foregroundStyle(ArenaMenuStyle.text)
+                    Image(sign: "xmark").font(.system(size: 9, weight: .heavy)).foregroundStyle(LookSkin.look == .today ? ArenaMenuStyle.onArt : ArenaMenuStyle.text)
                         .frame(width: 20, height: 20)
-                        .background(Circle().fill(Color.black.opacity(0.85)))
-                        .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 0.8))
+                        .background {
+                            if LookSkin.look == .today {
+                                Circle().fill(Color.black.opacity(0.85)).overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 0.8))
+                            } else { LookWell(round: true) }
+                        }
                         .frame(width: 34, height: 34).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -2858,7 +3009,7 @@ struct OnDeviceRootView: View {
     private func startAI() {
         diagnostics.beginAttempt()
         guard let deck = selectedDeck, aiPrecons.count == opponentCount else { return }
-        activeMatch = nil; rankChange = nil; rankNote = nil; passGain = nil
+        activeMatch = nil; rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
         pendingTable = deckOwnTable ?? tablePick
         let opponentDecks = aiPrecons.map(\.deckList)
         Task {
@@ -2882,14 +3033,14 @@ struct OnDeviceRootView: View {
                     if let report = diagnostics.report {
                         Text(diagnostics.isHistorical ? "Saved report from an earlier session" : "Latest local incident")
                             .font(ArenaMenuStyle.font(15, .bold))
-                        ShareLink(item: report) { Label("Share report", systemImage: "square.and.arrow.up") }
+                        ShareLink(item: report) { Label("Share report", sign: "square.and.arrow.up") }
                             .accessibilityIdentifier("ondevice.shareReport")
                     }
                     if diagnostics.report != nil || diagnostics.errorMessage != nil {
                         Button("Delete saved report", role: .destructive) { confirmDeleteReport = true }
                     }
                     if let report = diagnostics.report {
-                        Text(report).font(.system(size: 11, design: .monospaced)).foregroundStyle(ArenaMenuStyle.dim).textSelection(.enabled)
+                        Text(report).font(.board(11, design: .monospaced)).foregroundStyle(ArenaMenuStyle.dim).textSelection(.enabled)
                     } else if diagnostics.errorMessage == nil {
                         Text("No engine exception has been captured yet. Try starting the match again, then return here if it stops.")
                     }
@@ -2897,17 +3048,17 @@ struct OnDeviceRootView: View {
                     if let latest = profileRecord.gameRecordFiles().first {
                         Rectangle().fill(ArenaGlass.hairline).frame(height: 1).opacity(0.4)
                         Text("Your last game's record lists every decision so it can be replayed on a computer. It shows your hands and library order.")
-                            .font(ArenaMenuStyle.font(12, .medium))
-                        ShareLink(item: latest) { Label("Share last game record", systemImage: "square.and.arrow.up") }
+                            .font(ArenaMenuStyle.font(.plate(12), .medium))
+                        ShareLink(item: latest) { Label("Share last game record", sign: "square.and.arrow.up") }
                             .accessibilityIdentifier("ondevice.shareGameRecord")
                     }
                     // Memory peak and heat per game, to compare builds on this phone. Nothing about cards or players.
                     if let performance = GamePerformanceLog.section(GamePerformanceLog.shared.entries) {
                         Rectangle().fill(ArenaGlass.hairline).frame(height: 1).opacity(0.4)
-                        Text("Recent games' memory and heat, to compare app versions on this phone.").font(ArenaMenuStyle.font(12, .medium))
-                        ShareLink(item: performance) { Label("Share game performance", systemImage: "square.and.arrow.up") }
+                        Text("Recent games' memory and heat, to compare app versions on this phone.").font(ArenaMenuStyle.font(.plate(12), .medium))
+                        ShareLink(item: performance) { Label("Share game performance", sign: "square.and.arrow.up") }
                             .accessibilityIdentifier("ondevice.sharePerformance")
-                        Text(performance).font(.system(size: 11, design: .monospaced)).foregroundStyle(ArenaMenuStyle.dim).textSelection(.enabled)
+                        Text(performance).font(.board(11, design: .monospaced)).foregroundStyle(ArenaMenuStyle.dim).textSelection(.enabled)
                     }
                 }
                 .font(ArenaMenuStyle.font(14, .medium))
@@ -2915,11 +3066,10 @@ struct OnDeviceRootView: View {
                 .padding(16)
             }
             .task { await setup.captureDiagnostics(in: diagnostics) }
-            .confirmationDialog("Delete the local engine report?", isPresented: $confirmDeleteReport, titleVisibility: .visible) {
-                Button("Delete report", role: .destructive) {
-                    Task { await setup.clearDiagnostics(in: diagnostics) }
-                }
-            } message: { Text("This removes the saved report and its in-memory copy. Reports you already shared are not removed.") }
+            .tavernConfirmation(active: false, title: "Delete the local engine report?",
+                                message: "This removes the saved report and its in-memory copy. Reports you already shared are not removed.",
+                                isPresented: $confirmDeleteReport,
+                                actions: [TavernDialogAction(title: "Delete report", destructive: true) { Task { await setup.clearDiagnostics(in: diagnostics) } }])
         }
     }
 
@@ -3550,20 +3700,24 @@ private struct RelayTablePanel: View {
                 if aiCount > 0 {
                     TavernStepper(title: "AI skill: \(aiSkill)", value: $aiSkill, range: 1...10).disabled(locked)
                     Text("The host’s AI choices apply to everyone. Higher skill may slow turns.")
-                        .font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim)
+                        .font(ArenaMenuStyle.font(.plate(12), .medium)).foregroundStyle(ArenaMenuStyle.dim)
                 }
-                Text("Share the invite link, or friends type the table code. Every player needs this app version and keeps it open during the match.")
-                    .font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim)
+                if LookSkin.look == .today {
+                    Text("Share the invite link, or friends type the table code. Every player needs this app version and keeps it open during the match.")
+                        .font(ArenaMenuStyle.font(.plate(12), .medium)).foregroundStyle(ArenaMenuStyle.dim)
+                }
                 Button("Host a table", action: host)
                     .buttonStyle(ArenaPlayButtonStyle(fontSize: 18))
                     .frame(height: 46)
                     .disabled(!mayEnter)
                     .accessibilityIdentifier("ondevice.relay.host")
-                BrandDivider(title: "or join")
+                if LookSkin.look == .today { BrandDivider(title: "or join") } else {
+                    Text("Join a table").font(ArenaMenuStyle.title(20)).foregroundStyle(ArenaMenuStyle.text).padding(.top, 14).accessibilityAddTraits(.isHeader)
+                }
                 TextField("Table code", text: $code)
                     .textInputAutocapitalization(.characters).autocorrectionDisabled()
                     .modifier(TavernFieldChrome(tavern: true))
-                    .font(.system(size: 17, weight: .bold, design: .serif)).tracking(2)
+                    .font(ArenaMenuStyle.title(17)).tracking(2)
                     .onChange(of: code) { _, value in
                         let clean = String(value.uppercased().filter { "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".contains($0) }.prefix(6))
                         if clean != value { code = clean }
@@ -3587,7 +3741,7 @@ private struct RelayTablePanel: View {
                     let from = tableCode.index(tableCode.startIndex, offsetBy: start)
                     return String(tableCode[from..<tableCode.index(from, offsetBy: min(3, tableCode.count - start))])
                 }.joined(separator: " "))
-                    .font(.system(size: 46, weight: .black, design: .serif)).tracking(4).foregroundStyle(ArenaMenuStyle.gold)
+                    .font(ArenaMenuStyle.title(46, .black)).tracking(4).foregroundStyle(ArenaMenuStyle.gold)
                     .shadow(color: ArenaMenuStyle.ember.opacity(0.5), radius: 12)
                     .accessibilityLabel("Table code \(tableCode)")
                     .accessibilityIdentifier("ondevice.relay.tableCode")
@@ -3595,7 +3749,7 @@ private struct RelayTablePanel: View {
                     if let link = TableJoinLink.url(code: tableCode) {
                         ShareLink(item: link, subject: Text("Join my MagicMobile table"),
                                   message: Text("Tap to join my MagicMobile table (code \(tableCode)).")) {
-                            Label("Invite friends", systemImage: "square.and.arrow.up")
+                            Label("Invite friends", sign: "square.and.arrow.up")
                         }
                         .buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 16))
                         .accessibilityIdentifier("ondevice.relay.share")
@@ -3659,7 +3813,7 @@ private struct RelayTablePanel: View {
         }
         if let refusal {
             Text(String(localized: "Your deck doesn't fit: \(refusal). Pick another above."))
-                .font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.ember)
+                .font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.emberWord)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("relay.refusal")
         }
@@ -3718,7 +3872,7 @@ private struct RelayWaitingRoomView: View {
                             }
                         }
                         Text(seat.isLocal ? "You" : seat.connected ? "Joined" : "Reconnecting…")
-                            .font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim)
+                            .font(ArenaMenuStyle.font(.plate(12), .medium)).foregroundStyle(ArenaMenuStyle.dim)
                     }
                     Spacer()
                     if seat.removable {
@@ -3740,17 +3894,14 @@ private struct RelayWaitingRoomView: View {
             }
             if seats.contains(where: \.removable) {
                 Text("Remove anyone you did not invite. The match room opens when every seat is taken.")
-                    .font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim)
+                    .font(ArenaMenuStyle.font(.plate(12), .medium)).foregroundStyle(ArenaMenuStyle.dim)
             }
         }
         .padding(.top, 10)
-        .confirmationDialog("Remove \(removal?.name ?? "this player") from the table?",
+        .tavernConfirmation(active: false, title: "Remove \(removal?.name ?? "this player") from the table?",
+                            message: "Their seat opens for someone else. Anyone with the code can still join.",
                             isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }),
-                            titleVisibility: .visible, presenting: removal) { seat in
-            Button("Remove", role: .destructive) { remove(seat.id) }
-        } message: { _ in
-            Text("Their seat opens for someone else. Anyone with the code can still join.")
-        }
+                            actions: removal.map { seat in [TavernDialogAction(title: "Remove", destructive: true) { remove(seat.id) }] } ?? [])
     }
 }
 
@@ -3782,23 +3933,23 @@ private struct MatchRoomView: View {
                         }
                         Text(commanders.isEmpty ? (player.isReady ? "Ready" : "Choosing a deck…")
                              : commanders.joined(separator: " & "))
-                            .font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(2)
+                            .font(ArenaMenuStyle.font(.plate(12), .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(2)
                     }
                     Spacer()
-                    Image(systemName: player.isReady ? "checkmark.circle.fill" : "hourglass")
+                    Image(sign: player.isReady ? "checkmark.circle.fill" : "hourglass")
                         .font(.title3)
                         .foregroundStyle(player.isReady ? ArenaMenuStyle.gold : ArenaMenuStyle.dim)
                         .accessibilityLabel(player.isReady ? "Ready" : "Not ready")
                 }
                 .accessibilityElement(children: .combine)
             }
-            if let aiSummary = room.aiSummary { Text(aiSummary).font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim) }
+            if let aiSummary = room.aiSummary { Text(aiSummary).font(ArenaMenuStyle.font(.plate(12), .medium)).foregroundStyle(ArenaMenuStyle.dim) }
             if room.localReady {
-                Label("You're ready. The game starts when everyone is.", systemImage: "checkmark.seal.fill")
+                Label("You're ready. The game starts when everyone is.", sign: "checkmark.seal.fill")
                     .font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
             } else {
                 Text("Pick your deck above, then ready up\(deckName.map { " with \($0)" } ?? "").")
-                    .font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim)
+                    .font(ArenaMenuStyle.font(.plate(12), .medium)).foregroundStyle(ArenaMenuStyle.dim)
                 Button("Ready") { ready() }
                     .buttonStyle(ArenaPlayButtonStyle(fontSize: 18))
                     .frame(height: 46)

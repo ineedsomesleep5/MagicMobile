@@ -1,6 +1,8 @@
 import { PGlite } from '@electric-sql/pglite';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 // The social, ranked, friend-challenge, public-profile, ranked-referee and ranked-record-points migrations on a minimal Supabase stand-in: auth.users, auth.uid() and the
 // original profiles table. No production rows, keys or tokens; nothing touches the live project.
@@ -82,6 +84,32 @@ try {
   await db.exec(await migration('20261202130000_ranked_trust.sql'));
   await db.exec(await migration('20261230120000_bracket_update.sql'));
   await db.exec(await readFile(new URL('./bracket_update.sql', import.meta.url), 'utf8'));
+  await db.exec(await migration('20261231190140_ranked_fair_match.sql'));
+  await db.exec(await readFile(new URL('./ranked_fair_match.sql', import.meta.url), 'utf8'));
+  const applySource = async () => (await db.query("select prosrc from pg_proc where oid = 'public.mm_ranked_apply(uuid, text, integer, text, uuid, uuid, boolean)'::regprocedure")).rows[0].prosrc;
+  const applyBefore = await applySource();
+  await db.exec(await migration('20261231190455_ranked_fast_wins.sql'));
+  await db.exec(await readFile(new URL('./ranked_fast_wins.sql', import.meta.url), 'utf8'));
+  await db.exec(await migration('20261231191324_ranked_keep_games.sql'));
+  await db.exec(await readFile(new URL('./ranked_keep_games.sql', import.meta.url), 'utf8'));
+  await db.exec(await migration('20261231193814_ranked_counter.sql'));
+  if (await applySource() !== applyBefore) throw new Error('mm_ranked_apply is not back to what it was before the fast-win rule');
+  await db.exec(await readFile(new URL('./ranked_counter.sql', import.meta.url), 'utf8'));
+  // Not live yet (docs/GAME_DATA.md).
+  await db.exec(await readFile(new URL('../pending/game_facts.sql', import.meta.url), 'utf8'));
+  await db.exec(await readFile(new URL('./game_facts.sql', import.meta.url), 'utf8'));
+  // The SQL game_data.py prints: the decks (the pending file is its output), the one-off fill (twice: the second adds nothing), and its queries.
+  const printed = command => execFileSync('python3', [fileURLToPath(new URL('../../scripts/ranked/game_data.py', import.meta.url)), command], { encoding: 'utf8' });
+  const deckFacts = await readFile(new URL('../pending/ai_deck_facts.sql', import.meta.url), 'utf8');
+  if (deckFacts !== printed('decks')) throw new Error('supabase/pending/ai_deck_facts.sql is stale: run game_data.py decks');
+  await db.exec(deckFacts);
+  const [before, after] = (await readFile(new URL('./game_facts_backfill.sql', import.meta.url), 'utf8')).split('-- Second half');
+  await db.exec(before);
+  await db.exec(printed('backfill'));
+  await db.exec(printed('backfill'));
+  const decks = (await db.query(printed('player-decks'))).rows, people = (await db.query(printed('export'))).rows;
+  if (decks.length !== 1 || people.length !== 2 || people[0].player !== 'player1') throw new Error('game_data.py queries: ' + JSON.stringify([decks, people]));
+  await db.exec(after);
   console.log('PASS PGlite: ranked queue pairing (rank, bracket, protocol, blocks), host/guest table hand-off, late cancel, reports');
   console.log('PASS PGlite: ranked cards for friends and profile cards, blocked players hidden, no direct table access, account deletion');
   console.log('PASS PGlite: friend challenges (friends only, same-tier ranked with season rollover, replace, accept/decline/expiry, ranked reports, blocks, no direct access)');
@@ -104,6 +132,10 @@ try {
   console.log('PASS PGlite: season pass trophy (100 XP in the season, 2 a win and 1 otherwise, Friday-noon-to-Monday-noon UTC weekends doubled while the switch is on, earlier games ignored, helper internal)');
   console.log('PASS PGlite: table browser (public tables listed while fresh with a seat open, your own left out, bad input refused, nameless players list nothing, no direct reads; online count; event card shown while it runs)');
   console.log('PASS PGlite: bracket update (the December 2026 lists and limits read from a record\'s deck, the AI\'s deck ignored)');
+  console.log('PASS PGlite: PENDING game facts (off by default, every value checked, the server\'s account of a ranked game, limits, unreadable, gone with the profile; Quick Match levels from the server; the weekly step with its guards, one Power at most, stopping itself after two wrong moves)');
+  console.log('PASS PGlite: ranked games kept; ranked counter (the pays-nothing rule gone and mm_ranked_apply as before it, fast wins pay in full, a harder ticket after three in ten, never when eased or placing)');
+  console.log('PASS PGlite: ranked fair match (off changes nothing, placements row, easier after two real losses, weekly retune, underdog to Gold, widening search)');
+  console.log('PASS PGlite: fast wins (off changes nothing; three by turn 5 in ten games pay, the next pays nothing; slower wins, people, placements and losses as always)');
   console.log('Scope: single-process PostgreSQL; auth.uid is a test stub; no live writes, no concurrent-session proof.');
 } catch (error) {
   console.error('FAIL', error.message, error.detail ?? '', error.where ?? '', error.hint ?? '', error.position ?? '', error.routine ?? '');

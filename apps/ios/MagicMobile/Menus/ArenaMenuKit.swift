@@ -4,29 +4,40 @@ import SwiftUI
 /// slide-in Play panel, deck boxes and Options, drawn in the Arena board's glass, gold hairline and plaques over the 3D
 /// tavern room (docs/ARENA_STYLE.md, "Menus"). Every menu screen builds on these pieces.
 enum ArenaMenuStyle {
-    static let gold = Color(red: 0.98, green: 0.84, blue: 0.52)
-    static let text = ArenaGlass.text
-    static let dim = ArenaGlass.text.opacity(0.66)
-    static let ember = Color(red: 1, green: 0.50, blue: 0.30)
+    // The chosen look's (LookSkin); today's values stand there.
+    static var gold: Color { LookSkin.current.gold }
+    static var text: Color { LookSkin.current.text }
+    static var dim: Color { LookSkin.current.text.opacity(LookSkin.current.dimming) }
+    static var ember: Color { LookSkin.current.ember }
     /// The Play panel's lit seam.
-    static let seam = Color(red: 1, green: 0.52, blue: 0.20)
-    /// A win in gold, a loss in a muted rose (no web green and red).
-    static let win = Color(red: 0.98, green: 0.84, blue: 0.52)
-    static let loss = Color(red: 0.84, green: 0.56, blue: 0.53)
-    /// Engraved metal for the chosen emblem; a dull pewter for the rest.
-    static let metal = LinearGradient(colors: [Color(red: 1, green: 0.95, blue: 0.78), Color(red: 0.94, green: 0.75, blue: 0.42),
-                                               Color(red: 0.60, green: 0.39, blue: 0.14)], startPoint: .top, endPoint: .bottom)
-    static let pewter = LinearGradient(colors: [Color(red: 0.90, green: 0.87, blue: 0.80), Color(red: 0.58, green: 0.54, blue: 0.48)],
-                                       startPoint: .top, endPoint: .bottom)
+    static var seam: Color { LookSkin.current.seam }
+    static var win: Color { LookSkin.current.win }
+    static var loss: Color { LookSkin.current.loss }
+    static var metal: LinearGradient { LookSkin.current.metal }
+    static var pewter: LinearGradient { LookSkin.current.pewter }
     /// The chosen segment, row diamond or tab fill.
-    static let goldFill = LinearGradient(colors: [Color(red: 1, green: 0.88, blue: 0.56), Color(red: 0.80, green: 0.56, blue: 0.22)],
-                                         startPoint: .top, endPoint: .bottom)
+    static var goldFill: LinearGradient { LookSkin.current.goldFill }
+    static var onGold: Color { LookSkin.current.onGold }
+    static var orange: LinearGradient { LookSkin.current.orange }
+    static var orangeRim: Color { LookSkin.current.orangeRim }
+    /// A soft fill on the page: lighter on a dark page, darker on a light one.
+    static func veil(_ amount: Double) -> Color { (LookSkin.current.light ? LookSkin.current.text : .white).opacity(amount) }
+    /// Words over a dark foot of art, on every page.
+    static var onArt: Color { LookSkin.current.light ? Color(red: 1, green: 0.98, blue: 0.94) : LookSkin.current.text }
+    /// A dark hollow in a dark page (a search field); on a light page a faint one.
+    static func well(_ amount: Double) -> Color { LookSkin.current.light ? LookSkin.current.text.opacity(0.07) : .black.opacity(amount) }
+    /// What stands behind words to lift them off art: dark on a dark page, light on a light one.
+    static var shade: Color { LookSkin.current.light ? .white : .black }
+    /// A chosen word: white on a dark page, the page's own ink on a light one.
+    static var bright: Color { LookSkin.current.light ? LookSkin.current.text : .white }
+    /// Ember as a word, a small sign or the line under a chosen word. The Gate's ember is a pale gold that a light page swallows,
+    /// so there it is the gold its lines are drawn in.
+    static var emberWord: Color { LookSkin.current.light && LookSkin.look == .gate ? LookSkin.current.gold : LookSkin.current.ember }
+    /// The system's own parts on a page: the keyboard, the text cursor, a blur, the clock.
+    static var scheme: ColorScheme { LookSkin.current.light ? .light : .dark }
+    /// Laid over a blur of what you were doing, so words can be read on it.
+    static func haze(_ amount: Double) -> Color { LookSkin.current.light ? LookSkin.current.ground.opacity(0.8) : .black.opacity(amount) }
     static let barHeight: CGFloat = 46
-    /// The call to action's orange (Arena's Play), top to bottom.
-    static let orange = LinearGradient(stops: [.init(color: Color(red: 1, green: 0.70, blue: 0.29), location: 0),
-                                               .init(color: Color(red: 0.957, green: 0.478, blue: 0.11), location: 0.48),
-                                               .init(color: Color(red: 0.79, green: 0.26, blue: 0.05), location: 1)],
-                                       startPoint: .top, endPoint: .bottom)
     /// The main button's face, Ember (Caleb, 2026-12-30): fire glowing up through dark glass, brightest along the foot.
     static let emberGlass = LinearGradient(colors: [Color(red: 0.29, green: 0.08, blue: 0.04), Color(red: 0.56, green: 0.165, blue: 0.03)],
                                            startPoint: .top, endPoint: .bottom)
@@ -35,16 +46,17 @@ enum ArenaMenuStyle {
                                                       .init(color: Color(red: 0.89, green: 0.31, blue: 0.06), location: 0.48),
                                                       .init(color: Color(red: 0.89, green: 0.31, blue: 0.06).opacity(0), location: 0.78)],
                                               center: UnitPoint(x: 0.5, y: 1.12), startRadiusFraction: 0, endRadiusFraction: 0.95)
-    /// The thin warm rim around the orange.
-    static let orangeRim = Color(red: 1, green: 0.84, blue: 0.59).opacity(0.9)
-
     /// Arena's type: the serif display face for titles, names on plates and big numbers; a clean sans for labels, rows,
     /// captions and body (Caleb chose Arena's mix, 2026-10-22). From 17 pt up a size is a title; `title` sets a smaller
-    /// serif heading on purpose.
-    static func font(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font {
-        size >= 17 ? title(size, weight) : .system(size: size, weight: weight)
-    }
-    static func title(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font { .system(size: size, weight: weight, design: .serif) }
+    /// serif heading on purpose, `label` a larger plain word.
+    static func font(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font { size >= 17 ? title(size, weight) : label(size, weight) }
+    static func title(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font { LookSkin.current.title(size, weight) }
+    static func label(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font { LookSkin.current.label(size, weight) }
+    /// A small label on a menu page: no look writes one under 13 points.
+    static func small(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font { label(LookSkin.look == .today ? size : max(13, size), weight) }
+    /// A name on the foot of a picture, and the shade under it: a light look's ink can't be read on dark art.
+    static var caption: Color { LookSkin.current.light ? onArt : text }
+    static var captionShade: Color { LookSkin.current.light ? Color.black.opacity(0.82) : ArenaGlass.ground.opacity(0.95) }
 }
 
 /// The phone's safe area for Arena's full-table layers. Their dim ignores the safe area so it reaches every edge, so their
@@ -105,11 +117,15 @@ struct ArenaPeekButton: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             } else {
                 Button(String(localized: "View Battlefield")) { toggle() }
-                    .font(ArenaMenuStyle.font(13, .bold))
-                    .foregroundStyle(ArenaGlass.text)
-                    .padding(.horizontal, 14).frame(height: 32)
-                    .background(Capsule().fill(Color.black.opacity(0.55)))
-                    .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
+                    .font(ArenaMenuStyle.font(LookSkin.look == .today ? 13 : 15, .bold))
+                    .foregroundStyle(LookSkin.look == .today ? ArenaGlass.text : LookChip.words(on: false))
+                    .padding(.horizontal, 14).frame(height: LookSkin.look == .today ? 32 : 36)
+                    .background {
+                        if LookSkin.look == .today {
+                            Capsule().fill(ArenaMenuStyle.well(0.55)).overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
+                        } else { LookChip() }
+                    }
+                    .buttonStyle(BrandPressStyle())
                     .frame(minHeight: 44).contentShape(Rectangle())
                     .accessibilityIdentifier(identifier)
                     // Clear of the gear (top right in landscape): padded before it is placed, so it never widens the layer.
@@ -135,7 +151,7 @@ struct ArenaCaps: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: max(13, size + 2.5), weight: .semibold))
+            .font(ArenaMenuStyle.label(max(13, size + 2.5), .semibold))
             .foregroundStyle(ArenaMenuStyle.gold)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
@@ -149,10 +165,10 @@ struct ArenaEmblem: View {
     var lit = false
 
     var body: some View {
-        Image(systemName: symbol)
+        Image(sign: symbol)
             .font(.system(size: size, weight: .bold))
             .foregroundStyle(lit ? AnyShapeStyle(ArenaMenuStyle.metal) : AnyShapeStyle(ArenaMenuStyle.pewter))
-            .shadow(color: .black.opacity(0.9), radius: 0, y: 1)
+            .shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 0, y: 1)
             .shadow(color: lit ? ArenaMenuStyle.ember.opacity(0.6) : .clear, radius: 7)
             .opacity(lit ? 1 : 0.82)
             .accessibilityHidden(true)
@@ -230,8 +246,20 @@ struct MenuHeader: View {
     let profile: () -> Void
     let friends: () -> Void
     let settings: () -> Void
+    /// The page it stands over, for the looks that name it there; nil is Home.
+    var page: String? = nil
 
     var body: some View {
+        if LookSkin.look == .today {
+            today
+        } else {
+            LookHeader(model: LookHeaderModel(title: page ?? name, home: page == nil, name: name, rank: rank, rankTitle: rankTitle, friendsOnline: friendsOnline,
+                                              unread: unread, lit: lit, profile: profile, friends: friends, settings: settings))
+                .frame(height: ArenaMenuStyle.barHeight)
+        }
+    }
+
+    private var today: some View {
         HStack(spacing: 4) {
             Button { GameAudio.shared.play(.uiOpen); profile() } label: {
                 HStack(spacing: 9) {
@@ -240,7 +268,7 @@ struct MenuHeader: View {
                         Text(name).font(ArenaMenuStyle.title(17)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).accessibilityIdentifier("menu.brand")
                         if let rank { Text(rankTitle ?? rank.title).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.gold).lineLimit(1) }
                     }
-                    .shadow(color: .black.opacity(0.8), radius: 3)
+                    .shadow(color: ArenaMenuStyle.shade.opacity(0.8), radius: 3)
                 }
                 .frame(minHeight: ArenaMenuStyle.barHeight).contentShape(Rectangle())
             }
@@ -265,11 +293,17 @@ struct MenuIcon: View {
 
     var body: some View {
         Button { GameAudio.shared.play(.uiOpen); action() } label: {
-            Image(systemName: symbol).font(.system(size: 15.5, weight: .semibold)).foregroundStyle(lit ? ArenaMenuStyle.gold : ArenaMenuStyle.text)
-                .frame(width: 40, height: 40).background(Circle().fill(Color.white.opacity(0.09)))
+            Group {
+                if LookSkin.look == .today {
+                    Image(sign: symbol).font(.system(size: 15.5, weight: .semibold)).foregroundStyle(lit ? ArenaMenuStyle.gold : ArenaMenuStyle.text)
+                        .frame(width: 40, height: 40).background(Circle().fill(ArenaMenuStyle.veil(0.09)))
+                } else {
+                    LookIconFace(symbol: symbol, lit: lit).frame(width: 40, height: 40)
+                }
+            }
                 .overlay(alignment: .topTrailing) {
                     if badge > 0 {
-                        Text("\(badge)").font(.system(size: 12, weight: .bold)).foregroundStyle(Color(red: 0.03, green: 0.13, blue: 0.05)).monospacedDigit()
+                        Text("\(badge)").font(ArenaMenuStyle.small(12, .bold)).foregroundStyle(Color(red: 0.03, green: 0.13, blue: 0.05)).monospacedDigit()
                             .padding(.horizontal, 5).frame(minWidth: 19, minHeight: 19).background(Capsule().fill(Color(red: 0.50, green: 0.88, blue: 0.55))).offset(x: 4, y: -4)
                     } else if new { ArenaUnreadPip().offset(x: -2, y: 3) }
                 }
@@ -296,15 +330,25 @@ struct ArenaTopBar: View {
     var downloads: (() -> Void)? = nil
     /// The utility a panel is open for (Options, news, downloads, messages) lights instead of a tab.
     var lit: String? = nil
+    /// A page inside a tab (the leaderboard, the collection): a look heads it once, with the way back, not under the tab's name.
+    var inner: (title: String, back: () -> Void)? = nil
     let settings: () -> Void
 
     var body: some View {
         Group { if compact { upright } else { wide } }.accessibilityElement(children: .contain)
     }
 
-    private var upright: some View {
+    @ViewBuilder private var upright: some View {
+        if let inner, LookSkin.look != .today {
+            LookPanelHead(model: LookPanelHeadModel(title: inner.title, back: nil, close: inner.back, closeIdentifier: "lobby.back"))
+        } else {
+            head
+        }
+    }
+
+    private var head: some View {
         MenuHeader(name: name, rank: rank, rankTitle: rankTitle, friendsOnline: friendsOnline, unread: unread, lit: lit,
-                   profile: { select(.profile) }, friends: { messages?() }, settings: settings)
+                   profile: { select(.profile) }, friends: { messages?() }, settings: settings, page: selected == .home ? nil : selected?.title)
     }
 
     private var wide: some View {
@@ -349,8 +393,8 @@ struct ArenaTabButton: View {
             select(tab)
         } label: {
             VStack(spacing: compact ? 5 : 2) {
-                Image(systemName: lit ? tab.symbol : tab.line).font(.system(size: compact ? 20 : 16, weight: .medium)).frame(height: compact ? 24 : 20)
-                Text(tab.title).font(.system(size: compact ? 11.5 : 10, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                Image(sign: lit ? tab.symbol : tab.line).font(.system(size: compact ? 20 : 16, weight: .medium)).frame(height: compact ? 24 : 20)
+                Text(tab.title).font(ArenaMenuStyle.label(compact ? 11.5 : 10, .semibold)).lineLimit(1).minimumScaleFactor(0.8)
             }
             .foregroundStyle(lit ? ArenaMenuStyle.gold : ArenaMenuStyle.text.opacity(0.6))
             .shadow(color: lit ? ArenaMenuStyle.ember.opacity(0.75) : .clear, radius: 9)
@@ -371,6 +415,14 @@ struct ArenaBottomBar: View {
     static let height: CGFloat = 56
 
     var body: some View {
+        if LookSkin.look == .today {
+            today
+        } else {
+            LookTabBar(selected: selected, select: select).frame(height: Self.height).accessibilityElement(children: .contain)
+        }
+    }
+
+    private var today: some View {
         HStack(spacing: 0) {
             ForEach([ArenaMenuTab.home, .decks, .tables, .ranked, .profile]) { ArenaTabButton(tab: $0, lit: selected == $0, compact: true, select: select) }
         }
@@ -421,6 +473,16 @@ struct ArenaButtonFace<Label: View>: View {
     @Environment(\.brandAmbientMotion) private var ambient
 
     var body: some View {
+        if LookSkin.look == .today {
+            today
+        } else {
+            LookMenuButton(model: LookMenuButtonModel(kind: kind, font: font, pressed: pressed, enabled: isEnabled, fills: fills, inset: inset, pad: pad, play: shine),
+                           label: AnyView(label))
+                .contentShape(Rectangle())
+        }
+    }
+
+    @ViewBuilder private var today: some View {
         // Off, the call to action is the quiet dark pill, dimmed: fire without colour looked like a grey bruise.
         let kind: ArenaButtonKind = self.kind == .primary && !isEnabled ? .secondary : self.kind
         let lit = kind == .primary
@@ -601,8 +663,14 @@ struct ArenaCloseButton: View {
             GameAudio.shared.play(.uiBack)
             action()
         } label: {
-            Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).foregroundStyle(ArenaMenuStyle.text)
-                .frame(width: 40, height: 40).background(Circle().fill(Color.white.opacity(0.09)))
+            Group {
+                if LookSkin.look == .today {
+                    Image(sign: "xmark").font(.system(size: 15, weight: .bold)).foregroundStyle(ArenaMenuStyle.text)
+                        .frame(width: 40, height: 40).background(Circle().fill(ArenaMenuStyle.veil(0.09)))
+                } else {
+                    LookIconFace(symbol: "xmark")
+                }
+            }
                 .frame(width: 48, height: 48).contentShape(Rectangle())
         }
         .buttonStyle(BrandPressStyle())
@@ -630,14 +698,20 @@ struct ArenaSegmented<Value: Hashable>: View {
                     GameAudio.shared.play(.uiTap)
                     selection = option.value
                 } label: {
-                    Text(option.label)
-                        .font(ArenaMenuStyle.font(14, on ? .bold : .semibold))
-                        .foregroundStyle(on ? ArenaMenuStyle.text : ArenaMenuStyle.dim)
-                        .lineLimit(1).minimumScaleFactor(0.7)
+                    Group {
+                        if LookSkin.look == .today {
+                            Text(option.label)
+                                .font(ArenaMenuStyle.font(14, on ? .bold : .semibold))
+                                .foregroundStyle(on ? ArenaMenuStyle.text : ArenaMenuStyle.dim)
+                                .lineLimit(1).minimumScaleFactor(0.7)
+                        } else {
+                            LookWord(title: option.label, on: on, size: 15)
+                        }
+                    }
                         .padding(.horizontal, 4)
                         .frame(minWidth: 32, maxWidth: stretch ? .infinity : nil)
                         .frame(height: 40)
-                        .overlay(alignment: .bottom) { ArenaTabBar(on: on) }
+                        .overlay(alignment: .bottom) { if LookSkin.look == .today { ArenaTabBar(on: on) } }
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
@@ -647,7 +721,7 @@ struct ArenaSegmented<Value: Hashable>: View {
             }
             if !stretch { Spacer(minLength: 0) }
         }
-        .overlay(alignment: .bottom) { Rectangle().fill(ArenaGlass.hairline).frame(height: 1).opacity(0.35).offset(y: -2) }
+        .overlay(alignment: .bottom) { if LookSkin.look == .today { Rectangle().fill(ArenaGlass.hairline).frame(height: 1).opacity(0.35).offset(y: -2) } }
         .animation(.easeOut(duration: 0.16), value: selection)
     }
 }
@@ -705,13 +779,13 @@ struct ArenaOptionRow: View {
                     Text(value).font(ArenaMenuStyle.font(13, .bold)).foregroundStyle(ArenaMenuStyle.gold).lineLimit(1)
                 }
                 if chevron {
-                    Image(systemName: "chevron.right").font(.system(size: 11, weight: .heavy)).foregroundStyle(ArenaMenuStyle.gold.opacity(0.8))
+                    Image(sign: "chevron.right").font(.system(size: 11, weight: .heavy)).foregroundStyle(ArenaMenuStyle.gold.opacity(0.8))
                 }
             }
             .padding(.horizontal, 4)
             .padding(.vertical, 4)
             .frame(maxWidth: .infinity, minHeight: detail == nil ? 38 : 46, alignment: .leading)
-            .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1) }
+            .overlay(alignment: .top) { Rectangle().fill(ArenaMenuStyle.veil(0.07)).frame(height: 1) }
             .contentShape(Rectangle())
         }
         .buttonStyle(BrandPressStyle())
@@ -732,7 +806,7 @@ struct ArenaCheckbox: View {
     var body: some View {
         HStack(spacing: 12) {
             // The name alone; the explanation is VoiceOver's hint (AGENTS.md: no secondary labels).
-            Text(title).font(.system(size: 16, weight: .medium)).foregroundStyle(ArenaMenuStyle.text)
+            Text(title).font(ArenaMenuStyle.label(16, .medium)).foregroundStyle(ArenaMenuStyle.text)
                 .lineLimit(2).minimumScaleFactor(0.85)
             Spacer(minLength: 8)
             SettingSwitchFace(isOn: isOn)
@@ -764,7 +838,10 @@ struct ArenaSlider: View {
             let knob: CGFloat = 16
             let travel = max(proxy.size.width - knob, 1)
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.14)).frame(height: 3)
+                if LookSkin.look != .today {
+                    LookSlider(fraction: fraction)
+                } else {
+                Capsule().fill(ArenaMenuStyle.veil(0.14)).frame(height: 3)
                 Capsule().fill(LinearGradient(colors: [Color(red: 1, green: 0.66, blue: 0.32), ArenaMenuStyle.ember], startPoint: .leading, endPoint: .trailing))
                     .frame(width: knob / 2 + travel * fraction, height: 3)
                 Rectangle()
@@ -774,6 +851,7 @@ struct ArenaSlider: View {
                     .shadow(color: .black.opacity(0.6), radius: 2, y: 1)
                     .frame(width: knob, height: knob)
                     .offset(x: travel * fraction)
+                }
             }
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
@@ -839,11 +917,11 @@ struct ArenaStepper: View {
             GameAudio.shared.play(.uiTap)
             action()
         } label: {
-            Image(systemName: symbol)
+            Image(sign: symbol)
                 .font(.system(size: 11, weight: .heavy))
                 .foregroundStyle(ArenaMenuStyle.text)
                 .frame(width: 28, height: 28)
-                .background(Circle().fill(Color.white.opacity(0.06)))
+                .background(Circle().fill(ArenaMenuStyle.veil(0.06)))
                 .overlay(Circle().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
                 .opacity(enabled ? 1 : 0.35)
                 .frame(width: compact ? 36 : 44, height: 44)
@@ -863,7 +941,7 @@ struct ArenaSearchField: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.dim)
+            Image(sign: "magnifyingglass").font(.system(size: 13, weight: .bold)).foregroundStyle(ArenaMenuStyle.dim)
             field
                 .font(ArenaMenuStyle.font(14, .medium))
                 .foregroundStyle(ArenaMenuStyle.text)
@@ -873,7 +951,7 @@ struct ArenaSearchField: View {
                 .accessibilityIdentifier(identifier ?? placeholder)
             if !text.isEmpty {
                 Button { text = "" } label: {
-                    Image(systemName: "xmark.circle.fill").font(.system(size: 14)).foregroundStyle(ArenaMenuStyle.dim)
+                    Image(sign: "xmark.circle.fill").font(.system(size: 14)).foregroundStyle(ArenaMenuStyle.dim)
                         .frame(width: 30, height: 30).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -882,7 +960,7 @@ struct ArenaSearchField: View {
         }
         .padding(.horizontal, 12)
         .frame(height: 34)
-        .background(Capsule().fill(Color.black.opacity(0.55)))
+        .background(Capsule().fill(ArenaMenuStyle.well(0.55)))
         .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 1).opacity(0.7))
         .frame(minHeight: 44)
         // A tap anywhere on the capsule starts typing, not only on the words.
@@ -924,13 +1002,13 @@ struct ArenaSectionHeader: View {
     private func label(chevron: Bool) -> some View {
         HStack(spacing: 8) {
             if chevron {
-                Image(systemName: "chevron.down")
+                Image(sign: "chevron.down")
                     .font(.system(size: 11, weight: .heavy))
                     .rotationEffect(.degrees(collapsed?.wrappedValue == true ? -90 : 0))
                     .foregroundStyle(ArenaMenuStyle.gold)
             }
             Text(title).font(ArenaMenuStyle.font(18, .bold)).foregroundStyle(ArenaMenuStyle.text)
-                .shadow(color: .black, radius: 2)
+                .shadow(color: ArenaMenuStyle.shade, radius: 2)
             if let count {
                 Text("\(count)").font(ArenaMenuStyle.font(13, .bold)).foregroundStyle(ArenaMenuStyle.dim).monospacedDigit()
             }
@@ -950,8 +1028,11 @@ struct ArenaRoomBackdrop: View {
 
     var body: some View {
         ZStack {
-            BrandBackdrop(cards: false)
-            if dim > 0 { Color.black.opacity(dim) }
+            // The room is dark: a light look has its own ground there.
+            if LookSkin.current.light { ArenaGlass.ground } else {
+                BrandBackdrop(cards: false)
+                if dim > 0 { Color.black.opacity(dim) }
+            }
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
@@ -971,7 +1052,7 @@ struct ArenaCard: ViewModifier {
             .padding(.horizontal, onPage ? 0 : padding).padding(.vertical, onPage ? min(8, padding) : padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .foregroundStyle(ArenaMenuStyle.text)
-            .background { if !onPage { RoundedRectangle(cornerRadius: max(cornerRadius, 20), style: .continuous).fill(Color.white.opacity(0.045)) } }
+            .background { if !onPage { RoundedRectangle(cornerRadius: max(cornerRadius, 20), style: .continuous).fill(ArenaMenuStyle.veil(0.045)) } }
     }
 }
 
@@ -1004,9 +1085,12 @@ private struct ArenaAccessibilityValue: ViewModifier {
 struct ArenaScrollFade: View {
     var depth: CGFloat = 36
     var top: CGFloat = 0
+    /// Nothing shows this far down: a title stands there.
+    var clear: CGFloat = 0
 
     var body: some View {
         VStack(spacing: 0) {
+            if clear > 0 { Color.clear.frame(height: clear) }
             if top > 0 { LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: top) }
             Color.black
             LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: depth)
@@ -1025,12 +1109,18 @@ struct ArenaPillSwitch<Value: Hashable>: View {
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
+        if LookSkin.look == .today { pill } else {
+            LookWordRow(label: label, options: options.map { ($0.value, $0.label, $0.identifier) }, selection: $selection).opacity(isEnabled ? 1 : 0.5)
+        }
+    }
+
+    private var pill: some View {
         let index = max(0, options.firstIndex { $0.value == selection } ?? 0)
-        GeometryReader { geometry in
+        return GeometryReader { geometry in
             let inner = geometry.size.width - 6
             let width = inner / CGFloat(max(1, options.count))
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.12))
+                Capsule().fill(ArenaMenuStyle.veil(0.12))
                     .frame(width: width, height: geometry.size.height - 6)
                     .offset(x: 3 + width * CGFloat(index))
                     .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.72), value: index)
@@ -1044,7 +1134,7 @@ struct ArenaPillSwitch<Value: Hashable>: View {
                             selection = option.value
                         } label: {
                             HStack(spacing: 6) {
-                                if let symbol = option.symbol { Image(systemName: symbol).font(.system(size: 12, weight: .bold)) }
+                                if let symbol = option.symbol { Image(sign: symbol).font(.system(size: 12, weight: .bold)) }
                                 Text(option.label).lineLimit(1).minimumScaleFactor(0.7)
                             }
                             .font(ArenaMenuStyle.font(13, .bold))
@@ -1062,7 +1152,7 @@ struct ArenaPillSwitch<Value: Hashable>: View {
             }
         }
         .frame(height: 40)
-        .background(Capsule().fill(Color.white.opacity(0.055)))
+        .background(Capsule().fill(ArenaMenuStyle.veil(0.055)))
         .opacity(isEnabled ? 1 : 0.5)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
@@ -1082,10 +1172,14 @@ struct ArenaSeatAvatar: View {
 
     var body: some View {
         Group {
-            if let name {
+            if LookSkin.look != .today {
+                LookSeat(name: name, seat: seat % 4, size: size).overlay(alignment: .bottomTrailing) {
+                    if let connected { Circle().fill(connected ? FriendOnlineDot.color : ArenaMenuStyle.dim).frame(width: 10, height: 10).offset(x: 2, y: 2) }
+                }
+            } else if let name {
                 let colour = Color(hex: Self.colours[seat % 4])
                 Text(name.trimmingCharacters(in: .whitespaces).first.map { String($0).uppercased() } ?? "?")
-                    .font(.system(size: size > 34 ? size * 0.44 : min(15, size * 0.47), weight: .bold, design: .serif)).foregroundStyle(Color(hex: 0x1C120A))
+                    .font(ArenaMenuStyle.title(size > 34 ? size * 0.44 : min(15, size * 0.47))).foregroundStyle(Color(hex: 0x1C120A))
                     .frame(width: size, height: size)
                     .background(Circle().fill(RadialGradient(colors: [Color.white.opacity(0.53), .clear], center: UnitPoint(x: 0.35, y: 0.3),
                                                              startRadius: 0, endRadius: size * 14 / 34)).background(Circle().fill(colour)))
@@ -1099,7 +1193,7 @@ struct ArenaSeatAvatar: View {
                         }
                     }
             } else {
-                Circle().strokeBorder(Color.white.opacity(0.3), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])).frame(width: size, height: size)
+                Circle().strokeBorder(ArenaMenuStyle.veil(0.3), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])).frame(width: size, height: size)
             }
         }
         .accessibilityHidden(true)
@@ -1124,10 +1218,11 @@ struct ArenaRuleChip: View {
     }
 
     var body: some View {
-        let face = Text(text).font(.system(size: small ? 11.5 : 14.5, weight: .semibold)).lineLimit(1).fixedSize()
-            .foregroundStyle(on ? Color(red: 0.11, green: 0.06, blue: 0.03) : ArenaMenuStyle.text.opacity(0.86))
+        let classic = LookSkin.look == .today
+        let face = Text(text).font(ArenaMenuStyle.label(small ? (classic ? 11.5 : 13) : 14.5, .semibold)).lineLimit(1).fixedSize()
+            .foregroundStyle(!classic ? LookChip.words(on: on) : on ? Color(red: 0.11, green: 0.06, blue: 0.03) : ArenaMenuStyle.text.opacity(0.86))
             .padding(.horizontal, small ? 9 : 14).padding(.vertical, small ? 5 : 9)
-            .background(Capsule().fill(on ? AnyShapeStyle(ArenaMenuStyle.goldFill) : AnyShapeStyle(Color.white.opacity(0.08))))
+            .lookChip(on: on) { Capsule().fill(on ? AnyShapeStyle(ArenaMenuStyle.goldFill) : AnyShapeStyle(ArenaMenuStyle.veil(0.08))) }
         if let toggle {
             Button { GameAudio.shared.play(.uiTap); toggle() } label: { face }
                 .buttonStyle(BrandPressStyle())

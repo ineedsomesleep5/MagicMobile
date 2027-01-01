@@ -122,10 +122,10 @@ struct DeckStudioEDHRECPanel: View {
     var body: some View {
         VStack(spacing: 12) {
             if model.resolving {
-                HStack(spacing: 12) { ProgressView(); Text("Opening EDHREC").font(.system(size: 15)).foregroundStyle(ArenaMenuStyle.dim); Spacer(); Button("Cancel") { model.pause() }.foregroundStyle(ArenaMenuStyle.gold) }
+                HStack(spacing: 12) { ProgressView(); Text("Opening EDHREC").font(ArenaMenuStyle.label(15)).foregroundStyle(ArenaMenuStyle.dim); Spacer(); Button("Cancel") { model.pause() }.foregroundStyle(ArenaMenuStyle.gold) }
                     .frame(minHeight: 44)
             }
-            if let error = model.error { Text(error).font(.system(size: 14)).foregroundStyle(DeckStudioPalette.warning).frame(maxWidth: .infinity, alignment: .leading) }
+            if let error = model.error { Text(error).font(ArenaMenuStyle.label(14)).foregroundStyle(DeckStudioPalette.warning).frame(maxWidth: .infinity, alignment: .leading) }
             if let webView = model.webView {
                 EDHRECControls(model: model, commanders: leaders, full: false, toggle: { GameAudio.shared.play(.uiOpen); full = true })
                 DeckStudioWebSurface(webView: webView, active: !full)
@@ -142,7 +142,7 @@ struct DeckStudioEDHRECPanel: View {
                     EDHRECControls(model: model, commanders: leaders, full: true, toggle: { GameAudio.shared.play(.uiBack); full = false })
                         .padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 4)
                 }
-                .background(ArenaGlass.ground.ignoresSafeArea())
+                .background(PageGround(page: .sheet))
                 .binderOverlayHost()
                 .modifier(leaving(in: true))
             }
@@ -169,9 +169,9 @@ struct DeckStudioEDHRECPanel: View {
             }
             DisclosureGroup("What EDHREC sees") {
                 Text("Scryfall gets the commander's name to find its page, then EDHREC and its providers get your visit and IP address. MagicMobile sends no deck and reads nothing from the site. Its cookies are dropped when you close it.")
-                    .font(.system(size: 14)).foregroundStyle(ArenaMenuStyle.dim)
+                    .font(ArenaMenuStyle.label(14)).foregroundStyle(ArenaMenuStyle.dim)
             }
-            .font(.system(size: 15, weight: .medium))
+            .font(ArenaMenuStyle.label(15, .medium))
         }
     }
 }
@@ -183,9 +183,9 @@ struct ShowcaseHeadline: View {
     var body: some View {
         ArenaArt(name: name, variant: .inspection, focus: 0.2).frame(height: 170)
             .overlay(alignment: .bottomLeading) {
-                Text(title ?? name).font(ArenaMenuStyle.title(23)).foregroundStyle(ArenaMenuStyle.text).shadow(color: .black, radius: 4, y: 1).padding(16)
+                Text(title ?? name).font(ArenaMenuStyle.title(23)).foregroundStyle(ArenaMenuStyle.caption).shadow(color: LookSkin.current.light ? .black.opacity(0.6) : ArenaMenuStyle.shade, radius: 4, y: 1).padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(LinearGradient(colors: [.clear, ArenaGlass.ground.opacity(0.9)], startPoint: .top, endPoint: .bottom))
+                    .background(LinearGradient(colors: [.clear, ArenaMenuStyle.captionShade], startPoint: .top, endPoint: .bottom))
             }
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
@@ -210,7 +210,7 @@ private struct EDHRECControls: View {
     var body: some View {
         HStack(spacing: 2) {
             if full {
-                Button(action: toggle) { Label("Deck", systemImage: "chevron.down") }.buttonStyle(ArenaButtonStyle(kind: .primary, compact: true, fontSize: 16))
+                Button(action: toggle) { Label("Deck", sign: "chevron.down") }.buttonStyle(ArenaButtonStyle(kind: .primary, compact: true, fontSize: 16))
                     .accessibilityLabel("Back to your deck").accessibilityIdentifier("deckStudio.edhrec.exitFull")
                 Spacer(minLength: 0)
             }
@@ -227,14 +227,14 @@ private struct EDHRECControls: View {
             } label: { face("ellipsis") }
             if !full {
                 Spacer(minLength: 0)
-                Button(action: toggle) { Label("Full screen", systemImage: "arrow.up.left.and.arrow.down.right") }
+                Button(action: toggle) { Label("Full screen", sign: "arrow.up.left.and.arrow.down.right") }
                     .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true, fontSize: 15)).accessibilityIdentifier("deckStudio.edhrec.full")
             }
         }
     }
 
     private func face(_ name: String) -> some View {
-        Image(systemName: name).font(.system(size: 17, weight: .semibold)).foregroundStyle(ArenaMenuStyle.text).frame(width: 44, height: 44).contentShape(Rectangle())
+        Image(sign: name).font(.system(size: 17, weight: .semibold)).foregroundStyle(ArenaMenuStyle.text).frame(width: 44, height: 44).contentShape(Rectangle())
     }
     private func symbol(_ name: String, _ label: String, _ action: @escaping () -> Void) -> some View {
         Button { GameAudio.shared.play(.uiTap); action() } label: { face(name) }.buttonStyle(FadedWhenOff()).accessibilityLabel(label)
