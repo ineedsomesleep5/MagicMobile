@@ -193,7 +193,7 @@ struct InnPermanent: View {
             if sick { disc(size) { Image("inn-hourglass").resizable() } }
             ForEach(Array(shown.enumerated()), id: \.offset) { _, icon in
                 if icon.textBadge != nil {
-                    disc(size) { Image(systemName: "person.2.fill").resizable().scaledToFit() }
+                    disc(size) { Image(sign: "person.2.fill").resizable().scaledToFit() }
                 } else if let name = XmageCardIcon.assetName(for: icon.iconType), let image = UIImage(named: name) {
                     disc(size) { Image(uiImage: image).renderingMode(.template).resizable().scaledToFit() }
                 }
@@ -288,7 +288,7 @@ struct InnPermanent: View {
         let size = min(34, max(20, min(model.size.width * 0.32, strip.height * 0.8)))
         return Circle().fill(InnStyle.brass)
             .background(Circle().fill(InnStyle.outline).padding(-1.5))
-            .overlay { Image(systemName: "checkmark").font(.system(size: size * 0.52, weight: .black)).foregroundStyle(Color(hex: 0x3A1608)) }
+            .overlay { Image(sign: "checkmark").font(.system(size: size * 0.52, weight: .black)).foregroundStyle(Color(hex: 0x3A1608)) }
             .frame(width: size, height: size)
             .offset(y: model.seen == .whole ? -model.size.height * 0.06 : (strip.top ? -1 : 1) * (model.size.height - strip.height) / 2)
     }

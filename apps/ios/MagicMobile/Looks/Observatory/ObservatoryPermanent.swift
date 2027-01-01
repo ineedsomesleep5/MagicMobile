@@ -174,7 +174,7 @@ struct ObservatoryPermanent: View {
 
     @ViewBuilder private func keyword(_ icon: XmageCardIcon) -> some View {
         if icon.textBadge != nil {
-            Image(systemName: "person.2.fill").font(.system(size: tile.keyword * 0.72, weight: .bold)).foregroundStyle(ObservatoryStyle.title)
+            Image(sign: "person.2.fill").font(.system(size: tile.keyword * 0.72, weight: .bold)).foregroundStyle(ObservatoryStyle.title)
                 .frame(height: tile.keyword)
         } else if let name = CardImageURL.xmageIconAssetName(for: icon.iconType), let image = UIImage(named: name) {
             Image(uiImage: image).renderingMode(.template).resizable().scaledToFit().foregroundStyle(ObservatoryStyle.title)

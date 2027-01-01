@@ -32,7 +32,7 @@ struct ObservatoryStage: View {
                     if let bracket = model.deck?.bracket { LookStageButton(role: .bracket, model: model) { Text(bracket.name).foregroundStyle(ObservatoryStyle.brassBright) } }
                     LookStageButton(role: .change, model: model) {
                         HStack(spacing: 6) {
-                            Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 13, weight: .bold))
+                            Image(sign: "arrow.triangle.2.circlepath").font(.system(size: 13, weight: .bold))
                             Text(String(localized: "Change deck"))
                         }
                         .foregroundStyle(ObservatoryStyle.title)
@@ -264,7 +264,7 @@ struct ObservatoryProfileStage: View {
                     LookProfileButton(role: .title, model: model) {
                         HStack(spacing: 7) {
                             Text(model.title ?? String(localized: "Title")).font(ObservatoryStyle.label(17, .bold)).lineLimit(1).minimumScaleFactor(13 / 17)
-                            Image(systemName: "pencil").font(.system(size: 14, weight: .bold))
+                            Image(sign: "pencil").font(.system(size: 14, weight: .bold))
                         }
                         .foregroundStyle(ObservatoryStyle.brassBright)
                     }

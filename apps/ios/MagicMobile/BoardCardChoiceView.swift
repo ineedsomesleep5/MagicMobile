@@ -435,8 +435,9 @@ struct BoardCardChoiceView: View {
                 }
                 Spacer(minLength: 0)
             }
+            .padding(.vertical, LookSkin.look == .today ? 0 : 8)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .padding(.horizontal, 10)
+            .padding(.horizontal, LookSkin.look == .today ? 10 : 18)
             .background { if LookSkin.look == .today { RoundedRectangle(cornerRadius: 8).fill(background) } else { LookRow(state: isSelected ? .chosen : .plain) } }
             .overlay { if arena && LookSkin.look == .today { RoundedRectangle(cornerRadius: 8).strokeBorder(ArenaGlass.hairline, lineWidth: 0.8) } }
             .foregroundStyle(arena ? ArenaGlass.text : .primary)

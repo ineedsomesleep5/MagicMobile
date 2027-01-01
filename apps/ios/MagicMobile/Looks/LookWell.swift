@@ -16,7 +16,7 @@ struct LookWell: View {
             else { shape(Color(hex: 0xFFFBF2), edge: LookSkin.current.text.opacity(0.55), width: 1.4) }
         case .tavern:
             if round {
-                Circle().fill(InnStyle.leather).overlay(Circle().strokeBorder(InnStyle.brass, lineWidth: 1.5)).overlay { dimmed(Circle()) }
+                InnBoss(pressed: pressed)
             } else {
                 // A groove cut into the wood: dark above, a lit lip below.
                 let groove = RoundedRectangle(cornerRadius: 11, style: .continuous)

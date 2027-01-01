@@ -466,7 +466,7 @@ struct TableChatPanel: View {
     private func choice(_ title: LocalizedStringKey, on: Bool = false, danger: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title).font(ArenaMenuStyle.font(17, .semibold)).foregroundStyle(ArenaMenuStyle.text)
-                .frame(maxWidth: .infinity, minHeight: 48).background(LookRow(state: danger ? .danger : on ? .chosen : .plain)).contentShape(Rectangle())
+                .padding(.horizontal, 18).padding(.vertical, 10).frame(maxWidth: .infinity, minHeight: 48).background(LookRow(state: danger ? .danger : on ? .chosen : .plain)).contentShape(Rectangle())
         }
         .buttonStyle(BrandPressStyle()).accessibilityAddTraits(on ? .isSelected : [])
     }

@@ -4,7 +4,7 @@ import XCTest
 
 /// Every look but today's draws its own icons (Looks/LookSkin.swift, `LookGlyph`), so a new symbol needs a drawing too.
 final class LookGlyphTests: XCTestCase {
-    private let app = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("MagicMobile")
+    private let app = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("MagicMobile")
 
     private func sources() throws -> [(String, String)] {
         let files = try XCTUnwrap(FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil)).compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
@@ -34,7 +34,10 @@ final class LookGlyphTests: XCTestCase {
     }
 
     func testNoViewShowsASystemSymbolPastTheLooks() throws {
-        let around = try sources().filter { $0.0 != "LookSkin.swift" && $0.1.contains("Image(systemName:") && !$0.1.contains("UIImage(systemName:") }.map(\.0)
+        let system = try NSRegularExpression(pattern: "\\b(UI)?Image\\(systemName:")
+        // LookSkin is the one door; GameLogPresentation draws a mana symbol whose picture is missing offline.
+        let around = try sources().filter { !["LookSkin.swift", "GameLogPresentation.swift"].contains($0.0) }
+            .filter { system.firstMatch(in: $0.1, range: NSRange($0.1.startIndex..., in: $0.1)) != nil }.map(\.0)
         XCTAssertEqual(around, [], "Write Image(sign:) instead")
     }
 }

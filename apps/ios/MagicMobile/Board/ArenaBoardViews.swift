@@ -598,14 +598,16 @@ struct ArenaOpponentHandFan: View {
     var body: some View {
         let shown = min(count, 12)
         // A few cards still fan out past the medallion in front of them.
-        let pitch = !spreads ? min(self.pitch, shown > 1 ? 37 / CGFloat(shown - 1) : 0) : shown > 1 ? max(self.pitch, card.width * 1.8 / CGFloat(shown - 1)) : 0
+        let pitch = !spreads ? min(self.pitch, shown > 1 ? self.pitch * 2.5 / CGFloat(shown - 1) : 0) : shown > 1 ? max(self.pitch, card.width * 1.8 / CGFloat(shown - 1)) : 0
+        // Beside the medallion the outer cards may lean only so far: on their other side lie the piles.
+        let lean = spreads ? 4 : min(4, 16 / CGFloat(max(shown - 1, 1)))
         ZStack {
             ForEach(0..<shown, id: \.self) { index in
                 let offset = CGFloat(index) - CGFloat(shown - 1) / 2
                 ArenaCardBack()
                     .frame(width: card.width, height: card.height)
-                    .rotationEffect(.degrees(180 - Double(offset) * 4))
-                    .offset(x: offset * pitch, y: -offset * offset * 0.9)
+                    .rotationEffect(.degrees(180 - Double(offset * lean)))
+                    .offset(x: offset * pitch, y: -offset * offset * 0.225 * lean)
                     .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
             }
         }
@@ -3215,10 +3217,20 @@ struct ArenaGameResultView: View {
                     .contentShape(Rectangle())
                     .onTapGesture { settle() }
                 }
-                Button(peeking ? String(localized: "Back") : String(localized: "View Battlefield")) {
-                    withAnimation(.easeOut(duration: 0.2)) { peeking.toggle() }
+                Group {
+                    if LookSkin.look != .today, !landscape, !peeking {
+                        // A look's scene fills the head of the page, so only an eye stands over it.
+                        Button { withAnimation(.easeOut(duration: 0.2)) { peeking = true } } label: {
+                            LookIconFace(symbol: "eye.fill").frame(width: 44, height: 44).contentShape(Rectangle())
+                        }
+                        .buttonStyle(BrandPressStyle()).accessibilityLabel(String(localized: "View Battlefield"))
+                    } else {
+                        Button(peeking ? String(localized: "Back") : String(localized: "View Battlefield")) {
+                            withAnimation(.easeOut(duration: 0.2)) { peeking.toggle() }
+                        }
+                        .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true))
+                    }
                 }
-                .buttonStyle(ArenaButtonStyle(kind: .secondary, compact: true))
                 .accessibilityIdentifier("board.result.viewBattlefield")
                 .padding(.top, landscape ? 6 : 50)
                 .padding(.trailing, landscape ? 120 : 16)

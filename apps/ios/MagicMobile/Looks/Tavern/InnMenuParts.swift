@@ -131,8 +131,7 @@ struct InnIcon: View {
         if let name = Self.own[symbol] {
             Image(name).resizable().frame(width: size, height: size)
         } else {
-            let line = symbol.replacingOccurrences(of: ".fill", with: "")
-            Image(systemName: UIImage(systemName: line) == nil ? symbol : line).font(.system(size: size * 0.8, weight: .medium))
+            Image(sign: LookGlyph.line(symbol)).font(.system(size: size * 0.8, weight: .medium))
         }
     }
 }
