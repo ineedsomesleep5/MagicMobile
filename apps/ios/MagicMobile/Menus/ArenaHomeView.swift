@@ -225,30 +225,30 @@ struct HomeFeatureView: View {
     let feature: ArenaFeature
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        let light = LookSkin.current.light, shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
         Button { GameAudio.shared.play(.uiOpen); feature.action() } label: {
             ZStack(alignment: .bottomLeading) {
                 ArenaFocusedArt(art: feature.art)
-                LinearGradient(stops: [.init(color: .clear, location: 0.42), .init(color: ArenaGlass.ground.opacity(0.85), location: 1)], startPoint: .top, endPoint: .bottom)
+                LinearGradient(stops: [.init(color: .clear, location: 0.42), .init(color: light ? ArenaMenuStyle.captionShade : ArenaGlass.ground.opacity(0.85), location: 1)], startPoint: .top, endPoint: .bottom)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(feature.kicker).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaMenuStyle.gold).lineLimit(1)
+                    Text(feature.kicker).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(light ? ArenaMenuStyle.caption.opacity(0.88) : ArenaMenuStyle.gold).lineLimit(1)
                     Text(feature.title).font(ArenaMenuStyle.title(26)).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.leading)
                 }
-                .shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 4).padding(.leading, 18).padding(.trailing, 90).padding(.bottom, 14)
+                .shadow(color: .black.opacity(0.9), radius: 4).padding(.leading, 18).padding(.trailing, 90).padding(.bottom, 14)
             }
             .overlay(alignment: .topTrailing) {
                 if let countdown = feature.countdown {
                     TimelineView(CountdownSchedule(end: countdown.at)) { context in
                         VStack(alignment: .trailing, spacing: 0) {
-                            Text(countdown.label).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.text.opacity(0.9))
+                            Text(countdown.label).font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.caption.opacity(0.9))
                             Text(HomeEvent.countdownText(countdown.at.timeIntervalSince(context.date))).font(ArenaMenuStyle.title(20)).monospacedDigit()
                         }
-                        .fixedSize().shadow(color: ArenaMenuStyle.shade, radius: 4).padding(.horizontal, 16).padding(.vertical, 12)
+                        .fixedSize().shadow(color: .black, radius: 4).padding(.horizontal, 16).padding(.vertical, 12)
                     }
                     .accessibilityIdentifier("home.feature.\(feature.id).countdown")
                 }
             }
-            .foregroundStyle(ArenaMenuStyle.text).clipShape(shape).contentShape(shape)
+            .foregroundStyle(ArenaMenuStyle.caption).clipShape(shape).contentShape(shape)
         }
         .buttonStyle(BrandPressStyle())
         .accessibilityElement(children: .combine).accessibilityIdentifier("home.feature.\(feature.id)")
@@ -270,6 +270,10 @@ struct HomeTileView: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         Button { GameAudio.shared.play(.uiOpen); tile.action() } label: {
+            if LookSkin.look != .today {
+                // A phone on its side: the look's own door, as in Friends and How to play.
+                LookDoor(title: tile.title) { ArenaFocusedArt(art: tile.art) }.contentShape(Rectangle())
+            } else {
             ZStack(alignment: .bottomLeading) {
                 ArenaFocusedArt(art: tile.art)
                 LinearGradient(stops: [.init(color: .clear, location: 0.35), .init(color: ArenaGlass.ground.opacity(0.82), location: 1)], startPoint: .top, endPoint: .bottom)
@@ -277,6 +281,7 @@ struct HomeTileView: View {
                     .padding(.horizontal, 14).padding(.bottom, 10)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity).clipShape(shape).contentShape(shape)
+            }
         }
         .buttonStyle(BrandPressStyle())
         .accessibilityElement(children: .combine).accessibilityIdentifier("home.tile.\(tile.id)")
