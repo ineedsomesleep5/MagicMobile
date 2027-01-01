@@ -75,6 +75,25 @@ final class BoardFieldTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(lanes.first { $0.kind == .lands }).behind, 0, "the lands show whole")
     }
 
+    /// Tuck Lands off (Caleb, 2027-01-01): however full the side, its lands stand whole in a row of their own and every other card is in view.
+    func testUntuckedLandsAlwaysStandWhole() throws {
+        var rules = BoardField.Rules()
+        rules.tucksLands = false
+        let region = CGRect(x: 0, y: 411, width: 390, height: 249)
+        for (creatures, others, lands) in [(2, 5, 3), (6, 6, 8), (12, 0, 10), (12, 6, 8), (18, 0, 6), (1, 1, 1), (7, 11, 14)] {
+            let lanes = BoardField.lanes(in: region, seam: .top, creatures: Array(repeating: 1, count: creatures), others: Array(repeating: 1, count: others),
+                                         lands: Array(repeating: 1, count: lands), rules: rules)
+            let land = try XCTUnwrap(lanes.first { $0.kind == .lands }), rest = lanes.filter { $0.kind != .lands }
+            XCTAssertEqual(land.behind, 0, "\(creatures)/\(others)/\(lands)")
+            XCTAssertGreaterThanOrEqual(land.card.width, 40 - 0.01)
+            XCTAssertTrue(region.insetBy(dx: 0, dy: -0.5).contains(land.rect), "\(land.rect)")
+            for lane in rest {
+                XCTAssertGreaterThanOrEqual(lane.card.width, 45, "\(creatures)/\(others)/\(lands)")
+                if lane.rect.maxX > land.rect.minX + 1, lane.rect.minX < land.rect.maxX - 1 { XCTAssertFalse(lane.rect.insetBy(dx: 0, dy: 0.5).intersects(land.rect), "\(lane.rect) \(land.rect)") }
+            }
+        }
+    }
+
     func testAnEmptySideAndOnlyLands() throws {
         XCTAssertTrue(BoardField.lanes(in: yours, seam: .top, creatures: [], others: [], lands: []).isEmpty)
         let lands = try lane(.lands, BoardField.lanes(in: yours, seam: .top, creatures: [], others: [], lands: ones(3)))

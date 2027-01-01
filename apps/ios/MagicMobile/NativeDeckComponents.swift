@@ -375,7 +375,7 @@ struct NativeCardArtworkView<Placeholder: View>: View {
 
     private struct Request: Hashable {
         let name: String
-        let variant: NativeDeckArtwork.Variant
+        var variant: NativeDeckArtwork.Variant
         let allowNetwork: Bool
         let tokenTypeLine: String?
         let tokenOracleText: String?
@@ -402,9 +402,10 @@ struct NativeCardArtworkView<Placeholder: View>: View {
                                    tokenPower ?? "", tokenToughness ?? "", (tokenColors ?? []).joined(separator: ","), tokenSourceName ?? "", artKey, customKey]
             return parts.joined(separator: "\u{1F}") as NSString
         }
-        /// A whole card at inspection size is large and seen one at a time: decoded when needed, never kept. Its art alone is a
-        /// third of that and comes back with every scroll of the Decks page, so it is.
-        var remembers: Bool { variant != .inspection || artOnly }
+        /// A whole card at inspection size is large: the last few are kept apart, so they never push the table's pictures out.
+        var isLarge: Bool { variant == .inspection && !artOnly }
+        /// The same picture at table size: it stands in while the large one is read, so a card held up is never blank.
+        var small: Request { var small = self; small.variant = .board; return small }
         /// Which card and crop this is, whatever the download state: two requests with one subject
         /// show the same card.
         var subject: NSString {
@@ -436,8 +437,9 @@ struct NativeCardArtworkView<Placeholder: View>: View {
         // A card seen before shows from memory in its first frame, before the task below runs.
         let shown: UIImage? = !permitted ? nil
             : (completedRequest == request ? artwork : nil)
-                ?? (request.remembers ? NativeArtworkMemory.shared.image(request.memoryKey) : nil)
+                ?? NativeArtworkMemory.shared.image(request.memoryKey)
                 ?? (completedRequest != request && stale?.subject == request.subject ? stale?.image : nil)
+                ?? (request.variant == .inspection ? NativeArtworkMemory.shared.image(request.small.memoryKey) : nil)
         Group {
             if let shown {
                 let picture = Image(uiImage: shown).resizable().aspectRatio(contentMode: contentMode)
@@ -468,7 +470,7 @@ struct NativeCardArtworkView<Placeholder: View>: View {
             .task(id: request) {
                 guard permitted else { artwork = nil; completedRequest = nil; failedRequest = nil; return }
                 defer { if !Task.isCancelled, completedRequest == request, let artwork { settled?(artwork) } }
-                if request.remembers, let remembered = NativeArtworkMemory.shared.image(request.memoryKey) {
+                if let remembered = NativeArtworkMemory.shared.image(request.memoryKey) {
                     artwork = remembered; completedRequest = request; failedRequest = nil
                     return
                 }
@@ -494,7 +496,7 @@ struct NativeCardArtworkView<Placeholder: View>: View {
                     artwork = image; completedRequest = request
                     let quality: NativeArtworkQuality = request.variant == .inspection ? .high : .standard
                     if !request.allowNetwork || quality.accepts(data) {
-                        if request.remembers { NativeArtworkMemory.shared.store(image, for: request.memoryKey, subject: tokenSourceName ?? name) }
+                        NativeArtworkMemory.shared.store(image, for: request.memoryKey, subject: tokenSourceName ?? name, large: request.isLarge)
                         return
                     }
                     // Keep a safe low-resolution image visible offline or if upgrade fails.
@@ -528,7 +530,7 @@ struct NativeCardArtworkView<Placeholder: View>: View {
                     }
                     completedRequest = request
                     failedRequest = request.allowNetwork && artwork == nil ? request : nil
-                    if request.remembers, let artwork { NativeArtworkMemory.shared.store(artwork, for: request.memoryKey, subject: tokenSourceName ?? name) }
+                    if let artwork { NativeArtworkMemory.shared.store(artwork, for: request.memoryKey, subject: tokenSourceName ?? name, large: request.isLarge) }
                 } catch is CancellationError { } catch {
                     guard !Task.isCancelled else { return }
                     failedRequest = request
@@ -571,6 +573,8 @@ enum NativeArtworkDecoding {
 final class NativeArtworkMemory: @unchecked Sendable {
     static let shared = NativeArtworkMemory()
     private let cache = NSCache<NSString, UIImage>()
+    /// Whole cards at inspection size: the one being read and its neighbours in the hand.
+    private let large = NSCache<NSString, UIImage>()
     /// The keys kept for each card the store names, so a picture that was stored again forgets that card and no other (a flying card
     /// whose picture was forgotten for another's sake flew dark).
     private var keys: [String: Set<NSString>] = [:]
@@ -580,8 +584,9 @@ final class NativeArtworkMemory: @unchecked Sendable {
     private init() {
         // About fifty board-size cards beyond the ones on screen (which their views hold anyway).
         cache.totalCostLimit = 64 * 1024 * 1024
-        observers.append(NotificationCenter.default.addObserver(forName: NativeAssetDownloads.didFinish, object: nil, queue: nil) { [cache] _ in
-            cache.removeAllObjects()
+        large.totalCostLimit = 32 * 1024 * 1024
+        observers.append(NotificationCenter.default.addObserver(forName: NativeAssetDownloads.didFinish, object: nil, queue: nil) { [weak self] _ in
+            self?.purge()
         })
         observers.append(NotificationCenter.default.addObserver(forName: NativeAssetStore.didStoreArtwork, object: nil, queue: nil) { [weak self] note in
             self?.forget(stored: note.userInfo?["key"] as? String ?? "")
@@ -591,25 +596,31 @@ final class NativeArtworkMemory: @unchecked Sendable {
     /// A card's usual picture ("card:<name>") was stored: only views of that card are stale. A token's or a chosen printing's
     /// may be any view's, so everything goes.
     func forget(stored key: String) {
-        guard key.hasPrefix("card:") else { cache.removeAllObjects(); return }
+        guard key.hasPrefix("card:") else { purge(); return }
         lock.lock()
         let stale = keys.removeValue(forKey: key) ?? []
         lock.unlock()
-        stale.forEach { cache.removeObject(forKey: $0) }
+        stale.forEach(remove)
     }
 
-    func image(_ key: NSString) -> UIImage? { cache.object(forKey: key) }
+    func image(_ key: NSString) -> UIImage? { cache.object(forKey: key) ?? large.object(forKey: key) }
 
     /// `subject`: the card whose stored picture this is (a token copy's is the card it copies).
-    func store(_ image: UIImage, for key: NSString, subject: String) {
+    func store(_ image: UIImage, for key: NSString, subject: String, large isLarge: Bool = false) {
         lock.lock()
         keys[NativeAssetStore.cardKey(subject), default: []].insert(key)
         lock.unlock()
-        cache.setObject(image, forKey: key, cost: image.cgImage.map { $0.bytesPerRow * $0.height } ?? 0)
+        (isLarge ? large : cache).setObject(image, forKey: key, cost: image.cgImage.map { $0.bytesPerRow * $0.height } ?? 0)
     }
 
-    func remove(_ key: NSString) { cache.removeObject(forKey: key) }
-    func purge() { cache.removeAllObjects() }
+    func remove(_ key: NSString) {
+        cache.removeObject(forKey: key)
+        large.removeObject(forKey: key)
+    }
+    func purge() {
+        cache.removeAllObjects()
+        large.removeAllObjects()
+    }
 }
 
 extension NativeCardArtworkView {

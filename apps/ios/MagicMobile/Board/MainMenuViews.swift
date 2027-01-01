@@ -239,6 +239,7 @@ struct BoardOptions: View {
         } second: {
             FullArtCardsToggle()
             CardFramesToggle()
+            TuckLandsToggle()
             SeasonPassLooks()
         }
     }
@@ -447,6 +448,20 @@ struct FullArtCardsToggle: View {
         if BoardMode.resolved(mode, look: look) == .arena {
             SettingToggle(title: "Full-Art Cards", isOn: Binding(get: { design.fullArt(look) }, set: { design = $0 ? .fullArt : .printed }),
                           identifier: "settings.fullArtCards")
+                .modifier(TavernSettingsPanel())
+        }
+    }
+}
+
+/// The looks' tables: a crowded side's lands behind the row in front, or always in a row of their own.
+struct TuckLandsToggle: View {
+    @AppStorage(BoardLands.tuckKey) private var isOn = false
+    @AppStorage(AppLook.key) private var look = AppLook.defaultValue
+
+    var body: some View {
+        if AppLook.resolved(look) != .today {
+            SettingToggle(title: "Tuck Lands", isOn: $isOn, identifier: "settings.tuckLands",
+                          subtitle: "On a crowded board your lands stand behind the row in front, so the other cards are larger.")
                 .modifier(TavernSettingsPanel())
         }
     }

@@ -38,6 +38,9 @@ struct BoardField: Equatable {
         var widestGap: CGFloat = 14
         /// The creatures and what stands beside them keep together in the middle, at most this far apart. Nil shares the row out between them.
         var beside: CGFloat?
+        /// A crowded side's lands may stand behind the row in front, so the cards stay larger (TuckLandsToggle). Otherwise they always
+        /// keep a row of their own, whole, and the cards make room.
+        var tucksLands = true
 
         /// The phone on its side: one row of creatures and the lands whole under them, large enough to read.
         static let sideways = Rules(largest: 76, smallest: 54, largestLand: 58, smallestLand: 46, landShow: 34, beside: 22)
@@ -45,7 +48,7 @@ struct BoardField: Equatable {
         func scaled(_ factor: CGFloat) -> Rules {
             Rules(largest: largest * factor, smallest: smallest * factor, largestLand: largestLand * factor,
                   smallestLand: smallestLand * factor, landShow: landShow * factor, landPeek: landPeek * factor,
-                  rowGap: rowGap * factor, widestGap: widestGap * factor, beside: beside.map { $0 * factor })
+                  rowGap: rowGap * factor, widestGap: widestGap * factor, beside: beside.map { $0 * factor }, tucksLands: tucksLands)
         }
     }
 
@@ -128,7 +131,13 @@ struct BoardField: Equatable {
         var landTakes = plan.land.map { $0.height + (c + o > 0 ? rules.rowGap : 0) } ?? 0
         if let land = plan.land {
             let room = size.height - rowsHeight() - gaps - (c + o > 0 ? rules.rowGap : 0)
-            if land.height > room, c + o == 0 || room >= rules.smallestLand * ratio {
+            if land.height > room, !rules.tucksLands, c + o > 0 {
+                // Three rows leave them only the least size.
+                let least = c + o < rowLimit ? max(rules.smallestLand, min(rules.largestLand, rules.smallestLand * 1.2)) : rules.smallestLand
+                let whole = strip(lands, card: max(least, room / ratio), width: size.width, rules: rules)
+                plan.land = whole
+                landTakes = whole.height + rules.rowGap
+            } else if land.height > room, c + o == 0 || room >= rules.smallestLand * ratio {
                 plan.land = strip(lands, card: max(rules.smallestLand, room / ratio), width: size.width, rules: rules)
                 landTakes = room + rules.rowGap
             } else if land.height > room {
@@ -186,9 +195,11 @@ struct BoardField: Equatable {
     private static func score(_ plan: Plan, rules: Rules) -> CGFloat {
         func area(_ fit: Fit?, _ weight: CGFloat) -> CGFloat {
             guard let fit else { return 0 }
-            return fit.seen * min(1, fit.seen / max(fit.all, 1)) * fit.card * fit.card * weight * (fit.card < rules.smallest * 0.96 ? 0.35 : 1)
+            // Three rows over whole lands come out a little under the least size: still better than cards out of sight.
+            let least = rules.smallest * (rules.tucksLands ? 0.96 : 0.82)
+            return fit.seen * min(1, fit.seen / max(fit.all, 1)) * fit.card * fit.card * weight * (fit.card < least ? 0.35 : 1)
         }
-        let land = plan.land.map { $0.seen * $0.card * $0.card * 0.12 } ?? 0
+        let land = plan.land.map { $0.seen * $0.card * $0.card * (rules.tucksLands ? 0.12 : 0.3) } ?? 0
         // Lands behind a row are the last resort.
         return (area(plan.creature, 1.3) + area(plan.other, 1) + land) / 100 * (plan.behind > 0 ? 0.94 : 1)
     }

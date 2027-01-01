@@ -54,8 +54,12 @@ struct ImmersivePlayShell: View {
 
 @MainActor
 enum GameHaptics {
+    /// Kept ready: a slide along the hand ticks for every card, and a new generator each time came late.
+    private static let ticks = UISelectionFeedbackGenerator()
+
     static func selection() {
-        UISelectionFeedbackGenerator().selectionChanged()
+        ticks.selectionChanged()
+        ticks.prepare()
     }
 
     static func impact() {
@@ -192,11 +196,15 @@ struct NativeGameView: View {
     @State var arenaStackPeekTop: String?
     /// The target question whose stack choices the player stepped away from (Done): the browser waits for the stack card.
     @State var arenaStackPickDismissed: String?
-    @State var arenaLiftedCardID: String?
+    @State var arenaHandFocus = ArenaHandFocus()
     @State var arenaAutoPay: ArenaAutoPayRun?
     @State var arenaNotice: String?
     @State var arenaAttackQueue: ArenaAttackQueue?
     @State var arenaShowPhaseStops = false
+    @State var arenaShowLooks = false
+    /// A crowded side's lands stand behind the row in front.
+    @AppStorage(BoardLands.tuckKey) var tucksLands = false
+    @State var arenaSeatTalk = ArenaSeatTalk()
     /// Set by a long press on the primary button (full control), so lifting that finger doesn't also pass.
     @State var arenaSwallowNextPass = false
     @Environment(\.turnClockFeed) var turnClockFeed
@@ -207,7 +215,7 @@ struct NativeGameView: View {
 
     /// What the board has open over the table, for a lesson's coach (LessonBoardCover).
     var lessonCover: LessonBoardCover {
-        if arenaShowPhaseStops || isGameMenuOpen || isLogOpen || arenaCornerMenu != nil || inspectedCard != nil || inspectingZoneTitle != nil { return .panel }
+        if arenaShowPhaseStops || arenaShowLooks || isGameMenuOpen || isLogOpen || arenaCornerMenu != nil || inspectedCard != nil || inspectingZoneTitle != nil { return .panel }
         return arenaPlayerCardID != nil ? .playerCard : .none
     }
     @Environment(\.nativeTurnControl) var nativeTurnControl
@@ -1101,6 +1109,10 @@ struct NativeGameView: View {
                         confirmQuit: {
                             if isTavernBoard { isGameMenuOpen = false }
                             gameMenuConfirmation = .quit
+                        },
+                        openLooks: {
+                            isGameMenuOpen = false
+                            arenaShowLooks = true
                         }
                     )
                     .tavernSheet(isTavernBoard)
@@ -1112,6 +1124,10 @@ struct NativeGameView: View {
                     if isArenaBoard {
                         ArenaPanelOverlay(isPresented: $arenaShowPhaseStops) { PhaseStopsSheet() }
                     }
+                }
+                .boardSheet(isPresented: $arenaShowLooks, arena: isArenaBoard) {
+                    LookPanelPicker().id(LookSkin.look).tavernSheet(isTavernBoard)
+                        .presentationDetents([.medium, .large])
                 }
                 .sheet(isPresented: $isPromptInspectorOpen) {
                     PromptDebugInspector(

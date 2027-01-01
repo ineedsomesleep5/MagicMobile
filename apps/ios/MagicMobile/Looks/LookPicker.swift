@@ -2,12 +2,14 @@ import SwiftUI
 
 /// Settings' Look page: every built look as its own Home, the chosen one lit. A tap changes the whole app at once.
 struct LookPicker: View {
+    /// On a panel over the table: all of them at a glance, four to a row.
+    var small = false
     @AppStorage(AppLook.key) private var stored = AppLook.defaultValue
     @Environment(\.magicReduceMotion) private var reduceMotion
 
     var body: some View {
         let chosen = AppLook.resolved(stored)
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 104, maximum: 150), spacing: 14)], spacing: 20) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: small ? 70 : 104, maximum: small ? 104 : 150), spacing: small ? 10 : 14)], spacing: small ? 16 : 20) {
             ForEach(AppLook.offered()) { look in
                 let on = look == chosen
                 Button {
@@ -20,8 +22,8 @@ struct LookPicker: View {
                             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                             .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(on ? ArenaMenuStyle.gold : .clear, lineWidth: 2.5).padding(-4) }
                             .shadow(color: .black.opacity(0.35), radius: 6, y: 3)
-                        Text(look.title).font(ArenaMenuStyle.font(15, on ? .bold : .semibold)).foregroundStyle(on ? ArenaMenuStyle.gold : ArenaMenuStyle.text)
-                            .lineLimit(1).minimumScaleFactor(0.8)
+                        Text(look.title).font(ArenaMenuStyle.font(small ? 13 : 15, on ? .bold : .semibold)).foregroundStyle(on ? ArenaMenuStyle.gold : ArenaMenuStyle.text)
+                            .lineLimit(1).minimumScaleFactor(small ? 1 : 0.8).fixedSize(horizontal: small, vertical: false)
                     }
                     .contentShape(Rectangle())
                 }
@@ -31,5 +33,24 @@ struct LookPicker: View {
             }
         }
         .padding(.horizontal, 4).padding(.top, 6)
+    }
+}
+
+/// The looks on the table, from the game's menu: a tap dresses the game at once, and the panel stays to try another.
+struct LookPanelPicker: View {
+    @Environment(\.boardPanelClose) private var close
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: 14) {
+            HStack {
+                Text("Look").font(ArenaMenuStyle.title(24)).foregroundStyle(ArenaMenuStyle.text).accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 10)
+                PlayBackButton(symbol: "xmark", identifier: "board.looks.done") { if let close { close() } else { dismiss() } }.accessibilityLabel("Done")
+            }
+            ScrollView(showsIndicators: false) { LookPicker(small: true).padding(.bottom, 10) }
+        }
+        .padding(18)
+        .accessibilityElement(children: .contain).accessibilityIdentifier("board.looks")
     }
 }
