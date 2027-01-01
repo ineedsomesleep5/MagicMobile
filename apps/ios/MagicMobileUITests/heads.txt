@@ -1,0 +1,314 @@
+b14c4dcd07caca5c 0.480 0.274 Abaddon the Despoiler
+64e6ceceae8e0b13 0.484 0.151 Admiral Brass, Unsinkable
+a2981d1d3e8ecfd6 0.509 0.301 Adrix and Nev, Twincasters
+6073222a62ccc8f2 0.596 0.482 Aesi, Tyrant of Gyre Strait
+e8d048c8e4ecc8d 0.465 0.205 Ajani, Caller of the Pride
+eccdcc8cd6c6cc48 0.516 0.245 Aminatou, the Fateshifter
+7060f0d0f4d6d6f0 0.505 0.631 Ancient Tomb
+a3b31d371b191839 0.464 0.288 Angel
+f4eccece9a8ea6e6 0.572 0.220 Anhelo, the Painter
+e1afafaf692cdd6f 0.571 0.169 Anikthea, Hand of Erebos
+91d3e6c6cecf8f4c 0.506 0.200 Anje Falkenrath
+6b29ad2c1cd5cd1f 0.574 0.191 Arahbo, Roar of the World
+bc7affb5b9b6bda5 0.431 0.205 Arcades, the Strategist
+62aab20a1bdfced7 0.486 0.204 Ashling, the Limitless
+99d4d8f8ecfcb797 0.411 0.264 Ashnod's Altar
+f18b9a8ecce7abab 0.342 0.267 Atarka, World Render
+6260627060f2f4fc 0.460 0.206 Atraxa, Praetors' Voice
+de9dcc57575696de 0.492 0.397 Auntie Ool, Cursewretch
+d0d4141c189cc810 0.382 0.240 Aurelia, the Warleader
+1f072603f3a76735 0.571 0.195 Avacyn's Pilgrim
+b2f0c85a498b8bc2 0.493 0.216 Ayula, Queen Among Bears
+e8cccccce8d69791 0.588 0.646 Banner of Kinship
+e0c2d2a6a71799c9 0.565 0.242 Bear
+cacd1d5c3a180392 0.598 0.405 Beast
+c6b4aca4e665eee4 0.500 0.297 Bello, Bard of the Brambles
+cf8e9c83074d8dae 0.540 0.358 Bird
+3458482834b496a2 0.597 0.265 Blood
+787478d0f0f2b070 0.720 0.471 Bojuka Bog
+71306c4cccc3ccc9 0.512 0.169 Breena, the Demagogue
+4e9253fcdc3c2aa5 0.477 0.271 Breya, Etherium Shaper
+18b9a9ac784cccc4 0.535 0.301 Bright-Palm, Soul Awakener
+b8a1c5294f153554 0.471 0.356 Brimaz, Blight of Oreskos
+8e714d4d96071530 0.516 0.218 Caesar, Legion's Emperor
+acacb4f4edef423a 0.421 0.182 Captain N'ghathrod
+7e7c3cbc0e0d0d4d 0.544 0.416 Chatterfang, Squirrel General
+2d672c498141e24 0.406 0.274 Chishiro, the Shattered Blade
+ce478f8f0e1fbcac 0.571 0.451 Chittering Rats
+71e96b4bc7c7561f 0.500 0.178 Clavileño, First of the Blessed
+d858d8d8f4cedb0f 0.495 0.565 Cleric
+d8cc646eee9888c4 0.504 0.333 Cloud, Ex-SOLDIER
+f1f8f1f9f1e9f973 0.523 0.391 Clue
+8098c4ece8787854 0.508 0.516 Command Tower
+5ab38d4d965c494a 0.585 0.137 Commodore Guff
+e0e8e8e8e8ecd8f1 0.534 0.147 Counterspell
+9b9c1e1c1c191983 0.501 0.340 Craterhoof Behemoth
+f0f8f8888c8c87d4 0.473 0.352 Cultivate
+c8e8c8d4b6969796 0.500 0.207 Curse of Opulence
+293d2d594e1f1f4a 0.531 0.171 Daretti, Scrap Savant
+e86888888ac8dc58 0.437 0.205 Daxos the Returned
+1309cac596161214 0.472 0.193 Derevi, Empyrial Tactician
+7870607070545868 0.300 0.220 Detention Sphere
+79e8e8f8cccd9c4a 0.564 0.889 Dihada, Binder of Wills
+341d15919198787 0.595 0.384 Dimir Signet
+c6c7c76353564d0d 0.520 0.338 Dina, Essence Brewer
+766eea1e8fcefefc 0.538 0.288 Disa the Restless
+ccf8b0b464702963 0.294 0.674 Divination
+a2c6f6e2ae0c36a6 0.687 0.308 Dogmeat, Ever Loyal
+6d7d5d5d5d1d5c6c 0.770 0.439 Said // Done
+b296b3aa559113f3 0.496 0.380 Doubling Season
+9850dc5818888ccc 0.569 0.278 Dr. Madison Li
+4ba93c4a6f69c9d3 0.230 0.507 Dragon
+31909254f4f1f8ec 0.496 0.221 Edgar Markov
+c6c34343e39206b8 0.377 0.588 City's Blessing
+386ceaece8adcc5c 0.481 0.308 Elemental
+f0ec4e54ecccc4e4 0.489 0.217 Ellivere of the Wild Court
+f03431a8a8e8c8a4 0.504 0.426 Elven Chorus
+386466668e82c0e0 0.550 0.283 Elvish Mystic
+bcaad6cdac1c4e17 0.487 0.156 Emmara, Soul of the Accord
+5cca8a98cb8fa989 0.483 0.367 Eshki, Temur's Roar
+3af0d4ec4ddd9d6a 0.509 0.085 Estrid, the Masked
+30143c1ca4b048c0 0.406 0.267 Evolving Wilds
+7e7e3efc79796160 0.479 0.545 Exotic Orchard
+2b6b7331155d1b35 0.505 0.446 Experience
+e0ca8d94a5e2c261 0.404 0.260 Ezuri, Claw of Progress
+4560e4c1a063e6c4 0.255 0.102 Fable of the Mirror-Breaker
+4d4d5109693312d6 0.596 0.360 Reflection of Kiki-Jiki
+9c9ac6b7f7c6c2f2 0.647 0.218 Faerie
+a161c1d9d0172646 0.462 0.198 Felothar the Steadfast
+529b8b0d0ccd5599 0.381 0.284 Firkraag, Cunning Instigator
+d1f0f0e8ece8f035 0.488 0.421 Food
+d0e8b892cef0e0e8 0.555 0.362 Forest
+6e14160e87372f6a 0.612 0.135 Freyalise, Llanowar's Fury
+30e8a2a83233738f 0.439 0.177 Galadriel, Elven-Queen
+491c1213532105ca 0.607 0.309 Galea, Kindler of Hope
+d0d4dcd4d14e0c1e 0.425 0.258 Gavi, Nest Warden
+f37b399f5fd2e3f3 0.725 0.309 Ghalta, Primal Hunger
+c2c0c18193d371c9 0.455 0.386 Ghave, Guru of Spores
+26a6466623622bc2 0.545 0.162 Ghired, Conclave Exile
+a262339717ab0b1b 0.606 0.259 Ghoulcaller Gisa
+b0b454482ecec9fb 0.462 0.324 Giada, Font of Hope
+d0f0fcf96595b724 0.622 0.690 Giant
+e1e5ab26b6a6a689 0.448 0.538 Giant Spider
+873955155a9d1c78 0.496 0.384 Gimbal, Gremlin Prodigy
+9098d0d1b09ab456 0.443 0.304 Gisa and Geralf
+686c1e8ed79b9cc4 0.529 0.411 Gisela, the Broken Blade
+e05159dbdaf5b447 0.428 0.290 Gishath, Sun's Avatar
+65d0b0e0d054cace 0.415 0.353 Go-Shintai of Life's Origin
+b1b19c8c6a4acd9d 0.481 0.413 _____ Goblin
+c4d8b5da6a2cb074 0.377 0.433 Goblin Guide
+6b5b479f5d352f3a 0.574 0.292 Gonti, Canny Acquisitor
+f0f2bb9a92e4ccec 0.470 0.301 Grand Arbiter Augustin IV
+4c5173c2ae4f4f4a 0.529 0.251 Gravecrawler
+b1786cc8f4646143 0.594 0.559 Graveyard Shift
+91b176c6c8c1a58d 0.467 0.304 Gray Ogre
+3494931888c84c74 0.463 0.176 Grizzly Bears
+9b8b5a5e544e8e9f 0.500 0.275 Hakbal of the Surging Soul
+b0c0d0d49458181c 0.417 0.307 Hazel of the Rootbloom
+851414599ec8c8c8 0.358 0.314 Hearthhull, the Worldseed
+7133b16971715c62 0.486 0.213 Henzie "Toolbox" Torre
+d577e6e26aa899cc 0.669 0.200 Heroes in a Half Shell
+e4461e4b88a1a1c6 0.573 0.162 Hill Giant
+9cc598fcadce0bc4 0.688 0.401 Homeward Path
+a8ac5c0c1e981f1c 0.502 0.274 Human
+f2f4d4dccccccd4d 0.500 0.200 Inalla, Archmage Ritualist
+f888ceccccc6a667 0.484 0.288 Inquisitor Greyfax
+e1646262ebe39357 0.603 0.206 Delver of Secrets
+b131b968d0b0a0f2 0.435 0.231 Insectile Aberration
+f8f0749ed3e3f3e0 0.490 0.506 Inspirit, Flagship Vessel
+9f0e2e1c6a7aaa8a 0.400 0.395 Invasion of Gobakhan
+72eaaba39790e865 0.489 0.334 Lightshield Array
+c6c4f0b878fcf4f7 0.260 0.301 Isamaru, Hound of Konda
+7170f0f0b2f27024 0.586 0.775 Island
+3115d3c7a7beb8ba 0.609 0.299 Isperia, Supreme Judge
+a1e06cf535e074d0 0.506 0.212 Isshin, Two Heavens as One
+132a1a1a2d331b13 0.317 0.214 Ixhel, Scion of Atraxa
+a587c60eaf8b9e8b 0.530 0.156 Jade Mage
+448cc6ceaecee45a 0.536 0.096 Jared Carthalion
+5908983acbca8474 0.607 0.164 Jaspera Sentinel
+7f1b392f2d0d7d3e 0.775 0.220 Jeleva, Nephalia's Scourge
+544662229696a32a 0.609 0.126 Jirina Kudro
+c56368e84ccce6da 0.490 0.350 Kaalia of the Vast
+4c4a4a4a5ecc8dc7 0.555 0.222 Kadena, Slinking Sorcerer
+ec4c3cbe1c4e6465 0.344 0.267 Kalamax, the Stormsire
+3078f9bc8d8d8e4 0.480 0.294 Kalemne, Disciple of Iroas
+c9c9c9ccd8ece874 0.484 0.301 Kambal, Consul of Allocation
+4c6e4c0e7e5e4a49 0.383 0.217 Kamiz, Obscura Oculus
+fdbcdab8b89a9cd4 0.583 0.350 Karador, Ghost Chieftain
+c0d8e8e1c812a286 0.440 0.146 Karametra's Favor
+ec6e0c0ece9a1c34 0.523 0.289 Kardur, Doomscourge
+978ece8cccc77631 0.491 0.312 Kasla, the Broken Halo
+f1d2ca96948cacc8 0.572 0.513 Kathril, Aspect Warper
+686968f898b9b93 0.532 0.272 Kaust, Eyes of the Glade
+bcbebeacf2f26a48 0.674 0.227 Kenrith, the Returned King
+a2c61d9e9a9292cd 0.556 0.170 Killian, Decisive Mentor
+8f4b6f370bcf9b9b 0.504 0.151 Kinnan, Bonder Prodigy
+c9ac78b6e465e6ee 0.597 0.196 Kitt Kanto, Mayhem Diva
+e1d2d6ce2c2e8ac3 0.511 0.272 Knight
+e0d0d8dc5cd9cc70 0.507 0.403 Korvold, Fae-Cursed King
+c8d9498c0c082829 0.360 0.243 Kotori, Pilot Prodigy
+c3ce8ec3444c4bc7 0.516 0.216 Kozilek, Butcher of Truth
+9608884dcd4c8d0c 0.525 0.348 Kozilek, the Great Distortion
+717161296971e870 0.487 0.402 Krenko, Mob Boss
+af06475747476372 0.580 0.202 Kumena, Tyrant of Orazca
+852485828596a706 0.552 0.169 Kynaios and Tiro of Meletis
+4c5ad8d8dcd8db33 0.456 0.217 Lathliss, Dragon Queen
+f8ec44ec642898d0 0.579 0.131 Lathril, Blade of the Elves
+69e9d6d6caeac8dc 0.503 0.247 Leafkin Druid
+96ae9c6cacac8d8e 0.542 0.229 Leinore, Autumn Sovereign
+80c0c0e0e0e0f4f4 0.439 0.473 Lightning Bolt
+e9dbaabd191f5bd7 0.404 0.333 Lightning Strike
+f6f6f25854d69c98 0.674 0.161 Liliana of the Veil
+1a1b981138343c1e 0.420 0.347 Llanowar Elves
+d9cc8c86868bcf4b 0.462 0.096 Lord Windgrace
+4cb676465a3e396b 0.314 0.252 Lord of Atlantis
+38397939353b3ee4 0.574 0.412 Lord of the Pit
+a8dcae2684c94949 0.611 0.299 Marath, Will of the Wild
+e4e4e4eccd979296 0.551 0.193 Marisi, Breaker of the Coil
+f0f8ac63138c0941 0.548 0.358 Marrow-Gnawer
+505666626286e4e6 0.625 0.230 Marwyn, the Nurturer
+766ecd4d4e46e276 0.509 0.400 Memnite
+3e86c3e1d9aba9ad 0.441 0.250 Meren of Clan Nel Toth
+f0eaca9b8e8d0ac2 0.549 0.606 Merfolk
+bef7d6ecf0e860f4 0.587 0.514 Miirym, Sentinel Wyrm
+d8d0d8c8c9e9a8c6 0.529 0.301 Millicent, Restless Revenant
+909c9e1c18989c1e 0.373 0.140 Mishra, Eminent One
+bc180dac8cd488d5 0.454 0.191 Mizzix of the Izmagnus
+d7b797c7c3c2ca1b 0.309 0.226 Morophon, the Boundless
+c8c8cbdcecabc6d6 0.492 0.344 Morska, Undersea Sleuth
+7772c383d393e6f1 0.494 0.348 Mosswort Bridge
+f8f1f16dcdd8fabb 0.500 0.318 Mountain
+e6ec6c6e16963797 0.540 0.283 Ms. Bumbleflower
+af272f4d5f9c86a5 0.522 0.300 Muldrotha, the Gravetide
+9131659d1d52f2ce 0.549 0.358 Muscle Sliver
+c7c2efeee7b2fcf8 0.338 0.456 Myriad Landscape
+5ad8c8cccece4a6a 0.567 0.104 Nahiri, the Lithomancer
+1f1f1d2e4f75d559 0.480 0.218 Nalia de'Arnise
+e4dadbcbc5cd6cee 0.466 0.321 Neyali, Suns' Vanguard
+74a6e246d2cb8b9a 0.620 0.288 Niv-Mizzet, Parun
+71b139aca6f8c64a 0.485 0.079 Ob Nixilis of the Black Oath
+6373e3f3e34be8f4 0.447 0.223 Obuun, Mul Daya Ancestor
+e0e36cdcf2f0e0f8 0.497 0.250 Old Gnawbone
+17d22acb581ce870 0.530 0.144 Olivia, Opulent Outlaw
+696ad2d65659098d 0.545 0.346 Oloro, Ageless Ascetic
+b0b2b0f0e190d86a 0.543 0.443 Omnath, Locus of Creation
+1937ae243c3c3d7f 0.375 0.272 Opt
+a78d0d0fdfd693d6 0.470 0.169 Osgir, the Reconstructor
+327252465555b5b2 0.422 0.660 Otrimi, the Ever-Playful
+f69ad677e64f9a4e 0.671 0.200 Pantlaza, Sun-Favored
+71606060616c6864 0.441 0.398 Path of Ancestry
+baae547a4cdc9c19 0.534 0.393 Perrie, the Pulverizer
+ace8e2e6b8d116c4 0.213 0.383 Phelddagrif
+4dc299e18d99cdad 0.506 0.629 Pirate
+db9fd6ddd67a7377 0.446 0.250 Pitiless Plunderer
+ded8f898f8d2fcec 0.173 0.544 Plains
+7ddbfcfcfcc6c6d2 0.641 0.459 Prodigal Pyromancer
+545c26975356ba6d 0.504 0.143 Prosper, Tome-Bound
+9f998fc78692d0f4 0.708 0.275 Prossh, Skyraider of Kher
+f1616175735355a 0.493 0.294 Quintorius, History Chaser
+51494903151b2f26 0.473 0.280 Rafiq of the Many
+946e564acccc68e1 0.509 0.338 Raging Goblin
+dbf0fadad2727213 0.536 0.322 Ranar the Ever-Watchful
+badecfe7d7e6e5c7 0.376 0.127 Regisaur Alpha
+df87a6589a9e1f0e 0.469 0.438 Reliquary Tower
+222151393928aa88 0.456 0.341 Revitalizing Repast
+48cd85a5a6a8c1c5 0.518 0.448 Old-Growth Grove
+97dce8aa4f4d8e4d 0.244 0.202 Riku of Two Reflections
+f2480c8cce1a182b 0.508 0.265 Rin and Seri, Inseparable
+e1c99d9c919ab6a8 0.521 0.197 Rogue
+e0f0f4f070f8f8da 0.490 0.472 Rogue's Passage
+f85e5c1c9e0f0a4d 0.486 0.317 Rootha, Mastering the Moment
+64eccac2c7036317 0.490 0.349 Saheeli, Radiant Creator
+cac9cdb64e8e984a 0.468 0.141 Saheeli, the Gifted
+76f2b636395997ae 0.645 0.190 Sai, Master Thopterist
+cbcf5d5f195d8daf 0.467 0.137 Saskia the Unyielding
+868a8fa78797d7f6 0.630 0.223 Satya, Aetherflux Genius
+d3b862593cb9373f 0.418 0.363 Sauron, Lord of the Rings
+d6c2c94d8d1d0745 0.638 0.453 Savannah Lions
+78f8e8e5dddde664 0.576 0.447 Scavenging Ooze
+cca1a3c68f0b831b 0.604 0.205 Sefris of the Hidden Ways
+f1e9dd4d8fc4cda8 0.508 0.365 Serra Angel
+c9cd8ed696921393 0.527 0.184 Sevinne, the Chronoclasm
+3c45c44c2ea7b2d2 0.537 0.272 Shiko and Narset, Unified
+634a49c0e0745d49 0.376 0.143 Shivan Dragon
+171717b79632b317 0.504 0.297 Short Sword
+9f9a3b63f3677497 0.721 0.257 Sidar Jabari of Zhalfir
+c969a4a4af566443 0.343 0.308 Silvercoat Lion
+41911932b6a6c3 0.598 0.362 Silvergill Adept
+f4f0f071f1e6a6f4 0.492 0.310 Sliver Gravemother
+e6ccc8d4d4cc4866 0.486 0.481 Sol Ring
+70f4fed69adc8a1e 0.467 0.609 Goblin
+1673ece7decabb7a 0.558 0.337 Soldier
+ac8c0e3b9b1e162a 0.470 0.318 Spellstutter Sprite
+222028188ac66c4a 0.518 0.173 Spirit
+2323252e0702730 0.474 0.382 Spirited Companion
+7270f5e6f6a26a6a 0.462 0.319 Squirrel
+6b615fd7e3b19327 0.682 0.507 Squirrel Mob
+f195dd5c5eb8adac 0.455 0.426 Stella Lee, Wild Card
+4cccd450649ca2f0 0.647 0.289 Storm Front
+bc3f563370e4b6f4 0.614 0.528 Stormtide Leviathan
+d1c1ddad94c424c4 0.517 0.140 Strefan, Maurer Progenitor
+eaca4e93b60e9c9c 0.548 0.169 Sun Titan
+8dc1c10706c6ecfc 0.443 0.538 Suntail Hawk
+cecdc9e93d75f8e9 0.279 0.415 Swamp
+8ea9ca6b6b6ccc0d 0.488 0.474 Swords to Plowshares
+9c8c83a3934363e1 0.506 0.226 Syr Gwyn, Hero of Ashvale
+5118288aa52d36ab 0.394 0.299 Sythis, Harvest's Hand
+5c1c9e9ac68a9ad2 0.596 0.338 Szarekh, the Silent King
+f0ccce9eaecce4f0 0.506 0.468 Talisman of Dominance
+8c8aae9ecc4e4e4a 0.516 0.164 Teferi, Temporal Archmage
+4f424b6667498a9b 0.624 0.147 Tegwyll, Duke of Splendor
+2674444626a6ad26 0.566 0.197 Temmet, Naktamun's Will
+e2c2c2919f69c5c8 0.820 0.664 Temple of the False God
+fe765577b6d6ecd4 0.707 0.283 Terra, Herald of Hope
+554c6892cce2a273 0.322 0.660 Teval, the Balanced Scale
+7ce8eceef5a1b555 0.363 0.172 Teysa Karlov
+f0e0e4d4e82845b1 0.690 0.187 Thalia, Guardian of Thraben
+fc9496333b4f161a 0.688 0.343 The Mimeoplasm
+b9cf5a968a9cdcb4 0.548 0.299 The Swarmlord
+e7475e132b737a74 0.656 0.358 The Ur-Dragon
+d1b143eb2d2d078c 0.499 0.423 The Wise Mothman
+f2f6769c9eda9282 0.540 0.343 Tiamat
+9525e38787db5e1c 0.559 0.276 Tidus, Yuna's Guardian
+808ca4e5c5ece465 0.484 0.332 Timberpack Wolf
+979b9b9a0f6ca030 0.520 0.191 Tormod, the Desecrator
+372ae2caaba9abab 0.590 0.260 Dinosaur
+861f61c4d1583131 0.316 0.611 Treasure
+65cda0b6e4f67567 0.271 0.125 Trostani, Selesnya's Voice
+90b28e8aafa7477d 0.500 0.277 Typhoid Rats
+6979db2d6d1c1a1e 0.513 0.504 Ulalek, Fused Atrocity
+80c66407c7cec98d 0.551 0.341 Ulamog, the Infinite Gyre
+e988ad2927456575 0.608 0.245 Urza, Chief Artificer
+7070f0f0b8999d9e 0.529 0.404 Valgavoth, Harrower of Souls
+7c6e766c4e925325 0.509 0.303 Vampire
+f0e0e4e4e4c9c9e9 0.547 0.263 Vampire Nighthawk
+3736271f2e1e2c38 0.454 0.217 Vigilance
+1c02074fc7970607 0.566 0.487 Vrondiss, Rage of Ancients
+978f0f5f0b141c5e 0.560 0.377 Warrior
+29284c4ce5c5e5ab 0.553 0.388 Wastes
+4d2a2a2727139fbf 0.373 0.246 Wilhelt, the Rotcleaver
+3230751636962336 0.506 0.489 Willowdusk, Essence Seer
+40645cd8d8ea6766 0.429 0.259 Winota, Joiner of Forces
+e6e6f6e6d0d8b0b8 0.550 0.413 Wizard
+b9b3332bab3538a8 0.346 0.160 Wyleth, Soul of Steel
+b213339c5e4a5929 0.533 0.190 Y'shtola, Night's Blessed
+94b4bcf4fc1455de 0.494 0.241 Yidris, Maelstrom Wielder
+eac8c8c8a69f0415 0.520 0.230 Yuma, Proud Protector
+d0c7c646c385a5cc 0.451 0.188 Yuriko, the Tiger's Shadow
+f0e4cccce4eac8c4 0.443 0.353 Zada, Hedron Grinder
+cacc965e5c951549 0.504 0.174 Zaffai, Thunder Conductor
+869555545cd49c18 0.436 0.286 Zedruu the Greathearted
+22330d8d158f0f4c 0.487 0.355 Zhulodok, Void Gorger
+cc18109296566f2b 0.428 0.360 Zimone, Infinite Analyst
+fc6ce5cad2e4c44b 0.512 0.290 Zimone, Mystery Unraveler
+d41898b5390a7c9e 0.538 0.514 Snake
+a08a4e07830b1202 0.522 0.321 Zombie
+bd642e2e2c99f165 0.399 0.240 Zurgo Stormrender
+83838111219d1d68 0.463 0.353 Éowyn, Shieldmaiden
+7171612969f068f0 0.473 0.381 home-art-krenko.jpg
+b3133b9c5a5a1d2d 0.536 0.189 home-art-yshtola.jpg
+e7475e1323f37a70 0.654 0.316 home-art-ur-dragon.jpg
+62606270e1f2f4e8 0.451 0.161 home-art-atraxa.jpg
+31909254f4e1f8e8 0.498 0.222 home-art-edgar-markov.jpg
+baf7d6ecf8f86cf0 0.573 0.376 home-art-miirym.jpg
+b4b45468e6ccd9fb 0.465 0.315 home-art-giada.jpg

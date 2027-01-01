@@ -16,8 +16,10 @@ enum ArtFocus {
 
     /// The middle of the strongest spot of Vision's attention map, as shares of the art from its upper left.
     static func gaze(_ art: CGImage) -> CGPoint? {
+        #if targetEnvironment(simulator)
+        return ArtHeads.head(art)
+        #else
         let request = VNGenerateAttentionBasedSaliencyImageRequest()
-        onTheSimulator(request)
         guard (try? VNImageRequestHandler(cgImage: art).perform([request])) != nil, let buffer = request.results?.first?.pixelBuffer,
               CVPixelBufferGetPixelFormatType(buffer) == kCVPixelFormatType_OneComponent32Float else { return nil }
         CVPixelBufferLockBaseAddress(buffer, .readOnly)
@@ -25,6 +27,7 @@ enum ArtFocus {
         guard let base = CVPixelBufferGetBaseAddress(buffer)?.assumingMemoryBound(to: Float.self) else { return nil }
         let width = CVPixelBufferGetWidth(buffer), height = CVPixelBufferGetHeight(buffer), row = CVPixelBufferGetBytesPerRow(buffer) / 4
         return FigureFit.spot((0..<width * height).map { base[$0 / width * row + $0 % width] }, width: width, height: height)
+        #endif
     }
 
     /// The Simulator has no Neural Engine, and Vision doesn't look for another way by itself.

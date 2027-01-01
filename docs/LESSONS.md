@@ -1700,6 +1700,9 @@ contradicting one.
   a little closer when it stands at the side. It lay on the head of 96 in 100 commanders (299 arts) and of all 177 the menus show. Never centre art by the
   figure's own middle, never average two bright spots, and trust a found face only where the eye goes too. A new view of card art uses `NativeCardArtworkView` with
   `.fill` (it does all this), or `FigureFit.cover` with `HeroFigure.head`. Cutting out a figure doesn't run in the Simulator, so judge those on a Mac with real art.
+- **Vision is blind in the Simulator without saying so (2027-01-01).** The attention map there gives the same point (0.508, 0.418) for every picture, on the GPU and the
+  CPU alike, so a whole photo run looked as if art was never framed. `.github/workflows/vision-probe.yml` shows it. In the Simulator `ArtFocus` now takes the points a Mac
+  found (`Looks/ArtHeads.swift`, `MagicMobileUITests/heads.txt`); a card that is new in a tour needs `scripts/looks/heads.swift` run again, or it shows its middle.
 - **The art itself was cut too low (2027-01-01).** `CardIllustrationCrop.window` is the one place that says where a card's art lies: from 12 % of the card's height
   (it was 14.5 %), true for the frames of 1993 to today. Crowns, ears and hats stand in that strip, and no framing brings back what was cut off before.
 - **A SwiftUI view that reads a cache in `body` may never draw the new picture.** `InnCaseView` skipped its state change because the cache
