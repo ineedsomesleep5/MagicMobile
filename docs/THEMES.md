@@ -90,6 +90,8 @@ its drawing never goes through the parts below.
 - The draft's packs are the live 3D packs in every look (`LookPackStage`); a look draws only the stage under them.
 - In a game the looks show the printed card wherever a card is read as one, with the cost down its left edge in the hand (`LookCostStrip`). What the
   table wants from you stands in the phase's place (`LookCaption`), never over a card.
-- Sideways the board still draws today's table in every look.
+- With the phone on its side every look keeps its own board (`ArenaLayout.lookLandscape`): two fields over each other, lands whole under the creatures
+  (`BoardField.Rules.sideways`), the phase and the buttons in a column at the right under the stack, and a table painted for it (`<look>-table-wide`, its seam at 47.5 % of
+  the height; Arcana's moon and sun lie where the layout has the portraits). Paintings and the script that cuts them: `~/Documents/MagicMobile-looks/side-table`.
 - Pictures of every look in the real app: push to `ci/screens/looks` (`LookTourUITests`).
 

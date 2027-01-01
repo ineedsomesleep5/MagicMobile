@@ -72,17 +72,26 @@ struct ArcanaTablePaint: Hashable, Sendable {
     }
 
     func draw() -> UIImage {
+        let wide = size.width > size.height
         let canvas = ArenaCanvas(screen: size, look: .arcana)
         let them = canvas.point(ArenaLayout.lookPortrait.opponentMedallion), you = canvas.point(ArenaLayout.lookPortrait.viewerMedallion)
         let format = UIGraphicsImageRendererFormat.preferred()
         // The parts have 1170 pixels across; more would only cost memory.
-        format.scale = min(scale, 1170 / size.width)
+        format.scale = min(scale, (wide ? 1847 : 1170) / size.width)
         format.opaque = true
         format.preferredRange = .standard
         return UIGraphicsImageRenderer(size: size, format: format).image { context in
             let cg = context.cgContext, all = CGRect(origin: .zero, size: size)
             UIColor.arcana(0x17245C).setFill()
             cg.fill(all)
+            guard !wide else {
+                // Painted for the phone on its side, with the moon and the sun where the shared layout has the portraits.
+                UIImage(named: "arcana-table-wide")?.draw(in: all)
+                cg.setBlendMode(.softLight)
+                light(theirs, 0.55, at: CGPoint(x: size.width * 0.45, y: size.height * 0.1), radius: size.width * 0.5, in: cg)
+                light(yours, 0.5, at: CGPoint(x: size.width * 0.45, y: size.height * 0.85), radius: size.width * 0.5, in: cg)
+                return
+            }
             // The crescent looks out a little at the right of their portrait, and ends before their name. Each part is as large as it must be to reach the edges.
             let moon = CGPoint(x: them.x + canvas.length(1), y: them.y)
             let above = max(moon.x / Self.moon.x, (size.width - moon.x) / (Self.width - Self.moon.x), moon.y / Self.moon.y)

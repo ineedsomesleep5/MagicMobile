@@ -1782,3 +1782,5 @@ contradicting one.
   (`ArcanaGround`). Photograph every page on its side too (`ci/screens/looks-sideways`).
 - **Each look draws its own sideways versus page** (`LookVersus` hands it a wide model; no shared fallback). Draw them on the Mac first: `LookVersusModel` and the page's file compile alone with a
   few stand-ins (Catalyst, `ImageRenderer`), which takes seconds instead of a GitHub round.
+- **A rule that says "until its own is drawn" has to be looked for before a release.** Sideways every look fell back to today's table while its pop-ups kept the look: old and new mixed in one
+  game. `testLookTableSidewaysKeepsEverythingApart` holds the looks' own sideways layout on six iPhone sizes.

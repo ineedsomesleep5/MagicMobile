@@ -37,6 +37,9 @@ struct BoardField: Equatable {
         var rowGap: CGFloat = 4
         var widestGap: CGFloat = 14
 
+        /// The phone on its side: one row of creatures and the lands whole under them, large enough to read.
+        static let sideways = Rules(largest: 76, smallest: 54, largestLand: 58, smallestLand: 46, landShow: 34)
+
         func scaled(_ factor: CGFloat) -> Rules {
             Rules(largest: largest * factor, smallest: smallest * factor, largestLand: largestLand * factor,
                   smallestLand: smallestLand * factor, landShow: landShow * factor, landPeek: landPeek * factor,

@@ -65,17 +65,19 @@ struct InkTablePaint: Hashable, Sendable {
     private func draw() -> UIImage {
         let format = UIGraphicsImageRendererFormat()
         // The painting has 1170 pixels across; more would only cost memory.
-        format.scale = min(scale, 1170 / size.width)
+        format.scale = min(scale, (size.width > size.height ? 2048 : 1170) / size.width)
         format.opaque = true
         format.preferredRange = .standard
         return UIGraphicsImageRenderer(size: size, format: format).image { context in
             let canvas = context.cgContext, whole = CGRect(origin: .zero, size: size)
-            halves(UIImage(named: "ink-table-base"), in: canvas)
+            // The phone on its side has a painting of its own, its cut on the seam of the shared layout.
+            let wide = size.width > size.height
+            if wide { UIImage(named: "ink-table-wide")?.draw(in: whole) } else { halves(UIImage(named: "ink-table-base"), in: canvas) }
             canvas.saveGState()
             canvas.setBlendMode(.plusLighter)
             canvas.setAlpha(0.7)
             canvas.beginTransparencyLayer(auxiliaryInfo: nil)
-            halves(UIImage(named: "ink-table-light"), in: canvas)
+            if wide { UIImage(named: "ink-table-wide-light")?.draw(in: whole) } else { halves(UIImage(named: "ink-table-light"), in: canvas) }
             UIColor(Color(hex: accent)).setFill()
             context.fill(whole, blendMode: .multiply)
             canvas.endTransparencyLayer()
