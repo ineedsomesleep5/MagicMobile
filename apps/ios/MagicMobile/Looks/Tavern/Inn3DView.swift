@@ -28,7 +28,7 @@ struct Inn3D: View {
         Inn3DHost(kind: kind, state: .init(kind, bright: bright, reduceMotion: reduceMotion, idle: activity.isIdle || covered, motion: motion, light: heat.isLight || saving))
             .frame(width: kind.size.width * zoom, height: kind.size.height * zoom)
             .allowsHitTesting(kind.swings).accessibilityHidden(true)
-            .onReceive(Inn3DState.power) { saving = ProcessInfo.processInfo.isLowPowerModeEnabled }
+            .onReceive(Inn3DState.power) { _ in saving = ProcessInfo.processInfo.isLowPowerModeEnabled }
     }
 }
 
@@ -53,7 +53,7 @@ struct Inn3DGlow: View {
         Inn3DGlowHost(seed: kind.seed, picture: picture, strength: Float(strength),
                       state: .init(kind, bright: true, reduceMotion: reduceMotion, idle: activity.isIdle || covered, motion: motion, light: heat.isLight || saving))
             .allowsHitTesting(false).accessibilityHidden(true)
-            .onReceive(Inn3DState.power) { saving = ProcessInfo.processInfo.isLowPowerModeEnabled }
+            .onReceive(Inn3DState.power) { _ in saving = ProcessInfo.processInfo.isLowPowerModeEnabled }
     }
 }
 

@@ -92,7 +92,7 @@ fragment float4 innHearthFragment(InnFlameOut in [[stage_in]], constant InnFlame
             light += float3(1.0, 0.42, 0.08) * exp(-dot(far, far) / (size * size)) * smoothstep(0.0, 0.08, now) * smoothstep(1.0, 0.45, now) * 1.5;
         }
     }
-    float edge = smoothstep(0.0, 0.10, in.uv.x) * smoothstep(1.0, 0.90, in.uv.x) * smoothstep(0.96, 0.62, y);
+    float edge = smoothstep(0.0, 0.10, in.uv.x) * smoothstep(1.0, 0.90, in.uv.x) * smoothstep(0.84, 0.50, y);
     return float4(light * edge * s.strength, 0);
 }
 
