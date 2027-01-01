@@ -158,6 +158,14 @@ extension EnvironmentValues {
     }
 }
 
+private extension AnyTransition {
+    /// Springs up from the player it belongs to and leaves with a plain fade (a fade on a bouncing spring comes back).
+    static func emote(from anchor: UnitPoint, reduceMotion: Bool) -> AnyTransition {
+        let small = AnyTransition.scale(scale: 0.4, anchor: anchor).combined(with: .opacity)
+        return reduceMotion ? .opacity : .asymmetric(insertion: small, removal: small.animation(.easeOut(duration: 0.18)))
+    }
+}
+
 /// The bubble for one player, if they just emoted.
 struct EmoteBubbleSlot: View {
     @ObservedObject var center: EmoteCenter
@@ -170,7 +178,7 @@ struct EmoteBubbleSlot: View {
             if let bubble = center.bubbles[playerID] {
                 EmoteBubble(emote: bubble.emote, pointsUp: pointsUp)
                     .id(bubble.id)
-                    .transition(reduceMotion ? .opacity : .scale(scale: 0.4, anchor: pointsUp ? .top : .bottom).combined(with: .opacity))
+                    .transition(.emote(from: pointsUp ? .top : .bottom, reduceMotion: reduceMotion))
             }
         }
         .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.62), value: center.bubbles[playerID])
@@ -198,7 +206,7 @@ struct OpponentEmoteSlot: View {
                 EmoteBubble(emote: latest.bubble.emote,
                             name: latest.player.playerId == focusedID ? nil : latest.player.displayName)
                     .id(latest.bubble.id)
-                    .transition(reduceMotion ? .opacity : .scale(scale: 0.4, anchor: .top).combined(with: .opacity))
+                    .transition(.emote(from: .top, reduceMotion: reduceMotion))
             }
         }
         .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.62), value: latest?.bubble)

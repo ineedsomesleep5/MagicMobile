@@ -7,6 +7,12 @@ lost time to a trap, or learned how a tool or service really behaves.
 Write an entry for what the next agent would otherwise rediscover. Skip what the code, a commit
 message or another doc already makes plain. Link to that doc instead.
 
+## Never fade something out on a bouncing spring (2027-01-01)
+
+In the rank-up the old badge left on the new one's spring (damping 0.55). While that spring settles the opacity stays a hair from 0 for about half a second, and on film the badge's small tag
+stood there alone at full strength, in every look. It can't be seen in a still picture, `ImageRenderer` or a Catalyst copy (`drawHierarchy`): only in the simulator's film. What leaves gets its own
+`.easeOut` (`.asymmetric(insertion:removal:)`), and a view with filters, shadows and overlays a `.compositingGroup()` under its transition so that it fades as one picture.
+
 ## A page that is left goes behind the ground (2027-01-01)
 
 SwiftUI moves a view that is being removed from a `ZStack` behind everything else at its depth. The menus' pages and their ground lay at the same depth, so in every look the old page was
