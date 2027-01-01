@@ -140,7 +140,7 @@ struct LookMomentStage<Prize: View, Words: View, Foot: View>: View {
     let landed: Bool
     /// The page behind is still to be seen.
     var open = true
-    /// What this is ("New award"), over the light.
+    /// What this is ("New award"), over its name: above the light a look's rays run through it.
     var title: String?
     @ViewBuilder let prize: () -> Prize
     /// In the colours that read on this ground.
@@ -169,8 +169,8 @@ struct LookMomentStage<Prize: View, Words: View, Foot: View>: View {
                 } else {
                     VStack(spacing: 0) {
                         Spacer(minLength: 0)
-                        name(skin)
                         held(room: min(room, proxy.size.height * 0.5))
+                        name(skin).padding(.top, 6)
                         words(skin).padding(.top, 4)
                         Spacer(minLength: 0)
                         foot().frame(maxWidth: 440).frame(height: 56).padding(.bottom, 20)

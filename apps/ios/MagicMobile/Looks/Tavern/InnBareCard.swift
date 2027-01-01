@@ -63,7 +63,7 @@ extension InnPermanent {
     // MARK: Words and numbers
 
     private var bareTitle: (lines: [String], size: CGFloat) {
-        InnInk.name(model.name, legendary: model.card.card.typeLine.localizedCaseInsensitiveContains("legendary"), room: bare.inner.width - 3, size: tile.name, twoLines: false)
+        InnInk.name(model.name, legendary: model.card.card.typeLine.localizedCaseInsensitiveContains("legendary"), room: bare.inner.width - 3, size: tile.name)
     }
 
     private var bareTab: InnTab? {
