@@ -439,7 +439,7 @@ struct OnDeviceRootView: View {
     }
 
     private var presentedContent: some View {
-        LookSkin.use(AppLook.resolved(lookChoice), playing: activeGame && session.snapshot?.isCompleted != true)
+        LookSkin.use(AppLook.resolved(lookChoice), playing: activeGame, decided: session.snapshot?.isCompleted == true)
         // Split in three so the compiler can type-check the long modifier chain in reasonable time.
         let menu = ZStack {
             if activeGame {

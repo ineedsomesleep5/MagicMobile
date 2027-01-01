@@ -3294,7 +3294,8 @@ struct ArenaGameResultView: View {
         }
         let aside = size.width > size.height ? LookResultModel.Aside(size, inset: safeArea.side) : nil
         let ember = LookSkin.look == .ember
-        let big = LookBigWord(text: word, quiet: result == .defeat, delay: ember ? 0.26 : 0.15) { LookResultWord(word: word, outcome: result, scale: aside == nil ? 1 : 0.84) }
+        // The first letter comes when the page has all but opened, so the sweep never passes over the word.
+        let big = LookBigWord(text: word, quiet: result == .defeat, delay: LookSkin.look.manner.page * 0.85) { LookResultWord(word: word, outcome: result, scale: aside == nil ? 1 : 0.84) }
             .modifier(LookResultHalo(outcome: result)).accessibilityAddTraits(.isHeader)
         return ZStack(alignment: aside == nil ? .center : .topLeading) {
             LookResultGround(model: LookResultModel(outcome: result, figure: hero.card?.card.name ?? hero.name, card: hero.card, landed: landed || reduceMotion, aside: aside))

@@ -7,6 +7,17 @@ lost time to a trap, or learned how a tool or service really behaves.
 Write an entry for what the next agent would otherwise rediscover. Skip what the code, a commit
 message or another doc already makes plain. Link to that doc instead.
 
+## The last second of a game is still the game (2027-01-01)
+
+Two faults sat between the last hit and the result, where only a film shows them (the photos start at the finished page; "victory first" is
+the one that did catch the second).
+
+- A light look (Arcana, The Gate) wears night colours while a game is played. It went back to day as soon as `snapshot.isCompleted` was true,
+  but the last hit plays for two seconds after that: white words on an ivory plate. `LookSkin.use(_:playing:decided:)` keeps the night until
+  `GameCompletionOverlay` is drawn (`showResult`).
+- A whole page must not use the board's pop-up transition: `.scale` alone starts at 0, so Victory grew out of a small see-through picture. Pages use
+  `.lookPage(…, .over)`, and a big word on them waits until the sweep has all but passed (`manner.page * 0.85`).
+
 ## A sideways page is its own page (2027-01-01)
 
 Victory and Defeat drew the card's picture over the whole screen: fine upright, but a phone on its side blew one eye up to the size of a hand, and the words lay on it. Looks that

@@ -5,9 +5,10 @@ import UIKit
 
 // MARK: The head of a page over another
 
-/// The same arch, sky and lintel as the menu's pages; in a game the lintel alone, on the night.
+/// The same arch, sky and lintel as the menu's pages; in a game, or over a question that floats, the lintel alone.
 struct GatePanelHead: View {
     let model: LookPanelHeadModel
+    @Environment(\.arenaPanelFloats) private var floats
 
     var body: some View {
         HStack(spacing: 6) {
@@ -18,8 +19,8 @@ struct GatePanelHead: View {
         }
         .padding(.leading, model.back == nil ? 20 : 10).padding(.trailing, 10)
         .frame(height: 62)
-        .background { if !LookSkin.night { GateSky() } }
-        .overlay(alignment: .bottom) { if LookSkin.night { GateLintel().offset(y: 5) } }
+        .background { if !LookSkin.night, !floats { GateSky() } }
+        .overlay(alignment: .bottom) { if LookSkin.night || floats { GateLintel().offset(y: 5) } }
         // The lintel hangs over what scrolls below it.
         .padding(.bottom, 6).zIndex(1)
     }
