@@ -24,11 +24,11 @@ struct GatePhase: View {
                 ForEach(0..<5, id: \.self) { index in
                     let open = index == now
                     GateDoorway(condition: open ? .open : index < now ? .past : .shut, yours: model.yours)
-                        .frame(width: (open ? 21 : 15) * scale, height: (open ? 22 : 17) * scale)
+                        .frame(width: (open ? 18 : 13.5) * scale, height: (open ? 17 : 13.5) * scale)
                         .background { if open { ModernHalo(corner: 8, blur: 5, spread: 1, color: Color(hex: model.yours ? 0xFFF3C0 : 0xDCEAFF)) } }
                 }
             }
-            .frame(height: 22 * scale, alignment: .bottom)
+            .frame(height: 17 * scale, alignment: .bottom)
             // The turn stands beside the phase; a long phase has the line to itself.
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 5 * scale) {
@@ -38,15 +38,16 @@ struct GatePhase: View {
                 words(model.title)
                 words(model.title).minimumScaleFactor(0.7)
             }
-            .frame(height: 16 * scale)
-            .padding(.top, 2 * scale)
+            .frame(height: 13.5 * scale)
+            .padding(.top, 1.5 * scale)
         }
         .foregroundStyle(GateStyle.ink)
         .lineLimit(1)
         .frame(width: model.width, alignment: .leading)
-        // They hang under the line of light, which stands at the frame's upper edge.
+        // They hang under the line of light, in the upper 33 of the frame's 44: in combat a creature that steps forward reaches into the
+        // rest.
         .frame(height: 44 * scale, alignment: .top)
-        .offset(y: 2 * scale)
+        .offset(y: 1 * scale)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: now)
         .accessibilityHidden(true)
     }

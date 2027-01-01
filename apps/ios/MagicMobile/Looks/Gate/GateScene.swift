@@ -43,6 +43,28 @@ struct GateArt<Content: View>: View {
     }
 }
 
+/// A card's picture seen through an opening in the wall. Until it is on the phone you look out on the evening sky in the deck's colours,
+/// never into a black hole.
+struct GateWindow: View {
+    let name: String
+    var colors: [String] = []
+    var focus: CGFloat = 0.5
+    var art: CardArtSelection = .active
+
+    private static let tints: [String: UInt32] = ["W": 0xFFEFC2, "U": 0x6FA4E6, "B": 0x8B7BA6, "R": 0xE58A68, "G": 0x86B98A]
+
+    var body: some View {
+        ArtWindow(focus: focus) {
+            NativeCardArtworkView(name: name, variant: .board, contentMode: .fill, artOnly: true, art: art) { _, _ in sky }
+        }
+    }
+
+    private var sky: some View {
+        let own = colors.compactMap { Self.tints[$0] }.map { Color(hex: $0) }
+        return LinearGradient(colors: [Color(hex: 0x5E8FD2)] + own + [Color(hex: 0xFFE6C6)], startPoint: .top, endPoint: .bottom)
+    }
+}
+
 /// What stands in an open gate: a picture in a disc, its edge dissolving in light, cut by the floor.
 struct GateOpening: View {
     let picture: GatePicture?

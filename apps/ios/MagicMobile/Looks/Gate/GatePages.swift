@@ -256,6 +256,15 @@ struct GateProfileStage: View {
                 }
             }
             .allowsHitTesting(false).accessibilityHidden(true)
+        } else {
+            // Nobody chosen yet: their initial, a round shield of stone on a step.
+            VStack(spacing: -side * 0.012) {
+                GateSeat(initial: model.name.prefix(1).uppercased(), seat: 0, size: side * 0.36).shadow(color: Color(hex: 0x4A2E10, opacity: 0.5), radius: 9, x: 5, y: 5).zIndex(1)
+                Rectangle().fill(LinearGradient(colors: [Color(hex: 0xFFF6E6), Color(hex: 0xC9B596)], startPoint: .top, endPoint: .bottom)).frame(width: side * 0.27, height: side * 0.05)
+                    .overlay(Rectangle().strokeBorder(GateStyle.stoneLine.opacity(0.7), lineWidth: 1))
+            }
+            .frame(height: floor + 2, alignment: .bottom)
+                .allowsHitTesting(false).accessibilityHidden(true)
         }
     }
 

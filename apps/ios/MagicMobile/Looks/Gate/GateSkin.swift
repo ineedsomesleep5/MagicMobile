@@ -39,14 +39,24 @@ extension GateStyle {
 struct GateGround: View {
     let page: LookPage
 
+    /// Morning light on the wall.
+    private var hall: some View { GateStyle.wall.overlay { Image("gate-hall").resizable().interpolation(.high) } }
+
+    /// The same wall after sunset, for a sheet over the table.
+    private var night: some View {
+        LinearGradient(colors: [Color(hex: 0x1C3361), Color(hex: 0x0F1C38)], startPoint: .top, endPoint: .bottom)
+            .overlay { Image("gate-hall").resizable().saturation(0).blendMode(.softLight).opacity(0.5) }
+    }
+
     var body: some View {
         switch page {
         case .home:
             LinearGradient(stops: [.init(color: Color(hex: 0x7FA9DE), location: 0), .init(color: Color(hex: 0xC4CFE6), location: 0.4), .init(color: GateStyle.night, location: 0.75)], startPoint: .top, endPoint: .bottom)
-        case .decks, .tables, .ranked, .profile, .settings:
+        case .decks:
+            // The arcade's arches are the picture here.
             GateStyle.wall.overlay { Image("gate-wall").resizable() }
-        case .play, .draft, .room, .sheet, .choice:
-            GateStyle.wall
+        case .tables, .ranked, .profile, .settings, .play, .draft, .room, .sheet, .choice:
+            if LookSkin.night { night } else { hall }
         }
     }
 }

@@ -179,7 +179,7 @@ struct GateStorey: View {
     private func world(_ deck: LookDeck) -> some View {
         let wide = width * Self.opening.width + 12, tall = width * Self.opening.height + 12
         return VStack(spacing: 0) {
-            ArenaArt(name: deck.tile.commander ?? "", colors: deck.tile.colors, variant: .board, focus: 0.15, art: deck.tile.art)
+            GateWindow(name: deck.tile.commander ?? "", colors: deck.tile.colors, focus: 0.15, art: deck.tile.art)
                 .frame(width: wide, height: tall)
                 .overlay { if shut(deck.tile) { doors(wide: wide, tall: tall) } }
                 .clipped()
