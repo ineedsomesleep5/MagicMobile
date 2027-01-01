@@ -242,19 +242,19 @@ Measured from Arena gameplay video at 30 fps (`~/Movies/motion-assets/yt/_-awmu2
 | Moment | Arena |
 |---|---|
 | Your spell onto the stack card | 0.35 s, then it stays readable there; its landing light 0.55 s |
-| An opponent's spell | revealed larger toward the middle for ~1.3 s, settles in 0.3 s (1.6 s; smart pass waits for it) |
-| Ability or trigger to the stack | 0.5 s, with the arc to its target |
+| An opponent's spell | revealed larger toward the middle for ~1.3 s, settles in 0.3 s; smart pass waits 1.6 to 2.8 s by its words, and 0.5 s more when it has a target |
+| Ability or trigger to the stack | 0.5 s, with the arc to its target; smart pass waits 1.1 to 2.2 s for an opponent's, 0.6 to 1.1 s for yours, and 0.35 s (yours: none) for the same one again that turn |
 | A card arriving (from the stack or hand) | 0.6 s |
 | A card leaving | 0.8 s |
 | Strikes | 0.45 s each, one after another, 0.38 s apart |
 | A board wipe (3+ leaving at once) | one after another, 0.16 s apart, the whole cascade within 1.2 s; the caption names the spell and what went |
-| Attack / block marks | 0.25 / 0.3 s |
+| Attack / block marks | 0.25 / 0.3 s; an opponent's attack stands 1.0 to 1.6 s before the hits (0.7 s at someone else), blocks 0.9 s |
 | Turn banner | 0.9 s, during the draw |
 | Draw | 0.5 s out of the deck, 0.4 s on show, 0.2 s into the hand |
 | Hand up / down | 0.22 s / 0.18 s |
 
-Effects never change what XMage is asked or when; they only set how long smart pass waits before passing for you
-(`BoardPresentationHold`, at most 4–5 s). Holding a card open to read it holds the pass until you close it (at most a
+Effects never change what XMage is asked or when; they and the reading time (`BoardReading`, which also runs with effects off; Game Speed
+scales it) only set how long smart pass waits before passing for you (`BoardPresentationHold`, at most 5 s). Holding a card open to read it holds the pass until you close it (at most a
 minute). An opponent's spell that destroys, exiles, bounces or takes your permanents stops for you even when you can't
 answer it (Stop for Removal, on by default), and a skip that passes responses stops for it too.
 

@@ -1,3 +1,4 @@
+import Observation
 import SwiftUI
 
 // Two things the Arena board says out loud (Caleb, 2026-12-01, on the web board; ported to iOS 2026-12-02). The words come
@@ -84,6 +85,12 @@ struct ArenaCastPlate: View {
     }
 }
 
+/// Somebody's newest action stands where the opponent's name is, so the name steps aside for it.
+@MainActor @Observable
+final class ArenaSeatTalk {
+    var speaks = false
+}
+
 /// The action strip: a glass pill with a dot in the log's colour for the event (ArenaLogLine) and the line, at most two
 /// lines. It keeps the log's newest ID to tell what is new; the first look at a game shows nothing. Laid out in a box of
 /// `width` × `height`, the pill against `alignment`'s edge, so a second line grows away from that edge.
@@ -93,6 +100,7 @@ struct ArenaActionStrip: View {
     let width: CGFloat
     var height: CGFloat = 44
     var alignment: Alignment = .topLeading
+    var talk: ArenaSeatTalk? = nil
     @Environment(\.magicReduceMotion) private var reduceMotion
 
     private struct Shown: Equatable {
@@ -123,6 +131,8 @@ struct ArenaActionStrip: View {
             withAnimation(.easeOut(duration: 0.25)) { shown = Shown(serial: serial, text: line.text, tint: ArenaLogLine(entry).tint) }
         }
         // One sleep per line, cancelled by the next line or by leaving the board: no timer runs while nothing shows.
+        .onChange(of: shown != nil) { _, speaks in withAnimation(.easeOut(duration: 0.25)) { talk?.speaks = speaks } }
+        .onDisappear { talk?.speaks = false }
         .task(id: shown?.serial) {
             guard let current = shown?.serial else { return }
             try? await BoardFXTime.sleep(ArenaActionStripPlan.shownFor)

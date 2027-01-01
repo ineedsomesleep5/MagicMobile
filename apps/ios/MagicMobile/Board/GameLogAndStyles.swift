@@ -24,8 +24,8 @@ struct GameLogDrawer: View {
             HStack {
                 if arena {
                     Text("Game Log")
-                        .font(ArenaMenuStyle.title(22))
-                        .foregroundStyle(ArenaMenuStyle.gold)
+                        .font(ArenaMenuStyle.title(LookSkin.look == .ember ? 24 : 22))
+                        .foregroundStyle(LookSkin.look == .ember ? ArenaMenuStyle.text : ArenaMenuStyle.gold)
                         .shadow(color: .black, radius: 2)
                 } else {
                     Text("LOG")

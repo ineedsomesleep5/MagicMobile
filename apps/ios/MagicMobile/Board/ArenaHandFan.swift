@@ -1,8 +1,30 @@
+import Observation
 import SwiftUI
 import UIKit
+import UIKit.UIGestureRecognizerSubclass
+
+/// What the finger does in the hand: the card that stands up out of it, and the one held to be read. Only the hand and the reader
+/// watch which card it is, so going from card to card never draws the table again (Caleb, 2027-01-01: swiping along the hand and
+/// holding a card weren't smooth; each card passed redrew the whole board, and each card read the whole app).
+@MainActor @Observable
+final class ArenaHandFocus {
+    var lifted: String? { didSet { if (lifted != nil) != isLifted { isLifted = lifted != nil } } }
+    var reading: ZoneCard? {
+        didSet {
+            guard (reading != nil) != isReading else { return }
+            isReading = reading != nil
+            // Smart pass waits while a card is read.
+            BoardPresentationHold.shared.reading = isReading
+        }
+    }
+    private(set) var isLifted = false
+    private(set) var isReading = false
+    /// The cards around the finger: their large pictures are read before one of them is held.
+    var near: [ZoneCard] = []
+}
 
 /// The Arena board's hand, the reference game's way (Caleb, 2026-10-20): it rests tucked along the bottom edge with only
-/// the cards' tops showing (in portrait, behind the front rail). A tap or a slide along the hand pops up the card under
+/// the cards' tops showing (in portrait, behind the front rail). A touch or a slide along the hand pops up the card under
 /// the finger while the rest stay tucked; a second tap plays it, and carrying it up off the hand and onto the table
 /// plays it too. A hold magnifies the card under the finger and follows it along the hand. (Where the layout allows it,
 /// a tap opens the hand into a raised fan instead; neither layout does today.) A card you draw flies off the top of your deck, shows itself, then joins the fan.
@@ -17,7 +39,7 @@ struct ArenaHandFan: View {
     @Binding var inspectedCard: ZoneCard?
     @Binding var interactionState: GameBoardInteractionState
     @Binding var isOverPlayerDropZone: Bool
-    @Binding var liftedCardID: String?
+    let focus: ArenaHandFocus
     /// A spectator's stand-in: their hand stays hidden and only its size shows.
     var hiddenCount: Int? = nil
     /// How many cards your library has: a card that comes while it stays as it was didn't come from there.
@@ -32,15 +54,19 @@ struct ArenaHandFan: View {
     @Environment(\.holdCardInspection) private var inspection
     @Environment(\.look) private var look
     @Environment(\.cardDesign) private var design
+    private var liftedCardID: String? {
+        get { focus.lifted }
+        nonmutating set { if focus.lifted != newValue { focus.lifted = newValue } }
+    }
     @State private var dragging: (id: String, start: CGPoint, offset: CGSize)?
-    /// Where the popped card was when it was picked up: its touch surface stays there until the carry ends.
-    @State private var carrySurface: CGRect?
     /// The spread row's swipe, in design points from its first card.
     @State private var spreadScroll: CGFloat = 0
     /// A touch on the spread row: where it began and the swipe then; sideways it swipes the row, up it carries the card.
     @State private var spreadTouch: (start: CGPoint, scroll: CGFloat, swiping: Bool)?
     /// A slide over the resting or popped hand: where it began, and whether it turned out to be a sideways scrub.
     @State private var restTouch: (start: CGPoint, scrubbing: Bool)?
+    /// The card this touch stood up, and the one that stood before it.
+    @State private var stoodUp: (id: String, before: String?)?
     /// Where a hold began: pulled up off the hand, the held card is carried like a drag.
     @State private var holdStart: CGPoint?
     @State private var known: ArenaHeldCards?
@@ -84,14 +110,10 @@ struct ArenaHandFan: View {
                     handCard(card, index: index, extra: index >= cards.count)
                 }
                 if !(cards + extraCards).isEmpty {
+                    // One surface for the whole touch, in the screen's own points: the fan's strip and, over its whole picture, the
+                    // popped card (Caleb, 2026-10-21: it couldn't be dragged from its top). The table around them keeps its touches.
                     let band = touchBand
-                    touchSurface(band, band: band).zIndex(1500)
-                    // The popped card takes touches over its whole picture too (Caleb, 2026-10-21: it couldn't be
-                    // dragged from its top), on a surface of its own that stays where it was while the card is carried,
-                    // so the drag that started on it keeps going. The table around it keeps its touches.
-                    if let lift = liftedFrame ?? carrySurface {
-                        touchSurface(lift, band: band).zIndex(1501)
-                    }
+                    touchSurface([band, liftedFrame].compactMap { $0 }, band: band).zIndex(1500)
                 }
                 if let dragging, let card = (cards + extraCards).first(where: { $0.id == dragging.id }) {
                     dragPreview(card, start: dragging.start, offset: dragging.offset)
@@ -103,8 +125,9 @@ struct ArenaHandFan: View {
         .accessibilityIdentifier("board.hand.scroll")
         .onChange(of: held, initial: true) { _, now in noteArrivals(now) }
         .onChange(of: (cards + extraCards).map(\.id)) { _, ids in
-            if let dragging, !ids.contains(dragging.id) { self.dragging = nil; carrySurface = nil; isOverPlayerDropZone = false }
+            if let dragging, !ids.contains(dragging.id) { self.dragging = nil; isOverPlayerDropZone = false }
             if let liftedCardID, !ids.contains(liftedCardID) { self.liftedCardID = nil }
+            if let card = focus.reading, !ids.contains(card.id) { stopReading() }
         }
         .onChange(of: posture) { _, now in
             if now == .resting { liftedCardID = nil }
@@ -132,9 +155,9 @@ struct ArenaHandFan: View {
         let arrival = arrivals[card.id] ?? (arriving.contains(card.id) ? 0 : nil)
         let position = arrival.map { arrivalPoint($0, home: home) } ?? liftedPoint(home, lifted: lifted)
         let scale = arrival.map { arrivalScale($0, home: home) } ?? (lifted ? liftedScale : home.scale)
-        CardTile(card: card, selected: false, pending: pendingCardInstanceId == card.instanceId,
-                 legal: playable.contains { $0.type == "play_land" }, castOffered: playable.contains { $0.type == "cast_spell" },
-                 zoneName: "Hand", width: cardSize.width, height: cardSize.height)
+        ArenaHandFace(card: card, pending: pendingCardInstanceId == card.instanceId, land: playable.contains { $0.type == "play_land" },
+                      spell: playable.contains { $0.type == "cast_spell" }, size: cardSize)
+            .equatable()
             // Off the library it is still face down, and turns over on its way.
             .modifier(ArenaDealtCard(face: arrival == 0 ? 0 : 1, width: cardSize.width))
             .overlay(alignment: .top) {
@@ -164,7 +187,8 @@ struct ArenaHandFan: View {
             .position(position)
             .zIndex(lifted ? 900 : arrival == 1 ? 950 : Double(index))
             .animation(reduceMotion ? nil : postureAnimation, value: posture)
-            .animation(reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.82), value: lifted)
+            // Up with a little spring, back down without one.
+            .animation(reduceMotion ? nil : lifted ? .spring(response: 0.24, dampingFraction: 0.76) : .smooth(duration: 0.2), value: lifted)
             .animation(reduceMotion ? nil : .easeInOut(duration: arrival == 1 ? 0.42 : 0.22), value: arrival)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(extra ? "\(card.card.name), playable from your \(playable.first?.sourceZone ?? "zone")" : card.card.name)
@@ -233,16 +257,12 @@ struct ArenaHandFan: View {
         return liftedFrame(index)
     }
 
-    /// A touch surface over `rect` (screen points); every surface reports in screen points.
-    private func touchSurface(_ rect: CGRect, band: CGRect) -> some View {
-        ArenaHandTouch(tap: { tapped(at: rect.origin + $0) },
-                       hold: { held(at: rect.origin + $0) },
-                       holdEnded: { endHold(at: rect.origin + $0, cancelled: $1) },
-                       pan: { panned(to: rect.origin + $0, band: band) },
-                       panEnded: { panEnded(at: rect.origin + $0, cancelled: $1) },
-                       panStart: { panStarted(at: rect.origin + $0) })
-            .frame(width: rect.width, height: rect.height)
-            .position(x: rect.midX, y: rect.midY)
+    private func touchSurface(_ areas: [CGRect], band: CGRect) -> some View {
+        ArenaHandTouch(areas: areas, down: { touched(at: $0) }, tap: { tapped(at: $0) },
+                       hold: { held(at: $0) }, holdEnded: { endHold(at: $0, cancelled: $1) },
+                       pan: { panned(to: $0, band: band) }, panEnded: { panEnded(at: $0, cancelled: $1) },
+                       panStart: { panStarted(at: $0) }, lost: { letGo() })
+            .contentShape(ArenaTouchAreas(areas: areas))
             .accessibilityHidden(true)
     }
 
@@ -319,9 +339,28 @@ struct ArenaHandFan: View {
 
     // MARK: Taps and drags
 
+    /// The card under the finger stands up as the finger lands on it, not when it leaves. (The spread row waits: there a touch may
+    /// be a swipe.)
+    private func touched(at point: CGPoint) {
+        stoodUp = nil
+        noteNear(point)
+        guard posture != .spread, !(posture == .resting && layout.hand.opensOnTap), let card = card(at: point), liftedCardID != card.id else { return }
+        stoodUp = (card.id, liftedCardID)
+        liftedCardID = card.id
+        GameHaptics.selection()
+    }
+
+    /// The system took the touch (a swipe home): as it was before.
+    private func letGo() {
+        if let stoodUp, liftedCardID == stoodUp.id { liftedCardID = stoodUp.before }
+        stoodUp = nil
+    }
+
     private func tapped(at point: CGPoint) {
         guard let card = card(at: point) else { return }
-        if liftedCardID == card.id {
+        if stoodUp?.id == card.id {
+            GameAudio.shared.play(.cardPickup)
+        } else if liftedCardID == card.id {
             play(card)
         } else if posture == .resting && layout.hand.opensOnTap {
             raise()
@@ -330,6 +369,7 @@ struct ArenaHandFan: View {
             GameAudio.shared.play(.cardPickup)
             GameHaptics.selection()
         }
+        stoodUp = nil
     }
 
     /// A hold magnifies the card under the finger; sliding while holding moves the magnifier along the hand. Pulled up
@@ -339,34 +379,59 @@ struct ArenaHandFan: View {
         if var current = dragging {
             current.offset = CGSize(width: point.x - current.start.x, height: point.y - current.start.y)
             dragging = current
-            isOverPlayerDropZone = canvas.drops(at: point, from: current.start)
+            noteDropZone(canvas.drops(at: point, from: current.start))
             return
         }
         let start = holdStart ?? point
         if holdStart == nil { holdStart = point }
-        if start.y - point.y >= canvas.length(36), let card = card(at: start) {
-            if let inspection { inspection.end() } else { inspectedCard = nil }
-            GameAudio.shared.play(.cardPickup)
-            carrySurface = liftedFrame
-            liftedCardID = nil
-            inspectedCard = nil
-            dragging = (card.id, start, CGSize(width: point.x - start.x, height: point.y - start.y))
-            isOverPlayerDropZone = canvas.drops(at: point, from: start)
-            interactionState.mode = .draggingCard(cardId: card.instanceId,
-                                                  legalActionIds: GameBoardInteractionState.legalPlayActions(for: card, actions: legalActions).map(\.id))
+        if start.y - point.y >= canvas.length(36), let card = focus.reading ?? card(at: start) {
+            stopReading()
+            carry(card, from: start, to: point)
             return
         }
-        guard let card = card(at: point), inspectedCard?.id != card.id else { return }
-        if inspectedCard == nil { inspection?.begin { inspectedCard = nil } }
-        inspectedCard = card
+        guard let card = posture == .spread ? spreadCard(at: point) : scrubCard(at: point), focus.reading?.id != card.id else { return }
+        if focus.reading == nil { inspection?.begin(animated: true) { focus.reading = nil } }
+        noteNear(point)
+        focus.reading = card
+        // The one being read is the one that stands up.
+        if posture != .spread { liftedCardID = card.id }
         GameHaptics.selection()
     }
 
-    /// A hold that carried its card plays it where it lands, as a drag does; otherwise the magnifier closes.
+    /// A hold that carried its card plays it where it lands, as a drag does; otherwise the magnifier closes, and a card that stood
+    /// up only to be read lies down again (or the next tap would play it).
     private func endHold(at point: CGPoint, cancelled: Bool) {
         holdStart = nil
         if dragging != nil { return panEnded(at: point, cancelled: cancelled) }
-        if let inspection { inspection.end() } else { inspectedCard = nil }
+        stopReading()
+        if posture != .spread { liftedCardID = stoodUp?.before }
+        stoodUp = nil
+    }
+
+    private func stopReading() {
+        if focus.reading != nil { if let inspection { inspection.end() } }
+        if focus.reading != nil { focus.reading = nil }
+    }
+
+    /// The finger's card and its neighbours: their large pictures are made ready.
+    private func noteNear(_ point: CGPoint) {
+        let all = cards + extraCards
+        guard let card = posture == .spread ? spreadCard(at: point) : scrubCard(at: point), let index = all.firstIndex(where: { $0.id == card.id }) else { return }
+        let near = Array(all[max(0, index - 2)...min(all.count - 1, index + 2)])
+        if focus.near.map(\.id) != near.map(\.id) { focus.near = near }
+    }
+
+    private func noteDropZone(_ over: Bool) { if isOverPlayerDropZone != over { isOverPlayerDropZone = over } }
+
+    /// The card leaves the hand and follows the finger.
+    private func carry(_ card: ZoneCard, from start: CGPoint, to point: CGPoint) {
+        GameAudio.shared.play(.cardPickup)
+        liftedCardID = nil
+        stoodUp = nil
+        dragging = (card.id, start, CGSize(width: point.x - start.x, height: point.y - start.y))
+        noteDropZone(canvas.drops(at: point, from: start))
+        interactionState.mode = .draggingCard(cardId: card.instanceId,
+                                              legalActionIds: GameBoardInteractionState.legalPlayActions(for: card, actions: legalActions).map(\.id))
     }
 
     private func play(_ card: ZoneCard) {
@@ -394,14 +459,14 @@ struct ArenaHandFan: View {
         if var current = dragging {
             current.offset = CGSize(width: point.x - current.start.x, height: point.y - current.start.y)
             dragging = current
-            isOverPlayerDropZone = canvas.drops(at: point, from: current.start)
+            noteDropZone(canvas.drops(at: point, from: current.start))
             return
         }
         // Spread, every card shows whole: a sideways swipe moves the row, a slide up carries the card it starts on.
         if posture == .spread, var touch = spreadTouch {
             let dx = point.x - touch.start.x, dy = point.y - touch.start.y
-            // The pan's first report can sit exactly on its start (it waits for the hold to fail): decide nothing until the
-            // finger has moved, or 0 >= 0 locks every drag into a swipe (Caleb, 2026-10-25: cards couldn't be carried).
+            // Decide nothing until the finger has moved, or 0 >= 0 locks every drag into a swipe (Caleb, 2026-10-25: cards
+            // couldn't be carried).
             if !touch.swiping && hypot(dx, dy) < canvas.length(6) { return }
             if touch.swiping || abs(dx) >= abs(dy) || dy > 0 {
                 touch.swiping = true
@@ -412,14 +477,7 @@ struct ArenaHandFan: View {
             }
             guard let card = spreadCard(at: touch.start) else { return }
             spreadTouch = nil
-            GameAudio.shared.play(.cardPickup)
-            carrySurface = liftedFrame
-            liftedCardID = nil
-            inspectedCard = nil
-            dragging = (card.id, touch.start, CGSize(width: dx, height: dy))
-            isOverPlayerDropZone = canvas.drops(at: point, from: touch.start)
-            interactionState.mode = .draggingCard(cardId: card.instanceId,
-                                                  legalActionIds: GameBoardInteractionState.legalPlayActions(for: card, actions: legalActions).map(\.id))
+            carry(card, from: touch.start, to: point)
             return
         }
         // A slide that sets off upward carries the card it began on (an Android tester, 2026-10-26: on a thin card the climb
@@ -429,14 +487,7 @@ struct ArenaHandFan: View {
             if hypot(dx, dy) < canvas.length(6) { return }
             if dy < 0, abs(dy) > abs(dx), let card = card(at: touch.start) {
                 restTouch = nil
-                GameAudio.shared.play(.cardPickup)
-                carrySurface = liftedFrame
-                liftedCardID = nil
-                inspectedCard = nil
-                dragging = (card.id, touch.start, CGSize(width: dx, height: dy))
-                isOverPlayerDropZone = canvas.drops(at: point, from: touch.start)
-                interactionState.mode = .draggingCard(cardId: card.instanceId,
-                                                      legalActionIds: GameBoardInteractionState.legalPlayActions(for: card, actions: legalActions).map(\.id))
+                carry(card, from: touch.start, to: point)
                 return
             }
             restTouch = (touch.start, true)
@@ -449,14 +500,7 @@ struct ArenaHandFan: View {
         }
         let popped = liftedCardID.flatMap { id in all.first { $0.id == id } }
         guard let card = popped ?? card(at: CGPoint(x: point.x, y: band.midY)) else { return }
-        GameAudio.shared.play(.cardPickup)
-        carrySurface = liftedFrame
-        liftedCardID = nil
-        inspectedCard = nil
-        dragging = (card.id, point, .zero)
-        isOverPlayerDropZone = false
-        interactionState.mode = .draggingCard(cardId: card.instanceId,
-                                              legalActionIds: GameBoardInteractionState.legalPlayActions(for: card, actions: legalActions).map(\.id))
+        carry(card, from: point, to: point)
     }
 
     /// Where a slide began (before the recogniser's own threshold): the spread row decides from it whether it swipes or
@@ -468,13 +512,13 @@ struct ArenaHandFan: View {
 
     /// A slide that never left the hand leaves its card popped up; a carried card plays if it lands on the table.
     private func panEnded(at point: CGPoint, cancelled: Bool) {
-        carrySurface = nil
+        stoodUp = nil
         spreadTouch = nil
         restTouch = nil
         guard let current = dragging, let card = (cards + extraCards).first(where: { $0.id == current.id }) else { return }
         let dropped = !cancelled && canvas.drops(at: point, from: current.start)
         dragging = nil
-        isOverPlayerDropZone = false
+        noteDropZone(false)
         guard dropped else {
             interactionState.mode = .idle
             return
@@ -579,88 +623,243 @@ struct ArenaDealtCard: ViewModifier, Animatable {
     }
 }
 
-/// One touch surface over the whole fan. A tap; a hold (0.3 s) that reports where the finger is while it stays down; and
-/// a pan that starts once the finger moves before the hold, in any direction. Points are in the surface's space.
+/// A hand card's picture, drawn again when the card or its glow changes and not each time a card stands up or lies down.
+private struct ArenaHandFace: View, Equatable {
+    let card: ZoneCard
+    let pending: Bool
+    let land: Bool
+    let spell: Bool
+    let size: CGSize
+
+    var body: some View {
+        CardTile(card: card, selected: false, pending: pending, legal: land, castOffered: spell, zoneName: "Hand", width: size.width, height: size.height)
+    }
+}
+
+/// Where the hand takes touches.
+private struct ArenaTouchAreas: Shape {
+    let areas: [CGRect]
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        for area in areas { path.addRect(area) }
+        return path
+    }
+}
+
+/// One touch surface over the whole fan, as large as the board and live only in `areas`, so it never moves under the finger. The
+/// touch is told as it lands; then it is a tap, a hold (0.28 s, which goes on telling where the finger is), or a slide from the
+/// moment the finger has moved a little. Points are in the surface's space, the screen's points.
 struct ArenaHandTouch: UIViewRepresentable {
+    let areas: [CGRect]
+    var down: (CGPoint) -> Void = { _ in }
     var tap: (CGPoint) -> Void
     var hold: (CGPoint) -> Void
     /// Where the hold ended, and whether the system cancelled it.
     var holdEnded: (CGPoint, Bool) -> Void
     var pan: (CGPoint) -> Void
     var panEnded: (CGPoint, Bool) -> Void
-    /// Where a pan began, reported once before its first move.
+    /// Where a slide began, told once before its first move.
     var panStart: (CGPoint) -> Void = { _ in }
+    /// The system took a touch that was neither held nor slid yet.
+    var lost: () -> Void = {}
 
-    func makeUIView(context: Context) -> TouchView {
-        let view = TouchView()
-        update(view)
-        return view
-    }
-
-    func updateUIView(_ view: TouchView, context: Context) { update(view) }
-
-    private func update(_ view: TouchView) {
-        view.onTap = tap
-        view.onHold = hold
-        view.onHoldEnded = holdEnded
-        view.onPan = pan
-        view.onPanEnded = panEnded
-        view.onPanStart = panStart
-    }
+    func makeUIView(context: Context) -> TouchView { TouchView(self) }
+    func updateUIView(_ view: TouchView, context: Context) { view.touch.report = self }
 
     final class TouchView: UIView {
-        var onTap: ((CGPoint) -> Void)?
-        var onHold: ((CGPoint) -> Void)?
-        var onHoldEnded: ((CGPoint, Bool) -> Void)?
-        var onPan: ((CGPoint) -> Void)?
-        var onPanEnded: ((CGPoint, Bool) -> Void)?
-        var onPanStart: ((CGPoint) -> Void)?
+        let touch: Recognizer
 
-        override init(frame: CGRect) {
-            super.init(frame: frame)
+        init(_ report: ArenaHandTouch) {
+            touch = Recognizer(report)
+            super.init(frame: .zero)
             backgroundColor = .clear
             isAccessibilityElement = false
-            let hold = UILongPressGestureRecognizer(target: self, action: #selector(held(_:)))
-            hold.minimumPressDuration = 0.3
-            hold.allowableMovement = 10
-            addGestureRecognizer(hold)
-            let pan = UIPanGestureRecognizer(target: self, action: #selector(panned(_:)))
-            pan.maximumNumberOfTouches = 1
-            // A finger that moves first slides; one that holds still first magnifies.
-            pan.require(toFail: hold)
-            addGestureRecognizer(pan)
-            let tap = UITapGestureRecognizer(target: self, action: #selector(tapped(_:)))
-            tap.require(toFail: hold)
-            tap.require(toFail: pan)
-            addGestureRecognizer(tap)
+            addGestureRecognizer(touch)
         }
 
         required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-        @objc private func tapped(_ gesture: UITapGestureRecognizer) { onTap?(gesture.location(in: self)) }
+        override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { touch.report.areas.contains { $0.contains(point) } }
+    }
 
-        @objc private func held(_ gesture: UILongPressGestureRecognizer) {
-            switch gesture.state {
-            case .began, .changed: onHold?(gesture.location(in: self))
-            case .ended: onHoldEnded?(gesture.location(in: self), false)
-            case .cancelled, .failed: onHoldEnded?(gesture.location(in: self), true)
-            default: break
+    /// Follows the first finger from the moment it lands. A system recogniser would wait ten points before it told of a slide.
+    final class Recognizer: UIGestureRecognizer {
+        enum Stage { case idle, down, held, sliding }
+        static let holdAfter: TimeInterval = 0.28
+        /// A finger that lies still wanders less than this.
+        static let slop: CGFloat = 6
+
+        var report: ArenaHandTouch
+        private(set) var stage = Stage.idle
+        private var finger: UITouch?
+        private var start = CGPoint.zero, last = CGPoint.zero
+        private var holding: Timer?
+
+        init(_ report: ArenaHandTouch) {
+            self.report = report
+            super.init(target: nil, action: nil)
+            delaysTouchesEnded = false
+        }
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+            guard finger == nil, let touch = touches.first else { return touches.forEach { ignore($0, for: event) } }
+            touches.filter { $0 !== touch }.forEach { ignore($0, for: event) }
+            finger = touch
+            start = touch.location(in: view)
+            last = start
+            stage = .down
+            state = .began
+            report.down(start)
+            // In the common modes, or it would wait while anything on the board scrolls.
+            let timer = Timer(timeInterval: Self.holdAfter, repeats: false) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self, self.stage == .down else { return }
+                    self.stage = .held
+                    self.report.hold(self.last)
+                }
+            }
+            RunLoop.main.add(timer, forMode: .common)
+            holding = timer
+        }
+
+        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+            guard let finger, touches.contains(finger) else { return }
+            last = finger.location(in: view)
+            if stage == .down, hypot(last.x - start.x, last.y - start.y) >= Self.slop {
+                holding?.invalidate()
+                stage = .sliding
+                report.panStart(start)
+            }
+            state = .changed
+            switch stage {
+            case .held: report.hold(last)
+            case .sliding: report.pan(last)
+            case .down, .idle: break
             }
         }
 
-        @objc private func panned(_ gesture: UIPanGestureRecognizer) {
-            let point = gesture.location(in: self)
-            switch gesture.state {
-            case .began:
-                let moved = gesture.translation(in: self)
-                onPanStart?(CGPoint(x: point.x - moved.x, y: point.y - moved.y))
-                onPan?(point)
-            case .changed: onPan?(point)
-            case .ended: onPanEnded?(point, false)
-            case .cancelled, .failed: onPanEnded?(point, true)
-            default: break
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+            guard let finger, touches.contains(finger) else { return }
+            last = finger.location(in: view)
+            finish(cancelled: false)
+        }
+
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+            guard let finger, touches.contains(finger) else { return }
+            finish(cancelled: true)
+        }
+
+        private func finish(cancelled: Bool) {
+            let stage = stage
+            clear()
+            switch stage {
+            case .down: if cancelled { report.lost() } else { report.tap(last) }
+            case .held: report.holdEnded(last, cancelled)
+            case .sliding: report.panEnded(last, cancelled)
+            case .idle: break
+            }
+            state = cancelled ? .cancelled : .ended
+        }
+
+        /// Reset with a finger still down (the view went, or was turned off): the touch is over.
+        override func reset() {
+            super.reset()
+            if stage != .idle { finishQuietly() }
+        }
+
+        private func finishQuietly() {
+            let stage = stage
+            clear()
+            switch stage {
+            case .down: report.lost()
+            case .held: report.holdEnded(last, true)
+            case .sliding: report.panEnded(last, true)
+            case .idle: break
             }
         }
+
+        private func clear() {
+            holding?.invalidate()
+            holding = nil
+            finger = nil
+            stage = .idle
+        }
+    }
+}
+
+/// The card held in the hand, large over the dimmed table. It grows out of the hand, follows the finger from card to card in place,
+/// and goes as the finger lifts. It alone is drawn again for each card.
+struct ArenaHandReader: View {
+    let focus: ArenaHandFocus
+    let size: CGSize
+    let center: CGPoint
+    @Environment(\.magicReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            // The large pictures around the finger, read before they are held. Draws nothing.
+            ForEach(focus.near.filter { NativeCardArtworkPolicy.permitsLookup(card: $0) }) { card in
+                NativeCardArtworkView(card: card, variant: .inspection) { _, _ in Color.clear }
+                    .frame(width: 1, height: 1).clipped().opacity(0).accessibilityHidden(true)
+            }
+            if let card = focus.reading {
+                ArenaDim.color.opacity(0.45).ignoresSafeArea().transition(.opacity)
+                CardInspector(card: card)
+                    .frame(width: size.width, height: size.height)
+                    .position(center)
+                    .transition(reduceMotion ? .opacity : .scale(scale: 0.7, anchor: .bottom).combined(with: .opacity))
+            }
+        }
+        .allowsHitTesting(false)
+        .animation(reduceMotion ? .easeOut(duration: 0.12) : .spring(response: 0.26, dampingFraction: 0.84), value: focus.isReading)
+    }
+}
+
+/// What the table does about the hand without being drawn again: the arrows and plates go while a card is read.
+struct ArenaQuietWhileReading: ViewModifier {
+    let focus: ArenaHandFocus
+    func body(content: Content) -> some View { content.opacity(focus.isReading ? 0 : 1) }
+}
+
+/// An arrow from one side of the table to the other runs beneath the row of words and buttons between them.
+struct ArenaUnderTheRow: ViewModifier {
+    let row: [CGRect]
+    func body(content: Content) -> some View {
+        if row.isEmpty { content } else {
+            content.mask {
+                ZStack(alignment: .topLeading) {
+                    Color.black.padding(-300)
+                    ForEach(Array(row.enumerated()), id: \.offset) { _, part in
+                        RoundedRectangle(cornerRadius: 10).frame(width: part.width, height: part.height).offset(x: part.minX, y: part.minY).blur(radius: 3)
+                            .blendMode(.destinationOut)
+                    }
+                }
+                .compositingGroup()
+            }
+        }
+    }
+}
+
+/// The hand over your portrait and the rest of your side: raised or spread, or with a card standing up out of it where no rail tucks it.
+struct ArenaHandLevel: ViewModifier {
+    let focus: ArenaHandFocus
+    let raised: Bool
+    let rail: Bool
+    var stoodUp: () -> Void = {}
+    func body(content: Content) -> some View {
+        content.zIndex(raised || (focus.isLifted && !rail) ? 68 : 50)
+            .onChange(of: focus.isLifted || focus.isReading) { _, up in if up { stoodUp() } }
+    }
+}
+
+/// The hand's small arrow steps aside while a card stands up in its place: it was drawn over the card's words (phone test, 2027-01-01).
+struct ArenaUnderRaisedCard: ViewModifier {
+    let focus: ArenaHandFocus
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        let hidden = active && focus.isLifted
+        content.opacity(hidden ? 0 : 1).allowsHitTesting(!hidden).accessibilityHidden(hidden)
     }
 }
 

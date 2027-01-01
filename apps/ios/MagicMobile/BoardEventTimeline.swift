@@ -1317,6 +1317,64 @@ final class BoardPresentationHold {
     }
 }
 
+/// How long the table stands still for you to read it before a smart pass moves the game on (Caleb, 2027-01-01: "enough time to know
+/// what's going on"). It follows the words of what is on top of the stack, so it holds with every look and with effects off. What you have
+/// read this turn is not read to you again: a stack of the same triggers still runs at full speed.
+struct BoardReading {
+    private(set) var until: Date?
+    private var game: String?
+    private var turn: Int?
+    /// Stack objects that have had their time, and the words read this turn.
+    private var read: Set<String> = []
+    private var words: Set<String> = []
+    private var attackers: Set<String> = []
+    private var blockers: Set<String> = []
+
+    static func spell(words: Int) -> TimeInterval { min(2.8, max(1.6, 0.9 + 0.07 * Double(words))) }
+    static func ability(words: Int, yours: Bool) -> TimeInterval {
+        yours ? min(1.1, max(0.6, 0.35 + 0.03 * Double(words))) : min(2.2, max(1.1, 0.6 + 0.055 * Double(words)))
+    }
+    /// An opponent's spell is shown large first; where it points shows only once it lies on the stack.
+    static let aim: TimeInterval = 0.5
+    /// The same ability again in one turn.
+    static let again: TimeInterval = 0.35
+    static func attack(_ count: Int, atYou: Bool) -> TimeInterval { atYou ? min(1.6, 0.9 + 0.1 * Double(count)) : 0.7 }
+    static let blocks: TimeInterval = 0.9
+
+    mutating func note(_ snapshot: GameSnapshot, now: Date, speed: GameSpeed) -> Date? {
+        let top = snapshot.stackTopFirst.first, groups = snapshot.xmage?.combat ?? []
+        let attacking = Set(groups.flatMap(\.attackers).map(\.instanceId)), blocking = Set(groups.flatMap(\.blockers).map(\.instanceId))
+        defer { attackers = attacking; blockers = blocking }
+        guard game == snapshot.id else {
+            // A game joined or opened in the middle: nothing in it is news.
+            self = BoardReading()
+            game = snapshot.id; turn = snapshot.turn
+            read = Set(snapshot.stackTopFirst.map(\.id))
+            return nil
+        }
+        if turn != snapshot.turn { turn = snapshot.turn; words = [] }
+        var time: TimeInterval = 0
+        if let top, read.insert(top.id).inserted {
+            let yours = snapshot.isViewer(top.controllerId), text = top.rulesText ?? top.displaySourceCard?.card.oracleText ?? ""
+            let count = text.split(whereSeparator: \.isWhitespace).count
+            if top.objectType.map({ $0.uppercased() == "SPELL" }) ?? true {
+                // Your own you have read.
+                if !yours { time = (Self.spell(words: count) + (top.targetIds?.isEmpty == false ? Self.aim : 0)) * speed.scale }
+            } else {
+                let new = words.insert("\(top.controllerId ?? "")|\(top.displaySourceName)|\(text)").inserted
+                time = (new ? Self.ability(words: count, yours: yours) : yours ? 0 : Self.again) * speed.scale
+            }
+        }
+        if !snapshot.isViewer(snapshot.activePlayerId), attackers.isEmpty, !attacking.isEmpty {
+            let you = groups.filter { snapshot.isViewer($0.defenderId) }.reduce(0) { $0 + $1.attackers.count }
+            time = max(time, Self.attack(you > 0 ? you : attacking.count, atYou: you > 0) * speed.scale)
+        }
+        if !blocking.subtracting(blockers).isEmpty { time = max(time, Self.blocks * speed.scale) }
+        if time > 0 { until = max(until ?? now, now.addingTimeInterval(time)) }
+        return until.flatMap { $0 > now ? $0 : nil }
+    }
+}
+
 struct BoardFXCardMotion: Equatable {
     struct Lunge: Equatable {
         let token: Int

@@ -11,7 +11,7 @@ struct EmberLikeness {
     enum Night: String { case teal, plum
         var shadow: SIMD3<Float> { self == .teal ? SIMD3(0.01, 0.12, 0.20) : SIMD3(0.15, 0.02, 0.20) }
         /// The lightning's colour on that side.
-        var lamp: SIMD3<Float> { self == .teal ? SIMD3(0.06, 0.60, 0.70) : SIMD3(0.86, 0.16, 0.50) }
+        var lamp: SIMD3<Float> { self == .teal ? SIMD3(0.02, 0.58, 0.72) : SIMD3(0.92, 0.10, 0.48) }
     }
 
     /// The whole art. Its edges are soft, so that it goes over into `ground` without a seam.
@@ -21,6 +21,8 @@ struct EmberLikeness {
     static let reach = CGSize(width: 0.5, height: 0.9)
     /// Its figure alone, and where that lies in the art. Nil where the art gives no whole one.
     let figure: (image: UIImage, place: CGRect)?
+    /// What stands behind it: its thick ink line and its hard shadow, as a comic's figure has them, and where that lies.
+    var back: (image: UIImage, place: CGRect)?
     let sitter: EmberSitter
 
     private final class Box { let value: EmberLikeness; init(_ value: EmberLikeness) { self.value = value } }
@@ -61,6 +63,7 @@ struct EmberLikeness {
         // The print's grain goes before any light is added: it would grow with it.
         paint.calm()
         paint.light(head: head ?? EmberSitter.guess, faces: faces, night: night.shadow)
+        if let head { paint.key(head) }
         guard let graded = paint.picture() else { return nil }
 
         let double = min(2, 1400 / CGFloat(max(art.width, 1))), size = CGSize(width: (CGFloat(art.width) * double).rounded(), height: (CGFloat(art.height) * double).rounded()), all = CGRect(origin: .zero, size: size)
@@ -88,10 +91,12 @@ struct EmberLikeness {
         let wide = CGRect(x: -little.width * reach.width, y: -little.height * reach.height, width: little.width * (1 + 2 * reach.width), height: little.height * (1 + 2 * reach.height))
         guard let ground = blur.outputImage.flatMap({ context.createCGImage($0, from: wide.integral) }) else { return nil }
 
-        let sitter = EmberSitter(size: CGSize(width: art.width, height: art.height), head: head, others: faces.filter { $0 != main }.map { $0.insetBy(dx: 0, dy: -$0.height * 0.15).offsetBy(dx: 0, dy: -$0.height * 0.1) }, maybe: places.dropFirst().map(beastHead), mass: main == nil ? standing?.place : nil)
+        let sitter = EmberSitter(size: CGSize(width: art.width, height: art.height), head: head, others: faces.filter { $0 != main }.map { $0.insetBy(dx: 0, dy: -$0.height * 0.15).offsetBy(dx: 0, dy: -$0.height * 0.1) }, maybe: places.dropFirst().map(beastHead), mass: main == nil ? standing?.place : nil,
+                                  free: standing?.place, cutLeft: standing?.stance.left ?? false, cutRight: standing?.stance.right ?? false)
         // The figure ends as softly as the art does: a wing that reaches the art's edge would stop in a straight line.
         let gentle = soft(sharp) ?? sharp
-        return EmberLikeness(art: UIImage(cgImage: gentle), ground: UIImage(cgImage: ground), figure: standing.map { (UIImage(cgImage: cut(gentle, $0) ?? $0.image.cgImage ?? gentle), $0.place) }, sitter: sitter)
+        let figure = standing.map { (image: UIImage(cgImage: cut(gentle, $0) ?? $0.image.cgImage ?? gentle), place: $0.place) }
+        return EmberLikeness(art: UIImage(cgImage: gentle), ground: UIImage(cgImage: ground), figure: figure, back: figure.flatMap { back($0.image, $0.place, night) }, sitter: sitter)
     }
 
     /// The figure in its own light before the ground in the page's.
@@ -102,6 +107,23 @@ struct EmberLikeness {
         let clamp = CIFilter.colorClamp(); clamp.inputImage = tight.outputImage
         let blend = CIFilter.blendWithAlphaMask(); blend.inputImage = near; blend.backgroundImage = far; blend.maskImage = clamp.outputImage?.cropped(to: all)
         return blend.outputImage?.cropped(to: all) ?? near
+    }
+
+    /// The figure's own outline, thick and dark, over a hard shadow that falls away from the cut. Half the figure's points are enough for it.
+    private static func back(_ figure: UIImage, _ place: CGRect, _ night: Night) -> (image: UIImage, place: CGRect)? {
+        guard let shape = figure.cgImage else { return nil }
+        let size = CGSize(width: CGFloat(shape.width) / 2, height: CGFloat(shape.height) / 2), full = size.width / place.width, line = full * 0.0062, pad = full * 0.045
+        let box = CGSize(width: size.width + 2 * pad, height: size.height + 2 * pad), format = UIGraphicsImageRendererFormat(); format.scale = 1; format.opaque = false; format.preferredRange = .standard
+        func flat(_ color: UInt32) -> UIImage { UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            figure.draw(in: CGRect(origin: .zero, size: size)); UIColor(cgColor: EmberStyle.cg(color)).setFill(); UIRectFillUsingBlendMode(CGRect(origin: .zero, size: size), .sourceIn)
+        } }
+        let ink = flat(EmberStyle.ink), fall = flat(night == .teal ? 0x04304E : 0x4A0640), way: CGFloat = night == .teal ? 1 : -1
+        let made = UIGraphicsImageRenderer(size: box, format: format).image { _ in
+            for step in [1, 0.66, 0.33] as [CGFloat] { fall.draw(at: CGPoint(x: pad - way * pad * 0.62 * step, y: pad + pad * 0.5 * step)) }
+            for turn in 0..<14 { let a = CGFloat(turn) / 14 * 2 * .pi; ink.draw(at: CGPoint(x: pad + cos(a) * line, y: pad + sin(a) * line)) }
+        }
+        let over = CGSize(width: pad / size.width * place.width, height: pad / size.height * place.height)
+        return (made, place.insetBy(dx: -over.width, dy: -over.height))
     }
 
     /// The figure once more out of the picture that has its edge lit.
@@ -221,7 +243,9 @@ struct EmberPaint {
             let half = dy < 0.5 ? 1.25 : 1.25 + 2.1 * smooth((dy - 0.5) / 1.3) + 0.12 * max(0, dy - 1.8), side = smooth((half - abs(dx)) / 0.7), up = smooth((dy + 1.45) / 0.35)
             var other: Float = 1
             if core < 1, side * up > 0 { for ground in grounds { let c = SIMD3(red[i], green[i], blue[i]) - ground; other = min(other, smooth(((c * c).sum().squareRoot() - 0.10) / 0.14)) } }
-            out[i] = max(core, side * up * other)
+            // Well inside that bell a pale dress may look like the sky too.
+            let inner = smooth((half * 0.62 - abs(dx)) / 0.5) * smooth((dy - 0.5) / 0.5) * 0.85
+            out[i] = max(core, side * up * max(other, inner))
         } }
         return box(box(out, 2), 2)
     }
@@ -229,12 +253,12 @@ struct EmberPaint {
     /// What lies behind the figure: where it is light it sinks, and leans to the colour of the lightning on that side.
     func behind(_ lamp: SIMD3<Float>, _ strength: Float, but near: [Float]? = nil) -> EmberPaint {
         var out = self
-        let own = 0.30 * lamp.x + 0.59 * lamp.y + 0.11 * lamp.z, knee: Float = 0.26
+        let own = 0.30 * lamp.x + 0.59 * lamp.y + 0.11 * lamp.z, knee: Float = 0.28
         for i in red.indices {
             let here = strength * (1 - (near?[i] ?? 0))
             guard here > 0.004 else { continue }
             let c = SIMD3(red[i], green[i], blue[i]), old = max(0.002, 0.30 * c.x + 0.59 * c.y + 0.11 * c.z)
-            let new = old < knee ? old : knee + 0.2 * (old - knee), much = 0.15 + 0.4 * min(1, old / 0.6)
+            let new = old < knee ? old : knee + 0.24 * (old - knee), much = 0.3 + 0.55 * min(1, old / 0.5)
             let made = (c * (new / old) * (1 - much) + lamp * (new / own) * much).clamped(lowerBound: SIMD3(repeating: 0), upperBound: SIMD3(repeating: 0.97))
             let mixed = c + (made - c) * here
             out.red[i] = mixed.x; out.green[i] = mixed.y; out.blue[i] = mixed.z
@@ -299,6 +323,24 @@ struct EmberPaint {
             let out = Self.grade(SIMD3(red[i], green[i], blue[i]), haze: haze, gain: gain, power: held, night: night)
             red[i] = out.x; green[i] = out.y; blue[i] = out.z
         }
+    }
+
+    /// A lamp on the face: the head stands a step lighter than all the rest, the arms and the cloak far from it a step darker.
+    mutating func key(_ head: CGRect) {
+        let w = Float(width), h = Float(height), x0 = Float(head.midX) * w, y0 = Float(head.midY) * h, wide = max(1, Float(head.width) * w), tall = max(1, Float(head.height) * h)
+        // A head that is light already gets less of it, or its skin burns out.
+        var own: [Float] = []
+        for y in stride(from: max(0, Int(head.minY * CGFloat(height))), to: min(height, Int(head.maxY * CGFloat(height))), by: 4) { for x in stride(from: max(0, Int(head.minX * CGFloat(width))), to: min(width, Int(head.maxX * CGFloat(width))), by: 4) {
+            let i = y * width + x; own.append(0.30 * red[i] + 0.59 * green[i] + 0.11 * blue[i])
+        } }
+        own.sort()
+        let skin = own.isEmpty ? 0.6 : max(0.05, own[own.count * 82 / 100]), more = min(0.36, max(0, 0.72 / skin - 1))
+        for y in 0..<height { for x in 0..<width {
+            let i = y * width + x, dx = (Float(x) - x0) / wide, dy = (Float(y) - y0) / tall, from = (dx * dx + dy * dy * 0.8).squareRoot()
+            let near = max(0, 1 - from / 1.3), lift = 1 + more * near * near * (3 - 2 * near) - 0.2 * min(1, max(0, (from - 1.6) / 2.4))
+            func lit(_ c: Float) -> Float { let c = c * lift; return c < 0.72 ? c : 0.72 + 0.25 * (1 - exp(-(c - 0.72) / 0.25)) }
+            red[i] = lit(red[i]); green[i] = lit(green[i]); blue[i] = lit(blue[i])
+        } }
     }
 
     /// An eye's white, or a glint on a pupil, is a small light spot in a dark place: lifted with the rest it would glow. It goes down towards

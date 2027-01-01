@@ -66,11 +66,11 @@ chosen), headlines in leaning white metal with dots in their foot, one yellow sl
 - **Motion** (after `v2/film/film.js`) runs on the shared layer (docs/MOTION.md, "Each style's own"): the numbers are `LookManner.neon`, the drawing is `EmberMotion` (splash, stripes, turn
   word, moment page, gold card) and `EmberVersus` (upright and sideways, two plans of one scene). Headlines land through `LookBigWord` without the splash; `emberFly` is `lookArrive` with
   Ember's own numbers. Home plays its opening in full after a start and after a game, later pages at a third of the time. At rest a page is still; on the board only the seam and
-  the candle move. Letters lean, so `LookManner.lean` cuts a word between them along that line.
+  the candle move. The slab's words keep clear of its arrow (`EmberSlabWords`), and the arrow goes where there isn't room for both. Letters lean, so `LookManner.lean` cuts a word between them along that line.
 - **Versus** (`EmberVersus`). No panels: every commander's art fills its side of the cut to the page's edges. `EmberVersusPlan` lays it by the head (Vision's face, else the eye's spot, else
-  where heads mostly are) so that VS, every name and every player's line miss it; VS moves along the cut if the middle has a face. Upright against one it reads name, face, VS, face, name. The head is about a third of what shows between name and VS, never closer than 1.7 points a pixel: the picture round it stays a picture. A light background sinks towards pink above, teal below, so the figure is the brightest thing. `EmberLikeness` makes each picture ready once, off the main
+  where heads mostly are) so that VS, every name and every player's line miss it; VS moves along the cut if the middle has a face. Upright against one it reads name, face, VS, face, name. A figure that is cut out stands free on rays in its side's colours (`EmberBurst`), with a baked ink outline and a hard shadow, so it may be larger than its picture: the head is up to half of what shows, never closer than 1.45 points a pixel. One that isn't cut out keeps its picture and the rays only light it. As VS lands a comic star, a ring and speed lines strike out of the cut (`struck`), clear of every head and player's line. A light background sinks towards pink above, teal below, so the figure is the brightest thing. `EmberLikeness` makes each picture ready once, off the main
   thread (about 0.1 s on a Mac): grain out, lifted by its face's own light, never white and never black, shadows teal on your side and plum on theirs. A good
-  cut-out comes forward, gets a thin cyan or magenta line on the side of the lightning and may reach over it; without one the page is the same page. Two or three opponents are slanted slices. `ember-clash` shows in the far corners only.
+  cut-out comes forward, gets a thin cyan or magenta line on the side of the lightning and may reach over it; without one the page is the same page. Two or three opponents are slanted slices. Painting, rays and lightning are drawn once per plan off the main thread (`EmberVersusPaint`). `ember-clash` shows in the far corners only.
 - Its paintings are ours: `scripts/looks/ember_table.swift` makes the table, the seam and the candle; `ember-night`, `ember-clash` and `ember-table-wide` are the designer's (Codex; the wide table's prompt is `side-table/ember.txt`).
 
 ## How a look is built on iOS (2026-12-31)
@@ -108,6 +108,10 @@ its drawing never goes through the parts below.
 - Tavern's battlefield cards: painted frames or the art in a thin border, by choice (`CardFramesPreference.tavernKey`, `\.cardFrames`, Settings > Board and the game's settings). On by default.
 - Cards in a game: full art or printed, by choice (`CardDesign`, Settings > Board and the game's settings), one choice for every look. Until the player
   chooses, today's look shows full art and the new looks the print. Either way a card in the hand shows its cost once, down its left edge.
+- A look can be changed in the middle of a game (the gear's menu, Look). The board is drawn anew by `.id(look)`; everything you were doing is state of
+  `NativeGameView` outside it. So nothing a look draws may hold state the game needs.
+- A crowded side's lands keep a row of their own, whole. Behind the row in front is a choice (`BoardLands.tuckKey`, Tuck Lands, off).
+- Lettering in a player's own art is never taken for its face (`FigureFit.spot(lettering:)`, `ArtFocus.lettering`).
 - Piles stand upright, whole and side by side (`ArenaLayout.lookPortrait`); Modern keeps its steps. The opponent's name stands right of their portrait
   (`LookSeatName`).
 - A commander steps out of its portrait in Ink, Modern, Arcana, Ember, Observatory and The Gate, never in Tavern, and only when `FigureFit.Step` finds its head

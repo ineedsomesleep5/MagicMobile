@@ -54,8 +54,12 @@ struct ImmersivePlayShell: View {
 
 @MainActor
 enum GameHaptics {
+    /// Kept ready: a slide along the hand ticks for every card, and a new generator each time came late.
+    private static let ticks = UISelectionFeedbackGenerator()
+
     static func selection() {
-        UISelectionFeedbackGenerator().selectionChanged()
+        ticks.selectionChanged()
+        ticks.prepare()
     }
 
     static func impact() {
@@ -192,11 +196,16 @@ struct NativeGameView: View {
     @State var arenaStackPeekTop: String?
     /// The target question whose stack choices the player stepped away from (Done): the browser waits for the stack card.
     @State var arenaStackPickDismissed: String?
-    @State var arenaLiftedCardID: String?
+    @State var arenaHandFocus = ArenaHandFocus()
     @State var arenaAutoPay: ArenaAutoPayRun?
     @State var arenaNotice: String?
     @State var arenaAttackQueue: ArenaAttackQueue?
     @State var arenaShowPhaseStops = false
+    @State var arenaShowLooks = false
+    @State var boardReading = BoardReading()
+    /// A crowded side's lands stand behind the row in front.
+    @AppStorage(BoardLands.tuckKey) var tucksLands = false
+    @State var arenaSeatTalk = ArenaSeatTalk()
     /// Set by a long press on the primary button (full control), so lifting that finger doesn't also pass.
     @State var arenaSwallowNextPass = false
     @Environment(\.turnClockFeed) var turnClockFeed
@@ -207,7 +216,7 @@ struct NativeGameView: View {
 
     /// What the board has open over the table, for a lesson's coach (LessonBoardCover).
     var lessonCover: LessonBoardCover {
-        if arenaShowPhaseStops || isGameMenuOpen || isLogOpen || arenaCornerMenu != nil || inspectedCard != nil || inspectingZoneTitle != nil { return .panel }
+        if arenaShowPhaseStops || arenaShowLooks || isGameMenuOpen || isLogOpen || arenaCornerMenu != nil || inspectedCard != nil || inspectingZoneTitle != nil { return .panel }
         return arenaPlayerCardID != nil ? .playerCard : .none
     }
     @Environment(\.nativeTurnControl) var nativeTurnControl
@@ -1101,6 +1110,10 @@ struct NativeGameView: View {
                         confirmQuit: {
                             if isTavernBoard { isGameMenuOpen = false }
                             gameMenuConfirmation = .quit
+                        },
+                        openLooks: {
+                            isGameMenuOpen = false
+                            arenaShowLooks = true
                         }
                     )
                     .tavernSheet(isTavernBoard)
@@ -1112,6 +1125,10 @@ struct NativeGameView: View {
                     if isArenaBoard {
                         ArenaPanelOverlay(isPresented: $arenaShowPhaseStops) { PhaseStopsSheet() }
                     }
+                }
+                .boardSheet(isPresented: $arenaShowLooks, arena: isArenaBoard) {
+                    LookPanelPicker().id(LookSkin.look).tavernSheet(isTavernBoard)
+                        .presentationDetents([.medium, .large])
                 }
                 .sheet(isPresented: $isPromptInspectorOpen) {
                     PromptDebugInspector(
@@ -1234,7 +1251,8 @@ struct NativeGameView: View {
         let level = BoardFXLevel.resolved(stored: boardFXLevel, reduceMotion: GameBoardMotion.reduced(accessibilityReduceMotion))
         let scheduled = boardFX.ingest(snapshot, level: level, now: BoardFXTime.now, holdUntil: turnBannerEndsAt, pace: isArenaBoard ? .arena : .hearth,
                                        speed: GameSpeed.resolved(gameSpeed), staged: stagesShows, height: { boardFXPlaces.bounds[$0].map { Double($0.midY) } })
-        BoardPresentationHold.shared.record(BoardFXRevisionKey(snapshot: snapshot), until: boardFX.smartPassHoldUntil)
+        let reading = boardReading.note(snapshot, now: BoardFXTime.now, speed: GameSpeed.resolved(gameSpeed))
+        BoardPresentationHold.shared.record(BoardFXRevisionKey(snapshot: snapshot), until: [boardFX.smartPassHoldUntil, reading].compactMap { $0 }.max())
         if isArenaBoard {
             // A spell that just left the stack and took three or more permanents with it is named in the caption.
             let resolved = arenaLastStackTop.flatMap { last in snapshot.stackTopFirst.contains { $0.id == last.id } ? nil : last.displayName }
@@ -1433,11 +1451,14 @@ struct NativeGameView: View {
             .onChange(of: boardCardChoiceKey(snapshot)) { _, key in noteCardChoice(key) }
     }
 
-    /// Visual QA: MAGICMOBILE_PREVIEW_OPEN_LOG opens a design preview's log, MAGICMOBILE_PREVIEW_OPEN_MENU its game settings. Its own function, not the long chain.
+    /// Visual QA: MAGICMOBILE_PREVIEW_OPEN_LOG opens a design preview's log, MAGICMOBILE_PREVIEW_OPEN_MENU its game settings,
+    /// MAGICMOBILE_PREVIEW_PANEL=<player id> a player's panel, =looks the looks, =menu the gear's menu. Its own function, not the long chain.
     /// `source` is optional: `GameSnapshot.source` is `String?`.
     private func attachPreviewLog<V: View>(_ content: V, source: String?) -> some View {
         #if DEBUG
-        return content.modifier(PreviewLogTask(source: source, openLog: { isLogOpen = true }, openMenu: { isGameMenuOpen = true }))
+        return content.modifier(PreviewLogTask(source: source, openLog: { isLogOpen = true }, openMenu: { isGameMenuOpen = true }, openPanel: { panel in
+            if panel == "looks" { arenaShowLooks = true } else if panel == "menu" { arenaCornerMenu = "game" } else { arenaPlayerCardID = panel }
+        }))
         #else
         return content
         #endif
@@ -1519,11 +1540,13 @@ struct NativeGameView: View {
         var source: String?
         var openLog: () -> Void
         var openMenu: () -> Void
+        var openPanel: (String) -> Void
 
         func body(content: Content) -> some View {
             content.task(id: source) {
                 guard source == "design-preview" else { return }
                 if ProcessInfo.processInfo.environment["MAGICMOBILE_PREVIEW_OPEN_MENU"] != nil { openMenu() }
+                if let panel = ProcessInfo.processInfo.environment["MAGICMOBILE_PREVIEW_PANEL"] { openPanel(panel) }
                 guard let delay = ProcessInfo.processInfo.environment["MAGICMOBILE_PREVIEW_OPEN_LOG"].flatMap(Double.init) else { return }
                 try? await Task.sleep(for: .seconds(delay))
                 openLog()
