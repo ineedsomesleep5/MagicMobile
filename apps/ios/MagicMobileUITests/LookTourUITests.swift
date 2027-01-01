@@ -26,6 +26,13 @@ final class LookTourUITests: XCTestCase {
     func testGateBoards() { boards("gate") }
     func testGatePages() { pages("gate") }
 
+    func testModernSideways() { sideways("modern") }
+    func testInkSideways() { sideways("ink") }
+    func testArcanaSideways() { sideways("arcana") }
+    func testTavernSideways() { sideways("tavern") }
+    func testObservatorySideways() { sideways("observatory") }
+    func testGateSideways() { sideways("gate") }
+
     /// A picture's name, and the step that shows it.
     private struct Step { let name: String, step: String, wait: TimeInterval
         init(_ name: String, _ step: String, _ wait: TimeInterval = 3.5) { self.name = name; self.step = step; self.wait = wait }
@@ -85,6 +92,19 @@ final class LookTourUITests: XCTestCase {
                 self.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.03)).tap(); Thread.sleep(forTimeInterval: 1)
             }
         }
+    }
+
+    /// The phone on its side: the board, what opens over it and the moments round a game.
+    private func sideways(_ look: String) {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let steps = [Step("normal-battlefield", "board:normal-battlefield", 7)]
+            + ["crowded-battlefield", "stack-response-prompt", "ability-choice", "library-choice", "opening-hand", "zone-inspection", "full-hand-inspection"].map { Step($0, "board:" + $0) }
+            + [Step("game settings", "board:normal-battlefield|MAGICMOBILE_PREVIEW_OPEN_MENU=1"), Step("victory", "board:victory", 6)]
+            + [("versus", 1.7), ("table", 1.9), ("turn", 1.2), ("roll", 6), ("up", 4)].map { Step("moment \($0.0)", "moment:\($0.0)", $0.1) }
+            + ["home", "decks", "play"].map { Step("page " + $0, "page:" + $0, 5) }
+        start(look, steps)
+        walk(look, steps, kind: " side") { _ in }
     }
 
     private func pages(_ look: String) {
