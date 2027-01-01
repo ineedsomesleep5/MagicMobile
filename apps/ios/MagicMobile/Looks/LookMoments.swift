@@ -50,11 +50,15 @@ struct LookSideVersus: View {
     let model: LookVersusModel
 
     var body: some View {
+        if LookSkin.look == .gate { GateSideVersus(model: model) } else { beside }
+    }
+
+    private var beside: some View {
         let seats = [model.you] + model.opponents, size = model.size, gap: CGFloat = seats.count > 2 ? 14 : 76
         let side = max(model.insets.leading, model.insets.trailing, 20) + 6, foot = max(model.insets.bottom, 12)
         let wide = (size.width - 2 * side - gap * CGFloat(seats.count - 1)) / CGFloat(seats.count)
         let met = model.phase >= 2, leaving = model.phase >= 3
-        ZStack {
+        return ZStack {
             ArenaDim.color
             HStack(alignment: .top, spacing: gap) {
                 ForEach(Array(seats.enumerated()), id: \.element.id) { index, seat in

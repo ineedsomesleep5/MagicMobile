@@ -1763,3 +1763,7 @@ contradicting one.
 - **Words round a prize:** `LookMomentStage` measures where the prize stands and gives the ground that point, so no ring, ray or jewel crosses a title. Don't place either by a share of the screen.
 - **Three rows of creatures:** `ArenaRowFit.split` is the one place that cuts a side into rows, for the planner (`BoardField`) and the view (`BattlefieldRow`); before, the planner never tried three
   and 13 creatures or more slid sideways.
+- **A versus page is a place, not two frames (2027-01-01).** The Gate's first two tries put pictures in arches on a wall and Caleb turned both down. What worked: one painted scene at two depths (their
+  gate far at the head of the stairs, your arch so near that it crosses the page), openings painted in flat magenta and cut out by script (a JPEG, a mask and a shade for each scene, 2.2 MB for all
+  ten pieces). `GateFar` holds the openings' measures; the paintings, prompts and `cut.py` are in `~/Documents/MagicMobile-looks/gate-versus/paint`.
+- **Navy shade on yellow light turns green.** Shadows that fall on sunlit stone use `GateStyle.dusk`.
