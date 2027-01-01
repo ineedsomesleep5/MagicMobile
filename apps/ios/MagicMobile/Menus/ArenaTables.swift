@@ -20,7 +20,7 @@ struct TablesPage: View {
 
     var body: some View {
         ZStack {
-            ArenaGlass.ground.ignoresSafeArea()
+            PageGround(page: .tables)
             if let picking {
                 ArenaTableDeckPicker(model: model, table: picking, compact: compact) { self.picking = nil }
             } else {

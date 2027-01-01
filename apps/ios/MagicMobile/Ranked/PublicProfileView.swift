@@ -39,7 +39,7 @@ struct PublicProfileView: View {
         GeometryReader { proxy in
             let wide = proxy.size.width > proxy.size.height
             ZStack(alignment: .bottom) {
-                ArenaGlass.ground.ignoresSafeArea()
+                PageGround(page: .profile)
                 Group {
                     if case .loaded(let profile) = load { page(profile, wide: wide, size: proxy.size, top: proxy.safeAreaInsets.top) } else { waiting }
                 }

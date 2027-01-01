@@ -70,7 +70,7 @@ struct FriendsView: View {
                 SocialNotice(text: notice) { account.notice = nil }
             }
         }
-        .background(ArenaGlass.ground.ignoresSafeArea())
+        .background(PageGround(page: .sheet))
         .preferredColorScheme(ArenaMenuStyle.scheme)
         .foregroundStyle(ArenaMenuStyle.text)
         .tint(ArenaMenuStyle.gold)

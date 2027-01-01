@@ -39,6 +39,40 @@ struct PackItem: Identifiable {
     var spec: PackSpec { PackSpec(look: look.key, title: title, count: count) }
 }
 
+/// Packs to look at, in 3D: fanned out, or one alone. They turn with the finger, and light runs over the foil three times, then rests.
+struct PackFan: View {
+    let items: [PackItem]
+    @State private var proxy = PackSceneProxy()
+    @AppStorage(BoardFXLevel.key) private var effects = BoardFXLevel.defaultValue
+    @Environment(\.magicReduceMotion) private var reduceMotion
+
+    /// The three the draft's first page shows.
+    static var sample: [PackItem] {
+        [PackDraft.Theme.graveyard, .creatures, .artifacts].map { PackItem(look: .theme($0), title: $0.title, count: nil, id: $0.rawValue) }
+    }
+
+    var body: some View {
+        Group {
+            if PackSceneSupport.metal {
+                Pack3DView(specs: items.map(\.spec), mode: .fan, still: reduceMotion || BoardFXLevel(rawValue: effects) == .off, proxy: proxy, events: PackSceneEvents())
+            } else {
+                GeometryReader { geo in
+                    let middle = Double(items.count - 1) / 2, width = min(geo.size.height / 1.9, geo.size.width / (1 + middle * 1.4))
+                    ZStack {
+                        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                            let side = Double(index) - middle
+                            PackFace(look: item.look, title: item.title, count: item.count).frame(width: width, height: width * CGFloat(PackPouch.height / PackPouch.width))
+                                .rotationEffect(.degrees(side * 12)).offset(x: width * 0.6 * side, y: width * 0.08 * abs(side)).zIndex(-abs(side))
+                        }
+                    }
+                    .frame(width: geo.size.width, height: geo.size.height)
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 enum PackSceneSupport {
     static let metal = MTLCreateSystemDefaultDevice() != nil
 }

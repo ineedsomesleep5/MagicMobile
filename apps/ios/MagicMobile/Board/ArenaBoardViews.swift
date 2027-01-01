@@ -3301,8 +3301,15 @@ struct ArenaGameResultView: View {
     private func prize(_ prize: PackDraft.Prize, landscape: Bool) -> some View {
         let width: CGFloat = landscape ? 40 : 66
         return HStack(spacing: 16) {
-            PackFace(look: .roll, title: String(localized: "Booster")).frame(width: width, height: width * CGFloat(PackPouch.height / PackPouch.width))
-                .rotationEffect(.degrees(-6)).shadow(color: ArenaMenuStyle.gold.opacity(0.7), radius: 14).shadow(color: .black.opacity(0.7), radius: 6, y: 5)
+            Group {
+                if LookSkin.look == .today {
+                    PackFace(look: .roll, title: String(localized: "Booster")).frame(width: width, height: width * CGFloat(PackPouch.height / PackPouch.width))
+                        .rotationEffect(.degrees(-6)).shadow(color: ArenaMenuStyle.gold.opacity(0.7), radius: 14).shadow(color: .black.opacity(0.7), radius: 6, y: 5)
+                } else {
+                    PackFan(items: [PackItem(look: .roll, title: String(localized: "Booster"), count: nil, id: "prize")]).frame(width: width * 1.6, height: width * 2)
+                        .background(Circle().fill(RadialGradient(colors: [ArenaMenuStyle.gold.opacity(0.55), .clear], center: .center, startRadius: 0, endRadius: width)).scaleEffect(1.5))
+                }
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(String(localized: "Your deck earned a booster")).font(ArenaMenuStyle.title(landscape ? 18 : 21)).foregroundStyle(ArenaGlass.text).fixedSize(horizontal: false, vertical: true)
                 Text(String(localized: "Keep \(prize.keep) of 12")).font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(ArenaMenuStyle.gold)

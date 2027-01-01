@@ -231,7 +231,27 @@ struct DraftHub: View {
         guard let loaded else { failed = true; return }
         catalogue = loaded.0
         base = loaded.1
+        #if DEBUG
+        await fixture()
+        #endif
     }
+
+    #if DEBUG
+    /// Development fixture (MAGICMOBILE_UI_TEST_OPEN=draft:pack | booster | keep | build | waiting): a draft as far along as that.
+    private func fixture() async {
+        guard let parts = SocialFixtures.openScreen?.split(separator: ":"), parts.first == "draft", parts.count == 2, let catalogue, let base else { return }
+        let kept = ["pack": 0, "keep": 2, "booster": 3, "waiting": 9][String(parts[1])] ?? Int.max
+        let steps = await Task.detached(priority: .userInitiated) { () -> [PackDraft.Step] in
+            let pool = PackDraft.pool(base, catalogue: catalogue, rules: [])
+            return Array(((try? PackDraft.aiDraft(pool, catalogue: catalogue, seed: 7, seat: 0))?.steps ?? []).prefix(kept))
+        }.value
+        var next = PackDraft.Saved(seed: 7, players: 4, rules: [], timer: false)
+        next.steps = steps
+        shelf = PackDraft.shelve(next, MagicMobilePreferences.current)
+        chosenID = next.id
+        resumed = parts[1] != "waiting"
+    }
+    #endif
 
     /// The saved draft's pool (its house rules applied), the AI drafters' whole drafts (known from the seed, shown as you
     /// go) and your draft replayed from its steps.
@@ -322,7 +342,7 @@ struct DraftLobby: View {
 
     private func carryOn(_ waiting: Waiting) -> some View {
         PlayScaffold(compact: compact, art: waiting.commander.map { PlayHeroArt(commander: $0) } ?? PlayHeroArt(shipped: ArenaPlayMode.draft.art), back: back,
-                     backIdentifier: "draft.back") {
+                     backIdentifier: "draft.back", page: .draft) {
             VStack(alignment: .leading, spacing: 8) {
                 Text(waiting.commander.map(ShowcaseText.short) ?? String(localized: "Your draft")).font(ArenaMenuStyle.title(32)).lineLimit(2).minimumScaleFactor(0.7)
                     .shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 5, y: 1).accessibilityAddTraits(.isHeader)
@@ -373,7 +393,7 @@ struct DraftLobby: View {
 
     private var create: some View {
         PlayScaffold(compact: compact, art: PlayHeroArt(shipped: ArenaPlayMode.draft.art), back: { if waiting != nil { choosingNew = false } else { back() } },
-                     backIdentifier: "draft.back") {
+                     backIdentifier: "draft.back", page: .draft, packs: LookPackStageModel(title: String(localized: "Commander Draft"), items: PackFan.sample)) {
             let title = Text(String(localized: "Commander Draft")).font(ArenaMenuStyle.title(34)).lineLimit(2).minimumScaleFactor(0.7)
                 .shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 5, y: 1).accessibilityAddTraits(.isHeader)
             if compact {

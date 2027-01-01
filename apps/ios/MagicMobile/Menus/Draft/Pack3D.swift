@@ -22,7 +22,8 @@ struct PackSceneEvents {
 }
 
 final class PackScene {
-    enum Mode { case choose, tear }
+    /// `fan` is packs to look at (the draft's first page, a prize): they turn with the finger and catch the light now and then.
+    enum Mode { case choose, tear, fan }
 
     /// What a frame needs next: more frames, or none until `wake` seconds from now (nil: until a touch).
     struct Step {
@@ -38,6 +39,8 @@ final class PackScene {
     }
 
     static let fieldOfView: Float = 26
+    /// How far apart the packs of a fan stand.
+    private static let fanStep: Float = 0.74
     /// The exposure the camera adds; the card stack takes it off again, so its colours are the card back's.
     private static let exposure: CGFloat = 0.1
     private static let pw = PackPouch.width
@@ -93,6 +96,9 @@ final class PackScene {
     /// The tear hint: a light runs along the line, twice, while nobody touches the pack.
     private var hintAt: Double?
     private var hints = 2
+    /// A fan: when the light next crosses the foil, and how often it still does.
+    private var sweepAt: Double?
+    private var sweeps = 3
     private var sparkUntil: Double = 0
 
     /// `back` is the card back as the screen draws it: given, a torn pack's cards slide up out of it.
@@ -192,6 +198,14 @@ final class PackScene {
     static func layout(count n: Int, mode: Mode, size: CGSize) -> Layout {
         guard n > 0 else { return Layout(positions: [], distance: 5, rects: []) }
         let w = max(1, size.width), h = max(1, size.height)
+        if mode == .fan {
+            let middle = Float(n - 1) / 2, tanHalf = tan(fieldOfView / 2 * .pi / 180)
+            let positions: [SIMD2<Float>] = (0..<n).map { SIMD2((Float($0) - middle) * fanStep, -abs(Float($0) - middle) * 0.1) }
+            // The outer packs lean out, so their corners reach further than their middles.
+            let wide = middle > 0 ? 2 * fanStep * middle + 1.4 : pw + 0.16, tall = ph + (middle > 0 ? 0.34 : 0.16)
+            let distance = max(tall / 2 / tanHalf, wide / 2 / (tanHalf * Float(w / h)))
+            return Layout(positions: positions, distance: distance + 0.1, rects: positions.map { _ in CGRect(origin: .zero, size: size) })
+        }
         if isList(count: n, mode: mode, size: size) {
             let gap: Float = 0.22, tall = Float(n) * ph + Float(n - 1) * gap + 0.3, tanHalf = tan(fieldOfView / 2 * .pi / 180)
             // As tall as fits, but never wider than two fifths of the page: the names need the rest.
@@ -229,6 +243,12 @@ final class PackScene {
         for (pack, position) in zip(packs, layout.positions) {
             pack.home = position
             pack.group.simdPosition = SIMD3(position.x, position.y, 0)
+            if mode == .fan {
+                // The middle one stands in front; the others lean out behind it and turn a little away.
+                let side = position.x / Self.fanStep
+                pack.group.simdPosition.z = -abs(side) * 0.2
+                pack.group.simdEulerAngles = SIMD3(0, side * 0.2, -side * 0.21)
+            }
         }
         camera.simdPosition = SIMD3(0, 0, layout.distance)
     }
@@ -327,7 +347,15 @@ final class PackScene {
         let k = Float(1 - exp(-dt * 8))
 
         // The key light follows the finger, so the foil flashes as you move.
-        let target = pointer.map { SIMD3($0.x * 3, $0.y * 2.5 + 1, 4) } ?? SIMD3(-1.2, 1.6, 4)
+        var target = pointer.map { SIMD3($0.x * 3, $0.y * 2.5 + 1, 4) } ?? SIMD3(-1.2, 1.6, 4)
+        var sway: Float = 0
+        if mode == .fan, !still, pointer == nil, sweeps > 0 {
+            let at = sweepAt ?? now + 0.5
+            sweepAt = at
+            let t = Float((now - at) / 1.7)
+            if t >= 1 { sweeps -= 1; sweepAt = now + 5 }
+            else if t >= 0 { target = SIMD3(-3.4 + 6.8 * t, 1.3, 3.4); sway = sin(t * .pi * 2) * 0.13; busy = true }
+        }
         let light = key.simdPosition + (target - key.simdPosition) * Float(1 - exp(-dt * 6))
         key.simdPosition = light
         key.simdLook(at: .zero)
@@ -342,7 +370,9 @@ final class PackScene {
                     ty = PackPouch.clamp((world.x - pack.home.x) * 0.5, -0.42, 0.42)
                 }
                 if mode == .choose && hover == i { lift = 1 }
+                if mode == .fan, let pointer { tx = -pointer.y * 0.26; ty = pointer.x * 0.5 }
             }
+            if mode == .fan { ty += sway }
             let moving = abs(tx - pack.rx) + abs(ty - pack.ry) + abs(lift - pack.lift) > 0.001
             pack.rx += (tx - pack.rx) * k
             pack.ry += (ty - pack.ry) * k
@@ -378,6 +408,7 @@ final class PackScene {
             }
         }
         var wake: Double?
+        if mode == .fan, !still, sweeps > 0, let sweepAt { wake = max(0, sweepAt - now) }
         if mode == .tear {
             let (tearing, hint) = tearFrame(now: now, dt: dt)
             busy = busy || tearing

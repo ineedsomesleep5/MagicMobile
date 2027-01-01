@@ -127,7 +127,7 @@ struct DeckStudioCommanderFirstPicker: View {
             .scrollIndicators(.hidden).scrollDismissesKeyboard(.interactively).mask(ArenaScrollFade(depth: 28))
         }
         .padding(.horizontal, 18)
-        .background(ArenaGlass.ground.ignoresSafeArea()).presentationBackground(ArenaGlass.ground).presentationDragIndicator(.visible).preferredColorScheme(ArenaMenuStyle.scheme)
+        .background(PageGround(page: .sheet)).presentationBackground { PageGround(page: .sheet) }.presentationDragIndicator(.visible).preferredColorScheme(ArenaMenuStyle.scheme)
         .task(id: Ask(query: query, colors: colors, ready: metadata != nil)) { await search() }
     }
 

@@ -50,7 +50,7 @@ struct DraftDeckPage: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .topLeading) {
-                ArenaGlass.ground.ignoresSafeArea()
+                PageGround(page: .draft)
                 if compact {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {

@@ -39,7 +39,7 @@ struct FriendConversationView: View {
                 SocialNotice(text: notice) { account.notice = nil }.padding(.bottom, 120)
             }
         }
-        .background(ArenaGlass.ground.ignoresSafeArea())
+        .background(PageGround(page: .sheet))
         // Its menu and questions wear the same look when a Hearth game opens it.
         .environment(\.arenaBoard, true)
         .environment(\.tavernBoard, true)
@@ -423,7 +423,7 @@ struct FriendMessagesHub: View {
                     .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
                     .mask(ArenaScrollFade(depth: 24))
                 }
-                .background(ArenaGlass.ground.ignoresSafeArea())
+                .background(PageGround(page: .sheet))
                 .environment(\.arenaBoard, true)
                 .environment(\.tavernBoard, true)
                 .preferredColorScheme(ArenaMenuStyle.scheme)

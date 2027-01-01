@@ -142,7 +142,7 @@ struct DeckStudioEDHRECPanel: View {
                     EDHRECControls(model: model, commanders: leaders, full: true, toggle: { GameAudio.shared.play(.uiBack); full = false })
                         .padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 4)
                 }
-                .background(ArenaGlass.ground.ignoresSafeArea())
+                .background(PageGround(page: .sheet))
                 .binderOverlayHost()
                 .modifier(leaving(in: true))
             }

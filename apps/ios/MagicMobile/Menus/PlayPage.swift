@@ -16,6 +16,10 @@ struct PlayScaffold<Hero: View, Words: View, Options: View, Foot: View>: View {
     var tall = false
     /// What a new look puts at the top in place of the art with `hero` on it.
     var stage: LookStageModel? = nil
+    /// Which page a new look's ground is for.
+    var page: LookPage = .play
+    /// The draft's first page: a new look stands its packs, in 3D, at the top.
+    var packs: LookPackStageModel? = nil
     @ViewBuilder let hero: () -> Hero
     @ViewBuilder let words: () -> Words
     @ViewBuilder let options: () -> Options
@@ -26,7 +30,7 @@ struct PlayScaffold<Hero: View, Words: View, Options: View, Foot: View>: View {
         GeometryReader { proxy in
             let top = proxy.safeAreaInsets.top
             ZStack(alignment: .topLeading) {
-                ArenaGlass.ground.ignoresSafeArea()
+                PageGround(page: page)
                 if compact {
                     // The art starts at the very top of the screen, under the clock.
                     let height = typing ? 96 : tall ? proxy.size.height * 0.60 : max(176, min(300, proxy.size.height * 0.32))
@@ -34,6 +38,9 @@ struct PlayScaffold<Hero: View, Words: View, Options: View, Foot: View>: View {
                         if LookSkin.look != .today, let stage, !typing {
                             let room = CGSize(width: proxy.size.width, height: (tall ? height : max(236, min(360, proxy.size.height * 0.4))) + top)
                             LookPlayStage(model: stage, size: room, top: top).frame(width: room.width, height: room.height)
+                        } else if LookSkin.look != .today, let packs, !typing {
+                            let room = CGSize(width: proxy.size.width, height: max(270, min(440, proxy.size.height * 0.48)) + top)
+                            LookPackStage(model: packs, size: room, top: top).frame(width: room.width, height: room.height)
                         } else {
                             heroBand.frame(height: height + top)
                         }
@@ -63,12 +70,19 @@ struct PlayScaffold<Hero: View, Words: View, Options: View, Foot: View>: View {
     private var heroBand: some View {
         ZStack(alignment: .bottomLeading) {
             art.id(art.key).transition(.opacity)
+                // On a new look's own ground the art fades into whatever is painted there.
+                .mask {
+                    LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: LookSkin.look == .today ? 1 : 0.62), .init(color: LookSkin.look == .today ? .black : .clear, location: 1)],
+                                   startPoint: .top, endPoint: .bottom)
+                }
                 .overlay {
+                    if LookSkin.look == .today {
                     LinearGradient(stops: [.init(color: ArenaGlass.ground.opacity(0.5), location: 0), .init(color: .clear, location: 0.26),
                                            .init(color: .clear, location: 0.42), .init(color: ArenaGlass.ground.opacity(0.82), location: 0.8),
                                            .init(color: ArenaGlass.ground, location: 1)], startPoint: .top, endPoint: .bottom)
+                    }
                 }
-                .overlay { if !compact { LinearGradient(stops: [.init(color: .clear, location: 0.6), .init(color: ArenaGlass.ground, location: 1)], startPoint: .leading, endPoint: .trailing) } }
+                .overlay { if !compact, LookSkin.look == .today { LinearGradient(stops: [.init(color: .clear, location: 0.6), .init(color: ArenaGlass.ground, location: 1)], startPoint: .leading, endPoint: .trailing) } }
                 .ignoresSafeArea(edges: compact ? [] : [.vertical, .leading])
                 .accessibilityHidden(true)
             hero().padding(.horizontal, 20).padding(.bottom, compact ? 10 : 22)
@@ -813,7 +827,7 @@ struct PlayDeckChooser: View {
                 .scrollIndicators(.hidden).mask(ArenaScrollFade(depth: 22))
             }
         }
-        .background(ArenaGlass.ground.ignoresSafeArea())
+        .background(PageGround(page: .sheet))
     }
 }
 

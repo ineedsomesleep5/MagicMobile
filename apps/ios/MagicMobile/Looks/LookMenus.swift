@@ -8,6 +8,15 @@ import SwiftUI
 /// Which page a ground is under.
 enum LookPage: Hashable { case home, decks, play, tables, ranked, profile, draft, room, sheet, choice }
 
+/// A page's ground in any look, today's flat one included, to every edge.
+struct PageGround: View {
+    var page: LookPage = .sheet
+
+    var body: some View {
+        Group { if LookSkin.look == .today { ArenaGlass.ground } else { LookGround(page: page) } }.ignoresSafeArea()
+    }
+}
+
 /// What stands behind a whole page. Drawn once, still, reaching every edge.
 struct LookGround: View {
     var page: LookPage = .sheet

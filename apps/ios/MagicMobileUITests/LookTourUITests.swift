@@ -67,7 +67,7 @@ final class LookTourUITests: XCTestCase {
     private func pages(_ look: String) {
         let steps = [Step("home", "page:home", 7)] + [
             "decks", "deck", "play", "play-ranked", "play-custom", "play-friends", "play-host", "play-tables", "rankedHall", "leaderboard", "profile", "collection",
-            "draft", "friends", "messages", "conversation:Ruthie", "public:Ruthie", "search:ru", "queue", "updates", "downloads", "learn",
+            "draft", "draft:waiting", "draft:pack", "draft:booster", "draft:keep", "draft:build", "friends", "messages", "conversation:Ruthie", "public:Ruthie", "search:ru", "queue", "updates", "downloads", "learn",
             "settings", "settings:look", "settings:gameplay", "settings:board", "settings:audio", "settings:display", "settings:performance", "settings:about", "settings:feedback",
         ].map { Step($0.replacingOccurrences(of: ":", with: "-"), "page:" + $0) }
         start(look, steps)
@@ -101,6 +101,13 @@ final class LookTourUITests: XCTestCase {
             XCTAssertTrue(hard.isSelected, "\(look): the level is chosen")
             capture("\(look) page play after choosing")
         case "deck", "rankedHall", "profile", "draft", "collection", "leaderboard", "public-Ruthie": scrolled()
+        case "draft-pack", "draft-keep":
+            // A tap tears the 3D pack; its cards fly to their places.
+            let pack = app.descendants(matching: .any)["draft.pack"].firstMatch
+            guard pack.waitForExistence(timeout: 6) else { return XCTFail("\(look): no pack to open") }
+            touch(pack); Thread.sleep(forTimeInterval: 0.7)
+            capture("\(look) page \(page) tearing"); Thread.sleep(forTimeInterval: 3.5)
+            capture("\(look) page \(page) open")
         default: break
         }
     }

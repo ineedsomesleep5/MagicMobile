@@ -303,3 +303,46 @@ struct LookRule: View {
         .allowsHitTesting(false).accessibilityHidden(true)
     }
 }
+
+// MARK: The draft's packs
+
+/// The draft's first page: its boosters standing in this world. `LookPackStageModel.fan` is the live 3D pouches (PackFan): give it a
+/// frame, and draw the place they stand in, their shadow and the title. They turn with the finger and rest by themselves.
+struct LookPackStageModel {
+    let title: String
+    let items: [PackItem]
+    @MainActor var fan: PackFan { PackFan(items: items) }
+}
+
+/// It fills its frame, up under the clock; `top` is the height of the status bar. The app's back button stands at the top left.
+struct LookPackStage: View {
+    let model: LookPackStageModel
+    let size: CGSize
+    let top: CGFloat
+
+    var body: some View {
+        switch LookSkin.look {
+        case .ink: InkPackStage(model: model, size: size, top: top)
+        case .arcana: ArcanaPackStage(model: model, size: size, top: top)
+        case .tavern: InnPackStage(model: model, size: size, top: top)
+        case .observatory: ObservatoryPackStage(model: model, size: size, top: top)
+        case .gate: GatePackStage(model: model, size: size, top: top)
+        default: ModernPackStage(model: model, size: size, top: top)
+        }
+    }
+}
+
+/// What a look shows until it has its own.
+struct LookPlainPackStage: View {
+    let model: LookPackStageModel
+    let size: CGSize
+    let top: CGFloat
+
+    var body: some View {
+        VStack(spacing: 6) {
+            model.fan.frame(height: size.height - top - 64)
+            LookTitle(text: model.title, size: 34).lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 20).accessibilityAddTraits(.isHeader)
+        }
+        .padding(.top, top).frame(width: size.width, height: size.height)
+    }
+}

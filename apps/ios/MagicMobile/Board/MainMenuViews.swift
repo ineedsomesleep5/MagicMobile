@@ -392,7 +392,7 @@ struct GamePerformanceSheet: View {
                 .padding(.horizontal, 20).padding(.bottom, 10)
                 .accessibilityIdentifier("performance.share")
         }
-        .background(ArenaGlass.ground.ignoresSafeArea())
+        .background(PageGround(page: .sheet))
         .preferredColorScheme(ArenaMenuStyle.scheme)
     }
 }

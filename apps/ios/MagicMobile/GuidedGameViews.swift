@@ -62,7 +62,7 @@ struct GuidedGameWelcomeView: View {
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
         }
-        .background(ArenaGlass.ground.ignoresSafeArea())
+        .background(PageGround(page: .sheet))
         .environment(\.tavernBoard, true)
         .preferredColorScheme(ArenaMenuStyle.scheme)
         .presentationDetents([.medium, .large])

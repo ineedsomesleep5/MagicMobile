@@ -221,7 +221,7 @@ private struct DraftRoomLobby: View {
     private var canStart: Bool { room.hosting && (people.count >= 2 || room.settings?.aiFill == true) }
 
     var body: some View {
-        PlayScaffold(compact: compact, art: PlayHeroArt(shipped: ArenaPlayMode.draft.art), back: leave, backIdentifier: "draft.room.back") {
+        PlayScaffold(compact: compact, art: PlayHeroArt(shipped: ArenaPlayMode.draft.art), back: leave, backIdentifier: "draft.room.back", page: .draft) {
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(String(localized: "Code")).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaMenuStyle.text)

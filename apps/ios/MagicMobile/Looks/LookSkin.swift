@@ -51,11 +51,16 @@ struct LookSkin {
 
     static func use(_ look: AppLook, playing: Bool = false) {
         let page = of(look), night = playing && page.light
+        // Before the guard: at launch the look is already the stored one.
+        PackPaint.lettering = packFaces[look]
         guard look != self.look || night != self.night else { return }
         self.look = look
         self.night = night
         current = night ? page.atNight(look) : page
     }
+
+    /// The title face a booster's name is pressed in.
+    private static let packFaces: [AppLook: String] = [.ink: "Anton-Regular", .arcana: "Gloock-Regular", .tavern: "Caprasimo-Regular", .observatory: "Marcellus-Regular", .gate: "CormorantSC-Bold", .modern: "SourceSerif4Roman-Bold"]
 
     /// The same look with light words on its own dark blue.
     private func atNight(_ look: AppLook) -> LookSkin {

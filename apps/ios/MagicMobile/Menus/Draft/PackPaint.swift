@@ -99,7 +99,7 @@ final class PackArtCache: @unchecked Sendable {
         let lock = NSLock()
         DispatchQueue.concurrentPerform(iterations: specs.count) { index in
             let spec = specs[index]
-            let key = "\(spec.look)|\(spec.title)|\(spec.count ?? "")" as NSString
+            let key = "\(PackPaint.lettering ?? "")|\(spec.look)|\(spec.title)|\(spec.count ?? "")" as NSString
             let art = cache.object(forKey: key) ?? {
                 let made = PackPaint.art(spec)
                 cache.setObject(made, forKey: key)
@@ -188,7 +188,14 @@ enum PackPaint {
 
     // MARK: Type
 
+    /// The face a pack's name is pressed in: a look's own title face, or nil for the old serif. Set with the look (LookSkin.use).
+    nonisolated(unsafe) static var lettering: String?
+
     static func serif(_ size: CGFloat) -> CTFont {
+        if let lettering {
+            let font = CTFontCreateWithName(lettering as CFString, size, nil)
+            if CTFontCopyPostScriptName(font) as String == lettering { return font }
+        }
         let font = CTFontCreateWithName("IowanOldStyle-Bold" as CFString, size, nil)
         return CTFontCopyPostScriptName(font) as String == "IowanOldStyle-Bold" ? font : CTFontCreateWithName("Georgia-Bold" as CFString, size, nil)
     }
