@@ -7,6 +7,19 @@ lost time to a trap, or learned how a tool or service really behaves.
 Write an entry for what the next agent would otherwise rediscover. Skip what the code, a commit
 message or another doc already makes plain. Link to that doc instead.
 
+## A sideways page is its own page (2027-01-01)
+
+Victory and Defeat drew the card's picture over the whole screen: fine upright, but a phone on its side blew one eye up to the size of a hand, and the words lay on it. Looks that
+draw a scene need one for each way the phone is held: the scene at the left, the words in a column of their own at the right (`LookResultModel.Aside`; rank-ups: `LookMomentStage`).
+Check three more things sideways: a button in the look's colour on a field of that colour (Ink's lime on lime), a number that hangs below its portrait at the foot of the screen
+(Observatory's life), and a word that is drawn larger than its frame next to a second button (Ink's phase).
+
+- `.frame(maxWidth:maxHeight:)` takes all the room it is offered, so a panel with little in it stands as a tall empty box. To be "as high as its content, at most this", measure it in a
+  small `Layout` (`ArenaPanelSize`).
+- A pinned heading covers what a list scrolls to when the list is hardly taller than the row: no pinned headings on a phone on its side.
+- To judge a look's page in seconds, draw it in a little Catalyst window app: the real view files, the real asset folder compiled with `actool` (a copy: links are skipped), and card art
+  from disk. Cut-out figures work there, which the Simulator can't do.
+
 ## Never fade something out on a bouncing spring (2027-01-01)
 
 In the rank-up the old badge left on the new one's spring (damping 0.55). While that spring settles the opacity stays a hair from 0 for about half a second, and on film the badge's small tag

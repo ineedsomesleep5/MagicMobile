@@ -441,4 +441,9 @@ struct EmberResultPlan: Equatable {
         numbers = CGRect(x: 0, y: foot, width: size.width, height: size.height - foot)
         scene = EmberScene(size: size, free: CGRect(x: 0, y: leaning.maxY + 2, width: size.width, height: foot - 8 - leaning.maxY - 2), words: [eye, leaning, numbers], foot: size.height * 0.82)
     }
+
+    /// The phone on its side: the figure at the left, word and numbers in their own column.
+    static func beside(_ words: CGRect, in size: CGSize) -> EmberScene {
+        EmberScene(size: size, free: CGRect(x: 12, y: 18, width: max(60, words.minX - 24), height: size.height * 0.56), words: [words], foot: size.height * 0.98)
+    }
 }

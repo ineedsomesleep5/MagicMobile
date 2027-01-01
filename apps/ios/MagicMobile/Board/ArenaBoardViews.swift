@@ -1355,8 +1355,7 @@ struct ArenaPanelOverlay<Content: View>: View {
                     content()
                         .environment(\.boardPanelClose, { isPresented = false })
                         .environment(\.arenaBoard, true)
-                        .frame(maxWidth: min(proxy.size.width - 32, landscape ? 640 : 560),
-                               maxHeight: proxy.size.height * (landscape ? 0.92 : 0.84))
+                        .modifier(ArenaPanelSize(width: min(proxy.size.width - 32, landscape ? 640 : 560), height: proxy.size.height * (landscape ? 0.92 : 0.84)))
                         .clipShape(LookSkin.look == .today ? AnyShape(RoundedRectangle(cornerRadius: 22, style: .continuous)) : LookPanel.outline(.table))
                         .modifier(ArenaGlassPanel(cornerRadius: 22, opacity: 0.96))
                         .transition(LookSkin.look == .today ? .scale(scale: 0.94).combined(with: .opacity) : .lookPanel(reduceMotion: reduceMotion))
@@ -1365,6 +1364,31 @@ struct ArenaPanelOverlay<Content: View>: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .animation(reduceMotion ? nil : LookSkin.look == .today ? .spring(response: 0.3, dampingFraction: 0.86) : LookSkin.look.manner.panel.spring, value: isPresented)
+        }
+    }
+}
+
+/// A panel on the table is as wide as it may be and, in the looks, no higher than what it holds: a frame with only a greatest height takes
+/// all of it, and a question of two lines stood in the middle of an empty board (photos, 2027-01-01).
+private struct ArenaPanelSize: ViewModifier {
+    let width: CGFloat, height: CGFloat
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if LookSkin.look == .today { content.frame(maxWidth: width, maxHeight: height) } else { Hug(height: height) { content }.frame(maxWidth: width) }
+    }
+
+    private struct Hug: Layout {
+        let height: CGFloat
+
+        private func room(_ proposal: ProposedViewSize) -> ProposedViewSize { ProposedViewSize(width: proposal.width, height: min(proposal.height ?? height, height)) }
+
+        func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+            let size = subviews.first?.sizeThatFits(room(proposal)) ?? .zero
+            return CGSize(width: max(size.width, proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? 0), height: min(size.height, height))
+        }
+
+        func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+            subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
         }
     }
 }
@@ -3203,8 +3227,8 @@ struct ArenaGameResultView: View {
         GeometryReader { proxy in
             let landscape = proxy.size.width > proxy.size.height
             ZStack {
-                if !peeking, LookSkin.look != .today, !landscape {
-                    lookResult.frame(width: proxy.size.width).transition(.opacity)
+                if !peeking, LookSkin.look != .today {
+                    lookResult(proxy.size).frame(width: proxy.size.width).transition(.opacity)
                 } else if !peeking {
                     backdrop(landscape: landscape).transition(.opacity)
                     VStack(spacing: 0) {
@@ -3229,7 +3253,7 @@ struct ArenaGameResultView: View {
                     .onTapGesture { settle() }
                 }
                 Group {
-                    if LookSkin.look != .today, !landscape, !peeking {
+                    if LookSkin.look != .today, !peeking {
                         // A look's scene fills the head of the page, so only an eye stands over it.
                         Button { withAnimation(.easeOut(duration: 0.2)) { peeking = true } } label: {
                             LookIconFace(symbol: "eye.fill").frame(width: 44, height: 44).contentShape(Rectangle())
@@ -3244,7 +3268,7 @@ struct ArenaGameResultView: View {
                 }
                 .accessibilityIdentifier("board.result.viewBattlefield")
                 .padding(.top, landscape ? 6 : 50)
-                .padding(.trailing, landscape ? 120 : 16)
+                .padding(.trailing, !landscape ? 16 : LookSkin.look == .today || peeking ? 120 : max(safeArea.side, 12))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
@@ -3261,39 +3285,60 @@ struct ArenaGameResultView: View {
         .accessibilityLabel("Game completed. \(word)")
     }
 
-    /// The new looks: the look's own scene, and the word right over what it brought you.
-    private var lookResult: some View {
+    /// The new looks: the look's own scene, and the word right over what it brought you; on a phone on its side they stand beside each other.
+    private func lookResult(_ size: CGSize) -> some View {
         let result: LookResultModel.Outcome = switch outcome {
         case .victory: .victory
         case .defeat: .defeat
         case .draw: .draw
         }
-        return ZStack {
-            LookResultGround(model: LookResultModel(outcome: result, figure: hero.card?.card.name ?? hero.name, card: hero.card, landed: landed || reduceMotion))
-            // Ember's word stands over the figure's head.
-            if LookSkin.look == .ember {
-                GeometryReader { proxy in
-                    let plan = EmberResultPlan(size: proxy.size, above: safeArea.insets.top)
-                    LookBigWord(text: word, quiet: result == .defeat, delay: 0.26) { LookResultWord(word: word, outcome: result).frame(width: plan.word.width, height: plan.word.height) }
-                        .accessibilityAddTraits(.isHeader)
-                        .rotationEffect(.degrees(-EmberResultPlan.lean)).offset(x: plan.word.minX, y: plan.word.minY)
-                }
-                .ignoresSafeArea()
-            }
-            VStack(spacing: 0) {
-                Spacer(minLength: 0)
-                if LookSkin.look != .ember {
-                    LookBigWord(text: word, quiet: result == .defeat, delay: 0.15) { LookResultWord(word: word, outcome: result) }.modifier(LookResultHalo(outcome: result))
-                        .accessibilityAddTraits(.isHeader).padding(.horizontal, 20)
-                }
-                if settled {
-                    VStack(spacing: 18) {
-                        details(landscape: false).padding(.top, 14)
-                        ways(landscape: false)
+        let aside = size.width > size.height ? LookResultModel.Aside(size, inset: safeArea.side) : nil
+        let ember = LookSkin.look == .ember
+        let big = LookBigWord(text: word, quiet: result == .defeat, delay: ember ? 0.26 : 0.15) { LookResultWord(word: word, outcome: result, scale: aside == nil ? 1 : 0.84) }
+            .modifier(LookResultHalo(outcome: result)).accessibilityAddTraits(.isHeader)
+        return ZStack(alignment: aside == nil ? .center : .topLeading) {
+            LookResultGround(model: LookResultModel(outcome: result, figure: hero.card?.card.name ?? hero.name, card: hero.card, landed: landed || reduceMotion, aside: aside))
+            if let aside {
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    // Clear of the eye in the corner.
+                    big.frame(height: ember ? 104 : nil).padding(.horizontal, ember ? 24 : 44)
+                    if settled {
+                        // All of it while there is room; a game with much to tell scrolls between the word and the buttons.
+                        ViewThatFits(in: .vertical) {
+                            details(landscape: true, beside: true)
+                            ScrollView { details(landscape: true, beside: true) }.scrollIndicators(.hidden)
+                        }
+                        .padding(.top, 8).layoutPriority(1)
+                        .transition(.opacity.combined(with: .offset(y: 24)))
+                        ways(landscape: true, beside: true).transition(.opacity.combined(with: .offset(y: 24)))
                     }
-                    .transition(LookSkin.look == .ember ? .move(edge: .leading) : .opacity.combined(with: .offset(y: 24)))
-                } else {
-                    Color.clear.frame(height: 150)
+                    Spacer(minLength: 0)
+                }
+                .padding(.top, 8).padding(.bottom, max(safeArea.insets.bottom, 10))
+                .frame(width: aside.words.width, height: size.height).offset(x: aside.words.minX)
+            } else {
+                // Ember's word stands over the figure's head.
+                if ember {
+                    GeometryReader { proxy in
+                        let plan = EmberResultPlan(size: proxy.size, above: safeArea.insets.top)
+                        big.frame(width: plan.word.width, height: plan.word.height)
+                            .rotationEffect(.degrees(-EmberResultPlan.lean)).offset(x: plan.word.minX, y: plan.word.minY)
+                    }
+                    .ignoresSafeArea()
+                }
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    if !ember { big.padding(.horizontal, 20) }
+                    if settled {
+                        VStack(spacing: 18) {
+                            details(landscape: false).padding(.top, 14)
+                            ways(landscape: false)
+                        }
+                        .transition(ember ? .move(edge: .leading) : .opacity.combined(with: .offset(y: 24)))
+                    } else {
+                        Color.clear.frame(height: 150)
+                    }
                 }
             }
         }
@@ -3337,7 +3382,7 @@ struct ArenaGameResultView: View {
     }
 
     /// What won it, your rank after it, the game's numbers, then the two ways on.
-    private func details(landscape: Bool) -> some View {
+    private func details(landscape: Bool, beside: Bool = false) -> some View {
         VStack(spacing: landscape ? 8 : 16) {
             if let line = hero.line {
                 VStack(spacing: 3) {
@@ -3375,7 +3420,8 @@ struct ArenaGameResultView: View {
                 .frame(maxWidth: 400)
             }
         }
-        .padding(.horizontal, landscape ? max(20, safeArea.side) : 20)
+        // Beside the picture they have a column of their own, clear of the cutout.
+        .padding(.horizontal, beside ? 0 : landscape ? max(20, safeArea.side) : 20)
     }
 
     /// The booster, in its foil, and what it keeps.
@@ -3400,7 +3446,7 @@ struct ArenaGameResultView: View {
         .accessibilityElement(children: .combine).accessibilityIdentifier("board.result.booster")
     }
 
-    private func ways(landscape: Bool) -> some View {
+    private func ways(landscape: Bool, beside: Bool = false) -> some View {
         HStack(spacing: 12) {
             Button(String(localized: "Main menu"), action: quitGame)
                 .buttonStyle(ArenaPlayButtonStyle(cancel: true, fontSize: 18))
@@ -3409,7 +3455,7 @@ struct ArenaGameResultView: View {
                 .accessibilityIdentifier("board.result.rematch")
         }
         .frame(maxWidth: 440).frame(height: landscape ? 46 : 58).padding(.top, landscape ? 12 : 4)
-        .padding(.horizontal, landscape ? max(20, safeArea.side) : 20).padding(.bottom, landscape ? 14 : max(28, safeArea.insets.bottom + 12))
+        .padding(.horizontal, beside ? 0 : landscape ? max(20, safeArea.side) : 20).padding(.bottom, beside ? 0 : landscape ? 14 : max(28, safeArea.insets.bottom + 12))
     }
 
     private func figure(_ value: String, _ label: String) -> some View {

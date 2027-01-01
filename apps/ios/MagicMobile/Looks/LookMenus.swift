@@ -407,10 +407,26 @@ struct LookResultModel {
     var card: ZoneCard?
     /// False for the first moment, so the picture can settle in.
     let landed: Bool
+    /// The phone on its side: the picture has the left of the page and the words the right. Nil upright.
+    var aside: Aside?
+
+    struct Aside {
+        /// Where the figure's middle stands.
+        let spot: CGPoint
+        /// Where the words, the numbers and the buttons stand; the picture has sunk into the ground before it.
+        let words: CGRect
+
+        init(_ size: CGSize, inset: CGFloat) {
+            let inset = max(inset, 24), wide = min(420, (size.width - 2 * inset) * 0.54), left = size.width - inset - wide
+            spot = CGPoint(x: (inset * 0.4 + left - 12) / 2, y: size.height / 2)
+            words = CGRect(x: left, y: 0, width: wide, height: size.height)
+        }
+    }
 }
 
 /// The whole screen behind the result: the figure over the look's own scene, falling quiet towards the foot, where the word, your
-/// rank, the game's numbers and the two buttons stand (from about 55% of the height down).
+/// rank, the game's numbers and the two buttons stand (from about 55% of the height down). On a phone on its side the figure stands at
+/// the left and the ground is quiet under `aside.words`.
 struct LookResultGround: View {
     let model: LookResultModel
 
@@ -434,16 +450,18 @@ struct LookResultGround: View {
 struct LookResultWord: View {
     let word: String
     let outcome: LookResultModel.Outcome
+    /// Smaller in the column beside the picture.
+    var scale: CGFloat = 1
 
     var body: some View {
         switch LookSkin.look {
-        case .ink: InkResultWord(word: word, outcome: outcome)
-        case .arcana: ArcanaResultWord(word: word, outcome: outcome)
-        case .tavern: InnResultWord(word: word, outcome: outcome)
-        case .observatory: ObservatoryResultWord(word: word, outcome: outcome)
+        case .ink: InkResultWord(word: word, outcome: outcome, scale: scale)
+        case .arcana: ArcanaResultWord(word: word, outcome: outcome, scale: scale)
+        case .tavern: InnResultWord(word: word, outcome: outcome, scale: scale)
+        case .observatory: ObservatoryResultWord(word: word, outcome: outcome, scale: scale)
         case .ember: EmberResultWord(word: word, outcome: outcome)
-        case .gate: GateResultWord(word: word, outcome: outcome)
-        default: ModernResultWord(word: word, outcome: outcome)
+        case .gate: GateResultWord(word: word, outcome: outcome, scale: scale)
+        default: ModernResultWord(word: word, outcome: outcome, scale: scale)
         }
     }
 }
