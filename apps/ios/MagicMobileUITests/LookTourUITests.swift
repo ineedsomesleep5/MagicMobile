@@ -185,14 +185,14 @@ final class LookTourUITests: XCTestCase {
         app.terminate()
     }
 
-    /// A draft page shows the draft before it until its own is made up, half a minute's work for a debug build on a busy machine.
+    /// A draft page is photographed once its own draft stands there.
     private func settle(_ page: String, look: String) {
         let packs = ["draft-pack": 1, "draft-keep": 2, "draft-booster": 3]
         let own: XCUIElement
         if let number = packs[page] { own = app.staticTexts["Pack \(number) of 13"].firstMatch }
         else if page == "draft-build" { own = app.descendants(matching: .any)["draft.build"].firstMatch }
         else { return }
-        guard own.waitForExistence(timeout: 90) else { tree("\(look) \(page)"); return XCTFail("\(look): \(page) never came") }
+        guard own.waitForExistence(timeout: 40) else { tree("\(look) \(page)"); return XCTFail("\(look): \(page) never came") }
         // The 3D packs stand up one after the other.
         Thread.sleep(forTimeInterval: 3)
     }
