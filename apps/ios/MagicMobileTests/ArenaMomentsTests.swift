@@ -41,9 +41,9 @@ final class ArenaMomentsTests: XCTestCase {
                             winnerPlayerIds: nil, endReason: nil, viewerPlayerId: "me")
     }
 
-    private func stacked(_ id: String, _ source: String, _ text: String, by controller: String, type: String = "ABILITY") -> XmageStackObject {
+    private func stacked(_ id: String, _ source: String, _ text: String, by controller: String, type: String = "ABILITY", at targets: [String]? = nil) -> XmageStackObject {
         XmageStackObject(id: id, objectId: id, objectType: type, name: source, rulesText: text, sourceInstanceId: nil, sourceName: source, sourceZone: nil, sourceCard: nil,
-                         sourceCardUnavailableReason: nil, controllerId: controller, controllerXmageId: nil, targetIds: nil, paid: true)
+                         sourceCardUnavailableReason: nil, controllerId: controller, controllerXmageId: nil, targetIds: targets, paid: true)
     }
 
     /// Caleb, 2027-01-01: "make sure the timing for reacting to things on the stack … you have enough time to know what's going on".
@@ -63,7 +63,8 @@ final class ArenaMomentsTests: XCTestCase {
         XCTAssertEqual(wait(&reading, table(turn: 4, stack: [stacked("4", "Swords to Plowshares", "Exile target creature.", by: "ai", type: "SPELL")]), at: 40), 1.6, accuracy: 0.001)
         XCTAssertEqual(wait(&reading, table(turn: 4, stack: [stacked("5", "Long", Array(repeating: "word", count: 80).joined(separator: " "), by: "ai", type: "SPELL")]), at: 50), 2.8, accuracy: 0.001)
         XCTAssertEqual(wait(&reading, table(turn: 4, stack: [stacked("6", "Long", Array(repeating: "word", count: 80).joined(separator: " "), by: "ai", type: "SPELL")]), at: 60, .fast), 1.4, accuracy: 0.001)
-        XCTAssertLessThan(2.8 * GameSpeed.relaxed.scale, BoardPresentationHold.maximumWait)
+        XCTAssertEqual(wait(&reading, table(turn: 4, stack: [stacked("6b", "Murder", "Destroy target creature.", by: "ai", type: "SPELL", at: ["bear"])]), at: 65), 1.6 + BoardReading.aim, accuracy: 0.001, "What it points at is seen too")
+        XCTAssertLessThan((2.8 + BoardReading.aim) * GameSpeed.relaxed.scale, BoardPresentationHold.maximumWait)
         // Your own spell waits for nothing, your own trigger a moment, and only once.
         XCTAssertEqual(wait(&reading, table(turn: 4, stack: [stacked("7", "Opt", "Scry 1. Draw a card.", by: "me", type: "SPELL")]), at: 70), 0)
         XCTAssertEqual(wait(&reading, table(turn: 4, stack: [stacked("8", "Soul Warden", "You gain 1 life.", by: "me")]), at: 80), 0.6, accuracy: 0.001)

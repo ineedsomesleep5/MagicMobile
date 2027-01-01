@@ -1334,6 +1334,8 @@ struct BoardReading {
     static func ability(words: Int, yours: Bool) -> TimeInterval {
         yours ? min(1.1, max(0.6, 0.35 + 0.03 * Double(words))) : min(2.2, max(1.1, 0.6 + 0.055 * Double(words)))
     }
+    /// An opponent's spell is shown large first; where it points shows only once it lies on the stack.
+    static let aim: TimeInterval = 0.5
     /// The same ability again in one turn.
     static let again: TimeInterval = 0.35
     static func attack(_ count: Int, atYou: Bool) -> TimeInterval { atYou ? min(1.6, 0.9 + 0.1 * Double(count)) : 0.7 }
@@ -1357,7 +1359,7 @@ struct BoardReading {
             let count = text.split(whereSeparator: \.isWhitespace).count
             if top.objectType.map({ $0.uppercased() == "SPELL" }) ?? true {
                 // Your own you have read.
-                if !yours { time = Self.spell(words: count) * speed.scale }
+                if !yours { time = (Self.spell(words: count) + (top.targetIds?.isEmpty == false ? Self.aim : 0)) * speed.scale }
             } else {
                 let new = words.insert("\(top.controllerId ?? "")|\(top.displaySourceName)|\(text)").inserted
                 time = (new ? Self.ability(words: count, yours: yours) : yours ? 0 : Self.again) * speed.scale
