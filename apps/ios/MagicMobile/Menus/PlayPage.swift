@@ -37,7 +37,8 @@ struct PlayScaffold<Hero: View, Words: View, Options: View, Foot: View>: View {
                     VStack(spacing: 0) {
                         if LookSkin.look != .today, let stage, !typing {
                             // On a smaller phone the picture gives way, so every row stands clear of the button (pictures at 393 x 852, 2027-01-01).
-                            let room = CGSize(width: proxy.size.width, height: (tall ? height : max(236, min(360, proxy.size.height * 0.4, proxy.size.height - 516))) + top)
+                            // Tavern's candles are taller than the other looks' ways to choose.
+                            let room = CGSize(width: proxy.size.width, height: (tall ? height : max(LookSkin.look == .tavern ? 204 : 236, min(360, proxy.size.height * 0.4, proxy.size.height - 516))) + top)
                             LookPlayStage(model: stage, size: room, top: top, back: back != nil).frame(width: room.width, height: room.height)
                         } else if LookSkin.look != .today, let packs, !typing {
                             let room = CGSize(width: proxy.size.width, height: max(270, min(440, proxy.size.height * 0.48)) + top)

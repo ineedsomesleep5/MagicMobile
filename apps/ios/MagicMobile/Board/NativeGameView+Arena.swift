@@ -93,6 +93,8 @@ extension NativeGameView {
         .environment(\.boardFXSurface, look == .today ? .today(theme: worldTable)
                      : .look(look, commanders: Set(snapshot.players.flatMap { $0.commanders?.compactMap(\.name) ?? [] })))
         .environment(\.arenaWorldMotion, motion)
+        // What moves on the table itself (Tavern's candle) rests under a full-screen page.
+        .environment(\.tableCovered, arenaScreenUp(snapshot))
         // The new looks lie flat: every card one upright shape (Caleb, 2026-12-31).
         .environment(\.arenaTableLean, look == .today ? ArenaTableLean(canvas: canvas) : nil)
         .environment(\.arenaSafeArea, ArenaSafeArea(insets: rootProxy.safeAreaInsets))

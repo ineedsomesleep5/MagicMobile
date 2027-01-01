@@ -63,7 +63,8 @@ struct InnStage: View {
 
     /// The lantern on its hook under the niche's beam, the boards behind it in its light.
     private var lantern: some View {
-        let head = size.height - 298 * k
+        // On the smallest phones the beam is above the screen: the lantern still hangs whole.
+        let head = max(size.height - 298 * k, top - 62)
         return ZStack(alignment: .topLeading) {
             Inn3DGlow(.lantern, picture: Inn3DLight.lantern).frame(width: 186.67 * k, height: 186.67 * k).offset(x: 203.33 * k, y: head + 3.33 * k).blendMode(.plusLighter)
             Inn3D(.lantern, zoom: k).offset(x: 280.6 * k, y: head + 11 * k)
