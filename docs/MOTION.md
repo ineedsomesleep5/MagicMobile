@@ -114,8 +114,8 @@ Caleb, 2027-01-01: "I love the full animations, I want more of them." One shared
 `shade`, `flare` and `title` on `BoardFXSurface`, all from its `LookSkin`, and no code.
 Models: `MagicMobile-looks/night-tavern/engine.js` (staging, whirl) and `MagicMobile-looks/ember/motion/colours.js` (the colours), both our own.
 
-**Files.** `BoardFXShow.swift`: which play gets one, its times, full or short (portable; `BoardFXShowTests`). `BoardFXShowStage.swift`: the pictures, the dark, the camera, the ring. `BoardFXShaders.metal`: `mmPillar`, `mmWhirl`,
-`mmSmoke`, `mmBlaze`, `mmRoot`, `mmBend`, `mmTwoTone`. A show is a moment like the others (`BoardFXMoment.show`), placed on effects that already have their times.
+**Files.** `BoardFXShow.swift`: which play gets one, its times, full or short (portable; `BoardFXShowTests`). `BoardFXSceneArt.swift`: what each looks like, from rectangles and seconds only, so a sheet can be drawn from it on a Mac.
+`BoardFXShowStage.swift`: where and when, the dark, the camera, the ring. `BoardFXShaders.metal`: `mmPillar`, `mmWhirl`, `mmSmoke`, `mmBlaze`, `mmBark`, `mmQuake`, `mmWave`, `mmGate`, `mmDial`, `mmBend`, `mmTwoTone`. A show is a moment like the others (`BoardFXMoment.show`), placed on effects that already have their times.
 
 **Staging** (built)
 
@@ -124,29 +124,33 @@ Models: `MagicMobile-looks/night-tavern/engine.js` (staging, whirl) and `MagicMo
 | Dark: the table at 35% brightness, 50 to 70% for a colour; the cards it is about stay lit. Over the table, under the stack card, your seat, your hand and the buttons | every scene but a commander's landing | 0.2 in, 0.25 out |
 | Camera: 1.12, 1.2 for the last hit, 1.04 to 1.07 for a colour, about the thing it happens to. The hand and the buttons are put back where they were, so they lie still and take touches as always | full scenes | 0.3 in, 0.5 out |
 | Freeze: both cards washed in warm white, then ring, number, burn | every strike of 10 or more | 0.085, the stop the strike already had: it is no longer |
-| Bent ring with a little colour at its edge | commander landing, blue, hit of 10 or more, last hit | 0.4 |
+| Bent ring with a little colour at its edge | commander landing, power 7 or more, hit of 10 or more, last hit | 0.4 |
+| One flash in the look's own light, at most 0.55 strong, never white | commander landing, power 7 or more, planeswalker, extra turn; full scenes only | 0.3 |
 | Two colours of the look, held still; number; quiet; cracks | last hit | 0.2, then 0.6; the result after 1.9 |
-| Name in letters, one each 0.05, what follows the comma under it | commander cast | all standing by 0.95 |
+| Name in letters, each look's way (`LookLetterStage`), what follows the comma under it | commander cast | all standing by 0.95 |
 
 **Scenes.** "Short" is what a card does after its first time in a game, or when shows come closer than 4 s, or at Game Speed Fast.
 
 | Scene | What the snapshot must show | Full | Short | State |
 |---|---|---|---|---|
-| White: a column of light the card goes up in | a white spell resolved and a permanent was exiled | 1.0 | 0.5 | built |
-| Blue: a whirl under the card, and the ring | a blue spell resolved and a permanent went to a hand or a library | 1.0 | 0.5 | built |
+| White: a column of light the card goes up in, a bloom where it stands, dust | a white spell resolved and a permanent was exiled | 1.0 | 0.5 | built |
+| Blue: a whirl that pulls the board's own picture into it, takes the card at 0.4 and throws it out with a wet ring | a blue spell resolved and a permanent went to a hand or a library | 1.0 | 0.5 | built |
 | Black: smoke closes over the board, violet rim; the cards wither in violet | a black spell resolved and two or more creatures are gone | 1.0 | 0.5 | built |
 | Red: a heavy hit and fire on everything burnt | a red spell resolved and marked damage, took an opponent's life or something died | 1.0 | 0.5 | built |
-| Green: lit roots with leaves out of the ground before the player | a green spell resolved and its player's lands came, or creatures grew by 4 or more | 1.0 | 0.5 | built |
+| Green: two thick roots up from the hand's edge that close round the card; their leaves burst | a green spell resolved and its player's lands came, or creatures grew by 4 or more | 1.0 | 0.5 | built |
 | Commander cast: its name; then its landing: the ring | `spellCast` with weight `commander`; a commander entering | 1.4, 0.45 | 0.6, no ring | built |
 | Hit of 10 or more | `BoardFXForce.crushing` | 0.8 | freeze and dark only | built |
 | Last hit | `knockedOut(last:)` | 2.2, the result covers the end | same | built |
-| Power 7 or more lands, the other cards rock | a creature entered with power 7+ | 0.7 | 0.4 | planned |
-| Board wipe as one wave | three or more permanents left in one update (the wipe rule that exists) | 1.1 | same | planned |
-| Swarm of tokens in a beat | four or more tokens entered in one update | 0.9 | 0.4 | planned |
-| Ramp | three or more lands entered in one update, or ten mana in the pool | 0.8 | none | planned |
-| Planeswalker arrives | its type, entering | 0.9 | 0.4 | planned |
-| Extra turn | the turn number rises and the same player is active, with nobody else's turn between | 1.0 | same | planned |
-| A combo that repeats | `ComboLoop` is repeating: one counter that runs up, no replay | while it runs | same | planned |
+| Power 7 or more lands: dust, stones, cracks, the ring; the 14 nearest cards hop, near ones first | a creature entered with power 7+ | 0.7 | 0.4 | built |
+| Board wipe: one burning front over the table; each card goes as it is reached | three or more permanents left in one update, in no fight (the wipe rule that exists). More than six: before any colour but black | 0.75 and the cascade | same | built |
+| Swarm of tokens: a light to each, a ring as each lands, two round them all | four or more tokens came to one player in one update | 0.65 and until the last lands | 0.5 | built |
+| Ramp: light out of each land into a ring of beads round its player | three or more lands came to one player in one update, or the pool reached ten mana | 0.8 and until the last | none | built |
+| Planeswalker arrives: a way opens behind the card and closes, a double ring | its type, entering | 0.9 | 0.4 | built |
+| Extra turn: a hand of light once round the turn's word, which says "extra turn" | the turn number rose by one and the same player is active | 1.0 | same | built |
+| A combo that repeats: the number of rounds, large, over the table; no other scene | `ComboLoop` is repeating | while it runs | same | built |
+
+The wipe moves no time: the cards take the cascade's own times in the order they lie in, from the side of whoever did it (`BoardFXScheduler.sweep`). Order when two fit: last hit, commander, hit of 10, extra turn, wipe of more than six, colour,
+planeswalker, power 7, wipe, tokens, ramp.
 
 A scene over several things lasts as long as they take to go one after another. The five colours need a mana value of 4 or more, or three permanents changed; smaller spells keep their bolt. A spell of several colours takes the first
 whose deed it did; one that did none has no scene, nor has an ability, a countered spell, two spells that went at once, or a spell in the same update as a fight (nobody can say which did what).
@@ -157,17 +161,29 @@ whose deed it did; one that did none has no scene, nor has an ability, a counter
 - A touch anywhere ends the scene within 0.12 s and does what it was for (`ScreenActivity.touches`, which only listens). The last hit is always seen. No camera while you choose a target, drag, lift or read a card; one that is under way goes back in 0.15 s.
 - Reduce Motion and Reduced: only the dark and the name, as a fade. Off: nothing. Hot phone or low power: no scene, the usual effects stay. `DeviceHeat.isLight`: no bent ring.
 - No full white flash at all; three flashes a second in all. At rest nothing is mounted.
-- Every picture is sized by the tile it happens to, a third larger when it is one thing alone; at most six pictures a scene.
+- Every picture is sized by the tile it happens to, a colour's a third larger when it is one thing alone; at most six pictures a colour.
 - Done when it is filmed on Ink and Tavern on a crowded board and its frame time is measured on a board of 18 permanents a side, on a phone. **Neither has happened yet.**
 
-**The ring and the two colours** are drawn from one still picture of the screen, taken as the blow lands (`BoardFXLens.still`, two pixels a point): SwiftUI's `distortionEffect` and `layerEffect` leave out views backed by UIKit, and the rows
+**The ring and the two colours** are drawn from one still picture of the screen, taken as the blow lands (`BoardFXLens.still`, two pixels a point; the whirl uses the same, taken as it begins, and is water alone on a warm phone): SwiftUI's `distortionEffect` and `layerEffect` leave out views backed by UIKit, and the rows
 (`ScrollView`) and the living worlds are. Only the ring itself shows the picture, so the board goes on moving inside and outside it. What taking it costs on a phone is open; if it drops frames, the ring goes and the last hit keeps its picture.
 
-**Outside the board (idea only).** Opening a pack, ranking up and the victory screen could use the same column, fire, whirl and ring if the scene layer takes plain rectangles and colours instead of board anchors, and a clock of its own
-instead of the director's. Most of the work is that split; each screen then needs only its own trigger and times.
+## Each style's own
+Caleb, 2027-01-01: word effects that pop belong to Ink (and later Ember) alone. What a play does is one shared set in each look's own shade; how a word arrives and what a gold card lets loose is the look's own (`LookManner`, `LookLetters`, `SceneReveal`).
+
+| Look | How big words arrive | What a gold card does as it turns | What it never does |
+|---|---|---|---|
+| Classic | its own fades, as they were | its circle of warm light | anything below |
+| Modern | a thin line is drawn, the words rise from behind it | one thin line runs round its edge | heat, dust, glow, bounce |
+| Ink | letters slam down white hot, ink splashes, short strokes burst | a star as it stands on its edge, two rings, one warm flash | arrive softly |
+| Arcana | gilding runs across | leaf is laid down both edges, a few glints | slam, splash, shake |
+| Tavern | heavy brass letters drop one by one and settle | brass dust falls from under it as it lies down | comic bursts, white heat, a shaking page |
+| Observatory | every letter comes on where a star stood | seven small stars come out round it, joined by a fine line | slam, splash, flash |
+| The Gate | light opens from a crack in the stone | a crack of light opens behind it | slam, splash, glow on glow: the page is pale |
+
+On the board the same rule holds: a planeswalker's way opens from a line of light, with the star's cross bar only in Ink; the combo's number slams only in Ink, elsewhere its arcs turn and the number changes.
 
 ## Filming
-Push to `ci/screens/motion/<scenes>`, for example `ci/screens/motion/attacks+abilities@utopia`: `board-motion.yml` films `BoardFXScene` at a tenth of the speed on a free GitHub Mac. Scenes: `attacks`, `abilities`, `moments`, `turns`, `full`, `opening`, `colours`, `staging`. Judge on `@ink` and `@tavern`: Caleb plays the looks, and Classic's small cards make everything look small. After the `@` comes a table or a look (`moments@gate`).
+Push to `ci/screens/motion/<scenes>`, for example `ci/screens/motion/attacks+abilities@utopia`: `board-motion.yml` films `BoardFXScene` at a tenth of the speed on a free GitHub Mac. Scenes: `attacks`, `abilities`, `moments`, `turns`, `full`, `opening`, `colours`, `staging`, `masses`. Judge on `@ink` and `@tavern`: Caleb plays the looks, and Classic's small cards make everything look small. After the `@` comes a table or a look (`moments@gate`).
 `scripts/ci/board_motion_clip.sh out.mp4 before/attacks-radio-night after/attacks-radio-night` makes the clip at true speed and its contact sheet.
 
 ## Log
@@ -179,3 +195,4 @@ Push to `ci/screens/motion/<scenes>`, for example `ci/screens/motion/attacks+abi
   after an undo; a spell's target out of view came in only when it was gone; the counterspell flew over the card it cut. Those fixes are tested, not filmed yet. Full-screen scenes planned.
 - 2027-01-01: staging and the five colours built for the new looks (`BoardFXShow`). Judged so far from the shaders drawn over pictures of Ink and The Gate on the Mac (LESSONS, "Board shaders without a simulator"), from unit tests and the
   whole-app type check. Not filmed in the app, not seen on a phone. Every effect is now sized by its tile up to 2.4 times on the looks (it stopped at 1.25), numbers and lines up to 1.7.
+- 2027-01-01: blue, green and white redrawn after Caleb's sheets; the seven planned scenes built (`BoardFXSceneArt`). Judged as sheets over Ink, Tavern and The Gate at 375 points, not yet in the app, on film or on a phone. A gold card and big words are each look's own.

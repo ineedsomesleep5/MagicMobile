@@ -266,6 +266,9 @@ contradicting one.
 - 2027-01-01 (Claude): Board shaders without a simulator. `xcrun -sdk macosx metal BoardFXShaders.metal -o fx.metallib`, then a small macOS SwiftUI program with `ShaderLibrary(url:)` and `ImageRenderer` draws
   `Rectangle().colorEffect(...)` at eight times over a picture of a board: a sheet of every scene in seconds, on a dark and a bright look. **Rule:** tune a shader this way first, then film it in the app; it shows the picture, not the timing in
   the game or the cost on a phone.
+- 2027-01-01 (Claude): Keep what a scene looks like in a file that knows only rectangles and seconds (`BoardFXSceneArt.swift`): the Mac program then compiles the app's own file, and sheet and app cannot drift apart. SwiftUI calls a stitchable function by name with
+  any arguments and the type check says nothing when they don't match: the picture is just missing. **Rule:** change a shader's signature, its call and its line in `BoardFXStage.warmUp` together.
+- 2027-01-01 (Claude): A word cut into letters (`LookLetterSheet`) takes its shadow with it: a wide soft one is cut too and flies along as a grey slab behind a large letter. **Rule:** a tight shadow on words that arrive by letter.
 - 2027-01-01 (Claude): A camera over the board must not move what you reach for. **Fix:** the same `GeometryEffect` twice with one animated clock, the board's forwards and the hand's and the buttons' backwards, both
   `.ignoredByLayout()`, so touches and anchors never see it. Where: `BoardFXCamera`.
 
