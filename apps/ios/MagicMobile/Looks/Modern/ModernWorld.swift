@@ -32,7 +32,7 @@ struct ModernTableTile: View {
             Text(model.title).font(ModernStyle.font(.serif(.heavy), size: 38)).tracking(-1.3).foregroundStyle(ModernStyle.ink)
                 .lineLimit(1).minimumScaleFactor(0.6).frame(height: 48)
                 // Clear of the packs.
-                .padding(.trailing, model.draft ? 128 : 0)
+                .padding(.trailing, model.draft ? 152 : 0)
             HStack(alignment: .bottom, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     if let waited = model.waited { Text(waited).font(.system(size: 14, weight: .semibold)).foregroundStyle(ArenaMenuStyle.gold) }
@@ -69,7 +69,7 @@ struct ModernTableTile: View {
     /// side, and a picture ends with its own.
     private var picture: some View {
         GeometryReader { proxy in
-            let out: CGFloat = tall == .compact ? 0 : 20, wide = proxy.size.width * 0.66 + out, high = proxy.size.height - 46
+            let past: CGFloat = tall == .compact ? 0 : 20, out = max(past, 4), wide = proxy.size.width * 0.66 + out, high = proxy.size.height - 46
             Group {
                 if model.draft {
                     ZStack {
@@ -87,6 +87,8 @@ struct ModernTableTile: View {
                     .mask(LinearGradient(stops: [.init(color: .black, location: 0.45), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
             }
             .offset(x: proxy.size.width + out - wide)
+            // The last points of some pictures are the card's own frame.
+            .frame(width: proxy.size.width + past, height: proxy.size.height, alignment: .topLeading).clipped()
         }
         .allowsHitTesting(false).accessibilityHidden(true)
     }
