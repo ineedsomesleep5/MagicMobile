@@ -640,6 +640,10 @@ struct VersusIntroOverlay: View {
             try? await BoardFXTime.sleep(LookSkin.look.manner.meets)
             withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.26, dampingFraction: 0.55)) { phase = max(phase, 2) }
             UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+            #if DEBUG
+            // The picture run (LookTour) waits for the art and moves on by itself.
+            if ProcessInfo.processInfo.environment["MAGICMOBILE_TOUR"] != nil { return }
+            #endif
             try? await BoardFXTime.sleep(LookSkin.look.manner.stays(crowd: opponents.count > 1))
             leave()
         }
