@@ -315,11 +315,15 @@ struct LookPrintStandIn: View {
 // MARK: The board's effects
 
 extension BoardFXSurface {
-    /// The same motion with a look's own cards, portraits and outline (docs/MOTION.md).
-    @MainActor static func look(_ look: AppLook) -> BoardFXSurface {
+    /// The same motion with a look's own cards, portraits and outline (docs/MOTION.md). `commanders`: their names, so one in flight keeps
+    /// its gold.
+    @MainActor static func look(_ look: AppLook, commanders: Set<String> = []) -> BoardFXSurface {
         var surface = today()
-        surface.permanent = { card, size in AnyView(LookPermanent(model: LookPermanentModel(card: card, zoneName: "Effect", size: size, tapped: card.tapped == true && card.isAttacking != true,
-                                                                       commander: BattlefieldRow.isCommander(card))).environment(\.look, look)) }
+        surface.permanent = { card, size in
+            let commander = card.tokenCopySourceName == nil && commanders.contains(card.card.name)
+            return AnyView(LookPermanent(model: LookPermanentModel(card: card, zoneName: "Effect", size: size, tapped: card.tapped == true && card.isAttacking != true,
+                                                                   commander: commander)).environment(\.look, look))
+        }
         surface.portrait = { player, diameter in
             AnyView(LookPortrait(model: LookPortraitModel(player: player, name: player.displayName ?? "", diameter: diameter, viewer: false))
                 .frame(width: diameter, height: diameter).environment(\.look, look))

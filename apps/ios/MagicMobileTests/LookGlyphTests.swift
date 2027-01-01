@@ -34,6 +34,20 @@ final class LookGlyphTests: XCTestCase {
         XCTAssertEqual(missing, [], "Add a line to ICONS in scripts/looks/glyphs.py")
     }
 
+    /// The margins are the width a line of text and a round button give the icon; too narrow, it lies over the words beside it.
+    func testEveryIconSaysHowWideItIs() throws {
+        let glyphs = app.appendingPathComponent("Assets.xcassets/Looks/Glyphs")
+        let edge = try NSRegularExpression(pattern: "id=\"(left|right)-margin-Regular-M\"[^>]* x1=\"([0-9.]+)\"")
+        var narrow: [String] = []
+        for folder in try FileManager.default.contentsOfDirectory(atPath: glyphs.path).filter({ $0.hasSuffix(".symbolset") }) {
+            let name = folder.replacingOccurrences(of: ".symbolset", with: "")
+            let text = try String(contentsOf: glyphs.appendingPathComponent("\(folder)/\(name).svg"), encoding: .utf8)
+            let edges = edge.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { Double(text[Range($0.range(at: 2), in: text)!]) }
+            if edges.count != 2 || edges[1] - edges[0] < 30 { narrow.append(name) }
+        }
+        XCTAssertEqual(narrow, [], "Run scripts/looks/glyphs.py again")
+    }
+
     func testNoViewShowsASystemSymbolPastTheLooks() throws {
         let system = try NSRegularExpression(pattern: "\\b(UI)?Image\\(systemName:")
         // LookSkin is the one door; GameLogPresentation draws a mana symbol whose picture is missing offline.

@@ -1080,9 +1080,12 @@ private struct ArenaAccessibilityValue: ViewModifier {
 struct ArenaScrollFade: View {
     var depth: CGFloat = 36
     var top: CGFloat = 0
+    /// Nothing shows this far down: a title stands there.
+    var clear: CGFloat = 0
 
     var body: some View {
         VStack(spacing: 0) {
+            if clear > 0 { Color.clear.frame(height: clear) }
             if top > 0 { LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: top) }
             Color.black
             LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: depth)

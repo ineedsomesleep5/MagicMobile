@@ -546,7 +546,7 @@ struct BoardFXStage: View {
         layer.opacity = (1 - leaving) * (motion ? min(1, t / 0.03) : 1)
         layer.translateBy(x: point.x, y: point.y - (motion ? 26 * leaving * leaving : 0))
         layer.scaleBy(x: slam, y: slam)
-        let font = BoardFXPainter.letters(size, design: .rounded)
+        let font = Font.board(size, .black, design: .rounded)
         let dark = layer.resolve(Text(text).font(font).foregroundStyle(.black.opacity(0.85)))
         let edge = max(1.4, size * 0.055)
         for step in 0..<8 {

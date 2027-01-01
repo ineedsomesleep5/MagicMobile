@@ -55,7 +55,7 @@ struct PlayerPortrait: View {
 
     private var initials: some View {
         Text(String((player.displayName ?? "?").prefix(1)).uppercased())
-            .font(.system(size: size * 0.44, weight: .black, design: .rounded))
+            .font(.board(size * 0.44, .black, design: .rounded))
             .foregroundStyle(MagicPalette.parchment)
     }
 }

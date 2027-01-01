@@ -112,7 +112,7 @@ struct ModernCover: View {
         func place(_ overlap: CGFloat) -> CGRect {
             let top = last.baseline - cap * overlap
             let tall = max(width / ratio, (whole - 30 - top) / (1 - crown)), wide = tall * ratio
-            return CGRect(x: min(0, max(width - wide, width / 2 - wide * (current?.figure?.focus ?? 0.5))), y: top - crown * tall, width: wide, height: tall)
+            return CGRect(x: min(0, max(width - wide, width / 2 - wide * (current?.head.x ?? 0.5))), y: top - crown * tall, width: wide, height: tall)
         }
         // Behind the letters a head would be covered by them: unless the figure can stand in front, its picture begins under the name.
         let under = Plan(name: name, art: place(last.size > 0 ? -((last.tails ? 0.24 : 0.04) * last.size + 2) / cap : 0), front: false)

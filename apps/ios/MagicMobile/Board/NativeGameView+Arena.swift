@@ -81,9 +81,10 @@ extension NativeGameView {
         .environment(\.tavernBoard, true)
         .environment(\.arenaBoard, true)
         .modifier(LookTints(look: look, yours: human.commanders?.compactMap(\.name) ?? [], theirs: opponent.commanders?.compactMap(\.name) ?? []))
-        .environment(\.look, look).environment(\.cardDesign, cardDesign)
+        .environment(\.look, look).environment(\.cardDesign, cardDesign).environment(\.cardFrames, look == .tavern ? tavernCardFrames : arenaCardFrames)
         .environment(\.arenaTableTheme, look == .today ? worldTable : .walnut)
-        .environment(\.boardFXSurface, look == .today ? .today(theme: worldTable) : .look(look))
+        .environment(\.boardFXSurface, look == .today ? .today(theme: worldTable)
+                     : .look(look, commanders: Set(snapshot.players.flatMap { $0.commanders?.compactMap(\.name) ?? [] })))
         .environment(\.arenaWorldMotion, motion)
         // The new looks lie flat: every card one upright shape (Caleb, 2026-12-31).
         .environment(\.arenaTableLean, look == .today ? ArenaTableLean(canvas: canvas) : nil)
@@ -192,9 +193,11 @@ extension NativeGameView {
         }
         let openingHand = OpeningHandChoice(snapshot) != nil
         // The opening hand's own screen shows these cards and its buttons; the fan and corner wait behind it.
+        // Nobody reads the backs of a watched player's hand, and the spectator's bar stands there.
         ArenaLayer { arenaHand(snapshot: snapshot, human: human, canvas: canvas, posture: posture) }
-            .opacity(openingHand ? 0 : 1)
-            .allowsHitTesting(!openingHand)
+            .opacity(openingHand || snapshot.isSpectating ? 0 : 1)
+            .allowsHitTesting(!openingHand && !snapshot.isSpectating)
+            .accessibilityHidden(snapshot.isSpectating)
             // An opened hand, and in landscape a card popped out of it, cover your medallion and mana; controls the table
             // needs stay on top. In portrait a popped card already clears the rail, which keeps the rest tucked behind it.
             .zIndex(posture == .raised || posture == .spread || (arenaLiftedCardID != nil && canvas.layout.railTop == nil) ? 68 : 50)

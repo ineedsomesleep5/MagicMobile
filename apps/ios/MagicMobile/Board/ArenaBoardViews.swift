@@ -1437,8 +1437,8 @@ enum ArenaCardColor {
     }
 }
 
-/// An ability on the stack the reference game's way: its source's frame colour and art, a type line that says
-/// "Ability", only the ability's own text, a rounded foot, and the keyword's icon in the corner when it has one.
+/// An ability where a card would stand: on the stack, in a choice, as a mode or a replacement effect. Each look draws its own; today's is
+/// one of our own cards (Caleb, 2026-12-31: the parchment one was "that old look").
 struct ArenaAbilityCard: View {
     let source: ZoneCard?
     var name: String? = nil
@@ -1446,89 +1446,82 @@ struct ArenaAbilityCard: View {
     var kind = "Ability"
     let text: String
     let size: CGSize
-    /// A planeswalker ability's loyalty cost ("+1", "−4"), on a shield at the card's foot as in the reference.
+    /// A planeswalker ability's loyalty cost ("+1", "−4").
     var loyalty: String? = nil
 
     var body: some View {
+        let model = LookAbilityModel(source: source, name: source?.card.name ?? name ?? String(localized: "Ability"), kind: kind, text: text, size: size,
+                                     tint: source.map(ArenaCardColor.frame(for:)) ?? ArenaMenuStyle.gold, icon: icon.flatMap { UIImage(named: $0) }, loyalty: loyalty)
         Group {
-            if LookSkin.look == .today { today } else {
-                LookAbilityCard(model: LookAbilityModel(source: source, name: source?.card.name ?? name ?? String(localized: "Ability"), kind: kind, text: text, size: size,
-                                                        tint: source.map(ArenaCardColor.frame(for:)) ?? ArenaMenuStyle.gold, icon: icon.flatMap { UIImage(named: $0) }, loyalty: loyalty))
-            }
+            if LookSkin.look == .today { ShowcaseAbility(model: model) } else { LookAbilityCard(model: model) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Ability of \(source?.card.name ?? name ?? "a permanent"): \(PromptDisplayText.clean(text))")
     }
 
     private var icon: String? { XmageCardIcon.keywordIcons(rules: text).first.flatMap { XmageCardIcon.assetName(for: $0.iconType) } }
+}
 
-    private var today: some View {
-        let frame = source.map(ArenaCardColor.frame(for:)) ?? Color(red: 0.62, green: 0.62, blue: 0.66)
-        let edge = max(3, size.width * 0.035)
-        let shape = ArenaAbilityShape(corner: size.width * 0.05)
-        return ZStack {
-            shape.fill(LinearGradient(colors: [frame, frame.opacity(0.75)], startPoint: .top, endPoint: .bottom))
-            VStack(spacing: 0) {
-                Text(source?.card.name ?? name ?? "Ability")
-                    .font(ArenaMenuStyle.title(max(10, size.width * 0.075)))
-                    .foregroundStyle(Color(red: 0.08, green: 0.07, blue: 0.06))
-                    .lineLimit(1).minimumScaleFactor(0.6)
-                    .padding(.horizontal, size.width * 0.05)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .frame(height: size.height * 0.085)
-                    .background(ZStack { Color(white: 0.94); frame.opacity(0.28) })
-                Group {
-                    if let source {
-                        TavernArtCrop(card: source, zoneName: "Stack", tagReserve: 0)
-                    } else {
-                        LinearGradient(colors: [frame.opacity(0.6), Color(red: 0.1, green: 0.1, blue: 0.12)], startPoint: .top, endPoint: .bottom)
-                            .overlay(Image(sign: "sparkles").font(.system(size: size.width * 0.2, weight: .bold)).foregroundStyle(.white.opacity(0.5)))
-                    }
-                }
-                .frame(height: size.height * 0.4)
-                .clipped()
-                Text(kind)
-                    .font(ArenaMenuStyle.title(max(9, size.width * 0.062), .semibold))
-                    .foregroundStyle(Color(red: 0.08, green: 0.07, blue: 0.06))
-                    .padding(.horizontal, size.width * 0.05)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .frame(height: size.height * 0.07)
-                    .background(ZStack { Color(white: 0.9); frame.opacity(0.22) })
-                ZStack(alignment: .topLeading) {
-                    Color(red: 0.97, green: 0.95, blue: 0.9)
-                    GameRulesText(source: PromptDisplayText.clean(text), symbolSize: max(9, size.width * 0.06))
-                        .font(ArenaMenuStyle.title(max(9, size.width * 0.062), .regular))
-                        .foregroundStyle(Color(red: 0.1, green: 0.08, blue: 0.06))
-                        .minimumScaleFactor(0.55)
-                        .padding(size.width * 0.06)
-                }
+/// Light that follows an ability card's outline, whatever its look cut it to: picked, or there to choose.
+struct ArenaAbilityLight: ViewModifier {
+    let color: Color?
+
+    func body(content: Content) -> some View {
+        content.shadow(color: color ?? .clear, radius: color == nil ? 0 : 2).shadow(color: color ?? .clear, radius: color == nil ? 0 : 9)
+    }
+}
+
+/// An ability in the showcase look (`ShowcaseFace`): its source's art sinking into ink of its colour, the source's name small, "Ability"
+/// in the accent, and what it does as the largest words. The rounded foot and the brighter edge say it is no card.
+struct ShowcaseAbility: View {
+    let model: LookAbilityModel
+
+    private var unit: CGFloat { model.size.width / 171 }
+    private var ink: ShowcaseInk { ShowcaseInk(model.source.map(ArenaCardFace.colors) ?? []) }
+    private func type(_ size: CGFloat, least: CGFloat) -> CGFloat { max(size * unit, least) }
+
+    var body: some View {
+        let ink = ink, width = model.size.width, height = model.size.height
+        let shape = ArenaAbilityShape(corner: 11 * unit), side = max(6, 11 * unit)
+        return ZStack(alignment: .top) {
+            ink.ground
+            if let source = model.source {
+                TavernArtCrop(card: source, zoneName: "Stack", tagReserve: 0).frame(width: width, height: height * 0.46).clipped()
+            } else {
+                EllipticalGradient(colors: [ink.accent.opacity(0.34), .clear], center: .top, startRadiusFraction: 0, endRadiusFraction: 0.8).frame(height: height * 0.46)
             }
-            .padding(edge)
-            .clipShape(shape.inset(by: edge * 0.5))
-            shape.strokeBorder(.black.opacity(0.85), lineWidth: 1)
-        }
-        .frame(width: size.width, height: size.height)
-        .overlay(alignment: .bottom) {
-            if let loyalty {
-                Text(loyalty)
-                    .font(ArenaMenuStyle.title(max(12, size.width * 0.1), .heavy))
-                    .foregroundStyle(.white)
-                    .frame(width: size.width * 0.32, height: size.width * 0.24)
-                    .background(ArenaShieldShape().fill(Color(red: 0.08, green: 0.08, blue: 0.1)))
-                    .overlay(ArenaShieldShape().stroke(Color.white.opacity(0.85), lineWidth: 1.2))
-                    .offset(y: size.width * 0.1)
-                    .accessibilityLabel("Loyalty \(loyalty)")
+            LinearGradient(stops: [.init(color: .clear, location: 0.14), .init(color: ink.ground, location: 0.455)], startPoint: .top, endPoint: .bottom)
+            VStack(alignment: .leading, spacing: 2 * unit) {
+                Text(model.name).font(ArenaMenuStyle.title(type(14, least: 10))).lineLimit(1).minimumScaleFactor(0.65)
+                    .foregroundStyle(ArenaMenuStyle.onArt).shadow(color: ink.ground, radius: 3)
+                Text(model.kind).font(.board(min(15, type(10.5, least: 8)), .semibold)).foregroundStyle(ink.accent).lineLimit(1)
+                // A short ability takes the room in larger words.
+                let words = type(model.text.count < 90 ? 15.5 : 13, least: 9)
+                GameRulesText(source: PromptDisplayText.clean(model.text), symbolSize: words)
+                    .font(ArenaMenuStyle.label(words, .medium)).lineSpacing(unit)
+                    .foregroundStyle(ArenaMenuStyle.onArt.opacity(0.95)).multilineTextAlignment(.leading).minimumScaleFactor(0.55)
+                    .padding(.top, 3 * unit)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
+            .padding(.horizontal, side).padding(.top, height * 0.34).padding(.bottom, height * (model.loyalty == nil ? 0.055 : 0.13))
         }
+        .frame(width: width, height: height)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(ink.accent.opacity(0.75), lineWidth: max(1, 1.5 * unit)))
         .overlay(alignment: .topLeading) {
-            if let icon, let image = UIImage(named: icon) {
-                Image(uiImage: image).resizable().scaledToFit()
-                    .padding(4)
-                    .frame(width: size.width * 0.16, height: size.width * 0.16)
-                    .background(Circle().fill(Color(red: 0.12, green: 0.1, blue: 0.08)))
-                    .overlay(Circle().stroke(TavernPalette.brass, lineWidth: 1))
-                    .offset(x: -size.width * 0.06, y: size.height * 0.1)
-                    .accessibilityHidden(true)
+            if let icon = model.icon {
+                Image(uiImage: icon).resizable().scaledToFit().padding(width * 0.03)
+                    .frame(width: width * 0.15, height: width * 0.15)
+                    .background(Circle().fill(ink.ground.opacity(0.85))).overlay(Circle().strokeBorder(ink.accent.opacity(0.75), lineWidth: 1))
+                    .padding(8 * unit)
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if let loyalty = model.loyalty {
+                Text(loyalty).font(ArenaMenuStyle.title(type(17, least: 12), .heavy)).foregroundStyle(ArenaMenuStyle.onArt)
+                    .frame(width: width * 0.32, height: width * 0.24)
+                    .background(ArenaShieldShape().fill(ink.ground)).overlay(ArenaShieldShape().stroke(ink.accent, lineWidth: 1.2))
+                    .offset(y: width * 0.1)
             }
         }
     }
@@ -1624,12 +1617,8 @@ struct ArenaAbilityBrowser: View {
         let loyalty = ArenaLoyalty.split(ability.rulesText ?? ability.label)
         return ArenaAbilityCard(source: ability.sourceCard, name: ability.sourceName, text: loyalty?.text ?? ability.rulesText ?? ability.label,
                                 size: cardSize, loyalty: loyalty?.cost)
-            .overlay {
-                if number != nil {
-                    ArenaAbilityShape(corner: cardSize.width * 0.05).strokeBorder(Color(red: 1, green: 0.82, blue: 0.4), lineWidth: 3)
-                        .shadow(color: Color(red: 1, green: 0.75, blue: 0.3), radius: 8)
-                }
-            }
+            // Light round the card's own outline: every look cuts its ability cards in its own way.
+            .modifier(ArenaAbilityLight(color: number == nil ? nil : Color(red: 1, green: 0.8, blue: 0.36)))
             .overlay(alignment: .top) {
                 if let number { ArenaCountBadge(count: number, size: 34).offset(y: -17).transition(.scale) }
             }
@@ -1797,8 +1786,11 @@ struct ArenaStackBrowser: View {
                         .allowsHitTesting(false)
                 }
             }
+            .modifier(ArenaAbilityLight(color: !ability ? nil : choice ? ArenaPalette.targetGlow : next && !choosing ? Color(red: 1, green: 0.8, blue: 0.36) : nil))
             .overlay {
-                if choice {
+                if ability {
+                    EmptyView()
+                } else if choice {
                     RoundedRectangle(cornerRadius: cardSize.width * 0.05)
                         .strokeBorder(ArenaPalette.targetGlow, lineWidth: 3)
                         .shadow(color: ArenaPalette.targetGlow, radius: 9)

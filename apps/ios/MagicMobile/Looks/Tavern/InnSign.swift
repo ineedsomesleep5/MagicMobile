@@ -27,10 +27,16 @@ struct InnSign: View {
 
     private static let edge: CGFloat = 3
 
+    private static func size(_ text: String, kind: Kind, height: CGFloat, room: CGFloat) -> CGFloat {
+        InnInk.fitting(text, face: kind == .word ? .label : .title, size: height * (kind == .word ? 0.74 : kind == .count ? 0.84 : 0.7), room: room - height * 0.4)
+    }
+    static func width(_ text: String, kind: Kind, height: CGFloat, room: CGFloat) -> CGFloat {
+        max(height, min(room, ceil(InnInk.unit(text, kind == .word ? .label : .title) * size(text, kind: kind, height: height, room: room)) + height * 0.45))
+    }
+
     private func draw(_ height: CGFloat, room: CGFloat) -> UIImage {
         let parchment = kind == .count, face: InnStyle.Face = kind == .word ? .label : .title, edge = Self.edge
-        let size = InnInk.fitting(text, face: face, size: height * (kind == .word ? 0.74 : parchment ? 0.84 : 0.7), room: room - height * 0.4)
-        let width = max(height, min(room, ceil(InnInk.unit(text, face) * size) + height * 0.45))
+        let size = Self.size(text, kind: kind, height: height, room: room), width = Self.width(text, kind: kind, height: height, room: room)
         return InnPictures.draw(CGSize(width: width + 2 * edge, height: height + 2 * edge), scale: scale) { cg in
             let rect = CGRect(x: edge, y: edge, width: width, height: height)
             func capsule(_ out: CGFloat) -> UIBezierPath { UIBezierPath(roundedRect: rect.insetBy(dx: -out, dy: -out), cornerRadius: height / 2 + out) }

@@ -1586,7 +1586,7 @@ struct OnDeviceRootView: View {
                         .padding(.bottom, compact && playTab == .tables ? ArenaBottomBar.height : 0)
                         .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 24)))
                 }
-                if !showDraft && !(compact && (isHome || isRoom)) && !(playPanel && ((compact && LookSkin.look == .today) || playTab != .tables)) { ArenaTopBar(selected: menuTab, compact: compact, select: selectMenuTab, name: account.username ?? playerDisplayName, rank: profileRecord.rank.shownPosition,
+                if !showDraft && !(compact && (isHome && !playPanel || isRoom)) && !(playPanel && ((compact && LookSkin.look == .today) || playTab != .tables)) { ArenaTopBar(selected: menuTab, compact: compact, select: selectMenuTab, name: account.username ?? playerDisplayName, rank: profileRecord.rank.shownPosition,
                             rankTitle: profileRecord.rank.isPlacing ? profileRecord.rank.shownTitle : nil,
                             openRank: { selectMenuTab(.ranked) },
                             friendsOnline: account.onlineFriendCount, unread: account.incomingCount + account.unreadMessages > 0,
@@ -2992,7 +2992,7 @@ struct OnDeviceRootView: View {
                         Button("Delete saved report", role: .destructive) { confirmDeleteReport = true }
                     }
                     if let report = diagnostics.report {
-                        Text(report).font(.system(size: 11, design: .monospaced)).foregroundStyle(ArenaMenuStyle.dim).textSelection(.enabled)
+                        Text(report).font(.board(11, design: .monospaced)).foregroundStyle(ArenaMenuStyle.dim).textSelection(.enabled)
                     } else if diagnostics.errorMessage == nil {
                         Text("No engine exception has been captured yet. Try starting the match again, then return here if it stops.")
                     }
@@ -3010,7 +3010,7 @@ struct OnDeviceRootView: View {
                         Text("Recent games' memory and heat, to compare app versions on this phone.").font(ArenaMenuStyle.font(12, .medium))
                         ShareLink(item: performance) { Label("Share game performance", sign: "square.and.arrow.up") }
                             .accessibilityIdentifier("ondevice.sharePerformance")
-                        Text(performance).font(.system(size: 11, design: .monospaced)).foregroundStyle(ArenaMenuStyle.dim).textSelection(.enabled)
+                        Text(performance).font(.board(11, design: .monospaced)).foregroundStyle(ArenaMenuStyle.dim).textSelection(.enabled)
                     }
                 }
                 .font(ArenaMenuStyle.font(14, .medium))

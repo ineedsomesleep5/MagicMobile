@@ -165,6 +165,7 @@ struct NativeGameView: View {
     @AppStorage(CardDesign.key) var cardDesign = CardDesign.look
     @AppStorage(CardFramesPreference.hearthKey) var hearthCardFrames = CardFramesPreference.hearthDefault
     @AppStorage(CardFramesPreference.arenaKey) var arenaCardFrames = CardFramesPreference.arenaDefault
+    @AppStorage(CardFramesPreference.tavernKey) var tavernCardFrames = CardFramesPreference.tavernDefault
     /// The Arena hand opened by a touch (it rests tucked otherwise).
     @State var arenaHandOpen = false
     /// Triggers still to answer from an order chosen in the Arena ability browser, in the order XMage takes them
@@ -1166,10 +1167,11 @@ struct NativeGameView: View {
                 }
                 .overlay(alignment: .bottom) {
                     if snapshot.isSpectating {
-                        SpectatorBar(snapshot: snapshot, leave: quitGame)
+                        SpectatorBar(snapshot: snapshot, arena: isArenaBoard, leave: quitGame)
                             .frame(maxWidth: 460)
                             .padding(.horizontal, 12)
-                            .padding(.bottom, 8)
+                            // Upright, Classic's portrait, life and piles stand along the foot: the bar takes their hand's place above them.
+                            .padding(.bottom, isArenaBoard && boardLook == .today && verticalSizeClass != .compact ? 76 : 8)
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }

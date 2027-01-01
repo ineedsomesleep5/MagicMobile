@@ -277,7 +277,7 @@ struct GameplayActionDock: View {
             Image(sign: icon)
             if !horizontal { Text(title).lineLimit(2) }
         }
-        .font(.system(size: 14, weight: .semibold))
+        .font(.board(14, .semibold))
         .frame(maxWidth: .infinity, minHeight: 44)
     }
 }
@@ -991,10 +991,10 @@ struct PortraitStackLane: View {
                         .font(.system(size: 18, weight: .black))
                         .foregroundStyle(MagicPalette.antiqueGold.opacity(0.76))
                     Text("No stack")
-                        .font(.system(size: 9, weight: .black))
+                        .font(.board(9, .black))
                         .foregroundStyle(.white)
                     Text("Spells and abilities appear here")
-                        .font(.system(size: 7, weight: .bold))
+                        .font(.board(7, .bold))
                         .foregroundStyle(MagicPalette.parchment.opacity(0.68))
                         .multilineTextAlignment(.center)
                         .lineLimit(3)

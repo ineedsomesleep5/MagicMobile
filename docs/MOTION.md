@@ -24,7 +24,7 @@ steal, token forming, life change, board wipe in a cascade, victory. Timings: `B
    pool, draw, discard, mill, shuffle, the opening hand dealt and a mulligan, a commander dying and going home, commander damage, poison, a player knocked out, the last hit of the game.
 4. **Turn change** and the phase line moving on, so whose turn it is never needs reading.
 5. **Full boards.** Something happens to a card that has slid out of view: the row brings it in, or the edge shows it. Effects shrink with the cards.
-6. **Known fault:** every flight shows a dark placeholder for about 0.2 s before the art draws.
+6. **Was a fault, now fixed:** flights showed a dark placeholder for about 0.2 s before the art drew. Only a card whose picture was never downloaded still flies as its printed stand-in.
 
 ## Rules
 - Effects decorate what already happened. They never hold up input or the engine, and never show what the player may not know (a drawn card stays face down for the others).

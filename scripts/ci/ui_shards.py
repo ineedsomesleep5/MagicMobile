@@ -23,7 +23,7 @@ def shards(count: int, only: str = '', ref: str = '') -> list:
         kind = only.split('/')[0]
         if kind not in found:
             raise SystemExit(f'No UI test class {kind}')
-        names = [n for n in found[kind] if '/' not in only or n == only.split('/')[1]]
+        names = [n for n in found[kind] if '/' not in only or n in only.split('/')[1].split('+')]
         # ci/screens/looks-ink-arcana photographs those two looks alone.
         looks = ref.removeprefix('ci/screens/looks-').split('-') if ref.startswith('ci/screens/looks-') else []
         if looks:

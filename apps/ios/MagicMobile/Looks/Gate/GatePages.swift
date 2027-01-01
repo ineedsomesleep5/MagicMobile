@@ -243,7 +243,7 @@ struct GateProfileStage: View {
         if let commander = model.commander {
             GateArt(name: commander) { picture in
                 if let picture, let hero = picture.hero, let figure = hero.figure, !cut(hero.mask) {
-                    let tall = floor * 0.93, wide = tall * picture.ratio, focus = hero.focus
+                    let tall = floor * 0.93, wide = tall * picture.ratio, focus = hero.stance
                     Image(uiImage: figure).resizable().interpolation(.high).frame(width: wide, height: tall)
                         .mask(LinearGradient(stops: [.init(color: .black, location: 0.86), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
                         .shadow(color: Color(hex: 0x4A2E10, opacity: 0.5), radius: 9, x: 5, y: 5)
@@ -251,7 +251,7 @@ struct GateProfileStage: View {
                         .frame(width: side * Self.niche, height: floor + 4, alignment: .bottom)
                 } else if let picture {
                     let shape = UnevenRoundedRectangle(topLeadingRadius: side * Self.niche / 2, topTrailingRadius: side * Self.niche / 2)
-                    Image(uiImage: picture.art).resizable().aspectRatio(contentMode: .fill).frame(width: side * Self.niche - 2, height: floor - head).clipShape(shape)
+                    FocusedArt(head: picture.head) { Image(uiImage: picture.art).resizable().aspectRatio(contentMode: .fill) }.frame(width: side * Self.niche - 2, height: floor - head).clipShape(shape)
                         .overlay(shape.strokeBorder(GateStyle.shadow.opacity(0.35), lineWidth: 1)).padding(.top, head)
                 }
             }

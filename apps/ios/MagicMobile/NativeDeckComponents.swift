@@ -57,7 +57,7 @@ struct NativeDeckManaCost: View {
                 } else if ["W", "U", "B", "R", "G", "C"].contains(symbol) {
                     ManaSymbolView(symbol: symbol, size: 19)
                 } else {
-                    Text(symbol).font(.system(size: 11, weight: .bold, design: .rounded))
+                    Text(symbol).font(.board(11, .bold, design: .rounded))
                         .foregroundStyle(.black).frame(minWidth: 19, minHeight: 19)
                         .padding(.horizontal, symbol.count > 1 ? 3 : 0)
                         .background(Color.gray.opacity(0.7), in: Capsule())
@@ -364,6 +364,7 @@ struct NativeCardArtworkView<Placeholder: View>: View {
     var settled: ((UIImage) -> Void)? = nil
     @ViewBuilder let placeholder: (_ loading: Bool, _ failed: Bool) -> Placeholder
     @AppStorage(NativeArtworkPreference.key) private var remoteArtwork = false
+    @Environment(\.artBand) private var band
     @State private var artwork: UIImage?
     @State private var completedRequest: Request?
     @State private var failedRequest: Request?
@@ -439,7 +440,8 @@ struct NativeCardArtworkView<Placeholder: View>: View {
                 ?? (completedRequest != request && stale?.subject == request.subject ? stale?.image : nil)
         Group {
             if let shown {
-                Image(uiImage: shown).resizable().aspectRatio(contentMode: contentMode)
+                let picture = Image(uiImage: shown).resizable().aspectRatio(contentMode: contentMode)
+                if artOnly, contentMode == .fill { FocusedArt(head: ArtFocus.head(shown), band: band) { picture } } else { picture }
             } else {
                 placeholder(permitted && remoteArtwork && completedRequest != request && failedRequest != request,
                             permitted && failedRequest == request)
@@ -540,16 +542,20 @@ struct NativeCardArtworkView<Placeholder: View>: View {
 enum NativeArtworkDecoding {
     /// `picture` is the player's own art for the card (CustomCardArt), laid over the art box before any crop.
     static func image(_ data: Data, variant: NativeDeckArtwork.Variant, illustration: Bool, picture: CGImage? = nil) async -> UIImage? {
-        await Task.detached(priority: .userInitiated) { decoded(data, variant: variant, illustration: illustration, picture: picture) }.value
+        let image = await Task.detached(priority: .userInitiated) { decoded(data, variant: variant, illustration: illustration, picture: picture) }.value
+        if illustration, let image { await ArtFocus.note(image) }
+        return image
     }
 
     /// Art an earlier build saved on this phone, with its bytes (for the quality check).
     static func localImage(at url: URL, variant: NativeDeckArtwork.Variant, illustration: Bool, picture: CGImage? = nil) async -> (Data, UIImage)? {
-        await Task.detached(priority: .userInitiated) { () -> (Data, UIImage)? in
+        let found = await Task.detached(priority: .userInitiated) { () -> (Data, UIImage)? in
             guard let data = NativeDeckArtwork.localImageData(at: url),
                   let image = decoded(data, variant: variant, illustration: illustration, picture: picture) else { return nil }
             return (data, image)
         }.value
+        if illustration, let found { await ArtFocus.note(found.1) }
+        return found
     }
 
     private static func decoded(_ data: Data, variant: NativeDeckArtwork.Variant, illustration: Bool, picture: CGImage?) -> UIImage? {

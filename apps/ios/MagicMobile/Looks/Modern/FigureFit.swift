@@ -27,6 +27,47 @@ struct FigureFit: Equatable {
 
     static let side = Shape.ring.side, top = Shape.ring.top
 
+    /// Where art of this shape lies to fill a window whose corner is 0,0: the head in the middle across and a little above it in height,
+    /// as far as the art's edges allow, and from up to `closer` times as near when it stands at the art's side. Without a head `band` says
+    /// which part shows when the window is wider than the art: 0 its top, 1 its foot.
+    static func cover(_ ratio: CGFloat, window: CGSize, head: CGPoint?, band: CGFloat = 0.5, closer: CGFloat = 1.25) -> CGRect {
+        let ratio = ratio > 0 && ratio.isFinite ? ratio : 1.37, high = max(window.height, window.width / ratio)
+        guard let head else { return CGRect(x: (window.width - high * ratio) / 2, y: (window.height - high) * band, width: high * ratio, height: high) }
+        let tall = high * nearer(head.x, art: high * ratio, left: 0, right: window.width, middle: window.width / 2, closer: closer), wide = tall * ratio
+        return CGRect(x: min(0, max(window.width - wide, window.width / 2 - wide * head.x)),
+                      y: min(0, max(window.height - tall, window.height * 0.42 - tall * head.y)), width: wide, height: tall)
+    }
+
+    /// How much larger art that must reach from `left` to `right` has to be for its head to come near the middle: from 1 to `closer`.
+    static func nearer(_ focus: CGFloat, art: CGFloat, left: CGFloat, right: CGFloat, middle: CGFloat, closer: CGFloat = 1.25) -> CGFloat {
+        let slack = (right - left) * 0.14
+        let wanted = max((middle - slack - left) / max(focus, 0.01), (right - middle - slack) / max(1 - focus, 0.01))
+        return min(closer, max(1, wanted / max(art, 1)))
+    }
+
+    /// The face that the eye goes to, all in shares of the art: a picture on the wall, a friend in the back or a pattern in a cloak is not the
+    /// one. The largest when nobody knows where the eye goes.
+    static func face(_ faces: [CGRect], gaze: CGPoint?) -> CGRect? {
+        faces.filter { face in gaze.map { abs(face.midX - $0.x) < max(0.13, face.width * 0.75) && abs(face.midY - $0.y) < max(0.18, face.height * 0.75) } ?? true }.max { $0.height < $1.height }
+    }
+
+    /// The weighted middle, in shares from the upper left, of the spot round a map's strongest point that is at least four fifths as strong.
+    /// Of two heads or two lights it takes one: the middle between them is nobody.
+    static func spot(_ map: [Float], width: Int, height: Int) -> CGPoint? {
+        guard map.count == width * height, let top = map.indices.max(by: { map[$0] < map[$1] }), map[top] > 0 else { return nil }
+        let least = map[top] * 0.8
+        var seen = [Bool](repeating: false, count: map.count), stack = [top], across: Float = 0, down: Float = 0, sum: Float = 0
+        seen[top] = true
+        while let at = stack.popLast() {
+            let x = at % width
+            across += map[at] * (Float(x) + 0.5); down += map[at] * (Float(at / width) + 0.5); sum += map[at]
+            for next in [x > 0 ? at - 1 : -1, x < width - 1 ? at + 1 : -1, at - width, at + width] where next >= 0 && next < map.count && !seen[next] && map[next] >= least {
+                seen[next] = true; stack.append(next)
+            }
+        }
+        return CGPoint(x: CGFloat(across / sum) / CGFloat(width), y: CGFloat(down / sum) / CGFloat(height))
+    }
+
     /// The figure's shape, row by row from the top; true where it stands.
     struct Mask {
         let width: Int, height: Int
@@ -40,6 +81,15 @@ struct FigureFit: Equatable {
             guard colors.count == width * height * 4, [a.x, b.x].allSatisfy({ (0..<width).contains($0) }), [a.y, b.y].allSatisfy({ (0..<height).contains($0) }) else { return nil }
             let i = (a.y * width + a.x) * 4, j = (b.y * width + b.x) * 4
             return (0..<3).reduce(0) { $0 + abs(Int(colors[i + $1]) - Int(colors[j + $1])) } / 3
+        }
+
+        /// The column with as much of the figure on its left as on its right, as a share of the width.
+        func middle() -> CGFloat? {
+            var columns = [Int](repeating: 0, count: width)
+            for at in filled.indices where filled[at] { columns[at % width] += 1 }
+            let half = columns.reduce(0, +) / 2
+            var sum = 0
+            return half == 0 ? nil : columns.firstIndex { sum += $0; return sum >= half }.map { (CGFloat($0) + 0.5) / CGFloat(width) }
         }
 
         /// The largest connected piece.
@@ -77,8 +127,9 @@ struct FigureFit: Equatable {
         var good: Bool { area > 0.09 && head > 0.075 && loose < 0.02 && rough < 7 && faint < 0.35 }
     }
 
-    /// `face` in the mask's points, from the top. Nil when there is no figure to speak of.
-    static func place(_ mask: Mask, face: CGRect?, shape: Shape = .ring) -> FigureFit? {
+    /// `face` in the mask's points, from the top. Nil when there is no figure to speak of. `gaze`, in shares of the art, is where plain art
+    /// without a face is centred.
+    static func place(_ mask: Mask, face: CGRect?, gaze: CGPoint? = nil, shape: Shape = .ring) -> FigureFit? {
         let w = CGFloat(mask.width), h = CGFloat(mask.height)
         guard mask.filled.count == mask.width * mask.height, w > 0, h > 0 else { return nil }
         let rows = (0..<mask.height).map { y in (0..<mask.width).reduce(0) { $0 + (mask[$1, y] ? 1 : 0) } }
@@ -107,7 +158,9 @@ struct FigureFit: Equatable {
 
         let most = min(h / 2, w / 2 / shape.half), body = mask.body()
         func middleX(_ radius: CGFloat) -> CGFloat { min(max(middle, radius * shape.half), w - radius * shape.half) }
-        for factor in [1, 1.15, 1.35, 1.6, 1.9] as [CGFloat] {
+        // What stands on top of a beast's body may be a wing or its back: it is the head only where the eye goes too.
+        let known = face != nil || gaze.map { abs($0.x * w - middle) < size * 0.6 } ?? true
+        for factor in known ? [1, 1.15, 1.35, 1.6, 1.9] as [CGFloat] : [] {
             let radius = min(size * factor, most)
             let center = CGPoint(x: middleX(radius), y: min(max(headTop + radius * shape.drop, radius), h - radius))
             // The whole head shows, and most of it inside the art.
@@ -121,6 +174,11 @@ struct FigureFit: Equatable {
         // It would be cut: the plain art, with the whole head inside the frame.
         // Without a face to go by, the whole height of the art: a guess would show a wing or a cloak.
         let radius = min(face == nil ? h / 2 : size * 1.1, most)
+        if face == nil, let gaze {
+            // Closer in, so that a beast's head is more than a dot.
+            let near = radius * 0.8, wide = near * shape.half
+            return FigureFit(center: CGPoint(x: min(max(gaze.x * w, wide), w - wide), y: min(max(gaze.y * h, near), h - near)), radius: near, line: 0, steps: false)
+        }
         return FigureFit(center: CGPoint(x: middleX(radius), y: min(max(headTop + radius * 0.94, radius), h - radius)),
                          radius: radius, line: 0, steps: false)
     }
@@ -174,5 +232,18 @@ struct FigureFit: Equatable {
         let square = radius * radius
         return Step(area: CGFloat(area) / square, head: CGFloat(head) / square, loose: CGFloat(loose) / CGFloat(max(area, 1)),
                     rough: CGFloat(edge) / CGFloat(max(area, 1)).squareRoot(), faint: CGFloat(faint) / CGFloat(max(known, 1)))
+    }
+}
+
+/// What is worth waiting a moment for, but no longer: `show` gets nil when the moment has passed, then the thing itself.
+enum Patience {
+    @MainActor static func show<Value>(after moment: Duration = .milliseconds(350), _ make: () async -> Value?, _ show: @escaping @MainActor (Value?) -> Void) async {
+        let early = Task { @MainActor in
+            try? await Task.sleep(for: moment)
+            if !Task.isCancelled { show(nil) }
+        }
+        let made = await withTaskCancellationHandler { await make() } onCancel: { early.cancel() }
+        early.cancel()
+        if !Task.isCancelled { show(made) }
     }
 }

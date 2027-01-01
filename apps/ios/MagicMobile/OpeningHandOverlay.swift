@@ -276,7 +276,7 @@ private struct OpeningHandButtonStyle: ButtonStyle {
 
     private func classicBody(_ configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 17, weight: .black, design: .rounded))
+            .font(.board(17, .black, design: .rounded))
             .foregroundStyle(primary ? Color(red: 0.16, green: 0.11, blue: 0.05) : MagicPalette.parchment)
             .padding(.vertical, 14)
             .frame(minHeight: 50)

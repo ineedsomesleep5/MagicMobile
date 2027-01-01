@@ -3,18 +3,21 @@ import UIKit
 
 /// A permanent in Tavern: its art in a painted frame that says what it is (gold a creature, walnut a token, silver an artifact, rose
 /// gold an enchantment, a crown on the commander), the numbers on two gems. Below 80 points the frame is a slim edition of the same.
-/// A land keeps a thin border in the colour it makes.
+/// A land keeps a thin border in the colour it makes. With Card Frames off in Settings the same facts stand on bare art (InnBareCard.swift).
 struct InnPermanent: View {
     let model: LookPermanentModel
+    @Environment(\.cardFrames) private var frames
 
-    private var tile: InnStyle.Tile { .init(size: model.size, land: model.isLand) }
+    private var plain: Bool { !frames && !model.isLand }
+    var tile: InnStyle.Tile { .init(size: model.size, land: model.isLand) }
     private var phasedOut: Bool { model.card.isPhasedOut }
-    private var piled: Bool { model.count > 1 }
+    var piled: Bool { model.count > 1 }
     /// An attacker is turned too, but stays in full light.
-    private var dimmed: Bool { model.tapped && model.mark != .attacking }
+    var dimmed: Bool { model.tapped && model.mark != .attacking }
 
     private var outline: InnLight.Outline {
         if model.isLand { return .land(corner: tile.landCorner) }
+        if plain { return bareOutline }
         return tile.slim ? (model.commander ? .slimCrown : .slim) : (model.commander ? .fullCrown : .full)
     }
     private var frameName: String {
@@ -30,7 +33,7 @@ struct InnPermanent: View {
                 light
             }
             if piled { behind }
-            if model.isLand { land } else { card }
+            if model.isLand { land } else if plain { bareCard } else { card }
         }
         .frame(width: model.size.width, height: model.size.height)
         .overlay { if phasedOut { phasedWord } }
@@ -40,11 +43,11 @@ struct InnPermanent: View {
 
     // MARK: Around the card
 
-    /// What you may do is light alone; what is done or chosen adds a bright rim.
+    /// What you may do is light alone (bare cards add a hairline); what is done or chosen adds a bright rim.
     private var lit: (glow: Color, rim: Color?)? {
         switch model.mark {
-        case .none: model.commander ? (InnStyle.hearth.opacity(0.8), nil) : nil
-        case .playable, .ability: (Color(hex: 0xFFD65A), nil)
+        case .none: model.commander && !plain ? (InnStyle.hearth.opacity(0.8), nil) : nil
+        case .playable, .ability: (Color(hex: 0xFFD65A), plain ? Color(hex: 0xFFE27A) : nil)
         case .payable: (Color(hex: 0xFFD65A), Color(hex: 0xFFE9AE))
         case .selected: (InnStyle.hearth, Color(hex: 0xFFE27A))
         case .target: (InnStyle.target, InnStyle.target)
@@ -55,9 +58,9 @@ struct InnPermanent: View {
 
     @ViewBuilder private var light: some View {
         if let lit {
-            let strong = model.mark == .attacking || model.mark == .target
+            let strong = model.mark == .attacking || model.mark == .target, may = model.mark == .playable || model.mark == .ability
             InnLight(outline: outline, size: model.size, kind: .glow(blur: (tile.slim ? 8 : 12) + (strong ? 3 : 0)), color: lit.glow)
-            if let rim = lit.rim { InnLight(outline: outline, size: model.size, kind: .rim(tile.slim ? 1.75 : 2.25), color: rim) }
+            if let rim = lit.rim { InnLight(outline: outline, size: model.size, kind: .rim((may ? 1 : tile.slim ? 1.75 : 2.25) + (plain ? 1 : 0)), color: rim) }
         }
     }
 
@@ -69,6 +72,8 @@ struct InnPermanent: View {
                     let shape = RoundedRectangle(cornerRadius: tile.landCorner, style: .continuous)
                     shape.fill(InnStyle.landBorder(model.tint)).overlay(shape.fill(Color(hex: InnStyle.shade, opacity: 0.2 + 0.14 * Double(index))))
                         .overlay(shape.strokeBorder(InnStyle.outline, lineWidth: 0.75))
+                } else if plain {
+                    bareBehind(index)
                 } else {
                     Image(frameName).resizable()
                         .background(Color(hex: InnStyle.outlineInk).padding(tile.art))
@@ -190,16 +195,22 @@ struct InnPermanent: View {
         let shown = icons.prefix(max(0, Int(free / (size + 1))))
         return VStack(alignment: .leading, spacing: 1) {
             if count { countSign.padding(.leading, -3) }
-            if sick { disc(size) { Image("inn-hourglass").resizable() } }
+            if sick { hourglass(size) }
             ForEach(Array(shown.enumerated()), id: \.offset) { _, icon in
-                if icon.textBadge != nil {
-                    disc(size) { Image(sign: "person.2.fill").resizable().scaledToFit() }
-                } else if let name = XmageCardIcon.assetName(for: icon.iconType), let image = UIImage(named: name) {
-                    disc(size) { Image(uiImage: image).renderingMode(.template).resizable().scaledToFit() }
-                }
+                keyword(icon, size)
             }
         }
         .padding(.leading, tile.slim ? 2 : tile.width * 0.075).padding(.top, top)
+    }
+
+    func hourglass(_ size: CGFloat) -> some View { disc(size) { Image("inn-hourglass").resizable() } }
+
+    @ViewBuilder func keyword(_ icon: XmageCardIcon, _ size: CGFloat) -> some View {
+        if icon.textBadge != nil {
+            disc(size) { Image(sign: "person.2.fill").resizable().scaledToFit() }
+        } else if let name = XmageCardIcon.assetName(for: icon.iconType), let image = UIImage(named: name) {
+            disc(size) { Image(uiImage: image).renderingMode(.template).resizable().scaledToFit() }
+        }
     }
 
     private func disc(_ size: CGFloat, @ViewBuilder _ picture: () -> some View) -> some View {
@@ -213,8 +224,13 @@ struct InnPermanent: View {
     /// Right: its counters, just above the toughness, and whether it is a copy.
     private func rightSigns(_ title: Title) -> some View {
         let open = open(title), size: CGFloat = tile.slim ? 17 : min(24, tile.width * 0.215)
-        let copy = model.card.tokenCopySourceName != nil, counters = model.counters
-        let slots = max(1, Int(open.height / (size + 2))), all = counters.count + (copy ? 1 : 0)
+        return counterSigns(slots: max(1, Int(open.height / (size + 2))), size: size)
+        .frame(height: max(open.height, size), alignment: tile.slim ? .top : .bottom)
+        .padding(.trailing, tile.slim ? -1 : tile.width * 0.03).padding(.top, open.top)
+    }
+
+    func counterSigns(slots: Int, size: CGFloat) -> some View {
+        let copy = model.card.tokenCopySourceName != nil, counters = model.counters, all = counters.count + (copy ? 1 : 0)
         // Counters first: a copy is told by its inspector too.
         let shown = all > slots ? counters.prefix(max(1, slots - 1)) : counters.prefix(slots)
         let hidden = all > slots && slots > 1 ? counters.count - shown.count : 0
@@ -223,8 +239,6 @@ struct InnPermanent: View {
             ForEach(Array(shown.enumerated()), id: \.offset) { _, badge in counter(badge, size: size) }
             if hidden > 0 { InnSign(text: "+\(hidden)", kind: .word, height: size * 0.85, room: model.size.width * 0.5) }
         }
-        .frame(height: max(open.height, size), alignment: tile.slim ? .top : .bottom)
-        .padding(.trailing, tile.slim ? -1 : tile.width * 0.03).padding(.top, open.top)
     }
 
     /// "+2" on green for two +1/+1 counters, "−1" on violet, any other its number on blue, with its word where there is room.
@@ -284,7 +298,7 @@ struct InnPermanent: View {
 
     // MARK: Marks
 
-    private var tick: some View {
+    var tick: some View {
         let size = min(34, max(20, min(model.size.width * 0.32, strip.height * 0.8)))
         return Circle().fill(InnStyle.brass)
             .background(Circle().fill(InnStyle.outline).padding(-1.5))

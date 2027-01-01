@@ -88,7 +88,7 @@ struct BattlefieldRowOverflowMarkers: View {
 
     private func marker(_ count: Int, side: String) -> some View {
         Text("+\(count)")
-            .font(.system(size: 11, weight: .black))
+            .font(.board(11, .black))
             .monospacedDigit()
             .foregroundStyle(.white)
             .padding(.horizontal, 6)
@@ -565,7 +565,7 @@ struct BattlefieldRow: View {
         .overlay(alignment: .bottomLeading) {
             if look == .today, group.count > peeks + 1 {
             Text("×\(group.count)")
-                .font(.system(size: 10, weight: .black))
+                .font(.board(10, .black))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 5)
                 .padding(.vertical, 3)

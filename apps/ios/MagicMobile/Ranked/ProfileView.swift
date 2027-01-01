@@ -16,7 +16,8 @@ struct PlayerProfileView: View {
     var openCollection: (() -> Void)?
     let back: () -> Void
     @StateObject private var details = ProfileGameDetails()
-    @State private var scrolled = false
+    /// How far the words have come up behind a new look's title; they end below it. The art may run under it.
+    @State private var tucked: CGFloat = 0
     @State private var deckFilter: String?
     @State private var resultFilter: ResultFilter = .all
     @State private var showAllGames = false
@@ -101,12 +102,11 @@ struct PlayerProfileView: View {
     private func scroller<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) { content() }.padding(.horizontal, 16).padding(.bottom, 34)
-                .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY < -24 } action: { scrolled = $0 }
+                .onGeometryChange(for: CGFloat.self) { min(42, max(0, -$0.frame(in: .scrollView).minY - 290)) } action: { tucked = $0 }
         }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
-            // Once the art has left, a new look's page fades out under its own title.
-            .mask(ArenaScrollFade(top: scrolled && LookSkin.look != .today ? 22 : 0))
+            .mask(ArenaScrollFade(top: tucked > 0 && LookSkin.look != .today ? 16 : 0, clear: LookSkin.look == .today ? 0 : tucked))
             .padding(.horizontal, -16)
             .accessibilityIdentifier("lobby.scroll")
     }

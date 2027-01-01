@@ -80,6 +80,7 @@ its drawing never goes through the parts below.
 - No system or old interface inside a look (Caleb, 2026-12-31: "for each style there is no system or old ui"). Small spaced capitals are today's: write
   `text.plated` and `.plated(tracking)`, which leave a look's words as words. A part inside a look's panel has no plate of its own.
 - **Icons:** write `Image(sign: "trash")`, `Label(_:sign:)`, `Button(_:sign:)` with the system's name. Today's look shows Apple's symbol, the others their own drawing (`LookGlyph`; Phosphor, MIT, licence in Resources/Fonts). A new symbol needs a line in `scripts/looks/glyphs.py`; `LookGlyphTests` says which is missing.
+- Tavern's battlefield cards: painted frames or the art in a thin border, by choice (`CardFramesPreference.tavernKey`, `\.cardFrames`, Settings > Board and the game's settings). On by default.
 - Cards in a game: full art or printed, by choice (`CardDesign`, Settings > Board and the game's settings), one choice for every look. Until the player
   chooses, today's look shows full art and the new looks the print. Either way a card in the hand shows its cost once, down its left edge.
 - Piles stand upright, whole and side by side (`ArenaLayout.lookPortrait`); Modern keeps its steps. The opponent's name stands right of their portrait

@@ -190,7 +190,7 @@ struct BoardPlayerEffects: View {
                 else if !attachments.isEmpty { Text("\(attachments.count)") }
             }.fixedSize(horizontal: true, vertical: false)
         }
-        .font(.system(size: 10, weight: .bold)).foregroundStyle(MagicPalette.antiqueGold)
+        .font(.board(10, .bold)).foregroundStyle(MagicPalette.antiqueGold)
         .lineLimit(1)
         .padding(.horizontal, 3).frame(minHeight: 44)
         .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 7))
@@ -385,7 +385,7 @@ private struct BattlefieldAbilityBadges: View {
             }
             if plan.hiddenCount > 0 {
                 Text("+\(plan.hiddenCount)")
-                    .font(.system(size: max(7, size * 0.55), weight: .black))
+                    .font(.board(max(7, size * 0.55), .black))
                     .foregroundStyle(MagicPalette.iron)
                     .frame(width: size + 4, height: size + 4)
                     .background(MagicPalette.antiqueGold, in: Circle())
@@ -415,7 +415,7 @@ private struct CombatKeywordBadges: View {
 
     private func badge(_ text: String, size: CGFloat, style: (fill: Color, text: Color)) -> some View {
         Text(text)
-            .font(.system(size: size, weight: .black))
+            .font(.board(size, .black))
             .lineLimit(1).minimumScaleFactor(0.6)
             .foregroundStyle(style.text)
             .padding(.horizontal, 3.5).frame(height: size + 5)
@@ -946,10 +946,10 @@ struct ArenaBattlefieldCard: View {
                     }
                     Spacer(minLength: 0)
                     if card.showsPowerToughness, let power = card.displayPower, let toughness = card.displayToughness {
-                        Text("\(power)/\(toughness)").font(.system(size: max(11, width * 0.17), weight: .black, design: .rounded))
+                        Text("\(power)/\(toughness)").font(.board(max(11, width * 0.17), .black, design: .rounded))
                     }
                 }
-                .font(.system(size: 10, weight: .bold))
+                .font(.board(10, .bold))
                 .padding(.horizontal, 4).frame(height: 20)
             }
         }
@@ -1092,7 +1092,7 @@ struct ArenaBattlefieldCard: View {
         .opacity(card.isPhasedOut ? 0.42 : 1)
         .overlay(alignment: .center) {
             if card.isPhasedOut {
-                Text("Phased out").font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
+                Text("Phased out").font(.board(10, .bold)).foregroundStyle(.white)
                     .padding(3).background(.black.opacity(0.88), in: Capsule()).allowsHitTesting(false)
             }
         }
@@ -1337,10 +1337,16 @@ struct TavernArtCrop: View {
         if artAlone {
             ArtWindow(focus: 0.3) {
                 NativeCardArtworkView(card: card, variant: .board, contentMode: .fill, artOnly: true) { _, _ in
-                    ArenaColorGlass(colors: ArenaCardFace.colors(card))
+                    ArenaColorGlass(colors: ArenaCardFace.colors(card)).overlay { if LookSkin.look != .today, card.card.typeLine.contains("Land") { landName } }
                 }
             }
         } else { crop }
+    }
+
+    /// A new look's land wears no name, so until its picture is there it says what it is.
+    private var landName: some View {
+        Text(card.card.name).font(ArenaMenuStyle.label(10, .semibold)).foregroundStyle(.white).multilineTextAlignment(.center)
+            .lineLimit(3).minimumScaleFactor(0.6).padding(.horizontal, 5)
     }
 
     private var crop: some View {

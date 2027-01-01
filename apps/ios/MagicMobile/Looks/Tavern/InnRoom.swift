@@ -119,7 +119,7 @@ struct InnSignArt: View {
         // From just over the frame's ornament down.
         let top = 4 * zoom, least = CGSize(width: 306 * zoom, height: (whole ? 312 : 246) * zoom)
         let wide = max(least.width, least.height * ratio), tall = wide / ratio
-        let focus: CGFloat = if let figure { figure.focus } else if case .asset(_, let focus) = source { focus } else { 0.5 }
+        let focus: CGFloat = if let figure { figure.head.x } else if case .asset(_, let focus) = source { focus } else { 0.5 }
         // Its figure in the middle, the board covered from side to side.
         let left = min(24 * zoom, max(305 * zoom - wide, 164 * zoom - wide * focus))
         // A figure that starts low comes up until its head meets the frame.

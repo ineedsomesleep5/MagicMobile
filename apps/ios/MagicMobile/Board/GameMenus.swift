@@ -162,7 +162,7 @@ struct PromptDebugInspector: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Prompt Debug")
-                    .font(.system(size: 22, weight: .black, design: .rounded))
+                    .font(.board(22, .black, design: .rounded))
                     .foregroundStyle(.white)
                 Text("XMage prompt and bridge state")
                     .font(.caption.weight(.semibold))
@@ -380,7 +380,7 @@ struct GameManagementMenu: View {
                     // Only today's look has two tables.
                     if LookSkin.look == .today { BoardModePicker() }
                     FullArtCardsToggle()
-                    if LookSkin.look == .today { CardFramesToggle() }
+                    CardFramesToggle()
                     PortraitModeToggle(isOn: $portraitModeEnabled)
                     FollowTurnsToggle()
                     AutoPassAfterCastToggle()
@@ -401,7 +401,8 @@ struct GameManagementMenu: View {
         }
         .background {
             // The leather sheet backing on the tavern (`.tavernSheet`); the table plate behind a menu read as clutter.
-            if tavern && TavernUIKit.available { Color.clear } else { BattlefieldSurface().ignoresSafeArea() }
+            // A look's panel brings its own ground (`LookPanel`).
+            if LookSkin.look != .today || tavern && TavernUIKit.available { Color.clear } else { BattlefieldSurface().ignoresSafeArea() }
         }
         .sheet(isPresented: $showHowToPlay) { HowToPlayView().environment(\.boardPanelClose, nil) }
         .sheet(isPresented: $showMessages) { friendMessages?.hub().environment(\.boardPanelClose, nil) }

@@ -276,7 +276,7 @@ struct DraftTextCard: View {
                     .lineLimit(2).minimumScaleFactor(0.8)
             }
             if let text = info?.oracleText {
-                Text(text).font(.system(size: 8, weight: .regular)).foregroundStyle(ArenaMenuStyle.text.opacity(0.85))
+                Text(text).font(.board(8, .regular)).foregroundStyle(ArenaMenuStyle.text.opacity(0.85))
                     .lineLimit(9).minimumScaleFactor(0.7)
             }
             Spacer(minLength: 0)

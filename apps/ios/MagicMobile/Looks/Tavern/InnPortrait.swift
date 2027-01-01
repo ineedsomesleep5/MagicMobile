@@ -130,6 +130,9 @@ enum InnFace {
         return cache
     }()
     private actor Worker {
+        private nonisolated let queue = ArtQueue.make("face")
+        nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
+
         func make(_ art: CGImage, key: NSString) -> UIImage? {
             if let kept = cache.object(forKey: key) { return kept }
             guard let made = autoreleasepool(invoking: { art.cropping(to: InnFace.square(art)).map { InnFace.small($0) } }) else { return nil }
@@ -145,11 +148,12 @@ enum InnFace {
     }
 
     /// In the art's own points, from the top.
-    private static func square(_ art: CGImage) -> CGRect {
+    static func square(_ art: CGImage) -> CGRect {
         let w = CGFloat(art.width), h = CGFloat(art.height)
         // Nothing found: the upper middle, where most art has its head.
         var middle = w / 2, top = h * 0.06, side = h * 0.72
-        if let lifted = FigureCutout.lift(art) {
+        let gaze = ArtFocus.gaze(art)
+        if let lifted = FigureCutout.lift(art, gaze: gaze) {
             let scale = w / CGFloat(lifted.mask.width), mask = lifted.mask
             func crown(_ x: CGFloat, from: CGFloat) -> CGFloat? { (max(0, Int(from))..<mask.height).first { mask[Int(x), $0] }.map { CGFloat($0) * scale } }
             if let face = lifted.face {
@@ -158,25 +162,27 @@ enum InnFace {
                 middle = face.midX * scale
                 top = min(above, (face.minY - face.height * 0.12) * scale)
                 side = max((face.maxY * scale - top) * 1.95, h * 0.36)
+            } else if let gaze {
+                return near(gaze, w, h)
             } else if let fit = FigureFit.place(mask, face: nil) {
                 middle = fit.center.x * scale
                 top = crown(fit.center.x, from: 0) ?? top
                 side = h * 0.52
             }
-        } else if let face = face(art) {
+        } else if let share = FigureCutout.face(art, gaze: gaze) {
+            let face = CGRect(x: share.minX * w, y: share.minY * h, width: share.width * w, height: share.height * h)
             middle = face.midX; top = face.minY - face.height * 0.3; side = max(face.height * 2.7, h * 0.36)
+        } else if let gaze {
+            return near(gaze, w, h)
         }
         side = min(side, w, h)
         return CGRect(x: min(max(middle - side / 2, 0), w - side), y: min(max(top - side * 0.05, 0), h - side), width: side, height: side).integral
     }
 
-    /// Where a figure can't be lifted a face may still be found.
-    private static func face(_ art: CGImage) -> CGRect? {
-        let request = VNDetectFaceRectanglesRequest()
-        guard (try? VNImageRequestHandler(cgImage: art).perform([request])) != nil,
-              let box = request.results?.max(by: { $0.boundingBox.height < $1.boundingBox.height })?.boundingBox else { return nil }
-        let w = CGFloat(art.width), h = CGFloat(art.height)
-        return CGRect(x: box.minX * w, y: (1 - box.maxY) * h, width: box.width * w, height: box.height * h)
+    /// A beast: where the eye goes, in the middle of what the life leaves free.
+    private static func near(_ gaze: CGPoint, _ w: CGFloat, _ h: CGFloat) -> CGRect {
+        let side = min(h * 0.66, w)
+        return CGRect(x: min(max(gaze.x * w - side / 2, 0), w - side), y: min(max(gaze.y * h - side * 0.34, 0), h - side), width: side, height: side).integral
     }
 
     /// As large as a 100 point portrait needs.

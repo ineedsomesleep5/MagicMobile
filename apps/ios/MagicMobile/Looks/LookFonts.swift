@@ -21,6 +21,16 @@ extension Font {
         return weight == .regular ? ArenaMenuStyle.label(size, .medium) : ArenaMenuStyle.font(size, weight)
     }
 
+    /// Words at a fixed size: the system's letters today, the look's own in a new look. `.system(size:)` is for icons.
+    static func board(_ size: CGFloat, _ weight: Weight = .regular, design: Design = .default) -> Font {
+        LookSkin.look == .today ? .system(size: size, weight: weight, design: design) : ArenaMenuStyle.font(size, weight)
+    }
+
+    /// Sentences to read on a card or beside it: today's serif as it was, and a new look's reading letters, never its heavy titles.
+    static func rules(_ size: CGFloat, _ weight: Weight = .regular, plaque: Bool = false) -> Font {
+        LookSkin.look != .today ? ArenaMenuStyle.label(size, weight) : plaque ? .plaque(size, weight) : ArenaMenuStyle.title(size, weight)
+    }
+
     /// The old board's serif capitals at a fixed size: the system's serif today, the look's letters in a new look.
     static func plaque(_ size: CGFloat, _ weight: Weight = .regular) -> Font {
         LookSkin.look == .today ? .system(size: size, weight: weight, design: .serif) : ArenaMenuStyle.font(size, weight)

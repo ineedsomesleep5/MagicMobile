@@ -10,7 +10,7 @@ final class LookTourUITests: XCTestCase {
     override func setUp() {
         super.setUp()
         continueAfterFailure = true
-        executionTimeAllowance = 900
+        executionTimeAllowance = 1200
     }
 
     func testModernBoards() { boards("modern") }
@@ -31,11 +31,16 @@ final class LookTourUITests: XCTestCase {
         init(_ name: String, _ step: String, _ wait: TimeInterval = 3.5) { self.name = name; self.step = step; self.wait = wait }
     }
 
-    private func boards(_ look: String) {
+    /// Today's look keeps its own tests (BoardPolishUITests, ScreenTourUITests); here only what changed with the new looks.
+    func testTodayBoards() {
+        boards("today", only: ["normal-battlefield", "stack-response-prompt", "stack-tray", "ability-showcase", "ability-choice", "mode-choice", "ask replacement", "full art stack"])
+    }
+
+    private func boards(_ look: String, only names: Set<String>? = nil) {
         func board(_ state: String, _ switches: String = "", as name: String? = nil, _ wait: TimeInterval = 3.5) -> Step {
             Step(name ?? state, "board:" + state + (switches.isEmpty ? "" : "|" + switches), wait)
         }
-        let steps = [
+        var steps = [
             board("normal-battlefield", "", 7), board("normal-battlefield", "MAGICMOBILE_ARENA_HAND=pop", as: "hand pop"),
             board("normal-battlefield", "MAGICMOBILE_ARENA_HAND=spread", as: "hand spread"),
         ] + ["crowded-battlefield", "attached-permanents", "combat-arrows", "first-strike", "stack-response-prompt", "stack-tray", "ability-showcase",
@@ -57,6 +62,11 @@ final class LookTourUITests: XCTestCase {
                 board("opening-hand", "CARD_DESIGN=fullArt", as: "full art opening hand"),
                 board("victory", as: "victory first", 1.2), board("victory", as: "victory", 6),
             ]
+        // Tavern's cards also stand without their painted frames (Settings > Card Frames).
+        if look == "tavern" {
+            steps += ["normal-battlefield", "crowded-battlefield", "attached-permanents", "combat-arrows"].map { board($0, "CARD_FRAMES=off", as: "no frames \($0)") }
+        }
+        if let names { steps = steps.filter { names.contains($0.name) } }
         start(look, steps)
         walk(look, steps) { step in
             // What the table opens by touch.
@@ -89,7 +99,9 @@ final class LookTourUITests: XCTestCase {
             XCTAssertTrue(app.buttons["deckStudio.edit"].isHittable, "\(look): Edit is in view")
             scrolled()
             let decks = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'deckStudio.deck.'")).allElementsBoundByIndex
-            guard let other = decks.first(where: { $0.isHittable && !$0.isSelected }) else { return XCTFail("\(look): no other deck can be touched") }
+            // The opened deck's neighbours fan off the page, and asking whether those can be touched is itself an error.
+            let screen = app.frame
+            guard let other = decks.first(where: { screen.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) && $0.isHittable && !$0.isSelected }) else { return XCTFail("\(look): no other deck can be touched") }
             other.tap(); Thread.sleep(forTimeInterval: 2)
             capture("\(look) page decks another open")
         case "play":
@@ -106,6 +118,13 @@ final class LookTourUITests: XCTestCase {
             touch(hard); Thread.sleep(forTimeInterval: 1)
             XCTAssertTrue(hard.isSelected, "\(look): the level is chosen")
             capture("\(look) page play after choosing")
+        case "play-tables":
+            // Tables opens over Home with a head of its own: its gear is there, and a touch on it opens Settings.
+            let gear = app.buttons["menu.settings"]
+            guard gear.waitForExistence(timeout: 5) else { tree("\(look) play-tables"); return XCTFail("\(look): Tables has its head") }
+            if !gear.isHittable { tree("\(look) play-tables") }
+            touch(gear)
+            XCTAssertTrue(app.buttons["settings.close"].waitForExistence(timeout: 6), "\(look): the gear over Tables opens Settings")
         case "deck", "rankedHall", "profile", "draft", "collection", "leaderboard", "public-ManaFiend": scrolled()
         case "learn-table":
             // The walkthrough draws the table, its button and the look's cards.
@@ -118,7 +137,7 @@ final class LookTourUITests: XCTestCase {
         case "draft-pack", "draft-keep":
             // A tap tears the 3D pack; its cards fly to their places.
             let pack = app.descendants(matching: .any)["draft.pack"].firstMatch
-            guard pack.waitForExistence(timeout: 6) else { return XCTFail("\(look): no pack to open") }
+            guard pack.waitForExistence(timeout: 10) else { return XCTFail("\(look): no pack to open") }
             touch(pack); Thread.sleep(forTimeInterval: 0.7)
             capture("\(look) page \(page) tearing"); Thread.sleep(forTimeInterval: 3.5)
             capture("\(look) page \(page) open")
@@ -147,6 +166,7 @@ final class LookTourUITests: XCTestCase {
                 CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName("com.calebfeliciano.magicmobile.tour.next" as CFString), nil, nil, true)
             }
             Thread.sleep(forTimeInterval: step.wait)
+            settle(step.name, look: look)
             for closer in ["pass.ceremony.close", "award.ceremony.continue"] where kind != "" && app.buttons[closer].exists {
                 touch(app.buttons[closer]); Thread.sleep(forTimeInterval: 1.2)
             }
@@ -155,6 +175,26 @@ final class LookTourUITests: XCTestCase {
             then(step)
         }
         app.terminate()
+    }
+
+    /// A draft page shows the draft before it until its own is made up, half a minute's work for a debug build on a busy machine.
+    private func settle(_ page: String, look: String) {
+        let packs = ["draft-pack": 1, "draft-keep": 2, "draft-booster": 3]
+        let own: XCUIElement
+        if let number = packs[page] { own = app.staticTexts["Pack \(number) of 13"].firstMatch }
+        else if page == "draft-build" { own = app.descendants(matching: .any)["draft.build"].firstMatch }
+        else { return }
+        guard own.waitForExistence(timeout: 90) else { tree("\(look) \(page)"); return XCTFail("\(look): \(page) never came") }
+        // The 3D packs stand up one after the other.
+        Thread.sleep(forTimeInterval: 3)
+    }
+
+    /// What the app says is on the screen, kept beside the pictures.
+    private func tree(_ name: String) {
+        let text = XCTAttachment(string: app.debugDescription)
+        text.name = "\(name) tree"
+        text.lifetime = .keepAlways
+        add(text)
     }
 
     /// A touch where the thing is drawn, whatever the accessibility tree thinks lies over it.

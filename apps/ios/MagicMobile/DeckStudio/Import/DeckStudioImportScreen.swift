@@ -355,13 +355,13 @@ struct DeckStudioImportScreen: View {
     private var inputPanel: some View {
         VStack(alignment: .leading, spacing: 12) {
             if method == "Paste" {
-                TextEditor(text: $text).font(.system(size: 15, design: .monospaced)).frame(minHeight: 230)
+                TextEditor(text: $text).font(.board(15, design: .monospaced)).frame(minHeight: 230)
                     .scrollContentBackground(.hidden).padding(12).grimoireField(cornerRadius: 18)
                     .textInputAutocapitalization(.never).autocorrectionDisabled().accessibilityLabel("Decklist text")
                     // What a list looks like, until there is one.
                     .overlay(alignment: .topLeading) {
                         if text.isEmpty {
-                            Text("1 Sol Ring\n1 Command Tower\n10 Forest").font(.system(size: 15, design: .monospaced)).foregroundStyle(ArenaMenuStyle.text.opacity(0.32))
+                            Text("1 Sol Ring\n1 Command Tower\n10 Forest").font(.board(15, design: .monospaced)).foregroundStyle(ArenaMenuStyle.text.opacity(0.32))
                                 .padding(.horizontal, 17).padding(.vertical, 20).allowsHitTesting(false).accessibilityHidden(true)
                         }
                     }
