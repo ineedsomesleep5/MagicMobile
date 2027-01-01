@@ -356,7 +356,11 @@ struct BrandButtonStyle: ButtonStyle {
     var kind: Kind = .primary
 
     func makeBody(configuration: Configuration) -> some View {
-        BrandButtonFace(label: configuration.label, pressed: configuration.isPressed, kind: kind)
+        if LookSkin.look == .today {
+            BrandButtonFace(label: configuration.label, pressed: configuration.isPressed, kind: kind)
+        } else {
+            ArenaButtonStyle(kind: kind == .primary ? .primary : kind == .destructive ? .danger : .secondary, fontSize: 18, fullWidth: true).makeBody(configuration: configuration)
+        }
     }
 }
 

@@ -1767,3 +1767,12 @@ contradicting one.
   gate far at the head of the stairs, your arch so near that it crosses the page), openings painted in flat magenta and cut out by script (a JPEG, a mask and a shade for each scene, 2.2 MB for all
   ten pieces). `GateFar` holds the openings' measures; the paintings, prompts and `cut.py` are in `~/Documents/MagicMobile-looks/gate-versus/paint`.
 - **Navy shade on yellow light turns green.** Shadows that fall on sunlit stone use `GateStyle.dusk`.
+- **A sign that waits can be left standing.** The turn's word waits for a big show in the middle (`NativeGameView`, the turn-key task). A new turn cancelled that task while it waited and nobody took
+  the old sign down: "Your turn" stood over the opponent's turn. Take a sign down when the next one is due, not only when its own time is up.
+- **A near camera pushes wide things off the screen.** The board grows up to 1.14 times round the action, so a name as wide as the screen lost its first letter. Size and place wide words with
+  `BoardFXShow.steady`, which knows how near the camera comes. The shock ring's still picture must move with the camera too (`BoardFXLens.camera`), or every card's name shows twice.
+- **A page opened inside a page:** the bar above belongs to the first one, so both titles printed over each other. Page-size panels report `ArenaPageOverPage` and the bar makes way.
+- **Look for the button styles a look never met.** `BrandButtonStyle`, `BinderMenu` and the welcome page still drew the oldest menus in every look: a style that isn't an `Arena…` one needs its own look branch.
+- **A film that stops: the app or the recorder?** On GitHub the recorder sometimes writes two pictures in ten seconds and its clock falls behind, so a word seemed to hang in the air ("Gol") and the clip was
+  cut in the wrong place. Every film now carries the step as a speck of colour (`LookFilm.mark`) and prints `MMSTALL` when the app itself stood still. A moment shown outside the board also needs
+  `.environment(\.look, …)`, or today's banner appears.

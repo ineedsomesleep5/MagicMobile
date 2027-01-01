@@ -77,7 +77,7 @@ extension NativeGameView {
         }
         // The board comes nearer for a big moment; over it, in the screen's own points, the ring that bends it (BoardFXShowStage).
         .modifier(boardCamera(stays: false))
-        .overlay { ArenaLayer { BoardFXLens(show: boardFX.show, clock: boardFXClock, places: boardFXPlaces, stack: CGPoint(x: canvas.rect(canvas.layout.stack).midX, y: canvas.rect(canvas.layout.stack).midY)) } }
+        .overlay { ArenaLayer { BoardFXLens(show: boardFX.show, clock: boardFXClock, places: boardFXPlaces, stack: CGPoint(x: canvas.rect(canvas.layout.stack).midX, y: canvas.rect(canvas.layout.stack).midY), camera: boardCameraShot) } }
         // What you reach for must not move: a choice on the table or a card in the finger calls the camera off.
         .onChange(of: boardHoldsStill(snapshot)) { _, still in if still { releaseBoardCamera() } }
         .ignoresSafeArea()

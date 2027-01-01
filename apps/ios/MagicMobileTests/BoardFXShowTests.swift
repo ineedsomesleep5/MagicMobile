@@ -280,4 +280,16 @@ final class BoardFXShowTests: XCTestCase {
         XCTAssertNil(staged.last!.holdsLaterBatchesUntil)
         XCTAssertFalse(staged.last!.isSequential)
     }
+
+    func testANameKeepsOffBothEdgesWhileTheCameraIsNear() {
+        for focus in [CGFloat(40), 196, 350] {
+            for nearest in [CGFloat(1), 1.12] {
+                let wide = (393 - 40) / nearest, middle = BoardFXShow.steady(196.5, wide: wide, width: 393, focus: focus, nearest: nearest)
+                let left = focus + (middle - wide / 2 - focus) * nearest, right = focus + (middle + wide / 2 - focus) * nearest
+                XCTAssertGreaterThanOrEqual(left, 19.99); XCTAssertLessThanOrEqual(right, 373.01)
+            }
+        }
+        // A short one stays in the middle.
+        XCTAssertEqual(BoardFXShow.steady(196.5, wide: 120, width: 393, focus: 350, nearest: 1.12), 196.5, accuracy: 0.01)
+    }
 }

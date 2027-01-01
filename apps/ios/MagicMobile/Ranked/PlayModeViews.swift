@@ -194,7 +194,9 @@ struct DeckBracketSheet: View {
         bracket >= report.minimum ? [] : BracketRules.bundled.cardsOver(bracket, in: report, keeping: commanders)
     }
     private var fits: Bool { DeckBracketPreference.choices(minimum: report.minimum).contains(bracket) || bracket == effective }
-    private static let good = Color(red: 0.50, green: 0.88, blue: 0.55), bad = Color(red: 1, green: 0.62, blue: 0.48)
+    /// Light green and light red read on a dark page only.
+    private static var good: Color { LookSkin.current.light ? Color(hex: 0x1D6B3A) : Color(red: 0.50, green: 0.88, blue: 0.55) }
+    private static var bad: Color { LookSkin.current.light ? Color(hex: 0x9E2A1C) : Color(red: 1, green: 0.62, blue: 0.48) }
 
     var body: some View {
         VStack(spacing: 0) {

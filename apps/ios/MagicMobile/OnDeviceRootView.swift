@@ -121,6 +121,8 @@ struct OnDeviceRootView: View {
     @State private var collectionBack: LobbyScreen = .rankedHall
     /// The Play panel over the menu (Arena's blade), its way to play and its tab.
     @State private var playPanel = false
+    /// The page in the menu has opened one of its own over itself (ArenaPageOverPage).
+    @State private var pageOverPage = false
     /// Your decks are open over a table's room.
     @State private var roomChoosesDeck = false
     @AppStorage(ArenaPlayMode.storageKey) private var playModeRaw = ArenaPlayMode.quick.rawValue
@@ -1598,6 +1600,7 @@ struct OnDeviceRootView: View {
                 .environment(\.arenaMenuBackdrop, true)
                 // Only the room shows behind the Play panel, darkened, and VoiceOver doesn't read what nobody sees.
                 .opacity(playPanel ? 0 : 1).accessibilityHidden(playPanel)
+                .onPreferenceChange(ArenaPageOverPage.self) { open in pageOverPage = open }
                 if playPanel {
                     // Tables is a page like the others: the foot bar stays. Setting up a game has the whole screen.
                     ArenaPlayPanel(model: playModel, compact: compact)
@@ -1605,7 +1608,7 @@ struct OnDeviceRootView: View {
                         .padding(.bottom, compact && playTab == .tables ? ArenaBottomBar.height : 0)
                         .transition(LookSkin.look == .today && !reduceMotion ? .opacity.combined(with: .offset(y: 24)) : .lookPage(reduceMotion: reduceMotion))
                 }
-                if !showDraft && !(compact && (isHome && !playPanel || isRoom)) && !(playPanel && ((compact && LookSkin.look == .today) || playTab != .tables)) { ArenaTopBar(selected: menuTab, compact: compact, select: selectMenuTab, name: account.username ?? playerDisplayName, rank: profileRecord.rank.shownPosition,
+                if !showDraft && !(compact && pageOverPage) && !(compact && (isHome && !playPanel || isRoom)) && !(playPanel && ((compact && LookSkin.look == .today) || playTab != .tables)) { ArenaTopBar(selected: menuTab, compact: compact, select: selectMenuTab, name: account.username ?? playerDisplayName, rank: profileRecord.rank.shownPosition,
                             rankTitle: profileRecord.rank.isPlacing ? profileRecord.rank.shownTitle : nil,
                             openRank: { selectMenuTab(.ranked) },
                             friendsOnline: account.onlineFriendCount, unread: account.incomingCount + account.unreadMessages > 0,
@@ -3692,14 +3695,18 @@ private struct RelayTablePanel: View {
                     Text("The host’s AI choices apply to everyone. Higher skill may slow turns.")
                         .font(ArenaMenuStyle.font(.plate(12), .medium)).foregroundStyle(ArenaMenuStyle.dim)
                 }
-                Text("Share the invite link, or friends type the table code. Every player needs this app version and keeps it open during the match.")
-                    .font(ArenaMenuStyle.font(.plate(12), .medium)).foregroundStyle(ArenaMenuStyle.dim)
+                if LookSkin.look == .today {
+                    Text("Share the invite link, or friends type the table code. Every player needs this app version and keeps it open during the match.")
+                        .font(ArenaMenuStyle.font(.plate(12), .medium)).foregroundStyle(ArenaMenuStyle.dim)
+                }
                 Button("Host a table", action: host)
                     .buttonStyle(ArenaPlayButtonStyle(fontSize: 18))
                     .frame(height: 46)
                     .disabled(!mayEnter)
                     .accessibilityIdentifier("ondevice.relay.host")
-                BrandDivider(title: "or join")
+                if LookSkin.look == .today { BrandDivider(title: "or join") } else {
+                    Text("Join a table").font(ArenaMenuStyle.title(20)).foregroundStyle(ArenaMenuStyle.text).padding(.top, 14).accessibilityAddTraits(.isHeader)
+                }
                 TextField("Table code", text: $code)
                     .textInputAutocapitalization(.characters).autocorrectionDisabled()
                     .modifier(TavernFieldChrome(tavern: true))

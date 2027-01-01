@@ -194,6 +194,13 @@ struct BoardFXShow: Equatable {
         return (parts.first ?? name, parts.count > 1 ? parts[1] : "")
     }
 
+    /// Where the middle of something `wide` stands so that it keeps `edge` points from both sides of a page `width` wide, while the board lies
+    /// still and while it has come `nearest` about `focus`.
+    static func steady(_ middle: CGFloat, wide: CGFloat, width: CGFloat, focus: CGFloat, nearest: CGFloat, edge: CGFloat = 20) -> CGFloat {
+        let low = focus + (edge - focus) / nearest + wide / 2, high = focus + (width - edge - focus) / nearest - wide / 2
+        return low > high ? (low + high) / 2 : min(max(middle, low), high)
+    }
+
     /// When a name's first letter sets out, and how much faster than off the board its letters come so that all of them stand by 0.95 s.
     static let nameLead: TimeInterval = 0.1
     static func pace(_ stands: TimeInterval) -> Double { max(1, stands / (0.95 - nameLead)) }

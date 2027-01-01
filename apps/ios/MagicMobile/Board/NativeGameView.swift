@@ -1456,6 +1456,7 @@ struct NativeGameView: View {
         reviewCardChoiceAfterPending = false
         lastTurnCueKey = nil
         lastTurnBannerKey = nil
+        showsTurnBanner = false
         inspectingZoneTitle = nil
         inspectingZoneCards = []
         inspectingZoneReference = nil
@@ -1654,6 +1655,8 @@ struct NativeGameView: View {
                 if turnKey != lastTurnBannerKey && BoardFXLevel(rawValue: boardFXLevel) != .off {
                     let firstBanner = lastTurnBannerKey == nil
                     lastTurnBannerKey = turnKey
+                    // The turn before it is over, and so is its sign: whoever took this one's place while it waits below would not know of it.
+                    showsTurnBanner = false
                     if !firstBanner || snapshot.turn > 1 {
                         // A showcase at the centre finishes first, so the banner and a cast never stack.
                         if let busy = boardFX.centreBusyUntil, busy > BoardFXTime.now {
