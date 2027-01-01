@@ -380,8 +380,8 @@ struct BoardFXScene {
                 (1.4, { $0.stack = []; $0.move("titan", to: 0, "graveyard"); $0.put(counterspell, 1, "graveyard") }),
             ]),
             // An Aura lands on a creature; an Equipment goes from one to another.
-            (table([lions, baloth, { var c = sword; c.attachedTo = "lions"; return c }()], [ogre]), 0.5, [
-                (1.1, { $0.put({ var c = rancor; c.attachedTo = "lions"; return c }(), 0) }),
+            ({ var b = table([lions, baloth, { var c = sword; c.attachedTo = "lions"; return c }()], [ogre]); b.put(rancor, 0, "hand"); return b }(), 0.5, [
+                (1.1, { $0.take("rancor"); $0.put({ var c = rancor; c.attachedTo = "lions"; return c }(), 0) }),
                 (1.1, { $0.edit("sword") { $0.attachedTo = "baloth" } }),
             ]),
             // Two cards thrown away, then seven off the library.

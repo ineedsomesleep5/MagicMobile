@@ -85,7 +85,7 @@ struct ArenaHeldCards: Equatable {
 
     /// The cards that came off the library since `before`. None of a hand that hasn't been seen before, and none of a whole new board.
     func drawn(since before: ArenaHeldCards?) -> [String] {
-        guard let before, library != before.library else { return [] }
+        guard let before, library < before.library else { return [] }
         let new = ids.filter { !before.ids.contains($0) }
         return new.count <= 7 ? new : []
     }
@@ -310,6 +310,7 @@ extension BoardFXScheduler {
         func life(_ player: String) -> TimeInterval? {
             scheduled.first { if case .lifeChanged(player, _) = $0.event { return true }; return false }?.delay
         }
+        let counters = moments.contains { if case .countered = $0 { return true }; return false }
         return moments.enumerated().map { index, moment in
             let at: TimeInterval
             switch moment {
@@ -317,7 +318,7 @@ extension BoardFXScheduler {
             case .turn, .untapped, .mana: at = 0
             case .countered: at = base
             // A spell goes to its pile as what it did begins; what it did to a hand or a library follows its line.
-            case let .moved(_, _, from, _, _): at = from == .stack ? base : lines ?? base
+            case let .moved(_, _, from, _, _): at = from == .stack ? base + (counters ? 0.3 : 0) : lines ?? base
             case .shuffled: at = (lines ?? base) + 0.15
             case let .attached(id, _, _, flies):
                 at = flies ? base : scheduled.first { if case .enteredBattlefield(id, _, _, _, _) = $0.event { return true }; return false }?.landing ?? base

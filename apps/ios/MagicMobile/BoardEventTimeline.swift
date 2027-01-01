@@ -1209,6 +1209,9 @@ struct BoardFXDirector: Equatable {
             case let .controlChanged(id, _, _) where subjects[id] != nil:
                 // The dragged card stands in for the tile until it lands on the taker's side.
                 motion.hidden[id, default: []].append(BoardFXCardMotion.Hidden(batch: effect.start, from: 0, until: fx.landing))
+            case let .moment(.countered(id, _, _)):
+                // Its pile has it once it has come apart.
+                if let card = subjects[id] { motion.landings[card.instanceId] = BoardFXCardMotion.Hidden(batch: effect.start, from: 0, until: fx.delay + fx.duration) }
             case let .moment(.attached(id, _, _, true)) where subjects[id] != nil:
                 motion.hidden[id, default: []].append(BoardFXCardMotion.Hidden(batch: effect.start, from: 0, until: fx.delay + BoardFXMoment.clasp))
             default: break
