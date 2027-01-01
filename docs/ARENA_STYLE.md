@@ -147,7 +147,7 @@ sans for labels, rows, captions and body.
 | Buttons in panels (Concede, Start New, Quit…) | `CompactActionButtonStyle`'s Arena look: glass rows, oxblood glass for a destructive one | same |
 | Running loop | `ComboLoopOverlay.runningBar` | `ComboLoopViews.swift` |
 
-Every browser sits in `ArenaBrowserFrame` with its answers in `ArenaAnswerRow`. Abilities are drawn as `ArenaAbilityCard`: the source's art crop on top, its name, a type line ("Ability", "Mode 2"),
+Every browser sits in `ArenaBrowserFrame` with its answers in `ArenaAnswerRow`. Abilities are drawn as `ArenaAbilityCard` (in the showcase look since 2026-12-31, `ShowcaseAbility`: ink of the source's colour, a rounded foot; light round one is `ArenaAbilityLight`, which follows any look's shape): the source's art crop on top, its name, a type line ("Ability", "Mode 2"),
 the text below, and a loyalty badge for planeswalker abilities.
 
 ## Game screens (references in `build_output/arena-game-reference/`)

@@ -81,7 +81,8 @@ extension NativeGameView {
         .modifier(LookTints(look: look, yours: human.commanders?.compactMap(\.name) ?? [], theirs: opponent.commanders?.compactMap(\.name) ?? []))
         .environment(\.look, look).environment(\.cardDesign, cardDesign).environment(\.cardFrames, look == .tavern ? tavernCardFrames : arenaCardFrames)
         .environment(\.arenaTableTheme, look == .today ? worldTable : .walnut)
-        .environment(\.boardFXSurface, look == .today ? .today(theme: worldTable) : .look(look))
+        .environment(\.boardFXSurface, look == .today ? .today(theme: worldTable)
+                     : .look(look, commanders: Set(snapshot.players.flatMap { $0.commanders?.compactMap(\.name) ?? [] })))
         .environment(\.arenaWorldMotion, motion)
         // The new looks lie flat: every card one upright shape (Caleb, 2026-12-31).
         .environment(\.arenaTableLean, look == .today ? ArenaTableLean(canvas: canvas) : nil)

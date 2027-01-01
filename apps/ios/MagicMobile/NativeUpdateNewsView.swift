@@ -216,6 +216,16 @@ struct UpdateNewsMessage: Identifiable {
 /// The releases' notes, newest first, dated by the day they were written (git history of this file).
 enum UpdateNews {
     static let messages: [UpdateNewsMessage] = [
+        UpdateNewsMessage(id: "seven-looks", title: String(localized: "Seven looks to play in"), day: 31, month: 12,
+                          art: "Atraxa, Praetors' Voice", colors: ["W", "U", "B", "G"],
+                          lede: String(localized: "Modern, Ink, Arcana, Tavern, Observatory and The Gate each draw the menus, your decks and the table in their own way. Classic is still here."),
+                          notes: [
+                            String(localized: "Choose one in Settings, under Look. You can change it at any time."),
+                            String(localized: "Full-Art Cards shows our own cards in a game, or the printed ones. In Tavern, Card Frames takes the frames off the battlefield."),
+                            String(localized: "Attacks, blocks and abilities have new animations."),
+                            String(localized: "Drafted decks stay on your shelf and earn a booster after every game."),
+                            String(localized: "Win very fast in Ranked and the AI brings a stronger deck, one that answers yours. Every win still counts."),
+                          ]),
         UpdateNewsMessage(id: "draft-pages", title: String(localized: "Draft, on the whole screen"), day: 31, month: 12,
                           art: "Kenrith, the Returned King", colors: ["W", "U", "B", "R", "G"],
                           lede: String(localized: "The Commander Draft has new pages from the first pack to the finished deck."),
