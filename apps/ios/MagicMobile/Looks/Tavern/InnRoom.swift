@@ -124,7 +124,7 @@ struct InnSignArt: View {
         let left = min(24 * zoom, max(305 * zoom - wide, 164 * zoom - wide * focus))
         // A figure that starts low comes up until its head meets the frame.
         var rise: CGFloat = 0
-        if let mask = figure?.mask, let first = Self.head(mask) { rise = min(max(0, tall - (whole ? 312 : 220) * zoom), max(0, first * tall - 7 * zoom)) }
+        if let mask = figure?.mask, let first = Self.head(mask) { rise = min(max(0, tall - (whole ? 312 : 220) * zoom), max(0, first * tall - (whole ? 22 : 7) * zoom)) }
         return CGRect(x: left, y: top - rise, width: wide, height: tall)
     }
 

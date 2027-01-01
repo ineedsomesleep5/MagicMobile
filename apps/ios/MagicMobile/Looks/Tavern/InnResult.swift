@@ -3,7 +3,6 @@ import SwiftUI
 /// How a game ended: the inn, with the card that decided it on the sign. After a defeat the fire is out and the room is cold.
 struct InnResultGround: View {
     let model: LookResultModel
-    @State private var head: AnyView?
 
     private var name: String { model.card?.card.name ?? model.figure }
     /// A card with the player's own picture shows all of it: its art box may hold nothing but lettering.
@@ -23,7 +22,6 @@ struct InnResultGround: View {
                             .scaleEffect(model.landed ? 1 : 1.06)
                             .clipShape(InnSignShape(), style: FillStyle(eoFill: true))
                             .overlay { InnSignShape().stroke(.black.opacity(0.45), lineWidth: 2) }
-                        if let head { head.opacity(model.landed ? 1 : 0) }
                     }
                     .frame(width: box.width, height: box.height, alignment: .topLeading)
                     .offset(x: InnRoom.sign.minX * zoom, y: InnRoom.sign.minY * zoom - lift)
@@ -48,7 +46,7 @@ struct InnResultGround: View {
             NativeCardArtworkView(name: name, variant: .inspection, contentMode: .fit) { _, _ in Color.clear }
                 .frame(width: box.width, height: 250 * zoom).padding(.top, 42 * zoom)
         } else {
-            InnSignArt(source: .card(name), played: model.card, zoom: zoom, whole: true, over: { head = $0 })
+            InnSignArt(source: .card(name), played: model.card, zoom: zoom, whole: true)
         }
     }
 }

@@ -17,6 +17,9 @@ enum InnStyle {
 
     static let brass = LinearGradient(stops: [.init(color: Color(hex: 0xFFE9AE), location: 0), .init(color: Color(hex: 0xD59A42), location: 0.5),
                                               .init(color: Color(hex: 0x8A541E), location: 1)], startPoint: .top, endPoint: .bottom)
+    /// Gold leaf in carved letters: lighter than brass, so it reads on lit oak.
+    static let gilt = LinearGradient(stops: [.init(color: Color(hex: 0xFFF6D6), location: 0.1), .init(color: Color(hex: 0xFFDC92), location: 0.55), .init(color: Color(hex: 0xF0B95C), location: 1)],
+                                     startPoint: .top, endPoint: .bottom)
     static let leather = LinearGradient(stops: [.init(color: Color(hex: 0x6A4128), location: 0), .init(color: Color(hex: 0x47281A), location: 0.55),
                                                 .init(color: Color(hex: 0x2E170E), location: 1)], startPoint: .top, endPoint: .bottom)
     static let leatherOff = LinearGradient(colors: [Color(hex: 0x352419), Color(hex: 0x1C110B)], startPoint: .top, endPoint: .bottom)

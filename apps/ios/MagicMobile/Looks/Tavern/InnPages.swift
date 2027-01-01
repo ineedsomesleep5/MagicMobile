@@ -206,7 +206,7 @@ struct InnProfileStage: View {
     var body: some View {
         GeometryReader { proxy in
             // The painting's frame, 780 by 977, its opening at 109, 256 to 674, 855.
-            let tall = proxy.size.height - 96, wide = tall * 780 / 977
+            let hang: CGFloat = 30, tall = proxy.size.height - 96 - hang, wide = tall * 780 / 977
             VStack(spacing: 0) {
                 LookProfileButton(role: .portrait, model: model) {
                     ZStack(alignment: .topLeading) {
@@ -218,11 +218,15 @@ struct InnProfileStage: View {
                             .frame(width: wide * 0.73, height: tall * 0.618).clipped()
                             .offset(x: wide * 0.137, y: tall * 0.26)
                         Image("inn-frame").resizable()
+                        // The chains go on up, behind the header.
+                        ForEach(1..<4, id: \.self) { link in
+                            Image("inn-frame").resizable().frame(width: wide, height: tall).frame(height: tall * 0.055, alignment: .top).clipped().offset(y: -tall * 0.055 * CGFloat(link) + CGFloat(link))
+                        }
                     }
-                    .frame(width: wide, height: tall)
+                    .frame(width: wide, height: tall, alignment: .topLeading)
                 }
                 .background { RadialGradient(colors: [Color(hex: 0xFF9A3C, opacity: 0.4), .clear], center: .center, startRadius: 60, endRadius: wide * 0.95).padding(-wide * 0.4).allowsHitTesting(false) }
-                .shadow(color: .black.opacity(0.6), radius: 10, x: 5, y: 9)
+                .shadow(color: .black.opacity(0.6), radius: 10, x: 5, y: 9).padding(.top, hang)
                 Text(model.name).font(InnStyle.font(.title, 36)).foregroundStyle(Color(hex: 0xFFEFD2)).lineLimit(1).minimumScaleFactor(0.5).innOnWood()
                     .frame(height: 48).padding(.horizontal, 16).accessibilityAddTraits(.isHeader).accessibilityIdentifier("profile.name")
                 LookProfileButton(role: .title, model: model) {

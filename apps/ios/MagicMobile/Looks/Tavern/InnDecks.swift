@@ -6,6 +6,8 @@ struct InnDecksPage: View {
     let model: LookDecksModel
     let size: CGSize
     @Environment(\.magicReduceMotion) private var reduceMotion
+    /// Which way the last swipe went.
+    @State private var way = 1
 
     private var k: CGFloat { size.width / 390 }
     /// Where the first shelf would not show whole, the moulding over the lantern goes.
@@ -72,13 +74,26 @@ struct InnDecksPage: View {
                 LookDeckButton(deck: open, model: model) {
                     InnCaseView(kind: .open, commander: open.tile.commander, colors: open.tile.colors, art: open.tile.art, width: 134 * k)
                 }
+                .id(open.id).transition(reduceMotion ? .opacity : .asymmetric(insertion: .offset(x: 60 * k * CGFloat(way)).combined(with: .opacity), removal: .offset(x: -60 * k * CGFloat(way)).combined(with: .opacity)))
                 .offset(x: 27 * k, y: height - 34 * k - 134 * k * InnCase.Kind.open.tall)
                 words(open.tile)
                     .frame(width: 190 * k, height: height - (model.tools == nil ? 44 : 24) * k - (118 * k - lift), alignment: .bottomLeading)
                     .offset(x: 174 * k, y: 118 * k - lift)
             }
         }
-        .frame(width: 390 * k, height: height, alignment: .topLeading)
+        .frame(width: 390 * k, height: height, alignment: .topLeading).contentShape(Rectangle())
+        // A swipe along the counter takes the next box from the shelf.
+        .highPriorityGesture(DragGesture(minimumDistance: 24).onEnded { drag in
+            let across = drag.translation.width
+            if abs(across) > 44, abs(across) > abs(drag.translation.height) * 1.4 { swipe(across < 0 ? 1 : -1) }
+        }, including: model.turn == nil ? .subviews : .all)
+    }
+
+    private func swipe(_ step: Int) {
+        let decks = model.groups.flatMap(\.decks)
+        guard let turn = model.turn, decks.count > 1, let at = decks.firstIndex(where: \.open) else { return }
+        way = step
+        withAnimation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.86)) { turn(decks[(at + step + decks.count) % decks.count]) }
     }
 
     private func words(_ deck: LookDeckTileModel) -> some View {
@@ -133,10 +148,10 @@ struct InnBeam: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(title).font(InnStyle.font(.title, 20)).foregroundStyle(InnStyle.brass).lineLimit(1).minimumScaleFactor(0.7)
+            Text(title).font(InnStyle.font(.title, 21)).foregroundStyle(InnStyle.gilt).lineLimit(1).minimumScaleFactor(0.7)
             Text("\(count)").font(InnStyle.label(16, .heavy)).monospacedDigit().foregroundStyle(InnStyle.ink)
         }
-        .shadow(color: .black, radius: 0.5, y: -1).shadow(color: Color(hex: 0xFFC27A, opacity: 0.35), radius: 0, y: 1)
+        .shadow(color: .black.opacity(0.95), radius: 1, y: -1).shadow(color: .black.opacity(0.7), radius: 2.5, y: 1)
         .padding(.horizontal, 80 * zoom).frame(width: 390 * zoom, height: 40 * zoom)
         .background { Image("inn-beam").resizable().accessibilityHidden(true) }
         .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)

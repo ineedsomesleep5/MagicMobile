@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// What stands behind a page: the inn's oak wall under a carved beam, the felt table for a draft, plain dark hide for sheets. Home
+/// What stands behind a page: the inn's oak wall under a carved beam, its planks in low light for a draft, one dark hide for sheets. Home
 /// paints its own room.
 struct InnGround: View {
     let page: LookPage
@@ -12,8 +12,12 @@ struct InnGround: View {
                 InnStyle.night
                 switch page {
                 case .home: Color.clear
-                case .draft: InnTable(model: LookTableModel(yours: .many, theirs: .many, yourTurn: true, seam: 0)).overlay(Color(hex: 0x03100B, opacity: 0.25))
-                case .sheet, .choice: LinearGradient(colors: [Color(hex: 0x34170F), Color(hex: 0x1D0C07)], startPoint: .top, endPoint: .bottom)
+                case .draft:
+                    // The counter's planks in low light, so cards and packs are the brightest things on it.
+                    wall(CGSize(width: proxy.size.width, height: proxy.size.height + 120)).overlay(InnStyle.night.opacity(0.42)).offset(y: -120)
+                case .sheet, .choice:
+                    // One dark hide, its upper edge catching the light.
+                    InnHide(color: Color(hex: 0x57301F)).overlay { LinearGradient(colors: [InnStyle.night.opacity(0.1), InnStyle.night.opacity(0.62)], startPoint: .top, endPoint: .bottom) }
                 default: wall(proxy.size)
                 }
             }
