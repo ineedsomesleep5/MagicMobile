@@ -1,5 +1,6 @@
 #!/bin/bash
 # Films one scripted board scene (BoardFXScene) on a booted simulator: board_motion_record.sh <app> <scene> <out dir> [table] [level]
+# A table that is a look's name (ink, modern, arcana, tavern, observatory, gate) films that look on its own table.
 # The effects' clock (MAGICMOBILE_BOARD_FX_SLOW) and the simulator's own Slow Animations both run ten times slower, so a slow
 # Mac still draws every frame. <scene>.log has "MMSCENE <unix time> <step>" lines and <scene>.start when the film began;
 # scripts/ci/board_motion_clip.sh cuts and speeds it up.
@@ -7,6 +8,8 @@ set -euo pipefail
 app=$1 scene=$2 out=$3 table=${4:-radio-night} level=${5:-full}
 bundle=com.calebfeliciano.magicmobile
 mkdir -p "$out"
+look=today
+case $table in ink|modern|arcana|tavern|observatory|gate) look=$table ;; esac
 name=$scene-$table; [ "$level" = full ] || name=$name-$level
 xcrun simctl status_bar booted override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 || true
 xcrun simctl install booted "$app"
@@ -14,7 +17,7 @@ log=$out/$name.log; : > "$log"
 export SIMCTL_CHILD_MAGICMOBILE_DESIGN_PREVIEW=board-fx SIMCTL_CHILD_MAGICMOBILE_BOARD_FX_SCENE=$scene SIMCTL_CHILD_MAGICMOBILE_BOARD_FX_SLOW=10
 export SIMCTL_CHILD_MAGICMOBILE_BOARD_FX_WARMUP=30 SIMCTL_CHILD_MAGICMOBILE_MUTE_AUDIO=1
 xcrun simctl launch --terminate-running-process --stdout="$log" --stderr="$out/$name.err" booted "$bundle" \
-  -magicmobile.deckArtworkNetworkEnabled YES -magicmobile.arenaTable "$table" -magicmobile.boardEffectsLevel "$level" \
+  -magicmobile.deckArtworkNetworkEnabled YES -magicmobile.arenaTable "$([ "$look" = today ] && echo "$table" || echo radio-night)" -magicmobile.look "$look" -magicmobile.boardEffectsLevel "$level" \
   -magicmobile.portraitModeEnabled YES
 sleep 6
 for verb in -s -p; do
