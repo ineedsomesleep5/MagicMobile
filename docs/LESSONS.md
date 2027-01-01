@@ -263,6 +263,11 @@ contradicting one.
   things that order themselves a `ZStack` of their own.
 - 2026-12-31 (Claude): Judging an effect needs true speed and every frame, and a GitHub simulator draws about 6 frames a second. **Rule:** slow both the effects' clock and
   the simulator's animations ten times (`BoardFXTime`, `SimulatorSlowMotionAnimationState`), film with `simctl recordVideo`, speed it up after. See "Filming" in `docs/MOTION.md`.
+- 2027-01-01 (Claude): Board shaders without a simulator. `xcrun -sdk macosx metal BoardFXShaders.metal -o fx.metallib`, then a small macOS SwiftUI program with `ShaderLibrary(url:)` and `ImageRenderer` draws
+  `Rectangle().colorEffect(...)` at eight times over a picture of a board: a sheet of every scene in seconds, on a dark and a bright look. **Rule:** tune a shader this way first, then film it in the app; it shows the picture, not the timing in
+  the game or the cost on a phone.
+- 2027-01-01 (Claude): A camera over the board must not move what you reach for. **Fix:** the same `GeometryEffect` twice with one animated clock, the board's forwards and the hand's and the buttons' backwards, both
+  `.ignoredByLayout()`, so touches and anchors never see it. Where: `BoardFXCamera`.
 
 ## Gameplay
 
