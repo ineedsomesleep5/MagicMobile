@@ -1002,12 +1002,13 @@ extension NativeGameView {
         let phase = LookPhaseModel.describe(step: snapshot.step ?? snapshot.phase)
         let width = canvas.length(layout.phaseStripX.upperBound - layout.phaseStripX.lowerBound)
         let stripX = canvas.x((layout.phaseStripX.lowerBound + layout.phaseStripX.upperBound) / 2)
-        // On its side Ink's brush writes larger than the other looks: with a second button under it, it moves up clear of that.
-        let lift = layout.landscape && LookSkin.look == .ink && plan.secondary != nil ? canvas.length(18) : 0
-        let stripY = (layout.landscape ? canvas.y(layout.phaseStripY) : canvas.primary.midY) - lift
         // What the table wants from you ("Pay {2}{W}", "Choose a target.") takes the phase's place while it wants it, so it never
         // lies over a card. Attacking and blocking are already the phase's own word.
         let asks = lookAsks(snapshot)
+        // On its side Ink's brush writes larger than the other looks: with a second button under it, it writes smaller and higher, or that
+        // button would cover the turn.
+        let tight = layout.landscape && LookSkin.look == .ink && plan.secondary != nil
+        let stripY = (layout.landscape ? canvas.y(layout.phaseStripY) : canvas.primary.midY) - (tight ? canvas.length(asks == nil ? 28 : 18) : 0)
         if let asks {
             let room = layout.landscape ? width
                 : (plan.secondary == nil ? canvas.secondary.maxX : canvas.secondary.minX - canvas.length(5)) - canvas.x(layout.phaseStripX.lowerBound)
@@ -1015,12 +1016,13 @@ extension NativeGameView {
                 .frame(width: room, height: canvas.primary.height, alignment: .leading)
                 .position(x: layout.landscape ? stripX : canvas.x(layout.phaseStripX.lowerBound) + room / 2, y: stripY)
         } else {
+            let wide = tight ? width * 0.82 : width
             LookPhase(model: LookPhaseModel(title: phase.title, turn: snapshot.turn, progress: phase.progress,
-                                            yours: snapshot.isViewer(snapshot.activePlayerId), width: width))
-                .frame(width: width, height: canvas.primary.height)
+                                            yours: snapshot.isViewer(snapshot.activePlayerId), width: wide))
+                .frame(width: wide, height: canvas.primary.height)
                 .contentShape(Rectangle())
                 .onTapGesture { arenaShowPhaseStops = true }
-                .position(x: stripX, y: stripY)
+                .position(x: stripX - (width - wide) / 2, y: stripY)
         }
         // Left of your portrait (on its side: right of the stack), the one place no card, pile or button ever takes.
         LookTableSigns(dayNight: snapshot.dayNight, stormCount: snapshot.stormCount)

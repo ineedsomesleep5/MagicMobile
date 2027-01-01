@@ -34,7 +34,8 @@ struct RankedHallView: View {
         let wide = verticalSize == .compact
         TavernLobbyPage(title: "", back: back, showsBack: false, contentWidth: wide ? 920 : nil, scrolls: false) {
             if wide {
-                HStack(alignment: .top, spacing: 26) {
+                // Ink's brush runs on past its button.
+                HStack(alignment: .top, spacing: LookSkin.look == .ink ? 46 : 26) {
                     VStack(spacing: 0) { hero(dial: 168) }.frame(width: 270)
                     pageScroll { tierRow; standings; passCard; seasonStrip }
                 }

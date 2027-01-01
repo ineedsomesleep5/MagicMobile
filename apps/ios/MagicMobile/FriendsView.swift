@@ -70,7 +70,7 @@ struct FriendsView: View {
                 SocialNotice(text: notice) { account.notice = nil }
             }
         }
-        .background(PageGround(page: .settings))
+        .background(PageGround(page: LookSkin.look == .tavern ? .profile : .settings))
         .preferredColorScheme(ArenaMenuStyle.scheme)
         .foregroundStyle(ArenaMenuStyle.text)
         .tint(ArenaMenuStyle.gold)

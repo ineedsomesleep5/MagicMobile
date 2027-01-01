@@ -29,10 +29,13 @@ struct ModernTableTile: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(model.title).font(ModernStyle.font(.serif(.heavy), size: 38)).tracking(-1.3).foregroundStyle(ModernStyle.ink)
-                .lineLimit(1).minimumScaleFactor(0.6).frame(height: 48)
-                // Clear of the packs.
-                .padding(.trailing, model.draft ? 152 : 0)
+            GeometryReader { proxy in
+                Text(model.title).font(ModernStyle.font(.serif(.heavy), size: 38)).tracking(-1.3).foregroundStyle(ModernStyle.ink)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                    // Clear of the packs, which spread with the row (`picture`).
+                    .frame(width: max(0, proxy.size.width - (model.draft ? proxy.size.width * 0.284 + 54 : 0)), height: 48, alignment: .leading)
+            }
+            .frame(height: 48)
             HStack(alignment: .bottom, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     if let waited = model.waited { Text(waited).font(.system(size: 14, weight: .semibold)).foregroundStyle(ArenaMenuStyle.gold) }
