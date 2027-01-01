@@ -356,7 +356,11 @@ struct BrandButtonStyle: ButtonStyle {
     var kind: Kind = .primary
 
     func makeBody(configuration: Configuration) -> some View {
-        BrandButtonFace(label: configuration.label, pressed: configuration.isPressed, kind: kind)
+        if LookSkin.look == .today {
+            BrandButtonFace(label: configuration.label, pressed: configuration.isPressed, kind: kind)
+        } else {
+            ArenaButtonStyle(kind: kind == .primary ? .primary : kind == .destructive ? .danger : .secondary, fontSize: 18, fullWidth: true).makeBody(configuration: configuration)
+        }
     }
 }
 
@@ -622,7 +626,7 @@ struct VersusIntroOverlay: View {
                               height: proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom)
             if LookSkin.look != .today {
                 let model = LookVersusModel(phase: phase, you: seat(you), opponents: opponents.map(seat), size: size, insets: proxy.safeAreaInsets)
-                Group { if size.width < size.height { LookVersus(model: model) } else { LookSideVersus(model: model) } }
+                LookVersus(model: model)
                     .offset(x: -proxy.safeAreaInsets.leading, y: -proxy.safeAreaInsets.top)
             } else { slabs(size, insets: proxy.safeAreaInsets) }
         }

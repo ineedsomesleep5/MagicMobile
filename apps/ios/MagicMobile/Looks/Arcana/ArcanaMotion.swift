@@ -5,16 +5,19 @@ import SwiftUI
 
 // MARK: From page to page
 
-/// The gilder's edge: a narrow band of leaf crosses, blank paper before it and the finished page behind.
+/// The gilder's edge: a narrow band of leaf crosses, the finished page behind it.
 struct ArcanaSweep: View {
     let p: CGFloat
     let heading: CGFloat
+    /// Blank paper before it.
+    let bare: Bool
 
     var body: some View {
         Canvas { context, size in
             let x = LookSweep.edge(p, width: size.width, heading: heading), ahead: CGFloat = heading > 0 ? 1 : -1
             let blank = CGRect(x: heading > 0 ? x : 0, y: 0, width: heading > 0 ? size.width - x : x, height: size.height)
-            context.fill(Path(blank), with: .color(Color(hex: ArcanaStyle.paper).opacity(min(1, p * 7))))
+            if bare { context.fill(Path(blank), with: .color(Color(hex: ArcanaStyle.paper).opacity(min(1, p * 7)))) }
+            LookSweep.hold(size, in: &context)
             let band = CGRect(x: min(x, x + ahead * 30), y: 0, width: 30, height: size.height)
             let far = ahead > 0 ? band.maxX : band.minX
             context.fill(Path(band), with: .linearGradient(Gradient(colors: [Color(hex: 0xC08B28), Color(hex: 0xFFF1C2), Color(hex: ArcanaStyle.foilLine), Color(hex: ArcanaStyle.foilLine, opacity: 0)]),
@@ -40,20 +43,62 @@ struct ArcanaVersus: View {
     private var leaving: Bool { model.phase >= 3 }
 
     var body: some View {
+        Group { if size.width > size.height { sideways } else { upright } }
+            .animation(.timingCurve(0.2, 0.9, 0.25, 1, duration: 0.5), value: came)
+            .animation(.easeIn(duration: 0.28), value: leaving)
+            .frame(width: size.width, height: size.height, alignment: .topLeading)
+            .clipped()
+    }
+
+    /// The phone on its side: two cards as high as the page, and the names on the diagonal between them, each beside its own card.
+    private var sideways: some View {
+        let w = size.width, h = size.height, edge = max(model.insets.leading, model.insets.trailing, 16), top: CGFloat = 16, foot = h - max(model.insets.bottom, 14)
+        let many = model.opponents.count > 1, wide = min((foot - top) / ArcanaTarot.ratio, many ? w * 0.28 : w), high = foot - top, room = w - 2 * (edge + wide) - 24
+        return ZStack(alignment: .topLeading) {
+            ArcanaGround(page: .play).frame(width: w, height: h).clipped().opacity(leaving ? 0 : 1)
+            sun.position(x: many ? edge + wide + 62 : w / 2, y: h / 2)
+            if many {
+                row(top: top, bottom: foot, from: edge + wide + 118, wide: w - 2 * edge - wide - 118)
+            } else if let one = model.opponents.first {
+                card(one, wide, plate: one.name).rotationEffect(.degrees(came ? 1.6 : 24), anchor: .bottomTrailing).position(x: w - edge - wide / 2, y: top + high / 2)
+                    .offset(x: came && !leaving ? 0 : w * 0.7, y: came ? 0 : -90)
+                beside(one, .trailing).frame(width: room, height: h / 2 - 66, alignment: .topTrailing).offset(x: edge + wide + 12, y: top + 8)
+                beside(model.you, .leading).frame(width: room, height: h / 2 - 66, alignment: .bottomLeading).offset(x: edge + wide + 12, y: h / 2 + 66 - (h - foot) - 2)
+            }
+            card(model.you, wide, plate: many ? nil : model.you.name).rotationEffect(.degrees(came ? -1.6 : -24), anchor: .bottomLeading).position(x: edge + wide / 2, y: top + high / 2)
+                .offset(x: came && !leaving ? 0 : -w * 0.7, y: came ? 0 : 90)
+        }
+    }
+
+    /// The commander in the page's own letters and the rank; the player's name is on the card's plate.
+    private func beside(_ seat: LookVersusModel.Seat, _ edge: HorizontalAlignment) -> some View {
+        VStack(alignment: edge, spacing: 4) {
+            Group {
+                if met { LookBigWord(text: seat.title, delay: seat.mine ? 0.1 : 0, pace: 1.3) { words(seat.title, 38) } } else { words(seat.title, 38).opacity(0) }
+            }
+            if let tier = seat.tier { RankEmblem(tier: tier, size: 46).opacity(met ? 1 : 0).animation(.easeOut(duration: 0.3), value: met) }
+        }
+        .opacity(leaving ? 0 : 1)
+    }
+
+    private var sun: some View {
+        Image("arcana-sun").resizable().interpolation(.high).frame(width: 126, height: 126)
+            .scaleEffect(met ? 1 : 0.3).rotationEffect(.degrees(met ? 0 : -70)).opacity(met && !leaving ? 1 : 0)
+            .overlay {
+                if met, !leaving {
+                    LookBigWord(text: "VS", delay: 0.12) { Text(verbatim: "VS").font(ArcanaStyle.font(.title, 30)).foregroundStyle(Color(hex: ArcanaStyle.ivory)).fixedSize() }
+                }
+            }
+            .animation(.spring(response: 0.5, dampingFraction: 0.9), value: met)
+    }
+
+    private var upright: some View {
         let w = size.width, top = max(model.insets.top, 20) + 6, foot = size.height - max(model.insets.bottom, 12) - 4, middle = (top + foot) / 2
         let tall = (foot - top) / 2 - 10, wide = min(tall / ArcanaTarot.ratio, w * 0.66), high = ArcanaTarot.height(wide), many = model.opponents.count > 1
-        ZStack(alignment: .topLeading) {
+        return ZStack(alignment: .topLeading) {
             ArcanaGround(page: .play).frame(width: w, height: size.height).clipped().opacity(leaving ? 0 : 1)
-            Image("arcana-sun").resizable().interpolation(.high).frame(width: 126, height: 126)
-                .scaleEffect(met ? 1 : 0.3).rotationEffect(.degrees(met ? 0 : -70)).opacity(met && !leaving ? 1 : 0)
-                .overlay {
-                    if met, !leaving {
-                        LookBigWord(text: "VS", delay: 0.12) { Text(verbatim: "VS").font(ArcanaStyle.font(.title, 30)).foregroundStyle(Color(hex: ArcanaStyle.ivory)).fixedSize() }
-                    }
-                }
-                .animation(.spring(response: 0.5, dampingFraction: 0.9), value: met)
-                .position(x: many ? w * 0.84 : w * 0.165, y: many ? middle + 64 : middle - 16)
-            if many { row(top: top, bottom: middle - 6) } else if let one = model.opponents.first {
+            sun.position(x: many ? w * 0.84 : w * 0.165, y: many ? middle + 64 : middle - 16)
+            if many { row(top: top, bottom: middle - 6, from: 0, wide: w) } else if let one = model.opponents.first {
                 card(one, wide).position(x: w - wide / 2 - 12, y: top + high / 2)
                     .rotationEffect(.degrees(came ? 1.6 : 24), anchor: .topTrailing).offset(x: came ? 0 : w, y: came ? 0 : -120)
                     .offset(x: leaving ? w * 1.1 : 0)
@@ -64,39 +109,35 @@ struct ArcanaVersus: View {
                 .offset(x: leaving ? -w * 1.1 : 0)
             person(model.you, width: w - wide - 26).position(x: w - (w - wide - 12) / 2, y: foot - 74)
         }
-        .animation(.timingCurve(0.2, 0.9, 0.25, 1, duration: 0.5), value: came)
-        .animation(.easeIn(duration: 0.28), value: leaving)
-        .frame(width: w, height: size.height, alignment: .topLeading)
-        .clipped()
     }
 
-    private func card(_ seat: LookVersusModel.Seat, _ width: CGFloat) -> some View {
-        ArcanaTarot(name: seat.commander.isEmpty ? nil : seat.commander, title: ModernName.short(seat.title, legendary: true) { ArcanaArt.width($0, .title, 15 * width / 232) < width * 0.62 }, width: width)
+    private func card(_ seat: LookVersusModel.Seat, _ width: CGFloat, plate: String? = nil) -> some View {
+        ArcanaTarot(name: seat.commander.isEmpty ? nil : seat.commander, title: plate ?? ModernName.short(seat.title, legendary: true) { ArcanaArt.width($0, .title, 15 * width / 232) < width * 0.62 }, width: width)
             .shadow(color: Color(hex: ArcanaStyle.ink, opacity: 0.35), radius: 12, x: 2, y: 9)
     }
 
-    private func row(top: CGFloat, bottom: CGFloat) -> some View {
-        let w = size.width, count = CGFloat(model.opponents.count), wide = min((w - 24 - 8 * (count - 1)) / count, 168), high = ArcanaTarot.height(wide)
+    private func row(top: CGFloat, bottom: CGFloat, from x: CGFloat, wide w: CGFloat) -> some View {
+        let count = CGFloat(model.opponents.count), wide = min((w - 24 - 8 * (count - 1)) / count, 168), high = ArcanaTarot.height(wide)
         return HStack(alignment: .top, spacing: 8) {
             ForEach(Array(model.opponents.enumerated()), id: \.element.id) { index, seat in
                 VStack(spacing: 7) {
                     ArcanaTarot(name: seat.commander, title: "", width: wide).shadow(color: Color(hex: ArcanaStyle.ink, opacity: 0.3), radius: 8, y: 6)
                     Group {
-                        if met { LookBigWord(text: seat.title, delay: 0.05 * Double(index), pace: 1.3) { words(seat.title, 20) } } else { words(seat.title, 20).opacity(0) }
+                        if met { LookBigWord(text: seat.title, delay: 0.05 * Double(index), pace: 1.3) { words(seat.title, 20, lines: 2) } } else { words(seat.title, 20, lines: 2).opacity(0) }
                     }
                     person(seat, width: wide)
                 }
                 .frame(width: wide)
-                .rotationEffect(.degrees(came ? 0 : 14)).offset(x: came ? 0 : w, y: came ? 0 : -90)
+                .rotationEffect(.degrees(came ? 0 : 14)).offset(x: came ? 0 : size.width, y: came ? 0 : -90)
                 .animation(.timingCurve(0.2, 0.9, 0.25, 1, duration: 0.5).delay(0.06 * Double(index)), value: came)
                 .offset(y: leaving ? -size.height * 0.6 : 0)
             }
         }
-        .frame(width: w, height: bottom - top, alignment: .center).offset(y: top + max(0, (bottom - top - high - 80) * -0.2))
+        .frame(width: w, height: bottom - top, alignment: .center).offset(x: x, y: top + max(0, (bottom - top - high - 80) * -0.2))
     }
 
-    private func words(_ text: String, _ size: CGFloat) -> some View {
-        Text(ArcanaStyle.curly(text)).font(ArcanaStyle.font(.word, size)).foregroundStyle(ArcanaStyle.inkColor).lineLimit(1).minimumScaleFactor(0.6)
+    private func words(_ text: String, _ size: CGFloat, lines: Int = 1) -> some View {
+        Text(ArcanaStyle.curly(text)).font(ArcanaStyle.font(.word, size)).foregroundStyle(ArcanaStyle.inkColor).lineLimit(lines).minimumScaleFactor(0.6).multilineTextAlignment(.center)
     }
 
     @ViewBuilder private func person(_ seat: LookVersusModel.Seat, width: CGFloat) -> some View {

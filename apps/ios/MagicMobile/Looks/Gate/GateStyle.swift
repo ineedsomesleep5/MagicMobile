@@ -13,6 +13,8 @@ enum GateStyle {
     static let off = Color(hex: 0xD3C7B5), offInk = Color(hex: 0x5A4F3E)
     static let damage = Color(hex: 0x8F1F17), damageLine = Color(hex: 0xFFD9A0)
     static let light = Color(hex: 0xFFF6CF)
+    /// Shade on sunlit stone. Navy on yellow light turns green.
+    static let dusk = Color(hex: 0x3A1D1A)
 
     static let goldFace = LinearGradient(stops: [.init(color: Color(hex: 0xFFE08A), location: 0), .init(color: Color(hex: 0xFFB63A), location: 0.55),
                                                  .init(color: Color(hex: 0xFF9420), location: 1)], startPoint: .top, endPoint: .bottom)

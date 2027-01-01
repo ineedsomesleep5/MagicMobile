@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// A permanent in Tavern: its art in a painted frame that says what it is (gold a creature, walnut a token, silver an artifact, rose
-/// gold an enchantment, a crown on the commander), the numbers on two gems. Below 80 points the frame is a slim edition of the same.
+/// gold an enchantment, a crown on the commander), its name on top and the numbers on two gems, so nothing lies over the picture.
 /// A land keeps a thin border in the colour it makes. With Card Frames off in Settings the same facts stand on bare art (InnBareCard.swift).
 struct InnPermanent: View {
     let model: LookPermanentModel
@@ -18,12 +18,12 @@ struct InnPermanent: View {
     private var outline: InnLight.Outline {
         if model.isLand { return .land(corner: tile.landCorner) }
         if plain { return bareOutline }
-        return tile.slim ? (model.commander ? .slimCrown : .slim) : (model.commander ? .fullCrown : .full)
+        return model.commander ? .crowned : .framed
     }
     private var frameName: String {
         let line = model.card.card.typeLine.lowercased()
         let kind = model.commander ? "commander" : model.isToken ? "token" : line.contains("artifact") ? "artifact" : line.contains("enchantment") ? "enchantment" : "creature"
-        return "inn-\(tile.slim ? "slim" : "frame")-\(kind)"
+        return "inn-slim-\(kind)"
     }
 
     var body: some View {
@@ -93,22 +93,21 @@ struct InnPermanent: View {
             Image(frameName).resizable().colorMultiply(dimmed ? Color(white: 0.66) : .white)
         }
         .frame(width: model.size.width, height: model.size.height)
-        .overlay(alignment: tile.slim ? .top : .bottom) { nameLines(title) }
+        .overlay(alignment: .top) { nameLines(title) }
         .overlay(alignment: .topLeading) { leftSigns(title) }
         .overlay(alignment: .topTrailing) { rightSigns(title) }
         .overlay(alignment: .bottom) { gems }
-        .overlay(alignment: .topTrailing) { if piled, !tile.slim { countSign.offset(x: 6, y: model.size.height * 0.1) } }
         .overlay { if model.mark == .selected { tick } }
     }
 
     private func picture(_ title: Title) -> some View {
         let art = tile.art, size = CGSize(width: model.size.width - art.leading - art.trailing, height: model.size.height - art.top - art.bottom)
-        return ZStack(alignment: tile.slim ? .top : .bottom) {
+        return ZStack(alignment: .top) {
             Color(hex: InnStyle.outlineInk)
-            // Slim frames carry the name on top: the art slides down a little, so faces stay clear of it.
+            // The art slides down a little, so faces stay clear of the name.
             TavernArtCrop(card: model.card, zoneName: model.zoneName, copyTag: false)
                 .frame(width: size.width, height: size.height)
-                .offset(y: tile.slim ? 4 : 0)
+                .offset(y: title.size * 0.32)
                 .saturation(model.sick ? 0.4 : dimmed ? 0.75 : 1)
             if dimmed || model.sick { Color.black.opacity(dimmed ? 0.4 : 0.22) }
             shade(title, height: size.height)
@@ -120,32 +119,22 @@ struct InnPermanent: View {
 
     private func shade(_ title: Title, height: CGFloat) -> some View {
         func dark(_ opacity: Double) -> Color { Color(hex: InnStyle.shade, opacity: opacity) }
-        let words = CGFloat(title.lines.count) * InnInk.lineHeight(title.size)
-        if tile.slim {
-            return LinearGradient(stops: [.init(color: dark(0.92), location: 0), .init(color: dark(0.8), location: 0.48), .init(color: dark(0), location: 1)],
-                                  startPoint: .top, endPoint: .bottom).frame(height: min(height, title.size * 2.5))
-        }
-        let foot = max(0, title.foot - tile.art.bottom), whole = min(height, foot + words + title.size * 1.3)
-        return LinearGradient(stops: [.init(color: dark(model.stats == nil ? 0.8 : 0.35), location: 0), .init(color: dark(0.74), location: min(0.9, foot / whole)),
-                                      .init(color: dark(0.7), location: min(0.95, (foot + words * 0.8) / whole)), .init(color: dark(0), location: 1)],
-                              startPoint: .bottom, endPoint: .top).frame(height: whole)
+        return LinearGradient(stops: [.init(color: dark(0.92), location: 0), .init(color: dark(0.8), location: 0.48), .init(color: dark(0), location: 1)],
+                              startPoint: .top, endPoint: .bottom).frame(height: min(height, title.size * 2.5))
     }
 
     // MARK: The name
 
-    private struct Title { let lines: [String], size: CGFloat, foot: CGFloat }
+    private struct Title { let lines: [String], size: CGFloat }
 
-    /// Slim: on top, one line. Full: low in the arch, above the gems, on two lines when it needs them.
     private var shownName: Title {
-        let art = tile.art, room = model.size.width - art.leading - art.trailing - (tile.slim ? 3 : 10)
-        let fitted = InnInk.name(model.name, legendary: model.card.card.typeLine.localizedCaseInsensitiveContains("legendary"), room: room, size: tile.name,
-                                 twoLines: !tile.slim)
-        let foot = model.stats == nil ? model.size.height * 0.107 : tile.gem * InnStyle.Tile.gemRatio - tile.gemDrop + 3
-        return Title(lines: fitted.lines, size: fitted.size, foot: foot)
+        let art = tile.art, room = model.size.width - art.leading - art.trailing - 3
+        let fitted = InnInk.name(model.name, legendary: model.card.card.typeLine.localizedCaseInsensitiveContains("legendary"), room: room, size: tile.name)
+        return Title(lines: fitted.lines, size: fitted.size)
     }
     private func nameLines(_ title: Title) -> some View {
         InnInk(lines: title.lines, color: model.commander ? InnStyle.commanderName : InnStyle.name, face: .label, size: title.size, outline: 0.6)
-            .padding(tile.slim ? .top : .bottom, tile.slim ? tile.art.top + title.size * 0.2 : title.foot + title.size * 0.22)
+            .padding(.top, tile.art.top + title.size * 0.2)
     }
 
     // MARK: Numbers
@@ -169,38 +158,32 @@ struct InnPermanent: View {
         .offset(y: tile.gemDrop)
     }
 
+    private var countHeight: CGFloat { tile.slim ? 17 : min(26, tile.width * 0.23) }
     private var countSign: some View {
-        InnSign(text: "×\(model.count)", kind: .count, height: tile.slim ? 17 : min(26, tile.width * 0.23), room: model.size.width * 0.72)
+        InnSign(text: "×\(model.count)", kind: .count, height: countHeight, room: model.size.width * 0.72)
     }
 
-    /// The height signs may use at a side: between the name and the gems, or between the arch and the name.
+    /// The height signs may use at a side: between the name and the gems.
     private func open(_ title: Title) -> (top: CGFloat, height: CGFloat) {
         let height = model.size.height, gem = model.stats == nil ? 0 : tile.gem * InnStyle.Tile.gemRatio - tile.gemDrop
-        if tile.slim {
-            let top = tile.art.top + title.size * 1.25 + 1
-            return (top, height - top - (model.stats == nil ? height * 0.05 : gem - 1))
-        }
-        let top = height * (piled ? 0.36 : 0.17)
-        return (top, height - top - title.foot - CGFloat(title.lines.count) * InnInk.lineHeight(title.size) - 1)
+        let top = tile.art.top + title.size * 1.25 + 1
+        return (top, height - top - (model.stats == nil ? height * 0.05 : gem - 1))
     }
 
-    /// Left: how many (on a slim card), just arrived, then what it can do.
+    /// Left: how many, just arrived, then what it can do.
     private func leftSigns(_ title: Title) -> some View {
-        let open = open(title), count = piled && tile.slim, sick = model.sick
-        let size = tile.slim ? 14 : min(18, max(15, tile.width * 0.165))
+        let open = open(title), sick = model.sick, size = tile.slim ? 14 : min(18, max(15, tile.width * 0.165))
         let icons = model.keywords.filter { $0.iconType.uppercased() != "COMMANDER" }
-        // The number of a full card stands on the right; the arch leaves the left side free.
-        let top = tile.slim ? open.top : model.size.height * 0.17
-        let free = open.height + open.top - top - (count ? 18 : 0) - (sick ? size + 1 : 0)
+        let free = open.height - (piled ? countHeight + 1 : 0) - (sick ? size + 1 : 0)
         let shown = icons.prefix(max(0, Int(free / (size + 1))))
         return VStack(alignment: .leading, spacing: 1) {
-            if count { countSign.padding(.leading, -3) }
+            if piled { countSign.padding(.leading, -3) }
             if sick { hourglass(size) }
             ForEach(Array(shown.enumerated()), id: \.offset) { _, icon in
                 keyword(icon, size)
             }
         }
-        .padding(.leading, tile.slim ? 2 : tile.width * 0.075).padding(.top, top)
+        .padding(.leading, tile.slim ? 2 : 4).padding(.top, open.top)
     }
 
     func hourglass(_ size: CGFloat) -> some View { disc(size) { Image("inn-hourglass").resizable() } }
@@ -226,7 +209,7 @@ struct InnPermanent: View {
         let open = open(title), size: CGFloat = tile.slim ? 17 : min(24, tile.width * 0.215)
         return counterSigns(slots: max(1, Int(open.height / (size + 2))), size: size)
         .frame(height: max(open.height, size), alignment: tile.slim ? .top : .bottom)
-        .padding(.trailing, tile.slim ? -1 : tile.width * 0.03).padding(.top, open.top)
+        .padding(.trailing, tile.slim ? -1 : 1).padding(.top, open.top)
     }
 
     func counterSigns(slots: Int, size: CGFloat) -> some View {

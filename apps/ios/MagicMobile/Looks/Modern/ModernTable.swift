@@ -83,13 +83,15 @@ struct ModernTable: View {
 
         /// Two grey pictures of the same slate, one lit from their side and one from yours: each takes its colour, then they add up.
         private func paint() -> UIImage? {
-            guard let far = UIImage(named: "modern-table-theirs"), let near = UIImage(named: "modern-table-yours") else { return nil }
+            let wide = size.width > size.height
+            guard let far = UIImage(named: wide ? "modern-table-wide-theirs" : "modern-table-theirs"),
+                  let near = UIImage(named: wide ? "modern-table-wide-yours" : "modern-table-yours") else { return nil }
             // Drawn on 390 x 844 with the seam at 383. It fills the screen and keeps its seam on the board's.
             let drawn = CGSize(width: 390, height: 844), middle: CGFloat = 383
             let stretch = max(seam / middle, (size.height - seam) / (drawn.height - middle))
-            let place = CGRect(x: 0, y: seam - middle * stretch, width: size.width, height: drawn.height * stretch)
+            let place = wide ? CGRect(origin: .zero, size: size) : CGRect(x: 0, y: seam - middle * stretch, width: size.width, height: drawn.height * stretch)
             let format = UIGraphicsImageRendererFormat.preferred()
-            format.scale = scale
+            format.scale = wide ? min(scale, 2048 / size.width) : scale
             format.opaque = true
             format.preferredRange = .standard
             return UIGraphicsImageRenderer(size: size, format: format).image { context in

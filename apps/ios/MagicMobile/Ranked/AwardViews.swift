@@ -167,7 +167,7 @@ struct AwardCeremony: View {
     private var words: some View {
         VStack(spacing: 10) {
             Text(award.name).font(ArenaMenuStyle.title(36)).multilineTextAlignment(.center).foregroundStyle(ArenaMenuStyle.text)
-                .accessibilityAddTraits(.isHeader).lookArrive(2)
+                .accessibilityAddTraits(.isHeader).lookArrive(2, onPage: false)
             if !award.detail.isEmpty {
                 Text(award.detail).font(ArenaMenuStyle.font(16, .medium)).foregroundStyle(ArenaMenuStyle.text).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)

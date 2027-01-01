@@ -367,6 +367,8 @@ private struct DesignPreviewFixtureScreen: View {
     }
 
     var body: some View {
+        // The film of a game's last turn goes on to its result, which is a page again.
+        let _ = LookSkin.use(.stored, playing: !snapshot.isCompleted && fixture != "victory" && fixture != "defeat")
         ZStack {
             LinearGradient(colors: [Color(red: 0.03, green: 0.08, blue: 0.08), Color(red: 0.16, green: 0.25, blue: 0.13)],
                            startPoint: .topLeading, endPoint: .bottomTrailing)

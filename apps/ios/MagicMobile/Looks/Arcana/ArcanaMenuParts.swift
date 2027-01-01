@@ -22,9 +22,19 @@ struct ArcanaGround: View {
                     let low: CGFloat = page == .settings || page == .draft || page == .play || page == .room ? 0 : 76
                     // These have lilies of their own at the top, and a long list below.
                     let headed = page == .profile || page == .decks
-                    ArcanaGarden(width: width)
+                    let garden = ArcanaGarden(width: width)
                         .mask { LinearGradient(stops: [.init(color: .clear, location: headed ? 0.46 : 0.1), .init(color: .black.opacity(0.35), location: headed ? 0.62 : 0.5), .init(color: .black, location: 0.86)], startPoint: .top, endPoint: .bottom) }
-                        .frame(width: proxy.size.width).offset(y: proxy.size.height - tall - low).opacity(headed ? 0.42 : 0.55)
+                    Group {
+                        if proxy.size.width > width + 1 {
+                            // On its side the lilies keep to both edges: whole, they would end in the middle of the page.
+                            HStack(spacing: 0) {
+                                garden.frame(width: width / 2, alignment: .leading).clipped()
+                                Spacer(minLength: 0)
+                                garden.frame(width: width / 2, alignment: .trailing).clipped()
+                            }
+                        } else { garden }
+                    }
+                    .frame(width: proxy.size.width).offset(y: proxy.size.height - tall - low).opacity(headed ? 0.42 : 0.55)
                 }
             case .sheet, .choice:
                 Color.clear

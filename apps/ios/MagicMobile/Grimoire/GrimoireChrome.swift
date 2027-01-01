@@ -231,7 +231,22 @@ struct GrimoirePaper: View {
     }
 }
 
+/// Behind the buttons at the foot of a page that scrolls under them: the page's own colour, rising out of nothing so cards slip under it
+/// (Caleb, 2026-10-06: no foot of its own; the page runs from top to bottom). Never `GrimoirePaper`, which would
+/// paint a look's whole page again inside the strip.
+struct PageFootFade: View {
+    var body: some View {
+        ArenaGlass.ground
+            .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black.opacity(0.85), location: 0.35),
+                                         .init(color: .black, location: 1)], startPoint: .top, endPoint: .bottom))
+            .ignoresSafeArea(edges: [.horizontal, .bottom]).allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
 extension GrimoirePaper {
+    /// Behind a picture's stand-in or a card's preview: a small piece, so a look's painting would be squeezed into it.
+    @MainActor static var piece: GrimoirePaper { GrimoirePaper(tone: LookSkin.look == .today ? .page : .plate) }
+
     /// The page's surface as a fill for navigation bars, so a bar is the head of the same page.
     @MainActor static var barStyle: AnyShapeStyle { AnyShapeStyle(ArenaGlass.ground) }
 }

@@ -173,12 +173,14 @@ Caleb, 2027-01-01: word effects that pop belong to Ink (and later Ember) alone. 
 | Look (`AppLook.manner`) | How a big word lands | Page to page | A panel opens | The table meets | The page behind a rank, an award or a reward |
 |---|---|---|---|---|---|
 | Classic (`still`) | it fades, as it did | a fade | grows a little, as it did | as it was | as it was |
-| Modern (`slide`) | a thin line is drawn and the letters rise from behind it | the page slides 34 points with a hairline fold over it, 0.28 | rises 14 points and stops, 0.30 | a spread: one line across, their picture over it and yours under it | dark round one light, a hairline drawn round what was won |
+| Modern (`slide`) | a thin line is drawn and the letters rise from behind it | a hairline fold crosses, the new page behind it slides 34 points, 0.28 | rises 14 points and stops, 0.30 | a spread: one line across, their picture over it and yours under it | dark round one light, a hairline drawn round what was won |
 | Ink (`slam`) | each letter slams down white hot, ink splashes, a burst of strokes at the last | a wide brush stroke covers the page, the new one stands behind it, 0.40 | stamps in from the left, tilted, with a kick back | both halves driven together, cut apart by one climbing stroke, VS on a blot | a bright field torn across; the burst stands up as the badge lands |
 | Arcana (`gild`) | gold leaf runs across each letter and leaves glints | a band of leaf crosses, the finished page behind it, 0.42 | grows from 96%, no bounce | each side's card is laid, the sun between them | the sun opens over the garden; after a loss moonlight |
 | Tavern (`drop`) | heavy brass letters drop one by one, a thud and a little dust each | the page swings down from its upper edge and settles, 0.42 | drops 30 points and swings until it is still | painted boards swing on chains, a brass boss driven in between | the inn at night: a wreath comes down, the fire answers; after a loss it is out |
 | Observatory (`stars`) | stars joined by a line become letters | a lens opens from the middle, 0.44 | grows from 90% | two lenses travel one orbit into line | an eclipse: the corona comes up round it; after a loss only night |
 | The Gate (`stone`) | a crack of light opens and the letters with it, grit falls | two stone leaves part, 0.44 | rises 20 points, no bounce | the doors open on two arches, names cut in the wall | the gate at the top of the stairs, shut until it lands, then full of light |
+
+From page to page the old page stays until the sweep has passed over it; there is never an empty ground in between (`LookPageTurn.swept`).
 
 A defeat (`quiet`) has no heat and no splash in any look. Reduce Motion: fades only.
 
@@ -188,7 +190,7 @@ Tavern brass dust from under it; Observatory seven small stars joined by a fine 
 **Only Ink** (`manner.bursts`): white heat, the star, rings that run out from a deed, short strokes and splashes, a shaking board. Everywhere else a deed is answered by a soft light that spreads. The bent ring, the whirl's wet ring and the ring of a heavy
 hit are matter, not comic signs, and stay in every look.
 
-On the board: a commander's name goes through `LookLetterStage.draw`, faster if it must be so that it stands by 0.95 s; the combo's number slams only in Ink, elsewhere its arcs turn and the number changes; the dark is `ArenaDim.color`, the look's own night; the flash
+On the board: a commander's name stands under its card (`BoardFXShow.nameSpot`) and goes through `LookLetterStage.draw`, faster if it must be so that it stands by 0.95 s; the combo's number slams only in Ink, elsewhere its arcs turn and the number changes; the dark is `ArenaDim.color`, the look's own night; the flash
 is half as strong outside Ink.
 
 ## Filming
@@ -207,3 +209,4 @@ Push to `ci/screens/motion/<scenes>`, for example `ci/screens/motion/attacks+abi
 - 2027-01-01: blue, green and white redrawn after Caleb's sheets; the seven planned scenes built (`BoardFXSceneArt`). Judged as sheets over Ink, Tavern and The Gate at 375 points, not yet in the app, on film or on a phone. A gold card and big words are each look's own.
 - 2027-01-01: first films of `moments` and `pages` from the real app (Ink, Modern, Observatory). Fixed from them: names standing still over four players, Ink's seam over your commander's eyes, titles crossed by the eclipse's
   jewel, the turn's word lost on pale cards, a season reward over the whole film of the menus. To be filmed again on the fixed build, with Arcana, Tavern and The Gate.
+- 2027-01-01: `moments` and `pages` of Arcana, Ink, Modern and Observatory looked through. Fixed: the old page was gone before the sweep began, in every look; "New award" ran across the sun's rays. The page change was tried on the Mac, not yet on film.

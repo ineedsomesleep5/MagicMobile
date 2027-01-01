@@ -168,7 +168,7 @@ struct DeckHeroArt: View {
             GeometryReader { proxy in
                 LookDeckHero(model: LookDeckHeroModel(commander: commander, colors: colors, art: art), size: CGSize(width: proxy.size.width, height: Self.height))
                     .frame(width: proxy.size.width, height: Self.height)
-                    .offset(y: -max(0, scroll.offset) * 0.4).opacity(1 - gone * 0.82)
+                    .offset(y: -max(0, scroll.offset) * 0.4).opacity(1 - gone)
             }
             .background(PageGround(page: .decks)).clipped().accessibilityHidden(true)
         } else {

@@ -12,6 +12,7 @@ extension LookArrival {
 
 private struct LookArriving: ViewModifier {
     let order: Int
+    let onPage: Bool
     @State private var here = false
     @Environment(\.magicReduceMotion) private var reduceMotion
 
@@ -21,7 +22,8 @@ private struct LookArriving: ViewModifier {
             .rotationEffect(.degrees(stands ? 0 : from.angle))
             .scaleEffect(stands ? 1 : from.scale)
             .offset(x: stands ? 0 : from.x, y: stands ? 0 : from.y)
-            .opacity(stands ? 1 : 0)
+            // Uncovered by an edge, a part is there when the edge has passed: fading in as well, it would leave a hole behind it.
+            .opacity(stands || onPage && look.manner.wipes ? 1 : 0)
             .onAppear {
                 guard !here else { return }
                 withAnimation(from.spring) { here = true }
@@ -31,8 +33,9 @@ private struct LookArriving: ViewModifier {
 
 extension View {
     /// A part of a page comes to its place when the page opens, in the look's own way: 0 the picture or the head, then 1, 2, 3 in the
-    /// order they are read. Only for the few large parts of a main page, never for rows of a list.
-    func lookArrive(_ order: Int) -> some View { modifier(LookArriving(order: order)) }
+    /// order they are read. Only for the few large parts of a main page, never for rows of a list. Words that come later on a page already
+    /// there (`onPage` false) fade in with it.
+    func lookArrive(_ order: Int, onPage: Bool = true) -> some View { modifier(LookArriving(order: order, onPage: onPage)) }
 
     /// Where a panel stands before (`shown` false) and after it has opened.
     func lookPanelPose(_ shown: Bool, anchor: UnitPoint = .center, reduceMotion: Bool) -> some View {
@@ -60,24 +63,41 @@ extension AnyTransition {
                            removal: .opacity.animation(.easeOut(duration: 0.14)))
     }
 
-    /// One page after another. The page before it is gone almost at once; the new one is uncovered by the look's sweep.
-    static func lookPage(reduceMotion: Bool) -> AnyTransition {
+    /// One page after another, uncovered by the look's sweep. The page before it stays until the sweep has passed over it.
+    static func lookPage(reduceMotion: Bool, _ way: LookPageWay = .next) -> AnyTransition {
         let manner = LookSkin.look.manner
         guard manner != .still, !reduceMotion else { return .opacity }
-        let reveal = { (p: CGFloat) in LookPageReveal(p: p, look: LookSkin.look, heading: LookPageTurn.heading) }
+        let reveal = { (p: CGFloat) in LookPageReveal(p: p, look: LookSkin.look, heading: LookPageTurn.heading, way: way) }
         let curve: Animation = switch manner {
         case .drop: .spring(response: manner.page, dampingFraction: 0.68)
         case .slam: .linear(duration: manner.page)
         default: .timingCurve(0.25, 0.1, 0.1, 1, duration: manner.page)
         }
-        return .asymmetric(insertion: .modifier(active: reveal(0), identity: reveal(1)).animation(curve),
-                           removal: .opacity.animation(.easeOut(duration: 0.10).delay(manner == .slam ? manner.page * 0.45 : 0)))
+        // The old page's own clock only keeps it standing, a good while longer than the sweep: while the new one is being built the phone
+        // is busy and that clock runs on. How much of it is still to be seen, the new page says (LookPageTurn.swept).
+        let leave: AnyTransition = way == .next
+            ? .modifier(active: LookPageLeaving(q: 1, manner: manner), identity: LookPageLeaving(q: 0, manner: manner)).animation(.linear(duration: manner.page + 0.35))
+            : .opacity.animation(.easeOut(duration: 0.10))
+        return .asymmetric(insertion: .modifier(active: reveal(0), identity: reveal(1)).animation(curve), removal: leave)
     }
+}
+
+/// What the page that opens does to the one before it.
+enum LookPageWay {
+    /// Takes its place.
+    case next
+    /// Lies over it, on a ground of its own; the one below stays as it is.
+    case over
+    /// Comes while the one below fades: the sweep lays the look's bare ground before its edge.
+    case alone
 }
 
 /// Which way the menu is going: to a page further right along the foot bar (1) or further left (-1).
 enum LookPageTurn {
     nonisolated(unsafe) static var heading: CGFloat = 1
+    /// How far the sweep over the page being left has come. Written by the new page as it is uncovered, read by the old one, so the two
+    /// always share one edge however late the new page's first picture is.
+    nonisolated(unsafe) static var swept: CGFloat = 1
 
     static func go(from: ArenaMenuTab?, to: ArenaMenuTab) {
         let tabs = LookTabBar.tabs
@@ -92,19 +112,25 @@ private struct LookPageReveal: ViewModifier, Animatable {
     var p: CGFloat
     let look: AppLook
     let heading: CGFloat
+    let way: LookPageWay
 
     var animatableData: CGFloat { get { p } set { p = newValue } }
 
     func body(content: Content) -> some View {
         let manner = look.manner, left = 1 - min(1, p)
-        content
+        // A page long there may be drawn again while another one comes: only the end of a sweep may say that it is over.
+        if way == .next, p < 1 || LookPageTurn.swept > 0.5 { LookPageTurn.swept = min(1, p) }
+        return content
             .rotation3DEffect(.degrees(manner == .drop ? -11 * (1 - p) : 0), axis: (x: 1, y: 0, z: 0), anchor: .top, perspective: 0.5)
             .offset(x: manner == .slide ? 34 * heading * left : 0, y: manner == .drop ? -16 * (1 - p) : 0)
-            .clipShape(LookPageClip(p: p, manner: manner, heading: heading))
-            .opacity(opacity)
+            .clipShape(LookPageClip(p: manner == .slide && way == .alone ? 1 : p, manner: manner, heading: heading))
+            // Its value is the sweep's already: animated once more it would run behind it.
+            .animation(nil) { $0.opacity(opacity) }
             .overlay {
                 if p > 0, p < 1, manner != .drop {
-                    LookSweep(p: p, look: look, heading: heading).padding(.vertical, -170).allowsHitTesting(false).accessibilityHidden(true)
+                    LookSweep(p: p, look: look, heading: heading, bare: way == .alone).padding(.vertical, -170).allowsHitTesting(false).accessibilityHidden(true)
+                        // It comes and goes outside the page; fading in, its paint would be thin.
+                        .transition(.identity)
                 }
             }
     }
@@ -112,29 +138,55 @@ private struct LookPageReveal: ViewModifier, Animatable {
     private var opacity: Double {
         switch look.manner {
         case .slam: p < 0.5 ? 0 : 1
-        case .slide, .drop: min(1, Double(p) * 2.2)
+        case .drop: min(1, Double(p) * 2.2)
+        case .slide: way == .alone ? min(1, Double(p) * 2.2) : 1
         default: 1
         }
     }
 }
 
-private struct LookPageClip: Shape {
+/// The page being left: what the sweep has not passed yet. `q` is its own clock (lookPage), nothing more.
+private struct LookPageLeaving: ViewModifier, Animatable {
+    var q: CGFloat
+    let manner: LookManner
+
+    var animatableData: CGFloat { get { q } set { q = newValue } }
+
+    func body(content: Content) -> some View {
+        let p = q == 0 ? 0 : LookPageTurn.swept
+        content
+            .clipShape(LookPageClip(p: p, manner: manner, heading: LookPageTurn.heading, leaving: true))
+            .animation(nil) { $0.opacity(manner == .slam ? (p < 0.5 ? 1 : 0) : manner == .drop ? 1 - min(1, Double(p) * 2.2) : 1) }
+            .allowsHitTesting(q == 0).accessibilityHidden(q > 0)
+    }
+}
+
+/// Behind a sweep's edge, or (`leaving`) what lies before it.
+struct LookPageClip: Shape {
     let p: CGFloat
     let manner: LookManner
     let heading: CGFloat
+    var leaving = false
 
     func path(in rect: CGRect) -> Path {
         let all = CGRect(x: -4000, y: -4000, width: 9000, height: 9000)
-        guard p < 1 else { return Path(all) }
+        guard p < 1 else { return leaving ? Path() : Path(all) }
+        guard p > 0 || !leaving else { return Path(all) }
         switch manner {
-        case .gild:
-            let x = LookSweep.edge(p, width: rect.width, heading: heading)
-            return Path(CGRect(x: heading > 0 ? -4000 : x, y: -4000, width: heading > 0 ? 4000 + x : 4000 + rect.width, height: 9000))
+        case .gild, .slide:
+            // Gilding runs the way the menu goes; Modern's fold comes to meet it, as a page is turned.
+            let ahead = manner == .gild ? heading : -heading, x = rect.minX + LookSweep.edge(p, width: rect.width, heading: ahead)
+            let left = CGRect(x: all.minX, y: all.minY, width: x - all.minX, height: all.height), right = CGRect(x: x, y: all.minY, width: all.maxX - x, height: all.height)
+            return Path((ahead > 0) != leaving ? left : right)
         case .stone:
-            return Path(CGRect(x: rect.midX - rect.width / 2 * p, y: -4000, width: rect.width * p, height: 9000))
+            let gap = CGRect(x: rect.midX - rect.width / 2 * p, y: all.minY, width: rect.width * p, height: all.height)
+            guard leaving else { return Path(gap) }
+            return Path { $0.addRects([CGRect(x: all.minX, y: all.minY, width: gap.minX - all.minX, height: all.height),
+                                       CGRect(x: gap.maxX, y: all.minY, width: all.maxX - gap.maxX, height: all.height)]) }
         case .stars:
             let radius = LookSweep.radius(p, in: rect.size)
-            return Path(ellipseIn: CGRect(x: rect.midX - radius, y: rect.midY - radius, width: radius * 2, height: radius * 2))
+            let lens = Path(ellipseIn: CGRect(x: rect.midX - radius, y: rect.midY - radius, width: radius * 2, height: radius * 2))
+            return leaving ? Path(all).subtracting(lens) : lens
         default: return Path(all)
         }
     }
@@ -145,18 +197,24 @@ struct LookSweep: View {
     let p: CGFloat
     let look: AppLook
     let heading: CGFloat
+    /// The look's bare ground before the edge, where no page stands any more.
+    let bare: Bool
 
     var body: some View {
         switch look {
         case .ink: InkSweep(p: p, heading: heading)
-        case .arcana: ArcanaSweep(p: p, heading: heading)
-        case .observatory: ObservatorySweep(p: p)
+        case .arcana: ArcanaSweep(p: p, heading: heading, bare: bare)
+        case .observatory: ObservatorySweep(p: p, bare: bare)
         case .gate: GateSweep(p: p)
         case .modern: ModernSweep(p: p, heading: heading)
         case .tavern, .today: EmptyView()
         }
     }
 
+    /// Keeps the canvas the page's size, as bare ground does, so that its picture never has to be moved with the edge.
+    static func hold(_ size: CGSize, in context: inout GraphicsContext) {
+        context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black.opacity(0.002)))
+    }
     /// Where a sweep from side to side has come to.
     static func edge(_ p: CGFloat, width: CGFloat, heading: CGFloat) -> CGFloat { heading > 0 ? width * p : width * (1 - p) }
     /// How far a ring from the middle has opened; at the end it is past the corners.

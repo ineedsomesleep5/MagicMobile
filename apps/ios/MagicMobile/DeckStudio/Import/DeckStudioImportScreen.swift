@@ -85,7 +85,8 @@ struct DeckStudioImportScreen: View {
                                     reviewed
                                 }.padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 24).frame(maxWidth: 720).frame(maxWidth: .infinity)
                             }
-                            .safeAreaInset(edge: .bottom, spacing: 0) { VStack(spacing: 0) { if preview == nil { reviewButton.padding(.horizontal, 16).padding(.vertical, 12) }; confirmButton }.background(ArenaGlass.ground) }
+                            .safeAreaInset(edge: .bottom, spacing: 0) { VStack(spacing: 0) { if preview == nil { reviewButton.padding(.horizontal, 16).padding(.vertical, 12) }; confirmButton }
+                                .background { if LookSkin.look == .today { ArenaGlass.ground } else { PageFootFade().padding(.top, -14) } } }
                         }
                     }
                 }

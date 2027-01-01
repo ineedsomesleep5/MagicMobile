@@ -54,6 +54,11 @@ struct BoardFXStage: View {
                 for fx in running { drawNumbers(fx, among: running, size: size, in: &context) }
                 drawName(running, size: size, in: &context)
             }
+            if LookSkin.look != .today, running.contains(where: { if case .moment = $0.fx.event { true } else { false } }) {
+                GeometryReader { proxy in
+                    ForEach(notices(running, size: proxy.size)) { BoardFXNotice(notice: $0) }
+                }
+            }
         }
     }
 

@@ -121,6 +121,8 @@ struct OnDeviceRootView: View {
     @State private var collectionBack: LobbyScreen = .rankedHall
     /// The Play panel over the menu (Arena's blade), its way to play and its tab.
     @State private var playPanel = false
+    /// The page in the menu has opened one of its own over itself (ArenaPageOverPage).
+    @State private var pageOverPage = false
     /// Your decks are open over a table's room.
     @State private var roomChoosesDeck = false
     @AppStorage(ArenaPlayMode.storageKey) private var playModeRaw = ArenaPlayMode.quick.rawValue
@@ -1565,47 +1567,51 @@ struct OnDeviceRootView: View {
     private var arenaMenu: some View {
         GeometryReader { proxy in
             let compact = proxy.size.width < proxy.size.height
+            // Home, the profile and a table's room draw their own top edge upright; a draft has the whole screen. Every page keeps its own
+            // edges, so the one being left doesn't move to where the next one stands.
+            let edges = EdgeInsets(top: showDraft || compact && (isHome || isRoom || isProfile) ? 0 : ArenaMenuStyle.barHeight + (compact && innerPage != nil && LookSkin.look != .today ? 16 : 0),
+                                   leading: 0, bottom: compact && !isRoom && !showDraft ? ArenaBottomBar.height : 0, trailing: 0)
             ZStack(alignment: .top) {
                 // Every page stands on the flat dark ground, home and Play included (Caleb, 2026-12-30: art, not the room).
-                if LookSkin.look == .today { ArenaGlass.ground.ignoresSafeArea() } else { LookGround(page: lookPage) }
+                // A page being left is moved behind everything else at its depth, so a look's ground says that it lies deeper: with the ground
+                // over it, the old page would be gone at the first touch.
+                if LookSkin.look == .today { ArenaGlass.ground.ignoresSafeArea() } else { LookGround(page: lookPage).zIndex(-1) }
                 Group {
                     if showDraft {
                         DraftHub(compact: compact, youName: account.username ?? playerDisplayName,
                                  close: { showDraft = false; pendingDraftJoin = nil; openingDraft = nil }, play: startDraftGame,
                                  canHost: setup.relayIdentity != nil, online: draftOnline, opening: openingDraft, joinCode: pendingDraftJoin,
                                  list: { account.setListing($0) })
-                            .transition(.lookPage(reduceMotion: reduceMotion))
+                            .padding(edges).transition(.lookPage(reduceMotion: reduceMotion))
                     } else if showImport {
                         // The Decks tab: Deck Studio under the top bar, as Arena's Decks page.
                         DeckStudioRootView(library: library, selectedDeckID: $selectedDeckID,
                                            isGameLive: { [setup = self.setup] in setup.needsLeave || setup.isBusy }, focus: studioFocus,
                                            preparePlay: { showImport = false; openPlay(playModeRaw == ArenaPlayMode.draft.rawValue ? .quick : nil) }, close: closeDecks, seasonPass: seasonPass)
                             .onDisappear { studioFocus = nil }
-                            .transition(.lookPage(reduceMotion: reduceMotion))
+                            .padding(edges).transition(.lookPage(reduceMotion: reduceMotion))
                     } else if showSetup || (setup.needsLeave && activeMatch?.isPersonTable != true) {
-                        setupContent
+                        setupContent.padding(edges)
                     } else if let lobby {
-                        lobbyContent(lobby)
-                            .transition(.lookPage(reduceMotion: reduceMotion))
+                        lobbyContent(lobby).id(lobby)
+                            .padding(edges).transition(.lookPage(reduceMotion: reduceMotion))
                     } else {
                         ArenaHomeView(content: homeContent, compact: compact)
-                            .transition(.lookPage(reduceMotion: reduceMotion))
+                            .padding(edges).transition(.lookPage(reduceMotion: reduceMotion))
                     }
                 }
-                // Home, the profile and a table's room draw their own top edge upright; a draft has the whole screen.
-                .padding(.top, showDraft || compact && (isHome || isRoom || isProfile) ? 0 : ArenaMenuStyle.barHeight + (compact && innerPage != nil && LookSkin.look != .today ? 16 : 0))
-                .padding(.bottom, compact && !isRoom && !showDraft ? ArenaBottomBar.height : 0)
                 .environment(\.arenaMenuBackdrop, true)
                 // Only the room shows behind the Play panel, darkened, and VoiceOver doesn't read what nobody sees.
                 .opacity(playPanel ? 0 : 1).accessibilityHidden(playPanel)
+                .onPreferenceChange(ArenaPageOverPage.self) { open in pageOverPage = open }
                 if playPanel {
                     // Tables is a page like the others: the foot bar stays. Setting up a game has the whole screen.
                     ArenaPlayPanel(model: playModel, compact: compact)
                         .padding(.top, playTab != .tables || (compact && LookSkin.look == .today) ? 0 : ArenaMenuStyle.barHeight)
                         .padding(.bottom, compact && playTab == .tables ? ArenaBottomBar.height : 0)
-                        .transition(LookSkin.look == .today && !reduceMotion ? .opacity.combined(with: .offset(y: 24)) : .lookPage(reduceMotion: reduceMotion))
+                        .transition(LookSkin.look == .today && !reduceMotion ? .opacity.combined(with: .offset(y: 24)) : .lookPage(reduceMotion: reduceMotion, .alone))
                 }
-                if !showDraft && !(compact && (isHome && !playPanel || isRoom)) && !(playPanel && ((compact && LookSkin.look == .today) || playTab != .tables)) { ArenaTopBar(selected: menuTab, compact: compact, select: selectMenuTab, name: account.username ?? playerDisplayName, rank: profileRecord.rank.shownPosition,
+                if !showDraft && !(compact && pageOverPage) && !(compact && (isHome && !playPanel || isRoom)) && !(playPanel && ((compact && LookSkin.look == .today) || playTab != .tables)) { ArenaTopBar(selected: menuTab, compact: compact, select: selectMenuTab, name: account.username ?? playerDisplayName, rank: profileRecord.rank.shownPosition,
                             rankTitle: profileRecord.rank.isPlacing ? profileRecord.rank.shownTitle : nil,
                             openRank: { selectMenuTab(.ranked) },
                             friendsOnline: account.onlineFriendCount, unread: account.incomingCount + account.unreadMessages > 0,
@@ -3692,14 +3698,18 @@ private struct RelayTablePanel: View {
                     Text("The host’s AI choices apply to everyone. Higher skill may slow turns.")
                         .font(ArenaMenuStyle.font(.plate(12), .medium)).foregroundStyle(ArenaMenuStyle.dim)
                 }
-                Text("Share the invite link, or friends type the table code. Every player needs this app version and keeps it open during the match.")
-                    .font(ArenaMenuStyle.font(.plate(12), .medium)).foregroundStyle(ArenaMenuStyle.dim)
+                if LookSkin.look == .today {
+                    Text("Share the invite link, or friends type the table code. Every player needs this app version and keeps it open during the match.")
+                        .font(ArenaMenuStyle.font(.plate(12), .medium)).foregroundStyle(ArenaMenuStyle.dim)
+                }
                 Button("Host a table", action: host)
                     .buttonStyle(ArenaPlayButtonStyle(fontSize: 18))
                     .frame(height: 46)
                     .disabled(!mayEnter)
                     .accessibilityIdentifier("ondevice.relay.host")
-                BrandDivider(title: "or join")
+                if LookSkin.look == .today { BrandDivider(title: "or join") } else {
+                    Text("Join a table").font(ArenaMenuStyle.title(20)).foregroundStyle(ArenaMenuStyle.text).padding(.top, 14).accessibilityAddTraits(.isHeader)
+                }
                 TextField("Table code", text: $code)
                     .textInputAutocapitalization(.characters).autocorrectionDisabled()
                     .modifier(TavernFieldChrome(tavern: true))

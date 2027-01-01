@@ -211,7 +211,7 @@ private struct MatchHistoryRow: View {
             HStack(alignment: .top, spacing: 12) {
                 if opponentCommanders.isEmpty {
                     Image(sign: "person.crop.rectangle.stack").font(.title2)
-                        .frame(width: 52, height: 70).background(GrimoirePaper())
+                        .frame(width: 52, height: 70).background(GrimoirePaper.piece)
                         .clipShape(RoundedRectangle(cornerRadius: 5))
                         .accessibilityHidden(true)
                 } else {
@@ -407,7 +407,7 @@ struct MatchHistoryDashboard: View {
                     Image(sign: "person.crop.rectangle.stack")
                         .font(.title3)
                         .frame(width: 50, height: 70)
-                        .background(GrimoirePaper())
+                        .background(GrimoirePaper.piece)
                         .clipShape(RoundedRectangle(cornerRadius: 5))
                         .accessibilityHidden(true)
                 } else {
