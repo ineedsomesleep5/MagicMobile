@@ -28,9 +28,10 @@ struct GateArt<Content: View>: View {
             }
             .task(id: arrived.map(ObjectIdentifier.init)) {
                 guard let art = arrived, let name else { return }
-                let hero = await HeroFigure.of(art, name: name)
-                guard !Task.isCancelled else { return }
-                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.42)) { shown = GatePicture(name: name, art: art, hero: hero) }
+                // The art never waits for its figure: finding one takes a phone a second or two the first time after a start.
+                await Patience.show({ await HeroFigure.of(art, name: name) }) { hero in
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.42)) { shown = GatePicture(name: name, art: art, hero: hero) }
+                }
             }
     }
 

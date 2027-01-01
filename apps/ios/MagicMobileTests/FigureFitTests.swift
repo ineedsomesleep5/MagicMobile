@@ -42,4 +42,22 @@ final class FigureFitTests: XCTestCase {
         }
         XCTAssertGreaterThan(callers, 4)
     }
+
+    /// A picture shows without its figure when finding that takes more than a moment; it never flickers when it doesn't, and a picture
+    /// that was replaced meanwhile shows nothing.
+    @MainActor func testArtDoesNotWaitForItsFigure() async {
+        var shown: [Int?] = []
+        await Patience.show(after: .milliseconds(20), { try? await Task.sleep(for: .milliseconds(300)); return 1 }) { shown.append($0) }
+        XCTAssertEqual(shown, [nil, 1])
+        shown = []
+        await Patience.show(after: .seconds(5), { 2 }) { shown.append($0) }
+        XCTAssertEqual(shown, [2])
+        shown = []
+        let replaced = Task { await Patience.show(after: .milliseconds(200), { try? await Task.sleep(for: .milliseconds(400)); return 3 }) { shown.append($0) } }
+        try? await Task.sleep(for: .milliseconds(20))
+        replaced.cancel()
+        await replaced.value
+        try? await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(shown, [])
+    }
 }

@@ -188,3 +188,16 @@ struct FigureFit: Equatable {
                     rough: CGFloat(edge) / CGFloat(max(area, 1)).squareRoot(), faint: CGFloat(faint) / CGFloat(max(known, 1)))
     }
 }
+
+/// What is worth waiting a moment for, but no longer: `show` gets nil when the moment has passed, then the thing itself.
+enum Patience {
+    @MainActor static func show<Value>(after moment: Duration = .milliseconds(350), _ make: () async -> Value?, _ show: @escaping @MainActor (Value?) -> Void) async {
+        let early = Task { @MainActor in
+            try? await Task.sleep(for: moment)
+            if !Task.isCancelled { show(nil) }
+        }
+        let made = await withTaskCancellationHandler { await make() } onCancel: { early.cancel() }
+        early.cancel()
+        if !Task.isCancelled { show(made) }
+    }
+}

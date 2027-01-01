@@ -310,9 +310,10 @@ struct ObservatoryFigureArt<Content: View>: View {
         .task(id: Wanted(art: arrived.map(ObjectIdentifier.init), finds: finds)) {
             guard let art = arrived, shown?.art !== art || shown?.figure == nil else { return }
             if !finds { shown = (art, nil); return }
-            let figure = await HeroFigure.of(art, name: name)
-            guard !Task.isCancelled else { return }
-            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.4)) { shown = (art, figure) }
+            // The art never waits for its figure: finding one takes a phone a second or two the first time after a start.
+            await Patience.show({ await HeroFigure.of(art, name: name) }) { figure in
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.4)) { shown = (art, figure) }
+            }
         }
     }
 }
