@@ -266,8 +266,26 @@ struct DraftHaze: View {
     var look: PackLook = .commander
 
     var body: some View {
+        if LookSkin.look == .today { today } else { looked }
+    }
+
+    /// A new look's own place, with a breath of the pack's colour in the dark ones.
+    private var looked: some View {
         let foil = look.foil
-        ZStack {
+        return ZStack {
+            LookGround(page: .draft)
+            if !LookSkin.current.light {
+                EllipticalGradient(stops: [.init(color: foil.1.opacity(0.2), location: 0), .init(color: .clear, location: 1)],
+                                   center: UnitPoint(x: 0.5, y: 0.34), startRadiusFraction: 0, endRadiusFraction: 0.6)
+            }
+        }
+        .animation(.easeInOut(duration: 0.7), value: look)
+        .ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
+    }
+
+    private var today: some View {
+        let foil = look.foil
+        return ZStack {
             ArenaGlass.ground
             EllipticalGradient(stops: [.init(color: foil.1.opacity(0.42), location: 0), .init(color: foil.0.opacity(0.5), location: 0.42), .init(color: .clear, location: 1)],
                                center: UnitPoint(x: 0.5, y: 0.3), startRadiusFraction: 0, endRadiusFraction: 0.72)
@@ -323,7 +341,17 @@ struct DraftTitle: View {
     let title: String
     var detail: String? = nil
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        if LookSkin.look == .today { today } else {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                LookTitle(text: title, size: 25)
+                if let detail { Text(detail).font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1).fixedSize() }
+            }
+            .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+        }
+    }
+
+    private var today: some View {
         (Text(title).foregroundStyle(ArenaMenuStyle.text)
          + Text(detail.map { " · \($0)" } ?? "").foregroundStyle(ArenaMenuStyle.dim))
             .font(ArenaMenuStyle.title(20, .bold))
