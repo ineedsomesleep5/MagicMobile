@@ -330,6 +330,9 @@ contradicting one.
   things that order themselves a `ZStack` of their own.
 - 2026-12-31 (Claude): Judging an effect needs true speed and every frame, and a GitHub simulator draws about 6 frames a second. **Rule:** slow both the effects' clock and
   the simulator's animations ten times (`BoardFXTime`, `SimulatorSlowMotionAnimationState`), film with `simctl recordVideo`, speed it up after. See "Filming" in `docs/MOTION.md`.
+- 2027-01-01 (Claude, The Gate's Profile): a `LookProfileStage` begins under the page's header, so its first `ArenaMenuStyle.barHeight` and a
+  little more are never seen. Place a face below that line, not at the top of the stage. Look at the crop of the face in a page's photo, not only
+  at whether a picture is there: this one hid the eyes through two rounds of "the picture shows now".
 - 2027-01-01 (Claude, TestFlight 92): the committed Xcode project must come from `native-engine.yml` (`cd apps/ios && xcodegen generate --spec
   native-engine.yml --project . --project-root . --no-env --quiet`). Generated from `project.yml`, as the GitHub photo runs do for themselves, it
   still compiles and links for the App Store, but without the rules engine: a good Release compile proves nothing here. Run the `ios-fast`
