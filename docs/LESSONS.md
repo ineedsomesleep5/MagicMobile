@@ -330,6 +330,10 @@ contradicting one.
   things that order themselves a `ZStack` of their own.
 - 2026-12-31 (Claude): Judging an effect needs true speed and every frame, and a GitHub simulator draws about 6 frames a second. **Rule:** slow both the effects' clock and
   the simulator's animations ten times (`BoardFXTime`, `SimulatorSlowMotionAnimationState`), film with `simctl recordVideo`, speed it up after. See "Filming" in `docs/MOTION.md`.
+- 2027-01-01 (Claude, TestFlight 92): the committed Xcode project must come from `native-engine.yml` (`cd apps/ios && xcodegen generate --spec
+  native-engine.yml --project . --project-root . --no-env --quiet`). Generated from `project.yml`, as the GitHub photo runs do for themselves, it
+  still compiles and links for the App Store, but without the rules engine: a good Release compile proves nothing here. Run the `ios-fast`
+  preflight (`generated-project`) on a release branch before its first compile, not last.
 - 2027-01-01 (Claude): Board shaders without a simulator. `xcrun -sdk macosx metal BoardFXShaders.metal -o fx.metallib`, then a small macOS SwiftUI program with `ShaderLibrary(url:)` and `ImageRenderer` draws
   `Rectangle().colorEffect(...)` at eight times over a picture of a board: a sheet of every scene in seconds, on a dark and a bright look. **Rule:** tune a shader this way first, then film it in the app; it shows the picture, not the timing in
   the game or the cost on a phone.
