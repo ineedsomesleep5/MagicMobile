@@ -178,6 +178,7 @@
 		414E17B20E18B109212AE00D /* land-drop.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 050CFDDBEFC8A3ED48848333 /* land-drop.m4a */; };
 		41FC0494F2BFF75D915CA6E3 /* InnPile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AAE6FC4AEF199A877310365 /* InnPile.swift */; };
 		424AB2CF8B4D94F4DF2B1AAC /* OnDeviceRuntimeManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6CE7415CD82D2670CB0A706 /* OnDeviceRuntimeManager.swift */; };
+		4283ACDC30F1865EB3D90393 /* heads.txt in Resources */ = {isa = PBXBuildFile; fileRef = 19A3893D1354E7E6021F5166 /* heads.txt */; };
 		42A8A311A15C52B3B1862973 /* InkPermanent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A9CF45BECDE51F13CDF07D1 /* InkPermanent.swift */; };
 		432201C7DBB237411CAE6B5E /* DeckStudioOrganization.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE9933418B1367EA0C4B300E /* DeckStudioOrganization.swift */; };
 		4366471B4E4E0A2EEBE8D8F6 /* OnDeviceDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 430EDA5F98E74E9E01D809E3 /* OnDeviceDiagnostics.swift */; };
@@ -371,6 +372,7 @@
 		87713D5D55FA357A14D595F3 /* Lessons.swift in Sources */ = {isa = PBXBuildFile; fileRef = D899EA3E444F74DB075F31FA /* Lessons.swift */; };
 		8822F6485A0E926A6D3DB87C /* CardReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E81E12F98A2DB9ECD45686D /* CardReport.swift */; };
 		884C175F405B9467C0BC676A /* lesson-first-spells.json in Resources */ = {isa = PBXBuildFile; fileRef = AF1EBE420EEB2107980858CC /* lesson-first-spells.json */; };
+		88DFE4BDF9F1A117A041036C /* ArtHeads.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18B19A93F70602D8C9220B5D /* ArtHeads.swift */; };
 		8935A1C9BD309D3D029590BB /* OnDeviceModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B50E196EBB64CC33F92B990B /* OnDeviceModelTests.swift */; };
 		8945966E8F75A88C7521C6EC /* ModernCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CE890C7F397B8D60BB7A79A /* ModernCards.swift */; };
 		89516B98F936428BEFE1EC88 /* MagicMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15669FE6462D0317D021E8F1 /* MagicMotion.swift */; };
@@ -767,6 +769,8 @@
 		1747ED595E46B6112F92E2D2 /* GameBoardInteractionState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameBoardInteractionState.swift; sourceTree = "<group>"; };
 		1767B12B3ED4F770199B3F44 /* OnDeviceStartingPlayerChoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceStartingPlayerChoice.swift; sourceTree = "<group>"; };
 		17CC3BB487DBF668563B625D /* ObservatoryResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObservatoryResult.swift; sourceTree = "<group>"; };
+		18B19A93F70602D8C9220B5D /* ArtHeads.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtHeads.swift; sourceTree = "<group>"; };
+		19A3893D1354E7E6021F5166 /* heads.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = heads.txt; sourceTree = "<group>"; };
 		19B7367E027F452F316250F8 /* arrive-planeswalker.m4a */ = {isa = PBXFileReference; path = "arrive-planeswalker.m4a"; sourceTree = "<group>"; };
 		19CDF5F1B51FDA0A32ADAF7D /* ArenaMenuKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArenaMenuKit.swift; sourceTree = "<group>"; };
 		1A7B83AA1C40365E550FA5E3 /* tavern-room.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "tavern-room.json"; sourceTree = "<group>"; };
@@ -1533,6 +1537,7 @@
 			children = (
 				B0863277952FB544B980F112 /* AppLook.swift */,
 				120A815A80189BD00249E46F /* ArtFocus.swift */,
+				18B19A93F70602D8C9220B5D /* ArtHeads.swift */,
 				E63340DB5015D7AB9C5C15E3 /* BoardField.swift */,
 				73E986A217D3CD6A13274708 /* LookBoard.swift */,
 				05528AE4251644703218F6EF /* LookCards.swift */,
@@ -1963,6 +1968,7 @@
 				4CD073C390A414C9A10BA045 /* DeckStudioReadabilityUITests.swift */,
 				325A347B3CF808C7166B7925 /* DeckStudioReleaseUITests.swift */,
 				A702A07787812FA36257C64E /* DraftLobbyUITests.swift */,
+				19A3893D1354E7E6021F5166 /* heads.txt */,
 				07E4D5A9D311CB78CA8825E4 /* HowToPlayUITests.swift */,
 				9F694053142C046421A7F480 /* IndependentAIDecksUITests.swift */,
 				F7AA4E2ACBEF32392E6B0E40 /* LookTourUITests.swift */,
@@ -2336,6 +2342,7 @@
 			buildConfigurationList = 3C8307DE9172401BE012EB01 /* Build configuration list for PBXNativeTarget "MagicMobileUITests" */;
 			buildPhases = (
 				EDC73FB15F8D316A87D332D6 /* Sources */,
+				74DF95B1335461B50DFE2B73 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -2595,6 +2602,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		74DF95B1335461B50DFE2B73 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4283ACDC30F1865EB3D90393 /* heads.txt in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
@@ -2665,6 +2680,7 @@
 				C11D9B23A3155F195A95525B /* ArenaWorldFlow.metal in Sources */,
 				84DD77CA70C8EC41271ECDD3 /* ArenaWorldLife.swift in Sources */,
 				48A2F1F32D3BF9D979B18D68 /* ArtFocus.swift in Sources */,
+				88DFE4BDF9F1A117A041036C /* ArtHeads.swift in Sources */,
 				37A5150379B8D713CCB4B277 /* Award.swift in Sources */,
 				34242D351E0EB836CD2C6FC8 /* AwardViews.swift in Sources */,
 				00CFBDF3E22D406A5544DC03 /* BadgeArtStore.swift in Sources */,
