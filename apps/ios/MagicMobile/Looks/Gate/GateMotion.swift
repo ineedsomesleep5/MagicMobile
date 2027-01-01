@@ -41,7 +41,30 @@ struct GateSweep: View {
 
 // MARK: The table meets
 
-/// The doors open on two arches in one wall. Each name is cut into the stone outside its arch.
+/// A painted arch as tall as it has to be: its head and its foot as they were painted, more courses of stone between them. The picture
+/// stands behind the stone, sharp to its edge, in the shade the arch throws on it.
+struct GateStorey<Picture: View>: View {
+    /// The one broad arch, or a narrow one of several.
+    let broad: Bool
+    let size: CGSize
+    @ViewBuilder let picture: () -> Picture
+
+    var body: some View {
+        let own = broad ? CGSize(width: 280, height: 140) : CGSize(width: 140, height: 184), scale = size.width / own.width, tall = size.height / scale
+        let open = broad ? CGRect(x: 23.3, y: 27, width: 234, height: 107.7) : CGRect(x: 16, y: 27, width: 109.7, height: 146.7)
+        ZStack(alignment: .topLeading) {
+            picture().frame(width: open.width * scale + 2, height: (open.height + tall - own.height) * scale + 2).clipped()
+                .offset(x: open.minX * scale - 1, y: open.minY * scale - 1)
+            // Cut at the joints between two courses, so the added ones meet where stones meet.
+            Image(broad ? "gate-wide" : "gate-bay").resizable(capInsets: EdgeInsets(top: broad ? 72 : 102, leading: 0, bottom: broad ? 35 : 44, trailing: 0), resizingMode: .tile)
+                .interpolation(.high).frame(width: own.width, height: tall).scaleEffect(scale, anchor: .topLeading)
+                .frame(width: size.width, height: size.height, alignment: .topLeading)
+        }
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+    }
+}
+
+/// The doors open on two storeys of one gatehouse above the clouds: theirs over yours, and between them the light the gate lets through.
 struct GateVersus: View {
     let model: LookVersusModel
 
@@ -51,23 +74,25 @@ struct GateVersus: View {
     private var leaving: Bool { model.phase >= 3 }
 
     var body: some View {
-        let w = size.width, top = max(model.insets.top, 20), foot = size.height - max(model.insets.bottom, 14), middle = (top + foot) / 2, many = model.opponents.count > 1
-        let count = CGFloat(max(1, model.opponents.count)), each = (w - 36 - 8 * (count - 1)) / count
+        let w = size.width, top = max(model.insets.top, 20), below = max(model.insets.bottom, 14), many = model.opponents.count > 1
+        let head = top + (many ? 56 : 70), foot = size.height - below - 78, gap: CGFloat = 54, middle = (head + foot) / 2, each = w / CGFloat(max(1, model.opponents.count))
         ZStack(alignment: .topLeading) {
-            GateStyle.wall.overlay { Image("gate-hall").resizable().interpolation(.high) }.frame(width: w, height: size.height).clipped()
-            HStack(spacing: 8) {
-                ForEach(model.opponents) { seat in
-                    VStack(spacing: 4) {
-                        name(seat, size: many ? 20 : 36).frame(height: many ? 50 : 62)
-                        arch(seat)
-                    }
-                    .frame(width: each)
-                }
+            sky(head)
+            clouds(gap).position(x: w / 2, y: middle)
+            HStack(spacing: 0) {
+                ForEach(model.opponents) { seat in GateStorey(broad: !many, size: CGSize(width: each, height: middle - gap / 2 - head)) { art(seat) } }
             }
-            .frame(width: w, height: middle - 22 - top).offset(y: top)
-            VStack(spacing: 4) { arch(model.you); name(model.you, size: 36).frame(height: 62) }
-                .frame(width: w - 36, height: foot - middle - 22).frame(width: w).offset(y: middle + 22)
-            lintel.offset(y: middle - 24)
+            .colorMultiply(Color(hex: many ? 0xFFFAF2 : 0xFFF0DA)).overlay { lit(from: .bottom) }
+            .compositingGroup().shadow(color: GateStyle.shadow.opacity(0.7), radius: 9, y: 3).offset(y: head)
+            GateStorey(broad: true, size: CGSize(width: w, height: foot - middle - gap / 2)) { art(model.you) }
+                .colorMultiply(Color(hex: 0xFFF0DA)).overlay { lit(from: .top) }
+                .compositingGroup().shadow(color: GateStyle.shadow.opacity(0.6), radius: 9, y: -2).offset(y: middle + gap / 2)
+            glow.position(x: w / 2, y: middle)
+            HStack(alignment: .bottom, spacing: 0) { ForEach(model.opponents) { name($0, size: many ? 21 : 38).padding(.horizontal, 5).frame(width: each) } }
+                .frame(width: w, height: head - top - 7, alignment: .bottom).offset(y: top)
+            Image("gate-foot").resizable().interpolation(.high).frame(width: w, height: max(w * 336 / 1170, size.height - foot)).offset(y: foot)
+            name(model.you, size: 38).frame(width: w, height: 72).offset(y: foot + 8)
+            sun.position(x: w / 2, y: middle)
             GateParting(gap: came ? 1 : 0).animation(.timingCurve(0.5, 0, 0.2, 1, duration: 0.55), value: came)
             LinearGradient(colors: [.white, Color(hex: 0xFFF1C2)], startPoint: .top, endPoint: .bottom).opacity(leaving ? 0.9 : 0)
         }
@@ -76,19 +101,44 @@ struct GateVersus: View {
         .opacity(leaving ? 0 : 1).animation(.easeIn(duration: 0.32), value: leaving)
     }
 
-    /// Light first, then who stands in it.
-    private func arch(_ seat: LookVersusModel.Seat) -> some View {
-        let rim: CGFloat = model.opponents.count > 1 && !seat.mine ? 7 : 11
-        return ZStack {
-            GateArch().fill(GateStyle.stoneFace).shadow(color: Color(hex: 0x6F6350, opacity: 0.45), radius: 7, y: 5)
-            ArenaArt(name: seat.commander, variant: .inspection, focus: 0.2)
-                .overlay { GateStyle.openLight.opacity(met ? 0 : 1).animation(.easeOut(duration: 0.6), value: met) }
-                .overlay { GateArch(inset: rim).stroke(Color.white.opacity(0.9), lineWidth: 10).blur(radius: 6) }
-                .clipShape(GateArch(inset: rim))
-                .padding(.bottom, rim).clipped()
-            GateArch(inset: rim).stroke(GateStyle.gold, lineWidth: 2)
-            GateArch().stroke(GateStyle.stoneLine.opacity(0.7), lineWidth: 1)
+    /// The evening over the gate of Home, deeper at the top, where the names stand.
+    private func sky(_ head: CGFloat) -> some View {
+        let wide = max(size.width, (head + 30) * 1170 / 480)
+        return GateStyle.navy.overlay(alignment: .top) {
+            Image("gate-home").resizable().interpolation(.high).frame(width: wide, height: wide * 2130 / 1170).frame(width: size.width, height: head + 30, alignment: .top).clipped()
+                .overlay { LinearGradient(colors: [GateStyle.navy.opacity(0.78), GateStyle.navy.opacity(0.44)], startPoint: .top, endPoint: .bottom) }
         }
+        .frame(width: size.width, height: size.height)
+    }
+
+    /// Clouds at sunrise between the storeys.
+    private func clouds(_ gap: CGFloat) -> some View {
+        Image("gate-head").resizable().interpolation(.high).frame(width: size.width * 1.25, height: size.width * 1.25 * 450 / 1170).offset(y: -size.width * 0.045)
+            .frame(width: size.width, height: gap + 6).clipped()
+    }
+
+    /// The stone is lit from the light between the storeys: bright beside it, in evening shade at the far end.
+    private func lit(from edge: UnitPoint) -> some View {
+        LinearGradient(stops: [.init(color: Color(hex: 0xFFEFC4), location: 0), .init(color: .white, location: 0.22), .init(color: Color(hex: 0xC9CDE6), location: 1)],
+                       startPoint: edge, endPoint: edge == .top ? .bottom : .top).blendMode(.multiply)
+    }
+
+    /// The sun comes up between them, and a little of it lies on the stone it touches.
+    private var glow: some View {
+        ZStack {
+            Ellipse().fill(RadialGradient(colors: [Color(hex: 0xFFE2A0, opacity: 0.55), Color(hex: 0xFFD27A, opacity: 0.22), .clear], center: .center, startRadius: 30, endRadius: 200))
+                .frame(width: 400, height: 400).scaleEffect(x: 1.1, y: 0.42)
+            Circle().fill(RadialGradient(colors: [Color(hex: 0xFFF6D8, opacity: 0.95), Color(hex: 0xFFE2A0, opacity: 0.45), .clear], center: .center, startRadius: 40, endRadius: 84)).frame(width: 168, height: 168)
+        }
+        .blendMode(.screen)
+        .scaleEffect(met ? 1 : 0.3).opacity(met ? 1 : 0).animation(.timingCurve(0.2, 0.7, 0.2, 1, duration: 0.5), value: met)
+        .allowsHitTesting(false)
+    }
+
+    /// Light first, then who stands in it.
+    private func art(_ seat: LookVersusModel.Seat) -> some View {
+        ArenaArt(name: seat.commander, variant: .inspection, focus: 0.2)
+            .overlay { GateStyle.openLight.opacity(met ? 0 : 1).animation(.easeOut(duration: 0.6), value: met) }
     }
 
     private func name(_ seat: LookVersusModel.Seat, size: CGFloat) -> some View {
@@ -98,28 +148,27 @@ struct GateVersus: View {
             }
             if let player = seat.name {
                 HStack(spacing: 5) {
-                    if let tier = seat.tier { RankEmblem(tier: tier, size: size > 30 ? 22 : 17) }
-                    Text(player).font(GateStyle.font(.label, size: size > 30 ? 16 : 13)).foregroundStyle(GateStyle.offInk).lineLimit(1).minimumScaleFactor(0.9)
+                    if let tier = seat.tier { RankEmblem(tier: tier, size: size > 30 ? 22 : 18) }
+                    Text(player).font(GateStyle.font(.label, size: size > 30 ? 16 : 14)).foregroundStyle(Color(hex: 0xDCE9FF)).lineLimit(1).minimumScaleFactor(0.9)
+                        .shadow(color: GateStyle.navy, radius: 2, y: 1)
                 }
                 .opacity(met ? 1 : 0).animation(.easeOut(duration: 0.3), value: met)
             }
         }
     }
 
-    /// Cut into the wall: dark letters, the lower edge of the cut in the light.
+    /// Gold laid on the blue.
     private func title(_ text: String, _ size: CGFloat) -> some View {
-        Text(text).font(GateStyle.font(.title, size: size)).foregroundStyle(GateStyle.ink).shadow(color: .white.opacity(0.9), radius: 0, y: 1).lineLimit(1).minimumScaleFactor(0.5)
+        Text(text).font(GateStyle.font(.title, size: size)).foregroundStyle(LinearGradient(colors: [.white, Color(hex: 0xFFE9B0)], startPoint: .top, endPoint: .bottom))
+            .shadow(color: Color(hex: GateStyle.outline), radius: 0.5, y: 1.5).lineLimit(1).minimumScaleFactor(0.5)
     }
 
-    private var lintel: some View {
-        ZStack {
-            Image("gate-stone").resizable().frame(height: 30).overlay(alignment: .top) { Color.white.opacity(0.8).frame(height: 1.5) }.overlay(alignment: .bottom) { GateStyle.stoneLine.opacity(0.5).frame(height: 1.5) }
-                .shadow(color: Color(hex: 0x6F6350, opacity: 0.4), radius: 4, y: 3)
-            GateKeystone().fill(GateStyle.goldFace).overlay { GateKeystone().stroke(GateStyle.goldLine, lineWidth: 1.5) }.frame(width: 78, height: 48)
-                .overlay { Text(verbatim: "VS").font(GateStyle.font(.title, size: 27)).foregroundStyle(GateStyle.ink) }
-                .scaleEffect(met ? 1 : 0.7).opacity(met ? 1 : 0).animation(.easeOut(duration: 0.35), value: met)
-        }
-        .frame(width: size.width, height: 48)
+    /// The sun of the card back, in its ring of stone.
+    private var sun: some View {
+        Image("gate-back").resizable().interpolation(.high).frame(width: 118, height: 118 * 756 / 540).frame(width: 96, height: 96).clipShape(Circle())
+            .overlay { Text(verbatim: "VS").font(GateStyle.font(.title, size: 36)).foregroundStyle(GateStyle.ink).shadow(color: .white.opacity(0.8), radius: 0, y: 1) }
+            .shadow(color: GateStyle.shadow.opacity(0.75), radius: 7, y: 4)
+            .scaleEffect(met ? 1 : 0.7).opacity(met ? 1 : 0).animation(.easeOut(duration: 0.35), value: met)
     }
 }
 
