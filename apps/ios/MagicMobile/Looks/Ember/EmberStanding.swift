@@ -1,28 +1,13 @@
 import SwiftUI
 import UIKit
 
-/// A commander standing free on a page, out of every frame: its figure alone in the light of the fire. Only where the art gives a whole
-/// one: what the art's own edge cuts must lie off the screen or behind the ribbon under it, or the page shows a plate instead.
+/// A commander standing free on a page, out of every frame: its figure alone in the night's two lights. Only where the art gives a whole
+/// one whose head is known: what the art's own edge cuts must lie off the screen or behind the words under it (`EmberScene.place`).
 struct EmberStanding {
     /// Cropped to the figure.
     let image: UIImage
-    /// Where its head and its weight are, across the picture.
-    let stance: CGFloat
-    /// The art's edge cuts it here.
-    let left: Bool, right: Bool, top: Bool
-
-    /// Where it stands with its feet at `foot`, as high as `high`: nil when a cut would show. `room` is the screen's width.
-    func place(high: CGFloat, foot: CGFloat, room: CGFloat) -> CGRect? {
-        guard !top else { return nil }
-        let ratio = image.size.width / max(image.size.height, 1)
-        for larger in [1, 1.12, 1.25] as [CGFloat] {
-            // A wide one (wings, a long tail) may reach over both edges of the screen, but not by half of itself.
-            let tall = min(high * larger, room * 1.5 / ratio), wide = tall * ratio
-            let x = room / 2 - wide * stance
-            if !left || x <= 0, !right || x + wide >= room { return CGRect(x: x, y: foot - tall + (larger > 1 ? tall - high : 0) * 0.6, width: wide, height: tall) }
-        }
-        return nil
-    }
+    /// Where its head is, and where the art's edge cuts it.
+    let stance: EmberStance
 
     private final class Box { let value: EmberStanding?; init(_ value: EmberStanding?) { self.value = value } }
     private static let cache: NSCache<NSString, Box> = { let cache = NSCache<NSString, Box>(); cache.countLimit = 5; return cache }()
@@ -51,7 +36,7 @@ struct EmberStanding {
 
     static func make(_ art: CGImage, gaze: CGPoint?) -> EmberStanding? {
         let gaze = gaze ?? ArtFocus.gaze(art)
-        guard let lifted = FigureCutout.lift(art, gaze: gaze) else { return nil }
+        guard let lifted = FigureCutout.lift(art, gaze: gaze), lifted.face != nil || gaze != nil else { return nil }
         let mask = lifted.mask, w = mask.width, h = mask.height, body = mask.body()
         let all = mask.filled.reduce(0) { $0 + ($1 ? 1 : 0) }, main = body.reduce(0) { $0 + ($1 ? 1 : 0) }
         // A head the cutting has lost (a flame, a hood of smoke): the eye goes where nothing stands.
@@ -61,26 +46,30 @@ struct EmberStanding {
         }
         // One solid thing of some size, with an edge one can tell.
         guard main > w * h / 16, main < w * h * 3 / 4, CGFloat(main) > CGFloat(all) * 0.9 else { return nil }
-        var known = 0, faint = 0, x0 = w, x1 = 0, y0 = h, y1 = 0, left = 0, right = 0, top: [Int] = [], weight = 0
+        var known = 0, faint = 0, x0 = w, x1 = 0, y0 = h, y1 = 0, left = 0, right = 0, top: [Int] = []
         for y in 0..<h { for x in 0..<w where body[y * w + x] {
-            x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y); weight += x
+            x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y)
             if x < 2 { left += 1 }; if x > w - 3 { right += 1 }; if y == 1 { top.append(x) }
             for (dx, dy) in [(1, 0), (-1, 0), (0, -1)] where !mask[x + dx, y + dy] {
                 if let change = mask.difference((x - 2 * dx, y - 2 * dy), (x + 2 * dx, y + 2 * dy)) { known += 1; if change < 12 { faint += 1 } }
             }
         } }
         guard known > 0, CGFloat(faint) / CGFloat(known) < 0.36, y1 - y0 > h / 3 else { return nil }
+        // A broad beast cut at its side, whose head is only a guess: on an upright page half of it, and maybe the real head, would be gone.
+        if lifted.face == nil, left > h / 40 || right > h / 40, (x1 - x0) * 4 > (y1 - y0) * 5 { return nil }
         let wide = CGFloat(x1 - x0 + 1), tall = CGFloat(y1 - y0 + 1), scale = CGFloat(art.width) / CGFloat(w), pad: CGFloat = 4
         let crop = CGRect(x: (CGFloat(x0) - pad) * scale, y: (CGFloat(y0) - pad) * scale, width: (wide + 2 * pad) * scale, height: (tall + pad) * scale).intersection(CGRect(x: 0, y: 0, width: art.width, height: art.height))
-        guard let cut = lifted.figure.cropping(to: crop.integral), let lit = EmberFigure.lit(cut, width: min(cut.width, 1300), line: CGFloat(min(cut.width, 1300)) / 330) else { return nil }
-        let head = lifted.face.map { $0.midX } ?? gaze.map { $0.x * CGFloat(w) } ?? CGFloat(weight / main)
-        let middle = (head * 0.55 + CGFloat(weight / main) * 0.45) * scale
+        guard let cut = lifted.figure.cropping(to: crop.integral), let lit = EmberFigure.lit(cut, width: min(cut.width, 1300), line: CGFloat(min(cut.width, 1300) * cut.height / cut.width) / 470) else { return nil }
         let scaled = CGFloat(lit.width) / crop.width * scale
-        let tips = tips(top, of: w), clear = lifted.face.map { $0.insetBy(dx: -$0.width * 0.5, dy: -$0.height * 0.8) } ?? gaze.map { CGRect(x: ($0.x - 0.1) * CGFloat(w), y: ($0.y - 0.16) * CGFloat(h), width: 0.2 * CGFloat(w), height: 0.3 * CGFloat(h)) }
+        let tips = tips(top, of: w), head = lifted.face.map { $0.insetBy(dx: -$0.width * 0.2, dy: -$0.height * 0.3).offsetBy(dx: 0, dy: -$0.height * 0.12) }
+            ?? CGRect(x: ((gaze?.x ?? 0.5) - 0.07) * CGFloat(w), y: ((gaze?.y ?? 0.3) - 0.1) * CGFloat(h), width: 0.14 * CGFloat(w), height: 0.2 * CGFloat(h)), clear = head.insetBy(dx: -head.width * 0.3, dy: -head.height * 0.3)
         // A wing or a blade that leaves the art away from the head fades into the dark; a cut by the head stays a cut.
-        let fades = top.count > w / 40, soft = fades && top.count < w * 2 / 5 && clear.map { clear in !tips.contains { $0.intersects(clear) } } == true
+        let fades = top.count > w / 40, soft = fades && top.count < w * 2 / 5 && !tips.contains { $0.intersects(clear) }
         let image = soft ? faded(lit, tips.map { CGRect(x: $0.minX * scaled - crop.minX / scale * scaled, y: $0.minY * scaled, width: $0.width * scaled, height: $0.height * scaled) }) : lit
-        return EmberStanding(image: UIImage(cgImage: image), stance: min(0.9, max(0.1, (middle - crop.minX) / crop.width)), left: left > h / 40, right: right > h / 40, top: fades && !soft)
+        let box = CGRect(x: head.minX * scale - crop.minX, y: head.minY * scale - crop.minY, width: head.width * scale, height: head.height * scale).intersection(CGRect(origin: .zero, size: crop.size))
+        guard !box.isNull, !box.isEmpty else { return nil }
+        let share = CGRect(x: box.minX / crop.width, y: box.minY / crop.height, width: box.width / crop.width, height: box.height / crop.height)
+        return EmberStanding(image: UIImage(cgImage: image), stance: EmberStance(size: CGSize(width: image.width, height: image.height), head: share, left: left > h / 40, right: right > h / 40, top: fades && !soft))
     }
 
     /// Where the figure leaves the art at its top, each place with the room its fading needs.
@@ -107,107 +96,160 @@ struct EmberStanding {
     }
 }
 
-/// A commander on the stage: the figure itself, or a large plate with its art where the art can't be cut. Fills its frame; `foot` is the
-/// line its feet stand on, from the top, and the ribbon hides what the art's lower edge cuts.
+// MARK: On a page
+
+/// A slanted picture plate with a thin edge and a hard shadow of its colour: a deck, an event, a way to play, a commander who can't be cut
+/// out. Cyan when chosen. Its art keeps the character's head in view.
+struct EmberArtPanel<Over: View>: View {
+    var commander: String? = nil
+    /// A picture shipped with the app instead.
+    var shipped: ArenaHomeArt? = nil
+    /// A card as it was in the game.
+    var card: ZoneCard? = nil
+    var colors: [String] = []
+    let size: CGSize
+    var on = false
+    var slant: CGFloat = 10
+    var art: CardArtSelection = .active
+    var line: CGFloat = 2.2
+    @ViewBuilder var over: () -> Over
+
+    var body: some View {
+        let shape = EmberPlateShape(slant: slant), edge = EmberStyle.edge(on), large = size.width > 150
+        ZStack {
+            if on { EmberGlow(outline: .plate(slant: slant), size: size, kind: .glow(blur: large ? 16 : 12, spread: 2), color: edge.opacity(0.7)) }
+            shape.fill(on ? edge : Color(hex: 0x9A2260)).offset(x: size.width > 70 ? 4 : 2, y: size.width > 70 ? 5 : 2.5)
+            shape.stroke(Color(hex: EmberStyle.ink), lineWidth: line + 2.8)
+            picture.frame(width: size.width, height: size.height)
+                .overlay(Color(hex: 0x2A0F4A, opacity: on ? 0 : 0.22))
+                .overlay(LinearGradient(stops: [.init(color: Color(hex: EmberStyle.ink, opacity: 0), location: 0.45), .init(color: Color(hex: EmberStyle.ink, opacity: size.width > 70 ? 0.92 : 0.3), location: 1)], startPoint: .top, endPoint: .bottom))
+                .clipShape(shape).background(shape.fill(Color(hex: EmberStyle.night)))
+            shape.stroke(edge, lineWidth: line)
+        }
+        .frame(width: size.width, height: size.height)
+        .overlay { over() }
+    }
+
+    @ViewBuilder private var picture: some View {
+        let variant: CardImageCacheVariant = size.width > 90 ? .inspection : .board
+        if let card {
+            ArtWindow(focus: 0.25) { NativeCardArtworkView(card: card, variant: variant, contentMode: .fill, artOnly: true) { _, _ in ArenaColorGlass(colors: colors) } }
+        } else if let shipped {
+            ArenaFocusedArt(art: shipped)
+        } else if let commander {
+            ArenaArt(name: commander, colors: colors, variant: variant, focus: 0.2, art: art)
+        } else {
+            EmberStyle.blend([0x33134F, EmberStyle.night])
+        }
+    }
+}
+extension EmberArtPanel where Over == EmptyView {
+    init(commander: String? = nil, shipped: ArenaHomeArt? = nil, card: ZoneCard? = nil, colors: [String] = [], size: CGSize, on: Bool = false, slant: CGFloat = 10, art: CardArtSelection = .active, line: CGFloat = 2.2) {
+        self.init(commander: commander, shipped: shipped, card: card, colors: colors, size: size, on: on, slant: slant, art: art, line: line, over: { EmptyView() })
+    }
+}
+
+/// The name on a panel's foot, with a line under it where there is one.
+struct EmberPanelWords: View {
+    let title: String
+    var sub: String? = nil
+    var on = false
+    var size: CGFloat = 22
+    let room: CGFloat
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            EmberLabel(text: title, size: size, room: room)
+            if let sub { EmberLine(text: sub, size: 15, face: .label, fill: .plain(on ? EmberStyle.cyan : EmberStyle.pale)) }
+        }
+        .padding(.leading, 9).padding(.bottom, 9).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+    }
+}
+
+/// A commander as large as the page allows, drawn once at the one place its `scene` gives it: two flat shapes of cyan and magenta behind
+/// it, light of both on its edges. Where the art can't be cut out, or nobody knows its head, the art stands in a slanted panel instead.
 struct EmberHero: View {
     let commander: String?
     let colors: [String]
-    let size: CGSize
-    let foot: CGFloat
-    /// How much room the figure has over the foot.
-    let high: CGFloat
+    let scene: EmberScene
     var art: CardArtSelection = .active
-    var shipped: String? = nil
+    var shipped: ArenaHomeArt? = nil
     /// A card as it was in the game, where the art is that one's.
     var card: ZoneCard? = nil
-    var pool = true
+    /// Magenta leads: whoever stands against you.
+    var against = false
+    var reach: CGFloat = 7
+    /// Its cut foot fades away over the scene's foot; off where the page clips it.
+    var sinks = true
+    /// A slanted frame it stands in: free above its head where the art gives the whole figure, held by it everywhere else.
+    var frame: CGRect? = nil
+    /// Where it comes in from, and when.
+    var from = CGSize.zero
+    var pace = EmberTime.quick
     @Environment(\.magicReduceMotion) private var reduceMotion
     @State private var arrived: UIImage?
     @State private var found: (name: String, figure: EmberStanding?)?
 
-    private var name: String? { shipped ?? commander }
+    private var name: String? { shipped.map { $0.card ?? $0.asset } ?? commander }
 
     var body: some View {
-        let picture = shipped.flatMap { UIImage(named: $0) } ?? arrived
+        let picture = shipped.flatMap { $0.card == nil ? UIImage(named: $0.asset) : nil } ?? arrived
         ZStack(alignment: .topLeading) {
             if let name, let picture {
-                let known = found?.name == name ? found : EmberStanding.kept(picture, name: name).map { (name: name, figure: $0) }
-                if let known {
-                    if let figure = known.figure, let place = figure.place(high: high, foot: foot, room: size.width) {
-                        if pool { Ellipse().fill(RadialGradient(colors: [Color(hex: 0x0A0408, opacity: 0.8), Color(hex: 0x0A0408, opacity: 0)], center: .center, startRadius: 0, endRadius: size.width * 0.38))
-                            .frame(width: size.width * 0.76, height: 46).offset(x: size.width * 0.12, y: foot - 30) }
-                        Image(uiImage: figure.image).resizable().interpolation(.high).frame(width: place.width, height: place.height).offset(x: place.minX, y: place.minY).transition(.opacity)
-                    } else {
-                        plate(name).transition(.opacity)
+                if let known = found?.name == name ? found : EmberStanding.kept(picture, name: name).map({ (name: name, figure: $0) }) {
+                    Group {
+                        if let figure = known.figure, let place = scene.place(figure.stance) { stand(figure, place) } else { panel }
                     }
+                    .emberFly(x: from.width, y: from.height, at: 0.05, for: 0.42, pace: pace).id(name)
                 }
-            } else if name == nil { plate("") }
+            } else if name == nil { panel }
         }
-        .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .frame(width: scene.size.width, height: scene.size.height, alignment: .topLeading)
         .background {
             if let card {
                 NativeCardArtworkView(card: card, variant: .inspection, contentMode: .fill, artOnly: true, settled: { arrived = $0 }) { _, _ in Color.clear }.frame(width: 1, height: 1).clipped().opacity(0)
-            } else if let commander, shipped == nil {
-                NativeCardArtworkView(name: commander, variant: .inspection, contentMode: .fill, artOnly: true, art: art, settled: { arrived = $0 }) { _, _ in Color.clear }
-                    .frame(width: 1, height: 1).clipped().opacity(0).id(commander)
+            } else if let wanted = shipped?.card ?? (shipped == nil ? commander : nil) {
+                NativeCardArtworkView(name: wanted, variant: .inspection, contentMode: .fill, artOnly: true, art: art, settled: { arrived = $0 }) { _, _ in Color.clear }
+                    .frame(width: 1, height: 1).clipped().opacity(0).id(wanted)
             }
         }
-        .task(id: "\(name ?? "")|\(arrived.map { "\(ObjectIdentifier($0))" } ?? "")") {
-            guard let name, let picture = shipped.flatMap({ UIImage(named: $0) }) ?? arrived else { return }
+        .task(id: "\(name ?? "")|\(picture.map { "\(ObjectIdentifier($0))" } ?? "")") {
+            guard let name, let picture else { return }
             let figure = await EmberStanding.of(picture, name: name)
             guard !Task.isCancelled else { return }
-            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) { found = (name, figure) }
+            found = (name, figure)
         }
         .allowsHitTesting(false).accessibilityHidden(true)
     }
 
-    private func plate(_ name: String) -> some View {
-        let wide = min(size.width * 0.66, high * 0.8), tall = wide * 1.25
-        return EmberPageTile(name: "", commander: name.isEmpty || shipped != nil ? nil : name, shipped: shipped, colors: colors, width: wide, art: art, gold: true, bare: true)
-            .offset(x: (size.width - wide) / 2, y: foot - tall + 6 - max(0, high - tall - 30) * 0.5)
-    }
-}
-
-/// A plate on a page: a deck, an event, a way to play. Its art is a card's or a picture shipped with the app, and a line of its own stands
-/// in the foot. 1.25 times as high as wide.
-struct EmberPageTile<Foot: View>: View {
-    let name: String
-    var commander: String? = nil
-    var shipped: String? = nil
-    var colors: [String] = []
-    let width: CGFloat
-    var art: CardArtSelection = .active
-    var gold = false
-    var bare = false
-    /// A long list shows its art in the plate alone.
-    var cuts = true
-    /// A card in a deck: named as on the table, with how many there are.
-    var card = false
-    var legendary = false
-    var count = 1
-    @ViewBuilder var foot: () -> Foot
-    @Environment(\.displayScale) private var scale
-    @State private var arrived: UIImage?
-
-    var body: some View {
-        var face = EmberTile.Face(size: CGSize(width: (width * 2).rounded() / 2, height: (width * 2.5).rounded() / 2), scale: scale)
-        face.page = true; face.bare = bare; face.name = name; face.commander = gold; face.crowned = false
-        face.card = card; face.legendary = legendary; face.count = count
-        face.tint = LookTint(colors: Set(colors))
-        let unit = width / 112
-        return EmberTileFace(face: face, size: CGSize(width: width, height: width * 1.25), art: shipped.flatMap { UIImage(named: $0) } ?? arrived, cuts: cuts, subject: "\(shipped ?? commander ?? "")|\(art.hashValue)")
-            .overlay(alignment: .bottom) { foot().frame(width: 84 * unit, height: 23 * unit).padding(.bottom, 9.5 * unit) }
-            .background {
-                if let commander, shipped == nil {
-                    NativeCardArtworkView(name: commander, variant: width > 90 ? .inspection : .board, contentMode: .fill, artOnly: true, art: art, settled: { arrived = $0 }) { _, _ in Color.clear }
-                        .frame(width: 1, height: 1).clipped().opacity(0).id(commander)
-                }
+    private func stand(_ standing: EmberStanding, _ place: CGRect) -> some View {
+        let figure = Image(uiImage: standing.image).resizable().interpolation(.high)
+        return ZStack {
+            figure.renderingMode(.template).foregroundStyle(Color(hex: against ? EmberStyle.magenta : 0x12C4D8)).offset(x: -reach * 1.7, y: -reach * 0.5)
+            figure.renderingMode(.template).foregroundStyle(Color(hex: against ? 0x12C4D8 : EmberStyle.magenta)).offset(x: reach * 1.7, y: reach * 0.7)
+            figure
+        }
+        .frame(width: place.width, height: place.height).offset(x: place.minX, y: place.minY)
+        .frame(width: scene.size.width, height: scene.size.height, alignment: .topLeading)
+        .mask(alignment: .topLeading) {
+            VStack(spacing: 0) {
+                Color.black
+                if sinks { LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 46) }
             }
+            .frame(width: scene.size.width + 200, height: 200 + (sinks ? scene.foot : scene.size.height + 100)).offset(x: -100, y: -200)
+        }
+        .mask(alignment: .topLeading) {
+            if let frame {
+                Path { path in
+                    if !standing.stance.left, !standing.stance.right { path.addRect(CGRect(x: -40, y: -60, width: scene.size.width + 80, height: frame.minY + 90)) }
+                    path.addPath(EmberPlateShape(slant: 18).path(in: frame.insetBy(dx: 1.5, dy: 1.5)))
+                }
+            } else { Color.black.padding(-400) }
+        }
     }
-}
 
-extension EmberPageTile where Foot == EmptyView {
-    init(name: String, commander: String? = nil, shipped: String? = nil, colors: [String] = [], width: CGFloat, art: CardArtSelection = .active, gold: Bool = false, bare: Bool = false, cuts: Bool = true) {
-        self.init(name: name, commander: commander, shipped: shipped, colors: colors, width: width, art: art, gold: gold, bare: bare, cuts: cuts, foot: { EmptyView() })
+    private var panel: some View {
+        let box = scene.panel
+        return EmberArtPanel(commander: commander, shipped: shipped, card: card, colors: colors, size: box.size, on: !against, slant: 16, art: art, line: 3).offset(x: box.minX, y: box.minY)
     }
 }

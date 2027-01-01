@@ -13,7 +13,9 @@ Ember's plates have rims, ribbons, shadows and lit figures. As SwiftUI views for
 queue of its own and the view shows an `Image`. What made that work: the key names everything that changes the picture, the last picture of the same card stays until the
 next is ready, and light (playable, attacking) is a separate picture behind it, so a change of light redraws nothing. To judge such views on a Mac, `ImageRenderer` runs no
 `.task` and no `UIViewRepresentable`, so give the preview the same painter called directly. And a figure cut by the art's own edge looks wrong in the open: hide that edge off
-the screen or under something (`EmberStanding.place`), or keep the figure in its frame.
+the screen or under something (`EmberScene.place`), or keep the figure in its frame. Two more from its menus: a rule like "no word on a face" holds only as code. Keep the
+page's places as plain numbers in one file without SwiftUI, let the page and a unit test read the same ones, and ask the test for heads in every corner. And a nested function
+that reads `self`'s `let`s inside a struct's `init` type checks alone but fails to compile ("may only be initialized once"); give it local values.
 
 ## Show what is ready; don't wait for what makes it nicer (2027-01-01)
 

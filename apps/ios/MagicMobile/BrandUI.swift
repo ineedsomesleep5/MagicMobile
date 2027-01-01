@@ -617,6 +617,13 @@ struct VersusIntroOverlay: View {
     @Environment(\.magicReduceMotion) private var reduceMotion
 
     var body: some View {
+        // Ember opens a game its own way on an upright phone.
+        GeometryReader { proxy in
+            if LookSkin.look == .ember, proxy.size.height > proxy.size.width { EmberVersus(you: you, opponents: opponents, finished: finished) } else { slabs }
+        }
+    }
+
+    private var slabs: some View {
         GeometryReader { proxy in
             let size = CGSize(width: proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing,
                               height: proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom)

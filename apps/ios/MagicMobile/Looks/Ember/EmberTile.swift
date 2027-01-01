@@ -22,20 +22,11 @@ enum EmberTile {
         var sick = false, tapped = false, copy = false
         /// The art is laid behind by the view (a face-down card, a copy's own face).
         var open = false
-        /// On a page: a line of its own stands in the foot, the name is a deck's and never shortened like a card's, and nothing is under 13 points.
-        var page = false
-        /// A card on a page goes by its short name, as on the table.
-        var card = false
-        /// No line in the foot, so the picture takes its room; a figure may still step out.
-        var bare = false
-        /// Gold without the crown.
-        var crowned = true
-
-        var window: EmberFigure.Window { land ? .land : stats != .none || (page && !bare) ? .figure : name.isEmpty && page ? .full : .tall }
+        var window: EmberWindow { land ? .land : stats != .none ? .figure : .tall }
         /// Large plates need more of the art's points.
         var fine: Bool { size.width > 130 }
         var key: String {
-            "\(size.width)x\(size.height)@\(scale)|\(land)\(commander)\(legendary)|\(name)|\(tint.rawValue)|\(stats)|\(count)|\(strip)|\(signs.map(\.icon).joined(separator: ","))|\(counters.map { "\($0.text)/\($0.kind)" }.joined(separator: ","))|\(sick)\(tapped)\(copy)\(open)\(page)\(card)\(bare)\(crowned)"
+            "\(size.width)x\(size.height)@\(scale)|\(land)\(commander)\(legendary)|\(name)|\(tint.rawValue)|\(stats)|\(count)|\(strip)|\(signs.map(\.icon).joined(separator: ","))|\(counters.map { "\($0.text)/\($0.kind)" }.joined(separator: ","))|\(sick)\(tapped)\(copy)\(open)"
         }
     }
 
@@ -100,8 +91,8 @@ enum EmberTile {
     }
 
     private static func card(_ cg: CGContext, _ face: Face, _ art: EmberFigure?, unit: CGFloat) {
-        let metal = metal(face), outline = plate(commander: face.commander && face.crowned), window = face.window.rect, small = unit < 0.76
-        let whole = face.window == .full, glass = EmberPath.make(whole ? "M22.5 32H97.5L106 40.5V127L96.5 136.5H23.5L14 127V40.5Z" : "M22.5 32H97.5L106 40.5V\(window.maxY)H14V40.5Z")
+        let metal = metal(face), outline = plate(commander: face.commander), window = face.window.rect, small = unit < 0.76
+        let glass = EmberPath.make("M22.5 32H97.5L106 40.5V\(window.maxY)H14V40.5Z")
 
         if face.count > 1 {
             for step in [2, 1] as [CGFloat] {
@@ -145,10 +136,8 @@ enum EmberTile {
         cg.ember(stroke: glass, EmberStyle.ink, 2)
 
         // The foot, where the numbers stand.
-        if !whole {
-            let foot = EmberPath.make("M14 \(window.maxY)H106V127L96.5 136.5H23.5L14 127Z")
-            cg.ember(fill: foot, [0x0C060F, 0x22142B], from: CGPoint(x: 0, y: window.maxY), to: CGPoint(x: 0, y: 136))
-        }
+        let foot = EmberPath.make("M14 \(window.maxY)H106V127L96.5 136.5H23.5L14 127Z")
+        cg.ember(fill: foot, [EmberStyle.ink, 0x22143A], from: CGPoint(x: 0, y: window.maxY), to: CGPoint(x: 0, y: 136))
         if let figure = art?.figure, !face.open {
             cg.saveGState()
             // Free above the window; below its edge the frame holds the figure.
@@ -165,14 +154,14 @@ enum EmberTile {
         }
 
         ribbon(cg, face, unit: unit, small: small, drop: face.window == .tall ? 20 : 0)
-        if face.stats == .none, !whole, !(face.commander && face.crowned) {
+        if face.stats == .none, !face.commander {
             for x in [17.5, 102.5] as [CGFloat] {
                 let rivet = CGPath(ellipseIn: CGRect(x: x - 2, y: 127.5, width: 4, height: 4), transform: nil)
                 cg.ember(stroke: rivet, EmberStyle.ink, 1.6); cg.ember(fill: rivet, metal.light)
             }
         }
         if face.tapped { dim(cg) }
-        if face.commander, face.crowned { crown(cg, at: CGPoint(x: 60, y: 139), size: small ? 1.15 : 1) }
+        if face.commander { crown(cg, at: CGPoint(x: 60, y: 139), size: small ? 1.15 : 1) }
         stats(cg, face.stats, small: small)
         signs(cg, face, small: small, foot: face.window == .tall ? 102 : 82)
     }
@@ -189,17 +178,16 @@ enum EmberTile {
         }
         let band = EmberPath.make("M8 \(top)Q60 \(top - 10) 112 \(top)V\(foot)Q60 \(foot - 10) 8 \(foot)Z")
         cg.ember(stroke: band, EmberStyle.ink, 5.2)
-        cg.ember(fill: band, [0x2E1C2D, 0x180D18], from: CGPoint(x: 0, y: top - 5), to: CGPoint(x: 0, y: foot))
+        cg.ember(fill: band, [0x22163F, EmberStyle.night], from: CGPoint(x: 0, y: top - 5), to: CGPoint(x: 0, y: foot))
         cg.ember(stroke: EmberPath.make("M9.5 \(top + 1.6)Q60 \(top - 8.2) 110.5 \(top + 1.6)"), enamel[0], 1.7)
         cg.ember(stroke: EmberPath.make("M9.5 \(foot - 1.7)Q60 \(foot - 11.5) 110.5 \(foot - 1.7)"), enamel[1], 1.7)
 
-        // As large as the ribbon is high, never under 11.5 points; a long name goes by its short form, then draws its letters in a little.
-        let room: CGFloat = 98, point: CGFloat = face.page ? 13 : 11.5, most: CGFloat = max(small ? 18.5 : face.page ? 12.5 : 15, (point + 1) / unit), least = min(most, max(point / unit, face.page ? 8.6 : 10.5))
-        let fits = { (name: String) in EmberLetters.width(name) * least * (face.page ? 0.7 : 0.86) <= room }
-        let name = face.page && !face.card ? Self.whole(face.name, fits: fits) : ModernName.short(face.name, legendary: face.legendary, fits: fits)
+        // As large as the ribbon is high, never under 12 points; a long name goes by its short form, then draws its letters in a little.
+        let room: CGFloat = 98, most: CGFloat = max(small ? 20 : 16.5, 13 / unit), least = min(most, max(12 / unit, 11.5))
+        let name = EmberStyle.loud(ModernName.short(face.name, legendary: face.legendary) { EmberLetters.width(EmberStyle.loud($0)) * least * 0.86 <= room })
         let wide = EmberLetters.width(name)
         var size = min(most, max(least, room / max(wide, 0.01))), narrow = min(1, room / max(wide * size, 1))
-        let tight: CGFloat = face.page ? 0.7 : 0.76
+        let tight: CGFloat = 0.78
         if narrow < tight { size *= narrow / tight; narrow = tight }
         let base = (top + foot) / 2 + size * 0.34 - (small ? 1.6 : 0.4)
         let letters = EmberLetters.arch(name, size: size, left: CGPoint(x: 8, y: base), right: CGPoint(x: 112, y: base), rise: 5, narrow: narrow)
@@ -207,19 +195,9 @@ enum EmberTile {
         cg.ember(fill: letters, EmberStyle.name)
     }
 
-    /// A deck's name as long as it fits, else its first words.
-    private static func whole(_ name: String, fits: (String) -> Bool) -> String {
-        if fits(name) { return name }
-        var words = name.split(separator: " ")
-        while words.count > 1 { words.removeLast(); let short = words.joined(separator: " ") + "…"; if fits(short) { return short } }
-        var letters = name
-        while letters.count > 3, !fits(letters + "…") { letters.removeLast() }
-        return letters + "…"
-    }
-
     // MARK: Numbers
 
-    private static func number(_ cg: CGContext, _ text: String, at: CGPoint, size: CGFloat, edge: CGFloat, room: CGFloat = 36, colors: [UInt32] = [0xFFFFFF, 0xFFF4DC, 0xFFD48A]) {
+    private static func number(_ cg: CGContext, _ text: String, at: CGPoint, size: CGFloat, edge: CGFloat, room: CGFloat = 36, colors: [UInt32] = [0xFFFFFF, 0xFFFFFF, 0xFFE3A0]) {
         let narrow = min(1, room / max(EmberLetters.width(text) * size, 1)), size = size * max(narrow, 0.72), path = EmberLetters.line(text, size: size, middle: at, narrow: min(1, narrow / 0.72))
         cg.ember(stroke: path, EmberStyle.ink, edge)
         cg.saveGState(); cg.translateBy(x: 0, y: edge * 0.25); cg.ember(stroke: path, EmberStyle.ink, edge); cg.restoreGState()
@@ -227,7 +205,7 @@ enum EmberTile {
     }
 
     private static func stats(_ cg: CGContext, _ stats: Face.Stats, small: Bool) {
-        let size: CGFloat = small ? 34 : 27, edge: CGFloat = small ? 6.5 : 5.2
+        let size: CGFloat = small ? 38 : 30, edge: CGFloat = small ? 6.5 : 5.2
         switch stats {
         case .none: break
         case .body(let power, let toughness, let hurt):
@@ -237,7 +215,7 @@ enum EmberTile {
             cg.restoreGState()
             shield(cg, at: small ? CGPoint(x: 96, y: 129.5) : CGPoint(x: 96, y: 126), size: small ? 1.1 : 1.06, fill: [0xFF7A55, 0xD42A1C, 0x7C0E12])
             number(cg, power, at: CGPoint(x: small ? 36 : 35, y: small ? 142 : 138), size: size, edge: edge, room: small ? 44 : 36)
-            number(cg, toughness, at: CGPoint(x: 96, y: small ? 141 : 135.5), size: size * 0.96, edge: edge, room: small ? 44 : 36, colors: hurt ? [0xFFF3A8, 0xFFD63A, 0xFF9E1B] : [0xFFFFFF, 0xFFF4DC, 0xFFD48A])
+            number(cg, toughness, at: CGPoint(x: 96, y: small ? 141 : 135.5), size: size * 0.96, edge: edge, room: small ? 44 : 36, colors: hurt ? [0xFFF3A8, 0xFFD63A, 0xFF9E1B] : [0xFFFFFF, 0xFFFFFF, 0xFFE3A0])
         case .loyalty(let value):
             // A flame-blue stone in the same brass: what a walker has left.
             let stone = EmberPath.make("M77 112H115L119 128L96 148L73 128Z"), inner = EmberPath.make("M80.5 115.5H111.5L114.8 127L96 143.2L77.2 127Z")
@@ -319,7 +297,7 @@ enum EmberTile {
         let box = CGRect(x: left ?? (right ?? 0) - wide, y: middle - high / 2, width: wide, height: high)
         let whole = CGPath(roundedRect: box, cornerWidth: high / 2, cornerHeight: high / 2, transform: nil), inner = CGPath(roundedRect: box.insetBy(dx: 1.6, dy: 1.6), cornerWidth: high / 2 - 1.6, cornerHeight: high / 2 - 1.6, transform: nil)
         cg.ember(stroke: whole, EmberStyle.ink, 3)
-        let rim: [UInt32] = [[0xFFFFFF, 0xE8D2A0], [0xC9B2F0, 0x5B3F8E], EmberStyle.brass, [0xFFFFFF, 0xFFE3B0]][kind], fill: [UInt32] = [[0xFFFDF4, 0xFFE2A6], [0x4A2F78, 0x24123F], [0x2E1C2D, 0x180D18], [0xFFFFFF, 0xFFF3DA]][kind]
+        let rim: [UInt32] = [[0xFFFFFF, 0xE8D2A0], [0xC9B2F0, 0x5B3F8E], EmberStyle.brass, [0xFFFFFF, 0xFFE3B0]][kind], fill: [UInt32] = [[0xFFFDF4, 0xFFE2A6], [0x4A2F78, 0x24123F], [0x22163F, EmberStyle.night], [0xFFFFFF, 0xFFF3DA]][kind]
         cg.ember(fill: whole, rim, from: CGPoint(x: 0, y: box.minY), to: CGPoint(x: 0, y: box.maxY)); cg.ember(fill: inner, fill, from: CGPoint(x: 0, y: box.minY), to: CGPoint(x: 0, y: box.maxY))
         let path = EmberLetters.line(text, size: size, middle: CGPoint(x: box.midX, y: box.midY + size * 0.345), narrow: min(1, (wide - high * 0.4) / max(EmberLetters.width(text) * size, 1)))
         cg.ember(fill: path, kind == 1 || kind == 2 ? EmberStyle.name : 0x3A1608)
@@ -328,7 +306,7 @@ enum EmberTile {
     // MARK: Lands
 
     private static func land(_ cg: CGContext, _ face: Face, _ art: EmberFigure?, unit: CGFloat) {
-        let box = CGRect(x: 3, y: 3, width: 60, height: 76.5), window = EmberFigure.Window.land.rect, enamel = EmberStyle.enamel(face.tint)
+        let box = CGRect(x: 3, y: 3, width: 60, height: 76.5), window = EmberWindow.land.rect, enamel = EmberStyle.enamel(face.tint)
         let outline = CGPath(roundedRect: box, cornerWidth: 8.5, cornerHeight: 8.5, transform: nil), glass = CGPath(roundedRect: window, cornerWidth: 5, cornerHeight: 5, transform: nil)
         let rim = { (shade: CGFloat) in [EmberStyle.mix(enamel[0], 0x120B1C, shade), EmberStyle.mix(enamel[1], 0x120B1C, shade)] }
         if face.count > 1 {

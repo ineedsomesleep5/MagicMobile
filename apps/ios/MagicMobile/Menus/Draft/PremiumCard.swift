@@ -67,7 +67,9 @@ struct PremiumCard: View {
         }
         .overlay {
             // Always there on a gold card (clear at 0 and 1), so its progress animates.
-            if tier == .gold && !still { DraftGoldBurst(progress: burst).allowsHitTesting(false) }
+            if tier == .gold && !still {
+                if LookSkin.look == .ember { EmberCardFlare(progress: burst, name: name) } else { DraftGoldBurst(progress: burst).allowsHitTesting(false) }
+            }
         }
         .aspectRatio(63.0 / 88.0, contentMode: .fit)
         .rotation3DEffect(.degrees(rotateX), axis: (x: 1, y: 0, z: 0), perspective: 0.6)
@@ -109,6 +111,7 @@ struct PremiumCard: View {
         let gold = tier == .gold && !revealNow
         withAnimation(.timingCurve(0.2, 0.75, 0.25, 1, duration: revealNow ? 0.3 : gold ? 0.95 : 0.62)) { turned = 0 }
         guard gold else { return }
+        if LookSkin.look == .ember { withAnimation(.linear(duration: EmberCardFlare.length)) { burst = 1 } completion: { burst = 0 }; return }
         try? await Task.sleep(for: .seconds(0.3))
         if Task.isCancelled { return }
         withAnimation(.linear(duration: 0.9)) { burst = 1 } completion: { burst = 0 }

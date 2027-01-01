@@ -404,15 +404,16 @@ struct DeckStudioRootView: View {
     }
 
     private func editButton(_ entry: Entry) -> some View {
+        // Ember's stands beside its tall slab.
         Button { turn(to: .deck(entry.record, entry.included)) } label: { Text("Edit").frame(maxWidth: .infinity) }
-            .buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: 16, fullWidth: true))
+            .buttonStyle(ArenaButtonStyle(kind: .secondary, fontSize: LookSkin.look == .ember ? 26 : 16, fullWidth: true, height: LookSkin.look == .ember ? 62 : 44))
             .accessibilityLabel("Edit Deck").accessibilityIdentifier("deckStudio.edit")
     }
 
     private func playButton(_ entry: Entry) -> some View {
         Button { playFromLibrary(entry) } label: { Text("Play").frame(maxWidth: .infinity) }
-            .buttonStyle(ArenaPlayButtonStyle(fontSize: 18))
-            .frame(height: 46)
+            .buttonStyle(ArenaPlayButtonStyle(fontSize: LookSkin.look == .ember ? 38 : 18))
+            .frame(height: LookSkin.look == .ember ? 68 : 46)
             .disabled(resolver == nil || play.isChecking)
             .accessibilityIdentifier("deckStudio.library.play")
     }

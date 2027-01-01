@@ -9,7 +9,7 @@ and ships in the app. Only the file names of the variable fonts are shorter. Fre
 | Ink | Anton, Barlow Condensed |
 | Modern | Source Serif 4, Sofia Sans Condensed |
 | Tavern | Caprasimo, Alegreya Sans |
-| Ember | Caprasimo, Alegreya Sans |
+| Ember | Barlow Condensed |
 | Observatory | Marcellus, Alegreya Sans |
 | The Gate | Marcellus, Figtree |
 | Arcana | Arcana Swash and Arcana Text (below), Gloock, Hanken Grotesk, Alegreya Sans |

@@ -6,25 +6,7 @@ import UIKit
 /// that stands over the plate's upper edge, with moonlight on one side and firelight on the other. Made once for each picture, on a thread
 /// of its own (Vision never runs on Swift's shared ones, see ArtFocus).
 struct EmberFigure {
-    /// Which opening the art fills: a creature's, the taller one of a card without numbers, a whole plate, a land's picture.
-    enum Window: String, Sendable {
-        case figure, tall, full, land
-        /// A player's arch, laid over a creature's window: the picture behind reaches up into the round top (`EmberSeatPicture`).
-        case arch
-        /// In the units of `EmberTile`'s box (a land's own box for a land).
-        var rect: CGRect {
-            switch self {
-            case .figure, .arch: CGRect(x: 14, y: 32, width: 92, height: 72)
-            case .tall: CGRect(x: 14, y: 32, width: 92, height: 90)
-            case .full: CGRect(x: 14, y: 32, width: 92, height: 105)
-            case .land: CGRect(x: 7, y: 7, width: 52, height: 68.5)
-            }
-        }
-        /// Where the figure's own picture lies.
-        var stage: CGRect { CGRect(x: 0, y: 4, width: 120, height: rect.maxY - 4) }
-        /// What the picture behind fills.
-        var back: CGRect { self == .arch ? CGRect(x: 14, y: 7, width: 92, height: 112) : rect }
-    }
+    typealias Window = EmberWindow
 
     let back: CGImage
     let figure: CGImage?
@@ -76,7 +58,8 @@ struct EmberFigure {
                 let half = room.width / 2 / aspect, k = half / (stand.radius * scale) * closer, roof = room.minY - half * EmberStand.over
                 let place = CGRect(x: room.midX - stand.center.x * scale * k, y: roof + (room.minY + half - roof) * closer - stand.center.y * scale * k, width: whole.width * k, height: whole.height * k)
                 // The art shows darkly behind its own figure.
-                if let back = picture(art, place: place, window: window.back, scale: window == .arch ? 2.5 : 1.5, tone: .behind), let figure = lit(lifted.figure, place: place, stage: window.stage, shown: stand.shown, wide: mask.width, scale: fine ? 4.4 : 2.9) { return EmberFigure(back: back, figure: figure) }
+                // Both are the same art at the same place: one behind the frame, one over it.
+                if let back = picture(art, EmberPlacement(art: place), window: window.back, scale: window == .arch ? 2.5 : 1.5, tone: .behind), let figure = lit(lifted.figure, EmberPlacement(art: place), stage: window.stage, shown: stand.shown, wide: mask.width, scale: fine ? 4.4 : 2.9) { return EmberFigure(back: back, figure: figure) }
             }
             let fill = FigureFit.cover(whole.width / whole.height, window: room.size, head: nil).height
             if let face = lifted.face {
@@ -93,7 +76,7 @@ struct EmberFigure {
             let k = min(most, max(near, window == .arch ? 1.25 : 1)), size = CGSize(width: place.width * k, height: place.height * k)
             place = CGRect(x: min(0, max(all.width - size.width, all.width / 2 - head.x * size.width)), y: min(0, max(all.height - size.height, all.height * (band + 0.12) - head.y * size.height)), width: size.width, height: size.height)
         }
-        return picture(art, place: place.offsetBy(dx: all.minX, dy: all.minY), window: all, scale: window == .land ? 5 : window == .arch ? (fine ? 4 : 2.5) : fine ? 4.5 : 3, tone: .whole).map { EmberFigure(back: $0, figure: nil) }
+        return picture(art, EmberPlacement(art: place.offsetBy(dx: all.minX, dy: all.minY)), window: all, scale: window == .land ? 5 : window == .arch ? (fine ? 4 : 2.5) : fine ? 4.5 : 3, tone: .whole).map { EmberFigure(back: $0, figure: nil) }
     }
 
     private enum Tone {
@@ -114,14 +97,14 @@ struct EmberFigure {
         return context
     }
 
-    private static func picture(_ art: CGImage, place: CGRect, window: CGRect, scale: CGFloat, tone: Tone) -> CGImage? {
-        guard let cg = canvas(Int(window.width * scale), Int(window.height * scale)) else { return nil }
-        if place.minY > window.minY + 0.5, let top = art.cropping(to: CGRect(x: 0, y: 0, width: art.width, height: 2)) {
+    private static func picture(_ art: CGImage, _ place: EmberPlacement, window: CGRect, scale: CGFloat, tone: Tone) -> CGImage? {
+        let layer = EmberPlacement.Layer(box: window, scale: scale), rect = layer.rect(place)
+        guard let cg = canvas(layer.wide, layer.tall) else { return nil }
+        if rect.maxY < CGFloat(layer.tall) - 0.5, let top = art.cropping(to: CGRect(x: 0, y: 0, width: art.width, height: 2)) {
             // The art ends below the window's top: its last rows go on upwards.
-            cg.draw(top, in: CGRect(x: (place.minX - window.minX) * scale, y: (window.maxY - place.minY) * scale - 1, width: place.width * scale, height: (place.minY - window.minY) * scale + 2))
+            cg.draw(top, in: CGRect(x: rect.minX, y: rect.maxY - 1, width: rect.width, height: CGFloat(layer.tall) - rect.maxY + 2))
         }
-        // Core Graphics counts from the foot.
-        cg.draw(art, in: CGRect(x: (place.minX - window.minX) * scale, y: (window.maxY - place.maxY) * scale, width: place.width * scale, height: place.height * scale))
+        cg.draw(art, in: rect)
         grade(cg, tone)
         return cg.makeImage()
     }
@@ -154,24 +137,36 @@ struct EmberFigure {
     }
 
     /// The figure of a plate, free of everything that stays behind its frame.
-    private static func lit(_ figure: CGImage, place: CGRect, stage: CGRect, shown: [Bool], wide columns: Int, scale: CGFloat) -> CGImage? {
-        guard let plain = canvas(Int(stage.width * scale), Int(stage.height * scale)) else { return nil }
-        let box = CGRect(x: (place.minX - stage.minX) * scale, y: (stage.maxY - place.maxY) * scale, width: place.width * scale, height: place.height * scale)
-        plain.draw(figure, in: box)
-        if let veil = veil(shown, columns) { plain.setBlendMode(.destinationIn); plain.draw(veil, in: box) }
-        return lights(plain, scale: scale)
+    private static func lit(_ figure: CGImage, _ place: EmberPlacement, stage: CGRect, shown: [Bool], wide columns: Int, scale: CGFloat) -> CGImage? {
+        let layer = EmberPlacement.Layer(box: stage, scale: scale), rect = layer.rect(place)
+        guard let plain = canvas(layer.wide, layer.tall) else { return nil }
+        plain.draw(figure, in: rect)
+        if let veil = veil(shown, columns) { plain.setBlendMode(.destinationIn); plain.draw(veil, in: rect) }
+        return lights(plain, scale: scale, .table)
     }
 
-    /// Any cut figure as it stands in this world: `line` is how many of its points make one of a plate's units.
+    /// Any cut figure as it stands free on a page: `line` is how many of its points make one of the page's.
     static func lit(_ figure: CGImage, width: Int, line scale: CGFloat) -> CGImage? {
         let tall = max(1, width * figure.height / max(figure.width, 1))
         guard let plain = canvas(width, tall) else { return nil }
         plain.draw(figure, in: CGRect(x: 0, y: 0, width: width, height: tall))
-        return lights(plain, scale: scale)
+        return lights(plain, scale: scale, .neon)
+    }
+
+    /// Moonlight from the upper right and the fire from the lower left on the table; on a page cyan on one edge, magenta on the other.
+    private enum Light {
+        case table, neon
+        var rim: CGFloat { self == .table ? 1.15 : 2.6 }
+        var edges: [(color: UInt32, reach: CGSize, strength: CGFloat)] {
+            switch self {
+            case .table: [(0x9FE4FF, CGSize(width: -1.5, height: -1.3), 0.9), (0xFF9A4A, CGSize(width: 1.3, height: 0.8), 0.8)]
+            case .neon: [(0x6FF6FF, CGSize(width: 5, height: -2.5), 0.95), (0xFF5AA6, CGSize(width: -5, height: -1.7), 0.95)]
+            }
+        }
     }
 
     /// Its colours, its two lights, a dark line round it and its shadow.
-    private static func lights(_ plain: CGContext, scale: CGFloat) -> CGImage? {
+    private static func lights(_ plain: CGContext, scale: CGFloat, _ light: Light) -> CGImage? {
         let wide = plain.width, tall = plain.height, all = CGRect(x: 0, y: 0, width: wide, height: tall)
         grade(plain, .front)
         guard let shape = plain.makeImage(), let out = canvas(wide, tall) else { return nil }
@@ -190,19 +185,19 @@ struct EmberFigure {
         silhouette.draw(shape, in: all)
         silhouette.setBlendMode(.sourceIn); silhouette.setFillColor(EmberStyle.cg(EmberStyle.ink)); silhouette.fill(all)
         guard let dark = silhouette.makeImage() else { return nil }
-        out.saveGState()
-        out.setShadow(offset: CGSize(width: 1 * scale, height: -2.5 * scale), blur: 5 * scale, color: EmberStyle.cg(0x060208, 0.8))
-        out.draw(dark, in: all)
-        out.restoreGState()
+        if light == .table {
+            out.saveGState()
+            out.setShadow(offset: CGSize(width: 1 * scale, height: -2.5 * scale), blur: 5 * scale, color: EmberStyle.cg(0x060208, 0.8))
+            out.draw(dark, in: all)
+            out.restoreGState()
+        }
         for step in 0..<12 {
             let angle = CGFloat(step) * .pi / 6
-            out.draw(dark, in: all.offsetBy(dx: cos(angle) * 1.15 * scale, dy: sin(angle) * 1.15 * scale))
+            out.draw(dark, in: all.offsetBy(dx: cos(angle) * light.rim * scale, dy: sin(angle) * light.rim * scale))
         }
         out.draw(shape, in: all)
         out.setBlendMode(.sourceAtop)
-        // Moonlight from the upper right, the fire from the lower left.
-        if let cool = edge(0x9FE4FF, -1.5, -1.3) { out.setAlpha(0.9); out.draw(cool, in: all) }
-        if let warm = edge(0xFF9A4A, 1.3, 0.8) { out.setAlpha(0.8); out.draw(warm, in: all) }
+        for one in light.edges { if let lit = edge(one.color, one.reach.width, one.reach.height) { out.setAlpha(one.strength); out.draw(lit, in: all) } }
         return out.makeImage()
     }
 }

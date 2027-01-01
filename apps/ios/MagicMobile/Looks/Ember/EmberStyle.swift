@@ -1,19 +1,23 @@
 import SwiftUI
 import UIKit
 
-/// Ember (docs/THEMES.md): a table at night, moonlight on their half and a candle on yours. Dark plates with a metal rim, figures that
-/// stand out over them, one glowing seam between the halves, and orange for the one thing to do next.
+/// Ember (docs/THEMES.md): a neon night. Everything that is drawn by hand here is decided in this file: the colours, the letters, the
+/// slanted plate with its thin edge, and the one yellow slab of a page. The board keeps its night table and its tiles of metal.
 enum EmberStyle {
     // MARK: Colour
 
-    static let ink: UInt32 = 0x120710
-    static let number: UInt32 = 0xFFF4DC, name: UInt32 = 0xFFF6E2, paper: UInt32 = 0xFFF1D6
-    static let warmNumber: UInt32 = 0xFFE2A8
-    static let warm = Color(hex: 0xFFD79A), cool = Color(hex: 0xDDF6FF), text = Color(hex: 0xFFF1D6)
-    static let orange: [UInt32] = [0xFF8A4A, 0xE2480F, 0x9E1F06]
-    static let brass: [UInt32] = [0xFFF0BE, 0xE0A244, 0x7A4517]
-    static let plate: [UInt32] = [0x2C1B33, 0x1D1124, 0x130A18]
-    static let brassFill = blend(brass, [0, 0.45, 1]), plateFill = blend(plate), orangeFill = blend(orange)
+    static let ink: UInt32 = 0x0A0616, night: UInt32 = 0x120B24
+    /// A plate's edge at rest, and a chosen plate's whole face.
+    static let magenta: UInt32 = 0xFF2A86, cyan: UInt32 = 0x33E6F4
+    /// The one main action of a page, and nothing else large.
+    static let yellow: UInt32 = 0xFFEA12
+    static let gold: UInt32 = 0xFFC53A, lilac: UInt32 = 0xB9A7D6, pale: UInt32 = 0xE9DDF7, frost: UInt32 = 0xCFF6FF, rose: UInt32 = 0xFF7DB3
+    static let name: UInt32 = 0xFFFFFF, paper: UInt32 = 0xFFFFFF
+    static let text = Color(hex: paper)
+    static func edge(_ on: Bool) -> Color { Color(hex: on ? cyan : magenta) }
+    /// The metal of the board: shields, swords, your portrait.
+    static let brass: [UInt32] = [0xFFF0BE, 0xE0A244, 0x7A4517], steel: [UInt32] = [0xE6F4F4, 0x8FB2B8, 0x2F4E58]
+    static let bar: [UInt32] = [0x8CF5FF, 0x1683E0]
 
     static func blend(_ colors: [UInt32], _ places: [CGFloat]? = nil, from: UnitPoint = .top, to: UnitPoint = .bottom) -> LinearGradient {
         LinearGradient(stops: colors.indices.map { .init(color: Color(hex: colors[$0]), location: places?[$0] ?? CGFloat($0) / CGFloat(max(colors.count - 1, 1))) }, startPoint: from, endPoint: to)
@@ -56,23 +60,18 @@ enum EmberStyle {
 
     // MARK: Type
 
-    /// title: names, numbers and the few loud words. label: everything you read.
+    /// title: names, numbers, buttons and headlines, in capitals. label: everything else one reads.
     enum Face: Hashable { case title, label }
 
     static func uiFont(_ face: Face, _ size: CGFloat, _ weight: UIFont.Weight = .bold) -> UIFont {
-        switch face {
-        case .title:
-            guard let font = UIFont(name: "Caprasimo-Regular", size: size) else { return .systemFont(ofSize: size, weight: .black) }
-            // Its figures hang below the line unless asked not to.
-            return UIFont(descriptor: font.fontDescriptor.addingAttributes([.featureSettings: [[
-                UIFontDescriptor.FeatureKey.type: kNumberCaseType, UIFontDescriptor.FeatureKey.selector: kUpperCaseNumbersSelector]]]), size: size)
-        case .label:
-            let name = switch weight { case .regular, .medium: "AlegreyaSans-Medium"; case .heavy, .black: "AlegreyaSans-ExtraBold"; default: "AlegreyaSans-Bold" }
-            guard let font = UIFont(name: name, size: size) else { return .systemFont(ofSize: size, weight: weight) }
-            return UIFont(descriptor: font.fontDescriptor.addingAttributes([.featureSettings: [[
-                UIFontDescriptor.FeatureKey.type: kNumberCaseType, UIFontDescriptor.FeatureKey.selector: kUpperCaseNumbersSelector]]]), size: size)
+        let name = switch face {
+        case .title: "BarlowCondensed-BlackItalic"
+        case .label: weight.rawValue >= UIFont.Weight.semibold.rawValue ? "BarlowCondensed-ExtraBoldItalic" : "BarlowCondensed-SemiBold"
         }
+        return UIFont(name: name, size: size) ?? .systemFont(ofSize: size, weight: weight)
     }
+    /// How the loud face is written.
+    static func loud(_ text: String, _ face: Face = .title) -> String { face == .title ? text.localizedUppercase : text }
     static func font(_ face: Face, _ size: CGFloat, _ weight: UIFont.Weight = .bold) -> Font { Font(uiFont(face, size, weight) as CTFont) }
 
     static func weight(_ weight: Font.Weight) -> UIFont.Weight {
@@ -84,29 +83,27 @@ enum EmberStyle {
         }
     }
 
-    static let quiet: [UInt32] = [0x7A4B2E, 0x4A2918, 0x26120B]
-    static let quietFill = blend(quiet)
-
     static let press = Animation.easeOut(duration: 0.08)
     static let release = Animation.spring(response: 0.2, dampingFraction: 0.7)
 }
 
 // MARK: Shapes
 
-/// A bar with its four corners cut, like every plate here.
+/// The plate everything stands on: a bar leaning by `slant`, its upper edge to the right.
 struct EmberPlateShape: InsettableShape {
-    var cut: CGFloat = 10
+    var slant: CGFloat = 8
     var inset: CGFloat = 0
 
     func path(in rect: CGRect) -> Path {
-        let box = rect.insetBy(dx: inset, dy: inset), c = max(0, min(cut - inset * 0.42, box.width / 2, box.height / 2))
+        let h = max(rect.height, 1), lean = min(slant, rect.width / 2), d = min(inset, h / 2), side = d * (h * h + lean * lean).squareRoot() / h
+        let top = lean * (1 - d / h), foot = lean * d / h
         return Path { path in
-            path.addLines([CGPoint(x: box.minX + c, y: box.minY), CGPoint(x: box.maxX - c, y: box.minY), CGPoint(x: box.maxX, y: box.minY + c), CGPoint(x: box.maxX, y: box.maxY - c),
-                           CGPoint(x: box.maxX - c, y: box.maxY), CGPoint(x: box.minX + c, y: box.maxY), CGPoint(x: box.minX, y: box.maxY - c), CGPoint(x: box.minX, y: box.minY + c)])
+            path.addLines([CGPoint(x: rect.minX + top + side, y: rect.minY + d), CGPoint(x: rect.maxX - foot - side, y: rect.minY + d),
+                           CGPoint(x: rect.maxX - top - side, y: rect.maxY - d), CGPoint(x: rect.minX + foot + side, y: rect.maxY - d)])
             path.closeSubpath()
         }
     }
-    func inset(by amount: CGFloat) -> EmberPlateShape { EmberPlateShape(cut: cut, inset: inset + amount) }
+    func inset(by amount: CGFloat) -> EmberPlateShape { EmberPlateShape(slant: slant, inset: inset + amount) }
 }
 
 /// Draws the design's own outlines: "M x y", "L", "H", "V", "Q x y x y" and "Z", absolute, in the design's points.

@@ -52,17 +52,22 @@ Android and the web follow once Caleb has chosen: the kit's numbers and images a
 
 ## Ember (2027-01-01)
 
-Everything is one thing: a dark plate with its corners cut, a thin metal rim in the card's colour, and the character stepping out over its upper edge. Cold moonlight
-against warm fire, one glowing seam, orange only for the one main action. It is not a darker Tavern: no carved wood, hanging signs, leather or acorns.
+A comic at night, lit by two lamps: cyan from the left, magenta from the right. Slanted dark plates with a 2 pt edge (magenta at rest, all cyan with dark letters once
+chosen), headlines in leaning white metal with dots in their foot, one yellow slab for the one main action. The designs: `MagicMobile-looks/ember/v2` (pages, film).
 
-- `EmberTile` paints a permanent as **one finished picture**, off the main thread, once for each state; a page's decks, events, modes and cards are the same picture
-  (`EmberPageTile`). About 60 ms to cut a figure (once an art) and 5 to 11 ms to paint a plate on a Mac. `EmberTileFace` keeps the last picture until the next is ready.
-- Who steps out: `EmberStand` lets only the head's piece over the plate's edge and keeps wings and staffs behind it, then asks `FigureFit.step`. 76 of our 177 commanders.
-- Who stands free (Home, a deck's page, Victory): `EmberStanding`, 130 of 177. An edge the art cuts must lie off the screen or under the ribbon, and a wing
-  tip cut at the top fades into the dark; a cut by the head means a large plate instead.
-- A deck's page (`EmberDeckPage`): how full it is, the curve as lit bars, every card a small plate. These three are asked for by name in `DeckStudioWorkspaceScreen`.
-- Nothing moves at rest but the seam and the candle (`EmberLights`: Core Animation opacity at 8 to 15 a second), and they stop with Reduce Motion, heat, low power and an idle table.
-- Its paintings are ours: `scripts/looks/ember_table.swift` makes the table, the seam and the candle; `ember-hall` and `ember-pit` are the designer's.
+- **Kit.** `EmberStyle` holds the colours, the face and the plate shape, `EmberInk` the letters, `EmberControls` the plate, the slab and the board's buttons. A full-width
+  primary button from 46 pt up is the slab; lower or hugging ones are cyan plates, so a page never has two slabs.
+- **No word on a face.** Every page with a figure takes its places from a plan in `EmberPlacement.swift` (numbers only). `EmberScene.place` finds the one rect for the figure
+  from its head (`ArtFocus.head`, or the face Vision sees) and returns nil when the head has no room, nobody knows it, or a cut of the art would show; then the art
+  stands in a slanted panel. `EmberPlacementTests` checks every page at three phone sizes with heads left, middle, right, high and low.
+- **One body.** What lies inside a plate's frame and what steps over it are two pictures of one rect (`EmberPlacement.Layer`), tested too.
+- **Board.** `EmberTile` paints a permanent as one finished picture, off the main thread, once for each state (5 to 11 ms on a Mac, 45 to 95 ms to cut a figure, once an
+  art). `EmberTileFace` keeps the last picture until the next is ready.
+- **Motion** (`EmberMotion`, after `v2/film/film.js`). One `EmberMoment` for each moment, gone when it ends: letters land white-hot and cool, plates fly in, the slab lands last
+  and a light crosses it once. Home plays its opening in full after a start and after a win, later pages at a third of the time. `EmberVersus` opens a game (three stripes,
+  two halves, lightning, VS held for five frames); `EmberCardFlare` turns a draft's gold card. At rest a page is still; on the board only the seam and the candle
+  move. Reduce Motion fades.
+- Its paintings are ours: `scripts/looks/ember_table.swift` makes the table, the seam and the candle; `ember-night` and `ember-clash` are the designer's (Codex).
 
 ## How a look is built on iOS (2026-12-31)
 

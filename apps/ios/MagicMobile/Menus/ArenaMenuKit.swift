@@ -612,6 +612,7 @@ struct ArenaButtonStyle: ButtonStyle {
     var compact = false
     var fontSize: CGFloat?
     var fullWidth = false
+    var height: CGFloat = 44
 
     func makeBody(configuration: Configuration) -> some View {
         ArenaButtonFace(label: configuration.label, kind: kind,
@@ -619,7 +620,7 @@ struct ArenaButtonStyle: ButtonStyle {
                         pressed: configuration.isPressed, fills: fullWidth, inset: fullWidth ? 2 : (compact ? 7 : 10),
                         glow: compact ? 0.6 : 1)
             .frame(minWidth: compact ? 64 : 96, maxWidth: fullWidth ? .infinity : nil)
-            .frame(height: 44)
+            .frame(height: height)
             .pressSound(kind == .secondary ? .uiBack : .uiConfirm, isPressed: configuration.isPressed)
     }
 }

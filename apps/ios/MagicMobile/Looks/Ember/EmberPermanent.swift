@@ -75,7 +75,7 @@ struct EmberPermanent: View {
             : CGPoint(x: model.size.width / 2 + (window.minX - 60) * unit, y: model.size.height - (148 - window.minY) * unit)
         return TavernArtCrop(card: model.card, zoneName: model.zoneName, copyTag: false)
             .frame(width: window.width * unit, height: window.height * unit)
-            .clipShape(EmberPlateShape(cut: 8 * unit))
+            .clipShape(RoundedRectangle(cornerRadius: 5 * unit, style: .continuous))
             .saturation(face.sick ? 0.3 : 1).brightness(face.tapped ? -0.25 : 0)
             .position(x: origin.x + window.width * unit / 2, y: origin.y + window.height * unit / 2)
     }
@@ -113,34 +113,29 @@ struct EmberTileFace: View {
     let size: CGSize
     /// The card's art, once it is here.
     let art: UIImage?
-    /// Only what has a body stands out: everything else is a picture.
-    var cuts = true
-    /// Which card the art is of, where the plate's name says something else.
-    var subject: String? = nil
     @Environment(\.magicReduceMotion) private var reduceMotion
     @State private var shown: (name: String, image: UIImage)?
 
-    private struct Job: Equatable { let face: EmberTile.Face, art: ObjectIdentifier?, subject: String? }
-    private var name: String { "\(face.name)|\(subject ?? "")" }
-    private var key: String { "\(face.key)|\(subject ?? "")" }
+    private struct Job: Equatable { let face: EmberTile.Face, art: ObjectIdentifier? }
 
     var body: some View {
         let hang = EmberTile.Measure(size: face.size).hang
         // A card on its way, or one that changes its size, is the same picture as before until its own is ready.
-        let image = EmberPictures.find("tile|" + key) ?? (shown?.name == name ? shown?.image : nil) ?? (face.open || face.page ? nil : EmberPictures.find("last|\(name)|\(face.window)"))
+        let image = EmberPictures.find("tile|" + face.key) ?? (shown?.name == face.name ? shown?.image : nil) ?? (face.open ? nil : EmberPictures.find("last|\(face.name)|\(face.window)"))
         Image(uiImage: image ?? EmberPictures.kept("plate|" + face.key) { EmberTile.paint(face, nil) }).resizable()
             .frame(width: size.width + 2 * hang, height: size.height + 2 * hang)
             .frame(width: size.width, height: size.height)
             .allowsHitTesting(false).accessibilityHidden(true)
-            .task(id: Job(face: face, art: art.map(ObjectIdentifier.init), subject: subject)) { await draw() }
+            .task(id: Job(face: face, art: art.map(ObjectIdentifier.init))) { await draw() }
     }
 
     private func draw() async {
         guard !face.open, let art, let image = art.cgImage else { return }
-        let face = face, key = key, name = name, picture = FigureCutout.key(image, name: subject ?? face.name) as String, window = face.window, cut = cuts && (window == .figure || face.bare), fine = face.fine
+        // Only what has a body stands out: everything else is a picture.
+        let face = face, key = face.key, name = face.name, picture = FigureCutout.key(image, name: face.name) as String, window = face.window, cut = window == .figure, fine = face.fine
         func paint(_ figure: EmberFigure, last: Bool, animated: Bool) async {
-            guard let made = await EmberPainter.shared.paint(face, figure, key: "\(face.key)|\(picture)|\(figure.figure != nil)"), !Task.isCancelled else { return }
-            if last { EmberPictures.keep(made, "tile|" + key); if !face.page { EmberPictures.keep(made, "last|\(name)|\(window)") } }
+            guard let made = await EmberPainter.shared.paint(face, figure, key: "\(key)|\(picture)|\(figure.figure != nil)"), !Task.isCancelled else { return }
+            if last { EmberPictures.keep(made, "tile|" + face.key); EmberPictures.keep(made, "last|\(name)|\(window)") }
             withAnimation(animated && !reduceMotion ? .easeOut(duration: 0.25) : nil) { shown = (name, made) }
         }
         if let kept = EmberFigure.kept(picture, window: window, cut: cut, fine: fine) { await paint(kept, last: true, animated: false); return }

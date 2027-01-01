@@ -25,7 +25,7 @@ enum EmberSeatPicture {
             func draw(_ image: CGImage, _ rect: CGRect) {
                 cg.saveGState(); cg.translateBy(x: rect.minX, y: rect.maxY); cg.scaleBy(x: 1, y: -1); cg.draw(image, in: CGRect(origin: .zero, size: rect.size)); cg.restoreGState()
             }
-            let metal = mine ? EmberStyle.brass : [0xE6F4F4, 0x8FB2B8, 0x2F4E58] as [UInt32]
+            let metal = mine ? EmberStyle.brass : EmberStyle.steel
             cg.saveGState()
             cg.setShadow(offset: CGSize(width: 0, height: 3 * unit), blur: 6 * unit, color: EmberStyle.cg(0x03010A, 0.8))
             cg.ember(stroke: EmberArch.frame, EmberStyle.ink, 4)
@@ -36,9 +36,9 @@ enum EmberSeatPicture {
             cg.addPath(EmberArch.glass); cg.clip()
             cg.ember(fill: EmberArch.glass, mine ? 0x5A1C16 : 0x0F4450)
             if let art {
-                draw(art.back, place(EmberFigure.Window.arch.back))
+                draw(art.back, place(EmberWindow.arch.back))
             } else {
-                cg.ember(fill: EmberLetters.line(initial, size: 58, middle: CGPoint(x: 56, y: 78)), EmberStyle.warmNumber)
+                cg.ember(fill: EmberLetters.line(initial, size: 58, middle: CGPoint(x: 56, y: 78)), EmberStyle.name)
             }
             cg.ember(fill: EmberArch.glass, [EmberStyle.ink, EmberStyle.ink, EmberStyle.ink], [0, 0.6, 1], alpha: [0, 0, 0.95], from: CGPoint(x: 0, y: 40), to: CGPoint(x: 0, y: 108))
             cg.restoreGState()
@@ -47,7 +47,7 @@ enum EmberSeatPicture {
                 // Free above, held by the arch below its shoulders.
                 let room = CGMutablePath(); room.addRect(CGRect(x: -24, y: -26, width: 160, height: edge + 26.5)); room.addPath(EmberArch.glass)
                 cg.saveGState(); cg.addPath(room); cg.clip()
-                draw(figure, place(EmberFigure.Window.arch.stage))
+                draw(figure, place(EmberWindow.arch.stage))
                 cg.restoreGState()
             }
         }

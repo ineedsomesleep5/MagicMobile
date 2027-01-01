@@ -3235,7 +3235,7 @@ struct ArenaGameResultView: View {
             UINotificationFeedbackGenerator().notificationOccurred(outcome == .victory ? .success : .error)
         }
         .task {
-            do { try await Task.sleep(for: .seconds(reduceMotion ? 0.3 : 1.8)) } catch { return }
+            do { try await Task.sleep(for: .seconds(reduceMotion ? 0.3 : LookSkin.look == .ember ? 0.78 : 1.8)) } catch { return }
             settle()
         }
         .accessibilityElement(children: .contain)
@@ -3251,17 +3251,27 @@ struct ArenaGameResultView: View {
         }
         return ZStack {
             LookResultGround(model: LookResultModel(outcome: result, figure: hero.card?.card.name ?? hero.name, card: hero.card, landed: landed || reduceMotion))
+            // Ember's word stands over the figure's head, and its letters land by themselves.
+            if LookSkin.look == .ember {
+                GeometryReader { proxy in
+                    let plan = EmberResultPlan(size: proxy.size, above: safeArea.insets.top)
+                    LookResultWord(word: word, outcome: result).frame(width: plan.word.width, height: plan.word.height).offset(x: plan.word.minX, y: plan.word.minY)
+                }
+                .ignoresSafeArea()
+            }
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
-                LookResultWord(word: word, outcome: result)
-                    .scaleEffect(landed || reduceMotion ? 1 : 1.4).opacity(landed || reduceMotion ? 1 : 0)
-                    .accessibilityAddTraits(.isHeader).padding(.horizontal, 20)
+                if LookSkin.look != .ember {
+                    LookResultWord(word: word, outcome: result)
+                        .scaleEffect(landed || reduceMotion ? 1 : 1.4).opacity(landed || reduceMotion ? 1 : 0)
+                        .accessibilityAddTraits(.isHeader).padding(.horizontal, 20)
+                }
                 if settled {
                     VStack(spacing: 18) {
                         details(landscape: false).padding(.top, 14)
                         ways(landscape: false)
                     }
-                    .transition(.opacity.combined(with: .offset(y: 24)))
+                    .transition(LookSkin.look == .ember ? .move(edge: .leading) : .opacity.combined(with: .offset(y: 24)))
                 } else {
                     Color.clear.frame(height: 150)
                 }

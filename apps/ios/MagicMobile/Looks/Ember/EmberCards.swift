@@ -1,27 +1,27 @@
 import SwiftUI
 
-// What isn't a printed card but stands like one (LookCards.swift), as a plate of this world.
+// What isn't a printed card but stands like one (LookCards.swift), in this world's plates.
 
-/// An ability: its source's art in the plate's window, its name on the ribbon, what it does as the largest thing under it.
+/// An ability: its source's art at the head, its name on a plate across it, what it does as the largest thing under it.
 struct EmberAbilityCard: View {
     let model: LookAbilityModel
 
     private var w: CGFloat { model.size.width }
-    private var scale: CGFloat { model.text.count < 48 ? 0.122 : model.text.count < 96 ? 0.106 : 0.092 }
+    private var scale: CGFloat { model.text.count < 48 ? 0.135 : model.text.count < 96 ? 0.118 : 0.102 }
     private var picture: CGFloat { model.source == nil ? 0 : model.size.height * 0.36 }
 
     var body: some View {
-        let cut = w * 0.09
+        let slant = w * 0.045, shape = EmberPlateShape(slant: slant)
         ZStack(alignment: .top) {
-            EmberPlate(cut: cut, rim: max(2, w * 0.022), metal: EmberStyle.blend([0xD5DDF2, 0x6A7090, 0x2D2F48]), foot: 3)
+            EmberPlate(slant: slant, line: max(2, w * 0.018), drop: Color(hex: EmberStyle.cyan, opacity: 0.85))
             if let source = model.source {
-                TavernArtCrop(card: source, zoneName: "Stack", tagReserve: 0).frame(width: w * 0.95, height: picture).clipShape(EmberPlateShape(cut: cut * 0.85)).padding(.top, w * 0.025)
+                TavernArtCrop(card: source, zoneName: "Stack", tagReserve: 0).frame(width: w, height: picture).frame(height: model.size.height, alignment: .top).clipShape(shape.inset(by: 2))
             }
             VStack(spacing: w * 0.045) {
-                name.padding(.top, model.source == nil ? w * 0.09 : picture - w * 0.085)
+                name.padding(.top, model.source == nil ? w * 0.07 : picture - w * 0.085)
                 LookAbilityWords(model: model, scale: scale, color: EmberStyle.text).multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center).padding(.horizontal, w * 0.07)
-                if let loyalty = model.loyalty { EmberLine(text: loyalty, size: max(20, w * 0.2), fill: .number, align: .center) }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center).padding(.horizontal, w * 0.08)
+                if let loyalty = model.loyalty { EmberLine(text: loyalty, size: max(22, w * 0.22), fill: .gold, align: .center) }
             }
             .padding(.bottom, w * 0.07)
         }
@@ -30,36 +30,44 @@ struct EmberAbilityCard: View {
 
     private var name: some View {
         HStack(spacing: w * 0.03) {
-            if let icon = model.icon { Image(uiImage: icon).resizable().renderingMode(.template).scaledToFit().frame(width: w * 0.1, height: w * 0.1).foregroundStyle(EmberStyle.warm) }
-            EmberLine(text: model.name, size: max(12, w * 0.095), fill: .plain(EmberStyle.name), align: .center)
+            if let icon = model.icon { Image(uiImage: icon).resizable().renderingMode(.template).scaledToFit().frame(width: w * 0.1, height: w * 0.1).foregroundStyle(Color(hex: EmberStyle.cyan)) }
+            EmberLine(text: model.name, size: max(14, w * 0.115), edge: 0, align: .center)
         }
-        .padding(.horizontal, w * 0.07).frame(width: w, height: max(22, w * 0.17))
+        .padding(.horizontal, w * 0.07).frame(width: w * 1.02, height: max(22, w * 0.17))
         .background {
-            Rectangle().fill(EmberStyle.blend([0x2E1C2D, 0x180D18])).overlay(alignment: .top) { model.tint.frame(height: max(1.5, w * 0.014)) }.overlay(alignment: .bottom) { model.tint.opacity(0.6).frame(height: max(1.5, w * 0.014)) }
-                .padding(.vertical, -1).background(Rectangle().fill(Color(hex: EmberStyle.ink)).padding(.vertical, -2.5)).padding(.horizontal, -w * 0.012)
+            ZStack {
+                EmberPlateShape(slant: w * 0.03).fill(Color(hex: EmberStyle.night)).background { EmberPlateShape(slant: w * 0.03).stroke(Color(hex: EmberStyle.ink), lineWidth: 5) }
+                EmberPlateShape(slant: w * 0.03).stroke(model.tint, lineWidth: max(1.6, w * 0.014))
+            }
         }
     }
 }
 
-/// Our card face down: a dark plate in brass, cut by the seam of light, with our letter on it. Strong from 24 points on.
+/// Our card face down: purple with slanted stripes, a cyan line, and our letter in metal. Strong from 24 points on.
 struct EmberCardBack: View {
     var body: some View {
         GeometryReader { proxy in
             let w = proxy.size.width, h = proxy.size.height, outer = RoundedRectangle(cornerRadius: w * 0.07, style: .circular)
-            outer.fill(EmberStyle.blend([0x2C1B33, 0x160C1C]))
-                .overlay { RadialGradient(colors: [Color(hex: 0xFF6A1E, opacity: 0.5), Color(hex: 0xFF6A1E, opacity: 0)], center: UnitPoint(x: 0.1, y: 0.5), startRadius: 0, endRadius: w * 0.7) }
-                .overlay { RadialGradient(colors: [Color(hex: 0x2BC4FF, opacity: 0.42), Color(hex: 0x2BC4FF, opacity: 0)], center: UnitPoint(x: 0.9, y: 0.5), startRadius: 0, endRadius: w * 0.7) }
-                .overlay { Image("ember-seam-1").resizable().frame(width: w * 1.5, height: w * 0.62) }
-                .overlay { EmberPlateShape(cut: w * 0.14).inset(by: w * 0.085).stroke(EmberStyle.brassFill, lineWidth: max(1, w * 0.034)) }
-                .overlay { EmberInk(text: "M", size: (w * 0.56).rounded(), fill: .number, edge: 0.07) }
-            .frame(width: w, height: h)
-            .clipShape(outer)
-            .overlay(outer.strokeBorder(Color(hex: EmberStyle.ink), lineWidth: max(0.75, w * 0.02)))
+            outer.fill(EmberStyle.blend([0x43196A, EmberStyle.night], from: .topLeading, to: .bottomTrailing))
+                .overlay {
+                    Path { path in
+                        for step in -5..<9 {
+                            let x = CGFloat(step) * w / 4.5
+                            path.addLines([CGPoint(x: x, y: 0), CGPoint(x: x + w / 9, y: 0), CGPoint(x: x + w / 9 - w * 0.5, y: h), CGPoint(x: x - w * 0.5, y: h)]); path.closeSubpath()
+                        }
+                    }
+                    .fill(Color(hex: EmberStyle.magenta, opacity: 0.22))
+                }
+                .overlay { RoundedRectangle(cornerRadius: w * 0.05, style: .circular).inset(by: w * 0.07).stroke(Color(hex: EmberStyle.cyan), lineWidth: max(1, w * 0.028)) }
+                .overlay { EmberInk(text: "M", size: (w * 0.62).rounded(), fill: .gold, edge: 0.07).offset(x: -w * 0.02) }
+                .frame(width: w, height: h)
+                .clipShape(outer)
+                .overlay(outer.strokeBorder(Color(hex: EmberStyle.ink), lineWidth: max(0.75, w * 0.02)))
         }
     }
 }
 
-/// A picture that opens a page: a plate with its name on the ribbon.
+/// A picture that opens a page.
 struct EmberDoor: View {
     let title: String
     let wide: Bool
@@ -67,41 +75,42 @@ struct EmberDoor: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let size = proxy.size, cut: CGFloat = wide ? 18 : 14, band: CGFloat = wide ? 54 : 44
-            ZStack(alignment: .bottom) {
-                EmberPlate(cut: cut, rim: 4, metal: EmberStyle.blend([0xFFE3A0, 0xC98A33, 0x5E3410]))
-                Color.clear.overlay { art }.clipShape(EmberPlateShape(cut: cut * 0.8)).padding(5)
-                EmberRibbon(text: title, size: CGSize(width: size.width + 8, height: band), letters: wide ? 24 : 18).offset(y: -size.height * 0.07)
+            let size = CGSize(width: proxy.size.width - 6, height: proxy.size.height - 7), shape = EmberPlateShape(slant: wide ? 16 : 11)
+            ZStack {
+                shape.fill(Color(hex: 0x9A2260)).offset(x: 5, y: 6)
+                shape.stroke(Color(hex: EmberStyle.ink), lineWidth: 5.5)
+                Color(hex: EmberStyle.night).overlay { art }
+                    .overlay(LinearGradient(stops: [.init(color: Color(hex: EmberStyle.ink, opacity: 0), location: 0.4), .init(color: Color(hex: EmberStyle.ink, opacity: 0.92), location: 1)], startPoint: .top, endPoint: .bottom)).clipShape(shape)
+                shape.stroke(EmberStyle.edge(false), lineWidth: 2.4)
             }
+            .overlay { EmberPanelWords(title: title, size: wide ? 34 : 25, room: size.width - 24) }
             .frame(width: size.width, height: size.height)
         }
     }
 }
 
-/// A person by their letter, in a small arch of their chair's enamel. An empty chair is the arch alone.
+/// A person by their letter, on a small plate of their chair's colour. An empty chair is the edge alone.
 struct EmberSeat: View {
     let initial: String?
     let seat: Int
     let size: CGFloat
 
     var body: some View {
-        let arch = EmberArch()
+        let slant = size * 0.16, color = [EmberStyle.magenta, EmberStyle.cyan, EmberStyle.gold, 0x9A6BFF] as [UInt32]
         if let initial {
-            arch.fill(EmberStyle.brassFill).background { arch.stroke(Color(hex: EmberStyle.ink), lineWidth: 3) }
-                .overlay { arch.fill(EmberStyle.blend([[0xB52A18, 0x5A120C], [0x1B7A88, 0x0A3540], [0x6B4AA0, 0x2C1B4C], [0x1E7A43, 0x0B3A20]][abs(seat) % 4])).padding(size * 0.1) }
-                .overlay { EmberInk(text: initial, size: size * 0.46, edge: 0.08, room: size * 0.66).offset(y: size * 0.04) }
+            EmberPlate(slant: slant, edge: Color(hex: color[abs(seat) % 4]), line: max(1.6, size * 0.06)).overlay { EmberInk(text: initial, size: size * 0.66, edge: 0, room: size * 0.66) }
         } else {
-            arch.fill(Color(hex: 0x05030A, opacity: 0.45)).overlay { arch.stroke(Color(hex: 0xE0A244, opacity: 0.55), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])) }
+            EmberPlateShape(slant: slant).fill(Color(hex: EmberStyle.ink, opacity: 0.5)).overlay { EmberPlateShape(slant: slant).stroke(Color(hex: EmberStyle.lilac, opacity: 0.7), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])) }
         }
     }
 }
 
-/// The deck's name on its page, on the plate's ribbon.
+/// The deck's name on its page.
 struct EmberDeckName: View {
     let text: String
 
     var body: some View {
-        GeometryReader { proxy in EmberRibbon(text: text, size: CGSize(width: min(proxy.size.width, 360), height: 64), letters: 26).frame(width: proxy.size.width) }
-            .frame(height: 64).accessibilityElement(children: .ignore).accessibilityLabel(text)
+        GeometryReader { proxy in EmberHeadline(text: text, size: 44, room: proxy.size.width, lean: -2).frame(height: proxy.size.height, alignment: .bottomLeading) }
+            .frame(height: 68).accessibilityElement(children: .ignore).accessibilityLabel(text)
     }
 }

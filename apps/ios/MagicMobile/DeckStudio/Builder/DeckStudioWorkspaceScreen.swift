@@ -1100,7 +1100,7 @@ struct DeckStudioWorkspaceScreen: View {
                         Section {
                             // The commander is one line, not a card beside a hole.
                             if cardLayout == "Grid", group.title != "Commander", LookSkin.look == .ember {
-                                LazyVGrid(columns: EmberCardPlate.columns, alignment: .leading, spacing: 8) { ForEach(group.rows) { plateTile($0, issues: check.issues(for: $0.id)) } }
+                                LazyVGrid(columns: EmberDeckCard<EmptyView>.columns, alignment: .leading, spacing: 12) { ForEach(group.rows) { plateTile($0, issues: check.issues(for: $0.id)) } }
                             } else if cardLayout == "Grid", group.title != "Commander" {
                                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 11, alignment: .top)], alignment: .leading, spacing: 11) {
                                     ForEach(group.rows) { gridTile($0, issues: check.issues(for: $0.id)) }
@@ -1167,13 +1167,12 @@ struct DeckStudioWorkspaceScreen: View {
                      tap: { if selecting { toggleSelection(row.id) } else { inspect(row) } })
             .binderContextMenu(enabled: !selecting) { cardActions(row) }
     }
-    /// The same card where a deck's cards are plates (Ember).
+    /// The same card on a hard shadow, four to a row (Ember).
     private func plateTile(_ row: NativeDeckRow, issues: [DeckStudioPreflight.Issue]) -> some View {
-        let card = metadata?.card(named: row.cardName)
-        return BinderGuardedButton { if selecting { toggleSelection(row.id) } else { inspect(row) } } label: {
-            EmberCardPlate(card: .init(name: row.cardName, colors: card?.colors ?? card?.colorIdentity ?? [], cost: card?.manaCost, creature: card?.types?.contains("CREATURE") == true,
-                                       legendary: card?.typeLine?.contains("Legendary") == true),
-                           quantity: row.quantity, noted: !issues.isEmpty, chosen: selecting ? selection.contains(row.id) : nil, art: .exact(row.printing))
+        BinderGuardedButton { if selecting { toggleSelection(row.id) } else { inspect(row) } } label: {
+            EmberDeckCard(quantity: row.quantity, noted: !issues.isEmpty, chosen: selecting ? selection.contains(row.id) : nil) {
+                DeckStudioCardImageTile(name: row.cardName, card: metadata?.card(named: row.cardName), art: .exact(row.printing))
+            }
         }
         .buttonStyle(BrandPressStyle())
         .accessibilityLabel(selecting ? "\(row.cardName), quantity \(row.quantity)" : "Inspect \(row.cardName), quantity \(row.quantity)")
