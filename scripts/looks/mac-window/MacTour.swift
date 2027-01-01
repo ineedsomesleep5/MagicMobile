@@ -5,7 +5,11 @@ import UIKit
     static let env = ProcessInfo.processInfo.environment
     static var out: String { env["MAC_OUT"] ?? NSTemporaryDirectory() }
     static var size: CGSize { let p = (env["MAC_SIZE"] ?? "440x956").split(separator: "x").compactMap { Double($0) }; return CGSize(width: p[0], height: p[1]) }
-    static var insets: UIEdgeInsets { size.width > size.height ? UIEdgeInsets(top: 0, left: 62, bottom: 21, right: 62) : UIEdgeInsets(top: 62, left: 0, bottom: 34, right: 0) }
+    /// `MAC_INSETS=20,0`: the top and bottom of a phone without a notch.
+    static var insets: UIEdgeInsets {
+        if let own = env["MAC_INSETS"]?.split(separator: ",").compactMap({ Double($0) }), own.count == 2 { return UIEdgeInsets(top: own[0], left: 0, bottom: own[1], right: 0) }
+        return size.width > size.height ? UIEdgeInsets(top: 0, left: 62, bottom: 21, right: 62) : UIEdgeInsets(top: 62, left: 0, bottom: 34, right: 0)
+    }
     static func log(_ s: String) { FileHandle.standardError.write(Data((s + "\n").utf8)) }
     static func start() {
         guard env["MAC_OUT"] != nil else { return }
