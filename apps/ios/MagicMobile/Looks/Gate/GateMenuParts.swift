@@ -352,12 +352,12 @@ struct GateTabBar: View {
         .padding(.horizontal, 12)
         .frame(height: ArenaBottomBar.height)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.24), value: selected)
-        // On Home the steps run down into the dark behind it.
+        // On Home the steps run down into the dark behind it. It keeps its stone until the doors have opened on them.
         .background {
-            if selected != .home {
-                Image("gate-foot").resizable().background(GateStyle.foot)
-                    .padding(.top, -8).ignoresSafeArea(edges: [.bottom, .horizontal]).allowsHitTesting(false)
-            }
+            Image("gate-foot").resizable().background(GateStyle.foot)
+                .padding(.top, -8).ignoresSafeArea(edges: [.bottom, .horizontal]).allowsHitTesting(false)
+                .opacity(selected == .home ? 0 : 1)
+                .animation(reduceMotion ? nil : selected == .home ? .easeOut(duration: 0.14).delay(LookManner.stone.page * 0.6) : .easeOut(duration: 0.1), value: selected)
         }
     }
 }

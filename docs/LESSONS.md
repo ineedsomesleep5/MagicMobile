@@ -39,6 +39,12 @@ In the rank-up the old badge left on the new one's spring (damping 0.55). While 
 stood there alone at full strength, in every look. It can't be seen in a still picture, `ImageRenderer` or a Catalyst copy (`drawHierarchy`): only in the simulator's film. What leaves gets its own
 `.easeOut` (`.asymmetric(insertion:removal:)`), and a view with filters, shadows and overlays a `.compositingGroup()` under its transition so that it fades as one picture.
 
+## What hangs on a view that draws nothing never runs (2027-01-01)
+
+`content(nil).background { loader }` with a `content` that returns nothing for nil has no view to hang the loader on: The Gate's Profile niche waited for a picture nobody was
+fetching, on phones too, and passed for "the Simulator can't cut figures out" in every photo. Put the content in a `ZStack`. An empty place in a photo is a fault until the
+fallback has been seen working.
+
 ## A page that is left goes behind the ground (2027-01-01)
 
 SwiftUI moves a view that is being removed from a `ZStack` behind everything else at its depth. The menus' pages and their ground lay at the same depth, so in every look the old page was
