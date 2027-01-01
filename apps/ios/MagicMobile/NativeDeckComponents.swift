@@ -57,7 +57,7 @@ struct NativeDeckManaCost: View {
                 } else if ["W", "U", "B", "R", "G", "C"].contains(symbol) {
                     ManaSymbolView(symbol: symbol, size: 19)
                 } else {
-                    Text(symbol).font(.system(size: 11, weight: .bold, design: .rounded))
+                    Text(symbol).font(.board(11, .bold, design: .rounded))
                         .foregroundStyle(.black).frame(minWidth: 19, minHeight: 19)
                         .padding(.horizontal, symbol.count > 1 ? 3 : 0)
                         .background(Color.gray.opacity(0.7), in: Capsule())

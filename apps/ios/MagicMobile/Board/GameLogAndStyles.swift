@@ -229,7 +229,7 @@ struct CompactActionFace<Label: View>: View {
 
     var body: some View {
         label
-            .font(.system(size: style.isPrimary ? 15 : 13, weight: .black, design: .rounded))
+            .font(.board(style.isPrimary ? 15 : 13, .black, design: .rounded))
             .foregroundStyle(.white.opacity(isEnabled ? 1 : 0.55))
             .lineLimit(1)
             .minimumScaleFactor(0.7)

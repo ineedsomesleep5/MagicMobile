@@ -102,7 +102,7 @@ struct CardTile: View {
             if !showcase && !lookPrinted && !ignoreTappedRotation && card.showsPowerToughness && card.tokenCopySourceName == nil,
                let power = card.displayPower, let toughness = card.displayToughness {
                 Text("\(power)/\(toughness)")
-                    .font(.system(size: 10, weight: .black))
+                    .font(.board(10, .black))
                     .foregroundStyle(.black)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 2)
@@ -300,9 +300,9 @@ struct CardCounterBadgeStrip: View {
                 // Shrinks rather than wraps when a caller caps the strip's width.
                 HStack(spacing: 2) {
                     Text(badge.label)
-                        .font(.system(size: max(cardWidth * 0.065, 5.5), weight: .black))
+                        .font(.board(max(cardWidth * 0.065, 5.5), .black))
                     Text("\(badge.count)")
-                        .font(.system(size: max(cardWidth * 0.083, 6.5), weight: .black))
+                        .font(.board(max(cardWidth * 0.083, 6.5), .black))
                 }
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .foregroundStyle(.white)
@@ -377,7 +377,7 @@ struct XmageCardIconStrip: View {
             }
             if icons.count > visibleIcons.count {
                 Text("+\(icons.count - visibleIcons.count)")
-                    .font(.system(size: max(cardWidth * 0.08, 6), weight: .black))
+                    .font(.board(max(cardWidth * 0.08, 6), .black))
                     .foregroundStyle(MagicPalette.iron)
                     .frame(width: iconSize, height: iconSize)
                     .background(MagicPalette.antiqueGold.opacity(0.9), in: Circle())
@@ -403,9 +403,9 @@ struct TargetingStatusPill: View {
                 .font(.system(size: 12, weight: .black))
             VStack(alignment: .leading, spacing: 1) {
                 Text("Choose a glowing target")
-                    .font(.system(size: 11, weight: .black))
+                    .font(.board(11, .black))
                 Text("\(count) eligible target\(count == 1 ? "" : "s")")
-                    .font(.system(size: 8, weight: .bold))
+                    .font(.board(8, .bold))
                     .opacity(0.75)
             }
         }
@@ -542,7 +542,7 @@ struct TokenCopyCardFace: View {
                 .offset(x: frame.art.minX, y: frame.art.minY)
 
             Text(card.card.typeLine.isEmpty ? "Token" : card.card.typeLine)
-                .font(.plaque(frame.typeFontSize, .bold))
+                .font(.rules(frame.typeFontSize, .bold, plaque: true))
                 .foregroundStyle(MagicPalette.iron.opacity(0.85))
                 .lineLimit(1).minimumScaleFactor(0.5)
                 .padding(.horizontal, max(width * 0.03, 2))
@@ -558,7 +558,7 @@ struct TokenCopyCardFace: View {
             if frame.showsRules && !rules.isEmpty {
                 let area = frame.rulesArea(showsPowerToughness: card.showsPowerToughness)
                 GameRulesText(source: rules, cardName: card.card.name, symbolSize: frame.rulesFontSize)
-                    .font(.plaque(frame.rulesFontSize, .medium))
+                    .font(.rules(frame.rulesFontSize, .medium, plaque: true))
                     .foregroundStyle(MagicPalette.iron)
                     .lineLimit(frame.rulesLineLimit(showsPowerToughness: card.showsPowerToughness))
                     .frame(width: area.width, height: area.height, alignment: .topLeading)
@@ -569,7 +569,7 @@ struct TokenCopyCardFace: View {
             if card.showsPowerToughness, let power = card.displayPower, let toughness = card.displayToughness {
                 let box = frame.powerToughnessBox
                 Text("\(power)/\(toughness)")
-                    .font(.system(size: frame.powerToughnessFontSize, weight: .black))
+                    .font(.board(frame.powerToughnessFontSize, .black))
                     .foregroundStyle(MagicPalette.iron)
                     .lineLimit(1).minimumScaleFactor(0.5)
                     .frame(width: box.width, height: box.height)
@@ -581,7 +581,7 @@ struct TokenCopyCardFace: View {
             let slot = frame.tagSlot
             if showsTag {
             Text(TokenCopyPresentation.tag(source: source, cardWidth: width))
-                .font(.system(size: frame.tagFontSize, weight: .black))
+                .font(.board(frame.tagFontSize, .black))
                 .tracking(0.3)
                 .foregroundStyle(MagicPalette.antiqueGold)
                 .lineLimit(1).minimumScaleFactor(0.6)

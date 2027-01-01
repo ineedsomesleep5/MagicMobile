@@ -124,7 +124,7 @@ struct InkDeckHero: View {
     var body: some View {
         // The black over the clock is as deep as the deepest status bar: the page doesn't say how deep this one is.
         InkPoster(title: "", commander: model.commander, colors: model.colors, printing: model.art,
-                  size: CGSize(width: size.width, height: size.height * 0.63), top: 108, above: 56) { EmptyView() }
+                  size: CGSize(width: size.width, height: size.height * 0.84), top: 108, above: 56) { EmptyView() }
             .frame(width: size.width, height: size.height, alignment: .top)
     }
 }

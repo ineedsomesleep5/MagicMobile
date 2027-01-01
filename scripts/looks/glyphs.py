@@ -235,9 +235,11 @@ UNIT = 0.5  # of Phosphor's 256 box, so that a full icon stands as tall as a sys
 def box(svg, turned):
     """Left and right edge of the drawing in its 256 box."""
     turn = ["-rotate", "90", "-repage", "256x256+0+0"] if turned else []
-    got = subprocess.run(["magick", "-background", "white", "-density", "96", str(svg), "-flatten", *turn, "-trim", "-format", "%X %w %W", "info:"],
-                         capture_output=True, text=True, check=True).stdout.split()
+    # The drawings are in "currentColor", which ImageMagick paints white on our white.
+    got = subprocess.run(["magick", "-background", "white", "-density", "96", "svg:-", "-flatten", *turn, "-trim", "-format", "%X %w %W", "info:"],
+                         input=svg.read_text().replace("currentColor", "#000000"), capture_output=True, text=True, check=True).stdout.split()
     scale = 256 / float(got[2])
+    assert float(got[1]) * scale > 20, f"{svg} measures as nothing"
     return float(got[0]) * scale, (float(got[0]) + float(got[1])) * scale
 
 
@@ -279,6 +281,7 @@ def write(job):
 
 def main():
     assets = pathlib.Path(sys.argv[1])
+    if not (assets / "regular/x.svg").exists(): sys.exit(f"{assets} is not Phosphor's assets folder")
     if OUT.exists(): shutil.rmtree(OUT)
     OUT.mkdir(parents=True)
     (OUT / "Contents.json").write_text('{\n  "info" : { "author" : "xcode", "version" : 1 }\n}\n')

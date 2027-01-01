@@ -234,12 +234,12 @@ struct EmoteBubble: View {
                 .foregroundStyle(MagicPalette.oxblood)
             if let name {
                 Text("\(name):")
-                    .font(.system(size: 13, weight: .heavy, design: .rounded))
+                    .font(.board(13, .heavy, design: .rounded))
                     .foregroundStyle(MagicPalette.oxblood)
                     .fixedSize()
             }
             Text(emote.text)
-                .font(.system(size: 15, weight: .heavy, design: .rounded))
+                .font(.board(15, .heavy, design: .rounded))
                 .foregroundStyle(Color(red: 0.16, green: 0.11, blue: 0.08))
                 .fixedSize()
         }
@@ -299,7 +299,7 @@ struct EmotePicker: View {
                         done()
                     } label: {
                         Label(emote.text, sign: emote.symbol)
-                            .font(.system(size: 14, weight: .heavy, design: .rounded))
+                            .font(.board(14, .heavy, design: .rounded))
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(CompactActionButtonStyle(isPrimary: false))
@@ -516,7 +516,7 @@ struct TableChatPanel: View {
                             ForEach(GameEmote.allCases) { emote in
                                 Button { center.say(emote, in: snapshot) } label: {
                                     Label(emote.text, sign: emote.symbol)
-                                        .font(.system(size: 13, weight: .heavy, design: .rounded))
+                                        .font(.board(13, .heavy, design: .rounded))
                                         .padding(.horizontal, 10).frame(minHeight: 36)
                                 }
                                 .buttonStyle(CompactActionButtonStyle(isPrimary: false))

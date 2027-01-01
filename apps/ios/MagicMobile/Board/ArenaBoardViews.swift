@@ -1489,7 +1489,7 @@ struct ShowcaseAbility: View {
             VStack(alignment: .leading, spacing: 2 * unit) {
                 Text(model.name).font(ArenaMenuStyle.title(type(14, least: 10))).lineLimit(1).minimumScaleFactor(0.65)
                     .foregroundStyle(ArenaMenuStyle.onArt).shadow(color: ink.ground, radius: 3)
-                Text(model.kind).font(.system(size: min(15, type(10.5, least: 8)), weight: .semibold)).foregroundStyle(ink.accent).lineLimit(1)
+                Text(model.kind).font(.board(min(15, type(10.5, least: 8)), .semibold)).foregroundStyle(ink.accent).lineLimit(1)
                 // A short ability takes the room in larger words.
                 let words = type(model.text.count < 90 ? 15.5 : 13, least: 9)
                 GameRulesText(source: PromptDisplayText.clean(model.text), symbolSize: words)

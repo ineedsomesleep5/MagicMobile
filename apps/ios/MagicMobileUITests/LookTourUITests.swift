@@ -116,6 +116,8 @@ final class LookTourUITests: XCTestCase {
             touch(hard); Thread.sleep(forTimeInterval: 1)
             XCTAssertTrue(hard.isSelected, "\(look): the level is chosen")
             capture("\(look) page play after choosing")
+        case "play-tables":
+            XCTAssertTrue(app.buttons["menu.settings"].isHittable, "\(look): Tables has its head")
         case "deck", "rankedHall", "profile", "draft", "collection", "leaderboard", "public-ManaFiend": scrolled()
         case "learn-table":
             // The walkthrough draws the table, its button and the look's cards.
@@ -128,7 +130,8 @@ final class LookTourUITests: XCTestCase {
         case "draft-pack", "draft-keep":
             // A tap tears the 3D pack; its cards fly to their places.
             let pack = app.descendants(matching: .any)["draft.pack"].firstMatch
-            guard pack.waitForExistence(timeout: 6) else { return XCTFail("\(look): no pack to open") }
+            // The page before stays until this draft is made up, which a busy machine takes its time over.
+            guard pack.waitForExistence(timeout: 25) else { return XCTFail("\(look): no pack to open") }
             touch(pack); Thread.sleep(forTimeInterval: 0.7)
             capture("\(look) page \(page) tearing"); Thread.sleep(forTimeInterval: 3.5)
             capture("\(look) page \(page) open")

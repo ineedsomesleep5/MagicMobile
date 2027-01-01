@@ -1674,3 +1674,15 @@ contradicting one.
   (unsigned AgoraRtcKit).
   Where: `PerformanceAwareness.swift`, `AmbientMotion.swift`, `BrandUI.swift`, `TavernRoomBackdrop.swift`,
   `OnDeviceRootView.swift`, `Ranked/SeasonPassViews.swift`.
+
+- **Looks' icons lay over the words beside them (2026-12-31).** `scripts/looks/glyphs.py` measures each Phosphor drawing with ImageMagick to set the
+  symbol's margins. The drawings are in `currentColor`, which ImageMagick paints white, so on white every icon measured as nothing and all 438
+  symbol files said they were 18 units wide: the icon still draws whole, but a `Label` and a round button lay it out as a sliver. A picture of the
+  symbols alone looks perfect; check them in a `Label`. The script now stops on an empty drawing and `LookGlyphTests` reads every file's width.
+- **A page over Home still counted as Home (2026-12-31).** `isHome` stays true while the Play panel is open, so Tables had no title bar in the new
+  looks. Test for `playPanel` as well before hiding anything because of `isHome`.
+- **Fixed system sizes are for icons.** `.font(.system(size:))` on words shows Apple's letters in every look; write `.font(.board(size, weight))`
+  (`Looks/LookFonts.swift`), which is the system's in Classic only. The named styles (`.caption`, `.headline`) already switch.
+- **GitHub's Macs: "The job was not acquired by Runner" shows as `cancelled`.** Nothing ran; run that shard again. In zsh write `"${C}:refs/heads/x"`,
+  a bare `$C:refs` loses letters to a modifier.
+  Where: `scripts/looks/glyphs.py`, `OnDeviceRootView.swift`, `Menus/ArenaTables.swift`, `Looks/LookFonts.swift`.

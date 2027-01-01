@@ -378,7 +378,7 @@ struct GamePerformanceSheet: View {
                 .environment(\.arenaPanelClose, { dismiss() })
             ScrollView {
                 Text(report)
-                    .font(.system(size: 13, design: .monospaced))
+                    .font(.board(13, design: .monospaced))
                     .foregroundStyle(ArenaMenuStyle.text)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
@@ -593,7 +593,7 @@ struct PhaseStopsGrid: View {
             // In the Arena look the grid speaks for itself (AGENTS.md: no helper text); off, it says why nothing stops.
             if !arena || !enabled {
                 Text(explanation)
-                    .font(arena ? ArenaMenuStyle.font(14, .medium) : .system(size: 13, design: .serif))
+                    .font(arena ? ArenaMenuStyle.font(14, .medium) : .board(13, design: .serif))
                     .foregroundStyle(arena ? ArenaMenuStyle.dim : TavernPalette.parchment.opacity(0.75))
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.bottom, 12)
@@ -655,7 +655,7 @@ private struct PhaseStopRow: View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Text(step.title)
-                    .font(arena ? .system(size: 16, weight: .medium) : .plaque(15, .semibold))
+                    .font(arena ? .board(16, .medium) : .plaque(15, .semibold))
                     .foregroundStyle(arena ? ArenaMenuStyle.text : TavernPalette.parchment)
                     .lineLimit(1).minimumScaleFactor(0.75)
                 Spacer(minLength: 8)

@@ -306,7 +306,7 @@ struct FriendConversationView: View {
 /// Send: the Ember button as a round mark beside the field, the quiet glass while there is nothing to send.
 private struct FriendSendStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        ArenaButtonFace(label: configuration.label, font: .system(size: 18, weight: .bold), pressed: configuration.isPressed, pad: 0, glow: 0.6)
+        ArenaButtonFace(label: configuration.label, font: .board(18, .bold), pressed: configuration.isPressed, pad: 0, glow: 0.6)
             .frame(width: 48, height: 48)
     }
 }

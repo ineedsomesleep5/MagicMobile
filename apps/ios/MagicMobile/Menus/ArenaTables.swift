@@ -20,7 +20,8 @@ struct TablesPage: View {
 
     var body: some View {
         ZStack {
-            PageGround(page: .tables)
+            // A look's ground already stands behind the whole page, its head included.
+            if LookSkin.look == .today { PageGround(page: .tables) }
             if let picking {
                 ArenaTableDeckPicker(model: model, table: picking, compact: compact) { self.picking = nil }
             } else {

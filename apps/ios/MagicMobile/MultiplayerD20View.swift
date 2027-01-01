@@ -555,7 +555,7 @@ private struct ArenaRollValue: View {
     var body: some View {
         // A "?" until the seat has rolled.
         Text(value.map(String.init) ?? "?")
-            .font(.system(size: size * 0.46, weight: .bold))
+            .font(.board(size * 0.46, .bold))
             .monospacedDigit()
             .foregroundStyle(Color.white.opacity(value == nil ? 0.6 : 1))
             .frame(width: size, height: size)

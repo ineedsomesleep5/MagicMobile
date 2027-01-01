@@ -169,13 +169,13 @@ struct AIWaitFallbackControls: View {
             } else {
             VStack(spacing: 7) {
                 Text(wait.title.uppercased())
-                    .font(.system(size: 8, weight: .black))
+                    .font(.board(8, .black))
                     .foregroundStyle(wait.kind == .snapshotStale || wait.kind == .manualReconnectAvailable ? MagicPalette.warningAmber : MagicPalette.arcaneBlue)
                 Text("\(Int(elapsed))s")
                     .font(.plaque(18, .black))
                     .foregroundStyle(.white)
                 Text(wait.detail)
-                    .font(.system(size: 8, weight: .bold))
+                    .font(.board(8, .bold))
                     .foregroundStyle(.white.opacity(0.62))
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
@@ -438,14 +438,14 @@ struct AttachmentNameTab: View {
                 .font(.system(size: max(7, height * 0.5), weight: .bold))
                 .foregroundStyle(MagicPalette.antiqueGold)
             Text(card.card.name)
-                .font(.system(size: max(7, height * 0.58), weight: .heavy))
+                .font(.board(max(7, height * 0.58), .heavy))
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             Spacer(minLength: 0)
             if more > 0 {
                 Text("+\(more)")
-                    .font(.system(size: max(7, height * 0.55), weight: .black))
+                    .font(.board(max(7, height * 0.55), .black))
                     .foregroundStyle(MagicPalette.antiqueGold)
             }
         }
@@ -499,7 +499,7 @@ struct SpectatorBar: View {
             VStack(alignment: .leading, spacing: 2) {
                 // Whose seat the bottom of the board shows while you watch.
                 Text(SpectatorSeatPresentation.title(snapshot))
-                    .font(.system(size: 16, weight: .black, design: .rounded))
+                    .font(.board(16, .black, design: .rounded))
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
@@ -552,7 +552,7 @@ struct GameSummaryPanel: View {
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(MagicPalette.antiqueGold.opacity(0.7), lineWidth: 1))
                     VStack(alignment: .leading, spacing: 1) {
                         Text("TOP ATTACKER")
-                            .font(.system(size: 10, weight: .black)).tracking(1.2)
+                            .font(.board(10, .black)).tracking(1.2)
                             .foregroundStyle(MagicPalette.antiqueGold)
                         Text(top.name)
                             .font(.subheadline.weight(.heavy)).foregroundStyle(.white)
@@ -560,7 +560,7 @@ struct GameSummaryPanel: View {
                     }
                     Spacer(minLength: 6)
                     Text("\(top.damage) dmg")
-                        .font(.system(size: 15, weight: .black, design: .rounded))
+                        .font(.board(15, .black, design: .rounded))
                         .foregroundStyle(MagicPalette.parchment)
                 }
                 .padding(8)
@@ -575,10 +575,10 @@ struct GameSummaryPanel: View {
     private func tile(value: String, label: String) -> some View {
         VStack(spacing: 2) {
             Text(value)
-                .font(.system(size: 22, weight: .black, design: .rounded))
+                .font(.board(22, .black, design: .rounded))
                 .foregroundStyle(victory ? MagicPalette.antiqueGold : MagicPalette.parchment)
             Text(label.uppercased())
-                .font(.system(size: 9, weight: .heavy)).tracking(0.8)
+                .font(.board(9, .heavy)).tracking(0.8)
                 .foregroundStyle(.white.opacity(0.62))
                 .lineLimit(2).multilineTextAlignment(.center)
                 .minimumScaleFactor(0.8)
@@ -639,7 +639,7 @@ struct BoardStackTray: View {
                     .frame(width: 24 + CGFloat(max(min(groups.count, 3) - 1, 0)) * 7, height: 32, alignment: .leading)
                     VStack(alignment: .leading, spacing: 1) {
                         Text("STACK · \(total)")
-                            .font(.system(size: 8, weight: .black)).tracking(0.6)
+                            .font(.board(8, .black)).tracking(0.6)
                             .foregroundStyle(MagicPalette.antiqueGold)
                         HStack(spacing: 3) {
                             // The name may truncate; the trigger count never does.
@@ -648,7 +648,7 @@ struct BoardStackTray: View {
                                 Text("×\(top.count)").foregroundStyle(MagicPalette.antiqueGold).fixedSize()
                             }
                         }
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.board(11, .bold))
                         .foregroundStyle(.white)
                     }
                     .frame(maxWidth: 118, alignment: .leading)
@@ -664,7 +664,7 @@ struct BoardStackTray: View {
                     Image(sign: "square.stack.3d.up")
                     Text("\(total)").monospacedDigit()
                 }
-                .font(.system(size: 15, weight: .semibold))
+                .font(.board(15, .semibold))
                 .foregroundStyle(MagicPalette.parchment.opacity(total > 0 ? 0.9 : 0.5))
                 .frame(minWidth: 44, minHeight: 44)
             }
@@ -700,7 +700,7 @@ struct FloatingZoneChip: View {
                 Image(sign: icon)
                     .font(.system(size: 10, weight: .bold))
                 Text("\(title) (\(count))")
-                    .font(.system(size: 10, weight: .black))
+                    .font(.board(10, .black))
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
@@ -755,7 +755,7 @@ struct LandscapePlayerSummary: View {
     var body: some View {
         let summary = CommanderHudSummary(player: player, opponentId: opponentId)
         VStack(alignment: .leading, spacing: 3) {
-            Text(name).font(.system(size: 11, weight: .bold)).lineLimit(1)
+            Text(name).font(.board(11, .bold)).lineLimit(1)
             // The portrait stands in for the heart; the column is narrow.
             HStack(spacing: 5) {
                 PlayerPortrait(player: player, size: 24, active: active, thinking: thinking)
@@ -766,7 +766,7 @@ struct LandscapePlayerSummary: View {
                         }
                     }
                 BoardLifeTotal(life: summary.life).id(player.playerId)
-                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .font(.board(22, .bold, design: .rounded))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .foregroundStyle(MagicPalette.antiqueGold)
@@ -774,9 +774,9 @@ struct LandscapePlayerSummary: View {
                     .accessibilityLabel("\(summary.life) life")
             }
             Text("Hand \(summary.handCount) · Lib \(summary.libraryCount)")
-                .font(.system(size: 9, weight: .semibold)).lineLimit(1)
+                .font(.board(9, .semibold)).lineLimit(1)
             Text("Tax \(summary.commanderTaxLabel) · Dmg \(summary.commanderDamageLabel)")
-                .font(.system(size: 9, weight: .semibold)).lineLimit(1)
+                .font(.board(9, .semibold)).lineLimit(1)
         }
         .foregroundStyle(MagicPalette.parchment)
         .padding(6)
@@ -815,7 +815,7 @@ struct GameLogAccessButton: View {
                 Image(sign: "list.bullet.rectangle")
                     .foregroundStyle(MagicPalette.antiqueGold)
                 Text("\(entryCount)")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.board(11, .semibold))
                     .monospacedDigit()
                     .lineLimit(1)
                     .foregroundStyle(MagicPalette.parchment.opacity(0.58))
@@ -842,9 +842,9 @@ struct ActionRejectionInlineView: View {
                 .font(.system(size: 13, weight: .black))
             VStack(alignment: .leading, spacing: 1) {
                 Text(notice.title)
-                    .font(.system(size: 9, weight: .black))
+                    .font(.board(9, .black))
                 Text(notice.message)
-                    .font(.system(size: 8, weight: .bold))
+                    .font(.board(8, .bold))
                     .foregroundStyle(.white.opacity(0.76))
                     .lineLimit(2)
                     .minimumScaleFactor(0.68)
@@ -852,7 +852,7 @@ struct ActionRejectionInlineView: View {
             Spacer(minLength: 2)
             if let recoveryTitle = notice.recoveryTitle {
                 Button(recoveryTitle, action: recoveryAction)
-                    .font(.system(size: 9, weight: .black))
+                    .font(.board(9, .black))
                     .foregroundStyle(.white)
                     .frame(minWidth: 44, minHeight: 44)
                     .background(MagicPalette.warningAmber.opacity(0.22), in: Capsule())
@@ -1334,7 +1334,7 @@ struct TavernRingLabel: ViewModifier {
     var pressed = false
     func body(content: Content) -> some View {
         content
-            .font(.system(size: 13, weight: .black))
+            .font(.board(13, .black))
             .foregroundStyle(TavernPalette.parchment)
             .frame(width: 34, height: 34)
             .background(
