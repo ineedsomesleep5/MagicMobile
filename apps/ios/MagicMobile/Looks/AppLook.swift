@@ -3,7 +3,7 @@ import Foundation
 /// The app's looks (docs/THEMES.md): one choice for the whole app, menus and board. Stored values are shared with Android and
 /// the web. `today` is the look the app has had since autumn 2026; it stays as it is.
 enum AppLook: String, CaseIterable, Identifiable, Sendable {
-    case today, modern, ink, arcana, tavern, observatory, gate
+    case today, modern, ink, arcana, tavern, ember, observatory, gate
 
     var id: String { rawValue }
     var title: String {
@@ -13,6 +13,7 @@ enum AppLook: String, CaseIterable, Identifiable, Sendable {
         case .ink: "Ink"
         case .arcana: "Arcana"
         case .tavern: "Tavern"
+        case .ember: "Ember"
         case .observatory: "Observatory"
         case .gate: "The Gate"
         }
@@ -22,7 +23,7 @@ enum AppLook: String, CaseIterable, Identifiable, Sendable {
     static let defaultValue = AppLook.today.rawValue
 
     /// The looks that are built. The picker shows only these, and a stored look that isn't built yet falls back to today's.
-    static let built: Set<AppLook> = [.today, .modern, .ink, .gate, .observatory, .tavern, .arcana]
+    static let built: Set<AppLook> = [.today, .modern, .ink, .gate, .observatory, .tavern, .arcana, .ember]
 
     static func resolved(_ stored: String?, built: Set<AppLook> = AppLook.built) -> AppLook {
         guard let look = stored.flatMap(AppLook.init(rawValue:)), built.contains(look) else { return .today }

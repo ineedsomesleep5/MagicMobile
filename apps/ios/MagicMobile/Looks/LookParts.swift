@@ -103,6 +103,7 @@ struct LookPermanent: View {
         case .arcana: ArcanaPermanent(model: model)
         case .tavern: InnPermanent(model: model)
         case .observatory: ObservatoryPermanent(model: model)
+        case .ember: EmberPermanent(model: model)
         case .gate: GatePermanent(model: model)
         default: ModernPermanent(model: model)
         }
@@ -138,6 +139,7 @@ struct LookPortrait: View {
         case .arcana: ArcanaPortrait(model: model)
         case .tavern: InnPortrait(model: model)
         case .observatory: ObservatoryPortrait(model: model)
+        case .ember: EmberPortrait(model: model)
         case .gate: GatePortrait(model: model)
         default: ModernPortrait(model: model)
         }
@@ -167,6 +169,7 @@ struct LookPile: View {
         case .arcana: ArcanaPile(model: model)
         case .tavern: InnPile(model: model)
         case .observatory: ObservatoryPile(model: model)
+        case .ember: EmberPile(model: model)
         case .gate: GatePile(model: model)
         default: ModernPile(model: model)
         }
@@ -212,6 +215,7 @@ struct LookPhase: View {
         case .arcana: ArcanaPhase(model: model)
         case .tavern: InnPhase(model: model)
         case .observatory: ObservatoryPhase(model: model)
+        case .ember: EmberPhase(model: model)
         case .gate: GatePhase(model: model)
         default: ModernPhase(model: model)
         }
@@ -245,6 +249,7 @@ struct LookBoardButton: View {
         case .arcana: ArcanaBoardButton(role: role, lit: lit, pressed: pressed, enabled: enabled, label: label)
         case .tavern: InnBoardButton(role: role, lit: lit, pressed: pressed, enabled: enabled, label: label)
         case .observatory: ObservatoryBoardButton(role: role, lit: lit, pressed: pressed, enabled: enabled, label: label)
+        case .ember: EmberBoardButton(role: role, lit: lit, pressed: pressed, enabled: enabled, label: label)
         case .gate: GateBoardButton(role: role, lit: lit, pressed: pressed, enabled: enabled, label: label)
         default: ModernBoardButton(role: role, lit: lit, pressed: pressed, enabled: enabled, label: label)
         }
@@ -263,6 +268,7 @@ struct LookBoardButtonLabel: View {
         case .arcana: ArcanaBoardButtonLabel(title: title, subtitle: subtitle)
         case .tavern: InnBoardButtonLabel(title: title, subtitle: subtitle)
         case .observatory: ObservatoryBoardButtonLabel(title: title, subtitle: subtitle)
+        case .ember: EmberBoardButtonLabel(title: title, subtitle: subtitle)
         case .gate: GateBoardButtonLabel(title: title, subtitle: subtitle)
         default: ModernBoardButtonLabel(title: title, subtitle: subtitle)
         }
@@ -290,6 +296,7 @@ struct LookTable: View {
         case .arcana: ArcanaTable(model: model)
         case .tavern: InnTable(model: model)
         case .observatory: ObservatoryTable(model: model)
+        case .ember: EmberTable(model: model)
         case .gate: GateTable(model: model)
         default: ModernTable(model: model)
         }
@@ -308,6 +315,7 @@ struct LookTableIcon: View {
         case .arcana: ArcanaTableIcon(symbol: symbol)
         case .tavern: InnTableIcon(symbol: symbol)
         case .observatory: ObservatoryTableIcon(symbol: symbol)
+        case .ember: EmberTableIcon(symbol: symbol)
         case .gate: GateTableIcon(symbol: symbol)
         default: ModernTableIcon(symbol: symbol)
         }

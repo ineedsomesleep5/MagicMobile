@@ -26,6 +26,7 @@ struct LookPanelHead: View {
         case .arcana: ArcanaPanelHead(model: model)
         case .tavern: InnPanelHead(model: model)
         case .observatory: ObservatoryPanelHead(model: model)
+        case .ember: EmberPanelHead(model: model)
         case .gate: GatePanelHead(model: model)
         default: ModernPanelHead(model: model)
         }
@@ -95,6 +96,7 @@ struct LookTableTile: View {
         case .arcana: ArcanaTableTile(model: model)
         case .tavern: InnTableTile(model: model)
         case .observatory: ObservatoryTableTile(model: model)
+        case .ember: EmberTableTile(model: model)
         case .gate: GateTableTile(model: model)
         default: ModernTableTile(model: model)
         }
@@ -146,6 +148,7 @@ struct LookDeckHero: View {
         case .arcana: ArcanaDeckHero(model: model, size: size)
         case .tavern: InnDeckHero(model: model, size: size)
         case .observatory: ObservatoryDeckHero(model: model, size: size)
+        case .ember: EmberDeckHero(model: model, size: size)
         case .gate: GateDeckHero(model: model, size: size)
         default: ModernDeckHero(model: model, size: size)
         }
@@ -187,6 +190,7 @@ struct LookCardRow: View {
         case .arcana: ArcanaCardRow(model: model)
         case .tavern: InnCardRow(model: model)
         case .observatory: ObservatoryCardRow(model: model)
+        case .ember: EmberCardRow(model: model)
         case .gate: GateCardRow(model: model)
         default: ModernCardRow(model: model)
         }

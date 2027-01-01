@@ -22,7 +22,7 @@ Design page (private): six looks and today's, with Home, a second deck, deck bui
 4. **Today** keeps its own views, untouched, behind the same switch.
 5. Because every part has one name in every look, a piece of one look can be put into another by changing one line. That is how pieces of today's look can move over later.
 
-6. **Animations are shared by all seven looks** (Caleb, 2026-12-31): one motion system, `docs/MOTION.md`. A look only hands it the tile that flies and the outline that glows.
+6. **Animations are shared by all the looks** (Caleb, 2026-12-31): one motion system, `docs/MOTION.md`. A look only hands it the tile that flies and the outline that glows.
 
 ## Order
 | Step | What | Done when |
@@ -48,6 +48,22 @@ Android and the web follow once Caleb has chosen: the kit's numbers and images a
 - 2026-12-31: animations shared, with their own agent (branch `claude/shared-motion`).
 - 2026-12-31: six looks designed through eight rounds with Caleb; approved layout on Ink and Modern; plan written.
 
+- 2027-01-01: **Ember**, the eighth look. Caleb on the night study: "I like the tavern one you made but I want you to full dive in this style". Tavern stays as it was.
+
+## Ember (2027-01-01)
+
+Everything is one thing: a dark plate with its corners cut, a thin metal rim in the card's colour, and the character stepping out over its upper edge. Cold moonlight
+against warm fire, one glowing seam, orange only for the one main action. It is not a darker Tavern: no carved wood, hanging signs, leather or acorns.
+
+- `EmberTile` paints a permanent as **one finished picture**, off the main thread, once for each state; a page's decks, events, modes and cards are the same picture
+  (`EmberPageTile`). About 60 ms to cut a figure (once an art) and 5 to 11 ms to paint a plate on a Mac. `EmberTileFace` keeps the last picture until the next is ready.
+- Who steps out: `EmberStand` lets only the head's piece over the plate's edge and keeps wings and staffs behind it, then asks `FigureFit.step`. 76 of our 177 commanders.
+- Who stands free (Home, a deck's page, Victory): `EmberStanding`, 130 of 177. An edge the art cuts must lie off the screen or under the ribbon, and a wing
+  tip cut at the top fades into the dark; a cut by the head means a large plate instead.
+- A deck's page (`EmberDeckPage`): how full it is, the curve as lit bars, every card a small plate. These three are asked for by name in `DeckStudioWorkspaceScreen`.
+- Nothing moves at rest but the seam and the candle (`EmberLights`: Core Animation opacity at 8 to 15 a second), and they stop with Reduce Motion, heat, low power and an idle table.
+- Its paintings are ours: `scripts/looks/ember_table.swift` makes the table, the seam and the candle; `ember-hall` and `ember-pit` are the designer's.
+
 ## How a look is built on iOS (2026-12-31)
 
 One choice, `magicmobile.look` (`Looks/AppLook.swift`), changes the board and every menu. `AppLook.built` lists the looks a player can pick;
@@ -69,7 +85,7 @@ its drawing never goes through the parts below.
 - The app decides what is on a page and what a touch does; a look only draws. Sounds, accessibility and test names stay in the app.
 - `Looks/LookPages.swift`: what a look lays out itself (Decks and the deck chooser, the head of Play, mode and level, the tops of Ranked and Profile, headings,
   rules). `Looks/<Name>/<Prefix>Pages.swift` draws them; `LookPlain.swift` stands in until it does. A deck is a different thing in each world: Tavern a leather
-  box with the art engraved in it, Observatory a world on an orbit, The Gate a gateway, Arcana a tarot card, Ink a comic panel, Modern a magazine cover.
+  box with the art engraved in it, Observatory a world on an orbit, The Gate a gateway, Arcana a tarot card, Ink a comic panel, Modern a magazine cover, Ember a plate its commander steps out of.
 - Fonts and where they come from: `docs/LOOK_SOURCES.md`.
 - A new page needs no work per look if it uses `ArenaMenuStyle` colours and fonts, `ArenaMenuStyle.veil` for soft fills, `well` for dark hollows, `onArt`
   for words over a dark foot of art, and the kit's buttons and controls. Never write `Color.white.opacity` or `.system(size:)` for words on a page.
@@ -85,7 +101,7 @@ its drawing never goes through the parts below.
   chooses, today's look shows full art and the new looks the print. Either way a card in the hand shows its cost once, down its left edge.
 - Piles stand upright, whole and side by side (`ArenaLayout.lookPortrait`); Modern keeps its steps. The opponent's name stands right of their portrait
   (`LookSeatName`).
-- A commander steps out of its portrait in Ink, Modern, Arcana, Observatory and The Gate, never in Tavern, and only when `FigureFit.Step` finds its head
+- A commander steps out of its portrait in Ink, Modern, Arcana, Ember, Observatory and The Gate, never in Tavern, and only when `FigureFit.Step` finds its head
   outside the frame, in one piece, with a clear and smooth edge. Else the plain portrait, which has to look finished too.
 - The draft's packs are the live 3D packs in every look (`LookPackStage`); a look draws only the stage under them.
 - In a game the looks show the printed card wherever a card is read as one, with the cost down its left edge in the hand (`LookCostStrip`). What the

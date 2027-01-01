@@ -31,6 +31,7 @@ struct LookAbilityCard: View {
         case .arcana: ArcanaAbilityCard(model: model)
         case .tavern: InnAbilityCard(model: model)
         case .observatory: ObservatoryAbilityCard(model: model)
+        case .ember: EmberAbilityCard(model: model)
         case .gate: GateAbilityCard(model: model)
         default: ModernAbilityCard(model: model)
         }
@@ -83,6 +84,7 @@ struct LookCardBack: View {
         case .arcana: ArcanaCardBack()
         case .tavern: InnCardBack()
         case .observatory: ObservatoryCardBack()
+        case .ember: EmberCardBack()
         case .gate: GateCardBack()
         default: ModernCardBack()
         }
@@ -110,6 +112,7 @@ struct LookDoor<Art: View>: View {
         case .arcana: ArcanaDoor(title: title, wide: wide, art: art)
         case .tavern: InnDoor(title: title, wide: wide, art: art)
         case .observatory: ObservatoryDoor(title: title, wide: wide, art: art)
+        case .ember: EmberDoor(title: title, wide: wide, art: art)
         case .gate: GateDoor(title: title, wide: wide, art: art)
         default: ModernDoor(title: title, wide: wide, art: art)
         }
@@ -149,6 +152,7 @@ struct LookSeat: View {
             case .arcana: ArcanaSeat(initial: initial, seat: seat, size: size)
             case .tavern: InnSeat(initial: initial, seat: seat, size: size)
             case .observatory: ObservatorySeat(initial: initial, seat: seat, size: size)
+            case .ember: EmberSeat(initial: initial, seat: seat, size: size)
             case .gate: GateSeat(initial: initial, seat: seat, size: size)
             default: ModernSeat(initial: initial, seat: seat, size: size)
             }
@@ -183,6 +187,7 @@ struct LookDeckName: View {
         case .arcana: ArcanaDeckName(text: text)
         case .tavern: InnDeckName(text: text)
         case .observatory: ObservatoryDeckName(text: text)
+        case .ember: EmberDeckName(text: text)
         case .gate: GateDeckName(text: text)
         default: ModernDeckName(text: text)
         }

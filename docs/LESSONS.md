@@ -7,6 +7,14 @@ lost time to a trap, or learned how a tool or service really behaves.
 Write an entry for what the next agent would otherwise rediscover. Skip what the code, a commit
 message or another doc already makes plain. Link to that doc instead.
 
+## A full board of drawn cards: one picture each (2027-01-01)
+
+Ember's plates have rims, ribbons, shadows and lit figures. As SwiftUI views forty of them would be thousands of layers; `EmberTile.paint` draws each into one image on a
+queue of its own and the view shows an `Image`. What made that work: the key names everything that changes the picture, the last picture of the same card stays until the
+next is ready, and light (playable, attacking) is a separate picture behind it, so a change of light redraws nothing. To judge such views on a Mac, `ImageRenderer` runs no
+`.task` and no `UIViewRepresentable`, so give the preview the same painter called directly. And a figure cut by the art's own edge looks wrong in the open: hide that edge off
+the screen or under something (`EmberStanding.place`), or keep the figure in its frame.
+
 ## Show what is ready; don't wait for what makes it nicer (2027-01-01)
 
 Four looks showed a commander only once Vision had cut out the figure, so the first page after a start had an empty head. `Patience.show` (`Looks/Modern/FigureFit.swift`)

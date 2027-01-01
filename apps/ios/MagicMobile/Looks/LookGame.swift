@@ -21,6 +21,7 @@ struct LookPanel: View {
             case .arcana: ArcanaPanel(kind: kind)
             case .tavern: InnPanel(kind: kind)
             case .observatory: ObservatoryPanel(kind: kind)
+            case .ember: EmberPanel(kind: kind)
             case .gate: GatePanel(kind: kind)
             default: ModernPanel(kind: kind)
             }
@@ -35,6 +36,7 @@ struct LookPanel: View {
         case .arcana: ArcanaPanel.outline(kind)
         case .tavern: InnPanel.outline(kind)
         case .observatory: ObservatoryPanel.outline(kind)
+        case .ember: EmberPanel.outline(kind)
         case .gate: GatePanel.outline(kind)
         default: ModernPanel.outline(kind)
         }
@@ -53,6 +55,7 @@ struct LookRow: View {
             case .arcana: ArcanaRow(state: state)
             case .tavern: InnRow(state: state)
             case .observatory: ObservatoryRow(state: state)
+            case .ember: EmberRow(state: state)
             case .gate: GateRow(state: state)
             default: ModernRow(state: state)
             }
@@ -72,6 +75,7 @@ struct LookTabFace: View {
             case .arcana: ArcanaTabFace()
             case .tavern: InnTabFace()
             case .observatory: ObservatoryTabFace()
+            case .ember: EmberTabFace()
             case .gate: GateTabFace()
             default: ModernTabFace()
             }
@@ -89,6 +93,7 @@ struct LookPlate: View {
             case .arcana: ArcanaPlate()
             case .tavern: InnPlate()
             case .observatory: ObservatoryPlate()
+            case .ember: EmberPlateFace()
             case .gate: GatePlateFace()
             default: ModernPlate()
             }
@@ -108,6 +113,7 @@ struct LookChip: View {
             case .arcana: ArcanaChip(on: on)
             case .tavern: InnChip(on: on)
             case .observatory: ObservatoryChip(on: on)
+            case .ember: EmberChip(on: on)
             case .gate: GateChip(on: on)
             default: ModernChip(on: on)
             }
@@ -134,6 +140,7 @@ struct LookSpinner: View {
             case .arcana: ArcanaSpinnerSign()
             case .tavern: InnSpinnerSign()
             case .observatory: ObservatorySpinnerSign()
+            case .ember: EmberSpinnerSign()
             case .gate: GateSpinnerSign()
             default: ModernSpinnerSign()
             }
@@ -189,6 +196,7 @@ struct LookSignals {
         case .arcana: ArcanaPanel.signals
         case .tavern: InnPanel.signals
         case .observatory: ObservatoryPanel.signals
+        case .ember: EmberPanel.signals
         case .gate: GatePanel.signals
         default: ModernPanel.signals
         }
@@ -327,8 +335,8 @@ extension BoardFXSurface {
             AnyView(LookPortrait(model: LookPortraitModel(player: player, name: player.displayName ?? "", diameter: diameter, viewer: false))
                 .frame(width: diameter, height: diameter).environment(\.look, look))
         }
-        // Every look's card is one upright shape; Ink's is cut, the others' corners are round.
-        surface.outline = { _, rect in look == .ink ? InkSlab().path(in: rect) : Path(roundedRect: rect, cornerRadius: rect.width * (look == .modern ? 0.04 : 0.07)) }
+        // Every look's card is one upright shape; Ink's is cut, Ember's is its plate, the others' corners are round.
+        surface.outline = { _, rect in look == .ink ? InkSlab().path(in: rect) : look == .ember ? EmberTile.outline(rect) : Path(roundedRect: rect, cornerRadius: rect.width * (look == .modern ? 0.04 : 0.07)) }
         surface.brightTable = look == .gate
         return surface
     }

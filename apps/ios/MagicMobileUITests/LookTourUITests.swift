@@ -21,6 +21,8 @@ final class LookTourUITests: XCTestCase {
     func testArcanaPages() { pages("arcana") }
     func testTavernBoards() { boards("tavern") }
     func testTavernPages() { pages("tavern") }
+    func testEmberBoards() { boards("ember") }
+    func testEmberPages() { pages("ember") }
     func testObservatoryBoards() { boards("observatory") }
     func testObservatoryPages() { pages("observatory") }
     func testGateBoards() { boards("gate") }
