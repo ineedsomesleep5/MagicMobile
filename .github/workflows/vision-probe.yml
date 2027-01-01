@@ -1,0 +1,28 @@
+name: Vision probe
+# Asks Vision in a simulator where the head in a picture is, and prints why it has no answer. By hand or by a push to ci/probe/<name>.
+on:
+  push:
+    branches: ['ci/probe/**']
+permissions:
+  contents: read
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
+jobs:
+  probe:
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          set -eu
+          xcrun -sdk iphonesimulator swiftc -O -target "$(uname -m)-apple-ios17.0-simulator" scripts/ci/vision_probe/main.swift \
+            apps/ios/MagicMobile/Looks/ArtFocus.swift apps/ios/MagicMobile/Looks/Modern/FigureFit.swift -o "$RUNNER_TEMP/probe"
+          device=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          found=[(d['name'],d['udid']) for r,v in json.load(sys.stdin)['devices'].items() if 'iOS' in r for d in v]
+          best=[u for n,u in found if n.endswith('Pro Max')] or [u for n,u in found if 'iPhone' in n]
+          print(best[-1])")
+          xcrun simctl boot "$device"; xcrun simctl bootstatus "$device" -b
+          xcrun simctl spawn "$device" "$RUNNER_TEMP/probe" $(find "$PWD/apps/ios/MagicMobile/Assets.xcassets" -name 'home-art-*.jpg' | head -3) 2>&1 | tee "$RUNNER_TEMP/out.txt"
