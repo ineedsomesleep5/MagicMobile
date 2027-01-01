@@ -297,6 +297,7 @@ struct GameCompletionOverlay: View {
     @State private var revealed = false
 
     @ViewBuilder var body: some View {
+        let _ = LookSkin.showResult()
         if arena {
             ArenaGameResultView(snapshot: snapshot, stats: stats, rankChange: rankChange, rankNote: rankNote, passGain: passGain, draftPrize: draftPrize,
                                 rematchTitle: rematchTitle, newGame: newGame, quitGame: quitGame)

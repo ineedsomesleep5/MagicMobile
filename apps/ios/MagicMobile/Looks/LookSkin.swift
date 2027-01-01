@@ -48,15 +48,25 @@ struct LookSkin {
     /// A light look turns to night while a game is played: its questions, sheets and panels stand over a dimmed table, where dark
     /// words can't be read. The result is a page again.
     private(set) static var night = false
+    /// The result of the game being played stands over its table.
+    private static var resultStands = false
 
-    static func use(_ look: AppLook, playing: Bool = false) {
-        let page = of(look), night = playing && page.light
+    /// `decided`: the game is over. Its last hit is still played at the table, so the night lasts until the result's page is there.
+    static func use(_ look: AppLook, playing: Bool = false, decided: Bool = false) {
+        if !playing || !decided { resultStands = false }
+        let page = of(look), night = playing && page.light && !resultStands
         // Before the guard: at launch the look is already the stored one.
         PackPaint.lettering = packFaces[look]
         guard look != self.look || night != self.night else { return }
         self.look = look
         self.night = night
         current = night ? page.atNight(look) : page
+    }
+
+    /// The result's page is being drawn.
+    static func showResult() {
+        resultStands = true
+        use(look, playing: true, decided: true)
     }
 
     /// The title face a booster's name is pressed in.
