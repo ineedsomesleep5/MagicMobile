@@ -53,7 +53,7 @@ struct InnResultGround: View {
             ZStack(alignment: .topLeading) {
                 InnStyle.night
                 ZStack(alignment: .topLeading) {
-                    InnRoom(width: size.width, lift: lift)
+                    InnRoom(width: size.width, lift: lift, lit: !lost)
                     ZStack(alignment: .topLeading) {
                         picture(box, zoom: zoom)
                             .scaleEffect(model.landed ? 1 : 1.06)

@@ -26,7 +26,14 @@ struct InnHome: View {
                 LinearGradient(colors: [InnStyle.night.opacity(0), InnStyle.night.opacity(0.62), InnStyle.night.opacity(0.5), InnStyle.night.opacity(0)], startPoint: .top, endPoint: .bottom)
                     .frame(width: size.width, height: 104).offset(y: plan.passTop - 26).allowsHitTesting(false)
                 if plan.mug {
-                    Image("inn-mug").resizable().frame(width: 100 * plan.zoom, height: 100 * plan.zoom).offset(x: 296.67 * plan.zoom, y: plan.y(480)).allowsHitTesting(false).accessibilityHidden(true)
+                    ZStack(alignment: .topLeading) {
+                        // Where it stands: dark under the foot, softer away from the fire.
+                        Ellipse().fill(.black.opacity(0.66)).frame(width: 62, height: 13).blur(radius: 3).offset(x: 20, y: 72)
+                        Ellipse().fill(.black.opacity(0.36)).frame(width: 78, height: 18).blur(radius: 8).offset(x: 24, y: 71)
+                        Inn3D(.mug, zoom: plan.zoom).scaleEffect(1 / plan.zoom, anchor: .topLeading)
+                    }
+                    .frame(width: 88, height: 88, alignment: .topLeading).scaleEffect(plan.zoom, anchor: .topLeading)
+                    .offset(x: 307 * plan.zoom, y: plan.y(481.5)).allowsHitTesting(false)
                 }
                 pass.frame(width: plan.passWidth, height: 52).lookArrive(1).offset(x: 22, y: plan.passTop)
                 table(plan).lookArrive(2)
