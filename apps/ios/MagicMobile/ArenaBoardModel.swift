@@ -295,7 +295,7 @@ struct ArenaLayout: Equatable {
         canvas: CGSize(width: 956, height: 440), landscape: true, hand: landscapeLayout.hand,
         opponentHand: CGPoint(x: 300, y: 27), opponentHandCard: CGSize(width: 32, height: 45), opponentHandPitch: 13,
         viewerMedallion: CGPoint(x: 84, y: 393), viewerMedallionDiameter: 60,
-        opponentMedallion: CGPoint(x: 383, y: 28), opponentMedallionDiameter: 52,
+        opponentMedallion: CGPoint(x: 383, y: 27), opponentMedallionDiameter: 44,
         viewerLibrary: CGPoint(x: 201, y: 404), viewerGraveyard: CGPoint(x: 147, y: 404), viewerPile: CGSize(width: 42, height: 59),
         viewerExile: CGPoint(x: 255, y: 404), opponentExile: CGPoint(x: 660, y: 30),
         opponentLibrary: CGPoint(x: 752, y: 30), opponentGraveyard: CGPoint(x: 706, y: 30), opponentPile: CGSize(width: 36, height: 50),
