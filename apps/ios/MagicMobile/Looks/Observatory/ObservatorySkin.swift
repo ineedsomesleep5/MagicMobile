@@ -84,15 +84,18 @@ struct ObservatoryGround: View {
 
     var body: some View {
         switch page {
-        case .home:
-            // Home hangs its own scene over this.
-            ObservatoryStyle.page
-        case .decks, .play, .tables, .ranked, .profile, .settings:
+        case .home, .decks, .play, .tables, .ranked, .profile, .settings:
             GeometryReader { proxy in
+                let onSide = proxy.size.width > proxy.size.height
                 ObservatoryStyle.page
                     .overlay(alignment: .top) {
-                        Image("observatory-sky").resizable().frame(width: proxy.size.width, height: max(proxy.size.height, proxy.size.width * 844 / 390))
+                        // Upright, Home hangs its own scene over this.
+                        if page != .home || onSide {
+                            Image("observatory-sky").resizable().frame(width: proxy.size.width, height: max(proxy.size.height, proxy.size.width * 844 / 390))
+                        }
                     }
+                    // On its side the dome's struts cross the whole page: in low light words stand clear of them.
+                    .overlay { if onSide { Color(hex: ObservatoryStyle.night).opacity(0.42) } }
                     .clipped()
             }
         case .draft, .room:

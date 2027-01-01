@@ -317,12 +317,15 @@ struct DeckStudioRootView: View {
 
     /// Every deck as its commander's art; the chosen one stands taller with Edit and Play under it.
     private func shelf(wide: Bool) -> some View {
-        let decks = visible, chosen = focused ?? selectedDeckID
+        let painted = LookSkin.look != .today, chosen = focused ?? selectedDeckID
+        // Two beside each other, the deck you play leads its kind: last of five, it stood alone on half an empty page.
+        let shelves = sections(visible).map { wide && painted ? Shelf(title: $0.title, decks: $0.decks.filter { $0.id == selectedDeckID } + $0.decks.filter { $0.id != selectedDeckID }) : $0 }
+        let decks = shelves.flatMap(\.decks)
         return ScrollViewReader { reader in
             ScrollView {
                 if decks.isEmpty { emptyLeaf }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: wide ? 2 : 1), spacing: 12, pinnedViews: wide ? [] : .sectionHeaders) {
-                    ForEach(sections(decks)) { section in
+                    ForEach(shelves) { section in
                         Section {
                             ForEach(section.decks) { entry in
                                 VStack(spacing: 10) {
@@ -336,7 +339,8 @@ struct DeckStudioRootView: View {
                             // with its buttons is nearly as high as the list there, and the heading lay over its picture.
                             if let title = section.title {
                                 SectionTitle(title: title, count: section.decks.count).padding(.vertical, 9)
-                                    .background { ArenaGlass.ground.padding(.horizontal, -16).mask(LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom)) }
+                                    // Ground for what scrolls under it; on a look's painted page it would be a box.
+                                    .background { if !painted { ArenaGlass.ground.padding(.horizontal, -16).mask(LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom)) } }
                             }
                         }
                     }

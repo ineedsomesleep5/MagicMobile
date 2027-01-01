@@ -3,8 +3,8 @@ import UIKit
 
 // MARK: Behind every page
 
-/// Ivory paper, lighter in the middle. On Home the lilies climb along both sides; on every other page they grow from its foot and thin
-/// out on the way up, so that lists stand on calm paper.
+/// Ivory paper, lighter in the middle. On an upright Home the lilies climb along both sides; on every other page they grow from its foot and
+/// thin out on the way up, so that lists stand on calm paper.
 struct ArcanaGround: View {
     let page: LookPage
 
@@ -13,33 +13,37 @@ struct ArcanaGround: View {
             Color(hex: ArcanaStyle.paper)
             switch page {
             case .home:
-                GeometryReader { proxy in ArcanaGarden(width: proxy.size.width).offset(y: -22 * proxy.size.width / 390) }
+                GeometryReader { proxy in
+                    if proxy.size.width > proxy.size.height { lilies(proxy.size) } else { ArcanaGarden(width: proxy.size.width).offset(y: -22 * proxy.size.width / 390) }
+                }
             case .decks, .play, .tables, .ranked, .profile, .draft, .room, .settings:
                 RadialGradient(colors: [Color(hex: 0xFFFDF8), Color(hex: 0xFFFDF8, opacity: 0)], center: UnitPoint(x: 0.5, y: 0.36), startRadius: 0, endRadius: 420)
-                GeometryReader { proxy in
-                    let width = min(proxy.size.width, proxy.size.height), tall = width * 651 / 390
-                    // A page with the foot bar hides the lowest hundred points.
-                    let low: CGFloat = page == .settings || page == .draft || page == .play || page == .room ? 0 : 76
-                    // These have lilies of their own at the top, and a long list below.
-                    let headed = page == .profile || page == .decks
-                    let garden = ArcanaGarden(width: width)
-                        .mask { LinearGradient(stops: [.init(color: .clear, location: headed ? 0.46 : 0.1), .init(color: .black.opacity(0.35), location: headed ? 0.62 : 0.5), .init(color: .black, location: 0.86)], startPoint: .top, endPoint: .bottom) }
-                    Group {
-                        if proxy.size.width > width + 1 {
-                            // On its side the lilies keep to both edges: whole, they would end in the middle of the page.
-                            HStack(spacing: 0) {
-                                garden.frame(width: width / 2, alignment: .leading).clipped()
-                                Spacer(minLength: 0)
-                                garden.frame(width: width / 2, alignment: .trailing).clipped()
-                            }
-                        } else { garden }
-                    }
-                    .frame(width: proxy.size.width).offset(y: proxy.size.height - tall - low).opacity(headed ? 0.42 : 0.55)
-                }
+                GeometryReader { proxy in lilies(proxy.size) }
             case .sheet, .choice:
                 Color.clear
             }
         }
+    }
+
+    private func lilies(_ size: CGSize) -> some View {
+        let width = min(size.width, size.height), tall = width * 651 / 390
+        // A page with the foot bar hides the lowest hundred points.
+        let low: CGFloat = [.settings, .draft, .play, .room].contains(page) ? 0 : 76
+        // These have lilies of their own at the top, and a long list below.
+        let headed = page == .profile || page == .decks
+        let garden = ArcanaGarden(width: width)
+            .mask { LinearGradient(stops: [.init(color: .clear, location: headed ? 0.46 : 0.1), .init(color: .black.opacity(0.35), location: headed ? 0.62 : 0.5), .init(color: .black, location: 0.86)], startPoint: .top, endPoint: .bottom) }
+        return Group {
+            if size.width > width + 1 {
+                // On its side the lilies keep to both edges: whole, they would end in the middle of the page.
+                HStack(spacing: 0) {
+                    garden.frame(width: width / 2, alignment: .leading).clipped()
+                    Spacer(minLength: 0)
+                    garden.frame(width: width / 2, alignment: .trailing).clipped()
+                }
+            } else { garden }
+        }
+        .frame(width: size.width).offset(y: size.height - tall - low).opacity(headed ? 0.42 : 0.55)
     }
 }
 

@@ -1,23 +1,26 @@
 import SwiftUI
 import UIKit
 
-/// What stands behind a page: the inn's oak wall under a carved beam, its planks in low light for a draft, one dark hide for sheets. Home
-/// paints its own room.
+/// What stands behind a page: the inn's oak wall under a carved beam, its planks in low light for a draft, one dark hide for sheets. Upright,
+/// Home paints its own room.
 struct InnGround: View {
     let page: LookPage
 
     var body: some View {
         GeometryReader { proxy in
+            let onSide = proxy.size.width > proxy.size.height
             ZStack(alignment: .top) {
                 InnStyle.night
                 switch page {
-                case .home: Color.clear
+                case .home where !onSide: Color.clear
                 case .draft:
                     // The counter's planks in low light, so cards and packs are the brightest things on it.
                     wall(CGSize(width: proxy.size.width, height: proxy.size.height + 120)).overlay(InnStyle.night.opacity(0.42)).offset(y: -120)
                 case .sheet, .choice:
                     // One dark hide, its upper edge catching the light.
                     InnHide(color: Color(hex: 0x57301F)).overlay { LinearGradient(colors: [InnStyle.night.opacity(0.1), InnStyle.night.opacity(0.62)], startPoint: .top, endPoint: .bottom) }
+                // On its side a phone has the menu's bar over these: the beam goes up behind it, and its rail ends the bar instead of crossing the page's name.
+                case .home, .decks, .tables, .ranked, .profile: wall(proxy.size, lift: onSide ? 40 : 0)
                 default: wall(proxy.size)
                 }
             }
@@ -25,8 +28,8 @@ struct InnGround: View {
     }
 
     /// The beam hides behind the status bar; a phone without a notch has less room for it.
-    private func wall(_ size: CGSize) -> some View {
-        let lift: CGFloat = size.height < 740 ? 28 : 0
+    private func wall(_ size: CGSize, lift more: CGFloat = 0) -> some View {
+        let lift = more > 0 ? more : size.height < 740 && size.width < size.height ? 28 : 0
         return Image("inn-wall").resizable()
             .frame(width: size.width, height: max(size.width * 844 / 390, size.height + lift))
             .offset(y: -lift)

@@ -404,7 +404,14 @@ struct NativeGameView: View {
     }
 
     var boardOverlayTransition: AnyTransition {
-        GameBoardMotion.reduced(accessibilityReduceMotion) ? .opacity : .scale.combined(with: .opacity)
+        let still = GameBoardMotion.reduced(accessibilityReduceMotion)
+        if LookSkin.look != .today { return .lookPanel(reduceMotion: still) }
+        return still ? .opacity : .scale.combined(with: .opacity)
+    }
+
+    /// The result is a whole page: it comes as the look's pages do, never grown out of a small picture in the middle of the board.
+    private var resultTransition: AnyTransition {
+        LookSkin.look == .today ? boardOverlayTransition : .lookPage(reduceMotion: GameBoardMotion.reduced(accessibilityReduceMotion), .over)
     }
 
     func clearBoardSelection() {
@@ -1186,7 +1193,7 @@ struct NativeGameView: View {
                         GameCompletionOverlay(snapshot: snapshot, stats: gameStats, newGame: newGame, quitGame: quitGame)
                             .environment(\.tavernBoard, isTavernBoard)
                             .environment(\.arenaBoard, isArenaBoard).environment(\.look, boardLook).environment(\.cardDesign, cardDesign)
-                            .transition(boardOverlayTransition)
+                            .transition(resultTransition)
                     }
                 }
                 .animation(GameBoardMotion.reduced(accessibilityReduceMotion) ? nil : .easeOut(duration: 0.35),

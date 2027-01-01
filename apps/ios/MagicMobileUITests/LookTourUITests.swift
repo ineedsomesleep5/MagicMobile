@@ -75,7 +75,7 @@ final class LookTourUITests: XCTestCase {
                 board("stack-response-prompt", "CARD_DESIGN=fullArt", as: "full art stack"),
                 board("opening-hand", "CARD_DESIGN=fullArt", as: "full art opening hand"),
                 board("victory", as: "victory first", 1.2), board("victory", as: "victory", 6), board("defeat", as: "defeat", 6),
-            ] + [("versus", 1.6), ("table", 1.9), ("turn", 1.2), ("theirs", 1.2), ("roll", 6), ("up", 4), ("down", 4), ("award", 3), ("reward", 3)].map {
+            ] + [("versus", 4), ("table", 4), ("turn", 1.2), ("theirs", 1.2), ("roll", 6), ("up", 4), ("down", 4), ("award", 3), ("reward", 3)].map {
                 // The moments round a game (docs/MOTION.md), each as it stands once it has arrived.
                 Step("moment \($0.0)", "moment:\($0.0)", $0.1)
             }
@@ -108,8 +108,9 @@ final class LookTourUITests: XCTestCase {
         let steps = [Step("normal-battlefield", "board:normal-battlefield", 7)]
             + ["crowded-battlefield", "stack-response-prompt", "ability-choice", "library-choice", "opening-hand", "zone-inspection", "full-hand-inspection"].map { Step($0, "board:" + $0) }
             + [Step("game settings", "board:normal-battlefield|MAGICMOBILE_PREVIEW_OPEN_MENU=1"), Step("victory", "board:victory", 6)]
-            + [("versus", 1.7), ("table", 1.9), ("turn", 1.2), ("roll", 6), ("up", 4)].map { Step("moment \($0.0)", "moment:\($0.0)", $0.1) }
-            + ["home", "decks", "play"].map { Step("page " + $0, "page:" + $0, 5) }
+            + [("versus", 4), ("table", 4), ("turn", 1.2), ("roll", 6), ("up", 4)].map { Step("moment \($0.0)", "moment:\($0.0)", $0.1) }
+            + ["home", "decks", "play", "play-ranked", "play-tables", "deck", "rankedHall", "profile", "friends", "public:ManaFiend", "settings", "learn", "draft:pack"]
+                .map { Step("page " + $0.replacingOccurrences(of: ":", with: "-"), "page:" + $0, 5) }
         start(look, steps)
         walk(look, steps, kind: " side") { _ in }
     }

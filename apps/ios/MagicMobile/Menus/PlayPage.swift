@@ -70,11 +70,13 @@ struct PlayScaffold<Hero: View, Words: View, Options: View, Foot: View>: View {
     private var heroBand: some View {
         ZStack(alignment: .bottomLeading) {
             art.id(art.key).transition(.opacity)
-                // On a new look's own ground the art fades into whatever is painted there.
+                // On a new look's own ground the art fades into whatever is painted there; on a light page before the name starts, which is dark ink.
                 .mask {
-                    LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: LookSkin.look == .today ? 1 : 0.62), .init(color: LookSkin.look == .today ? .black : .clear, location: 1)],
+                    let painted = LookSkin.look != .today, early = LookSkin.current.light && !compact
+                    LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: !painted ? 1 : early ? 0.4 : 0.62), .init(color: painted ? .clear : .black, location: early ? 0.76 : 1)],
                                    startPoint: .top, endPoint: .bottom)
                 }
+                .mask { if LookSkin.look == .today || compact { Color.black } else { LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing) } }
                 .overlay {
                     if LookSkin.look == .today {
                     LinearGradient(stops: [.init(color: ArenaGlass.ground.opacity(0.5), location: 0), .init(color: .clear, location: 0.26),
@@ -215,9 +217,9 @@ struct PlayModeCards: View {
         } label: {
             ZStack(alignment: .bottom) {
                 ArenaFocusedArt(art: mode.art).saturation(on ? 1 : 0.55).brightness(on ? 0 : -0.1)
-                LinearGradient(stops: [.init(color: .clear, location: 0.4), .init(color: ArenaGlass.ground.opacity(0.95), location: 0.95)], startPoint: .top, endPoint: .bottom)
-                Text(mode.title).font(ArenaMenuStyle.title(on ? 19 : 13.5)).foregroundStyle(on ? ArenaMenuStyle.bright : ArenaMenuStyle.text.opacity(0.88))
-                    .lineLimit(1).minimumScaleFactor(0.7).shadow(color: ArenaMenuStyle.shade, radius: 3).padding(.horizontal, 3).padding(.bottom, on ? 10 : 11)
+                LinearGradient(stops: [.init(color: .clear, location: 0.4), .init(color: ArenaMenuStyle.captionShade, location: 0.95)], startPoint: .top, endPoint: .bottom)
+                Text(mode.title).font(ArenaMenuStyle.title(on ? 19 : 13.5)).foregroundStyle(on ? .white : ArenaMenuStyle.caption.opacity(0.88))
+                    .lineLimit(1).minimumScaleFactor(0.7).shadow(color: .black, radius: 3).padding(.horizontal, 3).padding(.bottom, on ? 10 : 11)
             }
             .frame(width: width, height: height)
             .clipShape(shape)

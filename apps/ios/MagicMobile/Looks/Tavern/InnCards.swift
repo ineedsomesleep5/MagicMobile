@@ -130,6 +130,8 @@ struct InnDoor: View {
             ViewThatFits(in: .horizontal) {
                 ForEach(wide ? [24, 20] : [18, 16, 14.5], id: \.self) { size in Text(title).font(InnStyle.font(.title, size)).lineLimit(1).fixedSize() }
                 Text(title).font(InnStyle.font(.title, wide ? 20 : 15)).multilineTextAlignment(.center).lineLimit(2).lineSpacing(-4).minimumScaleFactor(0.85)
+                    // Two lines stand clear of the sill.
+                    .padding(.bottom, post - 2)
             }
                 .foregroundStyle(InnStyle.gilt).shadow(color: .black.opacity(0.95), radius: 1, y: -1).shadow(color: .black.opacity(0.7), radius: 2.5, y: 1)
                 .padding(.horizontal, post + 12).padding(.vertical, 4).frame(maxWidth: .infinity, minHeight: wide ? 50 : 40)

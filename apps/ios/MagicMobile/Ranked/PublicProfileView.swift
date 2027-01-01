@@ -116,10 +116,13 @@ struct PublicProfileView: View {
         .padding(.horizontal, 10)
         .background {
             if passed {
-                LinearGradient(stops: [.init(color: ArenaGlass.ground.opacity(0.96), location: 0), .init(color: ArenaGlass.ground.opacity(0.96), location: 0.78),
-                                       .init(color: ArenaGlass.ground.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
-                    // Up under the clock too: the bar hangs over the page, so the safe area is not its own to ignore.
-                    .padding(.bottom, -18).padding(.top, -140).allowsHitTesting(false).transition(.opacity)
+                // Whole under the name, and only then thinner: a heading passing there touched it.
+                VStack(spacing: 0) {
+                    ArenaGlass.ground.opacity(0.97)
+                    LinearGradient(colors: [ArenaGlass.ground.opacity(0.97), ArenaGlass.ground.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 24)
+                }
+                // Up under the clock too: the bar hangs over the page, so the safe area is not its own to ignore.
+                .padding(.bottom, -26).padding(.top, -140).allowsHitTesting(false).transition(.opacity)
             }
         }
     }

@@ -110,7 +110,8 @@ private struct HowToPlayChooser: View {
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         return Button(action: choose) {
             if LookSkin.look != .today {
-                LookDoor(title: title, wide: true) { ArenaArt(name: art, colors: colors, variant: .inspection, focus: focus).scaleEffect(scale) }
+                // A planeswalker's picture ends higher on its card: from the top, so that no door shows the words under it.
+                LookDoor(title: title, wide: true) { ArenaArt(name: art, colors: colors, variant: .inspection, focus: focus).scaleEffect(art.hasPrefix("Teferi") ? 1.17 : scale, anchor: art.hasPrefix("Teferi") ? .top : .center) }
                     .frame(maxWidth: .infinity, maxHeight: wide ? .infinity : nil).frame(height: wide ? nil : leads ? 262 : 200).contentShape(Rectangle())
             } else {
             ZStack(alignment: .bottomLeading) {

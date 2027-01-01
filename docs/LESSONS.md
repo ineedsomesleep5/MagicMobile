@@ -7,6 +7,17 @@ lost time to a trap, or learned how a tool or service really behaves.
 Write an entry for what the next agent would otherwise rediscover. Skip what the code, a commit
 message or another doc already makes plain. Link to that doc instead.
 
+## The last second of a game is still the game (2027-01-01)
+
+Two faults sat between the last hit and the result, where only a film shows them (the photos start at the finished page; "victory first" is
+the one that did catch the second).
+
+- A light look (Arcana, The Gate) wears night colours while a game is played. It went back to day as soon as `snapshot.isCompleted` was true,
+  but the last hit plays for two seconds after that: white words on an ivory plate. `LookSkin.use(_:playing:decided:)` keeps the night until
+  `GameCompletionOverlay` is drawn (`showResult`).
+- A whole page must not use the board's pop-up transition: `.scale` alone starts at 0, so Victory grew out of a small see-through picture. Pages use
+  `.lookPage(…, .over)`, and a big word on them waits until the sweep has all but passed (`manner.page * 0.85`).
+
 ## A sideways page is its own page (2027-01-01)
 
 Victory and Defeat drew the card's picture over the whole screen: fine upright, but a phone on its side blew one eye up to the size of a hand, and the words lay on it. Looks that
@@ -14,6 +25,8 @@ draw a scene need one for each way the phone is held: the scene at the left, the
 Check three more things sideways: a button in the look's colour on a field of that colour (Ink's lime on lime), a number that hangs below its portrait at the foot of the screen
 (Observatory's life), and a word that is drawn larger than its frame next to a second button (Ink's phase).
 
+- A name on a picture is `ArenaMenuStyle.caption` on a foot of `captionShade`, never `text` on a fade to the page's ground: on a light look that is navy on grey haze. Where the whole
+  picture dissolves into a light page instead, it has to be gone before the name starts (`PlayPage.heroBand`). A way in with a picture is the look's own `LookDoor`.
 - `.frame(maxWidth:maxHeight:)` takes all the room it is offered, so a panel with little in it stands as a tall empty box. To be "as high as its content, at most this", measure it in a
   small `Layout` (`ArenaPanelSize`).
 - A pinned heading covers what a list scrolls to when the list is hardly taller than the row: no pinned headings on a phone on its side.
@@ -31,6 +44,9 @@ stood there alone at full strength, in every look. It can't be seen in a still p
 SwiftUI moves a view that is being removed from a `ZStack` behind everything else at its depth. The menus' pages and their ground lay at the same depth, so in every look the old page was
 gone at the first picture, whatever its removal transition said, and a page change showed an empty ground. The ground now has `.zIndex(-1)`. Three more things from the same hunt:
 
+- The ground belongs to its page: switched at the first touch, the next page's ground stood behind the old page's words. It has the page's id and a turn of its own (`.lookPage(…, .ground)`).
+- Play lies over the pages instead of replacing them, so they keep their state. They are uncovered by Play's own sweep (`LookPageUnder`), and a page that changes while Play covers it
+  needs a transition that hides it: with `.identity`, or none, a removed view still stands there for as long as the change around it is animated.
 - While the new page is built the phone is busy, and the old page's removal runs on all the same. Two transitions that must share an edge need one clock: the new page writes how far it is
   (`LookPageTurn.swept`), the old one reads it.
 - A value computed from an `Animatable`'s own progress is animated a second time by the transaction and runs behind: `.animation(nil) { $0.opacity(x) }`.
