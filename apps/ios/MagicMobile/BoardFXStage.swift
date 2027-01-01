@@ -78,7 +78,7 @@ struct BoardFXStage: View {
         try? await ShaderLibrary.mmBark(.floatArray([0, 0, 1, 0, 1, 1, 1, 1]), one, one, color, one).compile(as: .shapeStyle)
         try? await ShaderLibrary.mmQuake(two, one, one, one, color, one, one).compile(as: .colorEffect)
         try? await ShaderLibrary.mmWave(two, one, one, one, one, one, color, one, one).compile(as: .colorEffect)
-        try? await ShaderLibrary.mmGate(two, two, one, one, one, one, one, color, one, one).compile(as: .colorEffect)
+        try? await ShaderLibrary.mmGate(two, two, one, one, one, one, one, one, color, one, one).compile(as: .colorEffect)
         try? await ShaderLibrary.mmDial(two, one, one, one, color, one, one).compile(as: .colorEffect)
     }
 

@@ -43,7 +43,7 @@ extension BoardFXStage {
         }
     }
 
-    private var light: BoardFXSceneArt.Light { .init(bright: surface.brightTable) }
+    private var light: BoardFXSceneArt.Light { .init(bright: surface.brightTable, bursts: LookSkin.look == .ink) }
     /// The look's own light. A pale look's is paper, which is no light on a pale table.
     private var warm: Color { surface.brightTable ? BoardFXPainter.gold : surface.flare }
 
@@ -132,6 +132,9 @@ extension BoardFXStage {
         case (.ramp, false):
             guard let player = show.controllerID else { return }
             BoardFXSceneArt.ramp(scene.spots, to: anchors.playerPoint(player), size: size, life: life, tint: warm, light: light, in: &context)
+        case (.arrival, false):
+            guard !show.short else { break }
+            for spot in scene.spots { BoardFXSceneArt.stands(spot, after: 0, size: size, life: life, tint: show.tint?.color ?? warm, light: light, in: &context) }
         case (.walker, false):
             for spot in scene.spots { BoardFXSceneArt.stands(spot, after: 0.3, size: size, life: life, tint: show.tint?.color ?? warm, light: light, in: &context) }
         default: break

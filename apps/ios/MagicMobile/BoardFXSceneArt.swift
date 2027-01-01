@@ -14,6 +14,8 @@ enum BoardFXSceneArt {
     struct Light {
         /// A bright table: light alone disappears there, so everything has a dark edge and is painted.
         var bright = false
+        /// A comic's look: the star and the heat of a slam are only its own.
+        var bursts = false
         var library = ShaderLibrary.default
         var solid: Double { bright ? 1 : 0 }
     }
@@ -422,7 +424,7 @@ enum BoardFXSceneArt {
         let h = spot.rect.height * size, side = h * 6, t = spot.t + 0.25
         let open = out((t - 0.1) / 0.26) * (1 - smooth((spot.t - 0.26) / 0.16)), there = smooth(t / 0.08) * (1 - smooth((spot.t - 0.4) / 0.1))
         let frame = CGRect(x: spot.rect.midX - side / 2, y: spot.rect.midY - side / 2, width: side, height: side)
-        return Piece(frame: frame, shader: light.library.mmGate(.float2(frame.size), .float2(spot.rect.width / side, spot.rect.height / side), .float(0.56 * (0.55 + 0.45 * out(t / 0.2))), .float(open), .float(there),
+        return Piece(frame: frame, shader: light.library.mmGate(.float2(frame.size), .float2(spot.rect.width / side, spot.rect.height / side), .float(0.56 * (0.55 + 0.45 * out(t / 0.2))), .float(open), .float(there), .float(light.bursts ? 1 : 0),
                                                                 .float(t), .float(life), .color(tint), .float(spot.seed), .float(light.solid)))
     }
 
@@ -516,5 +518,183 @@ enum BoardFXSceneArt {
             ring(CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2), width: points * 0.12 * (1 - q), tint: tint, opacity: 1 - q, light: light, round: true, in: &context)
         }
         letters("×\(number)", at: c, width: R * 1.7, points: points, font: font, face: face, hot: tint, t: t, land: 0.1, start: { _ in -0.02 }, opacity: 1, in: &context)
+    }
+
+    /// A star: a long thin light up and down and a longer one across, `p` 0 to 1 from nothing to nothing.
+    static func star(_ p: Double, at c: CGPoint, tall: CGFloat, tint: Color, light: Light, in context: inout GraphicsContext) {
+        guard p > 0, p < 1 else { return }
+        let q = CGFloat(sin(p * .pi)), up = CGSize(width: tall * (0.02 + 0.035 * q), height: tall * (1.1 + 0.9 * q)), across = CGSize(width: tall * (1.4 + 1.6 * q), height: tall * 0.022)
+        func needle(_ size: CGSize, _ grow: CGFloat) -> Path { Path(ellipseIn: CGRect(x: c.x - size.width / 2 - grow, y: c.y - size.height / 2 - grow, width: size.width + grow * 2, height: size.height + grow * 2)) }
+        var layer = context
+        layer.opacity = q
+        if light.bright { for size in [up, across] { layer.fill(needle(size, 3), with: .color(.black.opacity(0.35))) } } else { layer.blendMode = .plusLighter }
+        let r = tall * 0.55
+        layer.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)),
+                   with: .radialGradient(Gradient(colors: [tint.opacity(0.75), tint.opacity(0.2), tint.opacity(0)]), center: c, startRadius: 0, endRadius: r))
+        for size in [up, across] {
+            layer.fill(needle(size, tall * 0.012), with: .color(tint.opacity(0.7)))
+            layer.fill(needle(size, 0), with: .color(.white))
+        }
+    }
+
+    /// Two rings that run out one after the other. `t`: since the first set off; both are gone after `rings`.
+    static let rings: TimeInterval = 0.9
+    static func rings(at c: CGPoint, from: CGFloat, to: CGFloat, t: TimeInterval, tint: Color, light: Light, in context: inout GraphicsContext) {
+        for (start, length) in [(0.0, 0.6), (0.14, 0.75)] {
+            let q = (t - start) / length
+            guard q > 0, q < 1 else { continue }
+            let r = from + (to - from) * CGFloat(out(q))
+            ring(CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2), width: to * (0.03 * (1 - q) + 0.004), tint: tint, opacity: 1 - q, light: light, round: true, in: &context)
+        }
+    }
+
+    // MARK: A gold card turns over
+
+    /// What a gold card does in one look only, and of what it is made (docs/MOTION.md, "Each style's own").
+    enum Gold { case star, line, gilding, dust, constellation, crack }
+
+    /// `t`: since it began to turn; it stands on its edge at `edge` and lies by about 0.45. Everything is gone after `goldEnds`.
+    static let edge: TimeInterval = 0.14, goldEnds: TimeInterval = 1.3
+    static func gold(_ kind: Gold, card: CGRect, t: TimeInterval, tint: Color, light: Light, in context: inout GraphicsContext) {
+        let c = CGPoint(x: card.midX, y: card.midY), tall = card.height, corner = card.width * 0.05
+        // Once round the card from the middle of its head.
+        func edgeLine(_ from: Double, _ to: Double) -> Path {
+            let box = card.insetBy(dx: -tall * 0.012, dy: -tall * 0.012)
+            var round = Path()
+            round.move(to: CGPoint(x: box.midX, y: box.minY))
+            for (corner1, next) in [(CGPoint(x: box.maxX, y: box.minY), CGPoint(x: box.maxX, y: box.midY)), (CGPoint(x: box.maxX, y: box.maxY), CGPoint(x: box.midX, y: box.maxY)),
+                                    (CGPoint(x: box.minX, y: box.maxY), CGPoint(x: box.minX, y: box.midY)), (CGPoint(x: box.minX, y: box.minY), CGPoint(x: box.midX, y: box.minY))] {
+                round.addArc(tangent1End: corner1, tangent2End: next, radius: corner)
+                round.addLine(to: next)
+            }
+            return round.trimmedPath(from: max(0, from), to: min(1, to))
+        }
+        func glint(_ p: CGPoint, _ r: CGFloat, _ opacity: Double, _ color: Color, in layer: inout GraphicsContext) {
+            guard r > 0.3, opacity > 0.01 else { return }
+            var path = Path()
+            for k in 0..<8 {
+                let a = Double(k) * .pi / 4 - .pi / 2, far = k % 2 == 0 ? r : r * 0.16, at = CGPoint(x: p.x + cos(a) * far, y: p.y + sin(a) * far)
+                if k == 0 { path.move(to: at) } else { path.addLine(to: at) }
+            }
+            path.closeSubpath()
+            layer.fill(path, with: .color(color.opacity(opacity)))
+        }
+        let pale = Color(red: 1, green: 0.97, blue: 0.86)
+
+        switch kind {
+        case .star:
+            let since = t - edge
+            if since > 0, since < 0.3 {
+                let r = tall * 1.5
+                var layer = context
+                if !light.bright { layer.blendMode = .plusLighter }
+                layer.opacity = 0.55 * min(1, since / 0.034) * pow(1 - since / 0.3, 2)
+                layer.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)), with: .radialGradient(Gradient(colors: [tint, tint.opacity(0.4), tint.opacity(0)]), center: c, startRadius: 0, endRadius: r))
+            }
+            // The star is gone before the rings set off: together they are a gun sight.
+            star((since + 0.16) / 0.24, at: c, tall: tall, tint: tint, light: light, in: &context)
+            rings(at: c, from: tall * 0.25, to: tall * 1.5, t: since - 0.08, tint: tint, light: light, in: &context)
+
+        case .line:
+            // One thin line goes round and is drawn in behind itself.
+            let head = smooth((t - edge) / 0.62), tail = smooth((t - edge - 0.3) / 0.62)
+            guard head > tail else { return }
+            var layer = context
+            if light.bright { layer.stroke(edgeLine(tail, head), with: .color(.black.opacity(0.35)), lineWidth: 2.6) }
+            layer.stroke(edgeLine(tail, head), with: .color(tint), lineWidth: 1.4)
+            layer.stroke(edgeLine(max(tail, head - 0.07), head), with: .color(.white), style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
+
+        case .gilding:
+            // Leaf laid on the edge from the head down both sides; where it has just been laid it is still bright.
+            let p = smooth((t - edge) / 0.5) * 0.5, fade = 1 - smooth((t - 0.95) / 0.3)
+            guard p > 0, fade > 0 else { return }
+            var layer = context
+            layer.opacity = fade
+            for (from, to, tip) in [(0.0, p, p), (1 - p, 1.0, 1 - p)] {
+                let laid = edgeLine(from, to)
+                layer.stroke(laid, with: .color(Color(red: 0.30, green: 0.16, blue: 0.04)), lineWidth: tall * 0.030 + 1.6)
+                layer.stroke(laid, with: .linearGradient(Gradient(colors: [pale, tint, Color(red: 0.62, green: 0.38, blue: 0.10), tint]), startPoint: CGPoint(x: card.minX, y: card.minY), endPoint: CGPoint(x: card.maxX, y: card.maxY)), lineWidth: tall * 0.030)
+                let wet = tip < 0.5 ? edgeLine(max(0, tip - 0.06), tip) : edgeLine(tip, min(1, tip + 0.06))
+                layer.stroke(wet, with: .color(pale.opacity(1 - smooth((t - edge - 0.45) / 0.15))), style: StrokeStyle(lineWidth: tall * 0.036, lineCap: .round))
+            }
+            for (k, u) in [0.11, 0.34, 0.62, 0.88].enumerated() {
+                let since = (t - edge - 0.5 * (u < 0.5 ? u : 1 - u) * 2 - 0.08) / 0.34, at = edgeLine(0, u).currentPoint ?? c
+                glint(at, tall * (k % 2 == 0 ? 0.085 : 0.06) * CGFloat(sin(.pi * min(max(since, 0), 1))), fade, pale, in: &context)
+            }
+
+        case .dust:
+            // It lies down heavily, and warm brass dust falls from under it and off its sides.
+            let since = t - 0.3
+            guard since > 0 else { return }
+            for k in 0..<10 {
+                let q = since / (0.45 + 0.3 * noise(9, k))
+                guard q < 1 else { continue }
+                let side = Double(k) / 9 * 2 - 1, wide = card.width * (0.24 + 0.34 * out(q)), high = wide * 0.62
+                let x = card.midX + side * card.width * (0.46 + 0.26 * out(q)), y = card.maxY + tall * (0.01 - 0.07 * noise(9, k, 2) * out(q))
+                var puff = context
+                puff.opacity = 0.42 * (1 - q)
+                puff.fill(Path(ellipseIn: CGRect(x: x - wide / 2, y: y - high / 2, width: wide, height: high)),
+                          with: .radialGradient(Gradient(colors: [Color(red: 0.95, green: 0.74, blue: 0.44), Color(red: 0.8, green: 0.52, blue: 0.25).opacity(0)]), center: CGPoint(x: x, y: y), startRadius: 0, endRadius: wide / 2))
+            }
+            for k in 0..<84 {
+                let life = 0.55 + 0.4 * noise(7, k, 1), q = (since - 0.28 * noise(7, k, 2)) / life
+                guard q > 0, q < 1 else { continue }
+                // Two in three from its foot, the rest from its sides.
+                let foot = k % 4 != 0, along = noise(7, k, 3), side = noise(7, k, 5) < 0.5 ? -1.0 : 1.0
+                let from = foot ? CGPoint(x: card.minX + card.width * along, y: card.maxY) : CGPoint(x: side < 0 ? card.minX : card.maxX, y: card.minY + tall * (0.3 + 0.7 * along))
+                let x = from.x + tall * (foot ? (along - 0.5) * 0.35 : side * 0.12) * out(q), y = from.y - tall * 0.05 * sin(.pi * min(1, q * 2)) + tall * 0.42 * q * q, r = tall * (0.003 + 0.009 * pow(noise(7, k, 4), 2))
+                let hot = 1 - smooth(q * 1.6)
+                context.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)), with: .color((hot > 0.5 ? pale : tint).opacity(1 - q * q)))
+            }
+
+        case .constellation:
+            // Stars come out round the card one after another, each joined to the last by a fine line.
+            let places: [(Double, Double)] = [(-0.58, -0.30), (-0.20, -0.60), (0.36, -0.56), (0.62, -0.12), (0.56, 0.42), (0.02, 0.60), (-0.55, 0.38)]
+            let points = places.map { CGPoint(x: c.x + $0.0 * card.width * 1.12, y: c.y + $0.1 * tall * 0.98) }, fade = 1 - smooth((t - 0.95) / 0.3)
+            guard t > 0, fade > 0 else { return }
+            var layer = context
+            layer.opacity = fade
+            for k in points.indices {
+                let born = edge + Double(k) * 0.07, p = out((t - born) / 0.18)
+                guard p > 0 else { continue }
+                if k > 0 {
+                    let a = points[k - 1], b = points[k]
+                    var line = Path()
+                    line.move(to: a); line.addLine(to: CGPoint(x: a.x + (b.x - a.x) * p, y: a.y + (b.y - a.y) * p))
+                    layer.stroke(line, with: .color(tint.opacity(0.75)), lineWidth: 1)
+                }
+                let r = tall * (0.035 + 0.02 * noise(3, k)) * CGFloat(p * (1 + 0.9 * (1 - smooth((t - born) / 0.35))))
+                layer.fill(Path(ellipseIn: CGRect(x: points[k].x - r * 1.5, y: points[k].y - r * 1.5, width: r * 3, height: r * 3)),
+                           with: .radialGradient(Gradient(colors: [tint.opacity(0.55), tint.opacity(0)]), center: points[k], startRadius: 0, endRadius: r * 1.5))
+                glint(points[k], r, 1, pale, in: &layer)
+            }
+
+        case .crack:
+            // Light out of a crack in the stone that runs behind the card. Drawn behind it.
+            let p = out((t - 0.04) / 0.26), left = 1 - smooth((t - 0.6) / 0.55)
+            guard p > 0, left > 0 else { return }
+            var points: [CGPoint] = []
+            for k in 0...14 {
+                let u = Double(k) / 14 - 0.5
+                points.append(CGPoint(x: c.x + card.width * (u * 1.75 + (noise(5, k) - 0.5) * 0.10), y: c.y - tall * (u * 1.24 + (noise(5, k, 2) - 0.5) * 0.07)))
+            }
+            let line = Ribbon(points), from = 0.5 - 0.5 * p, to = 0.5 + 0.5 * p
+            func half(_ u: Double) -> CGFloat { tall * 0.020 * CGFloat(max(0.02, 1 - abs(u - 0.5) * 2) * left) }
+            // Long shafts out of it, to both sides of the break.
+            for k in 0..<12 {
+                let u = 0.06 + 0.88 * (Double(k) + 0.6 * noise(5, k, 7)) / 12, (at, side) = line.at(u), way: CGFloat = k % 2 == 0 ? 1 : -1, long = tall * (0.42 + 0.4 * noise(5, k, 4)) * CGFloat(p), wide = tall * 0.055
+                guard u > from, u < to else { continue }
+                let tip = CGPoint(x: at.x + side.dx * way * long, y: at.y + side.dy * way * long)
+                var shaft = Path()
+                shaft.move(to: CGPoint(x: at.x - side.dy * wide * 0.4, y: at.y + side.dx * wide * 0.4))
+                shaft.addLine(to: CGPoint(x: tip.x - side.dy * wide * 1.9, y: tip.y + side.dx * wide * 1.9))
+                shaft.addLine(to: CGPoint(x: tip.x + side.dy * wide * 1.9, y: tip.y - side.dx * wide * 1.9))
+                shaft.addLine(to: CGPoint(x: at.x + side.dy * wide * 0.4, y: at.y - side.dx * wide * 0.4))
+                shaft.closeSubpath()
+                context.fill(shaft, with: .linearGradient(Gradient(colors: [tint.opacity(0.6 * left), tint.opacity(0)]), startPoint: at, endPoint: tip))
+            }
+            context.fill(line.path(from: from, to, scale: 1.9, half: half), with: .color(Color(red: 0.42, green: 0.33, blue: 0.22).opacity(0.9 * left)))
+            context.fill(line.path(from: from, to, half: half), with: .color(pale))
+        }
     }
 }

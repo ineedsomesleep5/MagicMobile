@@ -173,9 +173,10 @@ struct BoardFXShow: Equatable {
         case .extraTurn: since = t - 0.55
         default: return 0
         }
-        guard since > 0, since < 0.3 else { return 0 }
-        return Self.brightest * min(1, since / 0.034) * pow(1 - since / 0.3, 2)
+        return Self.flash(since)
     }
+    /// Up at once, gone in 0.3 s.
+    static func flash(_ t: TimeInterval) -> Double { t > 0 && t < 0.3 ? brightest * min(1, t / 0.034) * pow(1 - t / 0.3, 2) : 0 }
 
     /// How much of a scene's picture there is: in with the deed, out with the scene.
     func colour(at t: TimeInterval) -> Double {

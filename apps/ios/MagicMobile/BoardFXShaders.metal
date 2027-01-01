@@ -548,7 +548,7 @@ static float3 mmGlowRing(float d, float w, float3 hue) {
 
 /// A planeswalker: a line of light stands up, opens into a way with depth in it, and closes to a line again. `tile` is the half
 /// size of the card in front of it, `tall` the way's half height (both in radii of the square), `open` 0 a line, 1 wide open.
-[[ stitchable ]] half4 mmGate(float2 position, half4 color, float2 size, float2 tile, float tall, float open, float there, float t, float life, half4 tint, float seed, float solid) {
+[[ stitchable ]] half4 mmGate(float2 position, half4 color, float2 size, float2 tile, float tall, float open, float there, float star, float t, float life, half4 tint, float seed, float solid) {
     float2 p = (position - size * 0.5) / (size.x * 0.5);
     float r = length(p);
     if (r >= 1.0 || there <= 0.0) { return half4(0.0h); }
@@ -576,9 +576,9 @@ static float3 mmGlowRing(float d, float w, float3 hue) {
     float out1 = smoothstep(1.0, 0.25, r) * step(0.0, d);
     light += hue * shaft * out1 * exp(-max(0.0, d) * 3.6) * 0.75 * mix(0.5, 1.0, open);
     shade = max(shade, out1 * 0.5 * exp(-max(0.0, d) * 4.0));
-    // While it is a line it is a star: long up and down, longer still across.
+    // While it is a line it is thin light standing up; in a comic's look a star, longer still across.
     float thin = 1.0 - open;
-    light += mix(hue, hot, 0.75) * (exp(-abs(p.x) * 75.0 - abs(p.y) * 2.2) + exp(-abs(p.y) * 110.0 - abs(p.x) * 2.6) * 0.9 + exp(-r * 9.0)) * thin * smoothstep(1.0, 0.8, r) * 1.3;
+    light += mix(hue, hot, 0.75) * (exp(-abs(p.x) * 75.0 - abs(p.y) * 2.2) + star * exp(-abs(p.y) * 110.0 - abs(p.x) * 2.6) * 0.9 + exp(-r * 9.0)) * thin * smoothstep(1.0, 0.8, r) * 1.3;
     // The card stands in front of it.
     float2 q = abs(p) - tile;
     float card = smoothstep(0.02, -0.01, max(q.x, q.y)) * smoothstep(-0.05, 0.05, t - 0.25);
