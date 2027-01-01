@@ -82,7 +82,7 @@ private struct ArenaMenuPanelHost<Content: View>: View {
             ZStack {
                 if isPresented {
                     if maxWidth >= ArenaPanelMetrics.page {
-                        page.transition(reduceMotion ? .opacity : LookSkin.look == .today ? .move(edge: edge).combined(with: .opacity) : .lookPage(reduceMotion: false))
+                        page.transition(reduceMotion ? .opacity : LookSkin.look == .today ? .move(edge: edge).combined(with: .opacity) : .lookPage(reduceMotion: false, .over))
                     } else {
                         blur.transition(.opacity)
                         question(proxy.size).transition(.lookPanel(reduceMotion: reduceMotion))

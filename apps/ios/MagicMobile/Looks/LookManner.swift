@@ -22,6 +22,8 @@ enum LookManner: String, CaseIterable, Sendable {
 
     /// Letters that hit white hot, splashes, comic bursts and a shaking page. They are a comic's, and only a comic's.
     var bursts: Bool { self == .slam }
+    /// From page to page its sweep is an edge: behind it lies the new page, before it still the old one.
+    var wipes: Bool { self == .slide || self == .gild || self == .stars || self == .stone }
 }
 
 extension AppLook {

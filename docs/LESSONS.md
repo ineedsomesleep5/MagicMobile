@@ -7,6 +7,17 @@ lost time to a trap, or learned how a tool or service really behaves.
 Write an entry for what the next agent would otherwise rediscover. Skip what the code, a commit
 message or another doc already makes plain. Link to that doc instead.
 
+## A page that is left goes behind the ground (2027-01-01)
+
+SwiftUI moves a view that is being removed from a `ZStack` behind everything else at its depth. The menus' pages and their ground lay at the same depth, so in every look the old page was
+gone at the first picture, whatever its removal transition said, and a page change showed an empty ground. The ground now has `.zIndex(-1)`. Three more things from the same hunt:
+
+- While the new page is built the phone is busy, and the old page's removal runs on all the same. Two transitions that must share an edge need one clock: the new page writes how far it is
+  (`LookPageTurn.swept`), the old one reads it.
+- A value computed from an `Animatable`'s own progress is animated a second time by the transaction and runs behind: `.animation(nil) { $0.opacity(x) }`.
+- A page change can be tried on the Mac in seconds: a small Catalyst app with `LookMotion.swift`, `LookManner.swift` and two plain pages, `usleep` in the new one's body, pictures by
+  `drawHierarchy`. That doesn't see a moving `Canvas` (it shows an old picture of it), so the sweep itself is judged on film.
+
 ## Words on the effects stage: on the look's plate, in their own place (2027-01-01)
 
 Words drawn inside the stage's `Canvas` can't use a look's views, so "Mirelle is out" stood on one black box in all six. Anything said on a plate goes through

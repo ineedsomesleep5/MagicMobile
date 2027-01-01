@@ -5,16 +5,19 @@ import SwiftUI
 
 // MARK: From page to page
 
-/// The gilder's edge: a narrow band of leaf crosses, blank paper before it and the finished page behind.
+/// The gilder's edge: a narrow band of leaf crosses, the finished page behind it.
 struct ArcanaSweep: View {
     let p: CGFloat
     let heading: CGFloat
+    /// Blank paper before it.
+    let bare: Bool
 
     var body: some View {
         Canvas { context, size in
             let x = LookSweep.edge(p, width: size.width, heading: heading), ahead: CGFloat = heading > 0 ? 1 : -1
             let blank = CGRect(x: heading > 0 ? x : 0, y: 0, width: heading > 0 ? size.width - x : x, height: size.height)
-            context.fill(Path(blank), with: .color(Color(hex: ArcanaStyle.paper).opacity(min(1, p * 7))))
+            if bare { context.fill(Path(blank), with: .color(Color(hex: ArcanaStyle.paper).opacity(min(1, p * 7)))) }
+            LookSweep.hold(size, in: &context)
             let band = CGRect(x: min(x, x + ahead * 30), y: 0, width: 30, height: size.height)
             let far = ahead > 0 ? band.maxX : band.minX
             context.fill(Path(band), with: .linearGradient(Gradient(colors: [Color(hex: 0xC08B28), Color(hex: 0xFFF1C2), Color(hex: ArcanaStyle.foilLine), Color(hex: ArcanaStyle.foilLine, opacity: 0)]),
