@@ -198,6 +198,8 @@ struct BoardFXScene {
         case "turns": turns
         case "full": full
         case "opening": opening
+        case "colours": colours
+        case "staging": staging
         default: nil
         }
     }
@@ -454,14 +456,15 @@ struct BoardFXScene {
         ])
     }
 
+    private static func copies(_ seat: String, _ count: Int = 12) -> [Card] {
+        ["Serra Angel", "Shivan Dragon", "Air Elemental", "Craw Wurm", "Sengir Vampire", "Giant Spider", "Mahamoti Djinn", "Trained Armodon", "Gray Ogre", "Hill Giant", "Runeclaw Bear", "Canyon Minotaur",
+         "Grizzly Bears", "Leatherback Baloth", "Savannah Lions", "Vampire Nighthawk", "Colossal Dreadmaw", "Boros Swiftblade", "Prodigal Pyromancer", "Sun Titan",
+         "Goblin Chainwhirler", "Gray Merchant of Asphodel", "Llanowar Elves", "Edgar Markov"]
+            .prefix(count).enumerated().map { Card(id: "\(seat)-\($0.offset)", name: $0.element, type: "Creature — Beast", cost: "{3}", power: 2 + $0.offset % 4, toughness: 3 + $0.offset % 3) }
+    }
+
     /// Full boards: more creatures than fit beside each other on both sides.
     static var full: BoardFXScene {
-        func copies(_ seat: String, _ count: Int = 12) -> [Card] {
-            ["Serra Angel", "Shivan Dragon", "Air Elemental", "Craw Wurm", "Sengir Vampire", "Giant Spider", "Mahamoti Djinn", "Trained Armodon", "Gray Ogre", "Hill Giant", "Runeclaw Bear", "Canyon Minotaur",
-             "Grizzly Bears", "Leatherback Baloth", "Savannah Lions", "Vampire Nighthawk", "Colossal Dreadmaw", "Boros Swiftblade", "Prodigal Pyromancer", "Sun Titan",
-             "Goblin Chainwhirler", "Gray Merchant of Asphodel", "Llanowar Elves", "Edgar Markov"]
-                .prefix(count).enumerated().map { Card(id: "\(seat)-\($0.offset)", name: $0.element, type: "Creature — Beast", cost: "{3}", power: 2 + $0.offset % 4, toughness: 3 + $0.offset % 3) }
-        }
         let quake = Card(id: "quake", name: "Pyroclasm", type: "Sorcery", cost: "{1}{R}"), murder = Card(id: "murder", name: "Murder", type: "Instant", cost: "{1}{B}{B}")
         let board = table(copies("m"), copies("t"), life: [38, 40]), crowd = table(copies("m", 24), copies("t", 24), life: [38, 40])
         return BoardFXScene("full", [
@@ -483,6 +486,65 @@ struct BoardFXScene {
                 (0.5, { $0.endCombat() }),
             ]),
         ])
+    }
+
+    // MARK: Full-screen scenes (BoardFXShow)
+
+    /// A spell on the stack, and then what it did.
+    private static func cast(_ name: String, _ type: String, _ cost: String, targets: [String] = [], rules: String = "", by seat: Int = 0, hold: Double = 1.0, rest: Double = 2.2,
+                             _ deed: @escaping (inout Board) -> Void) -> [(hold: Double, change: (inout Board) -> Void)] {
+        let card = Card(id: "spell-\(name)", name: name, type: type, cost: cost, rules: rules)
+        return [(hold, { $0.stack = [StackObject(id: "s-\(name)-\($0.life[1])-\($0.library[0])", name: name, source: card, controller: seat, targets: targets, rules: rules)] }),
+                (rest, { b in b.stack = []; b.library[0] -= 1; deed(&b); b.put(card, seat, "graveyard") })]
+    }
+
+    /// The five colours on a board as full as it gets in play. The last beat plays one card twice: full, then short.
+    static var colours: BoardFXScene {
+        let board = table(copies("m", 9), copies("t", 9), life: [38, 34])
+        return BoardFXScene("colours", [
+            (board, 0.6, cast("Iona's Judgment", "Sorcery", "{4}{W}", targets: ["t-3"], rules: "Exile target creature or enchantment.") { $0.move("t-3", to: 1, "exile") }),
+            (board, 0.6, cast("Griptide", "Instant", "{3}{U}", targets: ["t-4"], rules: "Put target creature on top of its owner's library.") { $0.take("t-4"); $0.library[1] += 1 }),
+            (board, 0.6, cast("Damnation", "Sorcery", "{2}{B}{B}", rules: "Destroy all creatures. They can't be regenerated.", rest: 3) { b in
+                for seat in ["m", "t"] { for i in 0..<9 { b.move("\(seat)-\(i)", to: seat == "m" ? 0 : 1, "graveyard") } }
+            }),
+            (board, 0.6, cast("Skyshroud Claim", "Sorcery", "{3}{G}", rules: "Search your library for up to two Forest cards, put them onto the battlefield, then shuffle.") { b in
+                for i in 0..<2 { b.put(land("Forest", "claimed-\(i)"), 0) }
+            }),
+            (board, 0.6, cast("Might of Oaks", "Instant", "{3}{G}", targets: ["m-4"], rules: "Target creature gets +7/+7 until end of turn.") { $0.edit("m-4") { $0.power! += 7; $0.toughness! += 7 } }),
+            (board, 0.6, cast("Lava Axe", "Sorcery", "{4}{R}", rules: "Lava Axe deals 5 damage to target player or planeswalker.") { $0.life[1] -= 5 }),
+            (board, 0.6, cast("Chandra's Outrage", "Instant", "{2}{R}{R}", targets: ["t-2"], rules: "Chandra's Outrage deals 4 damage to target creature and 2 damage to that creature's controller.", rest: 4.2) {
+                $0.move("t-2", to: 1, "graveyard"); $0.life[1] -= 2
+            } + cast("Chandra's Outrage", "Instant", "{2}{R}{R}", targets: ["t-5"], rules: "Chandra's Outrage deals 4 damage to target creature and 2 damage to that creature's controller.") {
+                $0.move("t-5", to: 1, "graveyard"); $0.life[1] -= 2
+            }),
+        ])
+    }
+
+    /// What the table does for a big moment: a commander's name and landing, a hit of fifteen on a blocker and on a player, the last hit.
+    static var staging: BoardFXScene {
+        func boss(_ seat: Int) -> Card {
+            seat == 0 ? Card(id: "boss", name: "Atraxa, Praetors' Voice", type: "Legendary Creature — Phyrexian Angel Horror", cost: "{G}{W}{U}{B}", power: 4, toughness: 4,
+                             rules: "Flying, vigilance, deathtouch, lifelink")
+                : Card(id: "boss", name: "Edgar Markov", type: "Legendary Creature — Vampire Knight", cost: "{3}{R}{W}{B}", power: 4, toughness: 4, rules: "First strike, haste")
+        }
+        func arrives(_ seat: Int) -> Beat {
+            var board = table(copies("m", 7), copies("t", 7), active: seat)
+            board.put(boss(seat), seat, "command")
+            return (board, 0.6, [
+                (2.3, { $0.take("boss"); $0.stack = [StackObject(id: "s-boss", name: boss(seat).name, source: boss(seat), controller: seat)] }),
+                (1.6, { $0.stack = []; var card = boss(seat); card.id = "boss-2"; $0.put(card, seat) }),
+            ])
+        }
+        func charges(blocked: Bool, last: Bool = false) -> Beat {
+            (table([wurm] + copies("m", 5), copies("t", 6), life: [40, last ? 15 : 40]), 0.5,
+             [(0.8, { $0.attack(["wurm"]) })] + (blocked ? [(0.8, { $0.block("t-5", "wurm") })] : [])
+                + [(last ? 4 : 2, { b in
+                    b.step = "combat-damage"
+                    if blocked { b.move("t-5", to: 1, "graveyard"); b.life[1] -= 11 } else { b.life[1] -= 15 }
+                    if last { b.out = [1]; b.winner = 0 }
+                })])
+        }
+        return BoardFXScene("staging", [arrives(0), arrives(1), charges(blocked: false), charges(blocked: true), charges(blocked: false, last: true)])
     }
 }
 #endif
