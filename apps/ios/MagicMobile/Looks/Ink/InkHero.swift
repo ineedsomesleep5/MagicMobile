@@ -12,8 +12,8 @@ struct InkHeroArt {
     /// The picture itself doesn't cut the figure off at the top.
     let whole: Bool
     let poster: UIImage
-    /// The figure's middle, as a share of the art's width.
-    let focus: CGFloat
+    /// Its head, in shares of the art from the upper left.
+    let head: CGPoint
 
     private final class Box { let value: InkHeroArt; init(_ value: InkHeroArt) { self.value = value } }
     private static let cache: NSCache<NSString, Box> = {
@@ -77,13 +77,9 @@ struct InkHeroArt {
         tones.color1 = CIColor(color: UIColor(Color(hex: accent)))
         guard let sharp = picture(large(art)), let poster = tones.outputImage.flatMap({ picture($0.cropped(to: CGRect(x: 0, y: 0, width: art.width, height: art.height))) }) else { return nil }
 
-        let lifted = FigureCutout.lift(art)
+        let gaze = ArtFocus.gaze(art), lifted = FigureCutout.lift(art, gaze: gaze)
         let mask = lifted?.mask
-        var focus: CGFloat = 0.5
-        if let lifted {
-            if let place = FigureFit.place(lifted.mask, face: lifted.face) { focus = place.center.x / CGFloat(lifted.mask.width) }
-            else if let face = lifted.face { focus = face.midX / CGFloat(lifted.mask.width) }
-        }
+        let face = lifted?.face.flatMap { face in mask.map { CGPoint(x: face.midX / CGFloat($0.width), y: face.midY / CGFloat($0.height)) } }
         // A head that the picture cuts must not step out of the panel with a flat top; the tip of a horn or a spear may.
         let whole = mask.map { mask in (0..<mask.width).filter { mask[$0, 0] || mask[$0, 1] }.count * 9 < mask.width } ?? false
         var figure: UIImage?
@@ -100,7 +96,7 @@ struct InkHeroArt {
             let bounds = CGRect(x: 0, y: 0, width: art.width * 2, height: art.height * 2)
             figure = line.outputImage.flatMap { picture(front.composited(over: $0).cropped(to: bounds)) }
         }
-        return InkHeroArt(sharp: sharp, figure: figure, whole: whole, poster: poster, focus: min(max(focus, 0.15), 0.85))
+        return InkHeroArt(sharp: sharp, figure: figure, whole: whole, poster: poster, head: face ?? gaze ?? CGPoint(x: 0.5, y: 0.3))
     }
 }
 
@@ -148,7 +144,7 @@ struct InkHero: View {
     let accent: UInt32
     let panel: InkQuad
     var second: InkQuad?
-    /// The least width the picture covers, from the screen's left edge.
+    /// The least width the picture covers, from the screen's left edge, when it goes on in a second cut.
     let width: CGFloat
     var saturation = 1.0
     /// How far the picture reaches above the cut's highest corner once its figure stands out there.
@@ -163,7 +159,7 @@ struct InkHero: View {
 
     var body: some View {
         let out = made.map { $0.figure != nil && ($0.whole || bleeds) } ?? false, up: CGFloat = out ? reach : 0
-        let frame = place(aspect: art.map { $0.size.width / max($0.size.height, 1) } ?? 1.37, focus: made?.focus ?? 0.5, up: up)
+        let frame = place(aspect: art.map { $0.size.width / max($0.size.height, 1) } ?? 1.37, head: made?.head ?? ArtFocus.head(art), up: up)
         ZStack(alignment: .topLeading) {
             if let second {
                 second.fill(Color(hex: InkStyle.ink))
@@ -206,14 +202,15 @@ struct InkHero: View {
         }
     }
 
-    /// The picture as large as the cut needs, the figure in the cut's middle as far as the picture's edges allow.
-    private func place(aspect: CGFloat, focus: CGFloat, up: CGFloat) -> CGRect {
-        let cut = panel.bounds, left = min(cut.minX, 0), right = max(width, cut.maxX)
-        var height = cut.height + up
-        height = max(height, (right - left) / aspect)
+    /// The picture as large as the cut needs, the head in the cut's middle as far as the picture's edges allow.
+    private func place(aspect: CGFloat, head: CGPoint?, up: CGFloat) -> CGRect {
+        let cut = panel.bounds, left = second == nil ? cut.minX : min(cut.minX, 0), right = second == nil ? cut.maxX : max(width, cut.maxX), head = head ?? CGPoint(x: 0.5, y: 0.3)
+        var height = max(cut.height + up, (right - left) / aspect)
+        height *= FigureFit.nearer(head.x, art: height * aspect, left: left, right: right, middle: cut.midX)
         let wide = height * aspect
-        let x = min(left, max(right - wide, cut.midX - wide * focus))
-        return CGRect(x: x, y: cut.minY - up, width: wide, height: height)
+        // A figure that stands out over the edge starts at the picture's top; any other may come up until its head is in view.
+        let rise = up > 0 ? 0 : min(height - cut.height, max(0, height * head.y - cut.height * 0.42))
+        return CGRect(x: min(left, max(right - wide, cut.midX - wide * head.x)), y: cut.minY - up - rise, width: wide, height: height)
     }
 }
 

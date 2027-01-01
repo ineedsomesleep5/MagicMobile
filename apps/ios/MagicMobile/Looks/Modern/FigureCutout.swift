@@ -65,14 +65,22 @@ struct FigureCutout {
         return bytes
     }
 
-    /// The figure alone on clear, its shape on a small grid, and the face in that grid's points.
-    static func lift(_ art: CGImage) -> (figure: CGImage, mask: FigureFit.Mask, face: CGRect?)? {
+    /// The face the eye goes to, in shares of the art from its upper left.
+    static func face(_ art: CGImage, gaze: CGPoint?) -> CGRect? {
+        let faces = VNDetectFaceRectanglesRequest()
+        ArtFocus.onTheSimulator(faces)
+        try? VNImageRequestHandler(cgImage: art).perform([faces])
+        // Vision counts from the lower left.
+        return FigureFit.face((faces.results ?? []).map { CGRect(x: $0.boundingBox.minX, y: 1 - $0.boundingBox.maxY, width: $0.boundingBox.width, height: $0.boundingBox.height) }, gaze: gaze)
+    }
+
+    /// The figure alone on clear, its shape on a small grid, and the face in that grid's points. `gaze` is `ArtFocus.gaze`.
+    static func lift(_ art: CGImage, gaze: CGPoint?) -> (figure: CGImage, mask: FigureFit.Mask, face: CGRect?)? {
         let handler = VNImageRequestHandler(cgImage: art)
-        let subjects = VNGenerateForegroundInstanceMaskRequest(), faces = VNDetectFaceRectanglesRequest()
+        let subjects = VNGenerateForegroundInstanceMaskRequest()
         guard (try? handler.perform([subjects])) != nil, let found = subjects.results?.first else { return nil }
-        try? handler.perform([faces])
-        let box = faces.results?.max { $0.boundingBox.height < $1.boundingBox.height }?.boundingBox
-        guard let instance = subject(found, face: box),
+        let box = face(art, gaze: gaze)
+        guard let instance = subject(found, head: box.map { CGPoint(x: $0.midX, y: $0.midY) } ?? gaze),
               let buffer = try? found.generateMaskedImage(ofInstances: [instance], from: handler, croppedToInstancesExtent: false) else { return nil }
         let picture = CIImage(cvPixelBuffer: buffer)
         guard let figure = CIContext(options: [.cacheIntermediates: false]).createCGImage(picture, from: picture.extent) else { return nil }
@@ -80,26 +88,26 @@ struct FigureCutout {
         let width = min(240, art.width), height = max(1, width * art.height / max(art.width, 1))
         let bytes = pixels(figure, width: width, height: height)
         let mask = FigureFit.Mask(width: width, height: height, filled: (0..<width * height).map { bytes[$0 * 4 + 3] > 110 }, colors: pixels(art, width: width, height: height))
-        // Vision counts from the lower left.
-        let face = box.map { CGRect(x: $0.minX * CGFloat(width), y: (1 - $0.maxY) * CGFloat(height), width: $0.width * CGFloat(width), height: $0.height * CGFloat(height)) }
+        let face = box.map { CGRect(x: $0.minX * CGFloat(width), y: $0.minY * CGFloat(height), width: $0.width * CGFloat(width), height: $0.height * CGFloat(height)) }
         return (figure, mask, face)
     }
 
     private static func make(_ art: CGImage, shape: FigureFit.Shape) -> FigureCutout? {
-        guard let lifted = lift(art), let fit = FigureFit.place(lifted.mask, face: lifted.face, gaze: lifted.face == nil ? ArtFocus.gaze(art) : nil, shape: shape) else { return nil }
+        let gaze = ArtFocus.gaze(art)
+        guard let lifted = lift(art, gaze: gaze), let fit = FigureFit.place(lifted.mask, face: lifted.face, gaze: gaze, shape: shape) else { return nil }
         return draw(art, figure: lifted.figure, fit: fit, shape: shape, scale: CGFloat(art.width) / CGFloat(lifted.mask.width))
     }
 
-    /// The one with the face, else the largest.
-    private static func subject(_ found: VNInstanceMaskObservation, face: CGRect?) -> Int? {
+    /// The one whose head it is, else the largest.
+    private static func subject(_ found: VNInstanceMaskObservation, head: CGPoint?) -> Int? {
         guard found.allInstances.count > 1 else { return found.allInstances.first }
         let buffer = found.instanceMask
         CVPixelBufferLockBaseAddress(buffer, .readOnly)
         defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
         guard let base = CVPixelBufferGetBaseAddress(buffer)?.assumingMemoryBound(to: UInt8.self) else { return found.allInstances.first }
         let width = CVPixelBufferGetWidth(buffer), height = CVPixelBufferGetHeight(buffer), row = CVPixelBufferGetBytesPerRow(buffer)
-        if let face {
-            let label = Int(base[min(height - 1, Int((1 - face.midY) * CGFloat(height))) * row + min(width - 1, Int(face.midX * CGFloat(width)))])
+        if let head {
+            let label = Int(base[min(height - 1, Int(head.y * CGFloat(height))) * row + min(width - 1, Int(head.x * CGFloat(width)))])
             if found.allInstances.contains(label) { return label }
         }
         var counts: [Int: Int] = [:]

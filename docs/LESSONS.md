@@ -7,6 +7,13 @@ lost time to a trap, or learned how a tool or service really behaves.
 Write an entry for what the next agent would otherwise rediscover. Skip what the code, a commit
 message or another doc already makes plain. Link to that doc instead.
 
+## Show what is ready; don't wait for what makes it nicer (2027-01-01)
+
+Four looks showed a commander only once Vision had cut out the figure, so the first page after a start had an empty head. `Patience.show` (`Looks/Modern/FigureFit.swift`)
+gives a view the plain art after 0.35 s and the figure when it comes: use it for any picture that waits for a slow extra. On a GitHub Mac a debug build works half a
+minute on every draft, so a picture run waits for the page's own words ("Pack N of 13"), never a fixed time. And look at numbers at the size a phone shows them: Arcana's
+number face draws "/" as a hairline, so 4/4 read as 44.
+
 ## Own icons as symbol sets, and a new test that never ran (2026-12-31)
 
 A custom `.symbolset` needs only the medium-size drawing to scale with text, but the guide lines of all three sizes: without them `actool` refuses every icon, which a type
@@ -1687,10 +1694,12 @@ contradicting one.
   a bare `$C:refs` loses letters to a modifier.
   Where: `scripts/looks/glyphs.py`, `OnDeviceRootView.swift`, `Menus/ArenaTables.swift`, `Looks/LookFonts.swift`.
 
-- **Heads were cut off in every upright window (2026-12-31).** Art is wider than a board tile, a cover or a portrait, and the middle of the art
-  is often a beast's shoulder; face finders don't know hounds or dragons. `ArtFocus` (`Looks/ArtFocus.swift`) asks Vision where the eye goes
-  first, once per decoded picture (about 10 ms), and `FocusedArt` moves the art sideways inside its window. New looks only. Vision's figure
-  cutting doesn't run in the Simulator, so judge crops on a Mac with the real art, not from simulator photos.
+- **Heads were cut off in every upright window (2026-12-31, again 2027-01-01).** Art is wider than a board tile, a cover or a portrait, and the middle of the
+  art is often a beast's shoulder; face finders don't know hounds or dragons. One finder and one rule serve every look: `ArtFocus` (`Looks/ArtFocus.swift`) asks
+  Vision where the eye goes first, once per decoded picture (about 10 ms), and `FigureFit.cover` lays the art behind any window with that point in the middle,
+  a little closer when it stands at the side. It lay on the head of 96 in 100 commanders (299 arts) and of all 177 the menus show. Never centre art by the
+  figure's own middle, never average two bright spots, and trust a found face only where the eye goes too. A new view of card art uses `NativeCardArtworkView` with
+  `.fill` (it does all this), or `FigureFit.cover` with `HeroFigure.head`. Cutting out a figure doesn't run in the Simulator, so judge those on a Mac with real art.
 - **A SwiftUI view that reads a cache in `body` may never draw the new picture.** `InnCaseView` skipped its state change because the cache
   already answered with the new box; nothing then told SwiftUI to draw. Compare with the state, not with what `body` would show.
 

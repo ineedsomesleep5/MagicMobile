@@ -138,7 +138,7 @@ struct ObservatoryLensArt: View {
         ObservatoryFigureArt(name: name, art: art, finds: finds) { large, found in
             ZStack {
                 if let large {
-                    ObservatoryRoundArt(art: found?.art ?? large, focus: found?.focus ?? 0.5, diameter: diameter)
+                    ObservatoryRoundArt(art: found?.art ?? large, head: found?.head ?? ArtFocus.head(large), diameter: diameter)
                 } else {
                     Circle().fill(RadialGradient(colors: [Color(uiColor: ObservatoryWorldMaker.tint(colors.first)).opacity(0.42), Color(hex: 0x0A1336), Color(hex: 0x03061A)], center: .center, startRadius: 0, endRadius: diameter * 0.52))
                     if !name.isEmpty {

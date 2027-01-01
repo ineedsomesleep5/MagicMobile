@@ -144,6 +144,12 @@ enum ArcanaArt {
             var look: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color ?? .arcana(run.color)]
             if stroke > 0 { look[.strokeColor] = color; look[.strokeWidth] = stroke / font.pointSize * 100 }
             result.append(NSAttributedString(string: run.text, attributes: look))
+            // The number face draws its slash as a hairline: at a card's size 4/4 read as 44.
+            if stroke == 0, run.text.hasSuffix("/") {
+                let slash = NSRange(location: result.length - 1, length: 1), before = max(0, slash.location - 1)
+                result.addAttributes([.strokeColor: color ?? .arcana(run.color), .strokeWidth: -5.5], range: slash)
+                result.addAttribute(.kern, value: font.pointSize * 0.035, range: NSRange(location: before, length: result.length - before))
+            }
         }
         return result
     }

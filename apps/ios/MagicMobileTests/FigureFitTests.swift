@@ -3,14 +3,54 @@ import XCTest
 @testable import MagicMobile
 
 final class FigureFitTests: XCTestCase {
-    /// Art 200 wide behind a window 100 wide has 50 to spare on each side.
-    func testArtMovesTowardsItsFocusAndNeverShowsItsEdge() {
-        XCTAssertEqual(FigureFit.shift(0.5, art: 200, window: 100), 0)
-        XCTAssertEqual(FigureFit.shift(0.4, art: 200, window: 100), 20, accuracy: 0.001)
-        XCTAssertEqual(FigureFit.shift(0, art: 200, window: 100), 50)
-        XCTAssertEqual(FigureFit.shift(1, art: 200, window: 100), -50)
-        XCTAssertEqual(FigureFit.shift(0, art: 100, window: 100), 0)
-        XCTAssertEqual(FigureFit.shift(1, art: 80, window: 100), 0, "art narrower than its window stays where it is")
+    /// Every window a look has, and heads everywhere in the art: the art always covers the window, and the head is in it, near the middle
+    /// whenever the art reaches far enough.
+    func testTheHeadIsInEveryWindowAndNoEdgeShows() {
+        let ratio: CGFloat = 1.37
+        for window in [CGSize(width: 90, height: 112), CGSize(width: 316, height: 428), CGSize(width: 200, height: 200), CGSize(width: 380, height: 120), CGSize(width: 60, height: 110)] {
+            for x in stride(from: 0.02, through: 0.98, by: 0.06) {
+                for y in stride(from: 0.02, through: 0.98, by: 0.12) {
+                    let place = FigureFit.cover(ratio, window: window, head: CGPoint(x: x, y: y)), at = CGPoint(x: place.minX + place.width * x, y: place.minY + place.height * y)
+                    XCTAssertLessThanOrEqual(place.minX, 0.001); XCTAssertLessThanOrEqual(place.minY, 0.001)
+                    XCTAssertGreaterThanOrEqual(place.maxX, window.width - 0.001); XCTAssertGreaterThanOrEqual(place.maxY, window.height - 0.001)
+                    XCTAssertEqual(place.width / place.height, ratio, accuracy: 0.001)
+                    XCTAssertTrue((0...window.width).contains(at.x) && (0...window.height).contains(at.y), "\(window) \(x) \(y)")
+                    XCTAssertLessThanOrEqual(place.height, max(window.height, window.width / ratio) * 1.25 + 0.001)
+                    if window.width < window.height, (0.25...0.75).contains(x) { XCTAssertEqual(at.x / window.width, 0.5, accuracy: 0.15, "\(window) \(x)") }
+                }
+            }
+        }
+    }
+
+    /// The hound of 2027-01-01, its head a quarter of the way into the art: the last game's picture showed its collar.
+    func testAHeadAtTheSideComesToTheMiddle() {
+        let window = CGSize(width: 316, height: 428), head = CGPoint(x: 0.265, y: 0.29), place = FigureFit.cover(1.37, window: window, head: head)
+        XCTAssertEqual(place.minX + place.width * head.x, window.width / 2, accuracy: window.width * 0.05)
+    }
+
+    /// Nobody known: the middle, and the band a wide window asks for.
+    func testArtWithoutAHeadKeepsItsBand() {
+        let wide = CGSize(width: 300, height: 100), top = FigureFit.cover(1.5, window: wide, head: nil, band: 0), foot = FigureFit.cover(1.5, window: wide, head: nil, band: 1)
+        XCTAssertEqual(top, CGRect(x: 0, y: 0, width: 300, height: 200)); XCTAssertEqual(foot.minY, -100)
+        XCTAssertEqual(FigureFit.cover(2, window: CGSize(width: 100, height: 100), head: nil).minX, -50)
+    }
+
+    /// Two bright spots: one of them, never the nobody between them.
+    func testTheEyeChoosesOneSpot() throws {
+        var map = [Float](repeating: 0, count: 20 * 10)
+        for x in 2...4 { map[3 * 20 + x] = 1 }
+        for x in 14...17 { map[6 * 20 + x] = 0.95 }
+        let spot = try XCTUnwrap(FigureFit.spot(map, width: 20, height: 10))
+        XCTAssertEqual(spot.x, 0.175, accuracy: 0.001); XCTAssertEqual(spot.y, 0.35, accuracy: 0.001)
+        XCTAssertNil(FigureFit.spot([Float](repeating: 0, count: 200), width: 20, height: 10))
+    }
+
+    /// Faces on the wall are larger than the one that counts.
+    func testTheFaceIsTheOneTheEyeGoesTo() {
+        let small = CGRect(x: 0.5, y: 0.2, width: 0.1, height: 0.14), wall = CGRect(x: 0.05, y: 0.1, width: 0.2, height: 0.3)
+        XCTAssertEqual(FigureFit.face([wall, small], gaze: CGPoint(x: 0.56, y: 0.25)), small)
+        XCTAssertEqual(FigureFit.face([wall, small], gaze: nil), wall)
+        XCTAssertNil(FigureFit.face([wall], gaze: CGPoint(x: 0.7, y: 0.7)))
     }
 
     /// A long body whose head is at the left: nothing may step out, and the frame follows the eye, all of it inside the art.

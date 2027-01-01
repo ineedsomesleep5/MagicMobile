@@ -273,7 +273,7 @@ struct ArenaCardFace: View, Equatable {
                         let (width, height, sideCost) = (width, height, sideCost)
                         if let image = await ArenaFaceCache.shared.draw(key, scale: scale, {
                             ShowcaseFace(facts: facts, width: width, height: height, style: .fitting(width), sideCost: sideCost) {
-                                ArtWindow(focus: 0.3) { Image(uiImage: art).resizable().aspectRatio(contentMode: .fill) }
+                                ArtWindow { FocusedArt(head: ArtFocus.head(art), band: 0.3) { Image(uiImage: art).resizable().aspectRatio(contentMode: .fill) } }
                             }
                         }), !Task.isCancelled { drawn = (key, image) }
                     }

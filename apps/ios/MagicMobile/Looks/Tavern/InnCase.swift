@@ -80,7 +80,7 @@ enum InnCase {
     }
 
     static func made(_ kind: Kind, colors: [String], art: String?, picture: UIImage?) async -> UIImage? {
-        let dye = Dye.of(colors), key = key(kind, dye, art), focus = art == nil ? 0.5 : ArtFocus.across(picture)
+        let dye = Dye.of(colors), key = key(kind, dye, art), focus = art == nil ? 0.5 : ArtFocus.head(picture)?.x ?? 0.5
         let picture = (art == nil ? UIImage(named: "inn-leaf") : picture)?.cgImage
         let mark = Press.mark(picture)
         if let kept = cache.object(forKey: key), kept.mark == mark { return kept.image }
@@ -135,10 +135,9 @@ enum InnCase {
 
         func cut(_ art: CGImage, key: NSString) -> Cut {
             if let kept = cuts.object(forKey: key) { return kept }
-            let lifted = autoreleasepool { FigureCutout.lift(art) }
-            let place = lifted.flatMap { FigureFit.place($0.mask, face: $0.face) }
-            let middle = place.flatMap { place in lifted.map { place.center.x / CGFloat($0.mask.width) } }
-            let cut = Cut(lifted?.figure, (lifted?.face == nil ? ArtFocus.gaze(art)?.x : nil) ?? middle ?? 0.5)
+            let gaze = ArtFocus.gaze(art), lifted = autoreleasepool { FigureCutout.lift(art, gaze: gaze) }
+            let face = lifted?.face.flatMap { face in lifted.map { face.midX / CGFloat($0.mask.width) } }
+            let cut = Cut(lifted?.figure, face ?? gaze?.x ?? 0.5)
             cuts.setObject(cut, forKey: key)
             return cut
         }
