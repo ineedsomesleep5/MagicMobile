@@ -16,7 +16,12 @@ struct ModernResultGround: View {
 
     /// The phone on its side: the picture runs off the page at the left and sinks into its dark before the words.
     private func sideways(_ aside: LookResultModel.Aside) -> some View {
-        let lost = model.outcome == .defeat, width = aside.words.minX + 34, height = aside.words.height
+        // As high as the page itself: the words keep clear of the phone's foot, the picture doesn't.
+        GeometryReader { page in sideways(aside, height: page.size.height) }
+    }
+
+    private func sideways(_ aside: LookResultModel.Aside, height: CGFloat) -> some View {
+        let lost = model.outcome == .defeat, width = aside.words.minX + 34
         return ZStack(alignment: .topLeading) {
             ModernStyle.ground
             Group { if own { picture.frame(width: aside.spot.x * 2, height: height).frame(width: width, height: height, alignment: .leading) } else { picture.frame(width: width, height: height).clipped() } }
