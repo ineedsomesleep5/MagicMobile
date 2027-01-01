@@ -181,8 +181,8 @@ struct DraftSeatPortrait: View {
         .frame(width: size, height: size)
         .overlay(alignment: .bottomTrailing) {
             if seat.kind == .ai {
-                Text(verbatim: "AI").font(ArenaMenuStyle.label(8, .heavy)).foregroundStyle(seat.color)
-                    .padding(.horizontal, 3).padding(.vertical, 1)
+                Text(verbatim: "AI").font(ArenaMenuStyle.label(.plate(8), .heavy)).foregroundStyle(seat.color)
+                    .padding(.horizontal, 3).padding(.vertical, LookSkin.look == .today ? 1 : 0)
                     .background(RoundedRectangle(cornerRadius: 5).fill(Color(red: 0.05, green: 0.04, blue: 0.04)))
                     .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(seat.color, lineWidth: 1))
                     .offset(x: 5, y: 4)

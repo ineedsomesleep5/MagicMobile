@@ -928,12 +928,14 @@ struct SeasonPassGain: View {
                         let width = { (points: Int) in
                             proxy.size.width * min(1, max(0, CGFloat(points - span.from) / CGFloat(max(1, span.to - span.from))))
                         }
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(ArenaMenuStyle.veil(0.12))
-                            Capsule().fill(ArenaMenuStyle.gold).frame(width: width(filled ? gain.after : gain.before))
-                        }
+                        if LookSkin.look == .today {
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(ArenaMenuStyle.veil(0.12))
+                                Capsule().fill(ArenaMenuStyle.gold).frame(width: width(filled ? gain.after : gain.before))
+                            }
+                        } else { LookBar(share: width(filled ? gain.after : gain.before) / max(1, proxy.size.width), tint: ArenaMenuStyle.gold) }
                     }
-                    .frame(height: 6)
+                    .frame(height: LookSkin.look == .today ? 6 : 12)
                     .accessibilityHidden(true)
                 }
             }
