@@ -2092,6 +2092,10 @@ struct ArenaBrowserFrame<Content: View, Footer: View>: View {
     let screen: CGSize
     var identifier = "arena.browser"
     var inspect: (ZoneCard) -> Void = { _ in }
+    /// Before the first turn there is no table to look at.
+    var peeks = true
+    /// A question with little under it: its words stand on what they ask about, both in the middle.
+    var gathered = false
     @ViewBuilder let content: Content
     @ViewBuilder let footer: Footer
     @State private var peeking = false
@@ -2100,13 +2104,14 @@ struct ArenaBrowserFrame<Content: View, Footer: View>: View {
         let landscape = screen.width > screen.height
         let showsSource = landscape && (source != nil || sourceCard != nil)
         ZStack {
-            ArenaDim.color.opacity(peeking ? 0 : ArenaDim.question).ignoresSafeArea()
+            ArenaDim.color.opacity(peeking ? 0 : peeks ? ArenaDim.question : 0.97).ignoresSafeArea()
                 .allowsHitTesting(!peeking)
                 .accessibilityHidden(true)
-            VStack(spacing: landscape ? 8 : 12) {
+            VStack(spacing: gathered ? (landscape ? 10 : 26) : landscape ? 8 : 12) {
+                if gathered { Spacer(minLength: 0) }
                 VStack(spacing: 4) {
                     Text(title)
-                        .font(ArenaMenuStyle.title(landscape ? 22 : 24))
+                        .font(ArenaMenuStyle.title(landscape ? 22 : gathered ? 32 : 24))
                         .foregroundStyle(ArenaGlass.text)
                         .shadow(color: .black, radius: 2)
                         .multilineTextAlignment(.center)
@@ -2122,10 +2127,15 @@ struct ArenaBrowserFrame<Content: View, Footer: View>: View {
                     }
                 }
                 .padding(.horizontal, 24)
-                content.frame(maxHeight: .infinity)
+                if gathered {
+                    content
+                    Spacer(minLength: 0)
+                } else {
+                    content.frame(maxHeight: .infinity)
+                }
                 footer
             }
-            .padding(.top, safeArea.top(landscape ? 50 : 96))
+            .padding(.top, safeArea.top(landscape ? (gathered ? 14 : 50) : gathered ? 60 : 96))
             .padding(.horizontal, landscape ? safeArea.side : 0)
             .padding(.bottom, landscape ? 10 : 28)
             .padding(.trailing, showsSource ? 150 : 0)
@@ -2136,7 +2146,7 @@ struct ArenaBrowserFrame<Content: View, Footer: View>: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
                     .padding(.trailing, 14)
             }
-            ArenaPeekButton(peeking: $peeking, landscape: landscape, identifier: "\(identifier).viewBattlefield")
+            if peeks { ArenaPeekButton(peeking: $peeking, landscape: landscape, identifier: "\(identifier).viewBattlefield") }
         }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
@@ -2654,13 +2664,46 @@ struct ArenaPlayerChoice: View {
     let pending: Bool
     let screen: CGSize
     var answers: [(id: String, title: String, action: () -> Void)] = []
+    /// Who takes the first turn: nobody has lost a life yet, so the commanders stand there, large, in the look's own picture frames.
+    var first = false
     let choose: (Seat) -> Void
 
     var body: some View {
+        if first, LookSkin.look != .today, seats.allSatisfy({ commander($0) != nil }) { opening } else { portraits }
+    }
+
+    private func commander(_ seat: Seat) -> String? { seat.player?.commanders?.compactMap(\.name).first { !$0.isEmpty } }
+
+    private var opening: some View {
+        let landscape = screen.width > screen.height, columns = landscape || seats.count <= 2 ? seats.count : 2, rows = (seats.count + columns - 1) / max(columns, 1)
+        let gap: CGFloat = 16, room = screen.width - (landscape ? 200 : 40) - gap * CGFloat(columns - 1)
+        let tall = (screen.height * (landscape ? 0.62 : 0.56) - gap * CGFloat(rows - 1)) / CGFloat(rows)
+        let width = min(room / CGFloat(columns), tall / 1.35), height = min(tall, width * 1.5)
+        return ArenaBrowserFrame(title: title, screen: screen, identifier: "arena.playerChoice", peeks: false, gathered: true) {
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(width), spacing: gap), count: max(1, columns)), spacing: gap) {
+                ForEach(seats) { seat in
+                    Button {
+                        guard !pending else { return }
+                        GameHaptics.selection()
+                        choose(seat)
+                    } label: {
+                        LookDoor(title: seat.name, wide: width > 150) {
+                            NativeCardArtworkView(name: commander(seat) ?? "", variant: .inspection, contentMode: .fill, artOnly: true) { _, _ in ArenaGlass.ground }
+                        }
+                        .frame(width: width, height: height).contentShape(Rectangle())
+                    }
+                    .buttonStyle(BrandPressStyle())
+                    .accessibilityLabel(seat.name).accessibilityIdentifier("arena.player.\(seat.id)")
+                }
+            }
+        } footer: { ArenaAnswerRow(answers: answers, pending: pending) }
+    }
+
+    private var portraits: some View {
         let diameter: CGFloat = min(screen.width, screen.height) * (seats.count > 2 ? 0.24 : 0.3)
         // Upright, three or four players sit two to a row so none is cut off at the edge (the judge, 2026-10-22).
         let columns = screen.width > screen.height || seats.count <= 2 ? seats.count : 2
-        ArenaBrowserFrame(title: title, detail: detail, screen: screen, identifier: "arena.playerChoice") {
+        return ArenaBrowserFrame(title: title, detail: detail, screen: screen, identifier: "arena.playerChoice", gathered: LookSkin.look != .today) {
             LazyVGrid(columns: Array(repeating: GridItem(.fixed(diameter * 1.25), spacing: diameter * 0.3), count: max(1, columns)),
                       spacing: diameter * 0.3) {
                 ForEach(seats) { seat in
@@ -2690,7 +2733,7 @@ struct ArenaPlayerChoice: View {
                     .accessibilityIdentifier("arena.player.\(seat.id)")
                 }
             }
-            .frame(maxHeight: .infinity)
+            .frame(maxHeight: LookSkin.look == .today ? .infinity : nil)
         } footer: {
             ArenaAnswerRow(answers: answers, pending: pending)
         }

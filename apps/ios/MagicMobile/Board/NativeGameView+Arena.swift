@@ -1307,7 +1307,7 @@ extension NativeGameView {
                 let first = ["starting player", "first turn", "goes first"].contains { message.lowercased().contains($0) }
                 ArenaPlayerChoice(title: first ? "Choose who goes first" : message,
                                   seats: players.seats, pending: pendingActionId != nil, screen: canvas.screen,
-                                  answers: arenaPromptAnswers(snapshot, excluding: ["choose_player", "choose_target"]),
+                                  answers: arenaPromptAnswers(snapshot, excluding: ["choose_player", "choose_target"]), first: first,
                                   choose: { seat in
                                       arenaAnswerPlayer(seat, type: players.type, prompt: players.prompt, snapshot: snapshot)
                                   })

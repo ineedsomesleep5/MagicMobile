@@ -53,7 +53,15 @@ struct FigureFit: Equatable {
 
     /// The weighted middle, in shares from the upper left, of the spot round a map's strongest point that is at least four fifths as strong.
     /// Of two heads or two lights it takes one: the middle between them is nobody.
-    static func spot(_ map: [Float], width: Int, height: Int) -> CGPoint? {
+    /// `lettering` is left out: words pull the eye harder than any face, and a player's own art can carry a title across it.
+    static func spot(_ map: [Float], width: Int, height: Int, lettering: [CGRect] = []) -> CGPoint? {
+        var map = map
+        if !lettering.isEmpty, map.count == width * height {
+            for at in map.indices {
+                let point = CGPoint(x: (CGFloat(at % width) + 0.5) / CGFloat(width), y: (CGFloat(at / width) + 0.5) / CGFloat(height))
+                if lettering.contains(where: { $0.insetBy(dx: -0.04, dy: -0.04).contains(point) }) { map[at] = 0 }
+            }
+        }
         guard map.count == width * height, let top = map.indices.max(by: { map[$0] < map[$1] }), map[top] > 0 else { return nil }
         let least = map[top] * 0.8
         var seen = [Bool](repeating: false, count: map.count), stack = [top], across: Float = 0, down: Float = 0, sum: Float = 0
@@ -66,6 +74,26 @@ struct FigureFit: Equatable {
             }
         }
         return CGPoint(x: CGFloat(across / sum) / CGFloat(width), y: CGFloat(down / sum) / CGFloat(height))
+    }
+
+    /// The tallest part of a picture, top to foot as shares of it, with no words in it. Nil when there are none or too little is left.
+    static func band(beside lettering: [CGRect]) -> ClosedRange<CGFloat>? {
+        guard !lettering.isEmpty else { return nil }
+        var from: CGFloat = 0, best: ClosedRange<CGFloat> = 0...0
+        for (top, foot) in lettering.map({ (min(1, max(0, $0.minY)), min(1, max(0, $0.maxY))) }).sorted(by: { $0.0 < $1.0 }) + [(1, 1)] {
+            if top - from > best.upperBound - best.lowerBound { best = from...top }
+            from = max(from, foot)
+        }
+        return best.upperBound - best.lowerBound >= 0.38 ? best : nil
+    }
+
+    /// A square window that leaves out the words under or over what it looks at, by shrinking no further than `least`.
+    static func clear(_ window: CGRect, lettering: [CGRect], gaze: CGPoint, least: CGFloat, width: CGFloat, height: CGFloat) -> CGRect {
+        let low = lettering.filter { $0.minY > gaze.y }.map { $0.minY * height }.min() ?? height, high = lettering.filter { $0.maxY < gaze.y }.map { $0.maxY * height }.max() ?? 0
+        guard window.maxY > low || window.minY < high else { return window }
+        let side = min(window.width, max(low - high, min(least, height)))
+        let y = low - high >= side ? min(max(gaze.y * height - side * 0.4, high), low - side) : gaze.y * height > (low + high) / 2 ? low - side : high
+        return CGRect(x: min(max(gaze.x * width - side / 2, 0), width - side), y: min(max(y, 0), height - side), width: side, height: side)
     }
 
     /// The figure's shape, row by row from the top; true where it stands.

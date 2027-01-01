@@ -81,9 +81,10 @@ enum InnCase {
 
     static func made(_ kind: Kind, colors: [String], art: String?, picture: UIImage?) async -> UIImage? {
         let dye = Dye.of(colors), key = key(kind, dye, art), focus = art == nil ? 0.5 : ArtFocus.head(picture)?.x ?? 0.5
-        let picture = (art == nil ? UIImage(named: "inn-leaf") : picture)?.cgImage
+        var picture = (art == nil ? UIImage(named: "inn-leaf") : picture)?.cgImage
         let mark = Press.mark(picture)
         if let kept = cache.object(forKey: key), kept.mark == mark { return kept.image }
+        if art != nil, let whole = picture { picture = await cutter.wordless(whole) }
         let cut = if kind.figured, let picture, let art { await cutter.cut(picture, key: "\(art)|\(mark)" as NSString) } else { Cut?.none }
         guard !Task.isCancelled else { return nil }
         return await maker.make(kind, dye: dye, art: picture, cut: cut, focus: focus, key: key, mark: mark)
@@ -94,7 +95,7 @@ enum InnCase {
 
     /// Finished boxes on disk, one small picture each, named after the deck's commander and the art it shows.
     private actor Shelf {
-        private let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("inn-boxes-2", isDirectory: true)
+        private let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("inn-boxes-3", isDirectory: true)
         private lazy var names: [String: String] = {
             guard let folder else { return [:] }
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -132,6 +133,11 @@ enum InnCase {
         nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
 
         private let cuts: NSCache<NSString, Cut> = { let cuts = NSCache<NSString, Cut>(); cuts.countLimit = 6; return cuts }()
+
+        /// A player's own art may carry a title: pressed into leather it is cut off at both sides, so the picture beside it is taken alone.
+        func wordless(_ art: CGImage) -> CGImage {
+            FigureFit.band(beside: ArtFocus.lettering(art)).flatMap { art.cropping(to: CGRect(x: 0, y: $0.lowerBound * CGFloat(art.height), width: CGFloat(art.width), height: ($0.upperBound - $0.lowerBound) * CGFloat(art.height)).integral) } ?? art
+        }
 
         func cut(_ art: CGImage, key: NSString) -> Cut {
             if let kept = cuts.object(forKey: key) { return kept }

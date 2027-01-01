@@ -19,15 +19,30 @@ enum ArtFocus {
         #if targetEnvironment(simulator)
         return ArtHeads.head(art)
         #else
-        let request = VNGenerateAttentionBasedSaliencyImageRequest()
-        guard (try? VNImageRequestHandler(cgImage: art).perform([request])) != nil, let buffer = request.results?.first?.pixelBuffer,
+        let request = VNGenerateAttentionBasedSaliencyImageRequest(), letters = VNDetectTextRectanglesRequest()
+        guard (try? VNImageRequestHandler(cgImage: art).perform([request, letters])) != nil, let buffer = request.results?.first?.pixelBuffer,
               CVPixelBufferGetPixelFormatType(buffer) == kCVPixelFormatType_OneComponent32Float else { return nil }
         CVPixelBufferLockBaseAddress(buffer, .readOnly)
         defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
         guard let base = CVPixelBufferGetBaseAddress(buffer)?.assumingMemoryBound(to: Float.self) else { return nil }
         let width = CVPixelBufferGetWidth(buffer), height = CVPixelBufferGetHeight(buffer), row = CVPixelBufferGetBytesPerRow(buffer) / 4
-        return FigureFit.spot((0..<width * height).map { base[$0 / width * row + $0 % width] }, width: width, height: height)
+        return FigureFit.spot((0..<width * height).map { base[$0 / width * row + $0 % width] }, width: width, height: height, lettering: words(letters))
         #endif
+    }
+
+    /// The large lettering in a picture, as shares of it from its upper left. Printed art has none; a player's own may (3 to 16 ms).
+    static func lettering(_ art: CGImage) -> [CGRect] {
+        #if targetEnvironment(simulator)
+        return []
+        #else
+        let request = VNDetectTextRectanglesRequest()
+        return (try? VNImageRequestHandler(cgImage: art).perform([request])) == nil ? [] : words(request)
+        #endif
+    }
+
+    private static func words(_ request: VNDetectTextRectanglesRequest) -> [CGRect] {
+        (request.results ?? []).map(\.boundingBox).filter { $0.height > 0.05 && $0.width > 0.15 }
+            .map { CGRect(x: $0.minX, y: 1 - $0.maxY, width: $0.width, height: $0.height) }
     }
 
     /// The Simulator has no Neural Engine, and Vision doesn't look for another way by itself.
