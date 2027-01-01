@@ -74,7 +74,8 @@ struct EmberDecksPage: View {
             .padding(.horizontal, 18)
             HStack(spacing: 0) {
                 ScrollView(.horizontal) { HStack(spacing: 8) { ForEach(model.filters) { filter($0) } }.padding(.horizontal, 18) }.scrollIndicators(.hidden)
-                    .mask(LinearGradient(stops: [.init(color: .black, location: 0.9), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing))
+                    // A soft edge of its own width, gone a little before New deck's plate: a chip never ends at a line.
+                    .mask(HStack(spacing: 0) { Color.black; LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 14); Color.clear.frame(width: 4) })
                 model.newDeck.padding(.trailing, 16)
             }
             .frame(height: 48)
