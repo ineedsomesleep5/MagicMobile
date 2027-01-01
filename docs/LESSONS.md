@@ -1776,3 +1776,9 @@ contradicting one.
 - **A film that stops: the app or the recorder?** On GitHub the recorder sometimes writes two pictures in ten seconds and its clock falls behind, so a word seemed to hang in the air ("Gol") and the clip was
   cut in the wrong place. Every film now carries the step as a speck of colour (`LookFilm.mark`) and prints `MMSTALL` when the app itself stood still. A moment shown outside the board also needs
   `.environment(\.look, …)`, or today's banner appears.
+- **Only a whole page asks for the page's paper.** `GrimoirePaper()` paints the look's entire page, so a strip under a button or a thumbnail that asked for it got a small second painting with a seam.
+  A strip takes `PageFootFade`, a small piece `GrimoirePaper.piece`.
+- **A look's painting made for an upright phone ends in the middle of a wide page.** Arcana's garden stood cut off on both sides of a sideways page; it now splits and keeps to the edges
+  (`ArcanaGround`). Photograph every page on its side too (`ci/screens/looks-sideways`).
+- **Each look draws its own sideways versus page** (`LookVersus` hands it a wide model; no shared fallback). Draw them on the Mac first: `LookVersusModel` and the page's file compile alone with a
+  few stand-ins (Catalyst, `ImageRenderer`), which takes seconds instead of a GitHub round.

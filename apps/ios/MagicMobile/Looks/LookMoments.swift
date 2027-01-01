@@ -2,7 +2,7 @@ import SwiftUI
 
 // The moments a player remembers, as each look stages them: the table meeting, whose turn it is, and a page for a new rank, an award or
 // a reward. The app decides when they happen, what they say, how long they stay and what a tap does; a look draws them in
-// `<Look>/<Prefix>Motion.swift` and its neighbours. Upright phones only; sideways and with Classic the app keeps its own.
+// `<Look>/<Prefix>Motion.swift` and its neighbours, upright and with the phone on its side. Classic keeps the app's own.
 
 // MARK: The table meets
 
@@ -33,74 +33,15 @@ struct LookVersus: View {
     let model: LookVersusModel
 
     var body: some View {
+        let wide = model.size.width > model.size.height
         switch LookSkin.look {
-        case .ink: InkVersus(model: model)
+        case .ink: if wide { InkSideVersus(model: model) } else { InkVersus(model: model) }
         case .arcana: ArcanaVersus(model: model)
         case .tavern: InnVersus(model: model)
-        case .observatory: ObservatoryVersus(model: model)
-        case .gate: GateVersus(model: model)
+        case .observatory: if wide { ObservatorySideVersus(model: model) } else { ObservatoryVersus(model: model) }
+        case .gate: if wide { GateSideVersus(model: model) } else { GateVersus(model: model) }
         default: ModernVersus(model: model)
         }
-    }
-}
-
-/// The phone on its side: everyone stands beside everyone, each picture in the look's own frame and each name under it in the look's own
-/// letters, on the look's night.
-struct LookSideVersus: View {
-    let model: LookVersusModel
-
-    var body: some View {
-        if LookSkin.look == .gate { GateSideVersus(model: model) } else { beside }
-    }
-
-    private var beside: some View {
-        let seats = [model.you] + model.opponents, size = model.size, gap: CGFloat = seats.count > 2 ? 14 : 76
-        let side = max(model.insets.leading, model.insets.trailing, 20) + 6, foot = max(model.insets.bottom, 12)
-        let wide = (size.width - 2 * side - gap * CGFloat(seats.count - 1)) / CGFloat(seats.count)
-        let met = model.phase >= 2, leaving = model.phase >= 3
-        return ZStack {
-            ArenaDim.color
-            HStack(alignment: .top, spacing: gap) {
-                ForEach(Array(seats.enumerated()), id: \.element.id) { index, seat in
-                    VStack(spacing: 8) {
-                        picture(seat)
-                        name(seat, size: seats.count > 2 ? 24 : 38, met: met).frame(height: seats.count > 2 ? 56 : 70)
-                    }
-                    .frame(width: wide)
-                    .offset(x: model.phase >= 1 ? 0 : (index == 0 ? -1 : 1) * size.width * 0.6)
-                    .animation(.timingCurve(0.18, 0.9, 0.25, 1, duration: 0.5).delay(0.05 * Double(index)), value: model.phase)
-                }
-            }
-            .padding(.top, 20).padding(.bottom, foot).frame(width: size.width, height: size.height)
-            if seats.count == 2, met { LookBigWord(text: "VS") { Text(verbatim: "VS").font(ArenaMenuStyle.title(36)).foregroundStyle(ArenaMenuStyle.gold).fixedSize() }.offset(y: -36) }
-        }
-        .frame(width: size.width, height: size.height)
-        .opacity(leaving ? 0 : 1).animation(.easeIn(duration: 0.3), value: leaving)
-        .clipped()
-    }
-
-    private func picture(_ seat: LookVersusModel.Seat) -> some View {
-        LookPanel(kind: .menu)
-            .overlay {
-                ArenaArt(name: seat.commander, variant: .inspection, focus: 0.2).clipShape(RoundedRectangle(cornerRadius: 5)).padding(9)
-            }
-    }
-
-    private func name(_ seat: LookVersusModel.Seat, size: CGFloat, met: Bool) -> some View {
-        VStack(spacing: 1) {
-            if met { LookBigWord(text: seat.title, delay: seat.mine ? 0 : 0.1, pace: 1.3) { title(seat.title, size) } } else { title(seat.title, size).opacity(0) }
-            if let player = seat.name {
-                HStack(spacing: 5) {
-                    if let tier = seat.tier { RankEmblem(tier: tier, size: 20) }
-                    Text(player).font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaGlass.text.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.87)
-                }
-                .opacity(met ? 1 : 0)
-            }
-        }
-    }
-
-    private func title(_ text: String, _ size: CGFloat) -> some View {
-        Text(text).font(ArenaMenuStyle.title(size)).foregroundStyle(ArenaGlass.text).lineLimit(1).minimumScaleFactor(0.5)
     }
 }
 

@@ -123,7 +123,7 @@ private struct SettingWord<Value: Hashable>: View {
                         .lineLimit(1).fixedSize().padding(.vertical, 6)
                         .overlay(alignment: .bottom) { line(on) }
                 } else {
-                    LookWord(title: option.title, on: on, size: size)
+                    LookWord(title: option.title, on: on, size: size).fixedSize()
                 }
             }
                 .frame(minHeight: 48).contentShape(Rectangle().inset(by: -8))

@@ -626,7 +626,7 @@ struct VersusIntroOverlay: View {
                               height: proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom)
             if LookSkin.look != .today {
                 let model = LookVersusModel(phase: phase, you: seat(you), opponents: opponents.map(seat), size: size, insets: proxy.safeAreaInsets)
-                Group { if size.width < size.height { LookVersus(model: model) } else { LookSideVersus(model: model) } }
+                LookVersus(model: model)
                     .offset(x: -proxy.safeAreaInsets.leading, y: -proxy.safeAreaInsets.top)
             } else { slabs(size, insets: proxy.safeAreaInsets) }
         }
