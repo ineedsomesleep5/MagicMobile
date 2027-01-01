@@ -407,6 +407,9 @@ struct FriendMessagesHub: View {
                 FriendConversationView(account: account, username: open) { self.open = nil }
             } else {
                 VStack(spacing: 0) {
+                    if LookSkin.look != .today {
+                        LookPanelHead(model: LookPanelHeadModel(title: String(localized: "Messages"), close: { dismiss() }, closeIdentifier: "messages.done"))
+                    } else {
                     HStack(spacing: 10) {
                         Text(String(localized: "Messages")).font(ArenaMenuStyle.title(32)).accessibilityAddTraits(.isHeader)
                         Spacer(minLength: 8)
@@ -414,6 +417,7 @@ struct FriendMessagesHub: View {
                             .accessibilityLabel(String(localized: "Done"))
                     }
                     .padding(.leading, 20).padding(.trailing, 10).padding(.top, 14)
+                    }
                     ScrollView {
                         FriendMessagesList(account: account) { open = $0 }
                             .padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 36)

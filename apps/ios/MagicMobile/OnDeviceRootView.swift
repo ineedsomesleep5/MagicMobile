@@ -1582,11 +1582,11 @@ struct OnDeviceRootView: View {
                 if playPanel {
                     // Tables is a page like the others: the foot bar stays. Setting up a game has the whole screen.
                     ArenaPlayPanel(model: playModel, compact: compact)
-                        .padding(.top, compact || playTab != .tables ? 0 : ArenaMenuStyle.barHeight)
+                        .padding(.top, playTab != .tables || (compact && LookSkin.look == .today) ? 0 : ArenaMenuStyle.barHeight)
                         .padding(.bottom, compact && playTab == .tables ? ArenaBottomBar.height : 0)
                         .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 24)))
                 }
-                if !showDraft && !(compact && (isHome || isRoom)) && !(playPanel && (compact || playTab != .tables)) { ArenaTopBar(selected: menuTab, compact: compact, select: selectMenuTab, name: account.username ?? playerDisplayName, rank: profileRecord.rank.shownPosition,
+                if !showDraft && !(compact && (isHome || isRoom)) && !(playPanel && ((compact && LookSkin.look == .today) || playTab != .tables)) { ArenaTopBar(selected: menuTab, compact: compact, select: selectMenuTab, name: account.username ?? playerDisplayName, rank: profileRecord.rank.shownPosition,
                             rankTitle: profileRecord.rank.isPlacing ? profileRecord.rank.shownTitle : nil,
                             openRank: { selectMenuTab(.ranked) },
                             friendsOnline: account.onlineFriendCount, unread: account.incomingCount + account.unreadMessages > 0,

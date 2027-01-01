@@ -121,7 +121,8 @@ struct ArenaTableRow: View {
     @AppStorage(BoardMode.key) private var mode = BoardMode.defaultValue
 
     var body: some View {
-        if BoardMode.resolved(mode) == .arena {
+        // A new look plays on its own table.
+        if BoardMode.resolved(mode) == .arena, LookSkin.look == .today {
             let offered = ArenaTableTheme.allCases.filter { tables?.contains($0.rawValue) ?? true }
             let chosen = ArenaTableTheme(rawValue: pick).flatMap { offered.contains($0) ? $0 : nil }
             TavernMenu(arrowEdge: .top, scrollHeight: 300, scrollAnchor: AnyHashable(pick)) {

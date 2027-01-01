@@ -103,8 +103,8 @@ struct GameplayActionDock: View {
                         }
                         Text(model.primaryTitle)
                             // The tavern's ring plate engraves one small line.
-                            .font(tavernPart != nil ? .system(size: 9, weight: .heavy, design: .serif)
-                                                    : .system(size: compact ? 13 : 15, weight: .bold, design: .serif))
+                            .font(tavernPart != nil ? .plaque(9, .heavy)
+                                                    : .plaque(compact ? 13 : 15, .bold))
                             .lineLimit(tavernPart != nil ? 1 : (landscapeSidebar ? LandscapeActionDockLayout.primaryLineLimit : 2))
                             .minimumScaleFactor(0.62)
                     }
@@ -592,7 +592,7 @@ struct PortraitBottomCommandBar: View {
                 Image(systemName: "heart.fill").font(.system(size: 9))
                     .foregroundStyle(MagicPalette.antiqueGold)
                 BoardLifeTotal(life: human.life).id(human.playerId)
-                    .font(.system(size: 23, weight: .bold, design: .serif))
+                    .font(.plaque(23, .bold))
                     .foregroundStyle(.white).monospacedDigit()
             }
             .frame(width: 52, height: 52)
@@ -882,7 +882,7 @@ struct PortraitStackLane: View {
             .accessibilityElement(children: .combine)
             if stackCount == 0 {
                 Text("Spells and abilities wait here before they resolve.")
-                    .font(.system(size: 14, design: .serif).italic())
+                    .font(.plaque(14).italic())
                     .foregroundStyle(TavernPalette.parchment.opacity(0.8))
                     .frame(maxWidth: .infinity, minHeight: 120)
             } else {
@@ -922,15 +922,15 @@ struct PortraitStackLane: View {
             }
             VStack(alignment: .leading, spacing: 5) {
                 Text(position == 0 ? "RESOLVES NEXT" : "THEN")
-                    .font(.system(size: 10, weight: .heavy, design: .serif)).tracking(0.8)
+                    .font(.plaque(10, .heavy)).tracking(0.8)
                     .foregroundStyle(position == 0 ? (arena ? Color(red: 0.98, green: 0.62, blue: 0.36) : Color(red: 0.62, green: 0.20, blue: 0.08))
                                      : ink.opacity(0.55))
                 Text(object.displayName)
-                    .font(.system(size: 17, weight: .bold, design: .serif))
+                    .font(.plaque(17, .bold))
                     .foregroundStyle(ink)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(sourceLine(object))
-                    .font(.system(size: 12, design: .serif).italic())
+                    .font(.plaque(12).italic())
                     .foregroundStyle(ink.opacity(0.72))
                 if let targets = object.targetIds, !targets.isEmpty {
                     Label {
@@ -938,14 +938,14 @@ struct PortraitStackLane: View {
                     } icon: {
                         Image(systemName: "scope")
                     }
-                    .font(.system(size: 13, weight: .semibold, design: .serif))
+                    .font(.plaque(13, .semibold))
                     .foregroundStyle(ink)
                 }
                 if let rules = object.rulesText {
                     GameRulesText(source: rules,
                                   cardName: object.displaySourceCard?.card.name ?? object.sourceName,
                                   isHidden: object.displaySourceCard.map { !NativeCardArtworkPolicy.permitsLookup(card: $0) } ?? false)
-                        .font(.system(size: 13, design: .serif))
+                        .font(.plaque(13))
                         .foregroundStyle(ink)
                 }
             }
@@ -1108,7 +1108,7 @@ struct FullControlHold: ViewModifier {
                             if tavern { TavernTag(text: String(localized: "Full control"), leather: true) }
                             else {
                                 Text("Full control")
-                                    .font(.system(size: 10, weight: .heavy, design: .serif))
+                                    .font(.plaque(10, .heavy))
                                     .foregroundStyle(MagicPalette.parchment)
                                     .padding(.horizontal, 8).padding(.vertical, 3)
                                     .background(MagicPalette.iron.opacity(0.92), in: Capsule())

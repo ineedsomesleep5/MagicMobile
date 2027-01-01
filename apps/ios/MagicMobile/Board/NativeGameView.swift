@@ -1525,7 +1525,7 @@ struct NativeGameView: View {
                     HStack(spacing: 8) {
                         ProgressView().tint(isArenaBoard ? ArenaGlass.text : nil)
                         Text("Applying card choices…")
-                            .font(isArenaBoard ? .system(size: 13, weight: .semibold, design: .serif) : .caption)
+                            .font(isArenaBoard ? .plaque(13, .semibold) : .caption)
                             .foregroundStyle(isArenaBoard ? ArenaGlass.text : .primary)
                         if isArenaBoard {
                             Button("Stop") { cancelCommittedCardChoice() }

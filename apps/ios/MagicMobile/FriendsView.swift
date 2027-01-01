@@ -120,7 +120,13 @@ struct FriendsView: View {
     /// the foot.
     private var low: Bool { verticalSizeClass == .compact }
 
-    private var header: some View {
+    @ViewBuilder private var header: some View {
+        if LookSkin.look != .today, !(low && named) {
+            LookPanelHead(model: LookPanelHeadModel(title: String(localized: "Friends"), close: closePanel, closeIdentifier: "friends.done"))
+        } else { plainHeader }
+    }
+
+    private var plainHeader: some View {
         HStack(spacing: 12) {
             if low && named {
                 words

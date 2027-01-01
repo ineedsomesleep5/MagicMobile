@@ -66,7 +66,7 @@ struct CompactPromptPopup: View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(alignment: tavernKit ? .center : .firstTextBaseline, spacing: 8) {
                 GameRulesText(source: PromptDisplayText.clean(messageText), symbolSize: 14)
-                    .font(tavernKit ? .system(size: 15, weight: .semibold, design: .serif) : .system(size: 14, weight: .black))
+                    .font(tavernKit ? .plaque(15, .semibold) : .system(size: 14, weight: .black))
                     .foregroundStyle(tavernKit ? TavernPalette.parchment : .white.opacity(0.94))
                     .lineLimit(3)
                     .minimumScaleFactor(0.72)

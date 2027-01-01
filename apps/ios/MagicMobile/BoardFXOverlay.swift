@@ -770,7 +770,7 @@ enum BoardFXPainter {
         }
         var layer = context
         layer.opacity = fade
-        let text = layer.resolve(Text(title).font(.system(size: 16, weight: .heavy, design: .serif)).foregroundStyle(.white))
+        let text = layer.resolve(Text(title).font(.plaque(16, .heavy)).foregroundStyle(.white))
         let size = text.measure(in: CGSize(width: 300, height: 44))
         let caption = subtitle.map {
             layer.resolve(Text($0).font(.system(size: 10, weight: .black)).tracking(2).foregroundStyle(color))
@@ -794,10 +794,10 @@ enum BoardFXPainter {
         var layer = context
         layer.opacity = opacity
         let ink = Color(red: 0.22, green: 0.11, blue: 0.04)
-        let text = layer.resolve(Text(title).font(.system(size: 17, weight: .heavy, design: .serif)).foregroundStyle(ink))
+        let text = layer.resolve(Text(title).font(.plaque(17, .heavy)).foregroundStyle(ink))
         let size = text.measure(in: CGSize(width: 300, height: 44))
         let caption = subtitle.map {
-            layer.resolve(Text($0).font(.system(size: 9, weight: .heavy, design: .serif)).tracking(2)
+            layer.resolve(Text($0).font(.plaque(9, .heavy)).tracking(2)
                 .foregroundStyle(Color(red: 0.55, green: 0.18, blue: 0.08)))
         }
         let captionHeight: CGFloat = caption == nil ? 0 : 12
@@ -1055,11 +1055,11 @@ struct BoardModePicker: View {
             VStack(alignment: .leading, spacing: 2) {
                 // Under the page's own "Board" title the picker is the table you play on (the judge: no repeated label).
                 Text(arena ? "Table" : "Board")
-                    .font(.system(size: 16, weight: .semibold, design: .serif))
+                    .font(.plaque(16, .semibold))
                 // The Arena look names the choice and nothing more (the judge, 2026-10-22: no helper lines).
                 if !arena {
                     Text(BoardMode.resolved(mode).summary)
-                        .font(.system(size: 12, design: .serif))
+                        .font(.plaque(12))
                         .opacity(0.65)
                         .lineLimit(2)
                 }
@@ -1089,10 +1089,10 @@ struct BoardEffectsPicker: View {
         VStack(alignment: .leading, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(arena ? "Effects" : "Board Effects")
-                    .font(.system(size: 16, weight: .semibold, design: .serif))
+                    .font(.plaque(16, .semibold))
                 if !arena {
                     Text("Spell, combat and life animations. Reduce Motion always limits them.")
-                        .font(.system(size: 12, design: .serif))
+                        .font(.plaque(12))
                         .opacity(0.65)
                         .lineLimit(2)
                 }
@@ -1437,7 +1437,9 @@ struct BoardFXCardMotionModifier: ViewModifier {
     private func shared(_ content: Content) -> some View {
         let stance = motion.stances[cardID], moves = stance?.moves == true
         let kind = stance?.kind ?? .attacking, direction = stance?.direction ?? 0
-        let forward: CGFloat = !moves ? 0 : CGFloat(direction) * (kind == .blocking ? 7 : 12)
+        // The new looks' rows stand close to the line between the tables: a step that leaves the phase's name free.
+        let own = LookSkin.look != .today
+        let forward: CGFloat = !moves ? 0 : CGFloat(direction) * (own ? 5 : kind == .blocking ? 7 : 12)
         // Attackers lean into it: the edge toward the opponent goes down, the near one comes up.
         let lean: Double = !moves ? 0 : -direction * (kind == .attacking ? BoardFXStrikePath.stance : kind == .chosen ? 9 : 0)
         return content
@@ -1447,7 +1449,7 @@ struct BoardFXCardMotionModifier: ViewModifier {
                 }
             }
             .rotation3DEffect(.degrees(lean), axis: (x: 1, y: 0, z: 0), perspective: 0.5)
-            .scaleEffect(!moves ? 1 : kind == .chosen ? 1.08 : 1.05)
+            .scaleEffect(!moves ? 1 : kind == .chosen ? 1.08 : own ? 1.03 : 1.05)
             .offset(y: forward)
             .animation(.spring(response: 0.32, dampingFraction: 0.68), value: stance)
             .modifier(BoardFXMoves(moves: motion.moves[cardID] ?? [], hidden: pile ? [] : motion.hidden[cardID] ?? []))
@@ -1588,7 +1590,7 @@ struct BoardTurnBanner: View {
                 .blendMode(.plusLighter)
                 .opacity(shown ? 1 : 0)
             Text(title)
-                .font(.system(size: 26, weight: .bold, design: .serif))
+                .font(.plaque(26, .bold))
                 .tracking(1.5)
                 .foregroundStyle(LinearGradient(colors: [.white, accent], startPoint: .top, endPoint: .bottom))
                 .shadow(color: .black.opacity(0.85), radius: 2, y: 1)
@@ -1598,7 +1600,7 @@ struct BoardTurnBanner: View {
                         .frame(width: 46)
                         .offset(x: sweep * 140)
                         .blendMode(.plusLighter)
-                        .mask { Text(title).font(.system(size: 26, weight: .bold, design: .serif)).tracking(1.5) }
+                        .mask { Text(title).font(.plaque(26, .bold)).tracking(1.5) }
                 }
                 .offset(y: -12)
                 .opacity(shown ? 1 : 0)
@@ -1631,7 +1633,7 @@ struct BoardTurnBanner: View {
             .scaleEffect(x: shown ? 1 : 0.05, y: 1)
             VStack(spacing: 2) {
                 Text(title.uppercased())
-                    .font(.system(size: 40, weight: .black, design: .serif))
+                    .font(.plaque(40, .black))
                     .tracking(3)
                     .foregroundStyle(LinearGradient(colors: [.white, accent, accent.opacity(0.8)], startPoint: .top, endPoint: .bottom))
                     .overlay {
@@ -1642,7 +1644,7 @@ struct BoardTurnBanner: View {
                             .blendMode(.plusLighter)
                             .mask {
                                 Text(title.uppercased())
-                                    .font(.system(size: 40, weight: .black, design: .serif))
+                                    .font(.plaque(40, .black))
                                     .tracking(3)
                             }
                     }
@@ -1915,7 +1917,7 @@ extension BoardFXPainter {
             let fit = RibbonFit.fit(title, face: w * 0.66) { text.resolve(ribbonName($0, size: $1)).measure(in: RibbonFit.bounds).width }
             let nameY = subtitle == nil ? rect.midY - h * 0.04 : rect.minY + h * 0.58
             if let subtitle {
-                let caption = text.resolve(Text(subtitle).font(.system(size: 10, weight: .heavy, design: .serif)).tracking(2.5)
+                let caption = text.resolve(Text(subtitle).font(.plaque(10, .heavy)).tracking(2.5)
                     .foregroundStyle(Color(red: 0.5, green: 0.16, blue: 0.07)))
                 text.draw(caption, at: CGPoint(x: point.x, y: rect.minY + h * 0.3))
             }
@@ -1943,7 +1945,7 @@ extension BoardFXPainter {
 
 extension BoardFXPainter {
     static func ribbonName(_ string: String, size: CGFloat) -> Text {
-        Text(string).font(.system(size: size, weight: .heavy, design: .serif))
+        Text(string).font(.plaque(size, .heavy))
             .foregroundStyle(Color(red: 0.2, green: 0.1, blue: 0.04))
     }
 }

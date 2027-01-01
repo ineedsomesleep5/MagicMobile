@@ -34,7 +34,7 @@ struct DeckStudioReplacementPicker: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 4) { Text(card.name).font(.subheadline); Text(card.typeLine ?? "Type unavailable").font(.caption).foregroundStyle(DeckStudioPalette.secondaryInk) }
                             .frame(minHeight: 44)
-                    }.listRowBackground(DeckStudioPalette.surface)
+                    }.bookRow()
                 }.scrollContentBackground(.hidden)
             }.background(GrimoirePaper())
                 .binderLeaf(commander ? "Change commander" : "Replace card", leading: BinderLeafAction(title: "Cancel") { dismiss() })

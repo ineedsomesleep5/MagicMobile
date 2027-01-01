@@ -49,8 +49,11 @@ struct TablesPage: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(String(localized: "Tables")).font(ArenaMenuStyle.title(34)).foregroundStyle(ArenaMenuStyle.text).shadow(color: ArenaMenuStyle.shade, radius: 4)
-                    .accessibilityAddTraits(.isHeader)
+                // A new look names the page in its own head, over this one.
+                if LookSkin.look == .today {
+                    Text(String(localized: "Tables")).font(ArenaMenuStyle.title(34)).foregroundStyle(ArenaMenuStyle.text).shadow(color: ArenaMenuStyle.shade, radius: 4)
+                        .accessibilityAddTraits(.isHeader)
+                }
                 Spacer(minLength: 0)
                 if let lobby = model.lobby {
                     HStack(spacing: 7) {

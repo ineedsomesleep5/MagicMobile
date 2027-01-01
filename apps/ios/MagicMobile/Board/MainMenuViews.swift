@@ -627,7 +627,7 @@ private struct PhaseStopRow: View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Text(step.title)
-                    .font(arena ? .system(size: 16, weight: .medium) : .system(size: 15, weight: .semibold, design: .serif))
+                    .font(arena ? .system(size: 16, weight: .medium) : .plaque(15, .semibold))
                     .foregroundStyle(arena ? ArenaMenuStyle.text : TavernPalette.parchment)
                     .lineLimit(1).minimumScaleFactor(0.75)
                 Spacer(minLength: 8)

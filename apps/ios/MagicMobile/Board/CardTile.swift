@@ -437,7 +437,7 @@ struct CardArtPlaceholder: View {
             VStack(spacing: max(height * 0.025, 2)) {
                 HStack(alignment: .top, spacing: 3) {
                     Text(card.card.name)
-                        .font(.system(size: max(width * 0.115, 6), weight: .black, design: .serif))
+                        .font(.plaque(max(width * 0.115, 6), .black))
                         .foregroundStyle(MagicPalette.iron)
                         .lineLimit(2)
                         .minimumScaleFactor(0.58)
@@ -467,7 +467,7 @@ struct CardArtPlaceholder: View {
                 .frame(height: max(height * 0.38, 22))
 
                 Text(card.card.typeLine.isEmpty ? "Card" : card.card.typeLine)
-                    .font(.system(size: max(width * 0.075, 5), weight: .bold, design: .serif))
+                    .font(.plaque(max(width * 0.075, 5), .bold))
                     .foregroundStyle(MagicPalette.iron.opacity(0.78))
                     .lineLimit(2)
                     .minimumScaleFactor(0.55)
@@ -525,7 +525,7 @@ struct TokenCopyCardFace: View {
                            startPoint: .topLeading, endPoint: .bottomTrailing)
 
             Text(card.card.name)
-                .font(.system(size: frame.nameFontSize, weight: .black, design: .serif))
+                .font(.plaque(frame.nameFontSize, .black))
                 .foregroundStyle(MagicPalette.iron)
                 .lineLimit(1).minimumScaleFactor(0.5)
                 .padding(.horizontal, max(width * 0.03, 2))
@@ -540,7 +540,7 @@ struct TokenCopyCardFace: View {
                 .offset(x: frame.art.minX, y: frame.art.minY)
 
             Text(card.card.typeLine.isEmpty ? "Token" : card.card.typeLine)
-                .font(.system(size: frame.typeFontSize, weight: .bold, design: .serif))
+                .font(.plaque(frame.typeFontSize, .bold))
                 .foregroundStyle(MagicPalette.iron.opacity(0.85))
                 .lineLimit(1).minimumScaleFactor(0.5)
                 .padding(.horizontal, max(width * 0.03, 2))
@@ -556,7 +556,7 @@ struct TokenCopyCardFace: View {
             if frame.showsRules && !rules.isEmpty {
                 let area = frame.rulesArea(showsPowerToughness: card.showsPowerToughness)
                 GameRulesText(source: rules, cardName: card.card.name, symbolSize: frame.rulesFontSize)
-                    .font(.system(size: frame.rulesFontSize, weight: .medium, design: .serif))
+                    .font(.plaque(frame.rulesFontSize, .medium))
                     .foregroundStyle(MagicPalette.iron)
                     .lineLimit(frame.rulesLineLimit(showsPowerToughness: card.showsPowerToughness))
                     .frame(width: area.width, height: area.height, alignment: .topLeading)

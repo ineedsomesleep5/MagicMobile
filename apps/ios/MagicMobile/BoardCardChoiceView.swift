@@ -686,7 +686,7 @@ extension BoardCardChoiceView {
         let width = arenaCardWidth(size)
         let source = snapshot.stackTopFirst.first
         ZStack {
-            Color.black.opacity(peeking ? 0 : 0.74).ignoresSafeArea()
+            ArenaDim.color.opacity(peeking ? 0 : LookSkin.look == .today ? 0.74 : ArenaDim.question).ignoresSafeArea()
                 .allowsHitTesting(!peeking)
                 .accessibilityHidden(true)
             VStack(spacing: landscape ? 6 : 10) {

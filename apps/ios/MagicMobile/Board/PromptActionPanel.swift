@@ -1734,14 +1734,14 @@ struct PromptPanelSection<Content: View>: View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 5) {
                 Text(title.uppercased())
-                    .font(.system(size: 10, weight: .heavy, design: .serif))
+                    .font(.plaque(10, .heavy))
                     .tracking(1)
                     .foregroundStyle(isHighlighted ? MagicPalette.warningAmber : Color(red: 0.96, green: 0.80, blue: 0.48))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Spacer(minLength: 3)
                 Text(detail.uppercased())
-                    .font(.system(size: 9, weight: .bold, design: .serif))
+                    .font(.plaque(9, .bold))
                     .foregroundStyle(TavernPalette.parchment.opacity(0.7))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -1793,7 +1793,7 @@ struct PromptMiniLabel: View {
     var body: some View {
         if tavern {
             Text(title.uppercased())
-                .font(.system(size: 9, weight: .heavy, design: .serif))
+                .font(.plaque(9, .heavy))
                 .tracking(0.8)
                 .foregroundStyle(Color(red: 0.96, green: 0.80, blue: 0.48).opacity(0.85))
         } else {
@@ -1838,7 +1838,7 @@ struct PromptButtonLabel: View {
                         Text(text)
                     }
                 }
-                .font(plaques ? .system(size: 15, weight: .bold, design: .serif) : .system(size: large ? 15 : 12, weight: large ? .semibold : .bold))
+                .font(plaques ? .plaque(15, .bold) : .system(size: large ? 15 : 12, weight: large ? .semibold : .bold))
                 .lineLimit(large ? 8 : 3)
                 .minimumScaleFactor(large ? 0.9 : 0.7)
                 .multilineTextAlignment(.leading)

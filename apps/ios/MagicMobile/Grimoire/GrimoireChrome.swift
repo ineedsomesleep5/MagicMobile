@@ -244,7 +244,8 @@ private struct GrimoirePageModifier: ViewModifier {
             // Lists and forms on a page show the page, not the system's grouped grey.
             .scrollContentBackground(.hidden)
             .background { GrimoirePaper().ignoresSafeArea() }
-            .fontDesign(.serif)
+            .fontDesign(LookSkin.look == .today ? .serif : nil)
+            .transformEnvironment(\.font) { if LookSkin.look != .today { $0 = ArenaMenuStyle.label(17, .medium) } }
             .foregroundStyle(ArenaMenuStyle.text)
             .environment(\.arenaBoard, true)
             .preferredColorScheme(ArenaMenuStyle.scheme)
@@ -267,12 +268,30 @@ struct GrimoireSpread<Left: View, Right: View>: View {
     }
 }
 
+extension View {
+    /// A row of a searched list: today's paler paper, or in a new look the page itself with the look's own line under it.
+    @ViewBuilder func bookRow() -> some View {
+        if LookSkin.look == .today { listRowBackground(DeckStudioPalette.surface) } else {
+            listRowBackground(Color.clear).listRowSeparator(.hidden).overlay(alignment: .bottom) { LookRule().offset(y: 10) }
+        }
+    }
+}
+
 /// A form on a loose leaf: its rows are paler paper, not the system's white cells.
 struct GrimoireForm<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        Form { Group { content }.listRowBackground(ArenaMenuStyle.veil(0.06)) }
+        if LookSkin.look == .today {
+            Form { Group { content }.listRowBackground(ArenaMenuStyle.veil(0.06)) }
+        } else {
+            // No system list: its rows stand on the page.
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) { content }
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 22).padding(.vertical, 16)
+            }
+            .textFieldStyle(GrimoireFieldStyle()).scrollDismissesKeyboard(.interactively)
+        }
     }
 }
 

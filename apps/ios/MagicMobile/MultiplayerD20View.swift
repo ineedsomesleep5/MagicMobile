@@ -266,7 +266,7 @@ struct MultiplayerD20View: View {
 
     private func headlineText(wide: Bool) -> some View {
         Text(headline)
-            .font(.system(wide ? .headline : .title2, design: .serif, weight: .heavy))
+            .font(LookSkin.look == .today ? .system(wide ? .headline : .title2, design: .serif, weight: .heavy) : ArenaMenuStyle.title(wide ? 18 : 24))
             .foregroundStyle(Ink.cream)
             .shadow(color: .black.opacity(0.7), radius: 0, y: 1)
             .lineLimit(1)
@@ -276,7 +276,7 @@ struct MultiplayerD20View: View {
 
     private var detailText: some View {
         Text(detail)
-            .font(.system(.subheadline, design: .serif, weight: .medium))
+            .font(LookSkin.look == .today ? .system(.subheadline, design: .serif, weight: .medium) : ArenaMenuStyle.font(16, .medium))
             .foregroundStyle(Ink.muted)
             .lineLimit(2)
             .minimumScaleFactor(0.8)
@@ -578,7 +578,7 @@ private struct SeatCoin: View {
                 Circle().fill(TavernPalette.brass)
             }
             Text(value.map(String.init) ?? "–")
-                .font(.system(size: size * (value.map { $0 >= 10 } ?? false ? 0.46 : 0.54), weight: .black, design: .serif))
+                .font(.plaque(size * (value.map { $0 >= 10 } ?? false ? 0.46 : 0.54), .black))
                 .monospacedDigit()
                 .foregroundStyle(Color(red: 0.25, green: 0.12, blue: 0.04).opacity(value == nil ? 0.45 : 1))
                 .shadow(color: .white.opacity(0.35), radius: 0, y: 1)

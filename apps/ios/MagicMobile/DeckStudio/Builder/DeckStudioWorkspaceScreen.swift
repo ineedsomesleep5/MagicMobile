@@ -345,9 +345,14 @@ struct DeckStudioWorkspaceScreen: View {
         let check = preflight
         return VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 8) {
-                Text(model.draft.name.isEmpty ? "Untitled draft" : model.draft.name)
-                    .font(ArenaMenuStyle.title(31)).lineLimit(2).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
-                    .shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 5, y: 1)
+                Group {
+                    if LookSkin.look != .today { LookDeckName(text: model.draft.name.isEmpty ? String(localized: "Untitled draft") : model.draft.name) } else {
+                        Text(model.draft.name.isEmpty ? "Untitled draft" : model.draft.name)
+                            .font(ArenaMenuStyle.title(31)).lineLimit(2).minimumScaleFactor(0.7)
+                            .shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 5, y: 1)
+                    }
+                }
+                .accessibilityAddTraits(.isHeader)
                 ViewThatFits(in: .horizontal) { heroFacts(gauge: true); heroFacts(gauge: false) }
                 .shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 3, y: 1)
             }

@@ -376,8 +376,10 @@ struct ArenaPlaqueShape: Shape {
 struct ArenaCardBack: View {
     var body: some View {
         GeometryReader { proxy in
-            Image("brand-card-back").resizable()
-                .clipShape(RoundedRectangle(cornerRadius: proxy.size.width * 0.06))
+            if LookSkin.look == .today {
+                Image("brand-card-back").resizable()
+                    .clipShape(RoundedRectangle(cornerRadius: proxy.size.width * 0.06))
+            } else { LookCardBack() }
         }
         .accessibilityHidden(true)
     }
@@ -495,6 +497,12 @@ struct ArenaTableLeanEffect: ViewModifier {
     }
 }
 
+/// How dark the table goes behind a question. In a new look darker, so no card's name shows through the words.
+enum ArenaDim {
+    static var color: Color { .black }
+    static var question: Double { LookSkin.look == .today ? 0.8 : 0.9 }
+}
+
 /// A count on the Arena table (a pile, the stack, a browser card's order): a white number on a dark oval in a thin gold
 /// line, as Arena marks counts. The Hearth board keeps its brass coin (TavernCoin).
 struct ArenaCountBadge: View {
@@ -502,7 +510,14 @@ struct ArenaCountBadge: View {
     /// The badge's height: 17 on a pile, larger for the stack's size or a browser card's order.
     var size: CGFloat = 17
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        if LookSkin.look == .today { today } else {
+            Text("\(count)").font(ArenaMenuStyle.font(max(12, size * 0.56), .bold)).monospacedDigit().foregroundStyle(LookChip.words(on: true)).lineLimit(1)
+                .padding(.horizontal, max(5, size * 0.2)).frame(minWidth: size + 4, minHeight: size).background { LookChip(on: true) }.fixedSize()
+        }
+    }
+
+    private var today: some View {
         Text("\(count)")
             .font(ArenaMenuStyle.label(max(11, size * 0.5), .bold))
             .monospacedDigit()
@@ -1428,11 +1443,23 @@ struct ArenaAbilityCard: View {
     var loyalty: String? = nil
 
     var body: some View {
+        Group {
+            if LookSkin.look == .today { today } else {
+                LookAbilityCard(model: LookAbilityModel(source: source, name: source?.card.name ?? name ?? String(localized: "Ability"), kind: kind, text: text, size: size,
+                                                        tint: source.map(ArenaCardColor.frame(for:)) ?? ArenaMenuStyle.gold, icon: icon.flatMap { UIImage(named: $0) }, loyalty: loyalty))
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Ability of \(source?.card.name ?? name ?? "a permanent"): \(PromptDisplayText.clean(text))")
+    }
+
+    private var icon: String? { XmageCardIcon.keywordIcons(rules: text).first.flatMap { XmageCardIcon.assetName(for: $0.iconType) } }
+
+    private var today: some View {
         let frame = source.map(ArenaCardColor.frame(for:)) ?? Color(red: 0.62, green: 0.62, blue: 0.66)
         let edge = max(3, size.width * 0.035)
         let shape = ArenaAbilityShape(corner: size.width * 0.05)
-        let icon = XmageCardIcon.keywordIcons(rules: text).first.flatMap { XmageCardIcon.assetName(for: $0.iconType) }
-        ZStack {
+        return ZStack {
             shape.fill(LinearGradient(colors: [frame, frame.opacity(0.75)], startPoint: .top, endPoint: .bottom))
             VStack(spacing: 0) {
                 Text(source?.card.name ?? name ?? "Ability")
@@ -1497,8 +1524,6 @@ struct ArenaAbilityCard: View {
                     .accessibilityHidden(true)
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Ability of \(source?.card.name ?? name ?? "a permanent"): \(PromptDisplayText.clean(text))")
     }
 }
 
@@ -1532,7 +1557,7 @@ struct ArenaAbilityBrowser: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(peeking ? 0 : 0.8).ignoresSafeArea().allowsHitTesting(!peeking).accessibilityHidden(true)
+            ArenaDim.color.opacity(peeking ? 0 : ArenaDim.question).ignoresSafeArea().allowsHitTesting(!peeking).accessibilityHidden(true)
             VStack(spacing: 12) {
                 Text(ordering ? "Order your triggers" : "Choose an ability")
                     .font(ArenaMenuStyle.title(22))
@@ -1659,7 +1684,7 @@ struct ArenaStackBrowser: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.8).ignoresSafeArea()
+            ArenaDim.color.opacity(ArenaDim.question).ignoresSafeArea()
                 .contentShape(Rectangle())
                 .onTapGesture(perform: close)
                 .accessibilityHidden(true)
@@ -1863,7 +1888,7 @@ struct ArenaQuestionStage<Answers: View>: View {
         let headline = Self.headline(title, object: object, card: card)
         let art = object?.displaySourceCard ?? card
         ZStack {
-            Color.black.opacity(peeking ? 0 : 0.8).ignoresSafeArea()
+            ArenaDim.color.opacity(peeking ? 0 : ArenaDim.question).ignoresSafeArea()
                 .allowsHitTesting(!peeking)
                 .accessibilityHidden(true)
             VStack(spacing: landscape ? 10 : 18) {
@@ -1949,7 +1974,7 @@ struct ArenaModeBrowser: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(peeking ? 0 : 0.8).ignoresSafeArea().allowsHitTesting(!peeking).accessibilityHidden(true)
+            ArenaDim.color.opacity(peeking ? 0 : ArenaDim.question).ignoresSafeArea().allowsHitTesting(!peeking).accessibilityHidden(true)
             VStack(spacing: 12) {
                 Text(title)
                     .font(ArenaMenuStyle.title(22, .bold))
@@ -2039,7 +2064,7 @@ struct ArenaBrowserFrame<Content: View, Footer: View>: View {
         let landscape = screen.width > screen.height
         let showsSource = landscape && (source != nil || sourceCard != nil)
         ZStack {
-            Color.black.opacity(peeking ? 0 : 0.8).ignoresSafeArea()
+            ArenaDim.color.opacity(peeking ? 0 : ArenaDim.question).ignoresSafeArea()
                 .allowsHitTesting(!peeking)
                 .accessibilityHidden(true)
             VStack(spacing: landscape ? 8 : 12) {
@@ -2584,6 +2609,12 @@ struct ArenaAmountPill: View {
             HStack(spacing: -6) {
                 if range.values.count > 6 { lens("−5", places: -5, current: current, wide: false) }
                 lens("−", places: -1, current: current, wide: false)
+                if LookSkin.look != .today {
+                    Button(label.hasSuffix("X") ? "X = \(current)" : "\(label) \(current)") { submit(current) }
+                        .buttonStyle(ArenaPlaqueButtonStyle(kind: .primary, fontSize: 19)).monospacedDigit().frame(width: 128, height: 54).padding(.horizontal, 12)
+                        .zIndex(1).disabled(pending)
+                        .accessibilityLabel("\(label) \(current)").accessibilityHint("Locks in the value").accessibilityIdentifier("arena.amount.submit")
+                } else {
                 Button { submit(current) } label: {
                     VStack(spacing: -1) {
                         Text(label).font(ArenaMenuStyle.font(12, .bold))
@@ -2604,6 +2635,7 @@ struct ArenaAmountPill: View {
                 .accessibilityLabel("\(label) \(current)")
                 .accessibilityHint("Locks in the value")
                 .accessibilityIdentifier("arena.amount.submit")
+                }
                 lens("+", places: 1, current: current, wide: false)
                 if range.values.count > 6 { lens("+5", places: 5, current: current, wide: false) }
             }
@@ -2633,8 +2665,12 @@ struct ArenaAmountPill: View {
                 .font(ArenaMenuStyle.title(abs(places) == 1 ? 22 : 15, .heavy))
                 .foregroundStyle(ArenaGlass.text.opacity(blocked ? 0.35 : 1))
                 .frame(width: abs(places) == 1 ? 48 : 42, height: 42)
-                .background(Capsule().fill(LinearGradient(colors: [ArenaGlass.top, ArenaGlass.bottom], startPoint: .top, endPoint: .bottom)))
-                .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
+                .background {
+                    if LookSkin.look != .today { LookWell(round: true) } else {
+                        Capsule().fill(LinearGradient(colors: [ArenaGlass.top, ArenaGlass.bottom], startPoint: .top, endPoint: .bottom))
+                            .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
+                    }
+                }
         }
         .disabled(blocked || pending)
         .accessibilityLabel(places < 0 ? "Lower by \(abs(places))" : "Raise by \(places)")
@@ -2842,8 +2878,12 @@ struct ArenaSplitBrowser: View {
                 .font(ArenaMenuStyle.title(22, .heavy))
                 .foregroundStyle(ArenaGlass.text.opacity(blocked ? 0.35 : 1))
                 .frame(width: 50, height: 40)
-                .background(Capsule().fill(LinearGradient(colors: [ArenaGlass.top, ArenaGlass.bottom], startPoint: .top, endPoint: .bottom)))
-                .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
+                .background {
+                    if LookSkin.look != .today { LookWell(round: true) } else {
+                        Capsule().fill(LinearGradient(colors: [ArenaGlass.top, ArenaGlass.bottom], startPoint: .top, endPoint: .bottom))
+                            .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
+                    }
+                }
         }
         .disabled(blocked || pending)
         .accessibilityLabel(delta < 0 ? "One less to \(ArenaSplit.name(of: row.label))" : "One more to \(ArenaSplit.name(of: row.label))")
@@ -2894,10 +2934,14 @@ struct ArenaPileBrowser: View {
                         .frame(minWidth: width * 1.6)
                     }
                     .padding(10)
-                    .background(RoundedRectangle(cornerRadius: 16).fill(Color.black.opacity(chosen ? 0.5 : 0.35)))
-                    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(chosen ? AnyShapeStyle(Color(red: 1, green: 0.82, blue: 0.4))
-                                                                             : AnyShapeStyle(ArenaGlass.hairline), lineWidth: chosen ? 3 : 1))
-                    .shadow(color: chosen ? Color(red: 1, green: 0.75, blue: 0.3).opacity(0.7) : .clear, radius: 10)
+                    .background {
+                        if LookSkin.look != .today { LookRow(state: chosen ? .chosen : .plain) } else {
+                            RoundedRectangle(cornerRadius: 16).fill(Color.black.opacity(chosen ? 0.5 : 0.35))
+                                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(chosen ? AnyShapeStyle(Color(red: 1, green: 0.82, blue: 0.4))
+                                                                                         : AnyShapeStyle(ArenaGlass.hairline), lineWidth: chosen ? 3 : 1))
+                                .shadow(color: chosen ? Color(red: 1, green: 0.75, blue: 0.3).opacity(0.7) : .clear, radius: 10)
+                        }
+                    }
                     .contentShape(Rectangle())
                     .onTapGesture { guard !pending else { return }; picked = pile.id; GameHaptics.selection() }
                     .accessibilityElement(children: .ignore)

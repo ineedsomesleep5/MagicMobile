@@ -459,6 +459,9 @@ struct ArenaPlayPanel: View {
     private func way(_ title: String, _ identifier: String, _ art: ArenaHomeArt, _ action: @escaping () -> Void) -> some View {
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         return Button { GameAudio.shared.play(.uiOpen); action() } label: {
+            if LookSkin.look != .today {
+                LookDoor(title: title) { ArenaFocusedArt(art: art) }.frame(height: compact ? 158 : 112).contentShape(Rectangle())
+            } else {
             ZStack(alignment: .bottomLeading) {
                 ArenaFocusedArt(art: art)
                 LinearGradient(stops: [.init(color: .clear, location: 0.3), .init(color: ArenaGlass.ground.opacity(0.95), location: 0.95)], startPoint: .top, endPoint: .bottom)
@@ -466,6 +469,7 @@ struct ArenaPlayPanel: View {
                     .shadow(color: ArenaMenuStyle.shade, radius: 3).padding(12)
             }
             .frame(height: compact ? 144 : 104).clipShape(shape).contentShape(shape)
+            }
         }
         .buttonStyle(BrandPressStyle())
         .accessibilityElement(children: .ignore).accessibilityLabel(title).accessibilityAddTraits(.isButton).accessibilityIdentifier("friends.\(identifier)")

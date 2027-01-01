@@ -153,12 +153,26 @@ struct AIWaitFallbackControls: View {
                 didReconnect: didReconnect,
                 didDiagnose: didDiagnose
             )
+            if LookSkin.look != .today {
+                VStack(spacing: 12) {
+                    HStack(spacing: 10) {
+                        LookSpinner().frame(width: 30, height: 30)
+                        Text(String(localized: "Still thinking")).font(ArenaMenuStyle.title(20))
+                        Text("\(Int(elapsed)) s").font(ArenaMenuStyle.font(17, .semibold)).monospacedDigit().foregroundStyle(ArenaMenuStyle.gold)
+                    }
+                    HStack(spacing: 10) {
+                        Button(String(localized: "Refresh"), action: refreshAction).buttonStyle(ArenaPlaqueButtonStyle(kind: .primary, fontSize: 16)).frame(width: 130, height: 44)
+                        Button(String(localized: "Reconnect"), action: reconnectAction).buttonStyle(ArenaPlaqueButtonStyle(kind: .secondary, fontSize: 16)).frame(width: 130, height: 44)
+                    }
+                }
+                .foregroundStyle(ArenaGlass.text).padding(18).background { LookPanel(kind: .menu) }
+            } else {
             VStack(spacing: 7) {
                 Text(wait.title.uppercased())
                     .font(.system(size: 8, weight: .black))
                     .foregroundStyle(wait.kind == .snapshotStale || wait.kind == .manualReconnectAvailable ? MagicPalette.warningAmber : MagicPalette.arcaneBlue)
                 Text("\(Int(elapsed))s")
-                    .font(.system(size: 18, weight: .black, design: .serif))
+                    .font(.plaque(18, .black))
                     .foregroundStyle(.white)
                 Text(wait.detail)
                     .font(.system(size: 8, weight: .bold))
@@ -174,6 +188,7 @@ struct AIWaitFallbackControls: View {
             .background(MagicPalette.iron.opacity(0.86), in: RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).stroke((wait.kind == .snapshotStale || wait.kind == .manualReconnectAvailable ? MagicPalette.warningAmber : MagicPalette.arcaneBlue).opacity(0.46), lineWidth: 1.2))
             .shadow(color: .black.opacity(0.35), radius: 12, y: 6)
+            }
         }
     }
 }
@@ -306,7 +321,7 @@ struct GameCompletionOverlay: View {
                     .shadow(color: (isVictory ? MagicPalette.antiqueGold : .red).opacity(0.6), radius: 12)
 
                 Text(title.uppercased())
-                    .font(.system(size: 48, weight: .black, design: .serif))
+                    .font(.plaque(48, .black))
                     .tracking(4)
                     .foregroundStyle(LinearGradient(colors: isVictory ? [.white, MagicPalette.antiqueGold, Color(red: 0.7, green: 0.5, blue: 0.16)]
                                                                       : [Color(white: 0.9), Color(red: 0.72, green: 0.2, blue: 0.18)],
@@ -395,13 +410,13 @@ struct AttachmentNameTab: View {
                 .font(.system(size: max(7, height * 0.5), weight: .bold))
                 .foregroundStyle(Color(red: 0.55, green: 0.32, blue: 0.1))
             Text(card.card.name)
-                .font(.system(size: max(7, height * 0.6), weight: .bold, design: .serif))
+                .font(.plaque(max(7, height * 0.6), .bold))
                 .foregroundStyle(Color(red: 0.17, green: 0.10, blue: 0.05))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             if more > 0 {
                 Text("+\(more)")
-                    .font(.system(size: max(7, height * 0.55), weight: .black, design: .serif))
+                    .font(.plaque(max(7, height * 0.55), .black))
                     .foregroundStyle(Color(red: 0.55, green: 0.32, blue: 0.1))
             }
         }
@@ -455,7 +470,24 @@ struct SpectatorBar: View {
     let snapshot: GameSnapshot
     let leave: () -> Void
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        if LookSkin.look == .today { today } else {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(SpectatorSeatPresentation.title(snapshot)).font(ArenaMenuStyle.title(18)).foregroundStyle(ArenaGlass.text)
+                    Text(SpectatorSeatPresentation.detail(snapshot)).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaGlass.text.opacity(0.8))
+                }
+                .lineLimit(1).minimumScaleFactor(0.75).accessibilityElement(children: .combine)
+                Spacer(minLength: 8)
+                Button(String(localized: "Leave"), action: leave).buttonStyle(ArenaPlaqueButtonStyle(kind: .secondary, fontSize: 16)).frame(width: 92, height: 42)
+                    .accessibilityIdentifier("board.spectator.leave")
+            }
+            .padding(.horizontal, 16).padding(.vertical, 8).background { LookPlate() }
+            .accessibilityElement(children: .contain).accessibilityIdentifier("board.spectator")
+        }
+    }
+
+    private var today: some View {
         HStack(spacing: 12) {
             Image(systemName: "eye.fill")
                 .font(.system(size: 17, weight: .bold))
@@ -961,7 +993,7 @@ struct TavernMedallion<Portrait: View>: View {
             .allowsHitTesting(false)
             if let life {
                 BoardLifeTotal(life: life)
-                    .font(.system(size: diameter * 0.30, weight: .heavy, design: .serif))
+                    .font(.plaque(diameter * 0.30, .heavy))
                     .monospacedDigit()
                     .lineLimit(1).minimumScaleFactor(0.6)
                     .frame(width: diameter * 0.58, height: diameter * 0.40)
@@ -1330,7 +1362,7 @@ struct TavernCardBackFan: View {
             ForEach(0..<shown, id: \.self) { index in
                 let spread = shown > 1 ? (Double(index) / Double(shown - 1) - 0.5) : 0
                 // Our own card back (brand-card-back), never Magic's.
-                Image("brand-card-back").resizable()
+                Group { if LookSkin.look == .today { Image("brand-card-back").resizable() } else { LookCardBack() } }
                     .frame(width: 24, height: 34)
                     .clipShape(RoundedRectangle(cornerRadius: 3))
                     .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
@@ -1394,7 +1426,7 @@ struct TavernManaGemFace: View {
         .overlay(alignment: .bottomTrailing) {
             if lit {
                 Text("\(count)")
-                    .font(.system(size: diameter * 0.36, weight: .heavy, design: .serif)).monospacedDigit()
+                    .font(.plaque(diameter * 0.36, .heavy)).monospacedDigit()
                     .foregroundStyle(.white)
                     .padding(.horizontal, 3)
                     .background(Capsule().fill(.black.opacity(0.8)))
@@ -1510,7 +1542,7 @@ struct TavernButtonStyle: ButtonStyle {
 
     private func tavern(_ configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: fontSize ?? (compact ? 12 : 14), weight: .heavy, design: .serif))
+            .font(.plaque(fontSize ?? (compact ? 12 : 14), .heavy))
             .foregroundStyle(kind == .secondary ? TavernPalette.parchment : Color(red: 1, green: 0.91, blue: 0.66))
             .shadow(color: .black.opacity(0.75), radius: 1, y: 1)
             .lineLimit(2)
@@ -1564,7 +1596,7 @@ struct TavernTag: View {
         HStack(spacing: 5) {
             if let accent { Circle().fill(accent).frame(width: 6, height: 6).shadow(color: accent, radius: 3) }
             Text(text)
-                .font(.system(size: 10, weight: .heavy, design: .serif))
+                .font(.plaque(10, .heavy))
                 .tracking(1)
                 .foregroundStyle(ArenaMenuStyle.gold)
                 .lineLimit(1)
@@ -1587,7 +1619,7 @@ struct TavernTag: View {
                     .shadow(color: accent.opacity(0.9), radius: 3)
             }
             Text(text)
-                .font(.system(size: 10, weight: .heavy, design: .serif))
+                .font(.plaque(10, .heavy))
                 .tracking(0.8)
                 .foregroundStyle(leather ? Color(red: 0.98, green: 0.82, blue: 0.48) : Color(red: 0.24, green: 0.12, blue: 0.05))
                 .lineLimit(1)
@@ -1618,7 +1650,7 @@ struct TavernCoin: View {
                 Circle().fill(TavernPalette.brass)
             }
             Text("\(value)")
-                .font(.system(size: size * 0.52, weight: .black, design: .serif))
+                .font(.plaque(size * 0.52, .black))
                 .monospacedDigit()
                 .foregroundStyle(Color(red: 0.25, green: 0.12, blue: 0.04))
                 .shadow(color: .white.opacity(0.35), radius: 0, y: 1)
@@ -1808,7 +1840,7 @@ struct TavernListChrome: ViewModifier {
                 .listRowBackground(TavernListRow())
                 .listRowSeparatorTint(TavernPalette.brass.opacity(0.35))
                 .foregroundStyle(TavernPalette.parchment)
-                .fontDesign(.serif)
+                .fontDesign(LookSkin.look == .today ? .serif : nil)
                 .tint(TavernPalette.brass)
                 .toolbarBackground(.hidden, for: .navigationBar)
                 .toolbarColorScheme(.dark, for: .navigationBar)
@@ -1881,7 +1913,7 @@ struct TavernFieldChrome: ViewModifier {
             // On the Arena board: a darker pane in the glass's gold hairline, light text.
             content
                 .textFieldStyle(.plain)
-                .font(.system(size: 15, weight: .medium, design: .serif))
+                .font(.plaque(15, .medium))
                 .foregroundStyle(ArenaGlass.text)
                 .tint(ArenaMenuStyle.gold)
                 .padding(.horizontal, 12)
@@ -1891,7 +1923,7 @@ struct TavernFieldChrome: ViewModifier {
         } else if tavern && TavernUIKit.available {
             content
                 .textFieldStyle(.plain)
-                .font(.system(size: 15, weight: .medium, design: .serif))
+                .font(.plaque(15, .medium))
                 .foregroundStyle(TavernPalette.ink)
                 .tint(TavernPalette.ink)
                 .padding(.horizontal, 12)
@@ -1928,7 +1960,7 @@ struct TavernNamePlate<Label: View>: View {
         HStack(spacing: 5) {
             rivet
             label
-                .font(.system(size: 8.5, weight: .heavy, design: .serif))
+                .font(.plaque(8.5, .heavy))
                 .textCase(.uppercase)
                 .tracking(0.4)
                 .foregroundStyle(TavernPalette.ink)
@@ -1986,12 +2018,12 @@ struct TavernStackTray: View {
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     Text("STACK")
-                        .font(.system(size: 9, weight: .heavy, design: .serif))
+                        .font(.plaque(9, .heavy))
                         .tracking(1)
                         .lineLimit(1).fixedSize()
                         .foregroundStyle(Color(red: 0.96, green: 0.80, blue: 0.48))
                     Text(topName ?? "")
-                        .font(.system(size: 13, weight: .semibold, design: .serif))
+                        .font(.plaque(13, .semibold))
                         .foregroundStyle(TavernPalette.parchment)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -2030,7 +2062,7 @@ struct TavernGenericGem: View {
                 TavernCoin(value: value, size: size)
             }
             Text("\(value)")
-                .font(.system(size: size * 0.46, weight: .black, design: .serif))
+                .font(.plaque(size * 0.46, .black))
                 .monospacedDigit()
                 .foregroundStyle(LinearGradient(colors: [Color(red: 1, green: 0.9, blue: 0.6), Color(red: 0.86, green: 0.6, blue: 0.24)],
                                                 startPoint: .top, endPoint: .bottom))
@@ -2178,7 +2210,7 @@ struct TavernMenuItem: View {
                     Image(systemName: systemImage).font(.system(size: 13, weight: .bold))
                 }
                 Text(title)
-                    .font(LookSkin.look == .today ? .system(size: 14, weight: .semibold, design: .serif) : ArenaMenuStyle.font(16, .semibold))
+                    .font(LookSkin.look == .today ? .plaque(14, .semibold) : ArenaMenuStyle.font(16, .semibold))
                     .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
             }
@@ -2334,10 +2366,10 @@ struct TavernPhasePlate: View {
         let described = TavernPhaseTrack.describe(step)
         VStack(alignment: .leading, spacing: 3) {
             Text("TURN \(turn)")
-                .font(.system(size: 9, weight: .heavy, design: .serif)).tracking(1)
+                .font(.plaque(9, .heavy)).tracking(1)
                 .foregroundStyle(BrandTheme.brassGradient)
             Text(described.title)
-                .font(.system(size: 12.5, weight: .semibold, design: .serif))
+                .font(.plaque(12.5, .semibold))
                 .foregroundStyle(TavernPalette.parchment)
                 .lineLimit(1).minimumScaleFactor(0.7)
             HStack(spacing: 4) {
@@ -2534,14 +2566,14 @@ struct TavernPlayerStatusPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(name.uppercased())
-                .font(.system(size: 13, weight: .heavy, design: .serif))
+                .font(.plaque(13, .heavy))
                 .tracking(1)
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .foregroundStyle(LinearGradient(colors: [Color(red: 1, green: 0.88, blue: 0.56), Color(red: 0.80, green: 0.56, blue: 0.22)],
                                                 startPoint: .top, endPoint: .bottom))
                 .frame(maxWidth: .infinity)
             Text(summary.facts.joined(separator: " · "))
-                .font(.system(size: 12, weight: .semibold, design: .serif))
+                .font(.plaque(12, .semibold))
                 .foregroundStyle(TavernPalette.parchment.opacity(0.85))
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
@@ -2554,7 +2586,7 @@ struct TavernPlayerStatusPanel: View {
                                 .frame(width: 34, height: 34)
                                 .accessibilityHidden(true)
                             Text(badge.label)
-                                .font(.system(size: 13, weight: .semibold, design: .serif))
+                                .font(.plaque(13, .semibold))
                                 .foregroundStyle(badge.nearLethal ? Color(red: 1, green: 0.62, blue: 0.52) : TavernPalette.parchment)
                                 .lineLimit(2)
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -2626,7 +2658,7 @@ struct TavernOpponentSwap: View {
                                     GeometryReader { proxy in LessonFocusRing(rect: proxy.frame(in: .local), circle: true) }
                                 } }
                             Text(label(opponent.playerId))
-                                .font(.system(size: 11, weight: .semibold, design: .serif))
+                                .font(.plaque(11, .semibold))
                                 .foregroundStyle(TavernPalette.parchment)
                                 .lineLimit(1)
                                 .frame(maxWidth: 56)
@@ -2719,7 +2751,7 @@ struct TavernEffectOrbitBadges: View {
             }
             if shown.more > 0, let slot = slots.last {
                 Text("+\(shown.more)")
-                    .font(.system(size: size * 0.4, weight: .black, design: .serif))
+                    .font(.plaque(size * 0.4, .black))
                     .foregroundStyle(TavernPalette.parchment)
                     .frame(width: size * 0.8, height: size * 0.8)
                     .background(TavernCoinBack())
@@ -2925,7 +2957,7 @@ struct RememberChoiceToggle: View {
                     .foregroundStyle(arena ? (isOn ? ArenaMenuStyle.gold : ArenaGlass.text.opacity(0.7))
                                      : (isOn ? TavernPalette.brass : TavernPalette.parchment.opacity(0.7)))
                 Text(title)
-                    .font(arena ? ArenaMenuStyle.font(13, .medium) : .system(size: 13, weight: .semibold, design: .serif))
+                    .font(arena ? ArenaMenuStyle.font(13, .medium) : .plaque(13, .semibold))
                     .foregroundStyle(arena ? ArenaGlass.text.opacity(0.9) : TavernPalette.parchment.opacity(0.92))
                     .lineLimit(2).minimumScaleFactor(0.85)
             }
@@ -2949,7 +2981,7 @@ struct ResolveStackButton: View {
         Button(action: action) {
             HStack(spacing: 5) {
                 Image(systemName: "forward.fill").font(.system(size: 10, weight: .bold))
-                Text("Resolve all").font(.system(size: 12, weight: .bold, design: .serif))
+                Text("Resolve all").font(.plaque(12, .bold))
             }
             .foregroundStyle(TavernPalette.parchment)
             .padding(.horizontal, 11).frame(minHeight: 30)

@@ -414,7 +414,7 @@ struct BattlefieldRow: View {
                 .overlay(alignment: .topTrailing) {
                     if attachments.count > shown.count {
                         Text("+\(attachments.count - shown.count)")
-                            .font(.system(size: max(9, renderedCardWidth * 0.13), weight: .heavy, design: .serif))
+                            .font(.plaque(max(9, renderedCardWidth * 0.13), .heavy))
                             .foregroundStyle(TavernPalette.label)
                             .padding(.horizontal, 4)
                             .background(TavernPalette.leather, in: Capsule())
@@ -760,7 +760,7 @@ struct BattlefieldStackChip: View {
         Button(action: action) {
             HStack(spacing: 3) {
                 Image(systemName: "square.stack.3d.down.right.fill").font(.system(size: 9, weight: .black))
-                if cardWidth >= 44 { Text("Stack").font(.system(size: 10, weight: .heavy, design: .serif)) }
+                if cardWidth >= 44 { Text("Stack").font(.plaque(10, .heavy)) }
             }
             .foregroundStyle(Color(red: 0.25, green: 0.12, blue: 0.04))
             .padding(.horizontal, 6)

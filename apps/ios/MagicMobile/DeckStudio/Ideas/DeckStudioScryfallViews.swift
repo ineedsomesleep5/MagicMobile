@@ -128,7 +128,7 @@ struct DeckStudioOnlineSearch: View {
                                 .accessibilityLabel("Add \(name) to \(destination)")
                             }
                         }
-                    }.listRowBackground(DeckStudioPalette.surface)
+                    }.bookRow()
                 }
                 HStack {
                     if result.page > 1 { Button("Previous page") { search(page: result.page - 1) }.frame(minHeight: 44) }

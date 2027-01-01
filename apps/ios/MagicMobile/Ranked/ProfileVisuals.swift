@@ -266,7 +266,7 @@ struct RankHistoryChart: View {
             let foot = y(max(low, entry.low))
             var rule = Path(); rule.move(to: CGPoint(x: 0, y: foot)); rule.addLine(to: CGPoint(x: size.width, y: foot))
             context.stroke(rule, with: .color(ArenaMenuStyle.veil(0.1)), lineWidth: 1)
-            context.draw(Text(entry.tier.name).font(ArenaMenuStyle.font(12, .semibold)).foregroundStyle(entry.tier.tint.opacity(0.9)),
+            context.draw(Text(entry.tier.name).font(ArenaMenuStyle.font(12, .semibold)).foregroundStyle(LookSkin.current.light ? ArenaMenuStyle.text : entry.tier.tint.opacity(0.9)),
                          at: CGPoint(x: 0, y: foot - 9), anchor: .leading)
         }
         var area = Path(), line = Path()
@@ -276,14 +276,15 @@ struct RankHistoryChart: View {
             else { line.addLine(to: point); area.addLine(to: point) }
         }
         area.addLine(to: CGPoint(x: x(values.count - 1), y: top + plot)); area.closeSubpath()
-        context.fill(area, with: .linearGradient(Gradient(colors: [ProfilePalette.winDeep.opacity(0.38), .clear]),
+        let own = LookSkin.look != .today, deep = own ? ArenaMenuStyle.gold : ProfilePalette.winDeep
+        context.fill(area, with: .linearGradient(Gradient(colors: [deep.opacity(0.38), .clear]),
                                                  startPoint: CGPoint(x: 0, y: top), endPoint: CGPoint(x: 0, y: top + plot)))
-        context.stroke(line, with: .linearGradient(Gradient(colors: [Color(red: 1, green: 0.88, blue: 0.56), ProfilePalette.winDeep]),
+        context.stroke(line, with: .linearGradient(Gradient(colors: [own ? deep : Color(red: 1, green: 0.88, blue: 0.56), deep]),
                                                    startPoint: CGPoint(x: left, y: 0), endPoint: CGPoint(x: left + width, y: 0)),
                        style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
         for (index, value) in values.enumerated().dropLast() {
             let dot = Path(ellipseIn: CGRect(x: x(index) - 2.5, y: y(value) - 2.5, width: 5, height: 5))
-            context.fill(dot, with: .color(Color(red: 1, green: 0.9, blue: 0.62)))
+            context.fill(dot, with: .color(own ? deep : Color(red: 1, green: 0.9, blue: 0.62)))
         }
         if let last = values.last, let tier = points.last?.position.tier {
             let center = CGPoint(x: x(values.count - 1), y: y(last))

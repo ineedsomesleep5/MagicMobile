@@ -112,11 +112,15 @@ struct ArenaPeekButton: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             } else {
                 Button(String(localized: "View Battlefield")) { toggle() }
-                    .font(ArenaMenuStyle.font(13, .bold))
-                    .foregroundStyle(ArenaGlass.text)
-                    .padding(.horizontal, 14).frame(height: 32)
-                    .background(Capsule().fill(ArenaMenuStyle.well(0.55)))
-                    .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
+                    .font(ArenaMenuStyle.font(LookSkin.look == .today ? 13 : 15, .bold))
+                    .foregroundStyle(LookSkin.look == .today ? ArenaGlass.text : LookChip.words(on: false))
+                    .padding(.horizontal, 14).frame(height: LookSkin.look == .today ? 32 : 36)
+                    .background {
+                        if LookSkin.look == .today {
+                            Capsule().fill(ArenaMenuStyle.well(0.55)).overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 1))
+                        } else { LookChip() }
+                    }
+                    .buttonStyle(BrandPressStyle())
                     .frame(minHeight: 44).contentShape(Rectangle())
                     .accessibilityIdentifier(identifier)
                     // Clear of the gear (top right in landscape): padded before it is placed, so it never widens the layer.
@@ -1144,7 +1148,11 @@ struct ArenaSeatAvatar: View {
 
     var body: some View {
         Group {
-            if let name {
+            if LookSkin.look != .today {
+                LookSeat(name: name, seat: seat % 4, size: size).overlay(alignment: .bottomTrailing) {
+                    if let connected { Circle().fill(connected ? FriendOnlineDot.color : ArenaMenuStyle.dim).frame(width: 10, height: 10).offset(x: 2, y: 2) }
+                }
+            } else if let name {
                 let colour = Color(hex: Self.colours[seat % 4])
                 Text(name.trimmingCharacters(in: .whitespaces).first.map { String($0).uppercased() } ?? "?")
                     .font(ArenaMenuStyle.title(size > 34 ? size * 0.44 : min(15, size * 0.47))).foregroundStyle(Color(hex: 0x1C120A))

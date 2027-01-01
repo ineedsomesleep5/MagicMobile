@@ -54,16 +54,20 @@ enum CardImageURL {
     }
 
     static func bundledSymbolAssetName(for symbol: String) -> String? {
-        switch cleanedSymbolCode(symbol) {
-        case "w": return "mana-w"
-        case "u": return "mana-u"
-        case "b": return "mana-b"
-        case "r": return "mana-r"
-        case "g": return "mana-g"
-        case "c": return "mana-c"
-        default: return nil
-        }
+        // "{G/W}", "{W/G}" and "{g/w/p}" name one printed sign each, whichever way round.
+        let code = cleanedSymbolCode(symbol).replacingOccurrences(of: "-", with: "")
+        if printedSymbols.contains(code) { return "mana-" + code }
+        let phyrexian = code.count == 3 && code.hasSuffix("p") ? "p" : ""
+        let turned = String(code.dropLast(phyrexian.count).reversed()) + phyrexian
+        return code.count > 1 && printedSymbols.contains(turned) && Int(code) == nil ? "mana-" + turned : nil
     }
+
+    /// The printed signs the app carries (Scryfall's, the same files the web app serves from `public/symbols`).
+    private static let printedSymbols: Set<String> = [
+        "0", "1", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "2", "20", "2b", "2g", "2r", "2u", "2w", "3", "4", "5", "6", "7", "8", "9", "b", 
+        "bg", "bgp", "bp", "br", "brp", "c", "cb", "cg", "cp", "cr", "cu", "cw", "e", "g", "gp", "gu", "gup", "gw", "gwp", "p", "q", "r", "rg", "rgp", "rp", 
+        "rw", "rwp", "s", "t", "u", "ub", "ubp", "up", "ur", "urp", "w", "wb", "wbp", "wp", "wu", "wup", "x", "y", "z"
+    ]
 
     static func xmageIconAssetName(for iconType: String) -> String? {
         XmageCardIcon.assetName(for: iconType)

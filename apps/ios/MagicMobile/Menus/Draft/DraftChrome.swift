@@ -329,8 +329,10 @@ struct DraftBar<Trailing: View>: View {
 struct DraftCardBack: View {
     var body: some View {
         GeometryReader { proxy in
-            Image("brand-card-back").resizable()
-                .clipShape(RoundedRectangle(cornerRadius: proxy.size.width * 0.05, style: .continuous))
+            if LookSkin.look == .today {
+                Image("brand-card-back").resizable()
+                    .clipShape(RoundedRectangle(cornerRadius: proxy.size.width * 0.05, style: .continuous))
+            } else { LookCardBack() }
         }
         .accessibilityHidden(true)
     }

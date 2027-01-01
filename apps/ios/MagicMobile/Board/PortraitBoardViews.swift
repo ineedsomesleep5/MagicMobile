@@ -144,7 +144,7 @@ struct PortraitOpponentStatusBar: View {
                     // Name, turn and priority on a leather nameplate in brass trim.
                     VStack(alignment: .leading, spacing: 2) {
                         Text(opponentName)
-                            .font(.system(size: 12, weight: .semibold, design: .serif))
+                            .font(.plaque(12, .semibold))
                             .lineLimit(1).minimumScaleFactor(0.7)
                             .foregroundStyle(TavernPalette.parchment.opacity(0.9))
                         turnColumn

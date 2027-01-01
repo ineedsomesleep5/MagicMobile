@@ -590,13 +590,14 @@ private struct LookStage: View {
         .padding(.vertical, bleeds ? 30 : 20)
         .frame(maxWidth: .infinity)
         .background {
-            TablePlate(table: table).overlay {
+            // In a new look the cards stand on its own page.
+            if LookSkin.look == .today { TablePlate(table: table).overlay {
                 if bleeds {
                     LinearGradient(stops: [.init(color: ArenaGlass.ground, location: 0), .init(color: ArenaGlass.ground.opacity(0.15), location: 0.3),
                                            .init(color: ArenaGlass.ground.opacity(0.35), location: 0.62), .init(color: ArenaGlass.ground, location: 1)],
                                    startPoint: .top, endPoint: .bottom)
                 } else { LookSkin.current.light ? ArenaGlass.ground.opacity(0.6) : Color.black.opacity(0.3) }
-            }
+            } }
         }
         .clipShape(RoundedRectangle(cornerRadius: bleeds ? 0 : 16, style: .continuous))
     }

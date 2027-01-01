@@ -187,7 +187,7 @@ struct DeckStudioCardSearch: View {
                     }
                     Button { addOne(card) } label: { Image(systemName: "plus.circle.fill").font(.title2).frame(width: 44, height: 44) }.buttonStyle(.borderless).accessibilityLabel("Add \(card.name) to \(section)")
                     }
-                }.listRowBackground(DeckStudioPalette.surface)
+                }.bookRow()
             }
             }
             Text("\(results.count) matches\(results.count == 80 ? " · refine search for more" : "") · validate before playing")

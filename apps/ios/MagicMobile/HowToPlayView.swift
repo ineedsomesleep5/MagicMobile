@@ -109,6 +109,10 @@ private struct HowToPlayChooser: View {
                       scale: CGFloat = 1.06, focus: CGFloat = 0.3, choose: @escaping () -> Void) -> some View {
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         return Button(action: choose) {
+            if LookSkin.look != .today {
+                LookDoor(title: title, wide: true) { ArenaArt(name: art, colors: colors, variant: .inspection, focus: focus).scaleEffect(scale) }
+                    .frame(maxWidth: .infinity, maxHeight: wide ? .infinity : nil).frame(height: wide ? nil : leads ? 262 : 200).contentShape(Rectangle())
+            } else {
             ZStack(alignment: .bottomLeading) {
                 ArenaArt(name: art, colors: colors, variant: .inspection, focus: focus).scaleEffect(scale)
                 LinearGradient(stops: [.init(color: .clear, location: 0.35), .init(color: ArenaGlass.ground.opacity(0.95), location: 0.98)], startPoint: .top, endPoint: .bottom)
@@ -119,6 +123,7 @@ private struct HowToPlayChooser: View {
             .frame(maxWidth: .infinity, maxHeight: wide ? .infinity : nil)
             .frame(height: wide ? nil : leads ? 262 : 200)
             .clipShape(shape).contentShape(shape)
+            }
         }
         .buttonStyle(BrandPressStyle())
         .accessibilityLabel(subtitle.isEmpty ? title : "\(title). \(subtitle)")

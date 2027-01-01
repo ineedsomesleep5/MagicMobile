@@ -564,7 +564,7 @@ struct ArenaBattlefieldCard: View {
             if !isTokenCard {
                 // On top, where a stack of lands or a card with an Aura over it still shows it.
                 Text(card.card.name)
-                    .font(.system(size: max(7, width * 0.1), weight: .bold, design: .serif))
+                    .font(.plaque(max(7, width * 0.1), .bold))
                     .foregroundStyle(Color(red: 0.98, green: 0.96, blue: 0.92))
                     .shadow(color: .black, radius: 1.2, y: 0.5)
                     .lineLimit(1).minimumScaleFactor(0.75)
@@ -610,7 +610,7 @@ struct ArenaBattlefieldCard: View {
         let fill = battle ? [Color(red: 0.78, green: 0.22, blue: 0.14), Color(red: 0.42, green: 0.08, blue: 0.05)]
                           : [tileInk.accent.opacity(0.45), .clear]
         return Text("\(value)")
-            .font(.system(size: max(9, width * 0.17), weight: .heavy, design: .serif))
+            .font(.plaque(max(9, width * 0.17), .heavy))
             .monospacedDigit()
             .lineLimit(1).minimumScaleFactor(0.6)
             .foregroundStyle(.white)
@@ -633,7 +633,7 @@ struct ArenaBattlefieldCard: View {
             Text(toughness).foregroundStyle((card.damage ?? 0) > 0 ? Color(red: 1, green: 0.48, blue: 0.4) : text)
         }
         .foregroundStyle(text)
-        .font(.system(size: max(10, width * 0.18), weight: .heavy, design: .serif))
+        .font(.plaque(max(10, width * 0.18), .heavy))
         .monospacedDigit()
         .lineLimit(1).minimumScaleFactor(0.6)
         .padding(.horizontal, width * 0.055)
@@ -675,7 +675,7 @@ struct ArenaBattlefieldCard: View {
                 ZStack {
                     Image(uiImage: ribbon).resizable().interpolation(.high)
                     Text(card.card.name)
-                        .font(.system(size: max(7.5, width * 0.105), weight: .bold, design: .serif))
+                        .font(.plaque(max(7.5, width * 0.105), .bold))
                         .foregroundStyle(Self.tavernInk)
                         .lineLimit(1).minimumScaleFactor(0.55)
                         .frame(width: ribbonWidth * 0.62)
@@ -716,7 +716,7 @@ struct ArenaBattlefieldCard: View {
             ZStack {
                 Image(uiImage: image).resizable().interpolation(.high)
                 Text(value)
-                    .font(.system(size: gemWidth * 0.52, weight: .black, design: .serif))
+                    .font(.plaque(gemWidth * 0.52, .black))
                     .foregroundStyle(.white)
                     .lineLimit(1).minimumScaleFactor(0.5)
                     .shadow(color: .black.opacity(0.9), radius: 1, y: 1)
@@ -745,7 +745,7 @@ struct ArenaBattlefieldCard: View {
                 .overlay(RoundedRectangle(cornerRadius: 3.5).strokeBorder(TavernPalette.brassLine, lineWidth: 1.1).padding(-1.6))
                 .padding(4)
             Text(card.card.name)
-                .font(.system(size: max(8, width * 0.115), weight: .semibold, design: .serif))
+                .font(.plaque(max(8, width * 0.115), .semibold))
                 .foregroundStyle(Self.tavernInk)
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .padding(.horizontal, 5)
@@ -803,7 +803,7 @@ struct ArenaBattlefieldCard: View {
 
     private func statGem(_ value: String, color: Color) -> some View {
         Text(value)
-            .font(.system(size: max(10, width * 0.15), weight: .heavy, design: .serif))
+            .font(.plaque(max(10, width * 0.15), .heavy))
             .foregroundStyle(.white)
             .lineLimit(1).minimumScaleFactor(0.6)
             .frame(width: max(17, width * 0.25), height: max(17, width * 0.25))
@@ -899,7 +899,7 @@ struct ArenaBattlefieldCard: View {
         } else {
         VStack(spacing: 0) {
             Text(card.card.name)
-                .font(.system(size: max(8, width * 0.115), weight: .semibold, design: .serif))
+                .font(.plaque(max(8, width * 0.115), .semibold))
                 .foregroundStyle(tavern ? Self.tavernInk : .white)
                 .lineLimit(1).minimumScaleFactor(0.62)
                 .frame(maxWidth: .infinity, alignment: tavern ? .center : .leading).padding(.horizontal, 3)
@@ -990,7 +990,7 @@ struct ArenaBattlefieldCard: View {
             // A token copy says so inside its frame, under the arch (Caleb, 2026-10-21: "oken copy" ran off the crop).
             if arena && card.tokenCopySourceName != nil && (plainTile || framedTavern) {
                 Text("COPY")
-                    .font(.system(size: max(6.5, width * 0.1), weight: .heavy, design: .serif))
+                    .font(.plaque(max(6.5, width * 0.1), .heavy))
                     .tracking(0.8)
                     .foregroundStyle(MagicPalette.antiqueGold)
                     .lineLimit(1).fixedSize()
