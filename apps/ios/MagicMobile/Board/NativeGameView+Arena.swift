@@ -1191,7 +1191,7 @@ extension NativeGameView {
         if let menu = arenaCornerMenu {
             // The gear's menu under the gear; the skip choices above the corner (in portrait above your lands, so the
             // hand stays in view). A tap anywhere else closes it.
-            Color.black.opacity(0.25).ignoresSafeArea()
+            ArenaDim.color.opacity(0.25).ignoresSafeArea()
                 .contentShape(Rectangle())
                 .onTapGesture { arenaCornerMenu = nil }
                 .accessibilityHidden(true)
@@ -1208,7 +1208,7 @@ extension NativeGameView {
         // First, so any decision that comes up draws over it (it also closes when one does).
         if let cardOwner = arenaPlayerCardID, let player = snapshot.players.first(where: { $0.playerId == cardOwner }) {
             // A player's card beside their medallion; a tap anywhere else puts it away.
-            Color.black.opacity(0.35).ignoresSafeArea()
+            ArenaDim.color.opacity(0.35).ignoresSafeArea()
                 .contentShape(Rectangle())
                 .onTapGesture { arenaPlayerCardID = nil }
                 .accessibilityHidden(true)
@@ -1356,7 +1356,7 @@ extension NativeGameView {
         }
         if let inspectedCard {
             // The reference dims the table a little behind a card you're reading.
-            Color.black.opacity(0.45).ignoresSafeArea()
+            ArenaDim.color.opacity(0.45).ignoresSafeArea()
                 .onTapGesture { self.inspectedCard = nil }
                 .inspectionTouchPassthrough()
             let size = arenaInspectorSize(canvas: canvas)

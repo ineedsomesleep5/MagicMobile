@@ -31,6 +31,8 @@ struct PublicProfileView: View {
     @State private var confirmReport = false
     @State private var showAllGames = false
     @State private var messageWith: String?
+    /// The name has left the screen, so the bar says it, on ground of its own.
+    @State private var passed = false
 
     private var shown: String { stack.last ?? username }
     private var isLoaded: Bool { if case .loaded = load { return true } else { return false } }
@@ -99,6 +101,10 @@ struct PublicProfileView: View {
             PlayBackButton(action: goBack)
                 .accessibilityLabel(stack.count > 1 ? String(localized: "Back") : String(localized: "Friends"))
             if case .loaded(let profile) = load {
+                if passed {
+                    Text(profile.username).font(ArenaMenuStyle.title(24)).foregroundStyle(ArenaMenuStyle.text).lineLimit(1).minimumScaleFactor(0.7)
+                        .accessibilityHidden(true).transition(.opacity)
+                }
                 Spacer(minLength: 0)
                 if !profile.isSelf { moreMenu(profile) }
             } else {
@@ -108,6 +114,13 @@ struct PublicProfileView: View {
             }
         }
         .padding(.horizontal, 10)
+        .background {
+            if passed {
+                LinearGradient(stops: [.init(color: ArenaGlass.ground.opacity(0.96), location: 0), .init(color: ArenaGlass.ground.opacity(0.96), location: 0.78),
+                                       .init(color: ArenaGlass.ground.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
+                    .padding(.bottom, -18).ignoresSafeArea(edges: .top).allowsHitTesting(false).transition(.opacity)
+            }
+        }
     }
 
     /// Before there is a profile to show: opening it, or why it can't.
@@ -147,6 +160,7 @@ struct PublicProfileView: View {
             scroller {
                 let hasArt = commander(profile) != nil
                 header(profile, wide: false).frame(height: (hasArt ? max(230, min(360, size.height * 0.42)) : 220) + top)
+                    .onGeometryChange(for: Bool.self) { $0.frame(in: .global).maxY < top + 104 } action: { now in withAnimation(.easeOut(duration: 0.15)) { passed = now } }
                 parts(profile).padding(.horizontal, 20).padding(.top, 10)
             }
             .ignoresSafeArea(edges: .top)

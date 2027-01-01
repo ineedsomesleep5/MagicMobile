@@ -497,9 +497,20 @@ struct ArenaTableLeanEffect: ViewModifier {
     }
 }
 
-/// How dark the table goes behind a question. In a new look darker, so no card's name shows through the words.
+/// How dark the table goes behind a question, and in which look's night: every layer that darkens the screen behind something takes
+/// its colour here. In a new look darker, so no card's name shows through the words.
 enum ArenaDim {
-    static var color: Color { .black }
+    static var color: Color {
+        switch LookSkin.look {
+        case .ink: Color(hex: 0x08070B)
+        case .arcana: Color(hex: 0x0A1339)
+        case .tavern: Color(hex: 0x130704)
+        case .observatory: Color(hex: 0x050A24)
+        case .gate: Color(hex: 0x0B1A3D)
+        case .modern: Color(hex: 0x05070B)
+        default: .black
+        }
+    }
     static var question: Double { LookSkin.look == .today ? 0.8 : 0.9 }
 }
 
@@ -1335,7 +1346,7 @@ struct ArenaPanelOverlay<Content: View>: View {
             let landscape = proxy.size.width > proxy.size.height
             ZStack {
                 if isPresented {
-                    Color.black.opacity(0.55).ignoresSafeArea()
+                    ArenaDim.color.opacity(0.55).ignoresSafeArea()
                         .contentShape(Rectangle())
                         .onTapGesture { isPresented = false }
                         .accessibilityHidden(true)
@@ -1347,12 +1358,12 @@ struct ArenaPanelOverlay<Content: View>: View {
                                maxHeight: proxy.size.height * (landscape ? 0.92 : 0.84))
                         .clipShape(LookSkin.look == .today ? AnyShape(RoundedRectangle(cornerRadius: 22, style: .continuous)) : LookPanel.outline(.table))
                         .modifier(ArenaGlassPanel(cornerRadius: 22, opacity: 0.96))
-                        .transition(.scale(scale: 0.94).combined(with: .opacity))
+                        .transition(LookSkin.look == .today ? .scale(scale: 0.94).combined(with: .opacity) : .lookPanel(reduceMotion: reduceMotion))
                         .accessibilityAddTraits(.isModal)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.86), value: isPresented)
+            .animation(reduceMotion ? nil : LookSkin.look == .today ? .spring(response: 0.3, dampingFraction: 0.86) : LookSkin.look.manner.panel.spring, value: isPresented)
         }
     }
 }
@@ -3258,8 +3269,7 @@ struct ArenaGameResultView: View {
             LookResultGround(model: LookResultModel(outcome: result, figure: hero.card?.card.name ?? hero.name, card: hero.card, landed: landed || reduceMotion))
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
-                LookResultWord(word: word, outcome: result)
-                    .scaleEffect(landed || reduceMotion ? 1 : 1.4).opacity(landed || reduceMotion ? 1 : 0)
+                LookBigWord(text: word, quiet: result == .defeat, delay: 0.15) { LookResultWord(word: word, outcome: result) }
                     .accessibilityAddTraits(.isHeader).padding(.horizontal, 20)
                 if settled {
                     VStack(spacing: 18) {

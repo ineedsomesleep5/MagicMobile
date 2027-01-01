@@ -115,9 +115,14 @@ struct RankCeremonyOverlay: View {
 
     var body: some View {
         ZStack {
-            ArenaGlass.ground.opacity(stage > 0 ? 0.95 : 0).ignoresSafeArea()
-            if promoted && stage >= 2 { RankLightRays(tint: change.after.tier.tint).transition(.opacity) }
-            if let burstAt { RankEmberBurst(start: burstAt, tint: promoted ? change.after.tier.tint : Color(white: 0.55), upward: promoted) }
+            if LookSkin.look == .today {
+                ArenaGlass.ground.opacity(stage > 0 ? 0.95 : 0).ignoresSafeArea()
+                if promoted && stage >= 2 { RankLightRays(tint: change.after.tier.tint).transition(.opacity) }
+                if let burstAt { RankEmberBurst(start: burstAt, tint: promoted ? change.after.tier.tint : Color(white: 0.55), upward: promoted) }
+            } else {
+                LookMomentGround(model: LookMomentModel(kind: promoted ? .rise : .fall, tint: promoted ? change.after.tier.tint : Color(white: 0.55), landed: stage >= 2, middle: 0.39))
+                    .opacity(stage > 0 ? 1 : 0)
+            }
             VStack(spacing: 18) {
                 Spacer(minLength: 0)
                 ZStack {
@@ -173,10 +178,12 @@ struct RankCeremonyOverlay: View {
 
     private var titleBlock: some View {
         VStack(spacing: 4) {
-            Text(change.after.title)
-                .font(ArenaMenuStyle.title(44)).foregroundStyle(ArenaMenuStyle.text)
-                .shadow(color: (promoted ? change.after.tier.tint : .black).opacity(0.7), radius: 14)
-                .minimumScaleFactor(0.6).lineLimit(1)
+            LookBigWord(text: change.after.title, quiet: !promoted, ready: stage >= 3) {
+                Text(change.after.title)
+                    .font(ArenaMenuStyle.title(44)).foregroundStyle(ArenaMenuStyle.text)
+                    .shadow(color: (promoted ? change.after.tier.tint : .black).opacity(0.7), radius: LookSkin.look == .ink ? 0 : 14)
+                    .minimumScaleFactor(0.6).lineLimit(1)
+            }
             Text(placed ? String(localized: "Placed")
                  : promoted ? (tierChange ? String(localized: "New rank") : String(localized: "Ranked up"))
                  : String(localized: "Ranked down"))
@@ -194,14 +201,14 @@ struct RankCeremonyOverlay: View {
         spinStart = Date()
         withAnimation(.easeOut(duration: 0.3)) { stage = 1 }
         GameAudio.shared.play(promoted ? .ability : .lifeLoss)
-        try? await Task.sleep(for: .milliseconds(promoted ? 900 : 1100))
+        try? await BoardFXTime.sleep(promoted ? 0.9 : 1.1)
         burstAt = Date()
         GameAudio.shared.play(promoted ? .commanderCast : .death)
         withAnimation(promoted ? .spring(response: 0.5, dampingFraction: 0.55) : .easeIn(duration: 0.6)) { stage = 2 }
-        try? await Task.sleep(for: .milliseconds(650))
+        try? await BoardFXTime.sleep(0.65)
         withAnimation(.easeOut(duration: 0.45)) { stage = 3 }
         if promoted { GameAudio.shared.play(.victory, volume: 0.55) }
-        try? await Task.sleep(for: .milliseconds(700))
+        try? await BoardFXTime.sleep(0.7)
         finished = true
     }
 

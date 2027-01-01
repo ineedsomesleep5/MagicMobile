@@ -7,6 +7,12 @@ lost time to a trap, or learned how a tool or service really behaves.
 Write an entry for what the next agent would otherwise rediscover. Skip what the code, a commit
 message or another doc already makes plain. Link to that doc instead.
 
+## A mark that shows twice: look for the board it was first made for (2027-01-01)
+
+Night and the storm count lay on the opponent's life in every new look. `boardPhasePresentation` (`Board/NativeGameView.swift`) hangs them under the classic board's top bar
+whenever the board is not the Tavern table, and the Arena board came later with its own place for them. When something stands on the Arena board twice, search for
+`!isTavernBoard`: it also means Arena. `LookTourUITests` now counts `board.tableHints` at `zone-inspection`.
+
 ## Show what is ready; don't wait for what makes it nicer (2027-01-01)
 
 Four looks showed a commander only once Vision had cut out the figure, so the first page after a start had an empty head. `Patience.show` (`Looks/Modern/FigureFit.swift`)
@@ -1721,6 +1727,11 @@ contradicting one.
   a little closer when it stands at the side. It lay on the head of 96 in 100 commanders (299 arts) and of all 177 the menus show. Never centre art by the
   figure's own middle, never average two bright spots, and trust a found face only where the eye goes too. A new view of card art uses `NativeCardArtworkView` with
   `.fill` (it does all this), or `FigureFit.cover` with `HeroFigure.head`. Cutting out a figure doesn't run in the Simulator, so judge those on a Mac with real art.
+- **Vision is blind in the Simulator without saying so (2027-01-01).** The attention map there gives the same point (0.508, 0.418) for every picture, on the GPU and the
+  CPU alike, so a whole photo run looked as if art was never framed. `.github/workflows/vision-probe.yml` shows it. In the Simulator `ArtFocus` now takes the points a Mac
+  found (`Looks/ArtHeads.swift`, `MagicMobileUITests/heads.txt`); a card that is new in a tour needs `scripts/looks/heads.swift` run again, or it shows its middle.
+- **The art itself was cut too low (2027-01-01).** `CardIllustrationCrop.window` is the one place that says where a card's art lies: from 12 % of the card's height
+  (it was 14.5 %), true for the frames of 1993 to today. Crowns, ears and hats stand in that strip, and no framing brings back what was cut off before.
 - **A SwiftUI view that reads a cache in `body` may never draw the new picture.** `InnCaseView` skipped its state change because the cache
   already answered with the new box; nothing then told SwiftUI to draw. Compare with the state, not with what `body` would show.
 
@@ -1729,3 +1740,15 @@ contradicting one.
   three-core Macs and, in a bench of 60 pictures, three times out of three on a six-core A18 Pro. Cure: an actor whose `unownedExecutor` is a
   `DispatchSerialQueue` of its own (`ArtQueue` in `Looks/ArtFocus.swift`), 60 pictures in 0.6 s. `FigureFitTests` checks every caller.
   The `why/*.txt.gz` beside a failed UI test holds a spindump: look for "exceeded cooperative thread limit".
+
+- **Every draft picture showed the page before it (2027-01-01).** The tour's fixtures (`MAGICMOBILE_UI_TEST_OPEN=draft:<step>`) all used one seed, so `tableKey` never
+  changed and the page kept the last step's draft; it looked like a slow Mac. Each step has its own seed now (`DraftHub.fixture`). When a fixture "never comes",
+  ask first whether anything in it is different from the one before. While there: `PackDraft.Pool` reads the card pool once into rows (colour and theme as
+  bits), eight times faster with exactly the same packs for the same seed.
+- **Effects that belong to one style (2027-01-01, Caleb).** Mechanics move the same in every look. How a word lands, a page turns, a panel opens, the versus screen, the
+  turn's word and a reward's page belong to the look: `Looks/LookManner.swift` (numbers, tested), `LookLetters.swift`, `LookMotion.swift`, `LookMoments.swift` and each
+  `Looks/<Look>/<Prefix>Motion.swift`. White-hot letters, splashes and a shaking page only where `manner.bursts` (Ink; `LookMannerTests`). Never write a burst into shared code.
+- **Letters are cut from the finished word.** `LookBigWord` draws the word once with `ImageRenderer` and cuts it where there is least ink, so painted titles and type move
+  alike and the last frame is the view itself. A view inside it must not report its place: check `\.lookSnapshot` (Observatory's Victory did).
+- **Film a look's own motion:** push to `ci/screens/motion/moments@<look>+pages@<look>` (`LookFilm.swift`, `board-motion.yml`), ten times slower, then `scripts/ci/board_motion_clip.sh`.
+

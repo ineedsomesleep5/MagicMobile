@@ -299,6 +299,7 @@ final class NativeDeckArtworkTests: XCTestCase {
         let art = try XCTUnwrap(NativeDeckArtwork.illustrationImage(full))
         XCTAssertGreaterThan(art.width, art.height)
         XCTAssertLessThan(art.height, full.height / 2)
+        XCTAssertEqual(CGFloat(art.height), 680 * CardIllustrationCrop.window.height, accuracy: 1.5, "the same window as the previews'")
         XCTAssertEqual(full.width, 488)
         XCTAssertEqual(full.height, 680)
     }

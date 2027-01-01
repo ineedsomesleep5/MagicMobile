@@ -143,8 +143,9 @@ enum BattlefieldCardFaceLayout {
 /// Where to draw a whole printed card image so only its illustration window fills a box.
 /// The window is NativeDeckArtwork.illustrationImage's crop; used where the image is not
 /// already cropped (AsyncImage in design previews and hosted games).
+/// It starts just under the frame's upper edge, where crowns, ears and horns stand; the place holds for the frames of 1993 to today.
 enum CardIllustrationCrop {
-    static let window = CGRect(x: 0.08, y: 0.145, width: 0.84, height: 0.385)
+    static let window = CGRect(x: 0.08, y: 0.12, width: 0.84, height: 0.41)
     /// Scryfall card images are 488 × 680.
     static let printedImageAspect: CGFloat = 680.0 / 488.0
 

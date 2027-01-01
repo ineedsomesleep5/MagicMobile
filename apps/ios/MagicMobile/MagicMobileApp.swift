@@ -169,6 +169,8 @@ struct MagicMobileApp: App {
             VersusFixtureScreen()
         } else if ProcessInfo.processInfo.environment["MAGICMOBILE_SOUND_LAB_FIXTURE"] == "1" {
             SoundLabView()
+        } else if LookFilm.current != nil {
+            LookFilmHost(board: { DesignPreviewFixtureScreen(fixture: $0) }, page: { productionRoot })
         } else if !LookTourHost<EmptyView>.steps.isEmpty {
             LookTourHost(board: { AnyView(DesignPreviewFixtureScreen(fixture: $0)) }, page: { productionRoot })
         } else if let preview = ProcessInfo.processInfo.environment["MAGICMOBILE_DESIGN_PREVIEW"], !preview.isEmpty {
@@ -273,7 +275,7 @@ private struct MultiplayerD20FixtureScreen: View {
 /// question, under the AI table's starting roll exactly as OnDeviceRootView covers it
 /// (StartingRollCover over a startingRollCovered board). It never creates an XMage match,
 /// and the prompt stays unanswered after the roll.
-private struct StartingRollFixtureScreen: View {
+struct StartingRollFixtureScreen: View {
     @State private var selectedCard: ZoneCard?
     @State private var inspectedCard: ZoneCard?
     @State private var portraitModeEnabled = true
@@ -351,7 +353,7 @@ private struct DesignPreviewFixtureScreen: View {
     init(fixture: String) {
         self.fixture = fixture
         // As a real game does (OnDeviceRootView.presentedContent): a light look is at night over its table.
-        LookSkin.use(.stored, playing: fixture != "victory")
+        LookSkin.use(.stored, playing: fixture != "victory" && fixture != "defeat")
         let state = GameBoardDesignPreviewState(rawValue: fixture) ?? .normalBattlefield
         let snapshot = fixture == "board-fx" ? BoardFXScene.current?.steps.first?.snapshot ?? GameBoardPreviewFixtures.boardFXStep(0)
             : fixture == "arrivals" ? GameBoardPreviewFixtures.arrivalsStep(0) : GameBoardPreviewFixtures.snapshot(state)

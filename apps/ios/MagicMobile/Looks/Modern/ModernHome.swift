@@ -19,11 +19,11 @@ struct ModernHome: View {
             }
             MenuHeader(name: content.name, rank: content.rank, rankTitle: content.rankTitle, friendsOnline: content.friendsOnline, unread: content.unread,
                        profile: content.openProfile, friends: content.friends, settings: content.settings)
-            features(plan).frame(width: size.width, height: plan.featuresHeight).offset(y: plan.featuresTop)
-            if plan.hand { hand.frame(width: size.width).offset(y: plan.playTop - 86) }
-            deck.frame(width: size.width).frame(height: 58).offset(y: plan.deckTop)
-            foot(plan).frame(width: size.width, height: 92, alignment: .bottom).offset(y: plan.playTop + plan.playHeight - 92)
-            ways.frame(width: size.width, height: 44).offset(y: plan.waysTop)
+            features(plan).frame(width: size.width, height: plan.featuresHeight).lookArrive(1).offset(y: plan.featuresTop)
+            if plan.hand { hand.frame(width: size.width).lookArrive(3).offset(y: plan.playTop - 86) }
+            deck.frame(width: size.width).frame(height: 58).lookArrive(2).offset(y: plan.deckTop)
+            foot(plan).frame(width: size.width, height: 92, alignment: .bottom).lookArrive(4).offset(y: plan.playTop + plan.playHeight - 92)
+            ways.frame(width: size.width, height: 44).lookArrive(5).offset(y: plan.waysTop)
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
     }

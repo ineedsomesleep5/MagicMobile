@@ -76,15 +76,15 @@ private struct ArenaMenuPanelHost<Content: View>: View {
             ZStack {
                 if isPresented {
                     if maxWidth >= ArenaPanelMetrics.page {
-                        page.transition(reduceMotion ? .opacity : .move(edge: edge).combined(with: .opacity))
+                        page.transition(reduceMotion ? .opacity : LookSkin.look == .today ? .move(edge: edge).combined(with: .opacity) : .lookPage(reduceMotion: false))
                     } else {
                         blur.transition(.opacity)
-                        question(proxy.size).transition(reduceMotion ? .opacity : .scale(scale: 0.95).combined(with: .opacity))
+                        question(proxy.size).transition(.lookPanel(reduceMotion: reduceMotion))
                     }
                 }
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
-            .animation(reduceMotion ? .easeOut(duration: 0.12) : .spring(response: 0.34, dampingFraction: 0.9), value: isPresented)
+            .animation(reduceMotion ? .easeOut(duration: 0.12) : LookSkin.look == .today ? .spring(response: 0.34, dampingFraction: 0.9) : LookSkin.look.manner.panel.spring, value: isPresented)
         }
         .onChange(of: isPresented) { _, shown in if !shown { onDismiss?() } }
     }

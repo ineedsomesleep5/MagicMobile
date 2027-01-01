@@ -131,15 +131,17 @@ struct AwardCeremony: View {
 
     var body: some View {
         ZStack {
-            ArenaGlass.ground.opacity(0.95).ignoresSafeArea()
-            RadialGradient(colors: [award.tint.opacity(0.3), .clear], center: UnitPoint(x: 0.5, y: 0.4), startRadius: 0, endRadius: 330)
-                .ignoresSafeArea().opacity(shown ? 1 : 0).accessibilityHidden(true)
+            if LookSkin.look == .today {
+                ArenaGlass.ground.opacity(0.95).ignoresSafeArea()
+                RadialGradient(colors: [award.tint.opacity(0.3), .clear], center: UnitPoint(x: 0.5, y: 0.4), startRadius: 0, endRadius: 330)
+                    .ignoresSafeArea().opacity(shown ? 1 : 0).accessibilityHidden(true)
+            } else { LookMomentGround(model: LookMomentModel(kind: .rise, tint: award.tint, landed: shown)) }
             VStack(spacing: 10) {
                 Spacer(minLength: 0)
                 if isNew { Text(String(localized: "New award")).font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(ArenaMenuStyle.gold) }
                 AwardMedal(award: award, size: 190).scaleEffect(shown ? 1 : 0.6).opacity(shown ? 1 : 0).padding(.vertical, 18)
                 Text(award.name).font(ArenaMenuStyle.title(36)).multilineTextAlignment(.center).foregroundStyle(ArenaMenuStyle.text)
-                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityAddTraits(.isHeader).lookArrive(2)
                 if !award.detail.isEmpty {
                     Text(award.detail).font(ArenaMenuStyle.font(16, .medium)).foregroundStyle(ArenaMenuStyle.text).multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)

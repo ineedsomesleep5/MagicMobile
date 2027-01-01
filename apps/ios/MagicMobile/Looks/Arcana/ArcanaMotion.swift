@@ -1,0 +1,171 @@
+import SwiftUI
+
+// How Arcana moves (docs/MOTION.md): gold leaf runs over the paper and what it has passed is there; cards are dealt and laid straight.
+// Calm and exact, with a few glints; nothing bursts.
+
+// MARK: From page to page
+
+/// The gilder's edge: a narrow band of leaf crosses, blank paper before it and the finished page behind.
+struct ArcanaSweep: View {
+    let p: CGFloat
+    let heading: CGFloat
+
+    var body: some View {
+        Canvas { context, size in
+            let x = LookSweep.edge(p, width: size.width, heading: heading), ahead: CGFloat = heading > 0 ? 1 : -1
+            let blank = CGRect(x: heading > 0 ? x : 0, y: 0, width: heading > 0 ? size.width - x : x, height: size.height)
+            context.fill(Path(blank), with: .color(Color(hex: ArcanaStyle.paper).opacity(min(1, p * 7))))
+            let band = CGRect(x: min(x, x + ahead * 30), y: 0, width: 30, height: size.height)
+            let far = ahead > 0 ? band.maxX : band.minX
+            context.fill(Path(band), with: .linearGradient(Gradient(colors: [Color(hex: 0xC08B28), Color(hex: 0xFFF1C2), Color(hex: ArcanaStyle.foilLine), Color(hex: ArcanaStyle.foilLine, opacity: 0)]),
+                                                           startPoint: CGPoint(x: x, y: 0), endPoint: CGPoint(x: far, y: 0)))
+            for index in 0..<9 {
+                let y = size.height * (0.06 + 0.88 * LookLetterStage.chance(index, 3)), side = ahead * (34 + 46 * LookLetterStage.chance(index, 4))
+                let flare = max(0, sin((p * 2.4 + LookLetterStage.chance(index, 5)) * .pi))
+                context.fill(LookLetterStage.star(CGPoint(x: x + side, y: y), 3 + 7 * flare), with: .color(Color(hex: 0xC08B28, opacity: Double(flare))))
+            }
+        }
+    }
+}
+
+// MARK: The table meets
+
+/// Their card is laid on the right, yours on the left, each with its name on its own panel; the sun between them says what comes.
+struct ArcanaVersus: View {
+    let model: LookVersusModel
+
+    private var size: CGSize { model.size }
+    private var came: Bool { model.phase >= 1 }
+    private var met: Bool { model.phase >= 2 }
+    private var leaving: Bool { model.phase >= 3 }
+
+    var body: some View {
+        let w = size.width, top = max(model.insets.top, 20) + 6, foot = size.height - max(model.insets.bottom, 12) - 4, middle = (top + foot) / 2
+        let tall = (foot - top) / 2 - 10, wide = min(tall / ArcanaTarot.ratio, w * 0.66), high = ArcanaTarot.height(wide), many = model.opponents.count > 1
+        ZStack(alignment: .topLeading) {
+            ArcanaGround(page: .play).frame(width: w, height: size.height).clipped().opacity(leaving ? 0 : 1)
+            Image("arcana-sun").resizable().interpolation(.high).frame(width: 126, height: 126)
+                .scaleEffect(met ? 1 : 0.3).rotationEffect(.degrees(met ? 0 : -70)).opacity(met && !leaving ? 1 : 0)
+                .overlay {
+                    if met, !leaving {
+                        LookBigWord(text: "VS", delay: 0.12) { Text(verbatim: "VS").font(ArcanaStyle.font(.title, 30)).foregroundStyle(Color(hex: ArcanaStyle.ivory)).fixedSize() }
+                    }
+                }
+                .animation(.spring(response: 0.5, dampingFraction: 0.9), value: met)
+                .position(x: many ? w * 0.84 : w * 0.165, y: many ? middle + 64 : middle - 16)
+            if many { row(top: top, bottom: middle - 6) } else if let one = model.opponents.first {
+                card(one, wide).position(x: w - wide / 2 - 12, y: top + high / 2)
+                    .rotationEffect(.degrees(came ? 1.6 : 24), anchor: .topTrailing).offset(x: came ? 0 : w, y: came ? 0 : -120)
+                    .offset(x: leaving ? w * 1.1 : 0)
+                person(one, width: w - wide - 26).position(x: (w - wide - 12) / 2, y: top + 74)
+            }
+            card(model.you, wide).position(x: wide / 2 + 12, y: foot - high / 2)
+                .rotationEffect(.degrees(came ? -1.6 : -24), anchor: .bottomLeading).offset(x: came ? 0 : -w, y: came ? 0 : 120)
+                .offset(x: leaving ? -w * 1.1 : 0)
+            person(model.you, width: w - wide - 26).position(x: w - (w - wide - 12) / 2, y: foot - 74)
+        }
+        .animation(.timingCurve(0.2, 0.9, 0.25, 1, duration: 0.5), value: came)
+        .animation(.easeIn(duration: 0.28), value: leaving)
+        .frame(width: w, height: size.height, alignment: .topLeading)
+        .clipped()
+    }
+
+    private func card(_ seat: LookVersusModel.Seat, _ width: CGFloat) -> some View {
+        ArcanaTarot(name: seat.commander.isEmpty ? nil : seat.commander, title: ModernName.short(seat.title, legendary: true) { ArcanaArt.width($0, .title, 15 * width / 232) < width * 0.62 }, width: width)
+            .shadow(color: Color(hex: ArcanaStyle.ink, opacity: 0.35), radius: 12, x: 2, y: 9)
+    }
+
+    private func row(top: CGFloat, bottom: CGFloat) -> some View {
+        let w = size.width, count = CGFloat(model.opponents.count), wide = min((w - 24 - 8 * (count - 1)) / count, 168), high = ArcanaTarot.height(wide)
+        return HStack(alignment: .top, spacing: 8) {
+            ForEach(Array(model.opponents.enumerated()), id: \.element.id) { index, seat in
+                VStack(spacing: 7) {
+                    ArcanaTarot(name: seat.commander, title: "", width: wide).shadow(color: Color(hex: ArcanaStyle.ink, opacity: 0.3), radius: 8, y: 6)
+                    Group {
+                        if met { LookBigWord(text: seat.title, delay: 0.05 * Double(index), pace: 1.3) { words(seat.title, 20) } } else { words(seat.title, 20).opacity(0) }
+                    }
+                    person(seat, width: wide)
+                }
+                .frame(width: wide)
+                .rotationEffect(.degrees(came ? 0 : 14)).offset(x: came ? 0 : w, y: came ? 0 : -90)
+                .animation(.timingCurve(0.2, 0.9, 0.25, 1, duration: 0.5).delay(0.06 * Double(index)), value: came)
+                .offset(y: leaving ? -size.height * 0.6 : 0)
+            }
+        }
+        .frame(width: w, height: bottom - top, alignment: .center).offset(y: top + max(0, (bottom - top - high - 80) * -0.2))
+    }
+
+    private func words(_ text: String, _ size: CGFloat) -> some View {
+        Text(ArcanaStyle.curly(text)).font(ArcanaStyle.font(.word, size)).foregroundStyle(ArcanaStyle.inkColor).lineLimit(1).minimumScaleFactor(0.6)
+    }
+
+    @ViewBuilder private func person(_ seat: LookVersusModel.Seat, width: CGFloat) -> some View {
+        if seat.name != nil || seat.tier != nil {
+            VStack(spacing: 5) {
+                if let tier = seat.tier, width > 90 { RankEmblem(tier: tier, size: 46) }
+                if let player = seat.name {
+                    Text(player).font(ArcanaStyle.font(.text, 16)).foregroundStyle(ArcanaStyle.inkColor).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.82)
+                }
+            }
+            .frame(width: width).opacity(met && !leaving ? 1 : 0).animation(.easeOut(duration: 0.3), value: met)
+        }
+    }
+}
+
+// MARK: Whose turn it is
+
+/// Gilded letters between two stars.
+struct ArcanaTurnWord: View {
+    let title: String
+    let mine: Bool
+    @State private var lit = false
+
+    var body: some View {
+        HStack(spacing: 12) {
+            star
+            LookBigWord(text: title, pace: 1.5) {
+                Text(ArcanaStyle.curly(title)).font(ArcanaStyle.font(.title, 44))
+                    .foregroundStyle(Color(hex: mine ? 0xFFDF92 : 0xDCE6FF)).shadow(color: Color(hex: ArcanaStyle.shade, opacity: 0.95), radius: 6, y: 1)
+                    .lineLimit(1).minimumScaleFactor(0.5)
+            }
+            star
+        }
+        .frame(width: 360, height: 90)
+        .onAppear { withAnimation(.easeOut(duration: 0.4).delay(0.15)) { lit = true } }
+    }
+
+    private var star: some View {
+        ArcanaStar().fill(Color(hex: mine ? 0xFFDF92 : 0xDCE6FF)).frame(width: 20, height: 20).shadow(color: Color(hex: ArcanaStyle.shade, opacity: 0.9), radius: 4)
+            .scaleEffect(lit ? 1 : 0).rotationEffect(.degrees(lit ? 0 : -90))
+    }
+}
+
+// MARK: A new rank, an award, a reward
+
+/// The sun opens behind what was won, over the garden. After a loss the same garden by moonlight, its gold gone.
+struct ArcanaMomentGround: View {
+    let model: LookMomentModel
+    @Environment(\.magicReduceMotion) private var reduceMotion
+
+    var body: some View {
+        GeometryReader { proxy in
+            let size = proxy.size, y = size.height * model.middle, landed = model.landed || reduceMotion, won = model.kind == .rise, sun = min(size.width * 1.16, 520)
+            let paper = Color(hex: won ? ArcanaStyle.paper : 0xD9DFEB)
+            ZStack(alignment: .topLeading) {
+                paper
+                ArcanaGarden(width: size.width).offset(y: size.height - size.width * 651 / 390 + 10).opacity(won ? 1 : 0.5).saturation(won ? 1 : 0.08).blendMode(won ? .normal : .multiply)
+                ZStack {
+                    Image("arcana-sun").resizable().interpolation(.high).frame(width: sun, height: sun).saturation(won ? 1 : 0.06).opacity(won ? 1 : 0.34)
+                    Circle().fill(paper).frame(width: sun * 0.49, height: sun * 0.49)
+                }
+                .scaleEffect(landed ? 1 : 0.5).rotationEffect(.degrees(landed ? 0 : -38)).opacity(landed ? 1 : 0)
+                .position(x: size.width / 2, y: y)
+                .animation(reduceMotion ? nil : .timingCurve(0.16, 1, 0.3, 1, duration: 0.9), value: model.landed)
+                // The words stand on calm paper.
+                LinearGradient(stops: [.init(color: paper.opacity(0), location: 0), .init(color: paper.opacity(0.86), location: 0.35), .init(color: paper.opacity(0.86), location: 0.7),
+                                       .init(color: paper.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: size.height * 0.36).offset(y: y + sun * 0.25)
+            }
+        }
+    }
+}

@@ -199,7 +199,9 @@ struct MultiplayerD20View: View {
 
     /// A result or waiting chip: parchment or leather in brass on the Hearth board, dark glass on the Arena board.
     @ViewBuilder private func chip(lit: Bool, thin: Bool = false) -> some View {
-        if arena {
+        if arena, LookSkin.look != .today {
+            LookPanel(kind: .slip)
+        } else if arena {
             Capsule().fill(Color.black.opacity(0.62))
                 .overlay(Capsule().strokeBorder(lit ? AnyShapeStyle(ArenaMenuStyle.orangeRim) : AnyShapeStyle(ArenaGlass.hairline), lineWidth: 1))
         } else if thin {
@@ -211,12 +213,10 @@ struct MultiplayerD20View: View {
 
     /// On the Arena board: who rolls or who goes first, large over the board, as Arena announces it; Skip at its end.
     private func arenaTitle(wide: Bool) -> some View {
-        Text(headline)
-            .font(ArenaMenuStyle.title(wide ? 26 : 32, .bold))
-            .foregroundStyle(ArenaGlass.text)
-            .shadow(color: .black.opacity(0.9), radius: 6)
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
+        // Who goes first lands in the look's own way.
+        Group {
+            if LookSkin.look != .today, playbackFinished { LookBigWord(text: headline) { arenaHeadline(wide: wide) } } else { arenaHeadline(wide: wide) }
+        }
             .accessibilityAddTraits(.isHeader)
             .frame(maxWidth: .infinity)
             .padding(.horizontal, wide ? 90 : 60)
@@ -224,6 +224,15 @@ struct MultiplayerD20View: View {
             .overlay(alignment: .trailing) { skipPlaque.padding(.trailing, wide ? 56 : 0) }
             // Under the opponent's medallion and plaque in landscape.
             .padding(.top, wide ? 44 : 24)
+    }
+
+    private func arenaHeadline(wide: Bool) -> some View {
+        Text(headline)
+            .font(ArenaMenuStyle.title(wide ? 26 : LookSkin.look == .today ? 32 : 36, .bold))
+            .foregroundStyle(ArenaGlass.text)
+            .shadow(color: .black.opacity(0.9), radius: 6)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
     }
 
     /// The title plate (the board's panel), the skip plaque at its corner. In landscape it is one
@@ -347,7 +356,7 @@ struct MultiplayerD20View: View {
                     .foregroundStyle(ink)
                     .lineLimit(2)
                 Text(status(for: playerID, value: value, isRolling: isRolling, isOut: isOut, isWinner: isWinner))
-                    .font(arena ? ArenaMenuStyle.font(12, .medium) : .system(.caption, design: .serif, weight: .semibold))
+                    .font(arena ? ArenaMenuStyle.font(LookSkin.look == .today ? 12 : 14, .medium) : .system(.caption, design: .serif, weight: .semibold))
                     .foregroundStyle(secondary)
                     .lineLimit(2)
             }
@@ -357,7 +366,9 @@ struct MultiplayerD20View: View {
         .padding(.vertical, compact ? 5 : 10)
         .frame(maxWidth: .infinity, minHeight: compact ? 50 : 66, alignment: .leading)
         .background {
-            if arena {
+            if arena, LookSkin.look != .today {
+                LookPanel(kind: .slip)
+            } else if arena {
                 RoundedRectangle(cornerRadius: 12).fill(Color.black.opacity(0.62))
                     .overlay(RoundedRectangle(cornerRadius: 12)
                         .strokeBorder(isWinner ? AnyShapeStyle(ArenaMenuStyle.orangeRim) : AnyShapeStyle(ArenaGlass.hairline), lineWidth: isWinner ? 1.5 : 1))
@@ -367,7 +378,7 @@ struct MultiplayerD20View: View {
                     .overlay { TavernBrassFrame(scale: 0.5) }
             }
         }
-        .shadow(color: isWinner ? (arena ? Color(red: 1, green: 0.47, blue: 0.12) : TavernPalette.ember).opacity(0.6) : .black.opacity(0.45),
+        .shadow(color: isWinner ? (!arena ? TavernPalette.ember : LookSkin.look == .today ? Color(red: 1, green: 0.47, blue: 0.12) : ArenaMenuStyle.gold).opacity(0.6) : .black.opacity(0.45),
                 radius: isWinner ? 10 : 5, y: 3)
         .opacity(isOut ? 0.78 : 1)
         .accessibilityElement(children: .ignore)
@@ -553,7 +564,14 @@ private struct ArenaRollValue: View {
     var lit = false
 
     var body: some View {
-        // A "?" until the seat has rolled.
+        // A "?" until the seat has rolled. In a new look the number itself, large in its own letters.
+        if LookSkin.look != .today {
+            Text(value.map(String.init) ?? "?").font(ArenaMenuStyle.title(size * 0.86)).foregroundStyle(lit ? ArenaMenuStyle.gold : ArenaGlass.text.opacity(value == nil ? 0.5 : 1))
+                .lineLimit(1).fixedSize().frame(width: size * 1.1, height: size)
+        } else { coin }
+    }
+
+    private var coin: some View {
         Text(value.map(String.init) ?? "?")
             .font(.board(size * 0.46, .bold))
             .monospacedDigit()
@@ -614,7 +632,7 @@ struct StartingRollCover<Content: View>: View {
 
     var body: some View {
         ZStack {
-            (arena ? Color.black.opacity(0.8) : Self.canvas).ignoresSafeArea()
+            (arena ? ArenaDim.color.opacity(0.8) : Self.canvas).ignoresSafeArea()
             content
         }
         .accessibilityElement(children: .contain)
