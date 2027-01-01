@@ -157,22 +157,23 @@ struct GateMomentGround: View {
         GeometryReader { proxy in
             let size = proxy.size, landed = model.landed || reduceMotion, won = model.kind == .rise
             // The opening's middle is at 0.5, 0.385 of the painting and 0.675 of its width across.
-            let wide = min(size.width * 1.24, 620), tall = wide * 1505 / 1290, y = size.height * model.middle, disc = wide * 0.675
+            let wide = LookMomentModel.unit(size) * 1.24, tall = wide * 1505 / 1290, spot = model.spot(in: size), disc = wide * 0.675
             ZStack(alignment: .topLeading) {
                 LinearGradient(stops: [.init(color: Color(hex: 0x7FA9DE), location: 0), .init(color: Color(hex: 0xBFD0EA), location: 0.3), .init(color: Color(hex: 0xF3E7D3), location: 0.66),
                                        .init(color: Color(hex: 0xEBDCC4), location: 1)], startPoint: .top, endPoint: .bottom)
                 Image("gate-landing").resizable().interpolation(.high).frame(width: wide, height: tall)
                     .mask { LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.06), .init(color: .black, location: 0.84), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
-                    .offset(x: (size.width - wide) / 2, y: y - tall * 0.385)
+                    .mask { LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.08), .init(color: .black, location: 0.92), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing).opacity(wide < size.width ? 1 : 0).overlay { if wide >= size.width { Color.black } } }
+                    .offset(x: spot.x - wide / 2, y: spot.y - tall * 0.385)
                 HStack(spacing: disc * (won && landed ? 1 : 0)) {
                     Image("gate-leaf-left").resizable().frame(width: disc / 2, height: disc)
                     Image("gate-leaf-right").resizable().frame(width: disc / 2, height: disc)
                 }
-                .fixedSize().frame(width: disc, height: disc).clipShape(Circle()).position(x: size.width / 2, y: y)
+                .fixedSize().frame(width: disc, height: disc).clipShape(Circle()).position(spot)
                 .animation(reduceMotion ? nil : .timingCurve(0.4, 0, 0.1, 1, duration: 0.8), value: model.landed)
                 if won {
                     RadialGradient(colors: [.white.opacity(0.9), Color(hex: 0xFFE79A, opacity: 0.4), .clear], center: .center, startRadius: disc * 0.2, endRadius: disc * 0.95)
-                        .frame(width: disc * 2, height: disc * 2).position(x: size.width / 2, y: y).opacity(landed ? 0.75 : 0).animation(.easeOut(duration: 0.8), value: model.landed)
+                        .frame(width: disc * 2, height: disc * 2).position(spot).opacity(landed ? 0.75 : 0).animation(.easeOut(duration: 0.8), value: model.landed)
                 } else { Color(hex: 0x14264A, opacity: 0.55).blendMode(.multiply) }
             }
             .frame(width: size.width, height: size.height, alignment: .topLeading)

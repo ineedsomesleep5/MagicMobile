@@ -570,7 +570,15 @@ private struct VersusFixtureScreen: View {
 /// Covers the app with the name screen while the profile has no name (PlayerAccount.needsName).
 private struct NameGate: View {
     @ObservedObject private var account = PlayerAccount.shared
+    /// The picture run asks for the page by name (MAGICMOBILE_UI_TEST_OPEN=name).
+    private var asked: Bool {
+        #if DEBUG
+        SocialFixtures.openScreen == "name"
+        #else
+        false
+        #endif
+    }
     var body: some View {
-        if account.needsName { NameGateView(account: account).transition(.opacity) }
+        if account.needsName || asked { NameGateView(account: account).transition(.opacity) }
     }
 }

@@ -85,8 +85,8 @@ struct ArcanaMenuButton: View {
         case .cool where model.enabled: silk
         // Over a dimmed table the other choice is the board's own second button.
         case .secondary where LookSkin.night: silk
-        case .primary, .cool: line(ArenaMenuStyle.text.opacity(0.2), fill: ArenaMenuStyle.text.opacity(0.08))
-        case .secondary: line(ArcanaStyle.inkColor.opacity(model.enabled ? 1 : 0.3), fill: Color(hex: down ? 0xEFE4CF : 0xFFFDF8))
+        case .primary, .cool: line(ArenaMenuStyle.text.opacity(0.2), fill: Color(hex: LookSkin.night ? 0x1A2456 : 0xEFE6D6))
+        case .secondary: line(ArcanaStyle.inkColor.opacity(model.enabled ? 1 : 0.35), fill: Color(hex: down ? 0xEFE4CF : 0xFFFDF8))
         case .danger: line(ArenaMenuStyle.loss.opacity(model.enabled ? 1 : 0.3), fill: Color(hex: LookSkin.night ? 0x2A1638 : down ? 0xF3DCCF : 0xFFFDF8))
         case .quiet: Color.clear
         }

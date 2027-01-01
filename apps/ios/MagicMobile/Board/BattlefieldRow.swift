@@ -191,12 +191,14 @@ struct BattlefieldRow: View {
     private func makeLayout() -> BattlefieldRowLayout {
         let groups = BattlefieldAttachments.groups(cards)
         let rendered = groups.flatMap(displayGroups)
+        // A lane BoardField measured has as many rows as it says.
+        let measured = measuredSpacing == nil || availableHeight == nil ? nil : ArenaRowFit.split(rendered, count: preferredRows ?? 1)
         let permanent = availableHeight.map { height in
+            if let measured, let measuredSpacing {
+                return ArenaPermanentLayout(card: CGSize(width: cardWidth, height: cardHeight), rowCounts: measured.map(\.count), spacing: measuredSpacing)
+            }
             let proposed = arrangement.rows(rendered, flipped: flipped,
                 twoRows: preferredRows.map { $0 == 2 } ?? (arrangement == .landscapeResources || rendered.count > 5))
-            if let measuredSpacing {
-                return ArenaPermanentLayout(card: CGSize(width: cardWidth, height: cardHeight), rowCounts: proposed.map(\.count), spacing: measuredSpacing)
-            }
             return ArenaPermanentLayout(rowCounts: proposed.map(\.count), width: rowWidth,
                 height: height, maxCardWidth: cardWidth, ratio: cardHeight / max(cardWidth, 1))
         }
@@ -214,7 +216,7 @@ struct BattlefieldRow: View {
         return BattlefieldRowLayout(
             groups: groups, rendered: rendered, permanent: permanent, cardWidth: width,
             cardHeight: cardHeight * width / max(cardWidth, 1),
-            arranged: arrangement.rows(rendered, flipped: flipped, twoRows: (permanent?.rows ?? 1) == 2),
+            arranged: measured ?? arrangement.rows(rendered, flipped: flipped, twoRows: (permanent?.rows ?? 1) == 2),
             stackChips: expandedGroupIds.isEmpty ? [:] : Self.stackChipPiles(groups, expanded: expandedGroupIds))
     }
 
@@ -796,11 +798,14 @@ struct BattlefieldStackChip: View {
                 Image(sign: "square.stack.3d.down.right.fill").font(.system(size: 9, weight: .black))
                 if cardWidth >= 44 { Text("Stack").font(.plaque(10, .heavy)) }
             }
-            .foregroundStyle(Color(red: 0.25, green: 0.12, blue: 0.04))
-            .padding(.horizontal, 6)
-            .frame(minHeight: 20)
-            .background(Capsule().fill(BrandTheme.brassGradient))
-            .overlay(Capsule().strokeBorder(Color.black.opacity(0.45), lineWidth: 1))
+            .foregroundStyle(LookSkin.look == .today ? Color(red: 0.25, green: 0.12, blue: 0.04) : LookChip.words(on: true))
+            .padding(.horizontal, LookSkin.look == .today ? 6 : 9)
+            .frame(minHeight: LookSkin.look == .today ? 20 : 26)
+            .background {
+                if LookSkin.look == .today {
+                    Capsule().fill(BrandTheme.brassGradient).overlay(Capsule().strokeBorder(Color.black.opacity(0.45), lineWidth: 1))
+                } else { LookChip(on: true) }
+            }
             .shadow(color: .black.opacity(0.6), radius: 2, y: 1)
             .padding(8)
             .contentShape(Rectangle())

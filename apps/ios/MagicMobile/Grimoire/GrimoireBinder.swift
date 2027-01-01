@@ -129,7 +129,7 @@ struct BinderIndexTabs: View {
                 Button { choose(chapter) } label: {
                     VStack(spacing: 5) {
                         ArenaEmblem(symbol: Self.icons[chapter] ?? "book.closed.fill", size: 15, lit: chosen)
-                        Text(chapter).font(ArenaMenuStyle.font(9.5, .semibold))
+                        Text(chapter).font(ArenaMenuStyle.small(9.5, .semibold))
                             .foregroundStyle(chosen ? ArenaMenuStyle.bright : ArenaMenuStyle.dim)
                             .lineLimit(1).minimumScaleFactor(0.6)
                             .padding(.horizontal, 3)
@@ -301,12 +301,18 @@ struct BinderShelfSwitch: View {
     var compact = false
 
     var body: some View {
-        HStack(spacing: 0) {
+        if LookSkin.look != .today, !compact {
+            LookWordRow(label: "Show cards", options: [(.deck, "My deck", "My deck"), (.all, "All cards", "All cards")], selection: $shelf, size: 16)
+        } else { pill }
+    }
+
+    private var pill: some View {
+        HStack(spacing: LookSkin.look == .today ? 0 : 6) {
             option(.deck, title: "My deck", icon: "rectangle.stack.fill")
             option(.all, title: "All cards", icon: "books.vertical.fill")
         }
         .padding(3)
-        .background(Capsule().fill(ArenaMenuStyle.veil(0.055)))
+        .background { if LookSkin.look == .today { Capsule().fill(ArenaMenuStyle.veil(0.055)) } }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Show cards")
     }
@@ -318,11 +324,11 @@ struct BinderShelfSwitch: View {
                 .labelStyle(compact ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleAndIcon))
                 .font(ArenaMenuStyle.font(14, .bold))
                 .lineLimit(1).minimumScaleFactor(0.8)
-                .foregroundStyle(chosen ? ArenaMenuStyle.gold : ArenaMenuStyle.dim)
+                .foregroundStyle(LookSkin.look != .today ? LookChip.words(on: chosen) : chosen ? ArenaMenuStyle.gold : ArenaMenuStyle.dim)
                 .frame(maxWidth: compact ? nil : .infinity, minHeight: compact ? 34 : 36)
                 .frame(width: compact ? 42 : nil)
                 .background {
-                    if chosen { Capsule().fill(ArenaMenuStyle.veil(0.12)) }
+                    if LookSkin.look != .today { LookChip(on: chosen) } else if chosen { Capsule().fill(ArenaMenuStyle.veil(0.12)) }
                 }
                 .contentShape(Rectangle())
         }
@@ -390,14 +396,14 @@ struct BinderGauge: View {
         HStack(spacing: 8) {
             GeometryReader { proxy in
                 let fraction = min(1, CGFloat(count) / CGFloat(max(1, target)))
-                ZStack(alignment: .leading) {
+                if LookSkin.look != .today { LookBar(share: Double(fraction), tint: ArenaMenuStyle.gold) } else { ZStack(alignment: .leading) {
                     Capsule().fill(ArenaMenuStyle.veil(0.12))
                     Capsule().fill(LinearGradient(colors: [Color(red: 1, green: 0.7, blue: 0.36), ArenaMenuStyle.ember], startPoint: .leading, endPoint: .trailing))
                         .frame(width: max(0, proxy.size.width * fraction))
                         .shadow(color: ArenaMenuStyle.ember.opacity(0.6), radius: 3)
-                }
+                } }
             }
-            .frame(height: 5)
+            .frame(height: LookSkin.look == .today ? 5 : 6)
             if showsCount {
                 Text("\(count)/\(target)").font(ArenaMenuStyle.font(13, .heavy)).monospacedDigit()
                     .foregroundStyle(ArenaMenuStyle.text)
@@ -466,7 +472,15 @@ struct BinderSleeve: View {
         .sensoryFeedback(.selection, trigger: quantity)
     }
 
-    private func corner(_ symbol: String, held: Bool) -> some View {
+    @ViewBuilder private func corner(_ symbol: String, held: Bool) -> some View {
+        if LookSkin.look != .today {
+            Image(sign: symbol).font(.system(size: 15, weight: .bold)).foregroundStyle(held ? LookChip.words(on: true) : ArenaMenuStyle.text)
+                .frame(width: 34, height: 34).background { if held { LookChip(on: true) } else { LookWell(round: true) } }
+                .padding(5).frame(width: 46, height: 46).contentShape(Rectangle())
+        } else { disc(symbol, held: held) }
+    }
+
+    private func disc(_ symbol: String, held: Bool) -> some View {
         Image(sign: symbol).font(.system(size: 15, weight: .bold))
             .foregroundStyle(held ? Color(red: 0.11, green: 0.07, blue: 0.03) : ArenaMenuStyle.onArt)
             .frame(width: 34, height: 34)
@@ -484,8 +498,7 @@ struct BinderSleeve: View {
             if editing { step("plus", label: addLabel ?? "Add one \(name)", action: add) }
         }
         .padding(.horizontal, editing ? 0 : 6)
-        .background(Capsule().fill(ArenaMenuStyle.haze(0.82)))
-        .overlay(Capsule().strokeBorder(ArenaMenuStyle.veil(0.2), lineWidth: 1))
+        .lookChip { Capsule().fill(ArenaMenuStyle.haze(0.82)).overlay(Capsule().strokeBorder(ArenaMenuStyle.veil(0.2), lineWidth: 1)) }
         .padding(.bottom, 8)
     }
 

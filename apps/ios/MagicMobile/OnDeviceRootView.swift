@@ -193,6 +193,13 @@ struct OnDeviceRootView: View {
     }
 
     /// Seats for the intro: the table's own players when known, else the chosen decks.
+    /// Whose pictures the versus page will want: known seconds before the table opens, while the engine starts.
+    private var versusCommanders: [String] {
+        let seated = setup.usingMultiplayer ? (setup.multiplayer?.tableSeats ?? []).filter { !$0.isLocal }.compactMap(\.commanders.first) : []
+        guard seated.isEmpty else { return Array(seated.prefix(3)) }
+        return (activeMatch?.opponents ?? []).compactMap(\.commander)
+    }
+
     private func makeVersusIntro() -> VersusIntro {
         let name = playerDisplayName.trimmingCharacters(in: .whitespacesAndNewlines)
         let tier = profileRecord.rank.shownPosition.tier
@@ -846,6 +853,9 @@ struct OnDeviceRootView: View {
             case "decks", "deck": openDecks()
             case "draft": openDraft()
             case "custom": openPlayPanel(.custom)
+            case "bracket": showBracketSheet = true
+            case "guided": showGuidedWelcome = true
+            case "report": cardReport = CardReportRequest(card: "Sol Ring", names: ["Arcane Signet", "Emmara, Soul of the Accord", "Sol Ring"], table: "")
             case "room": playWithFriends = true; playOnline = true; showSetup = true
             case "settings":
                 optionsStartPage = SocialFixtures.openScreen?.split(separator: ":").dropFirst().first.flatMap { ArenaOptionsView.Page(rawValue: String($0)) }
@@ -863,6 +873,7 @@ struct OnDeviceRootView: View {
 
     private var hostedContent: some View {
         reportedContent
+        .task(id: versusCommanders) { await NativeDeckArtwork.shared.saveAhead(versusCommanders) }
         // The profile name is the name at every table.
         .onChange(of: account.username) { _, name in if let name { playerDisplayName = name } }
         // Friends see the table this phone hosts while it has open seats.
@@ -1108,7 +1119,7 @@ struct OnDeviceRootView: View {
                         .foregroundStyle(arena ? ArenaGlass.text.opacity(0.8) : Color(red: 0.84, green: 0.72, blue: 0.52))
                     if !arena || multiplayer.hostAISeatSummary != nil {
                         Text(multiplayer.hostAISeatSummary ?? "Each player rolls a D20. Highest starts; ties reroll.")
-                            .font(arena ? ArenaMenuStyle.font(12, .regular) : .system(.caption, design: .serif)).multilineTextAlignment(.center)
+                            .font(arena ? ArenaMenuStyle.font(.plate(12), .regular) : .system(.caption, design: .serif)).multilineTextAlignment(.center)
                             .foregroundStyle(arena ? ArenaGlass.text.opacity(0.7) : Color(red: 0.84, green: 0.72, blue: 0.52))
                     }
                     Button(multiplayer.hasRolled ? "Waiting for other players…" : "Roll D20") {
@@ -1504,6 +1515,10 @@ struct OnDeviceRootView: View {
     /// A reward reached for the first time is kept, and its ceremony shows once, back in the menus.
     private func checkSeasonPass() {
         guard !activeGame else { return }
+        #if DEBUG
+        // A fresh Simulator has every reward of the season still to come: one would lie over the whole film of the menus.
+        guard LookFilm.current == nil else { return }
+        #endif
         let progress = seasonPass
         guard SeasonPass.keep(progress), let newest = SeasonPass.rewards.reversed().first(where: { progress.reached.contains($0.reward) }) else { return }
         passCeremony = newest.reward
@@ -3023,14 +3038,14 @@ struct OnDeviceRootView: View {
                     if let latest = profileRecord.gameRecordFiles().first {
                         Rectangle().fill(ArenaGlass.hairline).frame(height: 1).opacity(0.4)
                         Text("Your last game's record lists every decision so it can be replayed on a computer. It shows your hands and library order.")
-                            .font(ArenaMenuStyle.font(12, .medium))
+                            .font(ArenaMenuStyle.font(.plate(12), .medium))
                         ShareLink(item: latest) { Label("Share last game record", sign: "square.and.arrow.up") }
                             .accessibilityIdentifier("ondevice.shareGameRecord")
                     }
                     // Memory peak and heat per game, to compare builds on this phone. Nothing about cards or players.
                     if let performance = GamePerformanceLog.section(GamePerformanceLog.shared.entries) {
                         Rectangle().fill(ArenaGlass.hairline).frame(height: 1).opacity(0.4)
-                        Text("Recent games' memory and heat, to compare app versions on this phone.").font(ArenaMenuStyle.font(12, .medium))
+                        Text("Recent games' memory and heat, to compare app versions on this phone.").font(ArenaMenuStyle.font(.plate(12), .medium))
                         ShareLink(item: performance) { Label("Share game performance", sign: "square.and.arrow.up") }
                             .accessibilityIdentifier("ondevice.sharePerformance")
                         Text(performance).font(.board(11, design: .monospaced)).foregroundStyle(ArenaMenuStyle.dim).textSelection(.enabled)
@@ -3675,10 +3690,10 @@ private struct RelayTablePanel: View {
                 if aiCount > 0 {
                     TavernStepper(title: "AI skill: \(aiSkill)", value: $aiSkill, range: 1...10).disabled(locked)
                     Text("The host’s AI choices apply to everyone. Higher skill may slow turns.")
-                        .font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim)
+                        .font(ArenaMenuStyle.font(.plate(12), .medium)).foregroundStyle(ArenaMenuStyle.dim)
                 }
                 Text("Share the invite link, or friends type the table code. Every player needs this app version and keeps it open during the match.")
-                    .font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim)
+                    .font(ArenaMenuStyle.font(.plate(12), .medium)).foregroundStyle(ArenaMenuStyle.dim)
                 Button("Host a table", action: host)
                     .buttonStyle(ArenaPlayButtonStyle(fontSize: 18))
                     .frame(height: 46)
@@ -3843,7 +3858,7 @@ private struct RelayWaitingRoomView: View {
                             }
                         }
                         Text(seat.isLocal ? "You" : seat.connected ? "Joined" : "Reconnecting…")
-                            .font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim)
+                            .font(ArenaMenuStyle.font(.plate(12), .medium)).foregroundStyle(ArenaMenuStyle.dim)
                     }
                     Spacer()
                     if seat.removable {
@@ -3865,7 +3880,7 @@ private struct RelayWaitingRoomView: View {
             }
             if seats.contains(where: \.removable) {
                 Text("Remove anyone you did not invite. The match room opens when every seat is taken.")
-                    .font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim)
+                    .font(ArenaMenuStyle.font(.plate(12), .medium)).foregroundStyle(ArenaMenuStyle.dim)
             }
         }
         .padding(.top, 10)
@@ -3904,7 +3919,7 @@ private struct MatchRoomView: View {
                         }
                         Text(commanders.isEmpty ? (player.isReady ? "Ready" : "Choosing a deck…")
                              : commanders.joined(separator: " & "))
-                            .font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(2)
+                            .font(ArenaMenuStyle.font(.plate(12), .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(2)
                     }
                     Spacer()
                     Image(sign: player.isReady ? "checkmark.circle.fill" : "hourglass")
@@ -3914,13 +3929,13 @@ private struct MatchRoomView: View {
                 }
                 .accessibilityElement(children: .combine)
             }
-            if let aiSummary = room.aiSummary { Text(aiSummary).font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim) }
+            if let aiSummary = room.aiSummary { Text(aiSummary).font(ArenaMenuStyle.font(.plate(12), .medium)).foregroundStyle(ArenaMenuStyle.dim) }
             if room.localReady {
                 Label("You're ready. The game starts when everyone is.", sign: "checkmark.seal.fill")
                     .font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
             } else {
                 Text("Pick your deck above, then ready up\(deckName.map { " with \($0)" } ?? "").")
-                    .font(ArenaMenuStyle.font(12, .medium)).foregroundStyle(ArenaMenuStyle.dim)
+                    .font(ArenaMenuStyle.font(.plate(12), .medium)).foregroundStyle(ArenaMenuStyle.dim)
                 Button("Ready") { ready() }
                     .buttonStyle(ArenaPlayButtonStyle(fontSize: 18))
                     .frame(height: 46)

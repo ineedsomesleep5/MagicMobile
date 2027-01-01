@@ -218,21 +218,21 @@ struct InnMomentGround: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let w = proxy.size.width, h = proxy.size.height, y = h * model.middle, landed = model.landed || reduceMotion, won = model.kind == .rise, ring = min(w * 0.86, 360)
+            let w = proxy.size.width, h = proxy.size.height, spot = model.spot(in: proxy.size), x = spot.x, y = spot.y, landed = model.landed || reduceMotion, won = model.kind == .rise, ring = min(LookMomentModel.unit(proxy.size) * 0.86, 360)
             ZStack(alignment: .topLeading) {
                 Image("inn-wall").resizable().scaledToFill().frame(width: w, height: h, alignment: .top).clipped()
                     .overlay(InnStyle.night.opacity(0.42))
                     .saturation(won ? 1 : 0.2).colorMultiply(won ? .white : Color(hex: 0x93A9C4))
                 if won {
-                    RadialGradient(colors: [Color(hex: 0xFFA443, opacity: 0.55), model.tint.opacity(0.16), .clear], center: .center, startRadius: 12, endRadius: w * 0.72)
-                        .frame(width: w * 1.5, height: w * 1.5).position(x: w / 2, y: y).opacity(landed ? 1 : 0.25)
+                    RadialGradient(colors: [Color(hex: 0xFFA443, opacity: 0.55), model.tint.opacity(0.16), .clear], center: .center, startRadius: 12, endRadius: ring * 0.84)
+                        .frame(width: ring * 1.75, height: ring * 1.75).position(x: x, y: y).opacity(landed ? 1 : 0.25)
                         .animation(.easeOut(duration: 0.5), value: model.landed)
                     Image("inn-wreath").resizable().scaledToFit().frame(width: ring)
                         .shadow(color: .black.opacity(0.6), radius: 8, y: 8)
                         .rotationEffect(.degrees(landed ? 0 : 5), anchor: .top).offset(y: landed ? 0 : -h * 0.8)
-                        .position(x: w / 2, y: y)
+                        .position(x: x, y: y)
                         .animation(reduceMotion ? nil : .spring(response: 0.46, dampingFraction: 0.58), value: model.landed)
-                    InnDust(p: dust, seed: 2).frame(width: w, height: 160).position(x: w / 2, y: y + ring * 0.40)
+                    InnDust(p: dust, seed: 2).frame(width: ring * 1.16, height: 160).position(x: x, y: y + ring * 0.40)
                 }
             }
         }

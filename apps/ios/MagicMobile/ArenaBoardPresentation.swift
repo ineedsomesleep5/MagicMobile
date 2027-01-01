@@ -301,7 +301,7 @@ struct ArenaPermanentLayout {
 
     /// A lane BoardField has already measured: exactly this card in exactly these rows.
     init(card: CGSize, rowCounts: [Int], spacing: CGFloat) {
-        rows = rowCounts.count > 1 ? 2 : 1
+        rows = max(1, rowCounts.count)
         columns = max(1, rowCounts.max() ?? 0)
         cardWidth = card.width
         cardHeight = card.height

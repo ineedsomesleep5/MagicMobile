@@ -110,12 +110,26 @@ struct LookTurnWord: View {
     var body: some View {
         switch LookSkin.look {
         case .ink: InkTurnWord(title: title, mine: mine)
-        case .arcana: ArcanaTurnWord(title: title, mine: mine)
-        case .tavern: InnTurnWord(title: title, mine: mine)
-        case .observatory: ObservatoryTurnWord(title: title, mine: mine)
+        case .arcana: ArcanaTurnWord(title: title, mine: mine).background { LookWordShade(color: Color(hex: ArcanaStyle.shade)) }
+        case .tavern: InnTurnWord(title: title, mine: mine).background { LookWordShade(color: InnStyle.night) }
+        case .observatory: ObservatoryTurnWord(title: title, mine: mine).background { LookWordShade(color: ObservatoryStyle.shade) }
         case .gate: GateTurnWord(title: title, mine: mine)
-        default: ModernTurnWord(title: title, mine: mine)
+        default: ModernTurnWord(title: title, mine: mine).background { LookWordShade(color: ModernStyle.ground) }
         }
+    }
+}
+
+/// The table goes dark under a word: it may stand on a white lion. No edge anywhere, and gone with the word.
+private struct LookWordShade: View {
+    let color: Color
+    @State private var shown = false
+    @Environment(\.magicReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Ellipse().fill(RadialGradient(stops: [.init(color: color.opacity(0.88), location: 0), .init(color: color.opacity(0.80), location: 0.5),
+                                              .init(color: color.opacity(0.34), location: 0.78), .init(color: color.opacity(0), location: 1)], center: .center, startRadius: 0, endRadius: 250))
+            .frame(width: 500, height: 500).scaleEffect(x: 1, y: shown || reduceMotion ? 0.27 : 0.10).opacity(shown || reduceMotion ? 1 : 0)
+            .onAppear { withAnimation(.easeOut(duration: 0.16)) { shown = true } }
     }
 }
 
@@ -129,8 +143,24 @@ struct LookMomentModel: Equatable {
     let tint: Color
     /// The badge, medal or prize has landed.
     let landed: Bool
-    /// Where its middle is, as a share of the height.
-    var middle: CGFloat = 0.42
+    /// Where its middle stands on the screen, as LookMomentStage found it.
+    var at: CGPoint?
+
+    func spot(in size: CGSize) -> CGPoint { at ?? CGPoint(x: size.width / 2, y: size.height * 0.42) }
+
+    /// The ring, sun or gate round what was won is measured by the phone's short side, so it is the same upright and sideways.
+    static func unit(_ size: CGSize) -> CGFloat { min(size.width, size.height, 430) }
+
+    /// How far from its middle the look's light still has hard edges, in units: no word stands nearer.
+    static var reach: CGFloat {
+        switch LookSkin.look {
+        case .ink: 0.33
+        case .arcana: 0.38
+        case .tavern: 0.41
+        case .gate: 0.43
+        default: 0.42
+        }
+    }
 }
 
 /// The whole screen behind the badge: the look's ground, and what answers when the badge lands. It may keep moving slowly, but only with
@@ -150,6 +180,70 @@ struct LookMomentGround: View {
             }
         }
         .ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
+/// A rank, an award or a reward on a page of its own: what was won in the middle of the look's light, and its words where no ring, ray or
+/// stone runs through them. Under it on an upright phone, beside it sideways. Classic keeps its own pages.
+struct LookMomentStage<Prize: View, Words: View, Foot: View>: View {
+    let kind: LookMomentModel.Kind
+    let tint: Color
+    let landed: Bool
+    /// The page behind is still to be seen.
+    var open = true
+    /// What this is ("New award"), over the light.
+    var title: String?
+    @ViewBuilder let prize: () -> Prize
+    /// In the colours that read on this ground.
+    @ViewBuilder let words: (LookSkin) -> Words
+    @ViewBuilder let foot: () -> Foot
+    @State private var at: CGPoint?
+
+    var body: some View {
+        // The Gate's stairs lie in the dark after a loss; its words by day would too.
+        let skin = kind == .fall && LookSkin.look == .gate ? LookSkin.dusk : LookSkin.current
+        ZStack {
+            LookMomentGround(model: LookMomentModel(kind: kind, tint: tint, landed: landed, at: at)).opacity(open ? 1 : 0)
+            GeometryReader { proxy in
+                let wide = proxy.size.width > proxy.size.height, room = 2 * LookMomentModel.reach * LookMomentModel.unit(proxy.size)
+                if wide {
+                    HStack(spacing: 20) {
+                        held(room: min(room, proxy.size.height))
+                        VStack(spacing: 10) {
+                            name(skin)
+                            words(skin)
+                            foot().frame(maxWidth: 400).frame(height: 54).padding(.top, 16)
+                        }
+                        .frame(maxWidth: 420)
+                    }
+                    .padding(.horizontal, 24).frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    VStack(spacing: 0) {
+                        Spacer(minLength: 0)
+                        name(skin)
+                        held(room: min(room, proxy.size.height * 0.5))
+                        words(skin).padding(.top, 4)
+                        Spacer(minLength: 0)
+                        foot().frame(maxWidth: 440).frame(height: 56).padding(.bottom, 20)
+                    }
+                    .padding(.horizontal, 24).frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+        }
+    }
+
+    private func held(room: CGFloat) -> some View {
+        prize().frame(width: room, height: room)
+            .onGeometryChange(for: CGPoint.self) { let frame = $0.frame(in: .global); return CGPoint(x: frame.midX, y: frame.midY) } action: { at = $0 }
+    }
+
+    @ViewBuilder private func name(_ skin: LookSkin) -> some View {
+        if let title {
+            Text(title).font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(skin.gold).multilineTextAlignment(.center)
+                .padding(.horizontal, LookSkin.look == .ink ? 14 : 0).padding(.vertical, LookSkin.look == .ink ? 6 : 0)
+                // On Ink's field of colour the words need their own ground.
+                .background { if LookSkin.look == .ink { InkSlab(cut: 6, rise: 2).fill(Color(hex: InkStyle.ink)) } }
+        }
     }
 }
 
@@ -198,7 +292,7 @@ struct LookPlainMomentGround: View {
         LookGround(page: .choice)
             .overlay {
                 GeometryReader { proxy in
-                    RadialGradient(colors: [model.tint.opacity(model.kind == .rise ? 0.35 : 0.1), .clear], center: UnitPoint(x: 0.5, y: model.middle), startRadius: 0, endRadius: proxy.size.width * 0.9)
+                    RadialGradient(colors: [model.tint.opacity(model.kind == .rise ? 0.35 : 0.1), .clear], center: UnitPoint(x: model.spot(in: proxy.size).x / max(1, proxy.size.width), y: model.spot(in: proxy.size).y / max(1, proxy.size.height)), startRadius: 0, endRadius: proxy.size.width * 0.9)
                         .opacity(model.landed ? 1 : 0)
                 }
             }

@@ -841,7 +841,7 @@ extension NativeGameView {
                 // The looks say what the table wants in the middle row; only a short notice floats, on a plate, over the cards.
                 if let arenaNotice {
                     ArenaPromptCaption(text: arenaNotice).padding(.horizontal, 14).padding(.vertical, 7)
-                        .background(Capsule().fill(Color(red: 0.05, green: 0.05, blue: 0.07).opacity(0.88)))
+                        .background { if boardLook == .today { Capsule().fill(Color(red: 0.05, green: 0.05, blue: 0.07).opacity(0.88)) } else { LookPanel(kind: .slip) } }
                 }
             } else if let text = arenaNotice ?? arenaCaptionText(snapshot: snapshot) {
                 ArenaPromptCaption(text: text)

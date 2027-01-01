@@ -113,7 +113,8 @@ struct InkVersus: View {
             Image("ink-burst").resizable().foregroundStyle(Color(hex: InkStyle.ink)).frame(width: w * 1.15, height: w * 1.15)
                 .position(x: w * 0.34, y: size.height * 0.74)
             InkHero(name: model.you.commander, accent: accent,
-                    panel: InkQuad(corners: [CGPoint(x: -6, y: cut(0) - 2), CGPoint(x: w * 0.76, y: cut(w * 0.76) - 2),
+                    // It hangs under the cut, nearly level: an edge that climbed with the cut took the top of a head with it.
+                    panel: InkQuad(corners: [CGPoint(x: -6, y: cut(0) + 18), CGPoint(x: w * 0.76, y: cut(0) + 4),
                                              CGPoint(x: w * 0.72, y: foot - names - 8), CGPoint(x: -6, y: foot - names + 10)]),
                     width: w)
                 .clipShape(half(false))
@@ -216,17 +217,18 @@ struct InkMomentGround: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let w = proxy.size.width, h = proxy.size.height, y = h * model.middle, landed = model.landed || reduceMotion
+            let w = proxy.size.width, u = LookMomentModel.unit(proxy.size), x = model.spot(in: proxy.size).x, y = model.spot(in: proxy.size).y, landed = model.landed || reduceMotion
+            let band = InkQuad(corners: [CGPoint(x: -20, y: y - u * 0.52), CGPoint(x: w + 20, y: y - u * 0.68), CGPoint(x: w + 20, y: y + u * 0.18), CGPoint(x: -20, y: y + u * 0.32)])
             ZStack(alignment: .topLeading) {
                 Color(hex: InkStyle.ink)
-                InkQuad(corners: [CGPoint(x: -20, y: y - w * 0.52), CGPoint(x: w + 20, y: y - w * 0.68), CGPoint(x: w + 20, y: y + w * 0.18), CGPoint(x: -20, y: y + w * 0.32)])
-                    .fill(Color(hex: field)).offset(x: landed ? 0 : -w * 1.1)
-                Image("ink-halftone").resizable().foregroundStyle(Color(hex: InkStyle.ink, opacity: 0.22)).frame(width: w, height: w / 3)
-                    .position(x: w / 2, y: y - w * 0.34).opacity(landed ? 1 : 0)
-                Image("ink-burst").resizable().foregroundStyle(Color(hex: InkStyle.ink)).frame(width: w * 1.25, height: w * 1.25)
-                    .scaleEffect(landed ? 1 : 0.2).rotationEffect(.degrees(landed ? 0 : -24)).opacity(landed ? 1 : 0).position(x: w / 2, y: y)
-                Image("ink-mark-blot").resizable().foregroundStyle(Color(hex: field)).frame(width: w * 0.72, height: w * 0.62)
-                    .scaleEffect(landed ? 1 : 0.1).opacity(landed && model.kind == .rise ? 0.9 : 0).position(x: w / 2, y: y)
+                band.fill(Color(hex: field)).offset(x: landed ? 0 : -w * 1.1)
+                // Its dots are largest along the band's own upper edge and run out downward: no straight line ends them.
+                Image("ink-halftone").resizable().foregroundStyle(Color(hex: InkStyle.ink, opacity: 0.22)).frame(width: max(w, u * 1.2), height: max(w, u * 1.2) / 3)
+                    .scaleEffect(y: -1).position(x: w / 2, y: y - u * 0.68 + max(w, u * 1.2) / 6).mask { band }.opacity(landed ? 1 : 0)
+                Image("ink-burst").resizable().foregroundStyle(Color(hex: InkStyle.ink)).frame(width: u * 1.25, height: u * 1.25)
+                    .scaleEffect(landed ? 1 : 0.2).rotationEffect(.degrees(landed ? 0 : -24)).opacity(landed ? 1 : 0).position(x: x, y: y)
+                Image("ink-mark-blot").resizable().foregroundStyle(Color(hex: field)).frame(width: u * 0.72, height: u * 0.62)
+                    .scaleEffect(landed ? 1 : 0.1).opacity(landed && model.kind == .rise ? 0.9 : 0).position(x: x, y: y)
             }
             .animation(reduceMotion ? nil : .spring(response: 0.24, dampingFraction: 0.66), value: model.landed)
         }

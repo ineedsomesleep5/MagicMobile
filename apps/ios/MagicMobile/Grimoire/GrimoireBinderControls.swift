@@ -234,22 +234,22 @@ struct BinderTag: View {
                     .shadow(color: accent.opacity(0.9), radius: 3)
             }
             Text(text)
-                .font(ArenaMenuStyle.font(10, .heavy)).tracking(0.8)
+                .font(ArenaMenuStyle.font(LookSkin.look == .today ? 10 : 13, .heavy)).tracking(LookSkin.look == .today ? 0.8 : 0)
                 .lineLimit(1).minimumScaleFactor(0.7)
         }
-        .foregroundStyle(material == .ember ? Color(red: 1, green: 0.95, blue: 0.82) : ArenaMenuStyle.gold)
+        .foregroundStyle(LookSkin.look != .today ? LookChip.words(on: material == .ember) : material == .ember ? Color(red: 1, green: 0.95, blue: 0.82) : ArenaMenuStyle.gold)
         .padding(.leading, jewel ? 6 : 10).padding(.trailing, 10)
         .frame(minHeight: 22)
         // Arena's tags: gold capitals on dark glass, ember for the deck you play.
         .background {
-            if material == .ember {
+            if LookSkin.look != .today { LookChip(on: material == .ember) } else if material == .ember {
                 Capsule().fill(LinearGradient(colors: [Color(red: 0.95, green: 0.45, blue: 0.18), Color(red: 0.62, green: 0.18, blue: 0.06)],
                                               startPoint: .top, endPoint: .bottom))
             } else {
                 Capsule().fill(ArenaMenuStyle.haze(0.7))
             }
         }
-        .overlay(Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 0.8))
+        .overlay { if LookSkin.look == .today { Capsule().strokeBorder(ArenaGlass.hairline, lineWidth: 0.8) } }
         .fixedSize()
     }
 }

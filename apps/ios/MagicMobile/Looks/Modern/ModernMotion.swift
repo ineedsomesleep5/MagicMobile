@@ -45,7 +45,7 @@ struct ModernVersus: View {
                 .frame(width: size.width, height: size.height - end - middle - 1)
                 .offset(y: came && !leaving ? 0 : -(size.height - end - middle)).clipped().offset(y: middle + 1)
             if many {
-                HStack(alignment: .bottom, spacing: 2) { ForEach(model.opponents) { name($0, size: 21, centred: true).frame(maxWidth: .infinity) } }
+                HStack(alignment: .bottom, spacing: 2) { ForEach(model.opponents) { name($0, size: 21, centred: true).padding(.horizontal, 7).frame(maxWidth: .infinity) } }
                     .frame(width: size.width, height: 56, alignment: .bottom).offset(y: top)
             } else if let one = model.opponents.first {
                 name(one, size: 50, centred: false).padding(.horizontal, 20).frame(width: size.width, height: 84, alignment: .bottomLeading).offset(y: top)
@@ -130,14 +130,14 @@ struct ModernMomentGround: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let w = proxy.size.width, y = proxy.size.height * model.middle, landed = model.landed || reduceMotion, won = model.kind == .rise, ring = min(w * 0.76, 330)
+            let u = LookMomentModel.unit(proxy.size), spot = model.spot(in: proxy.size), landed = model.landed || reduceMotion, won = model.kind == .rise, ring = u * 0.76
             ZStack {
                 ModernStyle.ground
-                RadialGradient(colors: [model.tint.opacity(won ? 0.34 : 0.10), model.tint.opacity(won ? 0.10 : 0.03), .clear], center: .center, startRadius: 0, endRadius: w * 0.8)
-                    .frame(width: w * 1.6, height: w * 1.6).position(x: w / 2, y: y).opacity(landed ? 1 : 0).animation(.easeOut(duration: 0.5), value: model.landed)
+                RadialGradient(colors: [model.tint.opacity(won ? 0.34 : 0.10), model.tint.opacity(won ? 0.10 : 0.03), .clear], center: .center, startRadius: 0, endRadius: u * 0.8)
+                    .frame(width: u * 1.6, height: u * 1.6).position(spot).opacity(landed ? 1 : 0).animation(.easeOut(duration: 0.5), value: model.landed)
                 if won {
                     Circle().trim(from: 0, to: landed ? 1 : 0).stroke(ModernStyle.gold.opacity(0.9), lineWidth: 1.5).rotationEffect(.degrees(-90))
-                        .frame(width: ring, height: ring).position(x: w / 2, y: y)
+                        .frame(width: ring, height: ring).position(spot)
                         .animation(reduceMotion ? nil : .timingCurve(0.3, 0, 0.1, 1, duration: 0.8), value: model.landed)
                 }
             }

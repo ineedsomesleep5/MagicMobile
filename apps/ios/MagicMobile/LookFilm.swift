@@ -107,6 +107,8 @@ struct LookFilmMoment: View {
     }
 
     var body: some View {
+        // A new rank, an award and a reward come over the menus, where a light look has its day.
+        let _ = [.up, .down, .award, .reward].contains(moment) ? LookSkin.use(.stored) : ()
         switch moment {
         case .versus: VersusIntroOverlay(you: Self.you, opponents: [Self.others[0]]) {}
         case .table: VersusIntroOverlay(you: Self.you, opponents: Self.others) {}

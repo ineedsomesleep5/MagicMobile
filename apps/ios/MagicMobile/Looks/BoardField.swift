@@ -91,8 +91,9 @@ struct BoardField: Equatable {
 
     private static func plans(creatures: [CGFloat], others: [CGFloat], lands: [CGFloat], size: CGSize, rules: Rules) -> [Plan] {
         var found: [Plan] = []
-        let creatureRows = creatures.isEmpty ? [0] : creatures.count > 1 ? [1, 2] : [1]
-        let otherRows = others.isEmpty ? [0] : others.count > 1 ? [1, 2] : [1]
+        /// A third row once two of six are full.
+        func rows(_ cards: [CGFloat]) -> [Int] { cards.isEmpty ? [0] : cards.count > 12 ? [1, 2, 3] : cards.count > 1 ? [1, 2] : [1] }
+        let creatureRows = rows(creatures), otherRows = rows(others)
         for c in creatureRows {
             for o in otherRows where c + o <= rowLimit {
                 for shared in [false, true] where !shared || (o == 1 && !lands.isEmpty) {

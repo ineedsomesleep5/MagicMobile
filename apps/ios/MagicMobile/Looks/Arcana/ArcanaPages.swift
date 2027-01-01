@@ -11,6 +11,7 @@ struct ArcanaStage: View {
     let model: LookStageModel
     let size: CGSize
     let top: CGFloat
+    var back = true
     @Environment(\.displayScale) private var scale
     @Environment(\.magicReduceMotion) private var reduceMotion
 
@@ -42,7 +43,9 @@ struct ArcanaStage: View {
                 .id(model.art.key + model.name).transition(.opacity)
                 .offset(y: top + 12)
             // The page's back button is ink: it stands on a piece of the paper.
-            Image(uiImage: ArcanaArt.paperDisc(38, scale: scale)).padding(-ArcanaArt.edge).frame(width: 48, height: 48).padding(.leading, 10).frame(maxWidth: .infinity, alignment: .leading).offset(y: top + 2).accessibilityHidden(true)
+            if back {
+                Image(uiImage: ArcanaArt.paperDisc(38, scale: scale)).padding(-ArcanaArt.edge).frame(width: 48, height: 48).padding(.leading, 10).frame(maxWidth: .infinity, alignment: .leading).offset(y: top + 2).accessibilityHidden(true)
+            }
             words.frame(height: Self.foot).padding(.horizontal, 20).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 14)
         }
         .frame(width: size.width, height: size.height)

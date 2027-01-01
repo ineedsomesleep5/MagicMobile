@@ -114,36 +114,16 @@ struct RankCeremonyOverlay: View {
     private var tierChange: Bool { change.after.tier != change.before.tier }
 
     var body: some View {
-        ZStack {
-            if LookSkin.look == .today {
-                ArenaGlass.ground.opacity(stage > 0 ? 0.95 : 0).ignoresSafeArea()
-                if promoted && stage >= 2 { RankLightRays(tint: change.after.tier.tint).transition(.opacity) }
-                if let burstAt { RankEmberBurst(start: burstAt, tint: promoted ? change.after.tier.tint : Color(white: 0.55), upward: promoted) }
-            } else {
-                LookMomentGround(model: LookMomentModel(kind: promoted ? .rise : .fall, tint: promoted ? change.after.tier.tint : Color(white: 0.55), landed: stage >= 2, middle: 0.39))
-                    .opacity(stage > 0 ? 1 : 0)
-            }
-            VStack(spacing: 18) {
-                Spacer(minLength: 0)
-                ZStack {
-                    if stage < 2 { oldBadge }
-                    if stage >= 2 { newBadge }
+        Group {
+            if LookSkin.look == .today { classic } else {
+                LookMomentStage(kind: promoted ? .rise : .fall, tint: promoted ? change.after.tier.tint : Color(white: 0.55), landed: stage >= 2, open: stage > 0) {
+                    badges
+                } words: { skin in
+                    titleBlock(skin).opacity(stage >= 3 ? 1 : 0)
+                } foot: {
+                    leave
                 }
-                .frame(height: 220)
-                titleBlock.opacity(stage >= 3 ? 1 : 0)
-                Spacer(minLength: 0)
-                Group {
-                    if finished {
-                        Button(String(localized: "Continue"), action: close).buttonStyle(ArenaPlayButtonStyle(fontSize: 21))
-                            .accessibilityIdentifier("rank.ceremony.continue")
-                    } else {
-                        Color.clear
-                    }
-                }
-                .frame(maxWidth: 440).frame(height: 56)
-                .padding(.bottom, 20)
             }
-            .padding(.horizontal, 24)
         }
         // Only Continue closes it, so a stray tap never skips the moment.
         .contentShape(Rectangle())
@@ -152,6 +132,38 @@ struct RankCeremonyOverlay: View {
         .accessibilityLabel(placed ? String(localized: "Placed in \(change.after.title)") : promoted ? String(localized: "Ranked up to \(change.after.title)") : String(localized: "Ranked down to \(change.after.title)"))
         .accessibilityIdentifier("rank.ceremony")
         .task { await run() }
+    }
+
+    private var classic: some View {
+        ZStack {
+            ArenaGlass.ground.opacity(stage > 0 ? 0.95 : 0).ignoresSafeArea()
+            if promoted && stage >= 2 { RankLightRays(tint: change.after.tier.tint).transition(.opacity) }
+            if let burstAt { RankEmberBurst(start: burstAt, tint: promoted ? change.after.tier.tint : Color(white: 0.55), upward: promoted) }
+            VStack(spacing: 18) {
+                Spacer(minLength: 0)
+                badges.frame(height: 220)
+                titleBlock(.current).opacity(stage >= 3 ? 1 : 0)
+                Spacer(minLength: 0)
+                leave.frame(maxWidth: 440).frame(height: 56).padding(.bottom, 20)
+            }
+            .padding(.horizontal, 24)
+        }
+    }
+
+    private var badges: some View {
+        ZStack {
+            if stage < 2 { oldBadge }
+            if stage >= 2 { newBadge }
+        }
+    }
+
+    @ViewBuilder private var leave: some View {
+        if finished {
+            Button(String(localized: "Continue"), action: close).buttonStyle(ArenaPlayButtonStyle(fontSize: 21))
+                .accessibilityIdentifier("rank.ceremony.continue")
+        } else {
+            Color.clear
+        }
     }
 
     private var oldBadge: some View {
@@ -176,18 +188,18 @@ struct RankCeremonyOverlay: View {
                                  : .offset(y: -120).combined(with: .opacity))
     }
 
-    private var titleBlock: some View {
+    private func titleBlock(_ skin: LookSkin) -> some View {
         VStack(spacing: 4) {
             LookBigWord(text: change.after.title, quiet: !promoted, ready: stage >= 3) {
                 Text(change.after.title)
-                    .font(ArenaMenuStyle.title(44)).foregroundStyle(ArenaMenuStyle.text)
+                    .font(ArenaMenuStyle.title(44)).foregroundStyle(skin.text)
                     .minimumScaleFactor(0.6).lineLimit(1)
             }
-            .shadow(color: (promoted ? change.after.tier.tint : .black).opacity(0.7), radius: LookSkin.look == .ink ? 0 : 14)
+            .shadow(color: skin.light ? .clear : (promoted ? change.after.tier.tint : .black).opacity(0.7), radius: LookSkin.look == .ink ? 0 : 14)
             Text(placed ? String(localized: "Placed")
                  : promoted ? (tierChange ? String(localized: "New rank") : String(localized: "Ranked up"))
                  : String(localized: "Ranked down"))
-                .font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(promoted ? ArenaMenuStyle.gold : ArenaMenuStyle.loss)
+                .font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(promoted ? skin.gold : skin.loss)
         }
         .multilineTextAlignment(.center)
     }

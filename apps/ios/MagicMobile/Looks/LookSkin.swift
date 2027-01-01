@@ -62,6 +62,9 @@ struct LookSkin {
     /// The title face a booster's name is pressed in.
     private static let packFaces: [AppLook: String] = [.ink: "Anton-Regular", .arcana: "Gloock-Regular", .tavern: "Caprasimo-Regular", .observatory: "Marcellus-Regular", .gate: "Marcellus-Regular", .modern: "SourceSerif4Roman-Bold"]
 
+    /// The look as a game wears it: a light look's words for a dark page.
+    static var dusk: LookSkin { let page = of(look); return page.light ? page.atNight(look) : page }
+
     /// The same look with light words on its own dark blue.
     private func atNight(_ look: AppLook) -> LookSkin {
         var skin = self

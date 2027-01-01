@@ -493,8 +493,16 @@ struct DeckStudioRootView: View {
     }
     private func openFocus() {
         #if DEBUG
-        // Development fixture (MAGICMOBILE_UI_TEST_OPEN=deck): the playing deck's workspace.
-        if !focusHandled, SocialFixtures.openScreen == "deck" { focusHandled = true; open(selectedDeckID); return }
+        // Development fixture (MAGICMOBILE_UI_TEST_OPEN=deck): the playing deck's workspace; `deck:new` and `deck:import` the two ways to another.
+        if !focusHandled, let parts = SocialFixtures.openScreen?.split(separator: ":"), parts.first == "deck" {
+            focusHandled = true
+            switch parts.dropFirst().first {
+            case "new": turn(to: .deck(nil, false))
+            case "import": turn(to: .importer)
+            default: open(selectedDeckID)
+            }
+            return
+        }
         #endif
         guard !focusHandled, let focus else { return }
         focusHandled = true

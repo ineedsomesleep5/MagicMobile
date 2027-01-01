@@ -105,8 +105,8 @@ struct CardStrip: View {
                         ShowcaseCard(name: card.name, card: metadata?.card(named: card.name), width: width)
                             .overlay(alignment: .topLeading) {
                                 if card.quantity > 1 {
-                                    Text("×\(card.quantity)").font(ArenaMenuStyle.title(15)).foregroundStyle(ArenaMenuStyle.onArt)
-                                        .padding(.horizontal, 9).frame(height: 26).background(Capsule().fill(.black.opacity(0.8))).padding(6)
+                                    Text("×\(card.quantity)").font(ArenaMenuStyle.title(15)).foregroundStyle(LookSkin.look == .today ? ArenaMenuStyle.onArt : LookChip.words(on: true))
+                                        .padding(.horizontal, 9).frame(height: 26).lookChip(on: true) { Capsule().fill(.black.opacity(0.8)) }.padding(6)
                                 }
                             }
                     }
@@ -150,8 +150,8 @@ struct ComboTile: View {
                             .overlay(RoundedRectangle(cornerRadius: width / 13, style: .continuous).strokeBorder(name == missing ? ArenaMenuStyle.gold : .clear, lineWidth: 2.5))
                             .overlay(alignment: .topTrailing) {
                                 if index == 2, combo.cards.count > 3 {
-                                    Text("+\(combo.cards.count - 3)").font(ArenaMenuStyle.title(15)).foregroundStyle(ArenaMenuStyle.onArt)
-                                        .padding(.horizontal, 8).frame(height: 26).background(Capsule().fill(.black.opacity(0.8))).padding(5)
+                                    Text("+\(combo.cards.count - 3)").font(ArenaMenuStyle.title(15)).foregroundStyle(LookSkin.look == .today ? ArenaMenuStyle.onArt : LookChip.words(on: true))
+                                        .padding(.horizontal, 8).frame(height: 26).lookChip(on: true) { Capsule().fill(.black.opacity(0.8)) }.padding(5)
                                         .accessibilityLabel("and \(combo.cards.count - 3) more")
                                 }
                             }

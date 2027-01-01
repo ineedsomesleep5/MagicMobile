@@ -162,15 +162,16 @@ struct ObservatoryMomentGround: View {
     var body: some View {
         GeometryReader { proxy in
             let size = proxy.size, landed = model.landed || reduceMotion, won = model.kind == .rise
-            // The disc's middle is at 0.49, 0.425 of the painting and 0.52 of its width across.
-            let wide = min(size.width * 1.34, 620), tall = wide * 1500 / 1170, y = size.height * model.middle
+            // The result's corona without its planets and their orbits, which ran through the words (scripts/looks/eclipse.swift). The disc is
+            // 0.66 of the painting across.
+            let wide = LookMomentModel.unit(size) * 1.06, spot = model.spot(in: size)
             ZStack(alignment: .topLeading) {
                 ObservatoryGround(page: .draft).frame(width: size.width, height: size.height).clipped().saturation(won ? 1 : 0.35).brightness(won ? 0 : -0.06)
                 if won {
-                    Image("observatory-corona").resizable().interpolation(.high).frame(width: wide, height: tall)
-                        .mask { RadialGradient(stops: [.init(color: .black, location: 0.62), .init(color: .clear, location: 1)], center: UnitPoint(x: 0.49, y: 0.425), startRadius: 0, endRadius: wide * 0.56) }
-                        .scaleEffect(landed ? 1 : 0.82, anchor: UnitPoint(x: 0.49, y: 0.425)).opacity(landed ? 1 : 0)
-                        .offset(x: size.width / 2 - wide * 0.49, y: y - tall * 0.425)
+                    Image("observatory-eclipse").resizable().interpolation(.high).frame(width: wide, height: wide)
+                        .mask { RadialGradient(stops: [.init(color: .black, location: 0.72), .init(color: .clear, location: 1)], center: .center, startRadius: 0, endRadius: wide * 0.46) }
+                        .scaleEffect(landed ? 1 : 0.82).opacity(landed ? 1 : 0)
+                        .offset(x: spot.x - wide / 2, y: spot.y - wide / 2)
                         .animation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.9), value: model.landed)
                 }
             }

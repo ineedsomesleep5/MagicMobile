@@ -239,9 +239,9 @@ struct DraftDeckPage: View {
                             release: { if reading?.held == true { reading = nil } })
                     .overlay(alignment: .bottomTrailing) {
                         if card.count > 1 {
-                            Text(verbatim: "\(count)/\(card.count)").font(ArenaMenuStyle.font(12, .heavy)).monospacedDigit()
-                                .foregroundStyle(Color(red: 0.11, green: 0.06, blue: 0.03)).padding(.horizontal, 7).padding(.vertical, 3)
-                                .background(Capsule().fill(ArenaMenuStyle.goldFill)).padding(6).allowsHitTesting(false)
+                            Text(verbatim: "\(count)/\(card.count)").font(ArenaMenuStyle.small(12, .heavy)).monospacedDigit()
+                                .foregroundStyle(LookSkin.look == .today ? Color(red: 0.11, green: 0.06, blue: 0.03) : LookChip.words(on: true)).padding(.horizontal, 7).padding(.vertical, 3)
+                                .lookChip(on: true) { Capsule().fill(ArenaMenuStyle.goldFill) }.padding(6).allowsHitTesting(false)
                         }
                     }
                     .accessibilityValue(!can ? String(localized: "Not your commander's colors") : count > 0 ? String(localized: "In the deck") : String(localized: "Out of the deck"))
@@ -368,7 +368,7 @@ struct DraftCurve: View {
                         RoundedRectangle(cornerRadius: 2.5).fill(ArenaMenuStyle.goldFill)
                             .frame(height: max(3, (proxy.size.height - 15) * CGFloat(counts[index]) / CGFloat(top)))
                             .opacity(counts[index] == 0 ? 0.22 : 1)
-                        Text(verbatim: index == 7 ? "7+" : "\(index)").font(ArenaMenuStyle.font(10, .bold)).foregroundStyle(ArenaMenuStyle.dim).frame(height: 12)
+                        Text(verbatim: index == 7 ? "7+" : "\(index)").font(ArenaMenuStyle.small(10, .bold)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1).fixedSize().frame(height: 12)
                     }
                     .frame(maxWidth: .infinity)
                 }

@@ -944,10 +944,12 @@ extension BoardCardChoiceView {
                     Text(draftActive || selected != nil ? "Done" : targets.isEmpty ? "Choose a card" : "Choose one")
                     if let arenaCount { Text(arenaCount.plated).font(ArenaMenuStyle.title(.plate(8), .heavy)).opacity(0.85) }
                 }
+                // Ink's stroke rises to the right: two lines sit low on it, clear of its upper edge.
+                .padding(.top, arenaCount != nil && LookSkin.look == .ink ? 9 : 0)
             }
             .buttonStyle(ArenaPlaqueButtonStyle(kind: .primary, fontSize: 16))
             // A new look's small letters are larger: two lines need the room.
-            .frame(width: 170, height: arenaCount != nil && LookSkin.look != .today ? 56 : 42)
+            .frame(width: 170, height: arenaCount == nil || LookSkin.look == .today ? 42 : LookSkin.look == .ink ? 66 : 56)
             .disabled((!draftActive && selected == nil) || pendingActionId != nil ||
                       (draftKind == .selection && !draftCountIsValid) ||
                       (draftKind == .topOrder || draftKind == .bottomOrder) && draftIDs.count != selectableIDs.count)

@@ -33,6 +33,13 @@ final class LookTourUITests: XCTestCase {
     func testObservatorySideways() { sideways("observatory") }
     func testGateSideways() { sideways("gate") }
 
+    func testModernPopups() { popups("modern") }
+    func testInkPopups() { popups("ink") }
+    func testArcanaPopups() { popups("arcana") }
+    func testTavernPopups() { popups("tavern") }
+    func testObservatoryPopups() { popups("observatory") }
+    func testGatePopups() { popups("gate") }
+
     /// A picture's name, and the step that shows it.
     private struct Step { let name: String, step: String, wait: TimeInterval
         init(_ name: String, _ step: String, _ wait: TimeInterval = 3.5) { self.name = name; self.step = step; self.wait = wait }
@@ -105,6 +112,68 @@ final class LookTourUITests: XCTestCase {
             + ["home", "decks", "play"].map { Step("page " + $0, "page:" + $0, 5) }
         start(look, steps)
         walk(look, steps, kind: " side") { _ in }
+    }
+
+    /// What opens by a touch: the deck editor and its tools, the lists behind every `…`, the questions, and the pages no tab leads to.
+    private func popups(_ look: String) {
+        let steps = ["deck", "deck:new", "deck:import", "decks", "profile", "public:ManaFiend", "friends", "conversation:Ruthie", "bracket", "report", "guided", "name", "room"].enumerated().map {
+            Step($1.replacingOccurrences(of: ":", with: "-"), "page:" + $1, $0 == 0 ? 7 : 4)
+        } + [Step("chat", "moment:chat", 5), Step("game menu", "board:normal-battlefield|MAGICMOBILE_PREVIEW_OPEN_MENU=1", 4)]
+        start(look, steps)
+        walk(look, steps, kind: " pop") { step in self.open(step.name, look: look) }
+    }
+
+    /// Touches one thing after the other and takes a picture of what each opens. A thing that isn't there is noted, not failed: what a
+    /// page offers depends on its fixture.
+    private func open(_ page: String, look: String) {
+        func shot(_ name: String) { capture("\(look) pop \(page) \(name)") }
+        @discardableResult func tap(_ element: XCUIElement, _ name: String, wait: TimeInterval = 2, picture: Bool = true) -> Bool {
+            guard element.waitForExistence(timeout: 3) else { print("TOUR \(look) \(page): no \(name)"); return false }
+            touch(element); Thread.sleep(forTimeInterval: wait)
+            if picture { shot(name) }
+            return true
+        }
+        func button(_ id: String) -> XCUIElement { app.buttons.matching(identifier: id).firstMatch }
+        func away() { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.035)).tap(); Thread.sleep(forTimeInterval: 1) }
+        switch page {
+        case "deck":
+            if tap(button("deckStudio.more"), "more") { away() }
+            if tap(button("deckStudio.cards.filter"), "filter") { away() }
+            tap(app.buttons["Ideas"].firstMatch, "ideas", wait: 4)
+            app.swipeUp(velocity: .slow); Thread.sleep(forTimeInterval: 1.5); shot("ideas scrolled")
+            app.swipeDown(velocity: .fast); app.swipeDown(velocity: .fast); Thread.sleep(forTimeInterval: 1)
+            tap(app.buttons["Analysis"].firstMatch, "analysis", wait: 3)
+            app.swipeUp(velocity: .slow); Thread.sleep(forTimeInterval: 1.5); shot("analysis scrolled")
+            app.swipeDown(velocity: .fast); app.swipeDown(velocity: .fast); Thread.sleep(forTimeInterval: 1)
+            tap(app.buttons["Cards"].firstMatch, "cards", picture: false)
+            // A copy of it can be changed: its tools, the catalogue and the card search.
+            guard tap(app.buttons["Edit a copy"].firstMatch, "editing", wait: 3) else { return }
+            app.swipeUp(velocity: .slow); Thread.sleep(forTimeInterval: 1.5); shot("editing cards")
+            app.swipeDown(velocity: .fast); Thread.sleep(forTimeInterval: 1)
+            tap(button("deckStudio.addCards"), "add cards", wait: 4)
+        case "deck-import":
+            for method in ["Link", "Account", "Paste", "File"] where app.buttons[method].exists { tap(app.buttons[method].firstMatch, method) }
+        case "decks":
+            tap(button("deckStudio.library.filter"), "filter")
+        case "profile":
+            if tap(button("profile.title"), "titles") { away() }
+            tap(app.buttons["Customization"].firstMatch, "customization", wait: 3)
+        case "public-ManaFiend":
+            if tap(button("publicProfile.challenge"), "challenge") { away() }
+            guard tap(button("publicProfile.more"), "more") else { return }
+            tap(app.buttons["Report player"].firstMatch, "question")
+        case "friends":
+            tap(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'friends.more.'")).firstMatch, "more")
+        case "conversation-Ruthie":
+            guard tap(button("conversation.more"), "more") else { return }
+            tap(app.buttons["Block"].firstMatch, "question")
+        case "game menu":
+            let concede = button("board.menu.concede")
+            for _ in 0..<4 where !(concede.exists && concede.isHittable) { app.swipeUp(velocity: .slow); Thread.sleep(forTimeInterval: 0.8) }
+            shot("end")
+            tap(concede, "question")
+        default: break
+        }
     }
 
     private func pages(_ look: String) {
@@ -213,7 +282,8 @@ final class LookTourUITests: XCTestCase {
         let packs = ["draft-pack": 1, "draft-keep": 2, "draft-booster": 3]
         let own: XCUIElement
         if let number = packs[page] { own = app.staticTexts["Pack \(number) of 13"].firstMatch }
-        else if page == "draft-build" { own = app.descendants(matching: .any)["draft.build"].firstMatch }
+        // The page's own name is lost under the screen's; its Play button is there only once the draft is built.
+        else if page == "draft-build" { own = app.buttons["draft.play"].firstMatch }
         else { return }
         guard own.waitForExistence(timeout: 40) else { tree("\(look) \(page)"); return XCTFail("\(look): \(page) never came") }
         // The 3D packs stand up one after the other.

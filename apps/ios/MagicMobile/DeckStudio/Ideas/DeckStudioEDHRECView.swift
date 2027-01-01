@@ -183,9 +183,9 @@ struct ShowcaseHeadline: View {
     var body: some View {
         ArenaArt(name: name, variant: .inspection, focus: 0.2).frame(height: 170)
             .overlay(alignment: .bottomLeading) {
-                Text(title ?? name).font(ArenaMenuStyle.title(23)).foregroundStyle(ArenaMenuStyle.text).shadow(color: ArenaMenuStyle.shade, radius: 4, y: 1).padding(16)
+                Text(title ?? name).font(ArenaMenuStyle.title(23)).foregroundStyle(ArenaMenuStyle.caption).shadow(color: LookSkin.current.light ? .black.opacity(0.6) : ArenaMenuStyle.shade, radius: 4, y: 1).padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(LinearGradient(colors: [.clear, ArenaGlass.ground.opacity(0.9)], startPoint: .top, endPoint: .bottom))
+                    .background(LinearGradient(colors: [.clear, ArenaMenuStyle.captionShade], startPoint: .top, endPoint: .bottom))
             }
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     }

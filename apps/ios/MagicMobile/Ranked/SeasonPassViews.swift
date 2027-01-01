@@ -736,37 +736,28 @@ struct PassCeremony: View {
         case .livingSleeve: String(localized: "Your sleeve's light now moves.")
         case .gildedDeck: String(localized: "Gold on every card you play, and the season's trophy on your profile.")
         }
-        ZStack {
+        Group {
             if LookSkin.look == .today {
-                ArenaGlass.ground.opacity(0.95).ignoresSafeArea()
-                RadialGradient(colors: [ArenaMenuStyle.gold.opacity(0.32), Color(red: 1, green: 0.5, blue: 0.2).opacity(0.08), .clear],
-                               center: UnitPoint(x: 0.5, y: 0.42), startRadius: 0, endRadius: 360)
-                    .ignoresSafeArea()
-                    .opacity(shown ? 1 : 0)
-            } else { LookMomentGround(model: LookMomentModel(kind: .rise, tint: ArenaMenuStyle.gold, landed: shown, middle: 0.43)) }
-            VStack(spacing: 8) {
-                Text(String(localized: "Season pass reward")).font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
-                PrizeArt(reward: reward, season: season, commander: commander, width: verticalSize == .compact ? 104 : 170)
-                    .scaleEffect(shown ? 1 : 0.6)
-                    .rotation3DEffect(.degrees(shown ? 0 : 70), axis: (x: 0, y: 1, z: 0))
-                    .opacity(shown ? 1 : 0)
-                    .padding(.vertical, 18)
-                Text(title).font(ArenaMenuStyle.title(36)).foregroundStyle(ArenaMenuStyle.text)
-                    .shadow(color: Color(red: 0.98, green: 0.78, blue: 0.35).opacity(LookSkin.look == .today ? 0.45 : 0), radius: 12)
-                    .multilineTextAlignment(.center).lookArrive(2)
-                Text(note).font(ArenaMenuStyle.font(16, .medium)).foregroundStyle(ArenaMenuStyle.dim).multilineTextAlignment(.center)
-                HStack(spacing: 12) {
-                    Button(String(localized: "Continue")) { close() }
-                        .buttonStyle(ArenaPlayButtonStyle(cancel: true, fontSize: 17)).frame(maxWidth: 148)
-                        .accessibilityIdentifier("pass.ceremony.close")
-                    Button(String(localized: "Open Collection")) { close(); openCollection() }
-                        .buttonStyle(ArenaPlayButtonStyle(fontSize: 19))
-                        .accessibilityIdentifier("pass.ceremony.collection")
+                ZStack {
+                    ArenaGlass.ground.opacity(0.95).ignoresSafeArea()
+                    RadialGradient(colors: [ArenaMenuStyle.gold.opacity(0.32), Color(red: 1, green: 0.5, blue: 0.2).opacity(0.08), .clear],
+                                   center: UnitPoint(x: 0.5, y: 0.42), startRadius: 0, endRadius: 360)
+                        .ignoresSafeArea()
+                        .opacity(shown ? 1 : 0)
+                    VStack(spacing: 8) {
+                        Text(String(localized: "Season pass reward")).font(ArenaMenuStyle.font(16, .semibold)).foregroundStyle(ArenaMenuStyle.gold)
+                        prize(width: verticalSize == .compact ? 104 : 170).padding(.vertical, 18)
+                        words(title, note: note)
+                        choices.frame(maxWidth: 440).frame(height: 54).padding(.top, 22)
+                    }
+                    .padding(24)
                 }
-                .frame(maxWidth: 440).frame(height: 54)
-                .padding(.top, 22)
+            } else {
+                // The card's corners stay inside the ring.
+                LookMomentStage(kind: .rise, tint: ArenaMenuStyle.gold, landed: shown, title: String(localized: "Season pass reward")) {
+                    prize(width: 146)
+                } words: { _ in words(title, note: note) } foot: { choices }
             }
-            .padding(24)
         }
         .onAppear {
             GameAudio.shared.play(.victory)
@@ -775,6 +766,33 @@ struct PassCeremony: View {
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .accessibilityIdentifier("pass.ceremony")
+    }
+
+    private func prize(width: CGFloat) -> some View {
+        PrizeArt(reward: reward, season: season, commander: commander, width: width)
+            .scaleEffect(shown ? 1 : 0.6)
+            .rotation3DEffect(.degrees(shown ? 0 : 70), axis: (x: 0, y: 1, z: 0))
+            .opacity(shown ? 1 : 0)
+    }
+
+    private func words(_ title: String, note: String) -> some View {
+        VStack(spacing: 8) {
+            Text(title).font(ArenaMenuStyle.title(36)).foregroundStyle(ArenaMenuStyle.text)
+                .shadow(color: Color(red: 0.98, green: 0.78, blue: 0.35).opacity(LookSkin.look == .today ? 0.45 : 0), radius: 12)
+                .multilineTextAlignment(.center).lookArrive(2)
+            Text(note).font(ArenaMenuStyle.font(16, .medium)).foregroundStyle(ArenaMenuStyle.dim).multilineTextAlignment(.center)
+        }
+    }
+
+    private var choices: some View {
+        HStack(spacing: 12) {
+            Button(String(localized: "Continue")) { close() }
+                .buttonStyle(ArenaPlayButtonStyle(cancel: true, fontSize: 17)).frame(maxWidth: 148)
+                .accessibilityIdentifier("pass.ceremony.close")
+            Button(String(localized: "Open Collection")) { close(); openCollection() }
+                .buttonStyle(ArenaPlayButtonStyle(fontSize: 19))
+                .accessibilityIdentifier("pass.ceremony.collection")
+        }
     }
 }
 

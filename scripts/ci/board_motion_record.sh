@@ -18,13 +18,15 @@ log=$out/$name.log; : > "$log"
 export SIMCTL_CHILD_MAGICMOBILE_DESIGN_PREVIEW=board-fx SIMCTL_CHILD_MAGICMOBILE_BOARD_FX_SCENE=$scene SIMCTL_CHILD_MAGICMOBILE_BOARD_FX_SLOW=10
 # Vision can't find heads in the Simulator: where they are in these pictures (Looks/ArtHeads.swift).
 export SIMCTL_CHILD_MAGICMOBILE_HEADS=$(cd "$(dirname "$0")/../.." && pwd)/apps/ios/MagicMobileUITests/heads.txt
-launch=()
+launch=() warm=30
 if [ "$scene" = pages ]; then
   unset SIMCTL_CHILD_MAGICMOBILE_DESIGN_PREVIEW
   export SIMCTL_CHILD_MAGICMOBILE_UI_TEST_SOCIAL=1 SIMCTL_CHILD_MAGICMOBILE_UI_TEST_PREFERENCES=$(uuidgen) SIMCTL_CHILD_MAGICMOBILE_PREVIEW_CLEAN=1
+  # The menus are up at once while a slow Mac is still starting the recorder: they wait longer.
+  warm=90
   launch=(--ondevice-setup-ui-test -magicmobile.boardMode arena -magicmobile.draft.enabled YES)
 fi
-export SIMCTL_CHILD_MAGICMOBILE_BOARD_FX_WARMUP=30 SIMCTL_CHILD_MAGICMOBILE_MUTE_AUDIO=1
+export SIMCTL_CHILD_MAGICMOBILE_BOARD_FX_WARMUP=$warm SIMCTL_CHILD_MAGICMOBILE_MUTE_AUDIO=1
 xcrun simctl launch --terminate-running-process --stdout="$log" --stderr="$out/$name.err" booted "$bundle" ${launch[@]+"${launch[@]}"} \
   -magicmobile.deckArtworkNetworkEnabled YES -magicmobile.arenaTable "$([ "$look" = today ] && echo "$table" || echo radio-night)" -magicmobile.look "$look" -magicmobile.boardEffectsLevel "$level" \
   -magicmobile.portraitModeEnabled YES

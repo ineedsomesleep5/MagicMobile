@@ -37,7 +37,7 @@ struct PlayScaffold<Hero: View, Words: View, Options: View, Foot: View>: View {
                     VStack(spacing: 0) {
                         if LookSkin.look != .today, let stage, !typing {
                             let room = CGSize(width: proxy.size.width, height: (tall ? height : max(236, min(360, proxy.size.height * 0.4))) + top)
-                            LookPlayStage(model: stage, size: room, top: top).frame(width: room.width, height: room.height)
+                            LookPlayStage(model: stage, size: room, top: top, back: back != nil).frame(width: room.width, height: room.height)
                         } else if LookSkin.look != .today, let packs, !typing {
                             let room = CGSize(width: proxy.size.width, height: max(270, min(440, proxy.size.height * 0.48)) + top)
                             LookPackStage(model: packs, size: room, top: top).frame(width: room.width, height: room.height)
@@ -358,6 +358,8 @@ struct ArenaPlayPanel: View {
                     .transition(.opacity).zIndex(3)
             }
         }
+        // Draft is one touch away from here.
+        .onAppear { PackFan.warm() }
         .animation(.spring(response: 0.36, dampingFraction: 0.9), value: choosingDeck)
         .animation(.easeOut(duration: 0.2), value: enteringCode)
         // The open tables refresh every 15 s while they show (the heartbeat keeps them otherwise).

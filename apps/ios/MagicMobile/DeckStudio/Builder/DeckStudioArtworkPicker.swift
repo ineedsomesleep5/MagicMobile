@@ -133,8 +133,8 @@ struct DeckStudioArtworkPicker: View {
                         }
                     }
                     .shadow(color: .black.opacity(0.3), radius: 3, y: 2)
-                Text(printing?.label ?? item.set.uppercased()).font(ArenaMenuStyle.font(12, .heavy))
-                Text(item.caption).font(ArenaMenuStyle.font(10, .regular)).foregroundStyle(DeckStudioPalette.secondaryInk)
+                Text(printing?.label ?? item.set.uppercased()).font(ArenaMenuStyle.small(12, .heavy))
+                Text(item.caption).font(ArenaMenuStyle.small(10, .regular)).foregroundStyle(DeckStudioPalette.secondaryInk)
                     .lineLimit(2).multilineTextAlignment(.center)
             }
         }

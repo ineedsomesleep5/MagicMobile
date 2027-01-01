@@ -310,6 +310,12 @@ struct GrimoireChoice<Option: Hashable>: View {
     @Binding var selection: Option
 
     var body: some View {
+        if LookSkin.look == .today { pill } else {
+            LookWordRow(label: title, options: options.map { ($0.0, $0.1, $0.1) }, selection: $selection, size: 16)
+        }
+    }
+
+    private var pill: some View {
         HStack(spacing: 0) {
             ForEach(options, id: \.0) { option, label in
                 let chosen = selection == option
@@ -341,11 +347,11 @@ struct GrimoireSubheading: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
             Text(title).textCase(.uppercase)
-                .font(ArenaMenuStyle.font(11, .heavy)).tracking(1.8)
+                .font(ArenaMenuStyle.small(11, .heavy)).tracking(1.8)
                 .foregroundStyle(ArenaMenuStyle.gold)
             Spacer()
             if let count {
-                Text("\(count)").font(ArenaMenuStyle.font(12, .bold)).monospacedDigit()
+                Text("\(count)").font(ArenaMenuStyle.small(12, .bold)).monospacedDigit()
                     .foregroundStyle(ArenaMenuStyle.dim)
                     .accessibilityLabel(CardCountText.label(count))
             }
