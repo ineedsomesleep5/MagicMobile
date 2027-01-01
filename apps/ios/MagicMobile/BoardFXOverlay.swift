@@ -1626,13 +1626,17 @@ struct BoardTurnBanner: View {
     @Environment(\.magicReduceMotion) private var reduceMotion
     @Environment(\.tavernBoard) private var tavern
     @Environment(\.arenaBoard) private var arena
+    @Environment(\.look) private var look
     @State private var shown = false
     @State private var sweep: CGFloat = -1
 
     private var tavernKit: Bool { tavern && TavernUIKit.available }
 
     var body: some View {
-        if arena { arenaBanner } else { classicBanner }
+        if arena, look != .today {
+            // A look's phase sign lies across the middle: the banner stands on the side of the table whose turn it is.
+            GeometryReader { room in lookBanner.position(x: room.size.width / 2, y: room.size.height * (isViewer ? 0.63 : 0.33)) }
+        } else if arena { arenaBanner } else { classicBanner }
     }
 
     /// The Arena board's banner (the reference's): a slim gold title on a brass hairline that draws out from the middle,
@@ -1674,6 +1678,32 @@ struct BoardTurnBanner: View {
             withAnimation(.easeOut(duration: 0.28)) { shown = true }
             withAnimation(.easeInOut(duration: 0.7).delay(0.12)) { sweep = 1 }
         }
+    }
+
+    /// The same banner in a look: its own type and the colours its phase sign has, on a dark band that reads on any table.
+    private var lookBanner: some View {
+        let accent = isViewer ? LookSignals.current.mine : LookSignals.current.theirs
+        return Text(title).font(ArenaMenuStyle.title(30)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
+            .shadow(color: .black, radius: 2, y: 1)
+            .padding(.horizontal, 54).frame(height: 54).frame(maxWidth: 380)
+            .background {
+                VStack(spacing: 0) {
+                    line(accent)
+                    LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black.opacity(0.82), location: 0.2), .init(color: .black.opacity(0.82), location: 0.8),
+                                           .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing)
+                    line(accent)
+                }
+                .scaleEffect(x: shown ? 1 : 0.1)
+            }
+            .opacity(shown ? 1 : 0)
+            .allowsHitTesting(false)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("\(title), turn \(turn)")
+            .onAppear { if reduceMotion { shown = true } else { withAnimation(.easeOut(duration: 0.2)) { shown = true } } }
+    }
+
+    private func line(_ accent: Color) -> some View {
+        LinearGradient(colors: [.clear, accent, accent, .clear], startPoint: .leading, endPoint: .trailing).frame(height: 2)
     }
 
     private var classicBanner: some View {

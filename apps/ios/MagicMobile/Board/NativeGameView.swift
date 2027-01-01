@@ -1587,7 +1587,8 @@ struct NativeGameView: View {
                         .environment(\.tavernBoard, isTavernBoard)
                         .environment(\.arenaBoard, isArenaBoard).environment(\.look, boardLook).environment(\.cardDesign, cardDesign)
                         // Leaves by shrinking up toward the top bar's turn label.
-                        .transition(.asymmetric(insertion: .opacity,
+                        // A look's banner stands on its player's side and fades there.
+                        .transition(isArenaBoard && boardLook != .today ? .opacity : .asymmetric(insertion: .opacity,
                                                 removal: .scale(scale: 0.2, anchor: .top).combined(with: .offset(y: -220)).combined(with: .opacity)))
                         .accessibilityIdentifier("board.turn.banner")
                 }
