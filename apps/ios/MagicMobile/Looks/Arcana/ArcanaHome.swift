@@ -38,7 +38,9 @@ struct ArcanaHome: View {
                     VStack(spacing: 4) {
                         if let deck = content.deck { ArenaPips(colors: deck.colors, size: 18) }
                         if let bracket = content.bracket {
-                            Text(bracket.title).font(ArcanaStyle.font(.text, 15)).foregroundStyle(Color(hex: ArcanaStyle.cloth)).lineLimit(1).minimumScaleFactor(13 / 15)
+                            // Never cut: on a narrow card its name alone.
+                            ViewThatFits(in: .horizontal) { Text(bracket.title); Text(bracket.name); Text(bracket.name).font(ArcanaStyle.font(.text, 13)) }
+                                .font(ArcanaStyle.font(.text, 15)).foregroundStyle(Color(hex: ArcanaStyle.cloth)).lineLimit(1)
                                 .shadow(color: Color(hex: ArcanaStyle.night), radius: 2)
                         }
                     }

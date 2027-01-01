@@ -28,7 +28,7 @@ struct InnPortrait: View {
         .frame(width: side, height: side)
         // Behind, never beside: a shape without a size of its own would grow to the light's.
         .background { light }
-        .overlay(alignment: .bottom) { life.offset(y: 9 * unit) }
+        .overlay(alignment: .bottom) { life.offset(y: 8.6 * unit) }
         .overlay { if model.commanderReady, !model.out { crown } }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: model.active)
         .task(id: art.map(ObjectIdentifier.init)) { await close() }
@@ -96,17 +96,18 @@ struct InnPortrait: View {
 
     // MARK: Life
 
+    /// A small plate on the foot of the frame, clear of its rounded corners and of the face.
     private var life: some View {
         let text = model.out ? String(localized: "Out") : "\(model.life)"
         let drop: [UInt32] = model.out ? [0x6E665C, 0x3E3831, 0x1E1A16] : model.viewer ? [0xF2592A, 0xC42E12, 0x8A1A0A] : [0x3FB7BE, 0x1C7F8A, 0x0F5560]
         let metal: [UInt32] = model.viewer ? [0xFFD27C, 0xE2A546] : [0xD3DDD5, 0xA9B8AE]
         let low = model.low && !model.out
-        return Capsule(style: .circular).fill(RadialGradient(colors: drop.map { Color(hex: $0) }, center: UnitPoint(x: 0.62, y: 0.12), startRadius: 0, endRadius: 30 * unit))
-            .overlay { Capsule(style: .circular).inset(by: 1.9 * unit).stroke(LinearGradient(colors: [.white.opacity(0.5), .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.3)), lineWidth: 0.8 * unit) }
+        return Capsule(style: .circular).fill(RadialGradient(colors: drop.map { Color(hex: $0) }, center: UnitPoint(x: 0.62, y: 0.12), startRadius: 0, endRadius: 24 * unit))
+            .overlay { Capsule(style: .circular).inset(by: 1.7 * unit).stroke(LinearGradient(colors: [.white.opacity(0.5), .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.3)), lineWidth: 0.8 * unit) }
             .overlay(Capsule(style: .circular).strokeBorder(LinearGradient(colors: (low ? [0xFFE27A, 0xFFC21C] : metal).map { Color(hex: $0) }, startPoint: .top, endPoint: .bottom), lineWidth: 1.6 * unit))
             .background { Capsule(style: .circular).fill(low ? Color(hex: 0xFF4A1E) : InnStyle.outline).padding(low ? -2.5 : -1.2 * unit) }
-            .overlay { InnInk(text, color: low ? 0xFFE27A : InnStyle.numberInk, size: InnInk.fitting(text, size: (model.out ? 15 : 20) * unit, room: 35 * unit)) }
-            .frame(width: 44 * unit, height: 23 * unit)
+            .overlay { InnInk(text, color: low ? 0xFFE27A : InnStyle.numberInk, size: InnInk.fitting(text, size: (model.out ? 13 : 16.5) * unit, room: 28 * unit)) }
+            .frame(width: (text.count > 2 ? 38 : 32) * unit, height: 18 * unit)
             .shadow(color: .black.opacity(0.45), radius: 2.5 * unit, y: 2 * unit)
     }
 

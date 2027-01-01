@@ -36,7 +36,7 @@ struct InkPortrait: View {
             .frame(width: panel.width, height: panel.height)
             .saturation(model.out ? 0 : 1)
             .opacity(model.out ? 0.6 : 1)
-            life.offset(y: size * 0.58)
+            life.offset(y: size * 0.68)
             if model.commanderReady {
                 InkMark(kind: .crown, color: side, width: size * 0.42).offset(x: panel.width * 0.42, y: -size * 0.16)
             }
@@ -110,13 +110,13 @@ struct InkPortrait: View {
     private var life: some View {
         let ink = Color(hex: InkStyle.ink), fill = model.out ? 0x98A1AB : model.low ? InkStyle.destroy : side
         return Text(verbatim: model.out ? String(localized: "Out") : "\(model.life)")
-            .font(InkStyle.font(.display, size * 0.59))
+            .font(InkStyle.font(.display, size * 0.48))
             .foregroundStyle(ink)
             .lineLimit(1).minimumScaleFactor(0.5)
             .contentTransition(.numericText(value: Double(model.life)))
             .animation(.easeOut(duration: 0.3), value: model.life)
-            .frame(width: size * 0.82).fixedSize(horizontal: false, vertical: true)
-            .frame(width: size, height: size * 0.56)
+            .frame(width: size * 0.76).fixedSize(horizontal: false, vertical: true)
+            .frame(width: size * 0.9, height: size * 0.46)
             .background(InkSlab(cut: 6, rise: 2).fill(Color(hex: fill)))
             .rotationEffect(.degrees(-3))
     }

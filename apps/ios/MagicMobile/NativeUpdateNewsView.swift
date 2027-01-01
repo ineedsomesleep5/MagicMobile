@@ -217,6 +217,16 @@ struct UpdateNewsMessage: Identifiable {
 /// The releases' notes, newest first, dated by the day they were written (git history of this file).
 enum UpdateNews {
     static let messages: [UpdateNewsMessage] = [
+        UpdateNewsMessage(id: "ember", title: String(localized: "Ember, the eighth look"), day: 1, month: 1, year: 2027,
+                          art: "Prosper, Tome-Bound", colors: ["B", "R"],
+                          lede: String(localized: "A loud comic-book night: characters step out of their cards, hits burst and words slam onto the table."),
+                          notes: [
+                            String(localized: "Change your look in the middle of a game: the gear, then Look."),
+                            String(localized: "In Tavern the fire, candles and lantern are real 3D now, and their light moves."),
+                            String(localized: "Your hand follows your finger more closely. Swipe to read card by card, hold to see one whole."),
+                            String(localized: "What your opponent casts stays in view long enough to read before it happens."),
+                            String(localized: "Lands stand in full view. Tuck Lands in Settings, under Board, puts them behind your creatures."),
+                          ]),
         UpdateNewsMessage(id: "seven-looks", title: String(localized: "Seven looks to play in"), day: 1, month: 1, year: 2027,
                           art: "Atraxa, Praetors' Voice", colors: ["W", "U", "B", "G"],
                           lede: String(localized: "Modern, Ink, Arcana, Tavern, Observatory and The Gate each draw the menus, your decks and the table in their own way. Classic is still here."),

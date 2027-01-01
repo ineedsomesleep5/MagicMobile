@@ -30,6 +30,7 @@ struct InnStage: View {
         let words = 27 * k + wide + 18 * k
         return ZStack(alignment: .topLeading) {
             Image("inn-niche").resizable().frame(width: size.width, height: 298 * k).frame(width: size.width, height: size.height, alignment: .bottom).accessibilityHidden(true)
+            lantern
             Group {
                 if model.change != nil {
                     LookStageButton(role: .change, model: model) { box.overlay(alignment: .bottomTrailing) { InnSwap().offset(x: 12, y: -14 * k) } }
@@ -58,6 +59,16 @@ struct InnStage: View {
             name(28, lines: 1)
         }
         .frame(width: size.width).padding(.top, top + 4).innOnWood()
+    }
+
+    /// The lantern on its hook under the niche's beam, the boards behind it in its light.
+    private var lantern: some View {
+        // On the smallest phones the beam is above the screen: the lantern still hangs whole.
+        let head = max(size.height - 298 * k, top - 62)
+        return ZStack(alignment: .topLeading) {
+            Inn3DGlow(.lantern, picture: Inn3DLight.lantern).frame(width: 186.67 * k, height: 186.67 * k).offset(x: 203.33 * k, y: head + 3.33 * k).blendMode(.plusLighter)
+            Inn3D(.lantern, zoom: k).offset(x: 280.6 * k, y: head + 11 * k)
+        }
     }
 
     private func name(_ size: CGFloat, lines: Int) -> some View {
@@ -116,7 +127,7 @@ struct InnChoice: View {
     private var signs: some View {
         GeometryReader { proxy in
             let gap: CGFloat = 5, count = CGFloat(max(1, options.count)), room = proxy.size.width - 20 - gap * (count - 1)
-            let large = min(96, room - (count - 1) * 58), slim = min(76, (room - large) / max(1, count - 1))
+            let large = min(84, room - (count - 1) * 58), slim = min(76, (room - large) / max(1, count - 1))
             HStack(alignment: .top, spacing: gap) {
                 ForEach(options) { option in
                     let wide = option.on ? large : slim
@@ -139,7 +150,7 @@ struct InnChoice: View {
             .frame(width: proxy.size.width)
             .overlay(alignment: .top) { Image("inn-rail").resizable().frame(height: 6).shadow(color: .black.opacity(0.7), radius: 2, y: 2).offset(y: -2).allowsHitTesting(false).accessibilityHidden(true) }
         }
-        .frame(height: 139).padding(.top, 2)
+        .frame(height: 120).padding(.top, 2)
     }
 
     /// One, two or three candles on a shelf.
@@ -147,20 +158,19 @@ struct InnChoice: View {
         HStack(alignment: .bottom, spacing: 0) {
             ForEach(options) { option in
                 LookOptionButton(option: option) {
-                    VStack(spacing: 8) {
-                        Image("inn-candle-\(min(3, max(1, option.level)))").resizable().scaledToFit().frame(height: option.level > 2 ? 104 : 88)
-                            .saturation(option.on ? 1 : 0.55).brightness(option.on ? 0 : -0.22)
-                            .frame(height: 104, alignment: .bottom)
-                        LookWord(title: option.title, on: option.on, size: 18).padding(.top, 8)
+                    VStack(spacing: 4) {
+                        Inn3D([.candle1, .candle2, .candle3][min(3, max(1, option.level)) - 1], bright: option.on)
+                            .frame(height: 88, alignment: .bottom)
+                        LookWord(title: option.title, on: option.on, size: 18).padding(.top, 4)
                     }
                     .frame(maxWidth: .infinity)
                 }
                 .background(alignment: .top) {
-                    if option.on { RadialGradient(colors: [Color(hex: 0xFFA443, opacity: 0.55), .clear], center: .center, startRadius: 4, endRadius: 82).frame(width: 164, height: 164).offset(y: -44).allowsHitTesting(false) }
+                    if option.on { Inn3DGlow([.candle1, .candle2, .candle3][min(3, max(1, option.level)) - 1], picture: Inn3DLight.halo).frame(width: 190, height: 190).offset(y: -70).blendMode(.plusLighter) }
                 }
             }
         }
-        .background(alignment: .top) { InnPlank(dark: 0.1).frame(height: 15).padding(.horizontal, -20).offset(y: 97).shadow(color: .black.opacity(0.7), radius: 5, y: 5) }
+        .background(alignment: .top) { InnPlank(dark: 0.1).frame(height: 15).padding(.horizontal, -20).offset(y: 81).shadow(color: .black.opacity(0.7), radius: 5, y: 5) }
     }
 }
 

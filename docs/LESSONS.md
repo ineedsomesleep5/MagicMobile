@@ -26,6 +26,9 @@ seconds a picture, two or three looks side by side). It can't show touch, the Dy
 - `UIScreen.main` is the whole screen, in this window and in iPad split view: measure the window.
 - Sheets and 3D views are missing from `drawHierarchy` of the window: draw the presented view by itself. Vision cuts figures out here, which it does not in a simulator.
 - Compile a copy of the sources: an edit during the build fails it.
+- The Mac sets our own fonts about a tenth of their size lower than an iPhone: a number that hangs out of its plate here may be centred there. Compare with a simulator picture first.
+- Board scenes can be filmed here too (`CLEAN=` lets the scene's player run, `strip.py` lays the pictures out by the scene's clock). Numbers drawn in a
+  `Canvas` wander on the Mac while rings and cards stay put: judge those on a simulator film.
 - Words found in a picture are often teeth, folds or branches. `ArtFocus` leaves out only lettering that can be read (`FigureFit.isWord`), or the face goes with it.
 
 ## Cut a page off, don't make it invisible (2027-01-01)
@@ -1090,6 +1093,9 @@ contradicting one.
   test target but broke CI's `swift` job, because `apps/ios/Package.swift` compiles that test file without the `Board/`
   views. **Rule:** tests of board views go in a file the package excludes (`PortraitPolishTests.swift`), and run
   `swift test --package-path apps/ios` (macOS, no simulator, ~1 min) before pushing iOS test changes.
+- Card art tests that find a picture where they expect none (`NativeDeckArtworkTests`): a preview or the Mac window stored it. They share
+  `~/Library/Application Support/MagicMobile-DownloadedArtwork-v1` with the tests. Run the tests with a home of their own:
+  `CFFIXED_USER_HOME=<empty folder> swift test --skip-build …` (2027-01-01).
 - 2026-10-16 (Claude, release A): after Xcode updated itself to 27.1, local `xcodebuild` failed with "missing Metal
   Toolchain" and "CoreSimulator is out of date" (simulator support disabled), although `xcodebuild -showComponent
   MetalToolchain` still listed the 27.0 toolchain as installed. The new Xcode needs its own first-launch components
