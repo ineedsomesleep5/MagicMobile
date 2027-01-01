@@ -62,26 +62,29 @@ struct LoadingGameView: View {
 /// previously held its own gold (0.82/0.62/0.27) alongside the theme's (0.84/0.65/0.25),
 /// which is why the menu and the board never quite matched. Prefer GameBoardTheme.current
 /// in new code; DESIGN.md treats it as canonical.
+/// The board's first colours. With a new look on, each is that look's own colour for the same job, so no panel, mark or word of the old
+/// board can show through (Caleb, 2026-12-31).
 enum MagicPalette {
     private static let theme = GameBoardTheme.current
-    static let antiqueGold = theme.antiqueGold
-    static let brass = theme.brass
-    static let warningAmber = theme.warningAmber
-    static let moss = theme.mossMid
-    static let iron = theme.iron
-    static let parchment = theme.whiteReadable
-    static let parchmentShadow = theme.parchmentShadow
-    static let oxblood = theme.dangerOxblood
-    static let leather = theme.leatherMid
-    static let carvedWood = theme.carvedWood
-    static let emerald = theme.emeraldPriority
-    static let arcaneBlue = theme.arcaneBlue
-    static let legalEmerald = emerald
-    static let priorityArcane = arcaneBlue
-    static let panelParchment = theme.agedParchment
-    static let borderBronze = theme.brass
-    static let borderIron = theme.borderIron
-    static let laneWood = theme.oak
+    private static var own: Bool { LookSkin.look != .today }
+    static var antiqueGold: Color { own ? ArenaMenuStyle.gold : theme.antiqueGold }
+    static var brass: Color { own ? ArenaMenuStyle.gold : theme.brass }
+    static var warningAmber: Color { own ? LookSignals.current.target : theme.warningAmber }
+    static var moss: Color { own ? LookSignals.current.playable : theme.mossMid }
+    static var iron: Color { own ? ArenaGlass.bottom : theme.iron }
+    static var parchment: Color { own ? ArenaMenuStyle.text : theme.whiteReadable }
+    static var parchmentShadow: Color { own ? ArenaMenuStyle.dim : theme.parchmentShadow }
+    static var oxblood: Color { own ? LookSkin.current.loss : theme.dangerOxblood }
+    static var leather: Color { own ? ArenaGlass.top : theme.leatherMid }
+    static var carvedWood: Color { own ? ArenaGlass.top : theme.carvedWood }
+    static var emerald: Color { own ? LookSignals.current.playable : theme.emeraldPriority }
+    static var arcaneBlue: Color { own ? LookSignals.current.theirs : theme.arcaneBlue }
+    static var legalEmerald: Color { emerald }
+    static var priorityArcane: Color { arcaneBlue }
+    static var panelParchment: Color { own ? ArenaGlass.top : theme.agedParchment }
+    static var borderBronze: Color { own ? ArenaMenuStyle.gold : theme.brass }
+    static var borderIron: Color { own ? ArenaMenuStyle.veil(0.3) : theme.borderIron }
+    static var laneWood: Color { own ? ArenaGlass.bottom : theme.oak }
 }
 
 struct BattlefieldSurface: View {
@@ -908,14 +911,15 @@ extension EnvironmentValues {
 }
 
 enum TavernPalette {
-    static let brass = Color(red: 0.86, green: 0.64, blue: 0.30)
-    static let brassDark = Color(red: 0.36, green: 0.22, blue: 0.08)
-    static let leather = Color(red: 0.16, green: 0.08, blue: 0.045)
-    static let enamel = Color(red: 0.42, green: 0.07, blue: 0.05)
-    static let ember = Color(red: 1.0, green: 0.50, blue: 0.34)
-    static let parchment = Color(red: 0.95, green: 0.88, blue: 0.74)
+    private static var own: Bool { LookSkin.look != .today }
+    static var brass: Color { own ? ArenaMenuStyle.gold : Color(red: 0.86, green: 0.64, blue: 0.30) }
+    static var brassDark: Color { own ? ArenaMenuStyle.gold.opacity(0.45) : Color(red: 0.36, green: 0.22, blue: 0.08) }
+    static var leather: Color { own ? ArenaGlass.top : Color(red: 0.16, green: 0.08, blue: 0.045) }
+    static var enamel: Color { own ? ArenaGlass.bottom : Color(red: 0.42, green: 0.07, blue: 0.05) }
+    static var ember: Color { own ? LookSignals.current.selected : Color(red: 1.0, green: 0.50, blue: 0.34) }
+    static var parchment: Color { own ? ArenaMenuStyle.text : Color(red: 0.95, green: 0.88, blue: 0.74) }
     /// Section labels and stack-tray captions (Android `TavernPalette.label`).
-    static let label = Color(red: 0.96, green: 0.80, blue: 0.48)
+    static var label: Color { own ? ArenaMenuStyle.gold : Color(red: 0.96, green: 0.80, blue: 0.48) }
 }
 
 /// A rendered sprite from the tavern asset set, or a drawn stand-in while it is missing.

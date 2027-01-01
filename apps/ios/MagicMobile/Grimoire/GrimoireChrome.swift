@@ -222,7 +222,7 @@ struct GrimoirePaper: View {
     var body: some View {
         Group {
             if tone == .page {
-                PageGround(page: .sheet)
+                PageGround(page: .settings)
             } else {
                 ArenaMenuStyle.veil(0.055)
             }
