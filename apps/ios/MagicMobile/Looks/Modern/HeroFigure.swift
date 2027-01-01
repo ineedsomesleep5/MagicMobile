@@ -5,8 +5,10 @@ import UIKit
 /// A commander's art for the head of a page: where its figure stands, and the figure alone, so it can step in front of the title.
 /// Made once for each picture, off the main thread.
 struct HeroFigure {
-    /// The figure's middle, as a share of the art's width.
-    let focus: CGFloat
+    /// Its head, in shares of the art from the upper left.
+    let head: CGPoint
+    /// Where the figure alone is balanced, across the art: between its head and the middle of its body.
+    let stance: CGFloat
     /// The top of its head, as a share of the art's height.
     let crown: CGFloat
     /// The art, a little brighter and richer the darker it is: it stands large on a near-black page.
@@ -61,11 +63,11 @@ struct HeroFigure {
 
         func make(_ art: CGImage, key: NSString) -> HeroFigure {
             if let kept = cache.object(forKey: key) { return kept.value }
-            let lifted = autoreleasepool { FigureCutout.lift(art) }
-            let place = lifted.flatMap { FigureFit.place($0.mask, face: $0.face) }
+            let gaze = ArtFocus.gaze(art), lifted = autoreleasepool { FigureCutout.lift(art, gaze: gaze) }
             let brightness = HeroFigure.brightness(art), lit = { (image: CGImage) in autoreleasepool { HeroFigure.lit(image, dark: 1 - brightness) } }
-            let focus = place.flatMap { place in lifted.map { place.center.x / CGFloat($0.mask.width) } } ?? 0.5
-            let made = HeroFigure(focus: focus, crown: lifted.map { HeroFigure.crown($0.mask, focus: focus) } ?? 0.12,
+            let face = lifted?.face.flatMap { face in lifted.map { CGPoint(x: face.midX / CGFloat($0.mask.width), y: face.midY / CGFloat($0.mask.height)) } }
+            let head = face ?? gaze ?? CGPoint(x: 0.5, y: 0.3)
+            let made = HeroFigure(head: head, stance: lifted?.mask.middle().map { (head.x + $0) / 2 } ?? head.x, crown: lifted.map { HeroFigure.crown($0.mask, focus: head.x) } ?? 0.12,
                                   art: lit(art), haze: HeroFigure.haze(art), figure: lifted.map { lit($0.figure) }, mask: lifted?.mask, brightness: brightness)
             cache.setObject(Box(made), forKey: key)
             return made
@@ -99,6 +101,7 @@ struct HeroFigure {
 /// A card's art, with its figure once that is known.
 struct ModernArt {
     let name: String, art: UIImage, figure: HeroFigure?
+    var head: CGPoint { figure?.head ?? ArtFocus.head(art) ?? CGPoint(x: 0.5, y: 0.3) }
 
     /// The last few, so a page or a cover seen before stands complete at once.
     @MainActor private static var kept: [(key: String, value: ModernArt)] = []

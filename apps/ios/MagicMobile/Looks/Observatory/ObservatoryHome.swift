@@ -257,7 +257,7 @@ private struct ObservatoryScene: View {
         ZStack {
             if let commander {
                 ObservatoryFigureArt(name: commander) { art, figure in
-                    if let art { ObservatoryRoundArt(art: art, focus: figure?.focus ?? 0.5, diameter: plan.glass).transition(.opacity) }
+                    if let art { ObservatoryRoundArt(art: art, head: figure?.head, diameter: plan.glass).transition(.opacity) }
                 }
                 .id(commander)
                 Circle().fill(RadialGradient(stops: [.init(color: ObservatoryStyle.shade.opacity(0), location: 0.7), .init(color: ObservatoryStyle.shade.opacity(0.45), location: 0.9), .init(color: ObservatoryStyle.shade.opacity(0.9), location: 1)],
@@ -318,16 +318,17 @@ struct ObservatoryFigureArt<Content: View>: View {
     }
 }
 
-/// Art behind round glass: its whole height, its figure in the middle as far as the picture allows.
+/// Art behind round glass, its character's head in the middle as far as the picture allows.
 struct ObservatoryRoundArt: View {
     let art: UIImage
-    let focus: CGFloat
+    /// What the finished figure knows; until then, what was seen as the picture was read.
+    let head: CGPoint?
     let diameter: CGFloat
 
     var body: some View {
-        let ratio = art.size.height > 0 ? art.size.width / art.size.height : 1, high = max(diameter, diameter / max(ratio, 0.01)), wide = high * ratio
-        Image(uiImage: art).resizable().interpolation(.high).frame(width: wide, height: high)
-            .offset(x: min(0, max(diameter - wide, diameter / 2 - wide * focus)))
+        let place = FigureFit.cover(art.size.width / max(art.size.height, 1), window: CGSize(width: diameter, height: diameter), head: head ?? ArtFocus.head(art))
+        Image(uiImage: art).resizable().interpolation(.high).frame(width: place.width, height: place.height)
+            .offset(x: place.minX, y: place.minY)
             .frame(width: diameter, height: diameter, alignment: .topLeading)
             .clipShape(Circle())
     }

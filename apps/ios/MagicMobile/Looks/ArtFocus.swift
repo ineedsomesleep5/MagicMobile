@@ -4,41 +4,37 @@ import SwiftUI
 import UIKit
 import Vision
 
-/// Where the eye goes first in a card's art, so that a window narrower than the art keeps the head and not the middle of the body: most
-/// commanders are beasts, and no face finder knows a hound or a dragon. Worked out once for each picture as it is decoded, one at a time
-/// (about 10 ms). Where Vision doesn't know, the middle of the art shows, as it always did.
+/// Where a card's character looks at you from: the point of its head, so that a window narrower or wider than the art keeps the head and not
+/// the middle of the body. Most commanders are beasts, and no face finder knows a hound or a dragon; Vision's map of where the eye goes first
+/// lies on the head of nearly all of them (on 96 of 100 commanders, measured on 299). Worked out once for each picture as it is decoded, one
+/// at a time (about 10 ms). Where Vision doesn't know, the middle of the art shows.
 ///
 /// Vision waits for other threads while it works. Called from Swift's own few threads by several tasks at once it waits for ever, and the
 /// whole app with it, so every actor that calls it runs on a queue of its own (`ArtQueue`).
 enum ArtFocus {
     nonisolated(unsafe) private static var key: UInt8 = 0
 
-    /// The middle of the brightest part of Vision's attention map, as shares of the art from its upper left.
+    /// The middle of the strongest spot of Vision's attention map, as shares of the art from its upper left.
     static func gaze(_ art: CGImage) -> CGPoint? {
         let request = VNGenerateAttentionBasedSaliencyImageRequest()
+        onTheSimulator(request)
         guard (try? VNImageRequestHandler(cgImage: art).perform([request])) != nil, let buffer = request.results?.first?.pixelBuffer,
               CVPixelBufferGetPixelFormatType(buffer) == kCVPixelFormatType_OneComponent32Float else { return nil }
         CVPixelBufferLockBaseAddress(buffer, .readOnly)
         defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
         guard let base = CVPixelBufferGetBaseAddress(buffer)?.assumingMemoryBound(to: Float.self) else { return nil }
-        return middle(UnsafeBufferPointer(start: base, count: CVPixelBufferGetBytesPerRow(buffer) / 4 * CVPixelBufferGetHeight(buffer)),
-                      width: CVPixelBufferGetWidth(buffer), height: CVPixelBufferGetHeight(buffer), row: CVPixelBufferGetBytesPerRow(buffer) / 4)
+        let width = CVPixelBufferGetWidth(buffer), height = CVPixelBufferGetHeight(buffer), row = CVPixelBufferGetBytesPerRow(buffer) / 4
+        return FigureFit.spot((0..<width * height).map { base[$0 / width * row + $0 % width] }, width: width, height: height)
     }
 
-    /// The weighted middle of everything at least four fifths as strong as the strongest point.
-    static func middle(_ map: UnsafeBufferPointer<Float>, width: Int, height: Int, row: Int) -> CGPoint? {
-        var most: Float = 0
-        for y in 0..<height { for x in 0..<width { most = max(most, map[y * row + x]) } }
-        guard most > 0 else { return nil }
-        var across: Float = 0, down: Float = 0, sum: Float = 0
-        for y in 0..<height {
-            for x in 0..<width {
-                let value = map[y * row + x]
-                guard value >= most * 0.8 else { continue }
-                across += value * (Float(x) + 0.5); down += value * (Float(y) + 0.5); sum += value
-            }
+    /// The Simulator has no Neural Engine, and Vision doesn't look for another way by itself.
+    static func onTheSimulator(_ request: VNRequest) {
+        #if targetEnvironment(simulator)
+        guard let devices = try? request.supportedComputeStageDevices else { return }
+        for (stage, choices) in devices {
+            if let processor = choices.first(where: { if case .cpu = $0 { true } else { false } }) { request.setComputeDevice(processor, for: stage) }
         }
-        return CGPoint(x: CGFloat(across / sum) / CGFloat(width), y: CGFloat(down / sum) / CGFloat(height))
+        #endif
     }
 
     private actor Eye {
@@ -55,9 +51,9 @@ enum ArtFocus {
         objc_setAssociatedObject(image, &key, NSValue(cgPoint: point), .OBJC_ASSOCIATION_RETAIN)
     }
 
-    /// Across the art, 0 at its left.
-    static func across(_ image: UIImage?) -> CGFloat {
-        image.flatMap { objc_getAssociatedObject($0, &key) as? NSValue }?.cgPointValue.x ?? 0.5
+    /// Nil when nobody has looked at this picture, or Vision had no answer.
+    static func head(_ image: UIImage?) -> CGPoint? {
+        image.flatMap { objc_getAssociatedObject($0, &key) as? NSValue }?.cgPointValue
     }
 }
 
@@ -66,16 +62,26 @@ enum ArtQueue {
     static func make(_ name: String) -> DispatchSerialQueue { DispatchSerialQueue(label: "MagicMobile.art." + name, qos: .userInitiated) }
 }
 
-/// Art that fills its window and is as large as it ever was, moved sideways until what the eye looks for stands in the window.
+/// Art that fills its window with the head of its character in the middle, as far as the art allows.
 struct FocusedArt: Layout {
-    let focus: CGFloat
+    let head: CGPoint?
+    /// Which part shows in a window wider than the art while the head isn't known: 0 the top, 1 the foot.
+    var band: CGFloat = 0.5
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         subviews.first?.sizeThatFits(proposal) ?? .zero
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let shift = FigureFit.shift(focus, art: bounds.width, window: proposal.width ?? bounds.width)
-        subviews.first?.place(at: CGPoint(x: bounds.minX + shift, y: bounds.minY), proposal: proposal)
+        // The art is as large as it must be to fill the window, which lies in its middle.
+        func side(_ proposed: CGFloat?, _ whole: CGFloat) -> CGFloat { proposed.flatMap { $0.isFinite ? min($0, whole) : nil } ?? whole }
+        let window = CGSize(width: side(proposal.width, bounds.width), height: side(proposal.height, bounds.height))
+        let place = FigureFit.cover(bounds.width / max(bounds.height, 1), window: window, head: head, band: band)
+        subviews.first?.place(at: CGPoint(x: bounds.midX - window.width / 2 + place.minX, y: bounds.midY - window.height / 2 + place.minY), proposal: ProposedViewSize(place.size))
     }
+}
+
+extension EnvironmentValues {
+    /// See `FocusedArt.band`.
+    @Entry var artBand: CGFloat = 0.5
 }

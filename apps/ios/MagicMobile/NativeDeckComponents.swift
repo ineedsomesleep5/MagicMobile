@@ -364,6 +364,7 @@ struct NativeCardArtworkView<Placeholder: View>: View {
     var settled: ((UIImage) -> Void)? = nil
     @ViewBuilder let placeholder: (_ loading: Bool, _ failed: Bool) -> Placeholder
     @AppStorage(NativeArtworkPreference.key) private var remoteArtwork = false
+    @Environment(\.artBand) private var band
     @State private var artwork: UIImage?
     @State private var completedRequest: Request?
     @State private var failedRequest: Request?
@@ -440,7 +441,7 @@ struct NativeCardArtworkView<Placeholder: View>: View {
         Group {
             if let shown {
                 let picture = Image(uiImage: shown).resizable().aspectRatio(contentMode: contentMode)
-                if artOnly, contentMode == .fill, LookSkin.look != .today { FocusedArt(focus: ArtFocus.across(shown)) { picture } } else { picture }
+                if artOnly, contentMode == .fill { FocusedArt(head: ArtFocus.head(shown), band: band) { picture } } else { picture }
             } else {
                 placeholder(permitted && remoteArtwork && completedRequest != request && failedRequest != request,
                             permitted && failedRequest == request)
@@ -542,7 +543,7 @@ enum NativeArtworkDecoding {
     /// `picture` is the player's own art for the card (CustomCardArt), laid over the art box before any crop.
     static func image(_ data: Data, variant: NativeDeckArtwork.Variant, illustration: Bool, picture: CGImage? = nil) async -> UIImage? {
         let image = await Task.detached(priority: .userInitiated) { decoded(data, variant: variant, illustration: illustration, picture: picture) }.value
-        if illustration, LookSkin.look != .today, let image { await ArtFocus.note(image) }
+        if illustration, let image { await ArtFocus.note(image) }
         return image
     }
 
@@ -553,7 +554,7 @@ enum NativeArtworkDecoding {
                   let image = decoded(data, variant: variant, illustration: illustration, picture: picture) else { return nil }
             return (data, image)
         }.value
-        if illustration, LookSkin.look != .today, let found { await ArtFocus.note(found.1) }
+        if illustration, let found { await ArtFocus.note(found.1) }
         return found
     }
 

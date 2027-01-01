@@ -85,14 +85,17 @@ struct ArcanaTarot: View {
 
     private func place(_ picture: Picture, _ window: CGRect) -> CGRect {
         let ratio = picture.art.size.height > 0 ? picture.art.size.width / picture.art.size.height : 1.37
-        let tall = max(window.height, window.width / ratio), wide = tall * ratio
-        return CGRect(x: own ? (window.width - wide) / 2 : min(0, max(window.width - wide, window.width / 2 - wide * (picture.figure?.focus ?? 0.5))), y: 0, width: wide, height: tall)
+        if own {
+            let tall = max(window.height, window.width / ratio)
+            return CGRect(x: (window.width - tall * ratio) / 2, y: 0, width: tall * ratio, height: tall)
+        }
+        return FigureFit.cover(ratio, window: window.size, head: picture.figure?.head ?? ArtFocus.head(picture.art))
     }
 
     /// The art fills the window, its figure in the middle as far as the picture allows; nothing of it leaves the window.
     private func art(_ image: UIImage, _ picture: Picture, _ window: CGRect) -> some View {
         let place = place(picture, window)
-        return Image(uiImage: image).resizable().interpolation(.high).frame(width: place.width, height: place.height).offset(x: place.minX)
+        return Image(uiImage: image).resizable().interpolation(.high).frame(width: place.width, height: place.height).offset(x: place.minX, y: place.minY)
             .frame(width: window.width, height: window.height, alignment: .topLeading).clipped()
             .offset(x: window.minX, y: window.minY)
     }

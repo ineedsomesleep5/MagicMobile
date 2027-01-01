@@ -1694,10 +1694,12 @@ contradicting one.
   a bare `$C:refs` loses letters to a modifier.
   Where: `scripts/looks/glyphs.py`, `OnDeviceRootView.swift`, `Menus/ArenaTables.swift`, `Looks/LookFonts.swift`.
 
-- **Heads were cut off in every upright window (2026-12-31).** Art is wider than a board tile, a cover or a portrait, and the middle of the art
-  is often a beast's shoulder; face finders don't know hounds or dragons. `ArtFocus` (`Looks/ArtFocus.swift`) asks Vision where the eye goes
-  first, once per decoded picture (about 10 ms), and `FocusedArt` moves the art sideways inside its window. New looks only. Vision's figure
-  cutting doesn't run in the Simulator, so judge crops on a Mac with the real art, not from simulator photos.
+- **Heads were cut off in every upright window (2026-12-31, again 2027-01-01).** Art is wider than a board tile, a cover or a portrait, and the middle of the
+  art is often a beast's shoulder; face finders don't know hounds or dragons. One finder and one rule serve every look: `ArtFocus` (`Looks/ArtFocus.swift`) asks
+  Vision where the eye goes first, once per decoded picture (about 10 ms), and `FigureFit.cover` lays the art behind any window with that point in the middle,
+  a little closer when it stands at the side. It lay on the head of 96 in 100 commanders (299 arts) and of all 177 the menus show. Never centre art by the
+  figure's own middle, never average two bright spots, and trust a found face only where the eye goes too. A new view of card art uses `NativeCardArtworkView` with
+  `.fill` (it does all this), or `FigureFit.cover` with `HeroFigure.head`. Cutting out a figure doesn't run in the Simulator, so judge those on a Mac with real art.
 - **A SwiftUI view that reads a cache in `body` may never draw the new picture.** `InnCaseView` skipped its state change because the cache
   already answered with the new box; nothing then told SwiftUI to draw. Compare with the state, not with what `body` would show.
 

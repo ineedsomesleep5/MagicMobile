@@ -59,7 +59,7 @@ struct GateResultGround: View {
             .frame(width: wide, height: tall)
             .mask(LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
             .shadow(color: Color(hex: 0x7A4708, opacity: 0.45), radius: 8, y: 4)
-            .offset(x: width / 2 - wide * (picture.hero?.focus ?? 0.5), y: foot - tall + (model.landed ? 0 : 20))
+            .offset(x: width / 2 - wide * (picture.hero?.stance ?? 0.5), y: foot - tall + (model.landed ? 0 : 20))
             .opacity(model.landed ? 1 : 0)
     }
 }

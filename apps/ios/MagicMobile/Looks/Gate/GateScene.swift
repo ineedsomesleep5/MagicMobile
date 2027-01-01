@@ -8,6 +8,7 @@ struct GatePicture {
     /// Where its figure stands, and the figure alone.
     let hero: HeroFigure?
     var ratio: CGFloat { art.size.height > 0 ? art.size.width / art.size.height : 1.37 }
+    var head: CGPoint? { hero?.head ?? ArtFocus.head(art) }
 }
 
 /// A card's picture for a large gate, loaded by the app's one route (the player's own choice of picture included), with its figure cut
@@ -77,9 +78,9 @@ struct GateOpening: View {
     var body: some View {
         ZStack(alignment: .top) {
             if let picture {
-                let tall = max(radius * 2.04, radius * 2 / picture.ratio), wide = tall * picture.ratio, focus = picture.hero?.focus ?? 0.5
-                Image(uiImage: picture.art).resizable().interpolation(.high).frame(width: wide, height: tall)
-                    .offset(x: min(0, max(2 * radius - wide, radius - wide * focus)))
+                let place = FigureFit.cover(picture.ratio, window: CGSize(width: 2 * radius, height: 2 * radius), head: picture.head)
+                Image(uiImage: picture.art).resizable().interpolation(.high).frame(width: place.width, height: place.height)
+                    .offset(x: place.minX, y: place.minY)
                     .frame(width: 2 * radius, height: 2 * radius, alignment: .topLeading)
                     .transition(.opacity)
                 RadialGradient(stops: [.init(color: glow.opacity(0), location: 0.8), .init(color: glow.opacity(0.45), location: 0.94), .init(color: .white.opacity(0.9), location: 1)],

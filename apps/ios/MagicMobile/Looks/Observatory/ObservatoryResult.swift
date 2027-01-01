@@ -64,11 +64,11 @@ struct ObservatoryResultGround: View {
                             .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.12), .init(color: .black, location: 0.88), .init(color: .clear, location: 1)],
                                                  startPoint: .leading, endPoint: .trailing))
                             .shadow(color: ObservatoryStyle.shade.opacity(0.7), radius: 8, y: 5)
-                            .position(x: Self.disc.x * unit + wide * (0.5 - (found?.focus ?? 0.5)), y: 86 * unit + high / 2)
+                            .position(x: Self.disc.x * unit + wide * (0.5 - (found?.stance ?? 0.5)), y: 86 * unit + high / 2)
                     } else {
                         // Without a figure of its own the art fills the disc, dark towards its edge.
                         let across = Self.radius * 2 * unit
-                        ObservatoryRoundArt(art: art, focus: 0.5, diameter: across)
+                        ObservatoryRoundArt(art: art, head: found?.head, diameter: across)
                             .overlay { Circle().fill(RadialGradient(stops: [.init(color: .black.opacity(0), location: 0.66), .init(color: .black, location: 1)], center: .center, startRadius: 0, endRadius: across / 2)) }
                             .position(x: Self.disc.x * unit, y: Self.disc.y * unit)
                     }

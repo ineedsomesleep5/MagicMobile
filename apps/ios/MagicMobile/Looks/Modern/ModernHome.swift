@@ -257,7 +257,7 @@ struct ModernHero: View {
     private func place(_ current: ModernArt) -> (rect: CGRect, front: [CGRect]) {
         let screen = plan.size.width, art = current.art.size, ratio = art.height > 0 ? art.width / art.height : 1.4
         let tall = max(height - drop, screen / ratio), wide = tall * ratio
-        let rect = CGRect(x: min(0, max(screen - wide, screen / 2 - wide * (current.figure?.focus ?? 0.5))), y: drop, width: wide, height: tall)
+        let rect = CGRect(x: min(0, max(screen - wide, screen / 2 - wide * current.head.x)), y: drop, width: wide, height: tall)
         guard let mask = current.figure?.mask, plan.titleSize > 0 else { return (rect, []) }
         let slack = min(0, screen - rect.maxX)...max(0, -rect.minX), letters = letters
         var best: (move: CGFloat, most: Double)?

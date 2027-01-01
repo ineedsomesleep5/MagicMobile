@@ -354,21 +354,14 @@ struct ArenaArt: View {
     }
 }
 
-/// Fills its frame with a card's art window, keeping the band `focus` names in view.
+/// Fills its frame with a card's art, the head of its character in view; where that isn't known, the band `focus` names.
 struct ArtWindow<Picture: View>: View {
     var focus: CGFloat = 0.5
     @ViewBuilder let picture: () -> Picture
 
     var body: some View {
         GeometryReader { proxy in
-            let size = proxy.size
-            // A card's art window, height over width.
-            let artHeight = max(size.height, size.width * 0.73)
-            picture()
-                .frame(width: size.width, height: artHeight)
-                .offset(y: -(artHeight - size.height) * focus)
-                .frame(width: size.width, height: size.height, alignment: .top)
-                .clipped()
+            picture().environment(\.artBand, focus).frame(width: proxy.size.width, height: proxy.size.height).clipped()
         }
         .accessibilityHidden(true)
     }
