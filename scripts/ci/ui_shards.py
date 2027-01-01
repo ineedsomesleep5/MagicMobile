@@ -17,13 +17,19 @@ def tests() -> dict:
     return found
 
 
-def shards(count: int, only: str = '') -> list:
+def shards(count: int, only: str = '', ref: str = '') -> list:
     found = tests()
     if only:
         kind = only.split('/')[0]
         if kind not in found:
             raise SystemExit(f'No UI test class {kind}')
         names = [n for n in found[kind] if '/' not in only or n == only.split('/')[1]]
+        # ci/screens/looks-ink-arcana photographs those two looks alone.
+        looks = ref.removeprefix('ci/screens/looks-').split('-') if ref.startswith('ci/screens/looks-') else []
+        if looks:
+            names = [n for n in names if any(n.startswith(f'test{look.capitalize()}') for look in looks)]
+            if not names:
+                raise SystemExit(f'No look in {ref}')
         parts = min(count, len(names))
         return [{'name': f'{kind}-{i + 1}', 'tests': ' '.join(f'{kind}/{n}' for n in names[i::parts])} for i in range(parts)]
     # A tour test walks many pages, so it counts as eight.
@@ -39,5 +45,6 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser()
     p.add_argument('--shards', type=int, default=5)
     p.add_argument('--only', default='')
+    p.add_argument('--ref', default='')
     a = p.parse_args()
-    print('shards=' + json.dumps(shards(a.shards, a.only)))
+    print('shards=' + json.dumps(shards(a.shards, a.only, a.ref)))

@@ -29,9 +29,10 @@ jobs:
           persist-credentials: false
       - id: plan
         env:
-          # ci/screens/looks takes only the boards and pages of the looks (docs/THEMES.md); ci/screens/motion-tests the board's own class.
-          ONLY: ${{ inputs.only || (github.ref_name == 'ci/screens/looks' && 'LookTourUITests') || (github.ref_name == 'ci/screens/motion-tests' && 'BoardPolishUITests') || '' }}
-        run: python3 scripts/ci/ui_shards.py --shards 5 --only "$ONLY" >> "$GITHUB_OUTPUT"
+          # ci/screens/looks takes only the boards and pages of the looks (docs/THEMES.md), ci/screens/looks-ink-gate those of two;
+          # ci/screens/motion-tests the board's own class.
+          ONLY: ${{ inputs.only || (startsWith(github.ref_name, 'ci/screens/looks') && 'LookTourUITests') || (github.ref_name == 'ci/screens/motion-tests' && 'BoardPolishUITests') || '' }}
+        run: python3 scripts/ci/ui_shards.py --shards 5 --only "$ONLY" --ref "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
       - run: command -v xcodegen || brew install xcodegen
       - run: xcrun metal --version >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
       - name: Build the app and its UI tests for the simulator
