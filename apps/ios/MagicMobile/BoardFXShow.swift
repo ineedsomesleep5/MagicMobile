@@ -194,6 +194,23 @@ struct BoardFXShow: Equatable {
         return (parts.first ?? name, parts.count > 1 ? parts[1] : "")
     }
 
+    /// Where the middle of something `wide` stands so that it keeps `edge` points from both sides of a page `width` wide, while the board lies
+    /// still and while it has come `nearest` about `focus`.
+    static func steady(_ middle: CGFloat, wide: CGFloat, width: CGFloat, focus: CGFloat, nearest: CGFloat, edge: CGFloat = 20) -> CGFloat {
+        let low = focus + (edge - focus) / nearest + wide / 2, high = focus + (width - edge - focus) / nearest - wide / 2
+        return low > high ? (low + high) / 2 : min(max(middle, low), high)
+    }
+
+    /// Where a commander's name stands: under its card, which an opponent's spell shows larger and lower at first (arenaStack), or with the
+    /// phone on its side in the middle of the table, left of the card. Never over the card, a portrait or a player's name.
+    static func nameSpot(screen: CGSize, stack: CGPoint, card: CGSize, theirs: Bool, tall: CGFloat) -> CGPoint {
+        guard screen.width <= screen.height else { return CGPoint(x: screen.width * 0.354, y: screen.height * 0.475) }
+        return CGPoint(x: screen.width / 2, y: stack.y + card.height * (theirs ? 0.74 : 0.5) + tall * 0.44)
+    }
+    static func nameWidth(screen: CGSize) -> CGFloat { screen.width > screen.height ? screen.width * 0.53 : screen.width - 40 }
+    /// The lowest a name's second line may end: over the phase and the buttons.
+    static func nameFloor(screen: CGSize) -> CGFloat { screen.height * (screen.width > screen.height ? 0.8 : 0.43) }
+
     /// When a name's first letter sets out, and how much faster than off the board its letters come so that all of them stand by 0.95 s.
     static let nameLead: TimeInterval = 0.1
     static func pace(_ stands: TimeInterval) -> Double { max(1, stands / (0.95 - nameLead)) }

@@ -206,3 +206,5 @@ Push to `ci/screens/motion/<scenes>`, for example `ci/screens/motion/attacks+abi
 - 2027-01-01: staging and the five colours built for the new looks (`BoardFXShow`). Judged so far from the shaders drawn over pictures of Ink and The Gate on the Mac (LESSONS, "Board shaders without a simulator"), from unit tests and the
   whole-app type check. Not filmed in the app, not seen on a phone. Every effect is now sized by its tile up to 2.4 times on the looks (it stopped at 1.25), numbers and lines up to 1.7.
 - 2027-01-01: blue, green and white redrawn after Caleb's sheets; the seven planned scenes built (`BoardFXSceneArt`). Judged as sheets over Ink, Tavern and The Gate at 375 points, not yet in the app, on film or on a phone. A gold card and big words are each look's own.
+- 2027-01-01: first films of `moments` and `pages` from the real app (Ink, Modern, Observatory). Fixed from them: names standing still over four players, Ink's seam over your commander's eyes, titles crossed by the eclipse's
+  jewel, the turn's word lost on pale cards, a season reward over the whole film of the menus. To be filmed again on the fixed build, with Arcana, Tavern and The Gate.

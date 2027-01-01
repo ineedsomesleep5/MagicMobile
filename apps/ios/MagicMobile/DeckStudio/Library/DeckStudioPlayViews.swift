@@ -290,7 +290,7 @@ struct DeckStudioPlayIssues: View {
                 }
                 Button(DeckStudioPlayText.notNow, action: notNow).buttonStyle(DeckStudioButtonStyle(primary: false))
                     .frame(maxWidth: .infinity).accessibilityIdentifier("deckStudio.play.notNow")
-            }.padding(.horizontal, 24).padding(.vertical, 12).background(GrimoirePaper())
+            }.padding(.horizontal, 24).padding(.vertical, 12)
         }
         .presentationDetents([.medium, .large])
     }

@@ -257,17 +257,19 @@ struct EmberMomentGround: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let size = proxy.size, middle = CGPoint(x: size.width / 2, y: size.height * model.middle), here = model.landed || reduceMotion
-            let side = hypot(size.width, size.height) * 1.4, wide = min(size.width, size.height)
+            let size = proxy.size, middle = model.spot(in: size), here = model.landed || reduceMotion
+            // Long enough to cross the page's far corners from a prize that stands at one side.
+            let side = hypot(size.width, size.height) * 2, wide = LookMomentModel.unit(size)
             ZStack(alignment: .topLeading) {
                 Color(hex: EmberStyle.ink)
-                RadialGradient(stops: [.init(color: rise ? model.tint.opacity(0.85) : Color(hex: 0x3D4788), location: 0), .init(color: Color(hex: rise ? 0x8E1160 : 0x241C52, opacity: 0.8), location: 0.45), .init(color: Color(hex: EmberStyle.ink, opacity: 0), location: 1)],
-                               center: .center, startRadius: 0, endRadius: wide * 0.95)
-                    .frame(width: wide * 1.9, height: wide * 1.9).position(middle).opacity(here ? 1 : 0.35)
+                RadialGradient(stops: [.init(color: rise ? model.tint.opacity(0.85) : Color(hex: 0x3D4788), location: 0), .init(color: Color(hex: rise ? 0x8E1160 : 0x241C52, opacity: 0.8), location: 0.4), .init(color: Color(hex: rise ? 0x8E1160 : 0x241C52, opacity: 0.28), location: 0.72), .init(color: Color(hex: rise ? 0x8E1160 : 0x241C52, opacity: 0), location: 1)],
+                               center: .center, startRadius: 0, endRadius: wide * 1.1)
+                    .frame(width: wide * 2.2, height: wide * 2.2).position(middle).opacity(here ? 1 : 0.35)
                 if rise {
                     EmberRays(middle: CGPoint(x: side / 2, y: side / 2), color: model.tint, strength: 0.4, fill: 0.46, other: Color(hex: EmberStyle.magenta))
                         .frame(width: side, height: side)
-                        .mask { RadialGradient(colors: [.black, .black.opacity(0)], center: .center, startRadius: wide * 0.2, endRadius: wide * 0.95) }
+                        // Only a breath of them where the words are.
+                        .mask { RadialGradient(stops: [.init(color: .black, location: 0), .init(color: .black.opacity(0.13), location: 0.42), .init(color: .black.opacity(0), location: 1)], center: .center, startRadius: wide * 0.2, endRadius: wide * 0.8) }
                         .rotationEffect(.degrees(here ? 16 : 0)).position(middle).opacity(here ? 1 : 0)
                         .animation(reduceMotion ? nil : .easeOut(duration: 2.4), value: model.landed)
                 }
@@ -291,7 +293,7 @@ struct EmberMomentGround: View {
     }
 
     private func slab(_ color: UInt32, _ wide: CGFloat, lift: CGFloat) -> some View {
-        EmberPlateShape(slant: wide * 0.12).fill(Color(hex: color, opacity: rise ? 1 : 0.28)).frame(width: wide * 0.86, height: wide * 0.2)
+        EmberPlateShape(slant: wide * 0.12).fill(Color(hex: color, opacity: rise ? 1 : 0.28)).frame(width: wide * 0.74, height: wide * 0.19)
             .rotationEffect(.degrees(-9)).offset(x: wide * lift * 0.7, y: wide * lift)
     }
 }

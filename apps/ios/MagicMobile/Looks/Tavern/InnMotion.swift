@@ -66,8 +66,15 @@ struct InnVersus: View {
     private static let plank: CGFloat = 50, edge: CGFloat = 14
 
     var body: some View {
+        Group { if size.width > size.height { sideways } else { upright } }
+            .frame(width: size.width, height: size.height, alignment: .topLeading)
+            .clipped()
+            .onChange(of: met) { _, now in if now { withAnimation(.easeOut(duration: 0.7)) { dust = 1 } } }
+    }
+
+    private var upright: some View {
         let w = size.width, middle = size.height / 2, top = max(model.insets.top, 20) + 4, foot = size.height - max(model.insets.bottom, 14)
-        ZStack(alignment: .topLeading) {
+        return ZStack(alignment: .topLeading) {
             ground.opacity(leaving ? 0 : 1)
             theirs(top: top, height: middle - 32 - top)
                 // They hang: the swing dies away slowly.
@@ -81,11 +88,36 @@ struct InnVersus: View {
                 .animation(.spring(response: 0.36, dampingFraction: 0.78), value: came)
                 .offset(y: middle + 32 + (leaving ? middle * 1.2 : 0)).animation(.easeIn(duration: 0.28), value: leaving)
             InnDust(p: dust, seed: 4).frame(width: w, height: 150).offset(y: middle - 92)
-            bar.frame(width: w, height: 90).offset(y: middle - 45).opacity(leaving ? 0 : 1)
+            bar(stands: false).frame(width: w, height: 90).offset(y: middle - 45).opacity(leaving ? 0 : 1)
         }
-        .frame(width: size.width, height: size.height, alignment: .topLeading)
-        .clipped()
-        .onChange(of: met) { _, now in if now { withAnimation(.easeOut(duration: 0.7)) { dust = 1 } } }
+    }
+
+    /// The phone on its side: the same post stands between two boards as high as the page, theirs on chains, yours set down beside it.
+    private var sideways: some View {
+        let w = size.width, h = size.height, many = model.opponents.count > 1, edge = max(model.insets.leading, model.insets.trailing, 14), post: CGFloat = 84
+        let top: CGFloat = 20, high = h - top - max(model.insets.bottom, 12), room = w - 2 * edge - post, mine = many ? room * 0.36 : room / 2
+        return ZStack(alignment: .topLeading) {
+            ground.opacity(leaving ? 0 : 1)
+            HStack(spacing: 8) {
+                ForEach(model.opponents) { seat in
+                    VStack(spacing: 5) { board(seat); plank(seat, small: many) }
+                        .background(alignment: .top) { GeometryReader { InnChains().frame(width: $0.size.width * 0.72, height: top + 20).offset(x: $0.size.width * 0.14, y: -top) } }
+                }
+            }
+            .frame(width: room - mine, height: high).offset(x: edge + mine + post, y: top)
+            .rotationEffect(.degrees(came ? 0 : 3.2), anchor: UnitPoint(x: 0.75, y: -0.3))
+            .animation(.spring(response: 0.62, dampingFraction: 0.34), value: came)
+            .offset(y: came ? 0 : -h * 1.15)
+            .animation(.spring(response: 0.40, dampingFraction: 0.74), value: came)
+            .offset(y: leaving ? -h * 1.2 : 0).animation(.easeIn(duration: 0.28), value: leaving)
+            VStack(spacing: 5) { board(model.you); plank(model.you, small: false) }
+                .frame(width: mine, height: high)
+                .scaleEffect(came ? 1 : 1.18).offset(x: edge, y: came ? top : h * 1.15)
+                .animation(.spring(response: 0.36, dampingFraction: 0.78), value: came)
+                .offset(y: leaving ? h * 1.2 : 0).animation(.easeIn(duration: 0.28), value: leaving)
+            InnDust(p: dust, seed: 4).frame(width: mine + 2 * edge, height: 150).offset(y: h - 110)
+            bar(stands: true).frame(width: 90, height: h).offset(x: edge + mine + post / 2 - 45).opacity(leaving ? 0 : 1)
+        }
     }
 
     private var ground: some View {
@@ -160,10 +192,10 @@ struct InnVersus: View {
     }
 
     /// The bar the two sides meet on, and the boss that is driven into it.
-    private var bar: some View {
+    private func bar(stands: Bool) -> some View {
         ZStack {
-            Image("inn-beam").resizable().frame(height: 42).shadow(color: .black.opacity(0.7), radius: 6, y: 4)
-                .scaleEffect(x: came ? 1 : 0, anchor: .center).animation(.spring(response: 0.34, dampingFraction: 0.9), value: came)
+            Image("inn-beam").resizable().frame(width: stands ? size.height : size.width, height: 42).shadow(color: .black.opacity(0.7), radius: 6, y: 4)
+                .scaleEffect(x: came ? 1 : 0, anchor: .center).rotationEffect(.degrees(stands ? 90 : 0)).animation(.spring(response: 0.34, dampingFraction: 0.9), value: came)
             ZStack {
                 Circle().fill(RadialGradient(colors: [Color(hex: 0xFFE9AE), Color(hex: 0xD08F38), Color(hex: 0x6E3F14)], center: UnitPoint(x: 0.36, y: 0.28), startRadius: 2, endRadius: 62))
                 Circle().strokeBorder(InnStyle.rolled, lineWidth: 5)
@@ -218,21 +250,21 @@ struct InnMomentGround: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let w = proxy.size.width, h = proxy.size.height, y = h * model.middle, landed = model.landed || reduceMotion, won = model.kind == .rise, ring = min(w * 0.86, 360)
+            let w = proxy.size.width, h = proxy.size.height, spot = model.spot(in: proxy.size), x = spot.x, y = spot.y, landed = model.landed || reduceMotion, won = model.kind == .rise, ring = min(LookMomentModel.unit(proxy.size) * 0.86, 360)
             ZStack(alignment: .topLeading) {
                 Image("inn-wall").resizable().scaledToFill().frame(width: w, height: h, alignment: .top).clipped()
                     .overlay(InnStyle.night.opacity(0.42))
                     .saturation(won ? 1 : 0.2).colorMultiply(won ? .white : Color(hex: 0x93A9C4))
                 if won {
-                    RadialGradient(colors: [Color(hex: 0xFFA443, opacity: 0.55), model.tint.opacity(0.16), .clear], center: .center, startRadius: 12, endRadius: w * 0.72)
-                        .frame(width: w * 1.5, height: w * 1.5).position(x: w / 2, y: y).opacity(landed ? 1 : 0.25)
+                    RadialGradient(colors: [Color(hex: 0xFFA443, opacity: 0.55), model.tint.opacity(0.16), .clear], center: .center, startRadius: 12, endRadius: ring * 0.84)
+                        .frame(width: ring * 1.75, height: ring * 1.75).position(x: x, y: y).opacity(landed ? 1 : 0.25)
                         .animation(.easeOut(duration: 0.5), value: model.landed)
                     Image("inn-wreath").resizable().scaledToFit().frame(width: ring)
                         .shadow(color: .black.opacity(0.6), radius: 8, y: 8)
                         .rotationEffect(.degrees(landed ? 0 : 5), anchor: .top).offset(y: landed ? 0 : -h * 0.8)
-                        .position(x: w / 2, y: y)
+                        .position(x: x, y: y)
                         .animation(reduceMotion ? nil : .spring(response: 0.46, dampingFraction: 0.58), value: model.landed)
-                    InnDust(p: dust, seed: 2).frame(width: w, height: 160).position(x: w / 2, y: y + ring * 0.40)
+                    InnDust(p: dust, seed: 2).frame(width: ring * 1.16, height: 160).position(x: x, y: y + ring * 0.40)
                 }
             }
         }

@@ -15,11 +15,15 @@ struct InnTable: View {
             let zoom = max(proxy.size.width / Self.drawn, 0.1)
             ZStack(alignment: .topLeading) {
                 Color(hex: 0x174A36)
-                Image("inn-table")
-                    .resizable(capInsets: EdgeInsets(top: Self.head, leading: 0, bottom: Self.foot, trailing: 0), resizingMode: .stretch)
-                    .frame(width: Self.drawn, height: max(proxy.size.height / zoom, Self.head + Self.foot + 1))
-                    .scaleEffect(zoom, anchor: .topLeading)
-                    .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
+                if proxy.size.width > proxy.size.height {
+                    Image("inn-table-wide").resizable().frame(width: proxy.size.width, height: proxy.size.height)
+                } else {
+                    Image("inn-table")
+                        .resizable(capInsets: EdgeInsets(top: Self.head, leading: 0, bottom: Self.foot, trailing: 0), resizingMode: .stretch)
+                        .frame(width: Self.drawn, height: max(proxy.size.height / zoom, Self.head + Self.foot + 1))
+                        .scaleEffect(zoom, anchor: .topLeading)
+                        .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
+                }
                 turn(seam: proxy.size.height > 0 ? model.seam / proxy.size.height : 0.45)
             }
         }

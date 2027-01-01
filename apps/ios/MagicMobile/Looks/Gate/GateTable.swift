@@ -61,7 +61,9 @@ struct GateTablePaint: Hashable, Sendable {
     var isDrawable: Bool { size.width > 0 && line > 0 && size.height > line }
 
     /// The light runs along the upper edge of the buttons, which hang from it: 22 above the middle of the shared layout's 383.
-    var line: CGFloat { seam * 361 / 383 }
+    /// With the phone on its side there are no buttons there, and it runs right between the fields.
+    var line: CGFloat { wide ? seam : seam * 361 / 383 }
+    private var wide: Bool { size.width > size.height }
 
     private static let cache: NSCache<NSString, UIImage> = {
         let cache = NSCache<NSString, UIImage>()
@@ -82,15 +84,19 @@ struct GateTablePaint: Hashable, Sendable {
     private func draw() -> UIImage {
         let format = UIGraphicsImageRendererFormat()
         // The painting has 1170 pixels across; more would only cost memory.
-        format.scale = min(scale, max(1, 1170 / size.width))
+        format.scale = min(scale, max(1, (wide ? 1847 : 1170) / size.width))
         format.opaque = true
         format.preferredRange = .standard
         return UIGraphicsImageRenderer(size: size, format: format).image { context in
             let canvas = context.cgContext
             UIColor(Color(hex: 0xCBBDB0)).setFill()
             context.fill(CGRect(origin: .zero, size: size))
-            stone(in: canvas)
-            zenith(in: canvas)
+            if wide {
+                UIImage(named: "gate-table-wide")?.draw(in: CGRect(origin: .zero, size: size))
+            } else {
+                stone(in: canvas)
+                zenith(in: canvas)
+            }
             light(in: canvas)
         }
     }

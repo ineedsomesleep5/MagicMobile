@@ -1770,3 +1770,40 @@ contradicting one.
   first. Coloured light belongs on the cut-out's outline only. Art without a face: Vision's attention map has several near-equal peaks (The Ur-Dragon's strongest is a small dragon in the background, and the
   order changes when the picture is only redrawn), so show every peak from seven tenths up. Colour a side with `.overlay` (darks stay dark); `.screen` over the whole side is a grey veil, keep it for a narrow band at the light itself. Where the art ends, its own
   blurred edge colours go on (`EmberLikeness.ground`), so a head can be placed freely and nothing is ever bare. A light or shade laid over a side that slides in must be larger than the page.
+
+- **Photos pass, films don't (2027-01-01).** The first films of each look's own motion showed what no photo could. Four names at once stood still for a second and a half: a `Canvas`
+  `drawLayer`, a mask (`clipToLayer`) and a blur per letter are each an off-screen pass. `LookLetterSheet` now carries its white-hot copy as a second picture, and light is a gradient.
+  Film the page with the most of a thing on it (four players), not the one with two.
+- **A pop-up can lie over a whole film.** A fresh Simulator has every season reward still to come, so the menus' film showed one reward page for 14 seconds and passed. Look at the sheet
+  before believing "success".
+- **Never film against a timed wait.** On a busy Mac `simctl launch` itself took longer than the scene's 30 seconds, so four of six films had no picture at all. The app now prints `MMREADY` and waits
+  for a Darwin notification the recorder posts once it runs (`LookFilm.warmup`, `board_motion_record.sh`).
+- **Words over the table need their own dark (`LookWordShade`).** Pale letters with a shadow read on the felt and vanish on a white lion.
+- **Words round a prize:** `LookMomentStage` measures where the prize stands and gives the ground that point, so no ring, ray or jewel crosses a title. Don't place either by a share of the screen.
+- **Three rows of creatures:** `ArenaRowFit.split` is the one place that cuts a side into rows, for the planner (`BoardField`) and the view (`BattlefieldRow`); before, the planner never tried three
+  and 13 creatures or more slid sideways.
+- **A versus page is a place, not two frames (2027-01-01).** The Gate's first two tries put pictures in arches on a wall and Caleb turned both down. What worked: one painted scene at two depths (their
+  gate far at the head of the stairs, your arch so near that it crosses the page), openings painted in flat magenta and cut out by script (a JPEG, a mask and a shade for each scene, 2.2 MB for all
+  ten pieces). `GateFar` holds the openings' measures; the paintings, prompts and `cut.py` are in `~/Documents/MagicMobile-looks/gate-versus/paint`.
+- **Navy shade on yellow light turns green.** Shadows that fall on sunlit stone use `GateStyle.dusk`.
+- **A sign that waits can be left standing.** The turn's word waits for a big show in the middle (`NativeGameView`, the turn-key task). A new turn cancelled that task while it waited and nobody took
+  the old sign down: "Your turn" stood over the opponent's turn. Take a sign down when the next one is due, not only when its own time is up.
+- **A near camera pushes wide things off the screen.** The board grows up to 1.14 times round the action, so a name as wide as the screen lost its first letter. Size and place wide words with
+  `BoardFXShow.steady`, which knows how near the camera comes. The shock ring's still picture must move with the camera too (`BoardFXLens.camera`), or every card's name shows twice.
+- **A page opened inside a page:** the bar above belongs to the first one, so both titles printed over each other. Page-size panels report `ArenaPageOverPage` and the bar makes way.
+- **Look for the button styles a look never met.** `BrandButtonStyle`, `BinderMenu` and the welcome page still drew the oldest menus in every look: a style that isn't an `Arena…` one needs its own look branch.
+- **A film that stops: the app or the recorder?** On GitHub the recorder sometimes writes two pictures in ten seconds and its clock falls behind, so a word seemed to hang in the air ("Gol") and the clip was
+  cut in the wrong place. Every film now carries the step as a speck of colour (`LookFilm.mark`) and prints `MMSTALL` when the app itself stood still. A moment shown outside the board also needs
+  `.environment(\.look, …)`, or today's banner appears.
+- **Only a whole page asks for the page's paper.** `GrimoirePaper()` paints the look's entire page, so a strip under a button or a thumbnail that asked for it got a small second painting with a seam.
+  A strip takes `PageFootFade`, a small piece `GrimoirePaper.piece`.
+- **A look's painting made for an upright phone ends in the middle of a wide page.** Arcana's garden stood cut off on both sides of a sideways page; it now splits and keeps to the edges
+  (`ArcanaGround`). Photograph every page on its side too (`ci/screens/looks-sideways`).
+- **Each look draws its own sideways versus page** (`LookVersus` hands it a wide model; no shared fallback). Draw them on the Mac first: `LookVersusModel` and the page's file compile alone with a
+  few stand-ins (Catalyst, `ImageRenderer`), which takes seconds instead of a GitHub round.
+- **A rule that says "until its own is drawn" has to be looked for before a release.** Sideways every look fell back to today's table while its pop-ups kept the look: old and new mixed in one
+  game. `testLookTableSidewaysKeepsEverythingApart` holds the looks' own sideways layout on six iPhone sizes.
+- **Ember after the merge with the sideways boards (2027-01-01).** `LookLetterSheet.heat` is the white-hot copy of a word; for letters with a dark rim it is an overlay cut back to the letters (`filled(faces:)`), else the rim
+  glows too. A commander's name on the board is light type (`BoardFXShowStage.named`), which vanishes on a yellow flash: a look with such a flash hands over its own letters (`BoardFXSurface.name`), as high as a
+  line of type, or the words under it run into it. `ember-candle` is painted cut off by the screen's edge, so it must stand at x = 0, and its flame is not in the picture's middle.
+  A new member of `LookManner` has to be looked for where the others are compared (`== .slam`): no compiler finds those.

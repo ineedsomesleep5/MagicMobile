@@ -286,6 +286,31 @@ struct ArenaLayout: Equatable {
         railTop: nil,
         opponentField: CGRect(x: 0, y: 110, width: 390, height: 249), viewerField: CGRect(x: 0, y: 411, width: 390, height: 249)) }
 
+    /// The table of the new looks with the phone on its side. Height is what's scarce, so the two fields take all of it between the
+    /// seats and the hand, and what stands between them upright (the phase, the buttons) has the column at the right, under the stack.
+    /// Their hand lies left of their portrait and their name right of it, as upright. Everything of yours stays where today's table has it.
+    static let lookLandscape = ArenaLayout(
+        canvas: CGSize(width: 956, height: 440), landscape: true, hand: landscapeLayout.hand,
+        opponentHand: CGPoint(x: 300, y: 27), opponentHandCard: CGSize(width: 32, height: 45), opponentHandPitch: 13,
+        viewerMedallion: CGPoint(x: 84, y: 402), viewerMedallionDiameter: 60,
+        opponentMedallion: CGPoint(x: 383, y: 28), opponentMedallionDiameter: 52,
+        viewerLibrary: CGPoint(x: 201, y: 404), viewerGraveyard: CGPoint(x: 147, y: 404), viewerPile: CGSize(width: 42, height: 59),
+        viewerExile: CGPoint(x: 255, y: 404), opponentExile: CGPoint(x: 660, y: 30),
+        opponentLibrary: CGPoint(x: 752, y: 30), opponentGraveyard: CGPoint(x: 706, y: 30), opponentPile: CGSize(width: 36, height: 50),
+        opponentLands: CGRect(x: 76, y: 56, width: 614, height: 48), viewerLands: CGRect(x: 76, y: 314, width: 614, height: 48),
+        opponentCreatureY: 160, viewerCreatureY: 258, creatureLaneX: 76...690, rowBack: 76,
+        tile: CGSize(width: 72, height: 90), land: CGSize(width: 46, height: 57.5),
+        stack: CGRect(x: 727, y: 60, width: 136, height: 190),
+        draw: CGRect(x: 686, y: 187, width: 106, height: 148),
+        primary: CGRect(x: 702, y: 384, width: 186, height: 46), secondary: CGRect(x: 702, y: 332, width: 186, height: 46),
+        phaseStripX: 702...888, phaseStripY: 305, phaseStripRaisedY: 305,
+        passAhead: CGRect(x: 840, y: 331, width: 48, height: 48), undo: CGRect(x: 786, y: 331, width: 48, height: 48),
+        menu: CGPoint(x: 876, y: 28),
+        floatingMana: CGPoint(x: 150, y: 367),
+        captionY: 209, bannerY: 209,
+        dropArea: landscapeLayout.dropArea, railTop: nil, dropCorner: CGRect(x: 696, y: 286, width: 260, height: 154),
+        opponentField: CGRect(x: 76, y: 56, width: 614, height: 148), viewerField: CGRect(x: 76, y: 214, width: 614, height: 148))
+
     /// Whether a card carried from `start` and let go at `point` (design points) plays: over the table, out of the
     /// controls corner, and carried up at least `dropLift` or `dropCarry` in any direction.
     func drops(at point: CGPoint, from start: CGPoint) -> Bool {
@@ -293,9 +318,9 @@ struct ArenaLayout: Equatable {
             && (start.y - point.y >= Self.dropLift || hypot(point.x - start.x, point.y - start.y) >= Self.dropCarry)
     }
 
-    /// Sideways every look plays on today's table until its own is drawn.
     static func current(for size: CGSize, look: AppLook = .today) -> ArenaLayout {
-        size.width > size.height ? .landscapeLayout : look == .today ? .portraitLayout : look.table
+        guard size.width <= size.height else { return look == .today ? .landscapeLayout : .lookLandscape }
+        return look == .today ? .portraitLayout : look.table
     }
 
     /// Front rows a side may use: landscape has no room between the lanes for a second; portrait grows one toward its owner.
@@ -357,6 +382,8 @@ struct ArenaCanvas: Equatable {
     /// The upright corner under the hand's line, spaced from the line down so nothing touches on a short screen: the phases,
     /// the main button, and over them the second button (Undo beside it) with the phases above that.
     private var phaseHalf: CGFloat { length(18) * 0.6 }
+    /// Where the two sides of a look's table meet: the buttons' row, or the gap between the fields with the phone on its side.
+    var seam: CGFloat { layout.fields.flatMap { layout.landscape ? y(($0.theirs.maxY + $0.yours.minY) / 2) : nil } ?? primary.midY }
     var primary: CGRect {
         let r = rect(layout.primary)
         guard let line = layout.railTop else { return r }
@@ -478,10 +505,18 @@ struct ArenaRowFit: Equatable {
     }
 
     /// A section's piles in `count` rows, BattlefieldRow's split: the first row takes the extra pile.
-    static func rows(_ units: [CGFloat], count: Int) -> [[CGFloat]] {
-        guard count > 1, units.count > 1 else { return [units] }
-        let first = (units.count + 1) / 2
-        return [Array(units.prefix(first)), Array(units.dropFirst(first))]
+    static func rows(_ units: [CGFloat], count: Int) -> [[CGFloat]] { split(units, count: count) }
+
+    /// Cards shared over rows as evenly as they go, the fuller rows first.
+    static func split<Card>(_ cards: [Card], count: Int) -> [[Card]] {
+        let count = min(count, cards.count)
+        guard count > 1 else { return [cards] }
+        let least = cards.count / count, fuller = cards.count % count
+        var rest = cards[...]
+        return (0..<count).map { row in
+            defer { rest = rest.dropFirst(least + (row < fuller ? 1 : 0)) }
+            return Array(rest.prefix(least + (row < fuller ? 1 : 0)))
+        }
     }
 
     /// The trailing section's width at `card` wide in `rows` rows.

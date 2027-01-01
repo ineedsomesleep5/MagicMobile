@@ -979,7 +979,7 @@ struct ArenaMenuCard: View {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(item.title).font(ArenaMenuStyle.font(16, .semibold))
                             if let subtitle = item.subtitle {
-                                Text(subtitle).font(ArenaMenuStyle.font(11, .medium)).opacity(0.65)
+                                Text(subtitle).font(ArenaMenuStyle.font(.plate(11), .medium)).opacity(0.65)
                             }
                         }
                         .foregroundStyle(ArenaGlass.text)
@@ -1828,11 +1828,11 @@ struct ArenaStackBrowser: View {
                     .font(ArenaMenuStyle.font(.plate(10), .heavy)).plated(0.8)
                     .foregroundStyle(next ? Color(red: 0.98, green: 0.72, blue: 0.4) : ArenaGlass.text.opacity(0.65))
                 if next {
-                    Text(owner(object)).font(ArenaMenuStyle.font(11, .regular).italic()).foregroundStyle(ArenaGlass.text.opacity(0.75))
+                    Text(owner(object)).font(ArenaMenuStyle.font(.plate(11), .regular).italic()).foregroundStyle(ArenaGlass.text.opacity(0.75))
                 }
                 if let targets = object.targetIds, !targets.isEmpty {
                     Label(StackTargetPresentation.labels(for: targets, in: snapshot).joined(separator: ", "), sign: "scope")
-                        .font(ArenaMenuStyle.font(11, .semibold))
+                        .font(ArenaMenuStyle.font(.plate(11), .semibold))
                         .foregroundStyle(ArenaGlass.text)
                 }
             }
@@ -2630,7 +2630,7 @@ struct ArenaAmountPill: View {
                 } else {
                 Button { submit(current) } label: {
                     VStack(spacing: -1) {
-                        Text(label).font(ArenaMenuStyle.font(12, .bold))
+                        Text(label).font(ArenaMenuStyle.font(.plate(12), .bold))
                         Text(label.hasSuffix("X") ? "X = \(current)" : "\(current)")
                             .font(ArenaMenuStyle.title(18, .heavy)).monospacedDigit()
                             .contentTransition(.numericText(value: Double(current)))
@@ -2811,16 +2811,18 @@ struct ArenaSplitBrowser: View {
         let value = current[index]
         let lethal = row.lethal.map { value >= $0 } ?? false
         let name = row.card?.card.name ?? ArenaSplit.name(of: row.label)
+        let wordsOnly = LookSkin.look != .today && row.card == nil && row.player == nil && row.symbol == nil
         return VStack(spacing: 8) {
             face(row, size: size)
-                .overlay(alignment: .center) { badge(value, lethal: lethal) }
+                // On a card of words the number stands under them, never on them.
+                .overlay(alignment: wordsOnly ? .bottom : .center) { badge(value, lethal: lethal).padding(.bottom, wordsOnly ? size.height * 0.1 : 0) }
                 .overlay(alignment: .topTrailing) { if lethal { skull } }
                 .shadow(color: .black.opacity(0.6), radius: 8, y: 5)
                 .contentShape(Rectangle())
                 .onLongPressGesture(minimumDuration: 0.3) { if let card = row.card { inspect(card) } }
             Text(name)
-                .font(ArenaMenuStyle.font(12, .semibold)).foregroundStyle(ArenaGlass.text)
-                .lineLimit(1).frame(width: size.width)
+                .font(ArenaMenuStyle.small(12, .semibold)).foregroundStyle(ArenaGlass.text)
+                .lineLimit(1).minimumScaleFactor(0.8).frame(width: size.width)
             HStack(spacing: 10) {
                 stepper("−", by: -1, index: index, row: row)
                 stepper("+", by: 1, index: index, row: row)

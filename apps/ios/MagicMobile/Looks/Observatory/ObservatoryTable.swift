@@ -70,23 +70,29 @@ struct ObservatoryTable: View {
         private static let planets: [(tint: LookTint, x: CGFloat, y: CGFloat)] = [(.white, 27.6, 64.6), (.blue, 41, 24.8), (.black, 77.5, 60.8), (.red, 47.5, 101), (.green, 5.5, 37)]
 
         private func paint() -> UIImage? {
-            guard let table = UIImage(named: "observatory-table")?.cgImage, let orrery = UIImage(named: "observatory-orrery") else { return nil }
+            let wide = width > height
+            guard let table = UIImage(named: wide ? "observatory-table-wide" : "observatory-table")?.cgImage, let orrery = UIImage(named: "observatory-orrery") else { return nil }
             let size = CGSize(width: width, height: height), unit = size.width / 390
             // The arc keeps its shape; only the plain lacquer under it stretches to the screen's height.
             let head = CGFloat(table.height) * 0.3, drawnHead = 844 * 0.3 * unit
             guard let top = table.cropping(to: CGRect(x: 0, y: 0, width: CGFloat(table.width), height: head)),
                   let rest = table.cropping(to: CGRect(x: 0, y: head - 1, width: CGFloat(table.width), height: CGFloat(table.height) - head + 1)) else { return nil }
             let format = UIGraphicsImageRendererFormat.preferred()
-            format.scale = scale
+            format.scale = wide ? min(scale, CGFloat(table.width) / size.width) : scale
             format.opaque = true
             format.preferredRange = .standard
             return UIGraphicsImageRenderer(size: size, format: format).image { context in
                 let cg = context.cgContext
                 cg.interpolationQuality = .high
-                UIImage(cgImage: rest).draw(in: CGRect(x: 0, y: drawnHead - 1, width: size.width, height: max(1, size.height - drawnHead + 1)))
-                UIImage(cgImage: top).draw(in: CGRect(x: 0, y: 0, width: size.width, height: drawnHead))
+                if wide {
+                    UIImage(cgImage: table).draw(in: CGRect(origin: .zero, size: size))
+                } else {
+                    UIImage(cgImage: rest).draw(in: CGRect(x: 0, y: drawnHead - 1, width: size.width, height: max(1, size.height - drawnHead + 1)))
+                    UIImage(cgImage: top).draw(in: CGRect(x: 0, y: 0, width: size.width, height: drawnHead))
+                }
                 // At your left hand, cut off by the table's edge.
-                let k = 0.93 * unit, place = CGRect(x: 0, y: size.height * 657 / 844, width: 100 * k, height: 108 * k)
+                let k = wide ? 0.62 * size.height / 440 : 0.93 * unit
+                let place = CGRect(x: wide ? 2 * k : 0, y: size.height * (wide ? 0.67 : 657 / 844), width: 100 * k, height: 108 * k)
                 let clear = CGColor(srgbRed: 0.008, green: 0.02, blue: 0.086, alpha: 0), space = CGColorSpace(name: CGColorSpace.sRGB)
                 let shade = CGPoint(x: place.minX + 48 * k, y: place.midY + 5 * k)
                 if let dark = clear.copy(alpha: 0.6), let gradient = CGGradient(colorsSpace: space, colors: [dark, dark, clear] as CFArray, locations: [0, 0.78, 1]) {

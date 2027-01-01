@@ -31,9 +31,7 @@ struct DeckStudioSampleHandView: View {
                                         .frame(width: dynamicType.isAccessibilitySize ? 150 : 96)
                                 }.buttonStyle(DeckStudioArtworkButtonStyle())
                                     // Long-press shows the card large, as on Android.
-                                    .contextMenu {
-                                        Button(DeckStudioPlayText.cardDetails, sign: "info.circle") { inspect(card.name) }
-                                    } preview: { DeckStudioCardPreview(name: card.name, card: metadata?.card(named: card.name)) }
+                                    .modifier(SampleHandHold(name: card.name, card: metadata?.card(named: card.name), inspect: inspect))
                                     .accessibilityLabel(card.name)
                                     .accessibilityHint(hand.toBottom > 0 ? "Puts this card on the bottom of your library" : "Shows the card")
                             }
@@ -67,5 +65,23 @@ struct DeckStudioSampleHandView: View {
         var next = DeckStudioSampleHand(names: names)
         next.deal(using: &generator)
         hand = next
+    }
+}
+
+/// A held card: Classic's system menu with the card large, and the card's own page in every other look.
+private struct SampleHandHold: ViewModifier {
+    let name: String
+    let card: NativeDeckMetadataCatalogue.Card?
+    let inspect: (String) -> Void
+
+    func body(content: Content) -> some View {
+        if LookSkin.look == .today {
+            content.contextMenu {
+                Button(DeckStudioPlayText.cardDetails, sign: "info.circle") { inspect(name) }
+            } preview: { DeckStudioCardPreview(name: name, card: card) }
+        } else {
+            content.background(BinderLongPressWatcher { inspect(name) })
+                .accessibilityAction(named: DeckStudioPlayText.cardDetails) { inspect(name) }
+        }
     }
 }

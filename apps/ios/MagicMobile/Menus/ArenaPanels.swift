@@ -46,6 +46,12 @@ enum ArenaPanelMetrics {
     static let column: CGFloat = 860
 }
 
+/// A page opened over the one in the menu has a head of its own: the menu's top bar makes way, else two titles stand in one place.
+struct ArenaPageOverPage: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
+
 /// A panel as tall as its page's ideal height, never taller than `cap`; the page scrolls past that.
 private struct ArenaPanelFit: Layout {
     let cap: CGFloat
@@ -86,6 +92,7 @@ private struct ArenaMenuPanelHost<Content: View>: View {
             .frame(width: proxy.size.width, height: proxy.size.height)
             .animation(reduceMotion ? .easeOut(duration: 0.12) : LookSkin.look == .today ? .spring(response: 0.34, dampingFraction: 0.9) : LookSkin.look.manner.panel.spring, value: isPresented)
         }
+        .preference(key: ArenaPageOverPage.self, value: isPresented && maxWidth >= ArenaPanelMetrics.page)
         .onChange(of: isPresented) { _, shown in if !shown { onDismiss?() } }
     }
 

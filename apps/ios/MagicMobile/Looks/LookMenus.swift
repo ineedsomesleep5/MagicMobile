@@ -9,12 +9,12 @@ import SwiftUI
 /// `settings`: every page opened over another (Settings, Friends, News, Downloads, How to play). `sheet`: a large panel in a game.
 enum LookPage: Hashable { case home, decks, play, tables, ranked, profile, draft, room, settings, sheet, choice }
 
-/// What you were doing behind a question: today's blur, or the look's own ground with a breath of the page through it.
+/// What you were doing behind a question: today's blur, or the look's own ground, closed: Home read through a report's words.
 struct PageVeil: View {
     let haze: Double
 
     var body: some View {
-        if LookSkin.look == .today { Rectangle().fill(.ultraThinMaterial).overlay(ArenaMenuStyle.haze(haze)) } else { LookGround(page: .choice).opacity(0.95) }
+        if LookSkin.look == .today { Rectangle().fill(.ultraThinMaterial).overlay(ArenaMenuStyle.haze(haze)) } else { LookGround(page: .choice) }
     }
 }
 

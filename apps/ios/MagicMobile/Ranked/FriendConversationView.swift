@@ -228,9 +228,9 @@ struct FriendConversationView: View {
             HStack(spacing: 8) {
                 ForEach(Self.quickReplies, id: \.self) { reply in
                     Button { send(reply) } label: {
-                        Text(reply).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(ArenaMenuStyle.text)
+                        Text(reply).font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(LookSkin.look == .today ? ArenaMenuStyle.text : LookChip.words(on: false))
                             .padding(.horizontal, 14).frame(minHeight: 36)
-                            .background(Capsule().fill(ArenaMenuStyle.veil(0.08)))
+                            .lookChip { Capsule().fill(ArenaMenuStyle.veil(0.08)) }
                             .frame(minHeight: 46).contentShape(Rectangle())
                     }
                     .buttonStyle(BrandPressStyle())
@@ -364,9 +364,9 @@ struct FriendMessagesList: View {
                 FriendRowLabel(name: name, line: line(conversation), online: online, rank: account.friendRanks[name],
                                lineTone: unread > 0 ? ArenaMenuStyle.text : ArenaMenuStyle.dim, lineWeight: unread > 0 ? .semibold : .medium)
                 if unread > 0 {
-                    Text("\(unread)").font(ArenaMenuStyle.label(13, .bold)).monospacedDigit().foregroundStyle(.black)
+                    Text("\(unread)").font(ArenaMenuStyle.label(13, .bold)).monospacedDigit().foregroundStyle(LookSkin.look == .today ? .black : LookChip.words(on: true))
                         .padding(.horizontal, 7).frame(minWidth: 24, minHeight: 24)
-                        .background(ArenaMenuStyle.ember, in: Capsule())
+                        .lookChip(on: true) { Capsule().fill(ArenaMenuStyle.ember) }
                 }
             }
             .contentShape(Rectangle())
@@ -483,9 +483,12 @@ struct FriendMessageBanner: View {
         }
         .foregroundStyle(ArenaMenuStyle.text)
         .padding(.leading, 8).padding(.trailing, 4).padding(.vertical, 6)
-        .background(Capsule().fill(ArenaGlass.ground.opacity(0.95)).shadow(color: .black.opacity(0.6), radius: 10, y: 4))
+        .padding(.horizontal, LookSkin.look == .today ? 0 : 8)
+        .background {
+            if LookSkin.look == .today { Capsule().fill(ArenaGlass.ground.opacity(0.95)).shadow(color: .black.opacity(0.6), radius: 10, y: 4) } else { LookPanel(kind: .slip) }
+        }
         .frame(maxWidth: 420)
-        .contentShape(Capsule())
+        .contentShape(Rectangle())
         .onTapGesture(perform: open)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)

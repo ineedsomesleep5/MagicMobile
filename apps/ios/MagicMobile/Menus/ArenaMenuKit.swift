@@ -52,6 +52,11 @@ enum ArenaMenuStyle {
     static func font(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font { size >= 17 ? title(size, weight) : label(size, weight) }
     static func title(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font { LookSkin.current.title(size, weight) }
     static func label(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font { LookSkin.current.label(size, weight) }
+    /// A small label on a menu page: no look writes one under 13 points.
+    static func small(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font { label(LookSkin.look == .today ? size : max(13, size), weight) }
+    /// A name on the foot of a picture, and the shade under it: a light look's ink can't be read on dark art.
+    static var caption: Color { LookSkin.current.light ? onArt : text }
+    static var captionShade: Color { LookSkin.current.light ? Color.black.opacity(0.82) : ArenaGlass.ground.opacity(0.95) }
 }
 
 /// The phone's safe area for Arena's full-table layers. Their dim ignores the safe area so it reaches every edge, so their
@@ -298,7 +303,7 @@ struct MenuIcon: View {
             }
                 .overlay(alignment: .topTrailing) {
                     if badge > 0 {
-                        Text("\(badge)").font(ArenaMenuStyle.label(12, .bold)).foregroundStyle(Color(red: 0.03, green: 0.13, blue: 0.05)).monospacedDigit()
+                        Text("\(badge)").font(ArenaMenuStyle.small(12, .bold)).foregroundStyle(Color(red: 0.03, green: 0.13, blue: 0.05)).monospacedDigit()
                             .padding(.horizontal, 5).frame(minWidth: 19, minHeight: 19).background(Capsule().fill(Color(red: 0.50, green: 0.88, blue: 0.55))).offset(x: 4, y: -4)
                     } else if new { ArenaUnreadPip().offset(x: -2, y: 3) }
                 }
@@ -1106,8 +1111,14 @@ struct ArenaPillSwitch<Value: Hashable>: View {
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
+        if LookSkin.look == .today { pill } else {
+            LookWordRow(label: label, options: options.map { ($0.value, $0.label, $0.identifier) }, selection: $selection).opacity(isEnabled ? 1 : 0.5)
+        }
+    }
+
+    private var pill: some View {
         let index = max(0, options.firstIndex { $0.value == selection } ?? 0)
-        GeometryReader { geometry in
+        return GeometryReader { geometry in
             let inner = geometry.size.width - 6
             let width = inner / CGFloat(max(1, options.count))
             ZStack(alignment: .leading) {
@@ -1209,10 +1220,11 @@ struct ArenaRuleChip: View {
     }
 
     var body: some View {
-        let face = Text(text).font(ArenaMenuStyle.label(small ? 11.5 : 14.5, .semibold)).lineLimit(1).fixedSize()
-            .foregroundStyle(on ? Color(red: 0.11, green: 0.06, blue: 0.03) : ArenaMenuStyle.text.opacity(0.86))
+        let classic = LookSkin.look == .today
+        let face = Text(text).font(ArenaMenuStyle.label(small ? (classic ? 11.5 : 13) : 14.5, .semibold)).lineLimit(1).fixedSize()
+            .foregroundStyle(!classic ? LookChip.words(on: on) : on ? Color(red: 0.11, green: 0.06, blue: 0.03) : ArenaMenuStyle.text.opacity(0.86))
             .padding(.horizontal, small ? 9 : 14).padding(.vertical, small ? 5 : 9)
-            .background(Capsule().fill(on ? AnyShapeStyle(ArenaMenuStyle.goldFill) : AnyShapeStyle(ArenaMenuStyle.veil(0.08))))
+            .lookChip(on: on) { Capsule().fill(on ? AnyShapeStyle(ArenaMenuStyle.goldFill) : AnyShapeStyle(ArenaMenuStyle.veil(0.08))) }
         if let toggle {
             Button { GameAudio.shared.play(.uiTap); toggle() } label: { face }
                 .buttonStyle(BrandPressStyle())

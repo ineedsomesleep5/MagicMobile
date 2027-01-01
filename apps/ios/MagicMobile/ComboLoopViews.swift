@@ -58,7 +58,7 @@ struct ComboLoopOverlay: View {
                 .accessibilityIdentifier("comboLoop.decline")
             }
             VStack(alignment: .leading, spacing: 3) {
-                Text(String(localized: "EACH ROUND")).font(ArenaMenuStyle.title(10, .heavy)).tracking(1.2).foregroundStyle(BrandTheme.brassGradient)
+                Text(String(localized: "EACH ROUND")).font(ArenaMenuStyle.title(.plate(10), .heavy)).tracking(1.2).foregroundStyle(BrandTheme.brassGradient)
                 ForEach(Array(ComboLoop.preview(round).enumerated()), id: \.offset) { _, line in
                     Label(line, sign: "chevron.right").labelStyle(PreviewLineStyle())
                 }
@@ -66,7 +66,7 @@ struct ComboLoopOverlay: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("comboLoop.preview")
             Text(String(localized: "Every step is still checked by the rules. It waits for your own triggers, keeps the same target until it's gone, and stops if an opponent responds."))
-                .font(ArenaMenuStyle.title(11, .regular)).opacity(0.7).fixedSize(horizontal: false, vertical: true)
+                .font(ArenaMenuStyle.title(.plate(11), .regular)).opacity(0.7).fixedSize(horizontal: false, vertical: true)
             picker
             HStack(spacing: 6) {
                 Button(String(localized: "Repeat \(count)×")) { start(.times(count)) }
@@ -89,7 +89,7 @@ struct ComboLoopOverlay: View {
                 Text(session.comboWinForecast == nil
                      ? String(localized: "Until they lose needs a round that takes the same life (or poison) from every opponent.")
                      : String(localized: "Until they lose waits while an opponent holds cards and an untapped land."))
-                    .font(ArenaMenuStyle.title(11, .regular)).opacity(0.65).fixedSize(horizontal: false, vertical: true)
+                    .font(ArenaMenuStyle.title(.plate(11), .regular)).opacity(0.65).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("comboLoop.untilWin.reason")
             }
         }
@@ -160,7 +160,7 @@ struct ComboLoopOverlay: View {
             }
             VStack(alignment: .leading, spacing: 3) {
                 ForEach(Array(run.lines.enumerated()), id: \.offset) { index, line in
-                    Text(line).font(ArenaMenuStyle.title(12, .regular)).lineLimit(1)
+                    Text(line).font(ArenaMenuStyle.title(.plate(12), .regular)).lineLimit(1)
                         .opacity(index == run.lines.count - 1 ? 0.95 : 0.55)
                 }
             }
@@ -190,7 +190,7 @@ struct ComboLoopOverlay: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(title(run)).font(ArenaMenuStyle.title(14)).monospacedDigit().lineLimit(1)
                 if let line = run.lines.last {
-                    Text(line).font(ArenaMenuStyle.title(11, .regular)).lineLimit(1).opacity(0.7)
+                    Text(line).font(ArenaMenuStyle.title(.plate(11), .regular)).lineLimit(1).opacity(0.7)
                 }
                 if let target = run.mode.count {
                     ProgressView(value: Double(run.done), total: Double(max(target, 1))).tint(TavernPalette.ember)

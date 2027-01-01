@@ -15,11 +15,12 @@ struct NameGateView: View {
 
     var body: some View {
         PlayScaffold(compact: verticalSize != .compact, art: PlayHeroArt(shipped: ArenaHomeArt(asset: "home-art-ur-dragon", focus: UnitPoint(x: 0.64, y: 0.3)))) {
-            Text(String(localized: "Choose your name")).font(ArenaMenuStyle.title(34)).foregroundStyle(ArenaMenuStyle.text)
-                .shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 5, y: 1).accessibilityAddTraits(.isHeader)
+            // Dark words don't read on dark art: a light look sets them on its own ground.
+            if !LookSkin.current.light { title.shadow(color: ArenaMenuStyle.shade.opacity(0.9), radius: 5, y: 1) }
         } words: {
             EmptyView()
         } options: {
+            if LookSkin.current.light { title.padding(.bottom, 10) }
             nameField
             accounts.padding(.top, 34)
         } foot: {
@@ -31,6 +32,10 @@ struct NameGateView: View {
         .onAppear { account.notice = nil; focused = true }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("nameGate")
+    }
+
+    private var title: some View {
+        Text(String(localized: "Choose your name")).font(ArenaMenuStyle.title(34)).foregroundStyle(ArenaMenuStyle.text).accessibilityAddTraits(.isHeader)
     }
 
     /// The name in large type over a lit line, and under it what a name may be or what went wrong.

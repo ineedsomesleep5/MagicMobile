@@ -221,27 +221,54 @@ extension BoardFXStage {
     func drawNumbers(_ moment: BoardFXMoment, _ item: Running, size: CGSize, in context: inout GraphicsContext) {
         let motion = item.fx.usesMotion, length = item.fx.duration + item.fx.aftermath
         guard item.t >= 0, item.t < length else { return }
-        switch moment {
-        case .countered:
-            plate(String(localized: "Countered"), at: CGPoint(x: anchors.stackPoint.x, y: anchors.stackPoint.y), color: Color(red: 0.7, green: 0.9, blue: 1), size: 19, t: item.t - (motion ? 0.08 : 0),
-                  length: length, motion: motion, in: size, context: &context)
-        case let .moved(player, _, _, to, count):
+        if case let .moved(player, _, _, to, count) = moment {
             guard count > 1, to != .hand, let end = anchors.spot(player, to) else { return }
             number("+\(count)", at: CGPoint(x: end.center.x, y: end.center.y), size: 22, color: .white, t: item.t - (motion ? BoardFXMoment.flight * 0.85 : 0), length: 0.5, motion: motion, in: &context)
+        } else if LookSkin.look == .today, let notice = notice(moment, item, size: size) {
+            plate(notice.text, at: notice.place, color: notice.color, size: notice.size, t: notice.t, length: notice.length, motion: notice.motion, in: size, context: &context)
+        }
+    }
+
+    /// A few words that name what can't be seen: in a new look on the look's own plate (BoardFXNotice).
+    struct Notice: Identifiable {
+        let id: Int
+        let text: String
+        let place: CGPoint
+        let color: Color
+        let size: CGFloat
+        let t: TimeInterval
+        let length: TimeInterval
+        let motion: Bool
+    }
+
+    func notices(_ running: [Running], size: CGSize) -> [Notice] {
+        guard LookSkin.look != .today else { return [] }
+        return running.compactMap { item in
+            guard case let .moment(moment) = item.fx.event, let notice = notice(moment, item, size: size), notice.t >= 0, notice.t < notice.length else { return nil }
+            return notice
+        }
+    }
+
+    private func notice(_ moment: BoardFXMoment, _ item: Running, size: CGSize) -> Notice? {
+        let motion = item.fx.usesMotion, length = item.fx.duration + item.fx.aftermath
+        func says(_ text: String, at place: CGPoint, color: Color, size: CGFloat, after wait: TimeInterval = 0) -> Notice {
+            Notice(id: item.id, text: text, place: place, color: color, size: size, t: item.t - (motion ? wait : 0), length: length - wait, motion: motion)
+        }
+        switch moment {
+        case .countered:
+            return says(String(localized: "Countered"), at: anchors.stackPoint, color: Color(red: 0.7, green: 0.9, blue: 1), size: 19, after: 0.08)
         case let .commanderDamage(player, commander, _, total):
-            guard anchors.piles[player] != nil else { return }
+            guard anchors.piles[player] != nil else { return nil }
             let name = commander.split(separator: ",").first.map(String.init) ?? ""
-            plate(name.isEmpty ? "\(total)/21" : "\(name)  \(total)/21", at: wordsPlace(player, size: size), color: total >= 21 ? Self.red : BoardFXPainter.gold, size: 15, t: item.t, length: length,
-                  motion: motion, in: size, context: &context)
+            return says(name.isEmpty ? "\(total)/21" : "\(name)  \(total)/21", at: wordsPlace(player, size: size), color: total >= 21 ? Self.red : BoardFXPainter.gold, size: 15)
         case let .poisoned(player, _, total):
-            guard anchors.piles[player] != nil else { return }
-            plate(String(localized: "Poison \(total)/10"), at: wordsPlace(player, size: size), color: Self.venom, size: 15, t: item.t, length: length, motion: motion, in: size, context: &context)
+            guard anchors.piles[player] != nil else { return nil }
+            return says(String(localized: "Poison \(total)/10"), at: wordsPlace(player, size: size), color: Self.venom, size: 15)
         case let .knockedOut(player, _):
-            guard anchors.piles[player] != nil else { return }
+            guard anchors.piles[player] != nil else { return nil }
             let yours = player == anchors.viewerID
-            plate(yours ? String(localized: "You’re out") : String(localized: "\(anchors.label(player) ?? "") is out"), at: wordsPlace(player, size: size), color: .white, size: 21,
-                  t: item.t - (motion ? 0.16 : 0), length: length - 0.16, motion: motion, in: size, context: &context)
-        default: return
+            return says(yours ? String(localized: "You’re out") : String(localized: "\(anchors.label(player) ?? "") is out"), at: wordsPlace(player, size: size), color: .white, size: 21, after: 0.16)
+        default: return nil
         }
     }
 
@@ -266,6 +293,39 @@ extension BoardFXStage {
         layer.fill(shape, with: .color(Color(red: 0.04, green: 0.04, blue: 0.07).opacity(0.9)))
         layer.stroke(shape, with: .color(color.opacity(0.75)), lineWidth: 1.2)
         layer.draw(words, at: .zero)
+    }
+}
+
+/// Words on a new look's own plate. Ink and the Tavern stamp it down, the quieter looks let it rise.
+struct BoardFXNotice: View {
+    let notice: BoardFXStage.Notice
+
+    var body: some View {
+        let leaving = max(0, (notice.t / notice.length - 0.75) / 0.25), stamps = [.slam, .neon, .drop].contains(LookSkin.look.manner)
+        let come = notice.motion ? min(1, notice.t / (stamps ? 0.09 : 0.22)) : 1, left = pow(1 - come, 2)
+        BoardFXInside(place: notice.place) {
+            Text(notice.text).font(ArenaMenuStyle.title(notice.size)).foregroundStyle(notice.color).lineLimit(1).minimumScaleFactor(0.6)
+                .padding(.horizontal, notice.size * 0.95).padding(.vertical, notice.size * 0.4)
+                .background { LookPlate() }
+                .scaleEffect(stamps ? 1 + 0.5 * left : 1).offset(y: stamps ? 0 : 10 * left)
+                .opacity((1 - leaving) * (notice.motion ? stamps ? min(1, notice.t / 0.04) : come : 1))
+        }
+        .allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
+/// Around a place, and inside the screen whatever it says.
+private struct BoardFXInside: Layout {
+    let place: CGPoint
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize { proposal.replacingUnspecifiedDimensions() }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for view in subviews {
+            let size = view.sizeThatFits(ProposedViewSize(width: bounds.width - 32, height: nil))
+            let x = min(max(place.x, size.width / 2 + 12), bounds.width - size.width / 2 - 12)
+            view.place(at: CGPoint(x: bounds.minX + x, y: bounds.minY + place.y), anchor: .center, proposal: ProposedViewSize(size))
+        }
     }
 }
 

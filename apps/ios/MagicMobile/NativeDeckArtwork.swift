@@ -188,6 +188,14 @@ actor NativeDeckArtwork {
             }
         }
     }
+    /// Saves a few cards' large pictures before the page that shows them, one at a time. Only with live images on.
+    func saveAhead(_ names: [String]) async {
+        guard UserDefaults.standard.bool(forKey: NativeArtworkPreference.key) else { return }
+        for name in names {
+            guard !Task.isCancelled else { return }
+            _ = try? await imageData(name: name, variant: .inspection, allowNetwork: true)
+        }
+    }
     /// Scryfall's image route for a card name; a double-faced card's reverse face asks its front for `face=back`.
     private func nameRequest(_ name: String, variant: Variant) async throws -> URLRequest {
         if let front = await frontFaceOfReverse(name) { return try Self.request(name: front, variant: variant, back: true) }

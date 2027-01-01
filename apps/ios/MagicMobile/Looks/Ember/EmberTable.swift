@@ -18,11 +18,13 @@ struct EmberTable: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let size = proxy.size
+            let size = proxy.size, wide = size.width > size.height, line = EmberSeam.line(model.seam, wide: wide)
+            // On its side the candle stands under the camera's cutout and over your portrait.
+            let candle = size.height * (wide ? 0.755 : 697 / 844)
             ZStack(alignment: .topLeading) {
                 EmberRoom(size: size)
-                waiting(size)
-                EmberLights(seam: EmberSeam.line(model.seam), width: size.width, candle: CGPoint(x: size.width * 36 / 390, y: size.height * 697 / 844), moves: moves)
+                waiting(size, line)
+                EmberLights(seam: line, width: size.width, high: wide ? size.height * 0.11 : size.width * 110 / 390, unit: wide ? size.height / 640 : size.width / 390, candle: candle, moves: moves)
                     .frame(width: size.width, height: size.height)
             }
             .frame(width: size.width, height: size.height, alignment: .topLeading).clipped()
@@ -32,8 +34,8 @@ struct EmberTable: View {
     }
 
     /// The half that waits lies a little darker.
-    private func waiting(_ size: CGSize) -> some View {
-        let seam = size.height > 0 ? EmberSeam.line(model.seam) / size.height : 0.43
+    private func waiting(_ size: CGSize, _ line: CGFloat) -> some View {
+        let seam = size.height > 0 ? line / size.height : 0.43
         func shade(_ top: Bool) -> some View {
             LinearGradient(stops: [.init(color: Color(hex: 0x05030A, opacity: top ? 0.24 : 0), location: max(0, seam - 0.08)), .init(color: Color(hex: 0x05030A, opacity: top ? 0 : 0.2), location: min(1, seam + 0.08))],
                            startPoint: .top, endPoint: .bottom)
@@ -46,32 +48,42 @@ struct EmberTable: View {
     }
 }
 
-/// The painted table, as wide as the screen with the fire at its head; a tall screen shows it a little larger.
+/// The painted table, as wide as the screen with the fire at its head; a tall screen shows it a little larger. The phone on its side has a
+/// painting of its own.
 struct EmberRoom: View {
     let size: CGSize
     var picture = "ember-table"
 
     var body: some View {
-        let high = max(size.height, size.width * 1848 / 854), wide = high * 854 / 1848
-        Image(picture).resizable().frame(width: wide, height: high).offset(x: (size.width - wide) / 2)
-            .frame(width: size.width, height: size.height, alignment: .topLeading).clipped()
+        if size.width > size.height {
+            Image("ember-table-wide").resizable().frame(width: size.width, height: size.height)
+        } else {
+            let high = max(size.height, size.width * 1848 / 854), wide = high * 854 / 1848
+            Image(picture).resizable().frame(width: wide, height: high).offset(x: (size.width - wide) / 2)
+                .frame(width: size.width, height: size.height, alignment: .topLeading).clipped()
+        }
     }
 }
 
 enum EmberSeam {
-    /// The buttons stand in the middle row; the light runs along its upper edge.
-    static func line(_ middle: CGFloat) -> CGFloat { middle - 23 }
+    /// The buttons stand in the middle row; the light runs along its upper edge. On its side there are none, and it runs right between the fields.
+    static func line(_ middle: CGFloat, wide: Bool = false) -> CGFloat { wide ? middle : middle - 23 }
 }
 
 /// The seam and the candle as plain layers: the system's own compositor moves them, a few steps a second, and no view is drawn again.
 struct EmberLights: UIViewRepresentable {
     let seam: CGFloat
     let width: CGFloat
-    var candle: CGPoint? = nil
+    /// How high the seam's light is: lower on its side, where the fields lie closer.
+    let high: CGFloat
+    /// How large the candle is drawn, against a phone 390 wide.
+    let unit: CGFloat
+    /// Where its middle is; it is painted to stand at the screen's left edge, which cuts it. Nil without one.
+    var candle: CGFloat? = nil
     let moves: Bool
 
     func makeUIView(context: Context) -> EmberLightsView { EmberLightsView() }
-    func updateUIView(_ view: EmberLightsView, context: Context) { view.show(seam: seam, width: width, candle: candle, moves: moves) }
+    func updateUIView(_ view: EmberLightsView, context: Context) { view.show(seam: seam, width: width, high: high, unit: unit, candle: candle, moves: moves) }
 }
 
 final class EmberLightsView: UIView {
@@ -99,16 +111,17 @@ final class EmberLightsView: UIView {
     }
     required init?(coder: NSCoder) { nil }
 
-    func show(seam line: CGFloat, width: CGFloat, candle place: CGPoint?, moves: Bool) {
+    func show(seam line: CGFloat, width: CGFloat, high: CGFloat, unit: CGFloat, candle middle: CGFloat?, moves: Bool) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        let wide = width * 430 / 390, high = wide * 110 / 430
+        let wide = width * 430 / 390
         for seam in seams { seam.frame = CGRect(x: (width - wide) / 2, y: line - high / 2, width: wide, height: high) }
-        candle.isHidden = place == nil; glow.isHidden = place == nil
-        if let place {
-            let high: CGFloat = 102 * width / 390, wide = high * 138 / 312
-            candle.frame = CGRect(x: place.x - wide / 2, y: place.y - high / 2, width: wide, height: high)
-            glow.frame = CGRect(x: place.x - 62, y: place.y - high * 0.42 - 62, width: 124, height: 124)
+        candle.isHidden = middle == nil; glow.isHidden = middle == nil
+        if let middle {
+            let high = 102 * unit, wide = high * 138 / 312, light = 124 * unit
+            candle.frame = CGRect(x: 0, y: middle - high / 2, width: wide, height: high)
+            // Round the flame.
+            glow.frame = CGRect(x: wide * 0.16 - light / 2, y: middle - high * 0.3 - light / 2, width: light, height: light)
         }
         CATransaction.commit()
         if moves != moving || (moves && seams[0].animation(forKey: "seam") == nil) { moving = moves; animate() }

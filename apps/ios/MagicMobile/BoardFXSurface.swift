@@ -27,6 +27,8 @@ struct BoardFXSurface {
     var shade = Color.black
     var flare = BoardFXPainter.gold
     var title: (CGFloat) -> Font = { ArenaMenuStyle.font($0, .bold) }
+    /// A commander's name in letters of the look's own making, at a size. Nil: the face above, in the light above.
+    var name: ((String, CGFloat) -> AnyView)?
 
     /// Today's Arena board, and what any look starts from.
     @MainActor static func today(theme: ArenaTableTheme = .walnut, cardFrames: Bool = false) -> BoardFXSurface {

@@ -290,7 +290,7 @@ struct EmotePicker: View {
     private var today: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("QUICK CHAT")
-                .font(ArenaMenuStyle.label(11, .black)).tracking(1.6)
+                .font(ArenaMenuStyle.label(.plate(11), .black)).tracking(1.6)
                 .foregroundStyle(MagicPalette.antiqueGold)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
                 ForEach(GameEmote.allCases) { emote in
@@ -347,7 +347,7 @@ struct TableChatButton: View {
                     .overlay(alignment: .topTrailing) {
                         if center.unread > 0 {
                             Text(center.unread > 99 ? "99+" : "\(center.unread)")
-                                .font(ArenaMenuStyle.label(10, .black)).monospacedDigit()
+                                .font(ArenaMenuStyle.label(.plate(10), .black)).monospacedDigit()
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 5).frame(minWidth: 18, minHeight: 18)
                                 .background(MagicPalette.oxblood, in: Capsule())
@@ -481,7 +481,7 @@ struct TableChatPanel: View {
                 }
                 .padding(.horizontal, 14).padding(.vertical, 9)
                 .background(LookRow(state: line.isLocal ? .chosen : .plain))
-                if reported.contains(line.id) { Text("Reported").font(ArenaMenuStyle.font(12, .regular)).foregroundStyle(ArenaMenuStyle.dim) }
+                if reported.contains(line.id) { Text("Reported").font(ArenaMenuStyle.font(.plate(12), .regular)).foregroundStyle(ArenaMenuStyle.dim) }
             }
             .frame(maxWidth: .infinity, alignment: line.isLocal ? .trailing : .leading).contentShape(Rectangle())
         }

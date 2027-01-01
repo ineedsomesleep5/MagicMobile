@@ -22,6 +22,8 @@ enum GuidedGameText {
     static let turnOff = "Turn off tips"
     /// The welcome on the first launch: the guided game, the slideshow, or neither.
     static let welcomeTitle = "Welcome to the tavern"
+    /// Of a look that is no tavern.
+    static let plainWelcomeTitle = "Welcome to MagicMobile"
     static let welcomeBody = "New to Magic or to MagicMobile? Learn by playing, one short lesson at a time."
     static let readHowToPlay = "Read How to Play"
     static let skip = "I know Magic"

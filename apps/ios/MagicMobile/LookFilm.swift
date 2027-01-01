@@ -18,11 +18,54 @@ enum LookFilm {
         ("question", 1.0), ("question-close", 0.8), ("friends", 1.1), ("friends-close", 0.8),
     ]
 
-    static func step(_ index: String) { print("MMSCENE \(Date().timeIntervalSince1970) \(index)") }
+    @MainActor static func step(_ index: String) {
+        print("MMSCENE \(Date().timeIntervalSince1970) \(index)")
+        if let number = Int(index) { mark(number) }
+    }
 
-    static func warmup() async throws {
+    @MainActor private static var speck: UIWindow?
+
+    /// The step as a speck of colour in the bottom corner, over every sheet (board_motion_steps.py reads it): a recording's own clock drifts.
+    @MainActor private static func mark(_ step: Int) {
+        if speck == nil, let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first {
+            let window = UIWindow(windowScene: scene), bounds = scene.coordinateSpace.bounds
+            window.frame = CGRect(x: 0, y: bounds.height - 6, width: 6, height: 6)
+            window.windowLevel = .alert + 1
+            window.isUserInteractionEnabled = false
+            window.isHidden = false
+            speck = window
+        }
+        let colors: [(CGFloat, CGFloat, CGFloat)] = [(255, 59, 48), (52, 199, 89), (0, 122, 255), (255, 204, 0), (175, 82, 222), (50, 173, 230)]
+        let (red, green, blue) = colors[step % 6]
+        speck?.backgroundColor = UIColor(red: red / 255, green: green / 255, blue: blue / 255, alpha: 1)
+    }
+
+    /// Prints `MMSTALL <unix time> <seconds>` when the app itself drew nothing for a while; a film that stops without one stopped in the recorder.
+    @MainActor private final class Pulse {
+        static var running: Pulse?
+        private var last = CACurrentMediaTime()
+        private var link: CADisplayLink?
+        init() { link = CADisplayLink(target: self, selector: #selector(beat)); link?.add(to: .main, forMode: .common) }
+        @objc private func beat() {
+            let now = CACurrentMediaTime()
+            if now - last > 0.4 { print("MMSTALL \(Date().timeIntervalSince1970) \(String(format: "%.2f", now - last))") }
+            last = now
+        }
+    }
+
+    /// A busy Mac can take a minute to start its recorder, so the recorder says when it runs (board_motion_record.sh); by hand a scene starts after four seconds.
+    private static let go = "com.calebfeliciano.magicmobile.film"
+    @MainActor private static var filming = false
+
+    @MainActor static func warmup() async throws {
         setvbuf(stdout, nil, _IOLBF, 0)
-        try await Task.sleep(for: .seconds(ProcessInfo.processInfo.environment["MAGICMOBILE_BOARD_FX_WARMUP"].flatMap(Double.init) ?? 4))
+        guard let longest = ProcessInfo.processInfo.environment["MAGICMOBILE_BOARD_FX_WARMUP"].flatMap(Double.init) else { return try await Task.sleep(for: .seconds(4)) }
+        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), nil, { _, _, _, _, _ in Task { @MainActor in LookFilm.filming = true } },
+                                        go as CFString, nil, .deliverImmediately)
+        print("MMREADY")
+        let end = Date().addingTimeInterval(longest)
+        while !filming, Date() < end { try await Task.sleep(for: .milliseconds(100)) }
+        Pulse.running = Pulse()
     }
 }
 
@@ -107,6 +150,13 @@ struct LookFilmMoment: View {
     }
 
     var body: some View {
+        // A new rank, an award and a reward come over the menus, where a light look has its day.
+        let _ = [.up, .down, .award, .reward].contains(moment) ? LookSkin.use(.stored) : ()
+        // As the board hands it on (NativeGameView).
+        scene.environment(\.look, LookSkin.look)
+    }
+
+    @ViewBuilder private var scene: some View {
         switch moment {
         case .versus: VersusIntroOverlay(you: Self.you, opponents: [Self.others[0]]) {}
         case .table: VersusIntroOverlay(you: Self.you, opponents: Self.others) {}

@@ -113,12 +113,14 @@ struct LookPlayStage: View {
     let model: LookStageModel
     let size: CGSize
     let top: CGFloat
+    /// The page's back button stands on it (not while a match is being looked for).
+    var back = true
 
     var body: some View {
         Group {
             switch LookSkin.look {
             case .ink: InkStage(model: model, size: size, top: top)
-            case .arcana: ArcanaStage(model: model, size: size, top: top)
+            case .arcana: ArcanaStage(model: model, size: size, top: top, back: back)
             case .tavern: InnStage(model: model, size: size, top: top)
             case .observatory: ObservatoryStage(model: model, size: size, top: top)
             case .ember: EmberStage(model: model, size: size, top: top)

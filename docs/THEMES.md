@@ -71,7 +71,7 @@ chosen), headlines in leaning white metal with dots in their foot, one yellow sl
   where heads mostly are) so that VS, every name and every player's line miss it; VS moves along the cut if the middle has a face. Upright against one it reads name, face, VS, face, name. The head is about a third of what shows between name and VS, never closer than 1.7 points a pixel: the picture round it stays a picture. A light background sinks towards pink above, teal below, so the figure is the brightest thing. `EmberLikeness` makes each picture ready once, off the main
   thread (about 0.1 s on a Mac): grain out, lifted by its face's own light, never white and never black, shadows teal on your side and plum on theirs. A good
   cut-out comes forward, gets a thin cyan or magenta line on the side of the lightning and may reach over it; without one the page is the same page. Two or three opponents are slanted slices. `ember-clash` shows in the far corners only.
-- Its paintings are ours: `scripts/looks/ember_table.swift` makes the table, the seam and the candle; `ember-night` and `ember-clash` are the designer's (Codex).
+- Its paintings are ours: `scripts/looks/ember_table.swift` makes the table, the seam and the candle; `ember-night`, `ember-clash` and `ember-table-wide` are the designer's (Codex; the wide table's prompt is `side-table/ember.txt`).
 
 ## How a look is built on iOS (2026-12-31)
 
@@ -115,6 +115,9 @@ its drawing never goes through the parts below.
 - The draft's packs are the live 3D packs in every look (`LookPackStage`); a look draws only the stage under them.
 - In a game the looks show the printed card wherever a card is read as one, with the cost down its left edge in the hand (`LookCostStrip`). What the
   table wants from you stands in the phase's place (`LookCaption`), never over a card.
-- Sideways the board still draws today's table in every look.
+- With the phone on its side every look keeps its own board (`ArenaLayout.lookLandscape`): two fields over each other, lands whole under the creatures
+  (`BoardField.Rules.sideways`), the phase and the buttons in a column at the right under the stack, and a table painted for it (`<look>-table-wide`, its seam at 47.5 % of
+  the height; Arcana's moon and sun lie where the layout has the portraits). Paintings and the script that cuts them: `~/Documents/MagicMobile-looks/side-table`. Ember's has the hearth
+  at the far left, where nothing of the layout stands; its seam runs right between the fields and its candle stands on the screen's left edge under the camera's cutout, both as live layers.
 - Pictures of every look in the real app: push to `ci/screens/looks` (`LookTourUITests`).
 

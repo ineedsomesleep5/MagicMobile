@@ -50,7 +50,7 @@ struct ArenaCastPlate: View {
                     Spacer(minLength: 0)
                     standing(seat.standing).fixedSize()
                 }
-                .font(ArenaMenuStyle.font(10.5, .semibold))
+                .font(ArenaMenuStyle.font(.plate(10.5), .semibold))
                 .foregroundStyle(seat.standing.holds ? Color.white : ArenaGlass.text.opacity(0.6))
             }
         }
@@ -138,7 +138,7 @@ struct ArenaActionStrip: View {
                 .shadow(color: shown.tint, radius: 4)
                 .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
             Text(shown.text)
-                .font(ArenaMenuStyle.font(12, .semibold))
+                .font(ArenaMenuStyle.font(.plate(12), .semibold))
                 .foregroundStyle(ArenaGlass.text.opacity(0.95))
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)

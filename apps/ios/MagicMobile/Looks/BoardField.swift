@@ -36,11 +36,16 @@ struct BoardField: Equatable {
         var landPeek: CGFloat = 24
         var rowGap: CGFloat = 4
         var widestGap: CGFloat = 14
+        /// The creatures and what stands beside them keep together in the middle, at most this far apart. Nil shares the row out between them.
+        var beside: CGFloat?
+
+        /// The phone on its side: one row of creatures and the lands whole under them, large enough to read.
+        static let sideways = Rules(largest: 76, smallest: 54, largestLand: 58, smallestLand: 46, landShow: 34, beside: 22)
 
         func scaled(_ factor: CGFloat) -> Rules {
             Rules(largest: largest * factor, smallest: smallest * factor, largestLand: largestLand * factor,
                   smallestLand: smallestLand * factor, landShow: landShow * factor, landPeek: landPeek * factor,
-                  rowGap: rowGap * factor, widestGap: widestGap * factor)
+                  rowGap: rowGap * factor, widestGap: widestGap * factor, beside: beside.map { $0 * factor })
         }
     }
 
@@ -91,8 +96,9 @@ struct BoardField: Equatable {
 
     private static func plans(creatures: [CGFloat], others: [CGFloat], lands: [CGFloat], size: CGSize, rules: Rules) -> [Plan] {
         var found: [Plan] = []
-        let creatureRows = creatures.isEmpty ? [0] : creatures.count > 1 ? [1, 2] : [1]
-        let otherRows = others.isEmpty ? [0] : others.count > 1 ? [1, 2] : [1]
+        /// A third row once two of six are full.
+        func rows(_ cards: [CGFloat]) -> [Int] { cards.isEmpty ? [0] : cards.count > 12 ? [1, 2, 3] : cards.count > 1 ? [1, 2] : [1] }
+        let creatureRows = rows(creatures), otherRows = rows(others)
         for c in creatureRows {
             for o in otherRows where c + o <= rowLimit {
                 for shared in [false, true] where !shared || (o == 1 && !lands.isEmpty) {
@@ -284,10 +290,10 @@ struct BoardField: Equatable {
         if let creature = plan.creature {
             let height = heights[0]
             if plan.merged, let other = plan.other {
-                let free = max(0, region.width - creature.width - other.width)
-                lanes.append(lane(.creatures, creature, depth: 0, height: height, x: region.minX, width: creature.width + free / 2, side: .center))
-                lanes.append(lane(.others, other, depth: 0, height: other.height, x: region.minX + creature.width + free / 2,
-                                  width: other.width + free / 2, side: .center))
+                let free = max(0, region.width - creature.width - other.width), apart = rules.beside.map { min($0, free) }
+                let lead = creature.width + (free - (apart ?? 0)) / 2, tail = other.width + (free - (apart ?? 0)) / 2
+                lanes.append(lane(.creatures, creature, depth: 0, height: height, x: region.minX, width: lead, side: apart == nil ? .center : .trailing))
+                lanes.append(lane(.others, other, depth: 0, height: other.height, x: region.maxX - tail, width: tail, side: apart == nil ? .center : .leading))
             } else {
                 lanes.append(lane(.creatures, creature, depth: 0, height: height, x: region.minX, width: region.width, side: .center))
             }

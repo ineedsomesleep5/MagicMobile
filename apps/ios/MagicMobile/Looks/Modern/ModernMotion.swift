@@ -34,9 +34,38 @@ struct ModernVersus: View {
     private var leaving: Bool { model.phase >= 3 }
 
     var body: some View {
+        Group { if size.width > size.height { sideways } else { upright } }
+            .animation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.5), value: came)
+            .animation(.timingCurve(0.5, 0, 0.8, 0.4, duration: 0.26), value: leaving)
+            .frame(width: size.width, height: size.height, alignment: .topLeading)
+            .clipped()
+    }
+
+    /// The phone on its side: a double page. The line stands in the fold, both pictures come out from behind it and run off the page, and the
+    /// names have the white space at the foot.
+    private var sideways: some View {
+        let w = size.width, many = model.opponents.count > 1, foot = max(model.insets.bottom, 14), margin = max(model.insets.leading, model.insets.trailing, 20) + 4
+        let fold = many ? w * 0.42 : w / 2, high = size.height - foot - 74, theirs = w - fold - 1, gone = !came || leaving
+        return ZStack(alignment: .topLeading) {
+            ModernStyle.ground.opacity(leaving ? 0 : 1)
+            picture(model.you, height: high, fade: .bottom).frame(width: fold - 1, height: high).offset(x: gone ? fold : 0).clipped()
+            HStack(spacing: 2) { ForEach(model.opponents) { picture($0, height: high, fade: .bottom) } }
+                .frame(width: theirs, height: high).offset(x: gone ? -theirs : 0).clipped().offset(x: fold + 1)
+            name(model.you, size: 46, centred: false).frame(width: fold - margin - 24, height: 74, alignment: .topLeading).offset(x: margin, y: high)
+            if many {
+                HStack(alignment: .top, spacing: 2) { ForEach(model.opponents) { name($0, size: 23, centred: true).padding(.horizontal, 7).frame(maxWidth: .infinity) } }
+                    .frame(width: theirs, height: 74, alignment: .top).offset(x: fold + 1, y: high + 6)
+            } else if let one = model.opponents.first {
+                name(one, size: 46, centred: false).frame(width: theirs - margin - 24, height: 74, alignment: .topLeading).offset(x: fold + 26, y: high)
+            }
+            rule(size.height, stands: true).rotationEffect(.degrees(90)).frame(width: 30, height: size.height).offset(x: fold - 15)
+        }
+    }
+
+    private var upright: some View {
         let middle = size.height / 2, top = max(model.insets.top, 20), foot = max(model.insets.bottom, 14), many = model.opponents.count > 1
         let head: CGFloat = top + (many ? 62 : 90), end: CGFloat = foot + 90
-        ZStack(alignment: .topLeading) {
+        return ZStack(alignment: .topLeading) {
             ModernStyle.ground.opacity(leaving ? 0 : 1)
             HStack(spacing: 2) { ForEach(model.opponents) { picture($0, height: middle - 1 - head, fade: .top) } }
                 .frame(width: size.width, height: middle - 1 - head)
@@ -45,18 +74,14 @@ struct ModernVersus: View {
                 .frame(width: size.width, height: size.height - end - middle - 1)
                 .offset(y: came && !leaving ? 0 : -(size.height - end - middle)).clipped().offset(y: middle + 1)
             if many {
-                HStack(alignment: .bottom, spacing: 2) { ForEach(model.opponents) { name($0, size: 21, centred: true).frame(maxWidth: .infinity) } }
+                HStack(alignment: .bottom, spacing: 2) { ForEach(model.opponents) { name($0, size: 21, centred: true).padding(.horizontal, 7).frame(maxWidth: .infinity) } }
                     .frame(width: size.width, height: 56, alignment: .bottom).offset(y: top)
             } else if let one = model.opponents.first {
                 name(one, size: 50, centred: false).padding(.horizontal, 20).frame(width: size.width, height: 84, alignment: .bottomLeading).offset(y: top)
             }
             name(model.you, size: 50, centred: false).padding(.horizontal, 20).frame(width: size.width, height: 84, alignment: .topLeading).offset(y: size.height - end + 4)
-            rule.offset(y: middle - 15)
+            rule(size.width).offset(y: middle - 15)
         }
-        .animation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.5), value: came)
-        .animation(.timingCurve(0.5, 0, 0.8, 0.4, duration: 0.26), value: leaving)
-        .frame(width: size.width, height: size.height, alignment: .topLeading)
-        .clipped()
     }
 
     private func picture(_ seat: LookVersusModel.Seat, height: CGFloat, fade: UnitPoint) -> some View {
@@ -68,12 +93,13 @@ struct ModernVersus: View {
     }
 
     private func name(_ seat: LookVersusModel.Seat, size: CGFloat, centred: Bool) -> some View {
-        VStack(alignment: centred ? .center : .leading, spacing: 0) {
-            if !seat.mine { player(seat, small: centred) }
+        let under = seat.mine || self.size.width > self.size.height
+        return VStack(alignment: centred ? .center : .leading, spacing: 0) {
+            if !under { player(seat, small: centred) }
             Group {
                 if met { LookBigWord(text: seat.title, delay: seat.mine ? 0.1 : 0, pace: 1.3) { title(seat.title, size) } } else { title(seat.title, size).opacity(0) }
             }
-            if seat.mine { player(seat, small: false) }
+            if under { player(seat, small: centred) }
         }
         .opacity(leaving ? 0 : 1)
     }
@@ -93,13 +119,13 @@ struct ModernVersus: View {
         }
     }
 
-    private var rule: some View {
+    private func rule(_ long: CGFloat, stands: Bool = false) -> some View {
         HStack(spacing: 12) {
             ModernStyle.gold.frame(height: 1.5).scaleEffect(x: came && !leaving ? 1 : 0, anchor: .leading)
-            Text(verbatim: "vs").font(ModernStyle.font(.serif(.bold), size: 25)).italic().foregroundStyle(ModernStyle.gold).fixedSize().opacity(met && !leaving ? 1 : 0).offset(y: -3)
+            Text(verbatim: "vs").font(ModernStyle.font(.serif(.bold), size: 25)).italic().foregroundStyle(ModernStyle.gold).fixedSize().offset(y: -3).rotationEffect(.degrees(stands ? -90 : 0)).opacity(met && !leaving ? 1 : 0)
             ModernStyle.gold.frame(height: 1.5).scaleEffect(x: came && !leaving ? 1 : 0, anchor: .trailing)
         }
-        .frame(width: size.width, height: 30)
+        .frame(width: long, height: 30)
         .background { ModernStyle.ground.frame(width: 56, height: 30).opacity(met && !leaving ? 1 : 0) }
     }
 }
@@ -130,14 +156,14 @@ struct ModernMomentGround: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let w = proxy.size.width, y = proxy.size.height * model.middle, landed = model.landed || reduceMotion, won = model.kind == .rise, ring = min(w * 0.76, 330)
+            let u = LookMomentModel.unit(proxy.size), spot = model.spot(in: proxy.size), landed = model.landed || reduceMotion, won = model.kind == .rise, ring = u * 0.76
             ZStack {
                 ModernStyle.ground
-                RadialGradient(colors: [model.tint.opacity(won ? 0.34 : 0.10), model.tint.opacity(won ? 0.10 : 0.03), .clear], center: .center, startRadius: 0, endRadius: w * 0.8)
-                    .frame(width: w * 1.6, height: w * 1.6).position(x: w / 2, y: y).opacity(landed ? 1 : 0).animation(.easeOut(duration: 0.5), value: model.landed)
+                RadialGradient(colors: [model.tint.opacity(won ? 0.34 : 0.10), model.tint.opacity(won ? 0.10 : 0.03), .clear], center: .center, startRadius: 0, endRadius: u * 0.8)
+                    .frame(width: u * 1.6, height: u * 1.6).position(spot).opacity(landed ? 1 : 0).animation(.easeOut(duration: 0.5), value: model.landed)
                 if won {
                     Circle().trim(from: 0, to: landed ? 1 : 0).stroke(ModernStyle.gold.opacity(0.9), lineWidth: 1.5).rotationEffect(.degrees(-90))
-                        .frame(width: ring, height: ring).position(x: w / 2, y: y)
+                        .frame(width: ring, height: ring).position(spot)
                         .animation(reduceMotion ? nil : .timingCurve(0.3, 0, 0.1, 1, duration: 0.8), value: model.landed)
                 }
             }

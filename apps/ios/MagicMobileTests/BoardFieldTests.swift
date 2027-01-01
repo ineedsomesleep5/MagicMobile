@@ -45,11 +45,34 @@ final class BoardFieldTests: XCTestCase {
         XCTAssertFalse(creatures.slides)
     }
 
+    func testEighteenCreaturesStandInThreeRowsOfSix() throws {
+        for (region, seam) in [(yours, BoardField.Seam.top), (theirs, .bottom)] {
+            let creatures = try lane(.creatures, BoardField.lanes(in: region, seam: seam, creatures: ones(18), others: [], lands: ones(14)))
+            XCTAssertEqual(creatures.rows, 3)
+            XCTAssertFalse(creatures.slides)
+            XCTAssertGreaterThan(creatures.card.width, 53)
+        }
+        XCTAssertEqual(ArenaRowFit.split(Array(1...14), count: 3), [[1, 2, 3, 4, 5], [6, 7, 8, 9, 10], [11, 12, 13, 14]])
+        XCTAssertEqual(ArenaRowFit.split([1, 2], count: 3), [[1], [2]])
+        XCTAssertEqual(ArenaRowFit.split([Int](), count: 2), [[]])
+    }
+
     func testABiggerSideSlidesAndCutsItsLastCard() throws {
         let creatures = try lane(.creatures, BoardField.lanes(in: yours, seam: .top, creatures: ones(20), others: ones(9), lands: ones(9)))
         XCTAssertTrue(creatures.slides)
         let across = (390 - BoardField.padding) / (creatures.card.width + BoardField.spacing)
         XCTAssertEqual(across.truncatingRemainder(dividingBy: 1), 0.5, accuracy: 0.25, "the last card in view is cut")
+    }
+
+    /// With the phone on its side one creature and one artifact stand together in the middle, not at the two ends of a wide field.
+    func testSidewaysTheRowKeepsTogetherInTheMiddle() throws {
+        let field = CGRect(x: 76, y: 214, width: 614, height: 148)
+        let lanes = BoardField.lanes(in: field, seam: .top, creatures: [1], others: [1], lands: [1, 1, 1, 1], rules: .sideways)
+        let creature = try XCTUnwrap(lanes.first { $0.kind == .creatures }), other = try XCTUnwrap(lanes.first { $0.kind == .others })
+        let left = creature.rect.maxX - BoardField.padding - creature.card.width, right = other.rect.minX + BoardField.padding + other.card.width
+        XCTAssertEqual((left + right) / 2, field.midX, accuracy: 0.5)
+        XCTAssertLessThanOrEqual(other.rect.minX - creature.rect.maxX, 22.5)
+        XCTAssertEqual(try XCTUnwrap(lanes.first { $0.kind == .lands }).behind, 0, "the lands show whole")
     }
 
     func testAnEmptySideAndOnlyLands() throws {

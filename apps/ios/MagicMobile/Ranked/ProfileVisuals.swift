@@ -50,13 +50,13 @@ struct ProfileChip: View {
     var body: some View {
         Button { GameAudio.shared.play(.uiTap); action() } label: {
             HStack(alignment: .firstTextBaseline, spacing: 5) {
-                Text(title).font(ArenaMenuStyle.font(15, .semibold))
+                if LookSkin.look == .today { Text(title).font(ArenaMenuStyle.font(15, .semibold)) } else { LookWord(title: title, on: selected, size: 16) }
                 if let detail { Text(detail).font(ArenaMenuStyle.font(13, .medium)).monospacedDigit().opacity(0.8) }
             }
             .foregroundStyle(selected ? ArenaMenuStyle.bright : ArenaMenuStyle.dim)
             .lineLimit(1).fixedSize()
             .padding(.bottom, 5)
-            .overlay(alignment: .bottom) { Capsule().fill(selected ? ArenaMenuStyle.emberWord : .clear).frame(height: 2.5) }
+            .overlay(alignment: .bottom) { if LookSkin.look == .today { Capsule().fill(selected ? ArenaMenuStyle.emberWord : .clear).frame(height: 2.5) } }
             .frame(minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(BrandPressStyle())
@@ -207,7 +207,7 @@ struct WeeklyBars: View {
             .clipShape(UnevenRoundedRectangle(topLeadingRadius: 5, topTrailingRadius: 5, style: .continuous))
             Rectangle().fill(ArenaMenuStyle.veil(0.14)).frame(height: 1).padding(.horizontal, -4).padding(.bottom, 7)
             Text(week.start.formatted(Date.FormatStyle(timeZone: Self.utc).month(.abbreviated).day()))
-                .font(ArenaMenuStyle.font(11, .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1).minimumScaleFactor(0.7)
+                .font(ArenaMenuStyle.small(11, .medium)).foregroundStyle(ArenaMenuStyle.dim).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
@@ -335,14 +335,14 @@ struct CommanderTiles: View {
     private func tile(_ share: ProfileSummary.Share) -> some View {
         ZStack(alignment: .bottomLeading) {
             ArenaArt(name: share.id, focus: 0.2)
-            LinearGradient(stops: [.init(color: .clear, location: 0.25), .init(color: ArenaGlass.ground.opacity(0.95), location: 0.95)], startPoint: .top, endPoint: .bottom)
+            LinearGradient(stops: [.init(color: .clear, location: 0.25), .init(color: ArenaMenuStyle.captionShade, location: 0.95)], startPoint: .top, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 1) {
-                Text(share.id).font(ArenaMenuStyle.title(16)).foregroundStyle(ArenaMenuStyle.text).lineLimit(2).minimumScaleFactor(0.8)
+                Text(share.id).font(ArenaMenuStyle.title(16)).foregroundStyle(ArenaMenuStyle.caption).lineLimit(2).minimumScaleFactor(0.8)
                     .multilineTextAlignment(.leading)
                 Text(String(localized: "\(share.games) games · \(Int((share.winRate * 100).rounded()))% won"))
-                    .font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(ArenaMenuStyle.gold).lineLimit(1).minimumScaleFactor(0.8)
+                    .font(ArenaMenuStyle.font(13, .semibold)).foregroundStyle(LookSkin.current.light ? ArenaMenuStyle.caption.opacity(0.88) : ArenaMenuStyle.gold).lineLimit(1).minimumScaleFactor(0.8)
             }
-            .shadow(color: ArenaMenuStyle.shade, radius: 3).padding(10)
+            .shadow(color: LookSkin.current.light ? .black.opacity(0.6) : ArenaMenuStyle.shade, radius: 3).padding(10)
         }
         .frame(height: 124)
         .clipShape(LookPicture(radius: 14))
