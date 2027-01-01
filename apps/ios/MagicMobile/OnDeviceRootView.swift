@@ -1577,8 +1577,8 @@ struct OnDeviceRootView: View {
                 .padding(.top, showDraft || compact && (isHome || isRoom || isProfile) ? 0 : ArenaMenuStyle.barHeight + (compact && innerPage != nil && LookSkin.look != .today ? 16 : 0))
                 .padding(.bottom, compact && !isRoom && !showDraft ? ArenaBottomBar.height : 0)
                 .environment(\.arenaMenuBackdrop, true)
-                // Only the room shows behind the Play panel, darkened.
-                .opacity(playPanel ? 0 : 1)
+                // Only the room shows behind the Play panel, darkened, and VoiceOver doesn't read what nobody sees.
+                .opacity(playPanel ? 0 : 1).accessibilityHidden(playPanel)
                 if playPanel {
                     // Tables is a page like the others: the foot bar stays. Setting up a game has the whole screen.
                     ArenaPlayPanel(model: playModel, compact: compact)

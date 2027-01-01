@@ -120,10 +120,10 @@ final class LookTourUITests: XCTestCase {
             capture("\(look) page play after choosing")
         case "play-tables":
             // Tables opens over Home with a head of its own: its gear is there, and a touch on it opens Settings. Home's own gear may still be
-            // under the page; the one in front is the last of them.
+            // under the page; the one in front can be touched.
             let gears = app.buttons.matching(identifier: "menu.settings")
             guard gears.firstMatch.waitForExistence(timeout: 5) else { tree("\(look) play-tables"); return XCTFail("\(look): Tables has its head") }
-            let gear = gears.element(boundBy: gears.count - 1)
+            let gear = gears.allElementsBoundByIndex.last { $0.isHittable } ?? gears.element(boundBy: gears.count - 1)
             if !gear.isHittable { tree("\(look) play-tables") }
             touch(gear)
             XCTAssertTrue(app.buttons["settings.close"].waitForExistence(timeout: 6), "\(look): the gear over Tables opens Settings")
@@ -157,6 +157,8 @@ final class LookTourUITests: XCTestCase {
         ])
         app.launchEnvironment.removeValue(forKey: "MAGICMOBILE_FORCE_CARD_PLACEHOLDERS")
         app.launchEnvironment["MAGICMOBILE_UI_TEST_SOCIAL"] = "1"
+        // Where the heads are in the pictures of this tour: Vision can't see them in the Simulator (Looks/ArtHeads.swift).
+        app.launchEnvironment["MAGICMOBILE_HEADS"] = Bundle(for: Self.self).path(forResource: "heads", ofType: "txt")
         app.launchEnvironment["MAGICMOBILE_PREVIEW_CLEAN"] = "1"
         app.launchEnvironment["MAGICMOBILE_TOUR"] = steps.map(\.step).joined(separator: ",")
         app.launch()
