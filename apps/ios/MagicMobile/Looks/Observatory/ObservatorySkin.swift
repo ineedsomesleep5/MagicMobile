@@ -85,8 +85,14 @@ struct ObservatoryGround: View {
     var body: some View {
         switch page {
         case .home:
-            // Home hangs its own scene over this.
-            ObservatoryStyle.page
+            // Upright, Home hangs its own scene over this; on its side it stands under the same sky as the other pages.
+            GeometryReader { proxy in
+                ObservatoryStyle.page
+                    .overlay(alignment: .top) {
+                        if proxy.size.width > proxy.size.height { Image("observatory-sky").resizable().frame(width: proxy.size.width, height: proxy.size.width * 844 / 390) }
+                    }
+                    .clipped()
+            }
         case .decks, .play, .tables, .ranked, .profile, .settings:
             GeometryReader { proxy in
                 ObservatoryStyle.page
