@@ -7,6 +7,15 @@ lost time to a trap, or learned how a tool or service really behaves.
 Write an entry for what the next agent would otherwise rediscover. Skip what the code, a commit
 message or another doc already makes plain. Link to that doc instead.
 
+## A modifier round the game must not branch on the look (2027-01-01)
+
+`lookProgress()` returned `self` for Classic and a styled view for every other look. It stands round the whole game, so leaving or choosing Classic in the middle of a game made a new
+`NativeGameView`: the Look panel shut, and the result's statistics and the chosen attackers were gone. The game itself went on, so nobody saw it; the touch test did, because it
+asks whether the panel still shows the new choice. Put the look inside the style (or the modifier's values), never an `if` round the content. To see a switch without a finger:
+`MAGICMOBILE_PREVIEW_PANEL=looks-ink`, with the first look stored and not pinned by `-magicmobile.look`.
+The same pictures showed the panel in the last look's frame after a switch, in every look: a modifier with equal values isn't drawn again when only `LookSkin.look` changed. What can
+be on the screen while the look changes takes `.id(look)` from the environment.
+
 ## Under a visible clock nothing can be touched (2027-01-01)
 
 Classic's gear stands at the height of the clock. A game hides the status bar, so it works there; the board fixtures did not, and iOS kept every touch on the gear for itself. The

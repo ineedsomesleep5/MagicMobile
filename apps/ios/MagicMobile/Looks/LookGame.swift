@@ -201,8 +201,13 @@ struct LookSpinner: View {
 
 /// Every `ProgressView` under it: the look's wait, or its bar where the share is known.
 struct LookProgressStyle: ProgressViewStyle {
+    /// Kept so that another look is another style, and what waits is drawn again.
+    var look = LookSkin.look
+
     func makeBody(configuration: Configuration) -> some View {
-        if let share = configuration.fractionCompleted {
+        if look == .today {
+            ProgressView(configuration)
+        } else if let share = configuration.fractionCompleted {
             VStack(alignment: .leading, spacing: 6) {
                 configuration.label
                 LookBar(share: share, tint: ArenaMenuStyle.gold).frame(height: 10)
@@ -217,10 +222,9 @@ struct LookProgressStyle: ProgressViewStyle {
 }
 
 extension View {
-    /// The look's wait and bars for everything inside; today's look keeps the system's.
-    @ViewBuilder func lookProgress() -> some View {
-        if LookSkin.look == .today { self } else { progressViewStyle(LookProgressStyle()) }
-    }
+    /// The look's wait and bars for everything inside; today's look keeps the system's. One kind of view in every look: this stands round
+    /// the whole game, and an `if` here made a new board of it when a player left or chose Classic in the middle of a game.
+    func lookProgress() -> some View { progressViewStyle(LookProgressStyle()) }
 }
 
 // MARK: The board's lights
