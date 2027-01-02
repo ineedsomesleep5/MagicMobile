@@ -38,7 +38,7 @@ struct LookPicker: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(BrandPressStyle()).disabled(locked != nil)
-                .accessibilityElement(children: .ignore).accessibilityLabel(look.title).accessibilityValue(locked.map { String(localized: "At \($0) XP on the season pass") } ?? "")
+                .accessibilityLabel(look.title).accessibilityValue(locked.map { String(localized: "At \($0) XP on the season pass") } ?? "")
                 .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton).accessibilityIdentifier("settings.look.\(look.rawValue)")
             }
         }

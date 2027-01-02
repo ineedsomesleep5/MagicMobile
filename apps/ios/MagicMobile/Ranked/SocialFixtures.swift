@@ -5,7 +5,7 @@ import Foundation
 /// without the network or an account. Never compiled into a release build.
 ///
 ///   MAGICMOBILE_UI_TEST_SOCIAL=1      a rich game history for the own profile, and a fixture account:
-///                                     friends, searchable players and public profiles instead of the server
+///                                     friends, searchable players and public profiles instead of the server; `new` has the account and no games
 ///   MAGICMOBILE_UI_TEST_OPEN=profile|friends|public:<name>|search:<text>   opens that screen at launch
 ///   MAGICMOBILE_UI_TEST_SIGNED_IN=1   the fixture account shows as signed in with Google
 ///   --deck-history-layout-ui-test     eighteen development games with detailed records (see ProfileHistoryFixture)
@@ -13,6 +13,8 @@ enum SocialFixtures {
     private static var environment: [String: String] { ProcessInfo.processInfo.environment }
 
     static var isActive: Bool { environment["MAGICMOBILE_UI_TEST_SOCIAL"] != nil }
+    /// The rich history has most of the season pass; a new player has played nothing.
+    static var hasHistory: Bool { isActive && environment["MAGICMOBILE_UI_TEST_SOCIAL"] != "new" }
 
     /// Server trophies for the shelf, one earned and one locked. MAGICMOBILE_TROPHY_ART points at local art before it's on main.
     static func trophies() -> [Award] {

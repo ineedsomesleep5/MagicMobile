@@ -351,10 +351,10 @@ final class LookTourUITests: XCTestCase {
             "-magicmobile.boardMode", "arena", "-magicmobile.draft.enabled", "YES", "-magicmobile.deckArtworkNetworkEnabled", "YES",
             "-deckStudio.cards.layout.v1", "Grid",
         ] + (pinned ? ["-magicmobile.look", look] : []))
-        // A test starts with every look open; this one with what the pass has given.
+        // A test starts with every look open; this one with what the pass has given a player who has played nothing.
         if earned { app.launchEnvironment["MAGICMOBILE_UI_TEST_LOOKS"] = "earned" } else if !pinned { app.launchEnvironment["MAGICMOBILE_UI_TEST_LOOK"] = look }
         app.launchEnvironment.removeValue(forKey: "MAGICMOBILE_FORCE_CARD_PLACEHOLDERS")
-        app.launchEnvironment["MAGICMOBILE_UI_TEST_SOCIAL"] = "1"
+        app.launchEnvironment["MAGICMOBILE_UI_TEST_SOCIAL"] = earned ? "new" : "1"
         // Where the heads are in the pictures of this tour: Vision can't see them in the Simulator (Looks/ArtHeads.swift).
         app.launchEnvironment["MAGICMOBILE_HEADS"] = Bundle(for: Self.self).path(forResource: "heads", ofType: "txt")
         app.launchEnvironment["MAGICMOBILE_PREVIEW_CLEAN"] = "1"
