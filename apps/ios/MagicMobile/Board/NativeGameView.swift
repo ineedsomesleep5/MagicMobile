@@ -1126,7 +1126,7 @@ struct NativeGameView: View {
                         ArenaPanelOverlay(isPresented: $arenaShowPhaseStops) { PhaseStopsSheet() }
                     }
                 }
-                .boardSheet(isPresented: $arenaShowLooks, arena: isArenaBoard) {
+                .boardSheet(isPresented: $arenaShowLooks, arena: isArenaBoard, fits: true) {
                     LookPanelPicker().id(LookSkin.look).tavernSheet(isTavernBoard)
                         .presentationDetents([.medium, .large])
                 }

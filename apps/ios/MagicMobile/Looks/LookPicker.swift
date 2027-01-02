@@ -2,15 +2,19 @@ import SwiftUI
 
 /// Settings' Look page: every built look as its own Home, the chosen one lit. A tap changes the whole app at once.
 struct LookPicker: View {
-    /// On a panel over the table: all of them at a glance, four to a row.
+    /// On a panel over the table: all of them at a glance, four to a row, and in one row on a phone on its side.
     var small = false
+    @Environment(\.verticalSizeClass) private var room
     @AppStorage(AppLook.key) private var stored = AppLook.defaultValue
     @Environment(\.magicReduceMotion) private var reduceMotion
 
     var body: some View {
         let chosen = AppLook.resolved(stored)
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: small ? 70 : 104, maximum: small ? 104 : 150), spacing: small ? 10 : 14)], spacing: small ? 16 : 20) {
-            ForEach(AppLook.offered()) { look in
+        let looks = AppLook.offered()
+        let columns = small ? Array(repeating: GridItem(.flexible(maximum: 104), spacing: 10), count: room == .compact ? looks.count : 4)
+            : [GridItem(.adaptive(minimum: 104, maximum: 150), spacing: 14)]
+        LazyVGrid(columns: columns, spacing: small ? 16 : 20) {
+            ForEach(looks) { look in
                 let on = look == chosen
                 Button {
                     guard !on else { return }
