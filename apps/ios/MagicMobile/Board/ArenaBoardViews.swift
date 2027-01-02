@@ -1344,6 +1344,7 @@ struct ArenaPanelOverlay<Content: View>: View {
     var fits = false
     @ViewBuilder let content: () -> Content
     @Environment(\.magicReduceMotion) private var reduceMotion
+    @Environment(\.look) private var look
 
     var body: some View {
         GeometryReader { proxy in
@@ -1361,6 +1362,8 @@ struct ArenaPanelOverlay<Content: View>: View {
                         .modifier(ArenaPanelSize(width: min(proxy.size.width - 32, landscape ? 640 : 560), height: proxy.size.height * (landscape ? 0.92 : 0.84), hugs: fits || LookSkin.look != .today))
                         .clipShape(LookSkin.look == .today ? AnyShape(RoundedRectangle(cornerRadius: 22, style: .continuous)) : LookPanel.outline(.table))
                         .modifier(ArenaGlassPanel(cornerRadius: 22, opacity: 0.96))
+                        // A look chosen on the panel itself is another panel: kept, it stood in the last look's frame.
+                        .id(look)
                         .transition(LookSkin.look == .today ? .scale(scale: 0.94).combined(with: .opacity) : .lookPanel(reduceMotion: reduceMotion))
                         .accessibilityAddTraits(.isModal)
                 }

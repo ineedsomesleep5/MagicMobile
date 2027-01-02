@@ -1457,7 +1457,13 @@ struct NativeGameView: View {
     private func attachPreviewLog<V: View>(_ content: V, source: String?) -> some View {
         #if DEBUG
         return content.modifier(PreviewLogTask(source: source, openLog: { isLogOpen = true }, openMenu: { isGameMenuOpen = true }, openPanel: { panel in
-            if panel == "looks" { arenaShowLooks = true } else if panel == "menu" { arenaCornerMenu = "game" } else { arenaPlayerCardID = panel }
+            // "looks-ink" chooses Ink two seconds later, as a tap would.
+            if panel.hasPrefix("looks") {
+                arenaShowLooks = true
+                if let next = panel.split(separator: "-").dropFirst().first {
+                    Task { try? await Task.sleep(for: .seconds(2)); UserDefaults.standard.set(String(next), forKey: AppLook.key) }
+                }
+            } else if panel == "menu" { arenaCornerMenu = "game" } else { arenaPlayerCardID = panel }
         }))
         #else
         return content
