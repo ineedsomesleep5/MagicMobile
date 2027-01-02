@@ -137,7 +137,7 @@ struct MagicMobileApp: App {
         WindowGroup {
             OrientationHostingRoot {
                 // Inside the host: its own hosting controller doesn't inherit the scene's environment.
-                rootContent.modifier(MagicReduceMotionRoot())
+                rootContent.modifier(MagicReduceMotionRoot()).modifier(NoSystemScrollBlur())
             }
             // The UIKit host owns the real safe-area insets. Let its surface
             // reach the window edges instead of clipping it to SwiftUI's inset.
@@ -571,5 +571,13 @@ private struct NameGate: View {
     }
     var body: some View {
         if account.needsName || asked { NameGateView(account: account).transition(.opacity) }
+    }
+}
+
+/// iOS 26 and later blur whatever scrolls under the clock, in a strip with a hard edge: over a page whose art starts at the top of the
+/// screen it looks like a broken picture, and it belongs to no look. Off for every scroll view in the app.
+private struct NoSystemScrollBlur: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) { content.scrollEdgeEffectHidden(true, for: .all) } else { content }
     }
 }

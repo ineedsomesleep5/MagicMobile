@@ -50,7 +50,7 @@ struct DraftDeckPage: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .topLeading) {
-                PageGround(page: .draft)
+                PageGround(page: .play)
                 if compact {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
@@ -102,9 +102,17 @@ struct DraftDeckPage: View {
     private var hero: some View {
         ArenaArt(name: deck.commander, colors: identity, variant: .inspection, focus: 0.16)
             .overlay {
-                LinearGradient(stops: [.init(color: ArenaGlass.ground.opacity(0.45), location: 0), .init(color: .clear, location: 0.28),
-                                       .init(color: .clear, location: 0.48), .init(color: ArenaGlass.ground.opacity(0.85), location: 0.86),
-                                       .init(color: ArenaGlass.ground, location: 1)], startPoint: .top, endPoint: .bottom)
+                if LookSkin.look == .today {
+                    LinearGradient(stops: [.init(color: ArenaGlass.ground.opacity(0.45), location: 0), .init(color: .clear, location: 0.28),
+                                           .init(color: .clear, location: 0.48), .init(color: ArenaGlass.ground.opacity(0.85), location: 0.86),
+                                           .init(color: ArenaGlass.ground, location: 1)], startPoint: .top, endPoint: .bottom)
+                }
+            }
+            // On a look's own ground the art fades into what is painted there, as on the other pages (PlayScaffold).
+            .mask {
+                let painted = LookSkin.look != .today, early = LookSkin.current.light && compact == false
+                LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: painted ? (early ? 0.4 : 0.6) : 1), .init(color: painted ? .clear : .black, location: early ? 0.76 : 1)],
+                               startPoint: .top, endPoint: .bottom)
             }
             .overlay(alignment: .bottomLeading) {
                 HStack(alignment: .bottom, spacing: 12) {

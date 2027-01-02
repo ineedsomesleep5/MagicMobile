@@ -7,6 +7,11 @@ lost time to a trap, or learned how a tool or service really behaves.
 Write an entry for what the next agent would otherwise rediscover. Skip what the code, a commit
 message or another doc already makes plain. Link to that doc instead.
 
+## The strip of blurred art under the clock is the system's (2027-01-02)
+
+From iOS 26 a scroll view that reaches the top of the screen blurs what passes under the clock, in a strip with a hard edge. On the drafted deck's page it looked like a picture that starts too low, and no change to the
+safe area moved it. `NoSystemScrollBlur` at the app's root turns it off for every scroll view.
+
 ## A swap suggestion is judged by fit, never by how many people play a card (2027-01-02)
 
 Ideas took Master of Barbs and Tomik out of Caleb's Ingris Stingerquill deck for two tutors. New and unusual cards place around 10,000th in popularity, which costs them 8 points, more than everything the
