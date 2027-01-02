@@ -464,6 +464,8 @@ export const XmageIcons = {
       PLAYABLE_COUNT: "playable-count", ABILITY_FLYING: "flying", ABILITY_DEFENDER: "defender", ABILITY_DEATHTOUCH: "deathtouch",
       ABILITY_LIFELINK: "lifelink", ABILITY_DOUBLE_STRIKE: "double-strike", ABILITY_FIRST_STRIKE: "first-strike", ABILITY_CREW: "crew",
       ABILITY_TRAMPLE: "trample", ABILITY_HEXPROOF: "hexproof", ABILITY_INFECT: "infect", ABILITY_INDESTRUCTIBLE: "indestructible",
+      ABILITY_TOXIC: "toxic", ABILITY_WITHER: "wither", ABILITY_HASTE: "haste", ABILITY_WARD: "ward", ABILITY_PROTECTION: "protection",
+      ABILITY_SHROUD: "shroud", ABILITY_PROWESS: "prowess", ABILITY_EVASION: "evasion", ABILITY_UNDYING: "undying",
       ABILITY_VIGILANCE: "vigilance", ABILITY_CLASS_LEVEL: "class-level", ABILITY_REACH: "reach", OTHER_FACEDOWN: "facedown",
       OTHER_COST_X: "cost-x", OTHER_HAS_RESTRICTIONS: "restrictions", OTHER_HAS_TARGETS: "targets", RINGBEARER: "ringbearer",
       COMMANDER: "commander", SYSTEM_COMBINED: "combined",
@@ -478,15 +480,21 @@ export const XmageIcons = {
       flying: "ABILITY_FLYING", defender: "ABILITY_DEFENDER", deathtouch: "ABILITY_DEATHTOUCH", lifelink: "ABILITY_LIFELINK",
       "double strike": "ABILITY_DOUBLE_STRIKE", "first strike": "ABILITY_FIRST_STRIKE", trample: "ABILITY_TRAMPLE",
       hexproof: "ABILITY_HEXPROOF", infect: "ABILITY_INFECT", indestructible: "ABILITY_INDESTRUCTIBLE", vigilance: "ABILITY_VIGILANCE",
-      reach: "ABILITY_REACH",
+      reach: "ABILITY_REACH", haste: "ABILITY_HASTE", ward: "ABILITY_WARD", shroud: "ABILITY_SHROUD", protection: "ABILITY_PROTECTION",
+      prowess: "ABILITY_PROWESS", wither: "ABILITY_WITHER", toxic: "ABILITY_TOXIC", undying: "ABILITY_UNDYING", persist: "ABILITY_UNDYING",
+      fear: "ABILITY_EVASION", intimidate: "ABILITY_EVASION", shadow: "ABILITY_EVASION", skulk: "ABILITY_EVASION", horsemanship: "ABILITY_EVASION",
     };
+    // Keywords without a picture; they don't hide the others on their line.
+    const plain = /^(menace|flash|changeling|(plains|island|swamp|mountain|forest)walk)$/;
+    const typeOf = (part: string) => keywordTypes[part] ?? (/^(toxic \d+|ward ?([{—-]|&mdash;).*|(protection|hexproof) from .*)$/.test(part) ? keywordTypes[/^[a-z]+/.exec(part)![0]] : undefined);
     const found: string[] = [];
     for (const rawLine of rules.split(/[\n\r]/)) {
-      const line = rawLine.replace(/\([^)]*\)/g, "").replace(/^[\s.]+|[\s.]+$/g, "");
+      const line = rawLine.replace(/<[^>]*>/g, "").replace(/\([^)]*\)/g, "").replace(/^[\s.]+|[\s.]+$/g, "");
       if (line.length === 0) continue;
+      if (/^(\{this\}|this creature) can['’]t be blocked$/i.test(line)) { if (!found.includes("ABILITY_EVASION")) found.push("ABILITY_EVASION"); continue; }
       const parts = line.split(",").map((part) => part.trim().toLowerCase());
-      const types = parts.map((part) => keywordTypes[part]).filter((t): t is string => t !== undefined);
-      if (types.length !== parts.length) continue;
+      const types = parts.map(typeOf).filter((t): t is string => t !== undefined);
+      if (types.length + parts.filter((part) => plain.test(part)).length !== parts.length) continue;
       for (const type of types) if (!found.includes(type)) found.push(type);
     }
     return found.map((iconType) => ({ iconType, category: "ABILITY" }));

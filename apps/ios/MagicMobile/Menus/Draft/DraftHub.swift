@@ -356,6 +356,11 @@ struct DraftLobby: View {
                 if !others.isEmpty { shelf(catalogue) }
                 DraftKeptGrid(commander: waiting.commander, picks: waiting.picks, catalogue: catalogue, columns: 4)
             }
+            // Nothing kept yet: the pack you come back for.
+            if waiting.picks.isEmpty, !waiting.built {
+                PackFan(items: waiting.commander == nil ? [PackItem(look: .commander, title: String(localized: "Commanders"), count: nil, id: "commander")] : PackFan.sample)
+                    .frame(maxWidth: .infinity).frame(height: compact ? 330 : 220).contentShape(Rectangle()).onTapGesture { GameAudio.shared.play(.uiConfirm); resume() }
+            }
             Button(String(localized: "Let this draft go")) { GameAudio.shared.play(.uiTap); lettingGo = true }
                 .font(ArenaMenuStyle.font(15, .semibold)).foregroundStyle(ArenaMenuStyle.dim).buttonStyle(BrandPressStyle())
                 .frame(maxWidth: .infinity, minHeight: 48).padding(.top, 14).accessibilityIdentifier("draft.letGo")

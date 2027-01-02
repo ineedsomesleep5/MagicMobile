@@ -383,6 +383,15 @@ fun xmageIconDrawable(iconType: String): Int? = when (XmageCardIcon.assetName(ic
     "xmage-icon-vigilance" -> R.drawable.xmage_icon_vigilance
     "xmage-icon-class-level" -> R.drawable.xmage_icon_class_level
     "xmage-icon-reach" -> R.drawable.xmage_icon_reach
+    "xmage-icon-toxic" -> R.drawable.xmage_icon_toxic
+    "xmage-icon-wither" -> R.drawable.xmage_icon_wither
+    "xmage-icon-haste" -> R.drawable.xmage_icon_haste
+    "xmage-icon-ward" -> R.drawable.xmage_icon_ward
+    "xmage-icon-protection" -> R.drawable.xmage_icon_protection
+    "xmage-icon-shroud" -> R.drawable.xmage_icon_shroud
+    "xmage-icon-prowess" -> R.drawable.xmage_icon_prowess
+    "xmage-icon-evasion" -> R.drawable.xmage_icon_evasion
+    "xmage-icon-undying" -> R.drawable.xmage_icon_undying
     "xmage-icon-facedown" -> R.drawable.xmage_icon_facedown
     "xmage-icon-cost-x" -> R.drawable.xmage_icon_cost_x
     "xmage-icon-restrictions" -> R.drawable.xmage_icon_restrictions

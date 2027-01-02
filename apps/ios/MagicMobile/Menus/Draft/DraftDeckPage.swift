@@ -42,7 +42,7 @@ struct DraftDeckPage: View {
     private var identity: [String] { catalogue.card(named: deck.commander)?.colorIdentity ?? [] }
     private func fits(_ name: String) -> Bool { (catalogue.card(named: name)?.colorIdentity ?? ["?"]).allSatisfy(identity.contains) }
     private func inDeck(_ name: String) -> Int { deck.cards.filter { $0 == name }.count }
-    private func value(_ name: String) -> Double { catalogue.card(named: name)?.manaValue ?? 0 }
+    private func value(_ name: String) -> Double { catalogue.draftOrder(name) }
     private var ready: Bool { online?.ready == true }
     /// Lands alone can bring the deck to sixty.
     private var landsFix: Bool { deck.size < 60 }
@@ -55,14 +55,15 @@ struct DraftDeckPage: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
                             // The art keeps its own shape, so nothing is blown up.
-                            hero.frame(height: proxy.size.width * 0.74)
+                            hero.frame(height: proxy.size.width * 0.74 + proxy.safeAreaInsets.top)
                             VStack(alignment: .leading, spacing: 0) { standing; lands; cards(columns: 3) }.padding(.horizontal, 20)
                         }
                         .padding(.bottom, 20)
                     }
                     .scrollIndicators(.hidden)
-                    .ignoresSafeArea(edges: .top)
                     .safeAreaInset(edge: .bottom, spacing: 0) { foot }
+                    // Last, or the art starts under the clock with a strip of ground above it.
+                    .ignoresSafeArea(edges: .top)
                 } else {
                     HStack(spacing: 0) {
                         VStack(alignment: .leading, spacing: 0) {
@@ -416,7 +417,15 @@ struct DraftDeckView: View {
     }
 }
 
-/// Your commander, then what you kept, cheapest first.
+extension NativeDeckMetadataCatalogue {
+    /// Where a drafted card stands: by its cost, and the lands after everything you cast.
+    func draftOrder(_ name: String) -> Double {
+        guard let card = card(named: name) else { return 0 }
+        return (card.types?.contains("LAND") == true ? 100 : 0) + (card.manaValue ?? 0)
+    }
+}
+
+/// Your commander, then what you kept, cheapest first, the lands last.
 struct DraftKeptGrid: View {
     let commander: String?
     let picks: [String]
@@ -426,7 +435,7 @@ struct DraftKeptGrid: View {
     var read: ((String) -> Void)?
 
     var body: some View {
-        let kept = picks.sorted { (catalogue.card(named: $0)?.manaValue ?? 0, $0) < (catalogue.card(named: $1)?.manaValue ?? 0, $1) }
+        let kept = picks.sorted { (catalogue.draftOrder($0), $0) < (catalogue.draftOrder($1), $1) }
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: columns), spacing: 10) {
             ForEach(Array(((commander.map { [$0] } ?? []) + kept).enumerated()), id: \.offset) { index, name in
                 PremiumCard(name: name, info: catalogue.card(named: name), tier: index == 0 && commander != nil ? .gold : .plain, still: still,

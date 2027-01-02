@@ -815,7 +815,19 @@ data class XmageCardIcon(val iconType: String, val resourceName: String? = null,
             "flying" to "ABILITY_FLYING", "defender" to "ABILITY_DEFENDER", "deathtouch" to "ABILITY_DEATHTOUCH",
             "lifelink" to "ABILITY_LIFELINK", "double strike" to "ABILITY_DOUBLE_STRIKE", "first strike" to "ABILITY_FIRST_STRIKE",
             "trample" to "ABILITY_TRAMPLE", "hexproof" to "ABILITY_HEXPROOF", "infect" to "ABILITY_INFECT",
-            "indestructible" to "ABILITY_INDESTRUCTIBLE", "vigilance" to "ABILITY_VIGILANCE", "reach" to "ABILITY_REACH")
+            "indestructible" to "ABILITY_INDESTRUCTIBLE", "vigilance" to "ABILITY_VIGILANCE", "reach" to "ABILITY_REACH",
+            "haste" to "ABILITY_HASTE", "ward" to "ABILITY_WARD", "shroud" to "ABILITY_SHROUD", "protection" to "ABILITY_PROTECTION",
+            "prowess" to "ABILITY_PROWESS", "wither" to "ABILITY_WITHER", "toxic" to "ABILITY_TOXIC", "undying" to "ABILITY_UNDYING",
+            "persist" to "ABILITY_UNDYING", "fear" to "ABILITY_EVASION", "intimidate" to "ABILITY_EVASION", "shadow" to "ABILITY_EVASION",
+            "skulk" to "ABILITY_EVASION", "horsemanship" to "ABILITY_EVASION")
+
+        /** Keywords without a picture; they don't hide the others on their line. */
+        private val plainKeyword = Regex("menace|flash|changeling|(plains|island|swamp|mountain|forest)walk")
+        private val keywordWithValue = Regex("toxic \\d+|ward ?([{—-]|&mdash;).*|(protection|hexproof) from .*")
+        private val unblockable = Regex("(\\{this\\}|this creature) can['’]t be blocked", RegexOption.IGNORE_CASE)
+
+        private fun typeOf(part: String): String? =
+            keywordTypes[part] ?: if (keywordWithValue.matches(part)) keywordTypes[part.takeWhile { it.isLetter() }] else null
 
         /** Readable name for a keyword icon ("ABILITY_DOUBLE_STRIKE" → "Double strike"). */
         fun keywordName(iconType: String): String? {
@@ -824,7 +836,8 @@ data class XmageCardIcon(val iconType: String, val resourceName: String? = null,
             return words.take(1).uppercase() + words.drop(1)
         }
 
-        private val reminder = Regex("\\([^)]*\\)")
+        /** Reminders come as "<i>(…)</i>". */
+        private val reminder = Regex("<[^>]*>|\\([^)]*\\)")
 
         /** Keyword icons from rules lines made only of keywords ("Flying", "Vigilance, trample"). */
         fun keywordIcons(rules: String?): List<XmageCardIcon> {
@@ -833,9 +846,10 @@ data class XmageCardIcon(val iconType: String, val resourceName: String? = null,
             for (rawLine in rules.split('\n', '\r')) {
                 val line = rawLine.replace(reminder, "").trim { it.isWhitespace() || it == '.' }
                 if (line.isEmpty()) continue
+                if (unblockable.matches(line)) { if ("ABILITY_EVASION" !in found) found += "ABILITY_EVASION"; continue }
                 val parts = line.split(',').map { it.trim().lowercase() }
-                val types = parts.mapNotNull { keywordTypes[it] }
-                if (types.size != parts.size) continue
+                val types = parts.mapNotNull(::typeOf)
+                if (types.size + parts.count(plainKeyword::matches) != parts.size) continue
                 for (type in types) if (!found.contains(type)) found += type
             }
             return found.map { XmageCardIcon(it, null, "ABILITY", null, null) }
@@ -857,6 +871,15 @@ data class XmageCardIcon(val iconType: String, val resourceName: String? = null,
             "ABILITY_VIGILANCE" -> "xmage-icon-vigilance"
             "ABILITY_CLASS_LEVEL" -> "xmage-icon-class-level"
             "ABILITY_REACH" -> "xmage-icon-reach"
+            "ABILITY_TOXIC" -> "xmage-icon-toxic"
+            "ABILITY_WITHER" -> "xmage-icon-wither"
+            "ABILITY_HASTE" -> "xmage-icon-haste"
+            "ABILITY_WARD" -> "xmage-icon-ward"
+            "ABILITY_PROTECTION" -> "xmage-icon-protection"
+            "ABILITY_SHROUD" -> "xmage-icon-shroud"
+            "ABILITY_PROWESS" -> "xmage-icon-prowess"
+            "ABILITY_EVASION" -> "xmage-icon-evasion"
+            "ABILITY_UNDYING" -> "xmage-icon-undying"
             "OTHER_FACEDOWN" -> "xmage-icon-facedown"
             "OTHER_COST_X" -> "xmage-icon-cost-x"
             "OTHER_HAS_RESTRICTIONS" -> "xmage-icon-restrictions"
