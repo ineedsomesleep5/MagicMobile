@@ -7,6 +7,12 @@ lost time to a trap, or learned how a tool or service really behaves.
 Write an entry for what the next agent would otherwise rediscover. Skip what the code, a commit
 message or another doc already makes plain. Link to that doc instead.
 
+## Under a visible clock nothing can be touched (2027-01-01)
+
+Classic's gear stands at the height of the clock. A game hides the status bar, so it works there; the board fixtures did not, and iOS kept every touch on the gear for itself. The
+picture "game menu" had shown a closed menu for days without anybody seeing it: a picture run that touches something must also assert what opens. `.statusBarHidden` inside a
+fixture doesn't get through `OrientationHostingRoot`; `LookTourClock` asks for it outside.
+
 ## Ember's last round (2027-01-01)
 
 - **Something that must stand on the first frame is made before the page, not by it.** Cached for the second time only, the versus figures still came 3 s late the first time.

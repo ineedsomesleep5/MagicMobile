@@ -72,6 +72,14 @@ struct LookTourHost<Page: View>: View {
     }
 }
 
+/// A game hides the clock; a fixture's wish to do so doesn't get through the app's own host. Under the clock no touch arrives, and Classic's
+/// gear stands there, so a tour of the table asks for it from outside.
+struct LookTourClock: ViewModifier {
+    func body(content: Content) -> some View {
+        if ProcessInfo.processInfo.environment["MAGICMOBILE_UI_TEST_NO_CLOCK"] == "1" { content.statusBarHidden() } else { content }
+    }
+}
+
 /// The table's chat as it comes up over a game with other people.
 private struct LookTourChat: View {
     @StateObject private var center = EmoteCenter()

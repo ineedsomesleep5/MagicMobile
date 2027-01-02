@@ -1328,9 +1328,9 @@ extension EnvironmentValues {
 extension View {
     /// A board panel: a sheet on the Hearth board; on the Arena board a glass panel over the dimmed table, no system sheet.
     @ViewBuilder
-    func boardSheet<Content: View>(isPresented: Binding<Bool>, arena: Bool, @ViewBuilder content: @escaping () -> Content) -> some View {
+    func boardSheet<Content: View>(isPresented: Binding<Bool>, arena: Bool, fits: Bool = false, @ViewBuilder content: @escaping () -> Content) -> some View {
         if arena {
-            overlay { ArenaPanelOverlay(isPresented: isPresented, content: content) }
+            overlay { ArenaPanelOverlay(isPresented: isPresented, fits: fits, content: content) }
         } else {
             sheet(isPresented: isPresented, content: content)
         }
@@ -1340,6 +1340,8 @@ extension View {
 /// The Arena board's panel: centred on the table over a dimmed board; a tap on the board closes it.
 struct ArenaPanelOverlay<Content: View>: View {
     @Binding var isPresented: Bool
+    /// As high as what it holds in today's look too, whose older panels take the height they may have.
+    var fits = false
     @ViewBuilder let content: () -> Content
     @Environment(\.magicReduceMotion) private var reduceMotion
 
@@ -1356,7 +1358,7 @@ struct ArenaPanelOverlay<Content: View>: View {
                     content()
                         .environment(\.boardPanelClose, { isPresented = false })
                         .environment(\.arenaBoard, true)
-                        .modifier(ArenaPanelSize(width: min(proxy.size.width - 32, landscape ? 640 : 560), height: proxy.size.height * (landscape ? 0.92 : 0.84)))
+                        .modifier(ArenaPanelSize(width: min(proxy.size.width - 32, landscape ? 640 : 560), height: proxy.size.height * (landscape ? 0.92 : 0.84), hugs: fits || LookSkin.look != .today))
                         .clipShape(LookSkin.look == .today ? AnyShape(RoundedRectangle(cornerRadius: 22, style: .continuous)) : LookPanel.outline(.table))
                         .modifier(ArenaGlassPanel(cornerRadius: 22, opacity: 0.96))
                         .transition(LookSkin.look == .today ? .scale(scale: 0.94).combined(with: .opacity) : .lookPanel(reduceMotion: reduceMotion))
@@ -1372,10 +1374,10 @@ struct ArenaPanelOverlay<Content: View>: View {
 /// A panel on the table is as wide as it may be and, in the looks, no higher than what it holds: a frame with only a greatest height takes
 /// all of it, and a question of two lines stood in the middle of an empty board (photos, 2027-01-01).
 private struct ArenaPanelSize: ViewModifier {
-    let width: CGFloat, height: CGFloat
+    let width: CGFloat, height: CGFloat, hugs: Bool
 
     @ViewBuilder func body(content: Content) -> some View {
-        if LookSkin.look == .today { content.frame(maxWidth: width, maxHeight: height) } else { Hug(height: height) { content }.frame(maxWidth: width) }
+        if hugs { Hug(height: height) { content }.frame(maxWidth: width) } else { content.frame(maxWidth: width, maxHeight: height) }
     }
 
     private struct Hug: Layout {

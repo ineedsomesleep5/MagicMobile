@@ -109,6 +109,7 @@ final class LookTourUITests: XCTestCase {
                 guard self.app.buttons[button].exists else { continue }
                 self.touch(self.app.buttons[button]); Thread.sleep(forTimeInterval: 1.5)
                 self.capture("\(look) \(name)")
+                if name == "game menu" { XCTAssertTrue(self.any("arena.menuCard").exists, "\(look): the gear opens its menu") }
                 self.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.03)).tap(); Thread.sleep(forTimeInterval: 1)
             }
         }
@@ -342,6 +343,7 @@ final class LookTourUITests: XCTestCase {
         // Where the heads are in the pictures of this tour: Vision can't see them in the Simulator (Looks/ArtHeads.swift).
         app.launchEnvironment["MAGICMOBILE_HEADS"] = Bundle(for: Self.self).path(forResource: "heads", ofType: "txt")
         app.launchEnvironment["MAGICMOBILE_PREVIEW_CLEAN"] = "1"
+        if !steps.contains(where: { $0.step.hasPrefix("page:") }) { app.launchEnvironment["MAGICMOBILE_UI_TEST_NO_CLOCK"] = "1" }
         app.launchEnvironment["MAGICMOBILE_TOUR"] = steps.map(\.step).joined(separator: ",")
         app.launch()
     }
