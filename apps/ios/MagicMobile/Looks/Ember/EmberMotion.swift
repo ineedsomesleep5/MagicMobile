@@ -448,7 +448,9 @@ extension EmberSplash {
         var layer = context
         let words = layer.resolve(Text(EmberStyle.loud(title)).font(EmberStyle.font(.title, 22)).foregroundStyle(.white)), size = words.measure(in: CGSize(width: 300, height: 60))
         let box = CGRect(x: -size.width / 2 - 16, y: -size.height / 2 - 4, width: size.width + 32, height: size.height + 8), plate = EmberPlateShape(slant: 12).path(in: box)
-        layer.translateBy(x: point.x, y: point.y); layer.rotate(by: .degrees(-3))
+        // The stack lies by the screen's edge: the sign stays whole.
+        let screen = context.clipBoundingRect, room = box.width / 2 + 12
+        layer.translateBy(x: screen.width > room * 2 ? min(max(point.x, screen.minX + room), screen.maxX - room) : point.x, y: point.y); layer.rotate(by: .degrees(-3))
         let big = 1 + 0.7 * (1 - EmberTime.out(EmberTime.part(t, 0, 0.1))); layer.scaleBy(x: big, y: big)
         layer.fill(plate.offsetBy(dx: 5, dy: 6), with: .color(color))
         layer.fill(plate, with: .color(Color(hex: EmberStyle.night)))
@@ -525,7 +527,8 @@ private struct EmberPullWord: View {
     var body: some View {
         if !reduceMotion {
             let words = EmberStyle.loud(String(localized: "Gold") + "!")
-            LookBigWord(text: words, delay: BoardFXSceneArt.edge + 0.1) { EmberLine(text: words, size: 92, fill: .gold, align: .center) }
+            LookBigWord(text: words, delay: BoardFXSceneArt.edge + 0.1) { EmberLine(text: words, size: 58, fill: .gold, align: .center) }
+                // As high as the page's own head, so it neither leaves the screen nor lies on a card.
                 .rotationEffect(.degrees(-3)).padding(.top, 2).scaleEffect(gone ? 1.08 : 1).opacity(gone ? 0 : 1)
                 .onAppear { withAnimation(.easeIn(duration: 0.22).delay(1.9)) { gone = true } }
                 .allowsHitTesting(false).accessibilityHidden(true)

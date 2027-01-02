@@ -244,10 +244,18 @@ extension BoardFXStage {
     func notices(_ running: [Running], size: CGSize) -> [Notice] {
         guard LookSkin.look != .today else { return [] }
         return running.compactMap { item in
-            guard case let .moment(moment) = item.fx.event, let notice = notice(moment, item, size: size), notice.t >= 0, notice.t < notice.length else { return nil }
-            return notice
+            let found: Notice? = switch item.fx.event {
+            case let .moment(moment): notice(moment, item, size: size)
+            case .firstStrikeBeat where Self.saysFirstStrike:
+                Notice(id: item.id, text: String(localized: "First strike"), place: anchors.stackPoint, color: .white, size: 17, t: item.t, length: item.fx.duration, motion: item.fx.usesMotion)
+            default: nil
+            }
+            return found.flatMap { $0.t >= 0 && $0.t < $0.length ? $0 : nil }
         }
     }
+
+    /// Today's look and Ember draw "First strike" in their own way (`BoardFXPainter.banner`).
+    static var saysFirstStrike: Bool { LookSkin.look != .today && LookSkin.look != .ember }
 
     private func notice(_ moment: BoardFXMoment, _ item: Running, size: CGSize) -> Notice? {
         let motion = item.fx.usesMotion, length = item.fx.duration + item.fx.aftermath

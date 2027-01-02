@@ -13,6 +13,8 @@ message or another doc already makes plain. Link to that doc instead.
 - **A page that fades by itself spoils the sweep that takes it away.** Home stepped back to nothing when `brandAmbientMotion` went off, which also happens when Decks opens: the stripes came over bare ground.
 - **A removal transition can play twice.** With a second page change right after the first, SwiftUI showed the page already swept away for one frame; `LookPageLeaving` remembers that it is gone.
 - **`drawHierarchy` shows a SwiftUI `Canvas` late or displaced.** A flash that seems to hang in a film made in the Mac window has to be judged in a simulator's film.
+- **A Mac copy of the app writes into this account's own Library.** It is not sandboxed: a card picture it saved made `NativeDeckArtworkTests` fail (8 failures, "35742 bytes") though no code had changed. Start such a copy, or
+  the tests, with `CFFIXED_USER_HOME` set to a folder of its own.
 - `heavy.sh` is not re-entrant: a script that takes the lock itself, started through `heavy.sh`, waits for itself and blocks everybody.
 
 ## A drawn background takes no touch, so the tile under it must (2027-01-01)
@@ -128,6 +130,9 @@ Words drawn inside the stage's `Canvas` can't use a look's views, so "Mirelle is
 `BoardFXStage.notice` (shown by `BoardFXNotice` on `LookPlate`). A big word gets a place with a test, not an offset from the nearest thing: a commander's name was pushed up
 from its card and ended behind it (`BoardFXShow.nameSpot`, `testACommandersNameIsNeverBehindItsCard`). A film fixture that plays on to the result must call
 `LookSkin.use(playing:)` each time it draws, as the app does, or a light look's page shows night letters on paper.
+
+"First strike" was the last plain tag: it isn't a moment but an event of its own, so the sweep for the others missed it (`BoardFXStage.notices` carries it now). And a sign that two
+states share keeps its identity when its words change: "Your turn" jumped to the other side of the table as it faded, until the turn banner got an `.id` of player and turn.
 
 ## A mark that shows twice: look for the board it was first made for (2027-01-01)
 

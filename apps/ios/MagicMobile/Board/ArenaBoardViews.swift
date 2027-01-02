@@ -2911,7 +2911,8 @@ struct ArenaSplitBrowser: View {
         // Portrait: up to three across, wrapping; landscape: one row.
         let columns = landscape ? rows.count : min(3, max(rows.count, 1))
         let fitted = landscape ? 210 : ((screen.width - 48 - CGFloat(columns - 1) * 14) / CGFloat(columns)) / 0.72
-        let height = min(landscape ? screen.height * 0.42 : fitted, 210)
+        // Ember's number hangs under its card: on a low screen the card makes room for it, or Done leaves the screen.
+        let height = min(landscape ? screen.height * 0.42 - (LookSkin.look == .ember ? 36 : 0) : fitted, 210)
         let size = CGSize(width: height * 0.72, height: height)
         ArenaBrowserFrame(title: title, detail: detail, source: source, sourceCard: sourceCard, screen: screen,
                           identifier: "arena.split", inspect: inspect) {
