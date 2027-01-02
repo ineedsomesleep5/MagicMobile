@@ -83,6 +83,7 @@ struct InkPermanent: View {
             }
             .frame(width: width, height: height)
             .clipShape(slab.inset(by: border + (inkLine ? 1.2 : 0)))
+            LookGilt(outline: slab, model: model)
             if !model.isLand { nameLine }
         }
     }

@@ -1,20 +1,6 @@
 import SwiftUI
 import UIKit
 
-enum MagicMobilePreferences {
-    static let current: UserDefaults = {
-        #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("--ondevice-setup-ui-test"),
-           let value = ProcessInfo.processInfo.environment["MAGICMOBILE_UI_TEST_PREFERENCES"],
-           let id = UUID(uuidString: value),
-           let store = UserDefaults(suiteName: "MagicMobile.UITests.\(id.uuidString)") {
-            return store
-        }
-        #endif
-        return .standard
-    }()
-}
-
 enum PortraitModePreference {
     static let key = "magicmobile.portraitModeEnabled"
 }

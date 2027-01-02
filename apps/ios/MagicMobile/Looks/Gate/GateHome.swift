@@ -174,6 +174,15 @@ struct GateHomePlan: Equatable {
     /// The painting is 390 wide; its gate reaches from x 28 to 362, from the keystone's 160 down to a floor at 444.
     static let floor: CGFloat = 444, middle = CGPoint(x: 195, y: 346.2), radius: CGFloat = 116.6
 
+    /// A page with nothing but the gate and the words under it, which begin at `words` (LookReveal).
+    init(size: CGSize, words: CGFloat) {
+        self.size = size
+        above = 0; roomy = true; featuresTop = 0; flankHeight = 0; footHeight = 0
+        footTop = size.height - 70; waysTop = footTop; deckTop = words
+        scale = max(size.width / 390, min(size.width / 345, (words - 36) / Self.floor))
+        sceneTop = min(0, words + 8 - Self.floor * scale)
+    }
+
     init(size: CGSize, above: CGFloat) {
         self.size = size
         self.above = above
@@ -192,7 +201,7 @@ struct GateHomePlan: Equatable {
 }
 
 /// The gate above the clouds. Still: one painting, your commander, five arcs and one shade.
-private struct GateHomeScene: View {
+struct GateHomeScene: View {
     let plan: GateHomePlan
     let commander: String?
     let colors: [String]

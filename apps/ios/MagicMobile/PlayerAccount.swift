@@ -165,6 +165,8 @@ final class PlayerAccount: ObservableObject {
     @Published private(set) var awards: [Award] = []
     /// The Trophies shelf's server rows (mm_trophies): every trophy, with `awardedAt` on the ones this player holds.
     @Published private(set) var trophies: [Award] = []
+    /// Goes up when the server has told what it counts for the season pass (ServerPass).
+    @Published private(set) var passRevision = 0
     /// Runs after each refresh while the app is open: the app sends games that could not be sent before.
     var afterRefresh: (() async -> Void)?
 
@@ -664,6 +666,13 @@ final class PlayerAccount: ObservableObject {
            let rows = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] {
             trophies = Award.parse(rows)
         }
+    }
+
+    /// The season pass as the server counts it, for every device of this player (ServerPass). Quiet about a server that doesn't count it yet.
+    func refreshPass() async {
+        guard phase == .ready, let name = username, let data = try? await api.rpc("mm_my_pass"), let seasons = ServerPass.parse(data) else { return }
+        ServerPass().take(seasons, player: name.lowercased())
+        passRevision += 1
     }
 
     /// Its ceremony has played, here and on the player's other devices.

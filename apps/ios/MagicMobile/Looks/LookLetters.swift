@@ -52,8 +52,10 @@ struct LookBigWord<Word: View>: View {
     @Environment(\.displayScale) private var scale
     @Environment(\.magicReduceMotion) private var reduceMotion
     @Environment(\.lookTint) private var tint
+    @Environment(\.wordLook) private var own
 
-    private var moves: Bool { !reduceMotion && LookSkin.look != .today }
+    private var look: AppLook { own ?? LookSkin.look }
+    private var moves: Bool { !reduceMotion && look != .today }
 
     var body: some View {
         word()
@@ -67,7 +69,7 @@ struct LookBigWord<Word: View>: View {
                 if !landed, let sheet, let began {
                     TimelineView(.animation) { _ in
                         Canvas { context, _ in
-                            LookLetterStage.draw(sheet, at: BoardFXTime.now.timeIntervalSince(began) * pace, colors: .of(LookSkin.look, tint: tint), splash: splash, in: &context)
+                            LookLetterStage.draw(sheet, at: BoardFXTime.now.timeIntervalSince(began) * pace, colors: .of(look, tint: tint), splash: splash, in: &context)
                         }
                     }
                     .frame(width: sheet.size.width + 2 * LookLetterStage.room, height: sheet.size.height + 2 * LookLetterStage.room)
@@ -80,8 +82,8 @@ struct LookBigWord<Word: View>: View {
         guard sheet == nil, size.width > 1, size.height > 1 else { return }
         let letters = text.filter { !$0.isWhitespace }.count
         guard let made = LookLetterSheet(word().environment(\.self, environment).environment(\.lookSnapshot, true), size: size,
-                                         timing: LookWordTiming(LookSkin.look.manner, letters: letters, quiet: quiet), scale: scale,
-                                         hot: LookWordColors.of(LookSkin.look, tint: tint).hot) else { landed = true; return }
+                                         timing: LookWordTiming(look.manner, letters: letters, quiet: quiet), scale: scale,
+                                         hot: LookWordColors.of(look, tint: tint).hot) else { landed = true; return }
         if delay > 0 { try? await BoardFXTime.sleep(delay) }
         sheet = made
         began = BoardFXTime.now

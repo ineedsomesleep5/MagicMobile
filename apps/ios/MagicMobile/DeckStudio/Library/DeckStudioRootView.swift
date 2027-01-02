@@ -12,7 +12,7 @@ struct DeckStudioRootView: View {
     var preparePlay: () -> Void = {}
     /// Closes the book (the closing film); without it the screen dismisses itself.
     var close: (() -> Void)? = nil
-    /// The season pass, for each deck's own sleeve and table (DeckLookSheet); nil hides Sleeve & Table.
+    /// The season pass, for each deck's own sleeve (DeckLookSheet); nil hides it.
     var seasonPass: SeasonPass.Progress? = nil
     @State private var looking: Entry?
     @State private var lookRevision = 0
@@ -424,7 +424,7 @@ struct DeckStudioRootView: View {
             .accessibilityIdentifier("deckStudio.library.play")
     }
 
-    /// Favourite, more, and the deck's own sleeve and table.
+    /// Favourite, more, and the deck's own sleeve.
     @ViewBuilder private func tools(_ entry: Entry) -> some View {
         let record = entry.record, id = entry.id
             Button { toggleFavorite(id) } label: { Image(sign: favorites.contains(id) ? "star.fill" : "star") }
@@ -433,7 +433,7 @@ struct DeckStudioRootView: View {
             BinderMenu { deckActions(record, included: entry.included) } label: { BinderCoin { Image(sign: "ellipsis") } }
                 .accessibilityLabel("Options for \(record.name)")
             if seasonPass != nil {
-                // The deck's own sleeve and table (web DecksPage "Sleeve & Table").
+                // The deck's own sleeve (web DecksPage "Sleeve & Table").
                 Button { GameAudio.shared.play(.uiOpen); looking = entry } label: {
                     let _ = lookRevision
                     SleeveCard(season: DeckLooks().sleeve(deckID: id, earned: SeasonPass.sleeves(), collectionChoice: SeasonPass.sleeveChoice()),
@@ -441,7 +441,7 @@ struct DeckStudioRootView: View {
                         .frame(width: 44, height: 44)
                 }
                 .buttonStyle(BrandPressStyle())
-                .accessibilityLabel("Sleeve and table for \(record.name)")
+                .accessibilityLabel("Sleeve for \(record.name)")
                 .accessibilityIdentifier("deckStudio.look")
             }
     }

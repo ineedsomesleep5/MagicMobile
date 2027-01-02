@@ -18,7 +18,7 @@ enum SwellStyle {
     static func swell(_ distance: Double, _ spread: Double) -> Double { exp(-pow(distance / spread, 2)) }
 }
 
-private extension Color {
+extension Color {
     func mixed(with other: Color, by amount: Double) -> Color {
         let (a, b) = (UIColor(self).components, UIColor(other).components)
         return Color(red: a.0 + (b.0 - a.0) * amount, green: a.1 + (b.1 - a.1) * amount, blue: a.2 + (b.2 - a.2) * amount)

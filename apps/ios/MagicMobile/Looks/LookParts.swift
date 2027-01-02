@@ -110,6 +110,42 @@ struct LookPermanent: View {
     }
 }
 
+// MARK: The season pass's gold
+
+/// What the pass's gold does to your cards in every look: a thin line of gold round each (the gilded deck), a slow gold light over your
+/// commander (the gilded foil). A land keeps its border, which says what it makes.
+struct LookGold: Equatable {
+    var foil = false, edge = false
+
+    static var yours: LookGold { LookGold(foil: SeasonPass.gilded(), edge: SeasonPass.gildedDeck()) }
+    static let color = Color(hex: 0xF2C55C)
+    static let line = LinearGradient(stops: [.init(color: Color(hex: 0xFFF6D2), location: 0), .init(color: Color(hex: 0xE8B34B), location: 0.35), .init(color: Color(hex: 0xA9731F), location: 0.7),
+                                             .init(color: Color(hex: 0xFFDF92), location: 1)], startPoint: .topLeading, endPoint: .bottomTrailing)
+}
+extension EnvironmentValues {
+    /// Set by the row your permanents stand in.
+    @Entry var lookGold = LookGold()
+}
+
+/// The gold on one card, in the outline its look gives it. `line` off where the look draws the line round its frame itself.
+struct LookGilt<Outline: InsettableShape>: View {
+    let outline: Outline
+    let model: LookPermanentModel
+    var line = true
+    @Environment(\.lookGold) private var gold
+
+    var body: some View {
+        if !model.isLand, !model.card.isPhasedOut, gold != LookGold() {
+            ZStack {
+                if gold.foil, model.commander { ArenaCommanderFoil(cornerRadius: 0, gilded: true).clipShape(outline) }
+                if gold.edge, line { outline.strokeBorder(LookGold.line, lineWidth: max(1.2, model.size.width * 0.02)) }
+            }
+            .frame(width: model.size.width, height: model.size.height)
+            .allowsHitTesting(false)
+        }
+    }
+}
+
 // MARK: Players
 
 struct LookPortraitModel {

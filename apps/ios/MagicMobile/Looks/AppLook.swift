@@ -1,7 +1,8 @@
 import Foundation
 
 /// The app's looks (docs/THEMES.md): one choice for the whole app, menus and board. Stored values are shared with Android and
-/// the web. `today` is the look the app has had since autumn 2026; it stays as it is.
+/// the web. Modern and Ink are there from the start; the season pass gives the others (Caleb, 2027-01-01). `today`, the look the app had
+/// through autumn 2026, is put away for now: its code stays, and only UI tests open it.
 enum AppLook: String, CaseIterable, Identifiable, Sendable {
     case today, modern, ink, arcana, tavern, ember, observatory, gate
 
@@ -20,13 +21,31 @@ enum AppLook: String, CaseIterable, Identifiable, Sendable {
     }
 
     static let key = "magicmobile.look"
-    static let defaultValue = AppLook.today.rawValue
+    static let defaultValue = fallback.rawValue
 
-    /// The looks that are built. The picker shows only these, and a stored look that isn't built yet falls back to today's.
-    static let built: Set<AppLook> = [.today, .modern, .ink, .gate, .observatory, .tavern, .arcana, .ember]
+    /// The looks the picker shows, won or not.
+    static let built: Set<AppLook> = [.modern, .ink, .gate, .observatory, .tavern, .arcana, .ember]
+    /// What every player has from the start.
+    static let free: Set<AppLook> = [.modern, .ink]
 
-    static func resolved(_ stored: String?, built: Set<AppLook> = AppLook.built) -> AppLook {
-        guard let look = stored.flatMap(AppLook.init(rawValue:)), built.contains(look) else { return .today }
+    /// UI tests open every look, today's too, and start in that one, which most of them know. `MAGICMOBILE_UI_TEST_LOOKS=earned` gives a
+    /// test what a player has.
+    private static let testing: Bool = {
+        #if DEBUG
+        let process = ProcessInfo.processInfo
+        return process.arguments.contains("--ondevice-setup-ui-test") && process.environment["MAGICMOBILE_UI_TEST_LOOKS"] != "earned"
+        #else
+        return false
+        #endif
+    }()
+    private static let fallback: AppLook = testing ? .today : .modern
+
+    /// The looks this player may wear: the free ones and those the season pass gave.
+    static var open: Set<AppLook> { testing ? Set(allCases) : built.intersection(free.union(SeasonPass.looks())) }
+
+    /// The look to show: the stored one while the player has it. The choice itself is kept, so a look that opens later comes back.
+    static func resolved(_ stored: String?, open: Set<AppLook> = AppLook.open) -> AppLook {
+        guard let look = stored.flatMap(AppLook.init(rawValue:)), open.contains(look) else { return fallback }
         return look
     }
 

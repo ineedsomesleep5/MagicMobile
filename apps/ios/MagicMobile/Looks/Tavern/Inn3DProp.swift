@@ -46,7 +46,7 @@ final class Inn3DProp {
             case .mug: Stand(mesh: "mug", unit: 27, pitch: 12.5, feet: [CGPoint(x: 50, y: 76)], flame: .zero)
             case .hearth: Stand(mesh: "hearth", unit: 31, pitch: 11, feet: [CGPoint(x: 52, y: 71)], flame: .zero)
             case .pair: Stand(mesh: "stub", unit: 8.2, pitch: 15, feet: [CGPoint(x: 12.4, y: 30.4), CGPoint(x: 70.6, y: 33.4)], flame: CGSize(width: 0.42, height: 1.05))
-            case .board: Stand(mesh: "board", unit: 19.4, pitch: 50, feet: [CGPoint(x: 43, y: 73)], flame: CGSize(width: 0.40, height: 1.02))
+            case .board: Stand(mesh: "board", unit: 18.5, pitch: 73, feet: [CGPoint(x: 42, y: 62)], flame: CGSize(width: 0.50, height: 1.0), yaw: 142)
             }
         }
     }
@@ -60,6 +60,8 @@ final class Inn3DProp {
         /// Where the model's origin lies in the picture, once for each time it stands there.
         let feet: [CGPoint]
         let flame: CGSize
+        /// How far it is turned on its foot, in degrees.
+        var yaw: Float = 0
     }
 
     struct Pose: Equatable {
@@ -108,11 +110,12 @@ final class Inn3DProp {
         camera.simdPosition = camera.simdOrientation.act(SIMD3(0, 0, 24))
 
         for (index, foot) in stand.feet.enumerated() {
-            let body = SCNNode(geometry: model.geometry)
+            let body = SCNNode(geometry: model.geometry), turn = simd_quatf(angle: stand.yaw * .pi / 180, axis: SIMD3(0, 1, 0))
+            body.simdOrientation = turn
             hinge.addChildNode(body)
             if index == 0, kind.swings { hinge.simdPosition = camera.simdOrientation.act(spot(foot)) } else { body.simdPosition = camera.simdOrientation.act(spot(foot)) }
             for (number, wick) in model.flames.enumerated() {
-                burn(at: body.simdPosition + wick, size: stand.flame, seed: kind.seed + Float(index * 5 + number) * 7.3, library: library)
+                burn(at: body.simdPosition + turn.act(wick), size: stand.flame, seed: kind.seed + Float(index * 5 + number) * 7.3, library: library)
             }
         }
 
@@ -123,7 +126,9 @@ final class Inn3DProp {
         case .candle1, .candle2, .candle3, .pair:
             daylight = [(key(SIMD3(-3, 4, 5), colour: warm, power: 900), 900), (key(SIMD3(-1.5, -0.6, 5), colour: honey, power: 560), 560)]
         case .board:
-            key(SIMD3(-2, 6, 2), colour: warm, power: 800); key(SIMD3(1.5, 5, 4), colour: honey, power: 420)
+            // Seen from above the dish faces the room's light: kept low, so the candle lights its own brass.
+            scene.lightingEnvironment.intensity = 1.15
+            key(SIMD3(-3, 2.4, -2.5), colour: warm, power: 200); key(SIMD3(-3, 2, 3.5), colour: honey, power: 210)
         case .lantern:
             scene.lightingEnvironment.intensity = 2.2
             key(SIMD3(-3.5, 1, 3), colour: honey, power: 900); key(SIMD3(4, 3, 2.5), colour: moon, power: 300)
@@ -260,7 +265,7 @@ final class Inn3DProp {
         hinge.simdOrientation = simd_quatf(angle: pose.swing, axis: SIMD3(0, 0, 1))
         var sum: Float = 0
         // Two flames do not light a thing twice as bright: the eye settles.
-        let share = pow(CGFloat(max(1, kind == .pair ? 1 : fires.count)), 0.85) * (kind == .lantern ? 14 : 1)
+        let share = pow(CGFloat(max(1, kind == .pair ? 1 : fires.count)), 0.85) * (kind == .lantern ? 14 : kind == .board ? 2.1 : 1)
         for fire in fires {
             let now = Self.flicker(pose.time, seed: fire.seed)
             sum += now
@@ -273,7 +278,7 @@ final class Inn3DProp {
         for side in daylight { side.light.intensity = side.power * room }
         if !daylight.isEmpty { scene.lightingEnvironment.intensity = 3.4 * room }
         for side in fireside { side.light.intensity = side.power * all }
-        skin.emission.intensity = all * (kind == .hearth ? 1.7 : kind == .lantern ? 2.3 : CGFloat(0.22 + 0.58 * pose.glow))
+        skin.emission.intensity = all * (kind == .hearth ? 1.7 : kind == .lantern ? 2.3 : kind == .board ? 0.3 : CGFloat(0.22 + 0.58 * pose.glow))
         SCNTransaction.commit()
     }
 }

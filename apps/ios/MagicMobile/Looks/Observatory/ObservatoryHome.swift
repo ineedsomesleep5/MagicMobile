@@ -187,6 +187,17 @@ struct ObservatoryHomePlan: Equatable {
     static let middle = CGPoint(x: 194, y: 360.3), width: CGFloat = 212
     private static let over: CGFloat = 197, under: CGFloat = 170
 
+    /// A page with nothing but the lens and the words under it, which begin at `words` (LookReveal).
+    init(size: CGSize, words: CGFloat, above: CGFloat) {
+        self.size = size
+        unit = size.width / 390
+        small = false; playHeight = 0; footHeight = 0; pictureHeight = 0; side = 0
+        footTop = min(size.height, words + 40); waysTop = words
+        let room = words - above - (Self.over + Self.under) * unit
+        lens = CGPoint(x: Self.middle.x * unit, y: above + Self.over * unit + room / 2)
+        glass = Self.width * unit
+    }
+
     init(size: CGSize) {
         self.size = size
         unit = size.width / 390
@@ -204,13 +215,15 @@ struct ObservatoryHomePlan: Equatable {
 }
 
 /// The orrery: one still picture, your commander in its lens, and its planets lit or dark.
-private struct ObservatoryScene: View {
+struct ObservatoryScene: View {
     let plan: ObservatoryHomePlan
     let commander: String?
     /// None until there is a deck: every planet sleeps.
     let colors: Set<String>
     /// The status bar's height, and what lies under the page: the scene runs behind both.
     let above: CGFloat, below: CGFloat
+    /// Words stand over its head.
+    var headed = true
 
     /// Where each colour's planet stands in the picture, which shows every one lit but the red.
     private static let planets: [(color: String, x: CGFloat, y: CGFloat)] = [("W", 194.6, 192.7), ("U", 356.2, 311), ("B", 296.8, 500.8), ("R", 92.7, 500.8), ("G", 29.9, 308.4)]
@@ -270,9 +283,9 @@ private struct ObservatoryScene: View {
 
     /// Words stand over the scene's head and its foot.
     private var shades: some View {
-        let height = above + plan.size.height + below, page = ObservatoryStyle.page
+        let height = above + plan.size.height + below, page = ObservatoryStyle.page, head = headed ? 1.0 : 0.15
         func at(_ y: CGFloat) -> CGFloat { min(1, max(0, (above + y) / max(height, 1))) }
-        return LinearGradient(stops: [.init(color: page.opacity(0.6), location: 0), .init(color: page.opacity(0.5), location: at(plan.featuresTop + 40)), .init(color: page.opacity(0), location: at(plan.featuresTop + 84)),
+        return LinearGradient(stops: [.init(color: page.opacity(0.6 * head), location: 0), .init(color: page.opacity(0.5 * head), location: at(plan.featuresTop + 40)), .init(color: page.opacity(0), location: at(plan.featuresTop + 84)),
                                       .init(color: page.opacity(0), location: at(plan.waysTop - (plan.small ? 14 : 46))), .init(color: page.opacity(plan.small ? 0.86 : 0.72), location: at(plan.waysTop + 8)), .init(color: page.opacity(0.9), location: at(plan.footTop + 30)),
                                       .init(color: page, location: 1)], startPoint: .top, endPoint: .bottom)
     }

@@ -59,6 +59,7 @@ struct GatePermanent: View {
                                 lineWidth: model.isLand && model.tint == .black ? 1 : 0.5)
                 .frame(width: inner.width, height: inner.height)
             tile.shape.strokeBorder(Color(hex: 0x0A1226), lineWidth: 0.75).padding(-0.5)
+            LookGilt(outline: tile.shape, model: model)
         }
         .overlay(alignment: .top) { if !model.isLand { heading } }
         .overlay(alignment: .bottomTrailing) { if !model.isLand { stats } }

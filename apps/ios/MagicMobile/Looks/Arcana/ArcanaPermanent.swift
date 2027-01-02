@@ -26,6 +26,7 @@ struct ArcanaPermanent: View {
             art
             Image(uiImage: ArcanaArt.mount(mount, size: size, tile: tile, scale: scale)).resizable()
             if dimmed { RoundedRectangle(cornerRadius: tile.corner).fill(Color(hex: ArcanaStyle.night, opacity: 0.24)) }
+            LookGilt(outline: RoundedRectangle(cornerRadius: tile.corner), model: model)
         }
         .frame(width: size.width, height: size.height)
         .overlay(alignment: .top) { if !model.isLand { heading } }

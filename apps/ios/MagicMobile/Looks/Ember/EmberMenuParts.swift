@@ -194,7 +194,7 @@ struct EmberDeckPanel: View {
 
     var body: some View {
         EmberArtPanel(commander: model.commander, colors: model.colors, size: size, on: model.chosen, slant: size.width > 200 ? 14 : 11, art: model.art) {
-            EmberPanelWords(title: model.name, size: size.width > 200 ? 30 : 22, room: size.width - 20)
+            EmberPanelWords(title: model.name, size: size.width > 200 ? 30 : 22, room: size.width - (size.width > 200 ? 30 : 28))
                 .overlay(alignment: .topLeading) { ArenaPips(colors: model.colors, size: size.width > 200 ? 22 : 15).padding(.leading, 16).padding(.top, model.tag == nil ? 8 : 19) }
                 .overlay(alignment: .topTrailing) { if let tag = model.tag { EmberTag(text: tag).frame(maxWidth: size.width * 0.72, alignment: .trailing).offset(x: 4, y: -9) } }
         }

@@ -12,7 +12,9 @@ Design page (private): six looks and today's, with Home, a second deck, deck bui
 - The Arena board has its own kit (`ArenaBoardViews`, `ArenaBoardPresentation`) and five table worlds (`ArenaTableTheme`). None of it changes for the look "Today".
 
 ## How it is built
-1. **`AppLook`**: today, modern, ink, arcana, tavern, observatory, gate. Stored on the phone (`magicmobile.look`), today by default, switched in Settings at once, without a restart.
+1. **`AppLook`**: today ("Classic", put away since 2027-01-01, its code stays), modern, ink, arcana, tavern, ember, observatory, gate. Stored on the phone (`magicmobile.look`), switched in Settings at once, without a
+   restart. Modern is the default; Modern and Ink are everyone's; the season pass gives Observatory (15 XP), Arcana (35), The Gate (50), Tavern (65) and Ember (90), for good (`SeasonPass.rewards`, `AppLook.open`).
+   The pass's Arena tables are gone. UI tests open every look and start in today's (`AppLook.testing`); `MAGICMOBILE_UI_TEST_LOOKS=earned` gives a test what a player has.
 2. **`LookKit`**, in the environment: colours by job, type, spacing, and the parts as views: buttons, icon button, tab bar, field, chip, switch, row, sheet, card tile, permanent, land,
    portrait, pile, phase line, table, backdrop. A look is one folder, `Looks/<Name>/`, that fills this list. A part it leaves out comes from Modern, so nothing is ever missing.
 3. **One new layout, shared by all six**: where things stand on the board and how large they are is plain code without a look in it (`BoardField`): cards as large as fit, three rows a side,
@@ -63,6 +65,11 @@ Hearth fire with logs, candlesticks, lantern, mug and the table's candle are our
 - A `UIImageView` or `MTKView` inside a representable answers `sizeThatFits` with the proposal, or it grows to its picture's size and the glow lands beside its flame.
 - Heat and frame time on a phone are not measured yet.
 
+## A style won in the season pass (2027-01-01)
+`LookReveal` is the reward's page: the won style's own place over the whole screen with your commander in it (Tavern's sign by the fire, the gate on the stairs, the great lens, the tarot card,
+the night city), its lettering and its buttons. It opens that style's way. Caleb turned down a small picture of the style on the worn style's page. Another style is being worn while it shows, so nothing
+in it may read `LookSkin.look` or `ArenaMenuStyle`; big words take their manner from `\.wordLook`. See it with `moment:tavern`, `moment:gate`, `moment:observatory`, `moment:arcana`, `moment:ember`.
+
 ## Ember (2027-01-01)
 
 A comic at night, lit by two lamps: cyan from the left, magenta from the right. Slanted dark plates with a 2 pt edge (magenta at rest, all cyan with dark letters once
@@ -74,6 +81,7 @@ chosen), headlines in leaning white metal with dots in their foot, one yellow sl
   from its head (`ArtFocus.head`, or the face Vision sees) and returns nil when the head has no room, nobody knows it, or a cut of the art would show; then the art
   stands in a slanted panel. `EmberPlacementTests` checks every page at three phone sizes with heads left, middle, right, high and low.
 - **One body.** What lies inside a plate's frame and what steps over it are two pictures of one rect (`EmberPlacement.Layer`), tested too.
+- **Table.** An inked tavern table seen from above (Caleb picked it of four, 2027-01-01), with a candle seen from above too: `ember-table`, `ember-table-wide`, `ember-candle`.
 - **Board.** `EmberTile` paints a permanent as one finished picture, off the main thread, once for each state (5 to 11 ms on a Mac, 45 to 95 ms to cut a figure, once an
   art). `EmberTileFace` keeps the last picture until the next is ready.
 - **Motion** (after `v2/film/film.js`) runs on the shared layer (docs/MOTION.md, "Each style's own"): the numbers are `LookManner.neon`, the drawing is `EmberMotion` (splash, stripes, turn

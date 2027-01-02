@@ -1,8 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// The table in Ember: a room at night. A fire burns far away at their end, the moon lies cold on their half, a candle stands on yours,
-/// and one seam of light runs between. The room is a single picture; only the seam and the candle move, and only while the phone is cool,
+/// The table in Ember: an inked tavern table at night, seen from above like the cards on it (Caleb picked it of four, 2027-01-01). The moon
+/// lies cold on their half, a candle stands on yours, and one seam of light runs between. The table is a single picture; only the seam and the candle move, and only while the phone is cool,
 /// nobody has asked for stillness, and somebody is playing.
 struct EmberTable: View {
     let model: LookTableModel
@@ -19,8 +19,8 @@ struct EmberTable: View {
     var body: some View {
         GeometryReader { proxy in
             let size = proxy.size, wide = size.width > size.height, line = EmberSeam.line(model.seam, wide: wide)
-            // On its side the candle stands under the camera's cutout and over your portrait.
-            let candle = size.height * (wide ? 0.755 : 697 / 844)
+            // Between your cards and the button that hides your hand; on its side over your portrait.
+            let candle = size.height * (wide ? 0.755 : 688 / 844)
             ZStack(alignment: .topLeading) {
                 EmberRoom(size: size)
                 waiting(size, line)
@@ -48,7 +48,7 @@ struct EmberTable: View {
     }
 }
 
-/// The painted table, as wide as the screen with the fire at its head; a tall screen shows it a little larger. The phone on its side has a
+/// The painted table, as wide as the screen; a tall screen shows it a little larger. The phone on its side has a
 /// painting of its own.
 struct EmberRoom: View {
     let size: CGSize
@@ -78,7 +78,7 @@ struct EmberLights: UIViewRepresentable {
     let high: CGFloat
     /// How large the candle is drawn, against a phone 390 wide.
     let unit: CGFloat
-    /// Where its middle is; it is painted to stand at the screen's left edge, which cuts it. Nil without one.
+    /// Where its middle is. Nil without one.
     var candle: CGFloat? = nil
     let moves: Bool
 
@@ -118,10 +118,10 @@ final class EmberLightsView: UIView {
         for seam in seams { seam.frame = CGRect(x: (width - wide) / 2, y: line - high / 2, width: wide, height: high) }
         candle.isHidden = middle == nil; glow.isHidden = middle == nil
         if let middle {
-            let high = 102 * unit, wide = high * 138 / 312, light = 124 * unit
-            candle.frame = CGRect(x: 0, y: middle - high / 2, width: wide, height: high)
-            // Round the flame.
-            glow.frame = CGRect(x: wide * 0.16 - light / 2, y: middle - high * 0.3 - light / 2, width: light, height: light)
+            // The dish is 47 points wide; its middle lies at (150, 148) in a picture of 372 by 312.
+            let scale = 47 * unit / 272, light = 150 * unit, x = 32 * unit
+            candle.frame = CGRect(x: x - 150 * scale, y: middle - 148 * scale, width: 372 * scale, height: 312 * scale)
+            glow.frame = CGRect(x: x - light / 2, y: middle - light / 2, width: light, height: light)
         }
         CATransaction.commit()
         if moves != moving || (moves && seams[0].animation(forKey: "seam") == nil) { moving = moves; animate() }

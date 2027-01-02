@@ -45,7 +45,7 @@ enum EmberWindow: String, Sendable, CaseIterable {
         switch self {
         case .figure, .arch: CGRect(x: 14, y: 32, width: 92, height: 72)
         case .tall: CGRect(x: 14, y: 32, width: 92, height: 90)
-        case .land: CGRect(x: 7, y: 7, width: 52, height: 68.5)
+        case .land: CGRect(x: 5.6, y: 5.6, width: 54.8, height: 71.3)
         }
     }
     /// Where the figure's own picture lies.

@@ -142,11 +142,16 @@ final class BoardFieldTests: XCTestCase {
         }
     }
 
-    func testAStoredLookThatIsNotBuiltFallsBackToTodays() {
-        XCTAssertEqual(AppLook.resolved(nil), .today)
-        XCTAssertEqual(AppLook.resolved("ink", built: [.today]), .today)
-        XCTAssertEqual(AppLook.resolved("ink", built: [.today, .ink]), .ink)
-        XCTAssertEqual(AppLook.resolved("something new"), .today)
+    /// Modern is where everyone starts and what stands in for a look the player doesn't have. Today's own look is put away.
+    func testAStoredLookThePlayerDoesNotHaveShowsAsModern() {
+        XCTAssertEqual(AppLook.defaultValue, "modern")
+        XCTAssertEqual(AppLook.resolved(nil, open: AppLook.free), .modern)
+        XCTAssertEqual(AppLook.resolved("ink", open: AppLook.free), .ink)
+        XCTAssertEqual(AppLook.resolved("tavern", open: AppLook.free), .modern)
+        XCTAssertEqual(AppLook.resolved("tavern", open: AppLook.free.union([.tavern])), .tavern)
+        XCTAssertEqual(AppLook.resolved("today", open: AppLook.built), .modern)
+        XCTAssertEqual(AppLook.resolved("something new", open: AppLook.built), .modern)
+        XCTAssertEqual(AppLook.offered(), [.modern, .ink, .arcana, .tavern, .ember, .observatory, .gate])
         XCTAssertEqual(AppLook.offered(built: [.today, .gate, .modern]), [.today, .modern, .gate])
     }
 

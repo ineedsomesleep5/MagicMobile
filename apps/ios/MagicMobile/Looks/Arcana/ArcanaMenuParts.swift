@@ -89,7 +89,9 @@ struct ArcanaMenuButton: View {
         case .primary: Color(hex: ArcanaStyle.ivory)
         case .danger: ArenaMenuStyle.loss
         case .cool: Color(hex: ArcanaStyle.cloth)
-        case .secondary, .quiet: ArenaMenuStyle.text
+        // Its own ink, also where another look's page shows it (LookReveal).
+        case .secondary: LookSkin.night ? ArenaMenuStyle.text : ArcanaStyle.inkColor
+        case .quiet: ArenaMenuStyle.text
         }
     }
 

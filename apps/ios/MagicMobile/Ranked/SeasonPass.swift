@@ -2,20 +2,28 @@ import SwiftUI
 
 /// The free season pass (Caleb, 2026-12-01: "a reason to come back"; 2026-12-03: "make sure the XP actually gains
 /// something"). Every game you finish this season earns XP: 2 for a win, 1 otherwise, and twice that on a Saturday or Sunday
-/// while the server's `doubleWeekends` switch is on (on unless named off). Seven cosmetic rewards, each yours for good once
-/// reached: 10 XP the season's sleeve on your library; 20 the Volcano table; 25 a gilded foil on your commander; 35 the
-/// Utopia table; 50 every table; 75 the living sleeve (its light moves); 100 the gilded deck (gold on every card you play)
-/// and the season's trophy (the server's `pass_xp` award rule). Tables you own are yours to pick in Quick Match and Ranked.
-/// Web: seasonPass.ts (the same numbers and reward ids).
+/// while the server's `doubleWeekends` switch is on (on unless named off). Each reward is yours for good once reached: 10 XP the
+/// season's sleeve on your library, 25 a gilded foil on your commander, 75 the living sleeve (its light moves), 100 the gilded deck
+/// (gold on every card you play) and the season's trophy (the server's `pass_xp` award rule); and between them the looks the app
+/// doesn't start with (Caleb, 2027-01-01: "instead you win styles"; they took the place of the tables). The server counts the XP too,
+/// so another phone has it as well (`ServerPass`). Web: seasonPass.ts, the same numbers and ids, still with its tables.
 enum SeasonPass {
-    enum Reward: String, CaseIterable { case sleeve, tableVolcano, gilded, tableUtopia, tables, livingSleeve, gildedDeck }
+    enum Reward: String, CaseIterable {
+        case sleeve, observatory = "look-observatory", gilded, arcana = "look-arcana", gate = "look-gate", tavern = "look-tavern", livingSleeve, ember = "look-ember", gildedDeck
+
+        /// The look it gives.
+        var look: AppLook? { rawValue.hasPrefix("look-") ? AppLook(rawValue: String(rawValue.dropFirst(5))) : nil }
+        init?(look: AppLook) { self.init(rawValue: "look-\(look.rawValue)") }
+    }
     static let rewards: [(at: Int, reward: Reward, title: String)] = [
         (10, .sleeve, String(localized: "Season Sleeve")),
-        (20, .tableVolcano, String(localized: "Volcano Table")),
+        (15, .observatory, AppLook.observatory.title),
         (25, .gilded, String(localized: "Gilded Foil")),
-        (35, .tableUtopia, String(localized: "Utopia Table")),
-        (50, .tables, String(localized: "Every Table")),
+        (35, .arcana, AppLook.arcana.title),
+        (50, .gate, AppLook.gate.title),
+        (65, .tavern, AppLook.tavern.title),
         (75, .livingSleeve, String(localized: "Living Sleeve")),
+        (90, .ember, AppLook.ember.title),
         (100, .gildedDeck, String(localized: "Gilded Deck")),
     ]
     static let length = 100
@@ -25,10 +33,6 @@ enum SeasonPass {
         let from = next == 0 ? 0 : rewards[next - 1].at
         return Double(points - from) / Double(rewards[next].at - from)
     }
-    /// The tables single rewards give (ArenaTableTheme raw values); `tables` gives them all.
-    static let rewardTables: [(reward: Reward, table: String)] = [(.tableVolcano, "volcano"), (.tableUtopia, "utopia")]
-    /// The house table, which comes with the first table reward.
-    static let houseTable = "walnut"
 
     struct Progress: Equatable {
         let season: String
@@ -37,6 +41,11 @@ enum SeasonPass {
         var wins = 0
         let weekendGames: Int
         var reached: [Reward] { SeasonPass.rewards.filter { points >= $0.at }.map(\.reward) }
+        /// With the server's count where that is higher: it knows the games of your other devices.
+        func raised(to server: Int?) -> Progress {
+            guard let server, server > points else { return self }
+            return Progress(season: season, points: server, games: games, wins: wins, weekendGames: weekendGames)
+        }
     }
 
     static func isWeekend(_ date: Date, calendar: Calendar = .current) -> Bool { calendar.isDateInWeekend(date) }
@@ -87,11 +96,8 @@ enum SeasonPass {
     /// The XP a reward is reached at.
     static func rewardAt(_ reward: Reward) -> Int { rewards.first { $0.reward == reward }?.at ?? length }
 
-    /// The XP a table unlocks at: its own reward, or every table's (walnut comes with the first table reward).
-    static func tableUnlockAt(_ table: String) -> Int {
-        if let own = rewardTables.first(where: { $0.table == table }) { return rewardAt(own.reward) }
-        return table == houseTable ? rewardTables.map { rewardAt($0.reward) }.min() ?? rewardAt(.tables) : rewardAt(.tables)
-    }
+    /// The XP a look is won at; nil for one every player has.
+    static func unlockAt(_ look: AppLook) -> Int? { Reward(look: look).map(rewardAt) }
 
     // MARK: Rewards kept on this phone: once reached they stay through later seasons; sleeves are per season.
 
@@ -105,17 +111,22 @@ enum SeasonPass {
         defaults.dictionary(forKey: rewardsKey) as? [String: String] ?? [:]
     }
 
-    /// Remembers what `progress` reached; true when something new was earned.
+    /// Remembers what `progress` reached; what of it is new, in the track's order.
     @discardableResult
-    static func keep(_ progress: Progress, in defaults: UserDefaults = MagicMobilePreferences.current) -> Bool {
+    static func keep(_ progress: Progress, in defaults: UserDefaults = MagicMobilePreferences.current) -> [Reward] {
         var stored = kept(defaults)
-        var added = false
+        var added: [Reward] = []
         for reward in progress.reached {
             let id = reward == .sleeve ? "sleeve:\(progress.season)" : reward.rawValue
-            if stored[id] == nil { stored[id] = progress.season; added = true }
+            if stored[id] == nil { stored[id] = progress.season; added.append(reward) }
         }
-        if added { defaults.set(stored, forKey: rewardsKey) }
+        if !added.isEmpty { defaults.set(stored, forKey: rewardsKey) }
         return added
+    }
+
+    /// The looks the pass gave, for good.
+    static func looks(in defaults: UserDefaults = MagicMobilePreferences.current) -> Set<AppLook> {
+        Set(kept(defaults).keys.compactMap { Reward(rawValue: $0)?.look })
     }
 
     static func has(_ reward: Reward, in defaults: UserDefaults = MagicMobilePreferences.current) -> Bool {
@@ -125,16 +136,6 @@ enum SeasonPass {
     /// Kept, or just `reached` by this season's progress.
     static func owns(_ reward: Reward, _ progress: Progress?, in defaults: UserDefaults = MagicMobilePreferences.current) -> Bool {
         has(reward, in: defaults) || progress?.reached.contains(reward) == true
-    }
-
-    /// The tables you may pick (ArenaTableTheme raw values, in `all`'s order), kept or just reached: every one with "tables",
-    /// else those the single rewards gave, with the walnut house table alongside the first. Empty until then: every game
-    /// draws its own.
-    static func ownedTables(_ all: [String], progress: Progress?, in defaults: UserDefaults = MagicMobilePreferences.current) -> [String] {
-        if owns(.tables, progress, in: defaults) { return all }
-        var picked = Set(rewardTables.filter { owns($0.reward, progress, in: defaults) }.map(\.table))
-        if !picked.isEmpty { picked.insert(houseTable) }
-        return all.filter(picked.contains)
     }
 
     /// The seasons whose sleeve you earned, newest first.
@@ -231,33 +232,64 @@ enum SeasonPass {
     }
 }
 
-/// A deck's own look (Caleb, 2026-12-02: "edit your sleeve and mat in the deck tab"): its sleeve (a season id, or "off")
-/// and its table, each falling back to your Collection's choice when unset. Kept on this phone by deck selection id.
-/// Web: DeckLooks in seasonPass.ts.
+/// A deck's own sleeve (Caleb, 2026-12-02: "edit your sleeve and mat in the deck tab"): a season id, or "off", else your Collection's
+/// choice. Kept on this phone by deck selection id. Web: DeckLooks in seasonPass.ts.
 struct DeckLooks {
     static let key = "magicmobile.pass.deckLooks"
-    struct Look: Equatable { var sleeve: String?; var table: String? }
     var defaults: UserDefaults = MagicMobilePreferences.current
 
     private func all() -> [String: [String: String]] { defaults.dictionary(forKey: Self.key) as? [String: [String: String]] ?? [:] }
 
-    func get(_ deckID: String) -> Look {
-        let stored = all()[deckID] ?? [:]
-        return Look(sleeve: stored["sleeve"], table: stored["table"])
-    }
-    /// Sets or clears one part of a deck's look.
-    func set(_ deckID: String, sleeve: String?? = .none, table: String?? = .none) {
+    func sleeve(_ deckID: String) -> String? { all()[deckID]?["sleeve"] }
+    /// Nil goes back to the Collection's.
+    func set(_ deckID: String, sleeve: String?) {
         var everything = all()
         var look = everything[deckID] ?? [:]
-        if case .some(let value) = sleeve { look["sleeve"] = value }
-        if case .some(let value) = table { look["table"] = value }
-        if look.isEmpty { everything[deckID] = nil } else { everything[deckID] = look }
+        look["sleeve"] = sleeve
+        everything[deckID] = look.isEmpty ? nil : look
         defaults.set(everything, forKey: Self.key)
     }
     /// The sleeve a game with this deck wears: the deck's own when it still holds, else your Collection's.
     func sleeve(deckID: String?, earned: [String], collectionChoice: String?) -> String? {
-        guard let deckID, let own = get(deckID).sleeve else { return SeasonPass.chosenSleeve(earned, choice: collectionChoice) }
+        guard let deckID, let own = sleeve(deckID) else { return SeasonPass.chosenSleeve(earned, choice: collectionChoice) }
         return SeasonPass.chosenSleeve(earned, choice: own == "off" || earned.contains(own) ? own : collectionChoice)
+    }
+}
+
+/// The pass as the server counts it (`mm_my_pass`): the XP of each season, from the games of every device you sign in on and what was
+/// given to you. Kept on this phone for the player it belongs to, so the pass is right offline too.
+struct ServerPass {
+    static let key = "magicmobile.pass.server"
+    var defaults: UserDefaults = MagicMobilePreferences.current
+
+    private var stored: [String: Any] { defaults.dictionary(forKey: Self.key) ?? [:] }
+    var seasons: [String: Int] { stored["seasons"] as? [String: Int] ?? [:] }
+
+    /// The server's answer: [{"season": "2026-11", "points": 54}, ...].
+    static func parse(_ data: Data) -> [String: Int]? {
+        guard let rows = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return nil }
+        var seasons: [String: Int] = [:]
+        for row in rows { if let season = row["season"] as? String, let points = row["points"] as? Int { seasons[season] = points } }
+        return seasons
+    }
+
+    /// Keeps the answer and what it gives. The same player's count never falls: a game that is still on its way was counted here already.
+    func take(_ seasons: [String: Int], player: String, now: Date = Date()) {
+        let known = stored["player"] as? String == player ? self.seasons : [:]
+        let all = known.merging(seasons) { max($0, $1) }
+        defaults.set(["player": player, "seasons": all] as [String: Any], forKey: Self.key)
+        // This season's rewards wait for their ceremony (`SeasonPass.keep` in the menus); earlier ones are simply yours again.
+        let season = RankLadder.season(for: now)
+        for (id, points) in all where id != season { SeasonPass.keep(SeasonPass.Progress(season: id, points: points, games: 0, weekendGames: 0), in: defaults) }
+    }
+
+    /// A finished game counts at once, before the server has it.
+    func add(_ points: Int, season: String) {
+        var all = stored
+        guard var seasons = all["seasons"] as? [String: Int], let before = seasons[season] else { return }
+        seasons[season] = before + points
+        all["seasons"] = seasons
+        defaults.set(all, forKey: Self.key)
     }
 }
 

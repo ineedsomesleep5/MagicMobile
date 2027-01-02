@@ -93,6 +93,8 @@ struct FocusedArt: Layout {
     let head: CGPoint?
     /// Which part shows in a window wider than the art while the head isn't known: 0 the top, 1 the foot.
     var band: CGFloat = 0.5
+    /// Where the head belongs, in shares of the window.
+    var eye = CGPoint(x: 0.5, y: 0.42)
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         subviews.first?.sizeThatFits(proposal) ?? .zero
@@ -102,7 +104,7 @@ struct FocusedArt: Layout {
         // The art is as large as it must be to fill the window, which lies in its middle.
         func side(_ proposed: CGFloat?, _ whole: CGFloat) -> CGFloat { proposed.flatMap { $0.isFinite ? min($0, whole) : nil } ?? whole }
         let window = CGSize(width: side(proposal.width, bounds.width), height: side(proposal.height, bounds.height))
-        let place = FigureFit.cover(bounds.width / max(bounds.height, 1), window: window, head: head, band: band)
+        let place = FigureFit.cover(bounds.width / max(bounds.height, 1), window: window, head: head, band: band, eye: eye)
         subviews.first?.place(at: CGPoint(x: bounds.midX - window.width / 2 + place.minX, y: bounds.midY - window.height / 2 + place.minY), proposal: ProposedViewSize(place.size))
     }
 }
@@ -110,4 +112,6 @@ struct FocusedArt: Layout {
 extension EnvironmentValues {
     /// See `FocusedArt.band`.
     @Entry var artBand: CGFloat = 0.5
+    /// See `FocusedArt.eye`.
+    @Entry var artEye = CGPoint(x: 0.5, y: 0.42)
 }

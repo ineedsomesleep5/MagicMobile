@@ -32,9 +32,15 @@ enum InnStyle {
         case .black: Color(hex: 0x7D6A8C)
         case .red: Color(hex: 0xE4573D)
         case .green: Color(hex: 0x43A862)
-        case .many: .white
+        case .many: Color(hex: 0xF3EBDC)
         case .none: Color(hex: 0x98A1AB)
         }
+    }
+
+    /// The same border as a thin bar of metal: lit from above, dark at its foot.
+    static func landMetal(_ tint: LookTint) -> LinearGradient {
+        let color = landBorder(tint)
+        return LinearGradient(stops: [.init(color: color.mixed(with: .white, by: 0.38), location: 0), .init(color: color, location: 0.3), .init(color: color.mixed(with: Color(hex: 0x120A14), by: 0.38), location: 1)], startPoint: .top, endPoint: .bottom)
     }
 
     /// The light around an attacker: its card's own colour. Green would drown in the felt, so it burns gold like the many-coloured.
@@ -95,7 +101,7 @@ enum InnStyle {
         /// A gem hangs over the lower corner by this much.
         var gemDrop: CGFloat { gem * 0.12 }
         var gemOut: CGFloat { 1.2 }
-        var landBorder: CGFloat { width < 50 ? 2.5 : 3 }
+        var landBorder: CGFloat { width < 50 ? 1.7 : 2.1 }
         var landCorner: CGFloat { width < 50 ? 5 : 7 }
         var tilt: Double { land ? 6 : 5 }
         /// How far each card of a pile stands out behind the one before.

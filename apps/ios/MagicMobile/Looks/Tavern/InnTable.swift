@@ -33,16 +33,17 @@ struct InnTable: View {
         .accessibilityHidden(true)
     }
 
-    /// It stands at the left over the foot rail, where the painter had it; on its side the phone shows the whole table, and the candle smaller.
+    /// It stands at the left over the foot rail, seen from above like the cards round it: seen from the side it seemed to float (Caleb,
+    /// 2027-01-01). On its side the phone shows the whole table, and the candle smaller.
     private func candle(_ size: CGSize, zoom: CGFloat) -> some View {
         let wide = size.width > size.height, zoom = wide ? size.width * 0.000734 : zoom
-        let foot = wide ? CGPoint(x: size.width * 0.033, y: size.height * 0.778) : CGPoint(x: 37 * zoom, y: size.height - 140 * zoom)
+        let foot = wide ? CGPoint(x: size.width * 0.033, y: size.height * 0.778) : CGPoint(x: 39 * zoom, y: size.height - 149 * zoom)
         return ZStack(alignment: .topLeading) {
-            Inn3DGlow(.board, picture: Inn3DLight.board).frame(width: 186.67 * zoom, height: 186.67 * zoom).offset(x: foot.x - 37 * zoom, y: foot.y - 124 * zoom).blendMode(.plusLighter)
-            // The dish keeps the light off the cloth.
-            Ellipse().fill(Color(hex: 0x04120A, opacity: 0.55)).frame(width: 70 * zoom, height: 58 * zoom).blur(radius: 9 * zoom).offset(x: foot.x - 29 * zoom, y: foot.y - 18 * zoom)
-            Ellipse().fill(Color(hex: 0x020805, opacity: 0.7)).frame(width: 50 * zoom, height: 36 * zoom).blur(radius: 3.5 * zoom).offset(x: foot.x - 23 * zoom, y: foot.y - 12 * zoom)
-            Inn3D(.board, zoom: zoom).offset(x: foot.x - 43 * zoom, y: foot.y - 73 * zoom)
+            Inn3DGlow(.board, picture: Inn3DLight.halo, strength: 0.42).frame(width: 190 * zoom, height: 190 * zoom).offset(x: foot.x - 95 * zoom, y: foot.y - 95 * zoom).blendMode(.plusLighter)
+            // The dish keeps the light off the cloth right under it.
+            Ellipse().fill(Color(hex: 0x04120A, opacity: 0.62)).frame(width: 58 * zoom, height: 56 * zoom).blur(radius: 7 * zoom).offset(x: foot.x - 26.5 * zoom, y: foot.y - 24 * zoom)
+            Ellipse().fill(Color(hex: 0x020805, opacity: 0.9)).frame(width: 50 * zoom, height: 48 * zoom).blur(radius: 1.8 * zoom).offset(x: foot.x - 24.2 * zoom, y: foot.y - 22.6 * zoom)
+            Inn3D(.board, zoom: zoom).offset(x: foot.x - 42 * zoom, y: foot.y - 62 * zoom)
         }
     }
 

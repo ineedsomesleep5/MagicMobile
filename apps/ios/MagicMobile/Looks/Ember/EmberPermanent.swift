@@ -14,12 +14,17 @@ struct EmberPermanent: View {
         model.card.tokenCopySourceName != nil || model.card.card.faceDown == true || NativeCardArtworkPolicy.showsBack(card: model.card) || !NativeCardArtworkPolicy.permitsLookup(card: model.card)
     }
 
+    @Environment(\.lookGold) private var gold
+
     var body: some View {
         let face = face
         ZStack {
             if !phasedOut { light }
+            // What is done or chosen has a line of its own there.
+            if gold.edge, !phasedOut, !model.isLand, [.none, .playable, .ability].contains(model.mark) { EmberGlow(outline: model.commander ? .commander : .tile, size: model.size, kind: .rim(model.size.width < 80 ? 2.25 : 3), color: LookGold.color) }
             if face.open { behindGlass(face) }
             EmberTileFace(face: face, size: model.size, art: art)
+            if gold.foil { foil(face) }
         }
         .frame(width: model.size.width, height: model.size.height)
         .overlay { if phasedOut { phasedWord } }
@@ -68,6 +73,14 @@ struct EmberPermanent: View {
         return face
     }
 
+    /// The gilded foil runs over the picture in the plate's opening.
+    private func foil(_ face: EmberTile.Face) -> some View {
+        let window = face.window.rect, unit = model.size.width / 112, shape = RoundedRectangle(cornerRadius: 5 * unit, style: .continuous)
+        return LookGilt(outline: shape, model: model, line: false)
+            .frame(width: window.width * unit, height: window.height * unit).clipShape(shape)
+            .position(x: model.size.width / 2 + (window.midX - 60) * unit, y: model.size.height - (148 - window.midY) * unit)
+    }
+
     /// The card's own face behind the plate's opening.
     private func behindGlass(_ face: EmberTile.Face) -> some View {
         let window = face.window.rect, unit = face.land ? model.size.width / 66 : model.size.width / 112
@@ -75,7 +88,7 @@ struct EmberPermanent: View {
             : CGPoint(x: model.size.width / 2 + (window.minX - 60) * unit, y: model.size.height - (148 - window.minY) * unit)
         return TavernArtCrop(card: model.card, zoneName: model.zoneName, copyTag: false)
             .frame(width: window.width * unit, height: window.height * unit)
-            .clipShape(RoundedRectangle(cornerRadius: 5 * unit, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: (face.land ? 6.4 : 5) * unit, style: .continuous))
             .saturation(face.sick ? 0.3 : 1).brightness(face.tapped ? -0.25 : 0)
             .position(x: origin.x + window.width * unit / 2, y: origin.y + window.height * unit / 2)
     }

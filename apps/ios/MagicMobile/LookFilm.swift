@@ -104,6 +104,7 @@ private struct LookFilmMoments<Board: View>: View {
         case .turn, .theirs: 1.2
         case .up, .down: 3.4
         case .award, .reward: 2.0
+        case .observatory, .arcana, .gate, .tavern, .ember: 3.2
         case .victory, .defeat: 3.0
         }
     }
@@ -142,7 +143,7 @@ private struct LookFilmMoments<Board: View>: View {
 
 /// One moment over whatever is behind it; the picture tour shows them one by one too (LookTour, `moment:versus`).
 struct LookFilmMoment: View {
-    enum Moment: String, CaseIterable { case versus, table, turn, theirs, up, down, award, reward, victory, defeat }
+    enum Moment: String, CaseIterable { case versus, table, turn, theirs, up, down, award, reward, victory, defeat, observatory, arcana, gate, tavern, ember }
     let moment: Moment
 
     static var you: VersusIntroOverlay.Seat { .init(id: "you", name: "Caleb", commander: "Emmara, Soul of the Accord", tier: .gold) }
@@ -153,9 +154,13 @@ struct LookFilmMoment: View {
 
     var body: some View {
         // A new rank, an award and a reward come over the menus, where a light look has its day.
-        let _ = [.up, .down, .award, .reward].contains(moment) ? LookSkin.use(.stored) : ()
+        let _ = [.up, .down, .award, .reward, .observatory, .arcana, .gate, .tavern, .ember].contains(moment) ? LookSkin.use(.stored) : ()
         // As the board hands it on (NativeGameView).
         scene.environment(\.look, LookSkin.look)
+    }
+
+    private func style(_ reward: SeasonPass.Reward) -> some View {
+        PassCeremony(reward: reward, season: "2027-01", commander: "Emmara, Soul of the Accord", close: {}, openCollection: {})
     }
 
     @ViewBuilder private var scene: some View {
@@ -170,6 +175,11 @@ struct LookFilmMoment: View {
             RankCeremonyOverlay(change: RankChange(outcome: .loss, before: RankPosition(tier: .gold, division: 4, pips: 0), after: RankPosition(tier: .silver, division: 1, pips: 3), bonuses: [])) {}
         case .award: AwardCeremony(award: Award(id: "film", name: "Founder", detail: "Here from the first season.", tint: Award.gold, rarity: 3), isNew: true) {}
         case .reward: PassCeremony(reward: .sleeve, season: "2027-01", commander: "Emmara, Soul of the Accord", close: {}, openCollection: {})
+        case .observatory: style(.observatory)
+        case .arcana: style(.arcana)
+        case .gate: style(.gate)
+        case .tavern: style(.tavern)
+        case .ember: style(.ember)
         case .victory, .defeat: EmptyView()
         }
     }
