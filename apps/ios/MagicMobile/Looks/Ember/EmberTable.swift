@@ -20,7 +20,7 @@ struct EmberTable: View {
         GeometryReader { proxy in
             let size = proxy.size, wide = size.width > size.height, line = EmberSeam.line(model.seam, wide: wide)
             // Between your cards and the button that hides your hand; on its side over your portrait.
-            let candle = size.height * (wide ? 0.755 : 688 / 844)
+            let candle = wide ? size.height * 0.755 : min(size.height * 688 / 844, size.height - 150 * size.width / 390)
             ZStack(alignment: .topLeading) {
                 EmberRoom(size: size)
                 waiting(size, line)
