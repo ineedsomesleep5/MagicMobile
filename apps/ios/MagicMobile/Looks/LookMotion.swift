@@ -12,12 +12,13 @@ extension LookArrival {
 
 private struct LookArriving: ViewModifier {
     let order: Int
-    let onPage: Bool
+    var own: LookArrival?
+    var onPage = true
     @State private var here = false
     @Environment(\.magicReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
-        let look = LookSkin.look, from = look.manner.part(order), stands = here || reduceMotion || look == .today
+        let look = LookSkin.look, from = own ?? look.manner.part(order), stands = here || reduceMotion || look == .today
         content
             .rotationEffect(.degrees(stands ? 0 : from.angle))
             .scaleEffect(stands ? 1 : from.scale)
@@ -36,6 +37,9 @@ extension View {
     /// order they are read. Only for the few large parts of a main page, never for rows of a list. Words that come later on a page already
     /// there (`onPage` false) fade in with it.
     func lookArrive(_ order: Int, onPage: Bool = true) -> some View { modifier(LookArriving(order: order, onPage: onPage)) }
+
+    /// The same with numbers of its own, for a look's own page.
+    func lookArrive(_ from: LookArrival) -> some View { modifier(LookArriving(order: 0, own: from)) }
 
     /// Where a panel stands before (`shown` false) and after it has opened.
     func lookPanelPose(_ shown: Bool, anchor: UnitPoint = .center, reduceMotion: Bool) -> some View {
@@ -74,7 +78,7 @@ extension AnyTransition {
         let reveal = { (p: CGFloat) in LookPageReveal(p: p, look: LookSkin.look, heading: LookPageTurn.heading, way: way) }
         let curve: Animation = switch manner {
         case .drop: .spring(response: manner.page, dampingFraction: 0.68)
-        case .slam: .linear(duration: manner.page)
+        case .slam, .neon: .linear(duration: manner.page)
         default: .timingCurve(0.25, 0.1, 0.1, 1, duration: manner.page)
         }
         // The old page's own clock only keeps it standing, a good while longer than the sweep: while the new one is being built the phone
@@ -146,7 +150,6 @@ private struct LookPageReveal: ViewModifier, Animatable {
 
     private var opacity: Double {
         switch look.manner {
-        case .slam: p < 0.5 ? 0 : 1
         case .drop: min(1, Double(p) * 2.2)
         default: 1
         }
@@ -174,13 +177,20 @@ private struct LookPageLeaving: ViewModifier, Animatable {
     /// A ground: the next one is laid over it.
     var stands = false
 
+    /// Once the stripes have passed, the page is gone for good: a second turn right after the first begins at 0 again and would bring it back.
+    private final class Gone { var yes = false }
+    @State private var gone = Gone()
+
     var animatableData: CGFloat { get { q } set { q = newValue } }
 
     func body(content: Content) -> some View {
-        let p = q == 0 || stands ? 0 : LookPageTurn.swept
+        // Ember's sweep takes longer than this clock's first third: told earlier that it is over, it has not begun.
+        let waits = q == 0 || stands || manner == .neon && q < 0.35 && LookPageTurn.swept >= 1
+        let _ = q == 0 ? (gone.yes = false) : !waits && manner == .neon && LookPageTurn.swept >= 0.5 ? (gone.yes = true) : ()
+        let p = waits ? 0 : gone.yes ? 1 : LookPageTurn.swept
         content
             .clipShape(LookPageClip(p: p, manner: manner, heading: LookPageTurn.heading, leaving: true))
-            .animation(nil) { $0.opacity(manner == .slam ? (p < 0.5 ? 1 : 0) : manner == .drop ? 1 - min(1, Double(p) * 2.2) : 1) }
+            .animation(nil) { $0.opacity(manner == .drop ? 1 - min(1, Double(p) * 2.2) : 1) }
             .allowsHitTesting(q == 0).accessibilityHidden(q > 0)
     }
 }
@@ -217,15 +227,15 @@ private struct LookPageCovered: ViewModifier, Animatable {
     var animatableData: CGFloat { get { q } set { q = newValue } }
 
     func body(content: Content) -> some View {
-        let p = covered && q > 0 && manner != .still ? LookPageTurn.swept : 0
+        let waits = manner == .neon && q < 0.35 && LookPageTurn.swept >= 1, p = covered && q > 0 && manner != .still && !waits ? LookPageTurn.swept : 0
         content.clipShape(LookPageClip(p: p, manner: manner, heading: LookPageTurn.heading, leaving: true)).animation(nil) { $0.opacity(opacity(p)) }
     }
 
     private func opacity(_ p: CGFloat) -> Double {
+        if manner.covers { return 1 }
         guard covered, manner != .still else { return 1 - q }
         if q >= 1 { return 0 }
         return switch manner {
-        case .slam: p < 0.5 ? 1 : 0
         case .drop: 1 - min(1, p * 2.2)
         default: 1
         }
@@ -258,6 +268,9 @@ struct LookPageClip: Shape {
             let radius = LookSweep.radius(p, in: rect.size)
             let lens = Path(ellipseIn: CGRect(x: rect.midX - radius, y: rect.midY - radius, width: radius * 2, height: radius * 2))
             return leaving ? Path(all).subtracting(lens) : lens
+        // All of it or nothing, half way under the stripes. A clip jumps; an opacity runs with the animation round it, and the page being
+        // left would fade before the first stripe is there.
+        case .slam, .neon: return (p < 0.5) != leaving ? Path() : Path(all)
         default: return Path(all)
         }
     }
@@ -272,6 +285,7 @@ struct LookSweep: View {
     var body: some View {
         switch look {
         case .ink: InkSweep(p: p, heading: heading)
+        case .ember: EmberSweep(p: p, heading: heading)
         case .arcana: ArcanaSweep(p: p, heading: heading)
         case .observatory: ObservatorySweep(p: p)
         case .gate: GateSweep(p: p)

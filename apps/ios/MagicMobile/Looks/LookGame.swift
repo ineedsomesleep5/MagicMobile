@@ -5,6 +5,14 @@ import SwiftUI
 // pieces (ArenaGlassPanel, ArenaGlassRow, ArenaStackTab, TavernMenu, ...) ask here whenever a look is on, so no page needs to know.
 // Each look keeps its own in `<Look>/<Prefix>Game.swift`. Today's look never comes here.
 
+private extension View {
+    /// What is drawn takes no touch, its place does: all of a row answers, and not only the strokes of its words. Touches that fell through a
+    /// player's panel reached the dimmed table, which closed it (Caleb, 2027-01-01: the commander's pop-up would not open).
+    func takesTouches(_ on: Bool = true) -> some View {
+        allowsHitTesting(false).background { if on { Color.clear.contentShape(Rectangle()) } }
+    }
+}
+
 // MARK: Panels
 
 /// What stands behind a panel: a question over the dimmed table, a list that opens from a button, a dialog.
@@ -21,11 +29,12 @@ struct LookPanel: View {
             case .arcana: ArcanaPanel(kind: kind)
             case .tavern: InnPanel(kind: kind)
             case .observatory: ObservatoryPanel(kind: kind)
+            case .ember: EmberPanel(kind: kind)
             case .gate: GatePanel(kind: kind)
             default: ModernPanel(kind: kind)
             }
         }
-        .allowsHitTesting(false).accessibilityHidden(true)
+        .accessibilityHidden(true).takesTouches(kind != .slip)
     }
 
     /// The panel's outline, which cuts what scrolls inside it.
@@ -35,6 +44,7 @@ struct LookPanel: View {
         case .arcana: ArcanaPanel.outline(kind)
         case .tavern: InnPanel.outline(kind)
         case .observatory: ObservatoryPanel.outline(kind)
+        case .ember: EmberPanel.outline(kind)
         case .gate: GatePanel.outline(kind)
         default: ModernPanel.outline(kind)
         }
@@ -53,11 +63,12 @@ struct LookRow: View {
             case .arcana: ArcanaRow(state: state)
             case .tavern: InnRow(state: state)
             case .observatory: ObservatoryRow(state: state)
+            case .ember: EmberRow(state: state)
             case .gate: GateRow(state: state)
             default: ModernRow(state: state)
             }
         }
-        .allowsHitTesting(false).accessibilityHidden(true)
+        .accessibilityHidden(true).takesTouches()
     }
 }
 
@@ -72,11 +83,12 @@ struct LookTabFace: View {
             case .arcana: ArcanaTabFace()
             case .tavern: InnTabFace()
             case .observatory: ObservatoryTabFace()
+            case .ember: EmberTabFace()
             case .gate: GateTabFace()
             default: ModernTabFace()
             }
         }
-        .allowsHitTesting(false).accessibilityHidden(true)
+        .accessibilityHidden(true).takesTouches()
     }
 }
 
@@ -89,6 +101,7 @@ struct LookPlate: View {
             case .arcana: ArcanaPlate()
             case .tavern: InnPlate()
             case .observatory: ObservatoryPlate()
+            case .ember: EmberPlateFace()
             case .gate: GatePlateFace()
             default: ModernPlate()
             }
@@ -108,11 +121,12 @@ struct LookChip: View {
             case .arcana: ArcanaChip(on: on)
             case .tavern: InnChip(on: on)
             case .observatory: ObservatoryChip(on: on)
+            case .ember: EmberChip(on: on)
             case .gate: GateChip(on: on)
             default: ModernChip(on: on)
             }
         }
-        .allowsHitTesting(false).accessibilityHidden(true)
+        .accessibilityHidden(true).takesTouches()
     }
 
     /// The words on it.
@@ -170,6 +184,7 @@ struct LookSpinner: View {
             case .arcana: ArcanaSpinnerSign()
             case .tavern: InnSpinnerSign()
             case .observatory: ObservatorySpinnerSign()
+            case .ember: EmberSpinnerSign()
             case .gate: GateSpinnerSign()
             default: ModernSpinnerSign()
             }
@@ -225,6 +240,7 @@ struct LookSignals {
         case .arcana: ArcanaPanel.signals
         case .tavern: InnPanel.signals
         case .observatory: ObservatoryPanel.signals
+        case .ember: EmberPanel.signals
         case .gate: GatePanel.signals
         default: ModernPanel.signals
         }
@@ -363,8 +379,8 @@ extension BoardFXSurface {
             AnyView(LookPortrait(model: LookPortraitModel(player: player, name: player.displayName ?? "", diameter: diameter, viewer: false))
                 .frame(width: diameter, height: diameter).environment(\.look, look))
         }
-        // Every look's card is one upright shape; Ink's is cut, the others' corners are round.
-        surface.outline = { _, rect in look == .ink ? InkSlab().path(in: rect) : Path(roundedRect: rect, cornerRadius: rect.width * (look == .modern ? 0.04 : 0.07)) }
+        // Every look's card is one upright shape; Ink's is cut, Ember's is its plate, the others' corners are round.
+        surface.outline = { _, rect in look == .ink ? InkSlab().path(in: rect) : look == .ember ? EmberTile.outline(rect) : Path(roundedRect: rect, cornerRadius: rect.width * (look == .modern ? 0.04 : 0.07)) }
         surface.brightTable = look == .gate
         surface.yours = LookSignals.current.mine
         surface.theirs = LookSignals.current.theirs
@@ -373,6 +389,8 @@ extension BoardFXSurface {
         surface.shade = skin.light ? skin.text : skin.ground
         surface.flare = skin.light ? skin.ground : skin.gold
         surface.title = { skin.title($0, .bold) }
+        // Ember's flash is yellow: only its own dark-rimmed letters read on that. As high as a line of type, so the words under it keep clear.
+        if look == .ember { surface.name = { AnyView(EmberLine(text: EmberStyle.loud($0), size: $1, fill: .gold, align: .center).padding(.vertical, $1 * 0.24)) } }
         return surface
     }
 }

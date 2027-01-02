@@ -41,16 +41,16 @@ struct InnInk: View {
         return InnPictures.draw(box, scale: scale) { _ in
             let dark = UIColor(Color(hex: InnStyle.outlineInk)), light = UIColor(Color(hex: color)), diagonal = outline * 0.75
             let places = lines.indices.map { index in
-                // Drawing starts at the top of the line; the capitals start lower.
-                CGPoint(x: edge + (widest - widths[index]) / 2, y: edge - (font.ascender - font.capHeight) + CGFloat(index) * Self.lineHeight(size))
+                // On the baseline, never from the top of the line: how high a line stands over its letters differs from system to system.
+                CGPoint(x: edge + (widest - widths[index]) / 2, y: edge + font.capHeight + CGFloat(index) * Self.lineHeight(size))
             }
             for (line, place) in zip(lines, places) {
                 for (x, y) in [(-outline, 0), (outline, 0), (0, -outline), (0, outline * 1.6), (-diagonal, -diagonal), (diagonal, -diagonal),
                                (-diagonal, diagonal), (diagonal, diagonal)] {
-                    text(line, dark).draw(at: CGPoint(x: place.x + x, y: place.y + y))
+                    text(line, dark).draw(with: CGRect(x: place.x + x, y: place.y + y, width: 0, height: 0), options: [], context: nil)
                 }
             }
-            for (line, place) in zip(lines, places) { text(line, light).draw(at: place) }
+            for (line, place) in zip(lines, places) { text(line, light).draw(with: CGRect(origin: place, size: .zero), options: [], context: nil) }
         }
     }
 

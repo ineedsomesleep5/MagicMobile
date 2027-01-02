@@ -36,6 +36,7 @@ struct LookVersus: View {
         let wide = model.size.width > model.size.height
         switch LookSkin.look {
         case .ink: if wide { InkSideVersus(model: model) } else { InkVersus(model: model) }
+        case .ember: EmberVersus(model: model)
         case .arcana: ArcanaVersus(model: model)
         case .tavern: InnVersus(model: model)
         case .observatory: if wide { ObservatorySideVersus(model: model) } else { ObservatoryVersus(model: model) }
@@ -55,6 +56,7 @@ struct LookTurnWord: View {
     var body: some View {
         switch LookSkin.look {
         case .ink: InkTurnWord(title: title, mine: mine)
+        case .ember: EmberTurnWord(title: title, mine: mine)
         case .arcana: ArcanaTurnWord(title: title, mine: mine).background { LookWordShade(color: Color(hex: ArcanaStyle.shade)) }
         case .tavern: InnTurnWord(title: title, mine: mine).background { LookWordShade(color: InnStyle.night) }
         case .observatory: ObservatoryTurnWord(title: title, mine: mine).background { LookWordShade(color: ObservatoryStyle.shade) }
@@ -100,6 +102,7 @@ struct LookMomentModel: Equatable {
     static var reach: CGFloat {
         switch LookSkin.look {
         case .ink: 0.33
+        case .ember: 0.40
         case .arcana: 0.38
         case .tavern: 0.41
         case .gate: 0.43
@@ -117,6 +120,7 @@ struct LookMomentGround: View {
         Group {
             switch LookSkin.look {
             case .ink: InkMomentGround(model: model)
+            case .ember: EmberMomentGround(model: model)
             case .arcana: ArcanaMomentGround(model: model)
             case .tavern: InnMomentGround(model: model)
             case .observatory: ObservatoryMomentGround(model: model)

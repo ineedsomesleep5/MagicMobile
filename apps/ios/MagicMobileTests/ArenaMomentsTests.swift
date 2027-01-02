@@ -22,6 +22,67 @@ final class ArenaMomentsTests: XCTestCase {
                      winnerPlayerIds: nil, endReason: nil, viewerPlayerId: "me")
     }
 
+    // MARK: Time to read
+
+    private func table(turn: Int = 3, stack: [XmageStackObject] = [], active: String = "ai", attackers: [String] = [], defender: String = "me", blockers: [String] = []) -> GameSnapshot {
+        func card(_ id: String) -> ZoneCard {
+            ZoneCard(instanceId: id, card: CardIdentity(name: id, typeLine: "Creature", oracleText: nil), tapped: nil, summoningSickness: nil, cardIcons: nil, counters: nil, power: 2, toughness: 2,
+                     isCreaturePermanent: true, damage: nil, isAttacking: nil, blocking: nil, attachedToInstanceId: nil)
+        }
+        let combat = attackers.isEmpty ? [] : [XmageCombatGroup(defenderId: defender, defenderName: defender, defenderKind: nil, blocked: !blockers.isEmpty, attackers: attackers.map(card), blockers: blockers.map(card))]
+        let xmage = XmageMobileSnapshot(schemaVersion: 1, gameId: "match", bridgeRevision: 1, xmageCycle: nil, callbackCoverage: [], stack: stack, combat: combat,
+                                        players: [], exileZones: [], revealed: [], lookedAt: [], companion: [], playableObjects: [], panels: XmagePanels(stack: false, command: true, graveyard: true, exile: true, revealed: false,
+                                                            lookedAt: false, search: false))
+        return GameSnapshot(id: "match", source: "xmage-ondevice", activePlayerId: active, phase: "main", step: nil, turn: turn,
+                            priorityPlayerId: "me", waitingOnPlayerId: nil, promptText: nil, players: [player("me", "Me"), player("ai", "AI 1")], log: [],
+                            legalActions: nil, choicePrompt: nil, promptEnvelope: nil, promptEnvelopeV2: nil,
+                            startupOpeningPrompts: nil, xmage: xmage, engineHealth: nil, bridgeRevision: 1,
+                            xmageCycle: nil, pendingStatus: nil, manaPayment: nil, gameStatus: nil,
+                            winnerPlayerIds: nil, endReason: nil, viewerPlayerId: "me")
+    }
+
+    private func stacked(_ id: String, _ source: String, _ text: String, by controller: String, type: String = "ABILITY", at targets: [String]? = nil) -> XmageStackObject {
+        XmageStackObject(id: id, objectId: id, objectType: type, name: source, rulesText: text, sourceInstanceId: nil, sourceName: source, sourceZone: nil, sourceCard: nil,
+                         sourceCardUnavailableReason: nil, controllerId: controller, controllerXmageId: nil, targetIds: targets, paid: true)
+    }
+
+    /// Caleb, 2027-01-01: "make sure the timing for reacting to things on the stack … you have enough time to know what's going on".
+    func testWhatAnOpponentDoesStandsLongEnoughToRead() {
+        let now = Date(timeIntervalSince1970: 9_000), rhystic = "Whenever an opponent casts a spell, you may draw a card unless that player pays {1}."
+        func wait(_ reading: inout BoardReading, _ snapshot: GameSnapshot, at: TimeInterval = 0, _ speed: GameSpeed = .standard) -> TimeInterval {
+            reading.note(snapshot, now: now.addingTimeInterval(at), speed: speed)?.timeIntervalSince(now.addingTimeInterval(at)) ?? 0
+        }
+        var reading = BoardReading()
+        XCTAssertEqual(wait(&reading, table(stack: [stacked("old", "Sol Ring", "", by: "ai", type: "SPELL")])), 0, "A game opened in the middle has no news")
+        // A trigger used to resolve without a pause.
+        XCTAssertEqual(wait(&reading, table(stack: [stacked("1", "Rhystic Study", rhystic, by: "ai")]), at: 10), BoardReading.ability(words: 16, yours: false), accuracy: 0.001)
+        XCTAssertEqual(wait(&reading, table(stack: [stacked("1", "Rhystic Study", rhystic, by: "ai")]), at: 10.4), BoardReading.ability(words: 16, yours: false) - 0.4, accuracy: 0.001, "The same object isn't read twice")
+        XCTAssertEqual(wait(&reading, table(stack: [stacked("2", "Rhystic Study", rhystic, by: "ai")]), at: 20), BoardReading.again, accuracy: 0.001, "Read a moment ago")
+        XCTAssertEqual(wait(&reading, table(turn: 4, stack: [stacked("3", "Rhystic Study", rhystic, by: "ai")]), at: 30), BoardReading.ability(words: 16, yours: false), accuracy: 0.001)
+        // Spells by their length, between bounds, and by the chosen speed.
+        XCTAssertEqual(wait(&reading, table(turn: 4, stack: [stacked("4", "Swords to Plowshares", "Exile target creature.", by: "ai", type: "SPELL")]), at: 40), 1.6, accuracy: 0.001)
+        XCTAssertEqual(wait(&reading, table(turn: 4, stack: [stacked("5", "Long", Array(repeating: "word", count: 80).joined(separator: " "), by: "ai", type: "SPELL")]), at: 50), 2.8, accuracy: 0.001)
+        XCTAssertEqual(wait(&reading, table(turn: 4, stack: [stacked("6", "Long", Array(repeating: "word", count: 80).joined(separator: " "), by: "ai", type: "SPELL")]), at: 60, .fast), 1.4, accuracy: 0.001)
+        XCTAssertEqual(wait(&reading, table(turn: 4, stack: [stacked("6b", "Murder", "Destroy target creature.", by: "ai", type: "SPELL", at: ["bear"])]), at: 65), 1.6 + BoardReading.aim, accuracy: 0.001, "What it points at is seen too")
+        XCTAssertLessThan((2.8 + BoardReading.aim) * GameSpeed.relaxed.scale, BoardPresentationHold.maximumWait)
+        // Your own spell waits for nothing, your own trigger a moment, and only once.
+        XCTAssertEqual(wait(&reading, table(turn: 4, stack: [stacked("7", "Opt", "Scry 1. Draw a card.", by: "me", type: "SPELL")]), at: 70), 0)
+        XCTAssertEqual(wait(&reading, table(turn: 4, stack: [stacked("8", "Soul Warden", "You gain 1 life.", by: "me")]), at: 80), 0.6, accuracy: 0.001)
+        XCTAssertEqual(wait(&reading, table(turn: 4, stack: [stacked("9", "Soul Warden", "You gain 1 life.", by: "me")]), at: 90), 0)
+    }
+
+    func testAnAttackAndItsBlocksAreSeenBeforeTheHits() {
+        let now = Date(timeIntervalSince1970: 9_000)
+        var reading = BoardReading()
+        _ = reading.note(table(), now: now, speed: .standard)
+        XCTAssertEqual(reading.note(table(attackers: ["a", "b"]), now: now, speed: .standard)?.timeIntervalSince(now) ?? 0, 1.1, accuracy: 0.001)
+        XCTAssertNil(reading.note(table(attackers: ["a", "b"]), now: now.addingTimeInterval(5), speed: .standard), "Once")
+        XCTAssertEqual(reading.note(table(attackers: ["a", "b"], blockers: ["c"]), now: now.addingTimeInterval(6), speed: .standard)?.timeIntervalSince(now) ?? 0, 6.9, accuracy: 0.001)
+        var mine = BoardReading()
+        _ = mine.note(table(active: "me"), now: now, speed: .standard)
+        XCTAssertNil(mine.note(table(active: "me", attackers: ["a"], defender: "ai"), now: now, speed: .standard), "Your own attack you know")
+    }
+
     private func object(_ name: String, controller: String?, type: String = "SPELL", source: String? = nil) -> XmageStackObject {
         XmageStackObject(id: "stack-1", objectId: "stack-1", objectType: type, name: name, rulesText: nil, sourceInstanceId: nil,
                          sourceName: source, sourceZone: nil, sourceCard: nil, sourceCardUnavailableReason: nil,

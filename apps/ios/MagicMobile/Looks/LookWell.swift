@@ -23,6 +23,9 @@ struct LookWell: View {
                 groove.fill(LinearGradient(colors: [Color(hex: 0x0E0603), Color(hex: 0x20110A)], startPoint: .top, endPoint: .bottom))
                     .overlay(groove.strokeBorder(LinearGradient(colors: [.black.opacity(0.7), Color(hex: 0x8A5A30).opacity(0.8)], startPoint: .top, endPoint: .bottom), lineWidth: 1.2))
             }
+        case .ember:
+            if round { EmberPlate(slant: 6.5).brightness(pressed ? 0.1 : 0) }
+            else { EmberPlate(slant: 7, edge: Color(hex: EmberStyle.cyan, opacity: 0.75), line: 1.4) }
         case .observatory:
             shape(Color(hex: 0x0D1B40), edge: ObservatoryStyle.brass.opacity(0.75), width: 1.2)
         case .gate:
@@ -57,6 +60,7 @@ struct LookPicture: InsettableShape {
         case .ink: return InkSlab(cut: max(3, side * 0.05), rise: max(1, side * 0.02)).path(in: box)
         case .modern: return Path(roundedRect: box, cornerRadius: min(radius, 5), style: .continuous)
         case .tavern: return Path(roundedRect: box, cornerRadius: min(radius, 8), style: .continuous)
+        case .ember: return EmberPlateShape(slant: max(4, min(14, side * 0.09))).path(in: box)
         // A window: an arch over a square foot.
         case .arcana, .gate:
             let arch = side * (LookSkin.look == .gate ? 0.3 : 0.24)

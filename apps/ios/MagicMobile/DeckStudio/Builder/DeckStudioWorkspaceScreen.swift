@@ -368,8 +368,10 @@ struct DeckStudioWorkspaceScreen: View {
     /// "100 cards · 2 Battlecruiser · ✦ 3 combos"; the gauge gives way on a narrow phone.
     private func heroFacts(gauge: Bool) -> some View {
         HStack(spacing: 14) {
-            Text(CardCountText.label(DeckStudioDraftPresentation.gameCount(model.draft))).font(ArenaMenuStyle.font(15)).monospacedDigit().fixedSize()
-                .contentTransition(.numericText())
+            if LookSkin.look == .ember { EmberCount(count: DeckStudioDraftPresentation.gameCount(model.draft)) } else {
+                Text(CardCountText.label(DeckStudioDraftPresentation.gameCount(model.draft))).font(ArenaMenuStyle.font(15)).monospacedDigit().fixedSize()
+                    .contentTransition(.numericText())
+            }
             if !DeckStudioDraftPresentation.commanders(model.draft).isEmpty { bracketButton(gauge: gauge) }
             Spacer(minLength: 0)
             if !facts.complete.isEmpty {
@@ -394,6 +396,7 @@ struct DeckStudioWorkspaceScreen: View {
     /// The upright Cards chapter's tools: the make-up, the search with its filter menu, and grid or list.
     private var heroTools: some View {
         VStack(alignment: .leading, spacing: 14) {
+            if LookSkin.look == .ember, metadata != nil, !model.draft.rows.isEmpty { EmberCurve(bins: curveBins, chosen: $manaFilter) }
             if !model.draft.rows.isEmpty { DeckMakeupBar(kinds: DeckMakeup.count(makeupRows), shown: $makeup) }
             HStack(spacing: 8) {
                 BinderSearchField(placeholder: "Search this deck", text: $query, identifier: "deckStudio.cards.search",
@@ -572,14 +575,19 @@ struct DeckStudioWorkspaceScreen: View {
         }
     }
 
-    /// Arena's small mana curve under the list: the main deck's nonland cards by mana value, 0 to 7+.
-    private var deckCurve: some View {
+    /// The main deck's nonland cards by mana value, 0 to 7 and more.
+    private var curveBins: [Int] {
         var bins = Array(repeating: 0, count: 8)
         for row in model.draft.rows where DeckStudioDraftPresentation.section(row) == "deck" {
             guard let card = metadata?.card(named: row.cardName), let types = card.types, !types.contains("LAND"),
                   let value = card.manaValue else { continue }
             bins[min(7, max(0, Int(value)))] += row.quantity
         }
+        return bins
+    }
+    /// Arena's small mana curve under the list: the main deck's nonland cards by mana value, 0 to 7+.
+    private var deckCurve: some View {
+        let bins = curveBins
         let top = max(1, bins.max() ?? 1)
         return HStack(alignment: .bottom, spacing: 5) {
             ForEach(0..<8, id: \.self) { bin in
@@ -1081,7 +1089,9 @@ struct DeckStudioWorkspaceScreen: View {
                     ForEach(groups) { group in
                         Section {
                             // The commander is one line, not a card beside a hole.
-                            if cardLayout == "Grid", group.title != "Commander" {
+                            if cardLayout == "Grid", group.title != "Commander", LookSkin.look == .ember {
+                                LazyVGrid(columns: EmberDeckCard<EmptyView>.columns, alignment: .leading, spacing: 12) { ForEach(group.rows) { plateTile($0, issues: check.issues(for: $0.id)) } }
+                            } else if cardLayout == "Grid", group.title != "Commander" {
                                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 11, alignment: .top)], alignment: .leading, spacing: 11) {
                                     ForEach(group.rows) { gridTile($0, issues: check.issues(for: $0.id)) }
                                 }
@@ -1146,6 +1156,19 @@ struct DeckStudioWorkspaceScreen: View {
                      remove: { model.quantity(id: row.id, delta: -1) },
                      tap: { if selecting { toggleSelection(row.id) } else { inspect(row) } })
             .binderContextMenu(enabled: !selecting) { cardActions(row) }
+    }
+    /// The same card on a hard shadow, four to a row (Ember).
+    private func plateTile(_ row: NativeDeckRow, issues: [DeckStudioPreflight.Issue]) -> some View {
+        BinderGuardedButton { if selecting { toggleSelection(row.id) } else { inspect(row) } } label: {
+            EmberDeckCard(quantity: row.quantity, noted: !issues.isEmpty, chosen: selecting ? selection.contains(row.id) : nil) {
+                DeckStudioCardImageTile(name: row.cardName, card: metadata?.card(named: row.cardName), art: .exact(row.printing))
+            }
+        }
+        .buttonStyle(BrandPressStyle())
+        .accessibilityLabel(selecting ? "\(row.cardName), quantity \(row.quantity)" : "Inspect \(row.cardName), quantity \(row.quantity)")
+        .accessibilityValue(issues.map(\.badge).joined(separator: ", "))
+        .accessibilityAddTraits(selecting && selection.contains(row.id) ? [.isSelected] : [])
+        .binderContextMenu(enabled: !selecting) { cardActions(row) }
     }
     /// Long-press actions shared by list rows and grid tiles.
     @ViewBuilder private func cardActions(_ row: NativeDeckRow) -> some View {

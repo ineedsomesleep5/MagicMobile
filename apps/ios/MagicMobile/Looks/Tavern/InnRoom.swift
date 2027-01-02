@@ -1,21 +1,35 @@
 import SwiftUI
 import UIKit
 
-/// The inn itself: the hearth, the rainy window, and the sign on its chains. Drawn on 390 by 844; `lift` hides that much of the
-/// beam behind the status bar where a phone is short.
+/// The inn itself: the hearth, the rainy window, and the sign on its two hooks. Drawn on 390 by 844; `lift` hides that much of the
+/// beam behind the status bar where a phone is short. The fire, its light on the stones and the candles on the far table are alive
+/// (Inn3D.swift); the painting under them is a cold hearth and a bare table.
 struct InnRoom: View {
     let width: CGFloat
     var lift: CGFloat = 0
+    /// The fire burns; after a defeat it is out.
+    var lit = true
 
     static func zoom(_ width: CGFloat) -> CGFloat { width / 390 }
     /// The sign's box in the painting.
     static let sign = CGRect(x: 30, y: 85, width: 330, height: 335)
 
     var body: some View {
-        Image("inn-room").resizable()
-            .frame(width: width, height: width * 844 / 390)
-            .offset(y: -lift)
-            .accessibilityHidden(true)
+        let zoom = Self.zoom(width)
+        ZStack(alignment: .topLeading) {
+            Image("inn-room").resizable().frame(width: width, height: width * 844 / 390)
+            if lit {
+                Inn3DGlow(.hearth, picture: Inn3DLight.hearth).frame(width: 156.67 * zoom, height: 156.67 * zoom).offset(y: 333.33 * zoom).blendMode(.plusLighter)
+                Inn3D(.hearth, zoom: zoom).offset(x: 14 * zoom, y: 384 * zoom)
+                ForEach([CGPoint(x: 228, y: 449.5), CGPoint(x: 286.2, y: 452.5)], id: \.x) { spot in
+                    Inn3DGlow(.pair, picture: Inn3DLight.halo, strength: 0.62).frame(width: 74 * zoom, height: 17 * zoom).offset(x: (spot.x - 37) * zoom, y: (spot.y - 8) * zoom).blendMode(.plusLighter)
+                }
+                Inn3D(.pair, zoom: zoom).offset(x: 215.6 * zoom, y: 418.3 * zoom)
+            }
+        }
+        .frame(width: width, height: width * 844 / 390, alignment: .topLeading)
+        .offset(y: -lift)
+        .accessibilityHidden(true)
     }
 }
 

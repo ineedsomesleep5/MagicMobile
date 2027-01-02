@@ -70,7 +70,7 @@ struct LookSkin {
     }
 
     /// The title face a booster's name is pressed in.
-    private static let packFaces: [AppLook: String] = [.ink: "Anton-Regular", .arcana: "Gloock-Regular", .tavern: "Caprasimo-Regular", .observatory: "Marcellus-Regular", .gate: "Marcellus-Regular", .modern: "SourceSerif4Roman-Bold"]
+    private static let packFaces: [AppLook: String] = [.ink: "Anton-Regular", .arcana: "Gloock-Regular", .tavern: "Caprasimo-Regular", .ember: "BarlowCondensed-BlackItalic", .observatory: "Marcellus-Regular", .gate: "Marcellus-Regular", .modern: "SourceSerif4Roman-Bold"]
 
     /// The look as a game wears it: a light look's words for a dark page.
     static var dusk: LookSkin { let page = of(look); return page.light ? page.atNight(look) : page }
@@ -101,6 +101,7 @@ struct LookSkin {
         case .arcana: .arcana
         case .tavern: .tavern
         case .observatory: .observatory
+        case .ember: .ember
         case .gate: .gate
         default: .modern
         }
@@ -119,7 +120,7 @@ enum LookGlyph {
     /// The asset's name; nil where the system's own is meant (today's look, Apple's and Google's marks).
     static func asset(_ symbol: String, look: AppLook = LookSkin.look) -> String? {
         guard look != .today else { return nil }
-        let weight = look == .ink || look == .tavern || look == .modern ? "bold" : "fine", key = "\(weight).\(symbol)"
+        let weight = look == .ink || look == .tavern || look == .ember || look == .modern ? "bold" : "fine", key = "\(weight).\(symbol)"
         lock.lock()
         defer { lock.unlock() }
         if let name = known[key] { return name.isEmpty ? nil : name }

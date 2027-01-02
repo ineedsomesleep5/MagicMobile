@@ -6,13 +6,15 @@ final class LookMannerTests: XCTestCase {
     private let words = [2, 4, 7, 9, 14]
 
     /// Caleb, 2027-01-01: the effects "catered to the style" are only in that style.
-    func testBurstsAndAShakingPageAreInksAlone() {
-        XCTAssertEqual(AppLook.allCases.filter { $0.manner.bursts }, [.ink])
-        for look in AppLook.allCases where look != .ink {
+    func testBurstsAndAShakingPageAreInksAndEmbersAlone() {
+        XCTAssertEqual(AppLook.allCases.filter { $0.manner.bursts }, [.ink, .ember])
+        for look in AppLook.allCases where look != .ink && look != .ember {
             let timing = LookWordTiming(look.manner, letters: 7)
             XCTAssertTrue(stride(from: 0, to: 2, by: 0.01).allSatisfy { timing.shake(at: $0) == .zero }, look.rawValue)
         }
-        XCTAssertTrue(stride(from: 0, to: 2, by: 0.01).contains { LookWordTiming(.slam, letters: 7).shake(at: $0) != .zero })
+        for manner in [LookManner.slam, .neon] {
+            XCTAssertTrue(stride(from: 0, to: 2, by: 0.01).contains { LookWordTiming(manner, letters: 7).shake(at: $0) != .zero }, manner.rawValue)
+        }
     }
 
     func testEveryLookHasAWayOfItsOwnAndClassicStandsStill() {

@@ -21,6 +21,8 @@ final class LookTourUITests: XCTestCase {
     func testArcanaPages() { pages("arcana") }
     func testTavernBoards() { boards("tavern") }
     func testTavernPages() { pages("tavern") }
+    func testEmberBoards() { boards("ember") }
+    func testEmberPages() { pages("ember") }
     func testObservatoryBoards() { boards("observatory") }
     func testObservatoryPages() { pages("observatory") }
     func testGateBoards() { boards("gate") }
@@ -30,6 +32,7 @@ final class LookTourUITests: XCTestCase {
     func testInkSideways() { sideways("ink") }
     func testArcanaSideways() { sideways("arcana") }
     func testTavernSideways() { sideways("tavern") }
+    func testEmberSideways() { sideways("ember") }
     func testObservatorySideways() { sideways("observatory") }
     func testGateSideways() { sideways("gate") }
 
@@ -37,8 +40,18 @@ final class LookTourUITests: XCTestCase {
     func testInkPopups() { popups("ink") }
     func testArcanaPopups() { popups("arcana") }
     func testTavernPopups() { popups("tavern") }
+    func testEmberPopups() { popups("ember") }
     func testObservatoryPopups() { popups("observatory") }
     func testGatePopups() { popups("gate") }
+
+    func testTodayTouch() { touches("today", then: "ink") }
+    func testModernTouch() { touches("modern", then: "tavern") }
+    func testInkTouch() { touches("ink", then: "ember") }
+    func testArcanaTouch() { touches("arcana", then: "gate") }
+    func testTavernTouch() { touches("tavern", then: "ink") }
+    func testEmberTouch() { touches("ember", then: "tavern") }
+    func testObservatoryTouch() { touches("observatory", then: "modern") }
+    func testGateTouch() { touches("gate", then: "observatory") }
 
     /// A picture's name, and the step that shows it.
     private struct Step { let name: String, step: String, wait: TimeInterval
@@ -99,6 +112,76 @@ final class LookTourUITests: XCTestCase {
                 self.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.03)).tap(); Thread.sleep(forTimeInterval: 1)
             }
         }
+    }
+
+    /// What a player does on the table, in every look (Caleb's list of 2027-01-01): the commander from the portrait, a card of the hand
+    /// tapped, held and slid along, and another look in the middle of the game.
+    private func touches(_ look: String, then other: String) {
+        let steps = [Step("zone-inspection", "board:zone-inspection", 7), Step("normal-battlefield", "board:normal-battlefield", 4)]
+        start(look, steps, pinned: false)
+        walk(look, steps, kind: " touch") { step in
+            if step.name == "zone-inspection" { self.commander(look) } else { self.hand(look); self.swap(look, to: other) }
+        }
+    }
+
+    private func any(_ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: id).firstMatch }
+
+    private func commander(_ look: String) {
+        let portrait = app.buttons["board.lifeOrb"]
+        guard portrait.waitForExistence(timeout: 8) else { return XCTFail("\(look): no portrait") }
+        touch(portrait)
+        guard any("arena.playerCard").waitForExistence(timeout: 4) else { capture("\(look) touch no panel"); return XCTFail("\(look): the portrait opens the player's panel") }
+        Thread.sleep(forTimeInterval: 1.5); capture("\(look) touch player panel")
+        let card = any("arena.player.commander")
+        XCTAssertTrue(card.exists, "\(look): the commander's card stands in the panel")
+        XCTAssertTrue(app.buttons["arena.player.cast"].exists, "\(look): a commander you can pay for is cast from the panel")
+        let zone = app.buttons["arena.player.zone.command"]
+        XCTAssertTrue(zone.exists, "\(look): the command zone is on the panel")
+        // At the tile's corner: all of it answers, not only its words (in six looks the panel closed instead, 2027-01-01).
+        zone.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.15)).tap()
+        XCTAssertTrue(any("arena.zone").waitForExistence(timeout: 4), "\(look): the command zone opens")
+        Thread.sleep(forTimeInterval: 1); capture("\(look) touch command zone")
+    }
+
+    private func hand(_ look: String) {
+        let cards = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'card-hand-'"))
+        guard cards.firstMatch.waitForExistence(timeout: 5) else { tree("\(look) hand"); return XCTFail("\(look): no card in hand") }
+        let list = cards.allElementsBoundByIndex.filter { $0.frame.width > 10 }.sorted { $0.frame.minX < $1.frame.minX }
+        guard list.count > 2 else { return XCTFail("\(look): \(list.count) cards in hand") }
+        let first = list[1].coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.25)), last = list[list.count - 1].coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.25))
+        first.tap(); Thread.sleep(forTimeInterval: 0.6); capture("\(look) touch hand tapped")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); Thread.sleep(forTimeInterval: 0.6)
+        // The picture is taken while the finger is still down.
+        let taken = expectation(description: "held")
+        DispatchQueue.global().asyncAfter(deadline: .now() + 2.2) {
+            let shot = XCUIScreen.main.screenshot()
+            DispatchQueue.main.async { let kept = XCTAttachment(screenshot: shot); kept.name = "\(look) touch hand held"; kept.lifetime = .keepAlways; self.add(kept); taken.fulfill() }
+        }
+        first.press(forDuration: 1, thenDragTo: last, withVelocity: .slow, thenHoldForDuration: 1.5)
+        wait(for: [taken], timeout: 10)
+        Thread.sleep(forTimeInterval: 0.8); capture("\(look) touch hand let go")
+        XCTAssertFalse(any("card-inspection").exists, "\(look): letting go puts the card back")
+    }
+
+    private func swap(_ look: String, to other: String) {
+        let menu = app.buttons["board.arena.menu"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 4), "\(look): the game's menu"); touch(menu)
+        let item = app.buttons["arena.menu.look"]
+        if !item.waitForExistence(timeout: 4) {
+            capture("\(look) touch no look"); touch(menu)
+            guard item.waitForExistence(timeout: 4) else { return XCTFail("\(look): the game's menu offers the looks") }
+            XCTFail("\(look): the game's menu opened only at a second touch")
+        }
+        Thread.sleep(forTimeInterval: 0.6); capture("\(look) touch menu"); touch(item)
+        let choice = any("settings.look.\(other)")
+        guard choice.waitForExistence(timeout: 4) else { capture("\(look) touch no choice"); return XCTFail("\(look): the looks are shown") }
+        Thread.sleep(forTimeInterval: 1); capture("\(look) touch looks"); touch(choice)
+        Thread.sleep(forTimeInterval: 2.5); capture("\(look) touch now \(other)")
+        XCTAssertTrue(choice.isSelected, "\(look): \(other) is the look now")
+        touch(app.buttons["board.looks.done"].firstMatch); Thread.sleep(forTimeInterval: 2)
+        XCTAssertFalse(any("board.looks").exists, "\(other): the panel closes")
+        XCTAssertTrue(app.buttons["board.lifeOrb"].exists && menu.exists, "\(other): the same game goes on")
+        capture("\(look) touch goes on as \(other)")
     }
 
     /// The phone on its side: the board, what opens over it and the moments round a game.
@@ -246,12 +329,14 @@ final class LookTourUITests: XCTestCase {
 
     // MARK: Walking
 
-    private func start(_ look: String, _ steps: [Step]) {
+    /// pinned: the look is a launch argument, which nothing in the app can change. A test that chooses another look starts unpinned.
+    private func start(_ look: String, _ steps: [Step], pinned: Bool = true) {
         app = XCUIApplication()
         UITestHarness.configure(app, preview: nil, extraArguments: [
-            "-magicmobile.boardMode", "arena", "-magicmobile.look", look, "-magicmobile.draft.enabled", "YES", "-magicmobile.deckArtworkNetworkEnabled", "YES",
+            "-magicmobile.boardMode", "arena", "-magicmobile.draft.enabled", "YES", "-magicmobile.deckArtworkNetworkEnabled", "YES",
             "-deckStudio.cards.layout.v1", "Grid",
-        ])
+        ] + (pinned ? ["-magicmobile.look", look] : []))
+        if !pinned { app.launchEnvironment["MAGICMOBILE_UI_TEST_LOOK"] = look }
         app.launchEnvironment.removeValue(forKey: "MAGICMOBILE_FORCE_CARD_PLACEHOLDERS")
         app.launchEnvironment["MAGICMOBILE_UI_TEST_SOCIAL"] = "1"
         // Where the heads are in the pictures of this tour: Vision can't see them in the Simulator (Looks/ArtHeads.swift).

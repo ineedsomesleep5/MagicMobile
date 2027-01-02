@@ -253,12 +253,13 @@ extension BoardFXStage {
 
     /// The name as a picture cut into letters, as large as it fits. Made as the show begins.
     @MainActor static func sheet(_ name: String, _ surface: BoardFXSurface, width: CGFloat, scale: CGFloat) -> LookLetterSheet? {
-        let whole = UIHostingController(rootView: named(name, surface).lineLimit(1).fixedSize()).sizeThatFits(in: CGSize(width: 4000, height: 400))
+        let own = surface.name?(name, namePoints), letters = own ?? AnyView(named(name, surface).lineLimit(1))
+        let whole = UIHostingController(rootView: letters.fixedSize()).sizeThatFits(in: CGSize(width: 4000, height: 400))
         guard whole.width > 1 else { return nil }
         let fit = min(1, width / whole.width), size = CGSize(width: whole.width * fit, height: whole.height * fit)
-        let word = named(name, surface).lineLimit(1).fixedSize().scaleEffect(fit).frame(width: size.width, height: size.height)
+        let word = letters.fixedSize().scaleEffect(fit).frame(width: size.width, height: size.height)
             // Close to the letter: a wide soft shadow is cut with it and flies along as a grey slab.
-            .shadow(color: .black.opacity(0.95), radius: size.height * 0.025, y: size.height * 0.02)
+            .shadow(color: .black.opacity(own == nil ? 0.95 : 0), radius: size.height * 0.025, y: size.height * 0.02)
         return LookLetterSheet(word, size: size, timing: LookWordTiming(LookSkin.look.manner, letters: name.filter { !$0.isWhitespace }.count), scale: scale)
     }
 }
@@ -294,10 +295,10 @@ extension NativeGameView {
 
     func boardCamera(stays: Bool) -> some ViewModifier { BoardFXCamera(animatableData: boardCameraTime, shot: boardCameraShot, stays: stays).ignoredByLayout() }
 
-    /// You are choosing on the table, carrying a card or reading one.
+    /// You are choosing on the table, carrying a card or reading one. (A card standing up in the hand: ArenaHandLevel.)
     func boardHoldsStill(_ snapshot: GameSnapshot) -> Bool {
         if case .draggingCard = interactionState.mode { return true }
-        return inspectedCard != nil || isOverPlayerDropZone || arenaLiftedCardID != nil || !GameBoardInteractionState.boardTargetableIds(for: snapshot).isEmpty
+        return inspectedCard != nil || isOverPlayerDropZone || !GameBoardInteractionState.boardTargetableIds(for: snapshot).isEmpty
     }
 
     /// What a show needs before its first frame.

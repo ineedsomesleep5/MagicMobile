@@ -301,7 +301,7 @@ struct BoardFXNotice: View {
     let notice: BoardFXStage.Notice
 
     var body: some View {
-        let leaving = max(0, (notice.t / notice.length - 0.75) / 0.25), stamps = LookSkin.look.manner == .slam || LookSkin.look.manner == .drop
+        let leaving = max(0, (notice.t / notice.length - 0.75) / 0.25), stamps = [.slam, .neon, .drop].contains(LookSkin.look.manner)
         let come = notice.motion ? min(1, notice.t / (stamps ? 0.09 : 0.22)) : 1, left = pow(1 - come, 2)
         BoardFXInside(place: notice.place) {
             Text(notice.text).font(ArenaMenuStyle.title(notice.size)).foregroundStyle(notice.color).lineLimit(1).minimumScaleFactor(0.6)

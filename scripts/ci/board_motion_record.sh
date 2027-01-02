@@ -1,6 +1,6 @@
 #!/bin/bash
 # Films one scripted board scene (BoardFXScene) on a booted simulator: board_motion_record.sh <app> <scene> <out dir> [table] [level]
-# A table that is a look's name (ink, modern, arcana, tavern, observatory, gate) films that look on its own table.
+# A table that is a look's name (ink, modern, arcana, tavern, ember, observatory, gate) films that look on its own table.
 # The scenes "moments" and "pages" are a look's own motion instead of a board scene (apps/ios/MagicMobile/LookFilm.swift).
 # The effects' clock (MAGICMOBILE_BOARD_FX_SLOW) and the simulator's own Slow Animations both run ten times slower, so a slow
 # Mac still draws every frame. <scene>.log has "MMSCENE <unix time> <step>" lines and <scene>.start when the film began;
@@ -10,7 +10,7 @@ app=$1 scene=$2 out=$3 table=${4:-radio-night} level=${5:-full}
 bundle=com.calebfeliciano.magicmobile
 mkdir -p "$out"
 look=today
-case $table in ink|modern|arcana|tavern|observatory|gate) look=$table ;; esac
+case $table in ink|modern|arcana|tavern|ember|observatory|gate) look=$table ;; esac
 name=$scene-$table; [ "$level" = full ] || name=$name-$level
 xcrun simctl status_bar booted override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 || true
 xcrun simctl install booted "$app"

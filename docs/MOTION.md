@@ -168,13 +168,14 @@ whose deed it did; one that did none has no scene, nor has an ability, a counter
 (`ScrollView`) and the living worlds are. Only the ring itself shows the picture, so the board goes on moving inside and outside it. What taking it costs on a phone is open; if it drops frames, the ring goes and the last hit keeps its picture.
 
 ## Each style's own
-Caleb, 2027-01-01: word effects that pop belong to Ink (and later Ember) alone. What a play does is one shared set in each look's own shade; how a word arrives and what a gold card lets loose is the look's own (`LookManner`, `LookLetters`, `SceneReveal`).
+Caleb, 2027-01-01: word effects that pop belong to Ink and Ember alone. What a play does is one shared set in each look's own shade; how a word arrives and what a gold card lets loose is the look's own (`LookManner`, `LookLetters`, `SceneReveal`).
 
 | Look (`AppLook.manner`) | How a big word lands | Page to page | A panel opens | The table meets | The page behind a rank, an award or a reward |
 |---|---|---|---|---|---|
 | Classic (`still`) | it fades, as it did | a fade | grows a little, as it did | as it was | as it was |
 | Modern (`slide`) | a thin line is drawn and the letters rise from behind it | a hairline fold crosses, the new page behind it slides 34 points, 0.28 | rises 14 points and stops, 0.30 | a spread: one line across, their picture over it and yours under it | dark round one light, a hairline drawn round what was won |
 | Ink (`slam`) | each letter slams down white hot, ink splashes, a burst of strokes at the last | a wide brush stroke covers the page, the new one stands behind it, 0.40 | stamps in from the left, tilted, with a kick back | both halves driven together, cut apart by one climbing stroke, VS on a blot | a bright field torn across; the burst stands up as the badge lands |
+| Ember (`neon`) | each letter comes down white hot between a cyan and a magenta shadow, a yellow slab runs along under the word and is gone with the last, slanted shards fly | three slanted stripes, magenta, cyan and dotted violet with a yellow hem, cross and cover the page; the old page is cut off behind them, never faded, 0.40 | flies in along its slant from the right | the same three stripes, both halves, filled to the edges by their art, slide in along the cut; the art lands a fifth too large and keeps coming nearer slowly; lightning in the cut, VS holds everything for five frames; on its side the cut stands upright | rays over the whole page in the prize's colour, a cyan and a magenta slab across it and a comic star behind the prize, with sparks; after a loss cold, slabs in slate, rain |
 | Arcana (`gild`) | gold leaf runs across each letter and leaves glints | a band of leaf crosses, the finished page behind it, 0.42 | grows from 96%, no bounce | each side's card is laid, the sun between them | the sun opens over the garden; after a loss moonlight |
 | Tavern (`drop`) | heavy brass letters drop one by one, a thud and a little dust each | the page swings down from its upper edge and settles, 0.42 | drops 30 points and swings until it is still | painted boards swing on chains, a brass boss driven in between | the inn at night: a wreath comes down, the fire answers; after a loss it is out |
 | Observatory (`stars`) | stars joined by a line become letters | a lens opens from the middle, 0.44 | grows from 90% | two lenses travel one orbit into line | an eclipse: the corona comes up round it; after a loss only night |
@@ -184,14 +185,16 @@ From page to page the old page stays until the sweep has passed over it; there i
 
 A defeat (`quiet`) has no heat and no splash in any look. Reduce Motion: fades only.
 
-**A gold card as it turns** (`SceneBurst`, 1.3 s at most): Classic its circle of warm light; Modern one thin line round its edge; Ink a star as it stands on its edge, two rings and one warm flash; Arcana leaf laid down both edges with a few glints;
+**A gold card as it turns** (`SceneBurst`, 1.3 s at most): Classic its circle of warm light; Modern one thin line round its edge; Ink a star as it stands on its edge, two rings and one warm flash; Ember a star, two gold rings, sparks and the card's name on its foot for a moment; Arcana leaf laid down both edges with a few glints;
 Tavern brass dust from under it; Observatory seven small stars joined by a fine line; The Gate a crack of light behind it.
 
-**Only Ink** (`manner.bursts`): white heat, the star, rings that run out from a deed, short strokes and splashes, a shaking board. Everywhere else a deed is answered by a soft light that spreads. The bent ring, the whirl's wet ring and the ring of a heavy
+**A gold card from a pack, Ember alone** (`EmberPullStage`): the page behind the cards breaks into gold rays from that card and keeps them while the pack lies open; "Gold!" stands over the page's head for 2 s. Reduce Motion: the rays stand still, no word.
+
+**Only Ink and Ember** (`manner.bursts`): white heat, the star, rings that run out from a deed, short strokes and splashes, a shaking board. Everywhere else a deed is answered by a soft light that spreads. The bent ring, the whirl's wet ring and the ring of a heavy
 hit are matter, not comic signs, and stay in every look.
 
-On the board: a commander's name stands under its card (`BoardFXShow.nameSpot`) and goes through `LookLetterStage.draw`, faster if it must be so that it stands by 0.95 s; the combo's number slams only in Ink, elsewhere its arcs turn and the number changes; the dark is `ArenaDim.color`, the look's own night; the flash
-is half as strong outside Ink.
+On the board: a commander's name stands under its card (`BoardFXShow.nameSpot`) and goes through `LookLetterStage.draw`, faster if it must be so that it stands by 0.95 s; the combo's number slams only in Ink and Ember, elsewhere its arcs turn and the number changes; the dark is `ArenaDim.color`, the look's own night; the flash
+is half as strong outside those two.
 
 ## Filming
 Push to `ci/screens/motion/<scenes>`, for example `ci/screens/motion/attacks+abilities@utopia`: `board-motion.yml` films `BoardFXScene` at a tenth of the speed on a free GitHub Mac. Scenes: `attacks`, `abilities`, `events` (it was called `moments`), `turns`, `full`, `opening`, `colours`, `staging`, `masses`; and a look's own motion (`LookFilm`): `moments`, `pages`. Judge on `@ink` and `@tavern`: Caleb plays the looks, and Classic's small cards make everything look small. After the `@` comes a table or a look (`events@gate`).

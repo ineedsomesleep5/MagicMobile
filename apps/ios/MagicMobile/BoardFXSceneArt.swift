@@ -541,7 +541,7 @@ enum BoardFXSceneArt {
     // MARK: A gold card turns over
 
     /// What a gold card does in one look only, and of what it is made (docs/MOTION.md, "Each style's own").
-    enum Gold { case star, line, gilding, dust, constellation, crack }
+    enum Gold { case star, flare, line, gilding, dust, constellation, crack }
 
     /// `t`: since it began to turn; it stands on its edge at `edge` and lies by about 0.45. Everything is gone after `goldEnds`.
     static let edge: TimeInterval = 0.14, goldEnds: TimeInterval = 1.3
@@ -584,6 +584,8 @@ enum BoardFXSceneArt {
             // The star is gone before the rings set off: together they are a gun sight.
             star((since + 0.16) / 0.24, at: c, tall: tall, tint: tint, light: light, in: &context)
             rings(at: c, from: tall * 0.25, to: tall * 1.5, t: since - 0.08, tint: tint, light: light, in: &context)
+
+        case .flare: EmberSplash.gold(card: card, t: t, edge: edge, in: context)
 
         case .line:
             // One thin line goes round and is drawn in behind itself.

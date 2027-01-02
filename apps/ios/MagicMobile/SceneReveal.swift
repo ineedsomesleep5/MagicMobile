@@ -14,6 +14,7 @@ struct SceneBurst: View {
         case .still: nil
         case .slide: .line
         case .slam: .star
+        case .neon: .flare
         case .gild: .gilding
         case .drop: .dust
         case .stars: .constellation

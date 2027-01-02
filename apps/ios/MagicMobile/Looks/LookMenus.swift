@@ -39,6 +39,7 @@ struct LookGround: View {
             case .arcana: ArcanaGround(page: page)
             case .tavern: InnGround(page: page)
             case .observatory: ObservatoryGround(page: page)
+            case .ember: EmberGround(page: page)
             case .gate: GateGround(page: page)
             default: ModernGround(page: page)
             } }
@@ -75,6 +76,7 @@ struct LookMenuButton: View {
         case .arcana: ArcanaMenuButton(model: model, label: label)
         case .tavern: InnMenuButton(model: model, label: label)
         case .observatory: ObservatoryMenuButton(model: model, label: label)
+        case .ember: EmberMenuButton(model: model, label: label)
         case .gate: GateMenuButton(model: model, label: label)
         default: ModernMenuButton(model: model, label: label)
         }
@@ -92,6 +94,7 @@ struct LookIconFace: View {
         case .arcana: ArcanaIconFace(symbol: symbol, lit: lit)
         case .tavern: InnIconFace(symbol: symbol, lit: lit)
         case .observatory: ObservatoryIconFace(symbol: symbol, lit: lit)
+        case .ember: EmberIconFace(symbol: symbol, lit: lit)
         case .gate: GateIconFace(symbol: symbol, lit: lit)
         default: ModernIconFace(symbol: symbol, lit: lit)
         }
@@ -120,6 +123,7 @@ struct LookTitle: View {
         case .arcana: ArcanaTitle(text: text, size: size)
         case .tavern: InnTitle(text: text, size: size)
         case .observatory: ObservatoryTitle(text: text, size: size)
+        case .ember: EmberTitle(text: text, size: size)
         case .gate: GateTitle(text: text, size: size)
         default: ModernTitle(text: text, size: size)
         }
@@ -139,6 +143,7 @@ struct LookWord: View {
         case .arcana: ArcanaWord(title: title, on: on, size: size)
         case .tavern: InnWord(title: title, on: on, size: size)
         case .observatory: ObservatoryWord(title: title, on: on, size: size)
+        case .ember: EmberWord(title: title, on: on, size: size)
         case .gate: GateWord(title: title, on: on, size: size)
         default: ModernWord(title: title, on: on, size: size)
         }
@@ -157,6 +162,7 @@ struct LookSwitch: View {
         case .arcana: ArcanaSwitch(isOn: isOn)
         case .tavern: InnSwitch(isOn: isOn)
         case .observatory: ObservatorySwitch(isOn: isOn)
+        case .ember: EmberSwitch(isOn: isOn)
         case .gate: GateSwitch(isOn: isOn)
         default: ModernSwitch(isOn: isOn)
         }
@@ -173,6 +179,7 @@ struct LookSlider: View {
         case .arcana: ArcanaSlider(fraction: fraction)
         case .tavern: InnSlider(fraction: fraction)
         case .observatory: ObservatorySlider(fraction: fraction)
+        case .ember: EmberSlider(fraction: fraction)
         case .gate: GateSlider(fraction: fraction)
         default: ModernSlider(fraction: fraction)
         }
@@ -190,6 +197,7 @@ struct LookBar: View {
         case .arcana: ArcanaBar(share: share, tint: tint)
         case .tavern: InnBar(share: share, tint: tint)
         case .observatory: ObservatoryBar(share: share, tint: tint)
+        case .ember: EmberBar(share: share, tint: tint)
         case .gate: GateBar(share: share, tint: tint)
         default: ModernBar(share: share, tint: tint)
         }
@@ -223,6 +231,7 @@ struct LookDeckTile: View {
         case .arcana: ArcanaDeckTile(model: model)
         case .tavern: InnDeckTile(model: model)
         case .observatory: ObservatoryDeckTile(model: model)
+        case .ember: EmberDeckTile(model: model)
         case .gate: GateDeckTile(model: model)
         default: ModernDeckTile(model: model)
         }
@@ -257,6 +266,7 @@ struct LookHeader: View {
         case .arcana: ArcanaHeader(model: model)
         case .tavern: InnHeader(model: model)
         case .observatory: ObservatoryHeader(model: model)
+        case .ember: EmberHeader(model: model)
         case .gate: GateHeader(model: model)
         default: ModernHeader(model: model)
         }
@@ -299,6 +309,7 @@ struct LookTabBar: View {
         case .arcana: ArcanaTabBar(selected: selected, select: select)
         case .tavern: InnTabBar(selected: selected, select: select)
         case .observatory: ObservatoryTabBar(selected: selected, select: select)
+        case .ember: EmberTabBar(selected: selected, select: select)
         case .gate: GateTabBar(selected: selected, select: select)
         default: ModernTabBar(selected: selected, select: select)
         }
@@ -338,6 +349,7 @@ struct LookHome: View {
         case .arcana: ArcanaHome(content: content, size: size, chooseDeck: chooseDeck)
         case .tavern: InnHome(content: content, size: size, chooseDeck: chooseDeck)
         case .observatory: ObservatoryHome(content: content, size: size, chooseDeck: chooseDeck)
+        case .ember: EmberHome(content: content, size: size, chooseDeck: chooseDeck)
         case .gate: GateHome(content: content, size: size, chooseDeck: chooseDeck)
         default: ModernHome(content: content, size: size, chooseDeck: chooseDeck)
         }
@@ -397,6 +409,10 @@ struct LookResultModel {
     let landed: Bool
     /// The phone on its side: the picture has the left of the page and the words the right. Nil upright.
     var aside: Aside?
+    /// The clock's height over the page.
+    var above: CGFloat = 0
+    /// Upright: where the numbers begin, once they are there.
+    var numbers: CGFloat?
 
     struct Aside {
         /// Where the figure's middle stands.
@@ -425,6 +441,7 @@ struct LookResultGround: View {
             case .arcana: ArcanaResultGround(model: model)
             case .tavern: InnResultGround(model: model)
             case .observatory: ObservatoryResultGround(model: model)
+            case .ember: EmberResultGround(model: model)
             case .gate: GateResultGround(model: model)
             default: ModernResultGround(model: model)
             }
@@ -446,6 +463,7 @@ struct LookResultWord: View {
         case .arcana: ArcanaResultWord(word: word, outcome: outcome, scale: scale)
         case .tavern: InnResultWord(word: word, outcome: outcome, scale: scale)
         case .observatory: ObservatoryResultWord(word: word, outcome: outcome, scale: scale)
+        case .ember: EmberResultWord(word: word, outcome: outcome)
         case .gate: GateResultWord(word: word, outcome: outcome, scale: scale)
         default: ModernResultWord(word: word, outcome: outcome, scale: scale)
         }
@@ -459,7 +477,7 @@ struct LookResultHalo: ViewModifier {
 
     func body(content: Content) -> some View {
         switch LookSkin.look {
-        case .ink: content
+        case .ink, .ember: content
         // The sun's rays may stand behind it.
         case .arcana: content.shadow(color: paper, radius: 5).shadow(color: paper, radius: 8)
         case .tavern: content.shadow(color: InnStyle.night.opacity(0.9), radius: 7, y: 2)

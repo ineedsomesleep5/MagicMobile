@@ -637,14 +637,14 @@ struct VersusIntroOverlay: View {
         .accessibilityLabel("\(you.name) versus \(opponents.map(\.name).joined(separator: ", "))")
         .task {
             withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.42, dampingFraction: 0.86)) { phase = 1 }
-            try? await BoardFXTime.sleep(0.33)
+            try? await BoardFXTime.sleep(LookSkin.look.manner.meets)
             withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.26, dampingFraction: 0.55)) { phase = max(phase, 2) }
             UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
             #if DEBUG
             // The picture run (LookTour) waits for the art and moves on by itself.
             if ProcessInfo.processInfo.environment["MAGICMOBILE_TOUR"] != nil { return }
             #endif
-            try? await BoardFXTime.sleep(opponents.count > 1 ? 2.2 : 1.75)
+            try? await BoardFXTime.sleep(LookSkin.look.manner.stays(crowd: opponents.count > 1))
             leave()
         }
     }

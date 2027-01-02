@@ -11,6 +11,8 @@ enum LookManner: String, CaseIterable, Sendable {
     case slide
     /// Ink: letters slam down white hot, the ink splashes and the page shakes.
     case slam
+    /// Ember: letters come down white hot between their cyan and magenta shadows, a yellow slab flashes under the word and slanted shards fly.
+    case neon
     /// Arcana: gilding runs across.
     case gild
     /// Tavern: heavy brass letters drop, one thud each, and settle.
@@ -20,8 +22,16 @@ enum LookManner: String, CaseIterable, Sendable {
     /// The Gate: light opens from a crack in the stone.
     case stone
 
-    /// Letters that hit white hot, splashes, comic bursts and a shaking page. They are a comic's, and only a comic's.
-    var bursts: Bool { self == .slam }
+    /// Letters that hit white hot, splashes, comic bursts and a shaking page. They are a comic's, and only a comic's: Ink's and Ember's.
+    var bursts: Bool { self == .slam || self == .neon }
+    /// Its sweep covers the page half way, and there the new page stands.
+    var covers: Bool { self == .slam || self == .neon }
+    /// When the two sides of a table have met, in seconds: the blow in the hand, and from then on the names may stand.
+    var meets: Double { self == .neon ? 0.54 : 0.33 }
+    /// How long they then stay before the table opens, with one opponent and with more.
+    func stays(crowd: Bool) -> Double { (crowd ? 2.2 : 1.75) + (self == .neon ? 0.3 : 0) }
+    /// How far its letters lean, as a share of their height: a word is cut between them along that line.
+    var lean: CGFloat { self == .neon ? 0.21 : 0 }
     /// From page to page its sweep is an edge: behind it lies the new page, before it still the old one.
     var wipes: Bool { self == .slide || self == .gild || self == .stars || self == .stone }
 }
@@ -32,6 +42,7 @@ extension AppLook {
         case .today: .still
         case .modern: .slide
         case .ink: .slam
+        case .ember: .neon
         case .arcana: .gild
         case .tavern: .drop
         case .observatory: .stars
@@ -74,6 +85,7 @@ struct LookWordTiming: Equatable {
         case .still: 0
         case .slide: 0.030
         case .slam: 0.060
+        case .neon: 0.060
         case .gild: 0.055
         case .drop: 0.065
         case .stars: 0.050
@@ -87,6 +99,7 @@ struct LookWordTiming: Equatable {
         case .still: 0
         case .slide: 0.42
         case .slam: 0.15
+        case .neon: 0.16
         case .gild: 0.24
         case .drop: 0.24
         case .stars: 0.50
@@ -100,6 +113,7 @@ struct LookWordTiming: Equatable {
         case .still: 0
         case .slide: 0.16
         case .slam: 0.34
+        case .neon: 0.34
         case .gild: 0.42
         case .drop: 0.36
         case .stars: 0.34
@@ -133,6 +147,10 @@ struct LookWordTiming: Equatable {
             pose.y = -0.22 * fall
             pose.opacity = min(1, p * 2.5)
             pose.heat = glow * (p < 1 ? 1 : pow(1 - s, 2))
+        case .neon:
+            pose.scale = 1 + (quiet ? 0.5 : 1.3) * pow(1 - p, 3) + (p == 1 && !quiet ? 0.07 * sin(min(1, s * 2.1) * .pi) : 0)
+            pose.opacity = min(1, p * 2.5)
+            pose.heat = glow * CGFloat(min(1, max(0, 1 - (local - 0.7 * flight) / settle)))
         case .gild:
             pose.reveal = p
             pose.heat = glow * (1 - s)
@@ -193,6 +211,8 @@ extension LookManner {
         case .still: LookArrival(delay: 0)
         case .slide: LookArrival(y: 16, response: 0.42, damping: 1, delay: after * 0.035)
         case .slam: LookArrival(x: -46 * odd, angle: -1.5 * odd, response: 0.26, damping: 0.70, delay: after * 0.045)
+        // The picture comes up from a little nearer; the plates fly along their own slant, 40 ms apart.
+        case .neon: order == 0 ? LookArrival(scale: 1.05, response: 0.30, damping: 1) : LookArrival(x: 150 * odd, y: -16 * odd, response: 0.24, damping: 0.70, delay: after * 0.040)
         case .gild: LookArrival(y: 8, scale: 0.985, response: 0.50, damping: 1, delay: after * 0.050)
         case .drop: LookArrival(y: -22, angle: 1.2 * odd, response: 0.40, damping: 0.62, delay: after * 0.050)
         case .stars: LookArrival(y: 6, scale: 0.94, response: 0.55, damping: 1, delay: after * 0.050)
@@ -206,6 +226,7 @@ extension LookManner {
         case .still: LookArrival(scale: 0.95, response: 0.26, damping: 0.84)
         case .slide: LookArrival(y: 14, response: 0.30, damping: 1)
         case .slam: LookArrival(x: -18, scale: 1.08, angle: -2, response: 0.22, damping: 0.66)
+        case .neon: LookArrival(x: 44, y: -7, scale: 1.03, response: 0.22, damping: 0.70)
         case .gild: LookArrival(scale: 0.965, response: 0.36, damping: 1)
         case .drop: LookArrival(y: -30, angle: 1, response: 0.34, damping: 0.64)
         case .stars: LookArrival(scale: 0.90, response: 0.38, damping: 0.92)
@@ -219,6 +240,7 @@ extension LookManner {
         case .still: 0.26
         case .slide: 0.28
         case .slam: 0.40
+        case .neon: 0.40
         case .gild: 0.42
         case .drop: 0.42
         case .stars: 0.44

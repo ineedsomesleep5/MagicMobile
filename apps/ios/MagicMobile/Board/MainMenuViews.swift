@@ -239,6 +239,7 @@ struct BoardOptions: View {
         } second: {
             FullArtCardsToggle()
             CardFramesToggle()
+            TuckLandsToggle()
             SeasonPassLooks()
         }
     }
@@ -447,6 +448,20 @@ struct FullArtCardsToggle: View {
         if BoardMode.resolved(mode, look: look) == .arena {
             SettingToggle(title: "Full-Art Cards", isOn: Binding(get: { design.fullArt(look) }, set: { design = $0 ? .fullArt : .printed }),
                           identifier: "settings.fullArtCards")
+                .modifier(TavernSettingsPanel())
+        }
+    }
+}
+
+/// The looks' tables: a crowded side's lands behind the row in front, or always in a row of their own.
+struct TuckLandsToggle: View {
+    @AppStorage(BoardLands.tuckKey) private var isOn = false
+    @AppStorage(AppLook.key) private var look = AppLook.defaultValue
+
+    var body: some View {
+        if AppLook.resolved(look) != .today {
+            SettingToggle(title: "Tuck Lands", isOn: $isOn, identifier: "settings.tuckLands",
+                          subtitle: "On a crowded board your lands stand behind the row in front, so the other cards are larger.")
                 .modifier(TavernSettingsPanel())
         }
     }
@@ -695,7 +710,16 @@ private struct PhaseStopButton: View {
             .accessibilityIdentifier("phaseStops.\(key)")
     }
 
-    private var disc: some View {
+    @ViewBuilder private var disc: some View {
+        if LookSkin.look == .ember {
+            // Plates, as every switch of this look.
+            Image(sign: "hand.raised.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(LookChip.words(on: true)).opacity(isOn ? 1 : 0)
+                .frame(width: 44, height: 32).background { LookChip(on: isOn).opacity(isOn ? 1 : 0.7) }
+                .frame(width: 76, height: 44).contentShape(Rectangle())
+        } else { round }
+    }
+
+    private var round: some View {
         Circle().fill(isOn ? AnyShapeStyle(ArenaMenuStyle.orange) : AnyShapeStyle(ArenaMenuStyle.veil(0.09)))
             .frame(width: 34, height: 34)
             .overlay { if isOn { Image(sign: "hand.raised.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(.white) } }

@@ -123,7 +123,11 @@ struct PremiumCard: View {
     /// What a gold card's turn lets loose in this look.
     @ViewBuilder private var goldTurn: some View {
         if turning {
-            GeometryReader { proxy in SceneBurst(card: proxy.size).position(x: proxy.size.width / 2, y: proxy.size.height / 2) }.allowsHitTesting(false)
+            GeometryReader { proxy in
+                SceneBurst(card: proxy.size).position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+                if LookSkin.look == .ember { EmberCardName(name: name, card: proxy.size).anchorPreference(key: EmberPullKey.self, value: .bounds) { $0 } }
+            }
+            .allowsHitTesting(false)
         }
     }
 

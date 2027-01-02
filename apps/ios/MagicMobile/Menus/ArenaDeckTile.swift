@@ -88,7 +88,7 @@ struct ArenaNewDeckTile: View {
     }
 }
 
-/// A deck's colours as mana symbols, W U B R G order; colourless when it has none.
+/// A deck's colours as mana symbols, W U B R G order; colourless when it has none, an empty place while they aren't known.
 struct ArenaPips: View {
     let colors: [String]
     var size: CGFloat = 15
@@ -96,7 +96,9 @@ struct ArenaPips: View {
     var body: some View {
         HStack(spacing: 2) {
             let shown = ["W", "U", "B", "R", "G"].filter(colors.contains)
-            if shown.isEmpty {
+            if colors == DeckStudioDeckColors.unknown {
+                Color.clear.frame(width: size, height: size)
+            } else if shown.isEmpty {
                 ManaSymbolView(symbol: "C", size: size)
             } else {
                 ForEach(shown, id: \.self) { ManaSymbolView(symbol: $0, size: size) }

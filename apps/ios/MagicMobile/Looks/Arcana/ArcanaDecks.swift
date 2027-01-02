@@ -290,7 +290,7 @@ extension ArcanaArt {
     }
 
     @MainActor static func pips(_ colors: [String], size: CGFloat, scale: CGFloat) -> UIImage? {
-        let shown = ["W", "U", "B", "R", "G"].filter(colors.contains), key = "\(shown)|\(size)|\(scale)"
+        let shown = colors == DeckStudioDeckColors.unknown ? colors : ["W", "U", "B", "R", "G"].filter(colors.contains), key = "\(shown)|\(size)|\(scale)"
         if let kept = pipCache[key] { return kept }
         let renderer = ImageRenderer(content: ArenaPips(colors: shown, size: size).padding(4))
         renderer.scale = scale

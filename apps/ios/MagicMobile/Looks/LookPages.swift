@@ -84,6 +84,7 @@ struct LookDecksPage: View {
         case .arcana: ArcanaDecksPage(model: model, size: size)
         case .tavern: InnDecksPage(model: model, size: size)
         case .observatory: ObservatoryDecksPage(model: model, size: size)
+        case .ember: EmberDecksPage(model: model, size: size)
         case .gate: GateDecksPage(model: model, size: size)
         default: ModernDecksPage(model: model, size: size)
         }
@@ -122,6 +123,7 @@ struct LookPlayStage: View {
             case .arcana: ArcanaStage(model: model, size: size, top: top, back: back)
             case .tavern: InnStage(model: model, size: size, top: top)
             case .observatory: ObservatoryStage(model: model, size: size, top: top)
+            case .ember: EmberStage(model: model, size: size, top: top)
             case .gate: GateStage(model: model, size: size, top: top)
             default: ModernStage(model: model, size: size, top: top)
             }
@@ -194,6 +196,7 @@ struct LookChoice: View {
         case .arcana: ArcanaChoice(kind: kind, options: options)
         case .tavern: InnChoice(kind: kind, options: options)
         case .observatory: ObservatoryChoice(kind: kind, options: options)
+        case .ember: EmberChoice(kind: kind, options: options)
         case .gate: GateChoice(kind: kind, options: options)
         default: ModernChoice(kind: kind, options: options)
         }
@@ -227,6 +230,7 @@ struct LookRankStage: View {
             case .arcana: ArcanaRankStage(model: model)
             case .tavern: InnRankStage(model: model)
             case .observatory: ObservatoryRankStage(model: model)
+            case .ember: EmberRankStage(model: model)
             case .gate: GateRankStage(model: model)
             default: ModernRankStage(model: model)
             }
@@ -256,6 +260,7 @@ struct LookProfileStage: View {
             case .arcana: ArcanaProfileStage(model: model)
             case .tavern: InnProfileStage(model: model)
             case .observatory: ObservatoryProfileStage(model: model)
+            case .ember: EmberProfileStage(model: model)
             case .gate: GateProfileStage(model: model)
             default: ModernProfileStage(model: model)
             }
@@ -292,6 +297,7 @@ struct LookHead: View {
         case .arcana: ArcanaHead(title: title, count: count)
         case .tavern: InnHead(title: title, count: count)
         case .observatory: ObservatoryHead(title: title, count: count)
+        case .ember: EmberHead(title: title, count: count)
         case .gate: GateHead(title: title, count: count)
         default: ModernHead(title: title, count: count)
         }
@@ -307,6 +313,7 @@ struct LookRule: View {
             case .arcana: ArcanaRule()
             case .tavern: InnRule()
             case .observatory: ObservatoryRule()
+            case .ember: EmberRule()
             case .gate: GateRule()
             default: ModernRule()
             }
@@ -337,6 +344,7 @@ struct LookPackStage: View {
         case .arcana: ArcanaPackStage(model: model, size: size, top: top)
         case .tavern: InnPackStage(model: model, size: size, top: top)
         case .observatory: ObservatoryPackStage(model: model, size: size, top: top)
+        case .ember: EmberPackStage(model: model, size: size, top: top)
         case .gate: GatePackStage(model: model, size: size, top: top)
         default: ModernPackStage(model: model, size: size, top: top)
         }

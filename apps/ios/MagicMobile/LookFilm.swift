@@ -134,6 +134,8 @@ private struct LookFilmMoments<Board: View>: View {
         ZStack {
             board("normal-battlefield")
             ForEach([LookFilmMoment.you] + LookFilmMoment.others) { ArenaArt(name: $0.commander ?? "", variant: .inspection).frame(width: 200, height: 300) }.opacity(0.01)
+            // As the app does while the engine starts (OnDeviceRootView).
+            if LookSkin.look == .ember { EmberVersusAhead(you: LookFilmMoment.you.commander, them: LookFilmMoment.others.compactMap(\.commander)) }
         }
     }
 }

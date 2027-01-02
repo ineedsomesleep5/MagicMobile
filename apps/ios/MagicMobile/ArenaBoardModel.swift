@@ -274,7 +274,8 @@ struct ArenaLayout: Equatable {
         opponentLands: CGRect(x: 0, y: 110, width: 390, height: 44), viewerLands: CGRect(x: 0, y: 616, width: 390, height: 44),
         opponentCreatureY: 285, viewerCreatureY: 480, creatureLaneX: 0...390, rowBack: 78,
         tile: CGSize(width: 90, height: 112.5), land: CGSize(width: 66, height: 82.5),
-        stack: CGRect(x: 270, y: 104, width: 114, height: 160),
+        // Its foot ends over their front row, whose names stay readable.
+        stack: CGRect(x: 277, y: 95, width: 107, height: 150),
         draw: CGRect(x: 248, y: 470, width: 104, height: 146),
         primary: CGRect(x: 234, y: 361, width: 148, height: 44), secondary: CGRect(x: 121, y: 361, width: 104, height: 44),
         phaseStripX: 10...116, phaseStripY: 383, phaseStripRaisedY: 383,
@@ -288,12 +289,13 @@ struct ArenaLayout: Equatable {
 
     /// The table of the new looks with the phone on its side. Height is what's scarce, so the two fields take all of it between the
     /// seats and the hand, and what stands between them upright (the phase, the buttons) has the column at the right, under the stack.
-    /// Their hand lies left of their portrait and their name right of it, as upright. Everything of yours stays where today's table has it.
+    /// Their hand lies left of their portrait and their name right of it, as upright. Everything of yours stays where today's table has it,
+    /// but your portrait stands higher: a look's life hangs below it and ran off the screen.
     static let lookLandscape = ArenaLayout(
         canvas: CGSize(width: 956, height: 440), landscape: true, hand: landscapeLayout.hand,
         opponentHand: CGPoint(x: 300, y: 27), opponentHandCard: CGSize(width: 32, height: 45), opponentHandPitch: 13,
-        viewerMedallion: CGPoint(x: 84, y: 402), viewerMedallionDiameter: 60,
-        opponentMedallion: CGPoint(x: 383, y: 28), opponentMedallionDiameter: 52,
+        viewerMedallion: CGPoint(x: 84, y: 393), viewerMedallionDiameter: 60,
+        opponentMedallion: CGPoint(x: 383, y: 27), opponentMedallionDiameter: 44,
         viewerLibrary: CGPoint(x: 201, y: 404), viewerGraveyard: CGPoint(x: 147, y: 404), viewerPile: CGSize(width: 42, height: 59),
         viewerExile: CGPoint(x: 255, y: 404), opponentExile: CGPoint(x: 660, y: 30),
         opponentLibrary: CGPoint(x: 752, y: 30), opponentGraveyard: CGPoint(x: 706, y: 30), opponentPile: CGSize(width: 36, height: 50),
@@ -306,7 +308,7 @@ struct ArenaLayout: Equatable {
         phaseStripX: 702...888, phaseStripY: 305, phaseStripRaisedY: 305,
         passAhead: CGRect(x: 840, y: 331, width: 48, height: 48), undo: CGRect(x: 786, y: 331, width: 48, height: 48),
         menu: CGPoint(x: 876, y: 28),
-        floatingMana: CGPoint(x: 150, y: 367),
+        floatingMana: CGPoint(x: 202, y: 361),
         captionY: 209, bannerY: 209,
         dropArea: landscapeLayout.dropArea, railTop: nil, dropCorner: CGRect(x: 696, y: 286, width: 260, height: 154),
         opponentField: CGRect(x: 76, y: 56, width: 614, height: 148), viewerField: CGRect(x: 76, y: 214, width: 614, height: 148))

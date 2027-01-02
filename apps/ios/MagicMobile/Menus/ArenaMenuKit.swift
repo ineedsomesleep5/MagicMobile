@@ -617,6 +617,7 @@ struct ArenaButtonStyle: ButtonStyle {
     var compact = false
     var fontSize: CGFloat?
     var fullWidth = false
+    var height: CGFloat = 44
 
     func makeBody(configuration: Configuration) -> some View {
         ArenaButtonFace(label: configuration.label, kind: kind,
@@ -624,7 +625,7 @@ struct ArenaButtonStyle: ButtonStyle {
                         pressed: configuration.isPressed, fills: fullWidth, inset: fullWidth ? 2 : (compact ? 7 : 10),
                         glow: compact ? 0.6 : 1)
             .frame(minWidth: compact ? 64 : 96, maxWidth: fullWidth ? .infinity : nil)
-            .frame(height: 44)
+            .frame(height: height)
             .pressSound(kind == .secondary ? .uiBack : .uiConfirm, isPressed: configuration.isPressed)
     }
 }
@@ -636,8 +637,9 @@ struct ArenaPlayButtonStyle: ButtonStyle {
     var fontSize: CGFloat = 21
 
     func makeBody(configuration: Configuration) -> some View {
+        // Ember's slab carries its word large; a list's small button keeps its size.
         ArenaButtonFace(label: configuration.label, kind: cancel ? .secondary : .primary,
-                        font: ArenaMenuStyle.title(fontSize, .bold), pressed: configuration.isPressed, shine: true)
+                        font: ArenaMenuStyle.title(LookSkin.look == .ember && !cancel && fontSize >= 21 ? fontSize * 1.45 : fontSize, .bold), pressed: configuration.isPressed, shine: true)
             .pressSound(cancel ? .uiBack : .uiConfirm, isPressed: configuration.isPressed)
     }
 }

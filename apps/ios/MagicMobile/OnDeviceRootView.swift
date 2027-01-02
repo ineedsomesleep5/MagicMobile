@@ -398,7 +398,7 @@ struct OnDeviceRootView: View {
         if let included = AIDeckPool.playerDeck(id: selectedDeckID) { return included.colors.map(String.init) }
         if let official = OfficialPrecons.deck(selection: selectedDeckID) { return official.colors.map(String.init) }
         if let precon = PreconCatalog.all.first(where: { "precon:\($0.id)" == selectedDeckID }) { return precon.colors.map(String.init) }
-        return DeckStudioDeckColors.colors(for: selectedDeck?.commander.map { [$0.cardName] } ?? []) ?? []
+        return DeckStudioDeckColors.colors(for: selectedDeck?.commander.map { [$0.cardName] } ?? []) ?? (selectedDeck?.commander == nil ? [] : DeckStudioDeckColors.unknown)
     }
     /// In the match room, deck and name stay editable until the player is ready.
     private var editableInRoom: Bool { setup.multiplayer?.room.map { !$0.localReady } ?? false }
@@ -876,6 +876,8 @@ struct OnDeviceRootView: View {
     private var hostedContent: some View {
         reportedContent
         .task(id: versusCommanders) { await NativeDeckArtwork.shared.saveAhead(versusCommanders) }
+        // Ember's versus page stands cut-out figures: they are made while the engine starts.
+        .background { if LookSkin.look == .ember, !activeGame, setup.isBusy || setup.usingMultiplayer, !versusCommanders.isEmpty { EmberVersusAhead(you: activeMatch?.commander ?? selectedDeck?.commander?.cardName, them: versusCommanders) } }
         // The profile name is the name at every table.
         .onChange(of: account.username) { _, name in if let name { playerDisplayName = name } }
         // Friends see the table this phone hosts while it has open seats.
@@ -1834,7 +1836,7 @@ struct OnDeviceRootView: View {
                                                           declared: DeckBracketPreference.declared(id, in: MagicMobilePreferences.current))
             let commanders = DeckStudioDraftPresentation.commanders(NativeDeckDraft(deck: record.deckList))
             return ArenaDeckBoxModel(id: id, name: record.name, commander: record.deckList.commander?.cardName,
-                                     colors: DeckStudioDeckColors.colors(for: commanders) ?? [], subtitle: bracket.name, bracket: bracket.rawValue)
+                                     colors: DeckStudioDeckColors.colors(for: commanders) ?? (commanders.isEmpty ? [] : DeckStudioDeckColors.unknown), subtitle: bracket.name, bracket: bracket.rawValue)
         }
     }
 

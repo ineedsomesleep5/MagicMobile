@@ -32,6 +32,7 @@ struct ArenaSeatPortrait: View {
 struct LookSeatName: View {
     let name: String
     var thinking = false
+    var talk: ArenaSeatTalk? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -44,6 +45,7 @@ struct LookSeatName: View {
         // The Gate's table is pale stone by day and night; the other looks' tables are dark.
         .foregroundStyle(LookSkin.look == .gate ? GateStyle.ink : ArenaGlass.text)
         .shadow(color: LookSkin.look == .gate ? .white.opacity(0.7) : .black.opacity(0.8), radius: LookSkin.look == .gate ? 3 : 2)
+        .opacity(talk?.speaks == true ? 0 : 1)
         .animation(.easeOut(duration: 0.2), value: thinking)
     }
 }

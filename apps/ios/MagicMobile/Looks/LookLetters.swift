@@ -23,6 +23,7 @@ struct LookWordColors {
     static func of(_ look: AppLook, tint: LookTint) -> LookWordColors {
         switch look {
         case .ink: LookWordColors(spark: Color(hex: InkStyle.accent(tint)), deep: Color(hex: InkStyle.ink))
+        case .ember: LookWordColors(hot: Color(hex: 0xFFF3C0), spark: Color(hex: EmberStyle.yellow), deep: Color(hex: EmberStyle.ink))
         case .arcana: LookWordColors(hot: Color(hex: 0xFFF1C2), spark: Color(hex: 0xD9A441), deep: ArcanaStyle.inkColor)
         case .tavern: LookWordColors(hot: Color(hex: 0xFFE3A6), spark: Color(hex: 0xFF9A3D), deep: InnStyle.night)
         case .observatory: LookWordColors(hot: Color(hex: 0xFFF6DC), spark: ObservatoryStyle.wireLit, deep: ObservatoryStyle.shade)
@@ -41,6 +42,8 @@ struct LookBigWord<Word: View>: View {
     var pace = 1.0
     /// False while something else has the page; the word waits unseen.
     var ready = true
+    /// Off for a page's own headline: its letters land, and nothing flies off them.
+    var splash = true
     @ViewBuilder let word: () -> Word
     @State private var sheet: LookLetterSheet?
     @State private var began: Date?
@@ -64,7 +67,7 @@ struct LookBigWord<Word: View>: View {
                 if !landed, let sheet, let began {
                     TimelineView(.animation) { _ in
                         Canvas { context, _ in
-                            LookLetterStage.draw(sheet, at: BoardFXTime.now.timeIntervalSince(began) * pace, colors: .of(LookSkin.look, tint: tint), in: &context)
+                            LookLetterStage.draw(sheet, at: BoardFXTime.now.timeIntervalSince(began) * pace, colors: .of(LookSkin.look, tint: tint), splash: splash, in: &context)
                         }
                     }
                     .frame(width: sheet.size.width + 2 * LookLetterStage.room, height: sheet.size.height + 2 * LookLetterStage.room)
@@ -105,37 +108,46 @@ struct LookLetterSheet {
     @MainActor init?(_ word: some View, size: CGSize, timing: LookWordTiming, scale: CGFloat, hot: Color = .white) {
         let renderer = ImageRenderer(content: word.frame(width: size.width, height: size.height).padding(Self.bleed))
         renderer.scale = min(scale, 3)
-        guard let image = renderer.cgImage, let heat = Self.filled(image, with: UIColor(hot).cgColor) else { return nil }
-        let columns = Self.columns(image, width: Int(size.width + 2 * Self.bleed))
+        guard let image = renderer.cgImage, let heat = Self.filled(image, with: UIColor(hot).cgColor, faces: timing.manner == .neon) else { return nil }
+        let columns = Self.columns(image, size: size, lean: timing.manner.lean)
         let cuts = LookLetterCuts.cuts(columns, letters: timing.letters)
         self.image = image; self.heat = heat; self.size = size; self.scale = renderer.scale
         self.cuts = cuts.map(CGFloat.init)
         self.timing = LookWordTiming(timing.manner, letters: cuts.count - 1, quiet: timing.quiet)
     }
 
-    /// Everything that is drawn in the picture, in one colour.
-    private static func filled(_ image: CGImage, with color: CGColor) -> CGImage? {
+    /// Everything that is drawn in the picture, in one colour. Ember's letters have a dark rim, which stays dark: only their faces glow.
+    private static func filled(_ image: CGImage, with color: CGColor, faces: Bool) -> CGImage? {
         guard let context = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         let all = CGRect(x: 0, y: 0, width: image.width, height: image.height)
         context.draw(image, in: all)
-        context.setBlendMode(.sourceIn)
-        context.setFillColor(color)
-        context.fill(all)
+        if faces {
+            context.setBlendMode(.overlay)
+            for light in [UIColor.white.cgColor, color] { context.setFillColor(light); context.fill(all) }
+            context.setBlendMode(.destinationIn)
+            context.draw(image, in: all)
+        } else {
+            context.setBlendMode(.sourceIn)
+            context.setFillColor(color)
+            context.fill(all)
+        }
         return context.makeImage()
     }
 
-    /// How much solid ink stands in every point of its width; shadows are not ink.
-    private static func columns(_ image: CGImage, width: Int) -> [Int] {
-        let height = 40
+    /// How much solid ink stands in every point of its width; shadows are not ink. Leaning letters are counted upright, and by their
+    /// bright faces, because their dark edges run into each other.
+    private static func columns(_ image: CGImage, size: CGSize, lean: CGFloat) -> [Int] {
+        let width = Int(size.width + 2 * bleed), height = 40, high = size.height + 2 * bleed
         var pixels = [UInt8](repeating: 0, count: width * height)
         pixels.withUnsafeMutableBytes { bytes in
             guard let context = CGContext(data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
-                                          space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue) else { return }
+                                          space: CGColorSpaceCreateDeviceGray(), bitmapInfo: (lean == 0 ? CGImageAlphaInfo.alphaOnly : .none).rawValue) else { return }
             context.interpolationQuality = .medium
+            if lean != 0 { context.concatenate(CGAffineTransform(a: 1, b: 0, c: -lean * high / CGFloat(height), d: 1, tx: lean * high / 2, ty: 0)) }
             context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
         }
-        return (0..<width).map { x in (0..<height).reduce(0) { $0 + (pixels[$1 * width + x] > 205 ? 1 : 0) } }
+        return (0..<width).map { x in (0..<height).reduce(0) { $0 + (pixels[$1 * width + x] > (lean == 0 ? 205 : 110) ? 1 : 0) } }
     }
 
     /// Where letter `index` is in the picture, its shadow included at the word's two ends.
@@ -143,6 +155,17 @@ struct LookLetterSheet {
         let full = size.width + 2 * Self.bleed
         let left = index == 0 ? 0 : cuts[index], right = index == cuts.count - 2 ? full : cuts[index + 1]
         return CGRect(x: left, y: 0, width: right - left, height: size.height + 2 * Self.bleed)
+    }
+
+    /// The same letter's piece of the picture, cut along its lean; whole at the word's two ends.
+    func piece(_ index: Int) -> Path {
+        let slice = slice(index), over = timing.manner.lean * slice.height / 2
+        guard over != 0 else { return Path(slice) }
+        let left = index == 0 ? slice.minX - over : slice.minX, right = index == cuts.count - 2 ? slice.maxX + over : slice.maxX
+        return Path { path in
+            path.addLines([CGPoint(x: left + over, y: slice.minY), CGPoint(x: right + over, y: slice.minY), CGPoint(x: right - over, y: slice.maxY), CGPoint(x: left - over, y: slice.maxY)])
+            path.closeSubpath()
+        }
     }
 }
 
@@ -152,7 +175,7 @@ enum LookLetterStage {
     /// Free canvas round the word, for splashes and falling letters.
     static let room: CGFloat = 130
 
-    static func draw(_ sheet: LookLetterSheet, at time: Double, colors: LookWordColors, in context: inout GraphicsContext) {
+    static func draw(_ sheet: LookLetterSheet, at time: Double, colors: LookWordColors, splash: Bool = true, in context: inout GraphicsContext) {
         let bleed = LookLetterSheet.bleed, timing = sheet.timing, count = sheet.cuts.count - 1
         let full = CGRect(x: room - bleed, y: room - bleed, width: sheet.size.width + 2 * bleed, height: sheet.size.height + 2 * bleed)
         let word = CGRect(x: full.minX + (sheet.cuts.first ?? 0), y: room, width: (sheet.cuts.last ?? 0) - (sheet.cuts.first ?? 0), height: sheet.size.height)
@@ -161,7 +184,14 @@ enum LookLetterStage {
         let foot = word.maxY - word.height * 0.12, shake = timing.shake(at: time)
         func middle(_ index: Int) -> CGPoint { let slice = sheet.slice(index); return CGPoint(x: full.minX + slice.midX, y: full.midY) }
 
-        under(timing, at: time, word: word, foot: foot, tall: tall, count: count, middle: middle, colors: colors, in: &context)
+        if splash { under(timing, at: time, word: word, foot: foot, tall: tall, count: count, middle: middle, colors: colors, in: &context) }
+        if timing.manner == .neon {
+            // All of them first: a letter's shadow never lies over the letter before it.
+            for index in 0..<count {
+                let piece = sheet.piece(index).offsetBy(dx: full.minX, dy: full.minY)
+                EmberSplash.shadows(image, timing.pose(index, at: time), tall: tall, at: CGPoint(x: middle(index).x, y: full.midY), shake: shake, piece: piece, in: full, context)
+            }
+        }
         for index in 0..<count {
             let pose = timing.pose(index, at: time)
             guard pose.opacity > 0, pose.reveal > 0 else { continue }
@@ -176,14 +206,14 @@ enum LookLetterStage {
             var open = slice
             if timing.manner == .gild { open.size.width *= pose.reveal }
             if timing.manner == .stone { open = CGRect(x: slice.minX, y: slice.midY - slice.height / 2 * pose.reveal, width: slice.width, height: slice.height * pose.reveal) }
-            letter.clip(to: Path(open))
+            letter.clip(to: timing.manner.lean == 0 ? Path(open) : sheet.piece(index).offsetBy(dx: full.minX, dy: full.minY))
             letter.opacity = pose.opacity
             letter.draw(image, in: full)
             guard pose.heat > 0.01 else { continue }
             letter.opacity = pose.opacity * pose.heat
             letter.draw(heat, in: full)
         }
-        over(timing, at: time, word: word, foot: foot, tall: tall, count: count, middle: middle, colors: colors, in: &context)
+        if splash { over(timing, at: time, word: word, foot: foot, tall: tall, count: count, middle: middle, colors: colors, in: &context) }
     }
 
     // MARK: Round the letters
@@ -208,6 +238,7 @@ enum LookLetterStage {
     private static func under(_ timing: LookWordTiming, at time: Double, word: CGRect, foot: CGFloat, tall: CGFloat, count: Int,
                               middle: (Int) -> CGPoint, colors: LookWordColors, in context: inout GraphicsContext) {
         switch timing.manner {
+        case .neon where !timing.quiet: EmberSplash.under(at: time, lands: timing.lands, count: count, word: word, tall: tall, middle: middle, in: context)
         case .slam where !timing.quiet:
             // Ink flung out from under every letter as it hits.
             for index in 0..<count {
@@ -263,6 +294,7 @@ enum LookLetterStage {
             let p = 1 - pow(1 - CGFloat(min(1, time / 0.30)), 3), away = CGFloat(min(1, max(0, time - timing.total + 0.26) / 0.26))
             let left = word.minX + word.width * away * away
             context.fill(Path(CGRect(x: left, y: foot + 5, width: max(0, word.minX + word.width * p - left), height: 2)), with: .color(colors.spark))
+        case .neon where !timing.quiet: EmberSplash.over(at: time - timing.lands(count - 1), word: word, in: context)
         case .slam where !timing.quiet:
             // One burst of short strokes when the last letter is down.
             let age = CGFloat((time - timing.lands(count - 1)) / 0.24)

@@ -7,6 +7,57 @@ lost time to a trap, or learned how a tool or service really behaves.
 Write an entry for what the next agent would otherwise rediscover. Skip what the code, a commit
 message or another doc already makes plain. Link to that doc instead.
 
+## Ember's last round (2027-01-01)
+
+- **Something that must stand on the first frame is made before the page, not by it.** Cached for the second time only, the versus figures still came 3 s late the first time.
+- **A page that fades by itself spoils the sweep that takes it away.** Home stepped back to nothing when `brandAmbientMotion` went off, which also happens when Decks opens: the stripes came over bare ground.
+- **A removal transition can play twice.** With a second page change right after the first, SwiftUI showed the page already swept away for one frame; `LookPageLeaving` remembers that it is gone.
+- **`drawHierarchy` shows a SwiftUI `Canvas` late or displaced.** A flash that seems to hang in a film made in the Mac window has to be judged in a simulator's film.
+- `heavy.sh` is not re-entrant: a script that takes the lock itself, started through `heavy.sh`, waits for itself and blocks everybody.
+
+## A drawn background takes no touch, so the tile under it must (2027-01-01)
+
+"The commander's pop-up won't open" in Tavern, and the same in Ink, Ember and Observatory. Every look draws its rows, chips and panels with `.allowsHitTesting(false)`, and a plain button takes
+touches only where it shows something: on a tile, the strokes of its words. Anything else fell through to the dimmed table, which closes the panel. `LookPanel`, `LookRow`, `LookChip` and
+`LookTabFace` now lay a clear shape under what they draw (`takesTouches`, `Looks/LookGame.swift`), and a player's panel keeps the touches beside its tiles.
+
+- Test a tile at its corner, not at its middle: the middle is where the words are, and the test passes or fails by the letter it hits.
+- A launch argument (`-magicmobile.look ink`) can't be changed by anything in the app. A test that chooses another look starts with `MAGICMOBILE_UI_TEST_LOOK` instead.
+
+## See every screen without a simulator: the app as a Mac window (2027-01-01)
+
+`scripts/looks/mac-window/` builds a copy of the whole app for the Mac (`build.sh`, 1 to 4 minutes) and walks it through boards, pages and moments in a window of a phone's size (`tour.sh`, about 4
+seconds a picture, two or three looks side by side). It can't show touch, the Dynamic Island or a phone's frame times: those stay with GitHub's `ios-screens.yml` and the phone.
+
+- A picture run with the fixture account counted as signed in, so its first call (`mm_app_config`) signed up a guest on the live server, on GitHub too. `SupabaseLite.fetchToken` refuses in every automated run now.
+- A copy with a new identifier is a new player. The first run signed up an empty guest on the live server; `prep.py` now points every address of ours nowhere, and stops if it finds none.
+- `UIScreen.main` is the whole screen, in this window and in iPad split view: measure the window.
+- Sheets and 3D views are missing from `drawHierarchy` of the window: draw the presented view by itself. Vision cuts figures out here, which it does not in a simulator.
+- Compile a copy of the sources: an edit during the build fails it.
+- The Mac sets our own fonts about a tenth of their size lower than an iPhone: a number that hangs out of its plate here may be centred there. Compare with a simulator picture first.
+- Board scenes can be filmed here too (`CLEAN=` lets the scene's player run, `strip.py` lays the pictures out by the scene's clock). Numbers drawn in a
+  `Canvas` wander on the Mac while rings and cards stay put: judge those on a simulator film.
+- Words found in a picture are often teeth, folds or branches. `ArtFocus` leaves out only lettering that can be read (`FigureFit.isWord`), or the face goes with it.
+
+## Cut a page off, don't make it invisible (2027-01-01)
+
+Ember's page changes stood black for several frames. The sweep switched the old page's `opacity` from 1 to 0 at the moment it was covered, inside `.animation(nil)`, and SwiftUI
+faded it anyway over the transition's whole length: the old page was gone before the first stripe came. A `clipShape` whose path is empty or the whole page switches in one frame
+(`LookPageClip`, `.neon`). Ink's `.slam` is cut the same way. Look at a film one frame at a time; at 5 frames a second it looked like a slow phone.
+
+## What a finger moves must not be state of the whole board (2027-01-01)
+
+Sliding along the hand felt rough on a phone in every look. `liftedCardID` and `inspectedCard` were `@State` of `NativeGameView`, so every card the finger crossed redrew the board, its
+arrows and its overlays, and the magnifier showed nothing until its large picture was decoded. What follows a finger lives in an `@Observable` object that only the views that show it read
+(`ArenaHandFocus`), a row of cards takes its touches in one `UIGestureRecognizer` over all of it (a `DragGesture` per card loses the finger at each edge), and the pictures two cards either side
+are fetched before they are needed, with the board-size picture standing in.
+
+- A smart pass waited only for what had an effect to wait for. Opponents' triggers had none, so they resolved unread. Time to read goes by the words on top of the stack (`BoardReading`),
+  not by the animation.
+- Saliency loves lettering: on a player's own art with a title across it, `VNGenerateAttentionBasedSaliencyImageRequest` points at the title. `VNDetectTextRectanglesRequest` costs 3 to 16 ms and
+  finds nothing in printed art.
+- The simulator tool refuses when nobody is at the Mac ("requires an attended session"), and GitHub's free Xcode 27 Macs can be short for hours.
+
 ## The last second of a game is still the game (2027-01-01)
 
 Two faults sat between the last hit and the result, where only a film shows them (the photos start at the finished page; "victory first" is
@@ -60,6 +111,16 @@ gone at the first picture, whatever its removal transition said, and a page chan
 - A value computed from an `Animatable`'s own progress is animated a second time by the transaction and runs behind: `.animation(nil) { $0.opacity(x) }`.
 - A page change can be tried on the Mac in seconds: a small Catalyst app with `LookMotion.swift`, `LookManner.swift` and two plain pages, `usleep` in the new one's body, pictures by
   `drawHierarchy`. That doesn't see a moving `Canvas` (it shows an old picture of it), so the sweep itself is judged on film.
+
+## A full board of drawn cards: one picture each (2027-01-01)
+
+Ember's plates have rims, ribbons, shadows and lit figures. As SwiftUI views forty of them would be thousands of layers; `EmberTile.paint` draws each into one image on a
+queue of its own and the view shows an `Image`. What made that work: the key names everything that changes the picture, the last picture of the same card stays until the
+next is ready, and light (playable, attacking) is a separate picture behind it, so a change of light redraws nothing. To judge such views on a Mac, `ImageRenderer` runs no
+`.task` and no `UIViewRepresentable`, so give the preview the same painter called directly. And a figure cut by the art's own edge looks wrong in the open: hide that edge off
+the screen or under something (`EmberScene.place`), or keep the figure in its frame. Two more from its menus: a rule like "no word on a face" holds only as code. Keep the
+page's places as plain numbers in one file without SwiftUI, let the page and a unit test read the same ones, and ask the test for heads in every corner. And a nested function
+that reads `self`'s `let`s inside a struct's `init` type checks alone but fails to compile ("may only be initialized once"); give it local values.
 
 ## Words on the effects stage: on the look's plate, in their own place (2027-01-01)
 
@@ -1040,6 +1101,9 @@ contradicting one.
   test target but broke CI's `swift` job, because `apps/ios/Package.swift` compiles that test file without the `Board/`
   views. **Rule:** tests of board views go in a file the package excludes (`PortraitPolishTests.swift`), and run
   `swift test --package-path apps/ios` (macOS, no simulator, ~1 min) before pushing iOS test changes.
+- Card art tests that find a picture where they expect none (`NativeDeckArtworkTests`): a preview or the Mac window stored it. They share
+  `~/Library/Application Support/MagicMobile-DownloadedArtwork-v1` with the tests. Run the tests with a home of their own:
+  `CFFIXED_USER_HOME=<empty folder> swift test --skip-build …` (2027-01-01).
 - 2026-10-16 (Claude, release A): after Xcode updated itself to 27.1, local `xcodebuild` failed with "missing Metal
   Toolchain" and "CoreSimulator is out of date" (simulator support disabled), although `xcodebuild -showComponent
   MetalToolchain` still listed the 27.0 toolchain as installed. The new Xcode needs its own first-launch components
@@ -1813,12 +1877,21 @@ contradicting one.
   changed and the page kept the last step's draft; it looked like a slow Mac. Each step has its own seed now (`DraftHub.fixture`). When a fixture "never comes",
   ask first whether anything in it is different from the one before. While there: `PackDraft.Pool` reads the card pool once into rows (colour and theme as
   bits), eight times faster with exactly the same packs for the same seed.
+- **White heat on letters with a dark rim.** Filling a cut letter's whole shape with the hot colour turns a rimmed face into a pale blob. Blend `.overlay` instead (the rim stays dark, the face goes
+  white) and fade the layer as a whole: a blend over a half-clear layer comes out grey. Leaning letters are cut along their lean and by their bright faces (`LookManner.lean`), never by their rims.
 - **Effects that belong to one style (2027-01-01, Caleb).** Mechanics move the same in every look. How a word lands, a page turns, a panel opens, the versus screen, the
   turn's word and a reward's page belong to the look: `Looks/LookManner.swift` (numbers, tested), `LookLetters.swift`, `LookMotion.swift`, `LookMoments.swift` and each
-  `Looks/<Look>/<Prefix>Motion.swift`. White-hot letters, splashes and a shaking page only where `manner.bursts` (Ink; `LookMannerTests`). Never write a burst into shared code.
+  `Looks/<Look>/<Prefix>Motion.swift`. White-hot letters, splashes and a shaking page only where `manner.bursts` (Ink and Ember; `LookMannerTests`). Never write a burst into shared code.
 - **Letters are cut from the finished word.** `LookBigWord` draws the word once with `ImageRenderer` and cuts it where there is least ink, so painted titles and type move
   alike and the last frame is the view itself. A view inside it must not report its place: check `\.lookSnapshot` (Observatory's Victory did).
 - **Film a look's own motion:** push to `ci/screens/motion/moments@<look>+pages@<look>` (`LookFilm.swift`, `board-motion.yml`), ten times slower, then `scripts/ci/board_motion_clip.sh`.
+- **Card art that fills half a screen (Ember's versus, 2027-01-01).** The art is only 626 by 457. It never goes above 1.7 points a pixel, and a head takes about a third of what one sees between name and VS. Then: a guided filter FIRST, at its own size, and only a third of it mixed in (all of it turns hair and skin to wax)
+  (the print's grain grows with every bit of light added; `CINoiseReduction` leaves salt and pepper), then light with a soft shoulder, then Mitchell's bicubic. No unsharp mask, no Lanczos: both draw white
+  lines along hair and shoulders once the picture is lifted. Lift by the FACE's own light, not the whole figure's: a dark cloak round a light face burns the face out. A pale face in black hair has a dark mean too, so its skin (the 82nd percentile) has the last word. Eyes: small light spots in the eye band go down to what is round them before the lift, or they glow. A pale background
+  sinks and leans to the side's colour (`EmberPaint.behind`); without a cut-out never tell figure from ground by colour inside face, neck and breast: skin often has the sky's colour and gets bitten off. Take the haze (the darkest 4 percent) away
+  first. Coloured light belongs on the cut-out's outline only. Art without a face: Vision's attention map has several near-equal peaks (The Ur-Dragon's strongest is a small dragon in the background, and the
+  order changes when the picture is only redrawn), so show every peak from seven tenths up. Colour a side with `.overlay` (darks stay dark); `.screen` over the whole side is a grey veil, keep it for a narrow band at the light itself. Where the art ends, its own
+  blurred edge colours go on (`EmberLikeness.ground`), so a head can be placed freely and nothing is ever bare. A light or shade laid over a side that slides in must be larger than the page.
 
 - **Photos pass, films don't (2027-01-01).** The first films of each look's own motion showed what no photo could. Four names at once stood still for a second and a half: a `Canvas`
   `drawLayer`, a mask (`clipToLayer`) and a blur per letter are each an off-screen pass. `LookLetterSheet` now carries its white-hot copy as a second picture, and light is a gradient.
@@ -1852,3 +1925,7 @@ contradicting one.
   few stand-ins (Catalyst, `ImageRenderer`), which takes seconds instead of a GitHub round.
 - **A rule that says "until its own is drawn" has to be looked for before a release.** Sideways every look fell back to today's table while its pop-ups kept the look: old and new mixed in one
   game. `testLookTableSidewaysKeepsEverythingApart` holds the looks' own sideways layout on six iPhone sizes.
+- **Ember after the merge with the sideways boards (2027-01-01).** `LookLetterSheet.heat` is the white-hot copy of a word; for letters with a dark rim it is an overlay cut back to the letters (`filled(faces:)`), else the rim
+  glows too. A commander's name on the board is light type (`BoardFXShowStage.named`), which vanishes on a yellow flash: a look with such a flash hands over its own letters (`BoardFXSurface.name`), as high as a
+  line of type, or the words under it run into it. `ember-candle` is painted cut off by the screen's edge, so it must stand at x = 0, and its flame is not in the picture's middle.
+  A new member of `LookManner` has to be looked for where the others are compared (`== .slam`): no compiler finds those.

@@ -45,6 +45,33 @@ final class FigureFitTests: XCTestCase {
         XCTAssertNil(FigureFit.spot([Float](repeating: 0, count: 200), width: 20, height: 10))
     }
 
+    /// A player's own art with a title across it (Caleb's, 2027-01-01) was cut to the title.
+    func testWordsAreNotAFace() throws {
+        var map = [Float](repeating: 0.1, count: 400)
+        for x in 2..<18 { for y in 11..<15 { map[y * 20 + x] = 1 } }
+        map[4 * 20 + 6] = 0.7
+        let title = CGRect(x: 0.08, y: 0.55, width: 0.84, height: 0.2)
+        XCTAssertGreaterThan(try XCTUnwrap(FigureFit.spot(map, width: 20, height: 20)).y, 0.5)
+        let eye = try XCTUnwrap(FigureFit.spot(map, width: 20, height: 20, lettering: [title]))
+        XCTAssertEqual(eye.x, 0.325, accuracy: 0.01); XCTAssertEqual(eye.y, 0.225, accuracy: 0.01)
+        XCTAssertNil(FigureFit.spot(map, width: 20, height: 20, lettering: [CGRect(x: 0, y: 0, width: 1, height: 1)]))
+
+        let wide = CGRect(x: 0, y: 20, width: 300, height: 300)
+        let kept = FigureFit.clear(wide, lettering: [title], gaze: eye, least: 150, width: 600, height: 450)
+        XCTAssertLessThanOrEqual(kept.maxY, 0.55 * 450 + 0.01, "Above the title")
+        XCTAssertTrue(kept.contains(CGPoint(x: eye.x * 600, y: eye.y * 450)), "With the eye in it")
+        XCTAssertEqual(FigureFit.clear(wide, lettering: [], gaze: eye, least: 150, width: 600, height: 450), wide, "Art without words is left alone")
+
+        XCTAssertEqual(FigureFit.band(beside: [title, CGRect(x: 0, y: 0.8, width: 1, height: 0.1)]), 0...0.55)
+        XCTAssertNil(FigureFit.band(beside: []))
+        // Isamaru's teeth were taken for lettering, and its portrait showed the hand on its collar (2027-01-01).
+        XCTAssertFalse(FigureFit.isLine(CGSize(width: 0.44, height: 0.61), width: 566, height: 385))
+        XCTAssertTrue(FigureFit.isLine(CGSize(width: 0.92, height: 0.21), width: 400, height: 420))
+        for texture in ["?", "Il L", ", //j,11 ji,,, ,", ""] { XCTAssertFalse(FigureFit.isWord(texture), texture) }
+        XCTAssertTrue(FigureFit.isWord("HONORED"))
+        XCTAssertNil(FigureFit.band(beside: [CGRect(x: 0, y: 0.3, width: 1, height: 0.4)]), "Too little left on either side")
+    }
+
     /// Faces on the wall are larger than the one that counts.
     func testTheFaceIsTheOneTheEyeGoesTo() {
         let small = CGRect(x: 0.5, y: 0.2, width: 0.1, height: 0.14), wall = CGRect(x: 0.05, y: 0.1, width: 0.2, height: 0.3)
