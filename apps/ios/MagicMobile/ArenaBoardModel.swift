@@ -84,6 +84,8 @@ struct ArenaLayout: Equatable {
         /// Portrait: the bottom of the spread hand's last row (design points), just over the front rail; nil where the
         /// hand has no spread (Caleb, 2026-10-21: an arrow at the hand's left lays every card out whole).
         var spreadBottom: CGFloat? = nil
+        /// How wide this table is: the spread row fills it.
+        var table: CGFloat = 440
     }
 
     let canvas: CGSize
@@ -261,7 +263,7 @@ struct ArenaLayout: Equatable {
         // the screen, leaning or not: its own printed cost is the one it shows (LookCostStrip).
         hand: Hand(card: CGSize(width: 122, height: 170.5), centerX: 195, upY: 800, upPitch: 63, upSpan: 300, upDrop: 2,
                    tilt: 2.8, maxTilt: 9, downY: 838, downPitch: 59, downSpan: 236, downDrop: 2.2, downScale: 1,
-                   lift: 60, liftDown: 128, touchBottom: 826, spreadBottom: 806),
+                   lift: 60, liftDown: 128, touchBottom: 826, spreadBottom: 806, table: 390),
         opponentHand: CGPoint(x: stacked ? 117 : 133, y: 80), opponentHandCard: stacked ? CGSize(width: 32, height: 45) : CGSize(width: 29, height: 41),
         opponentHandPitch: stacked ? 15 : 12,
         viewerMedallion: CGPoint(x: 195, y: 705), viewerMedallionDiameter: 60,
@@ -611,28 +613,28 @@ enum ArenaHandFanLayout {
         let costRoom: CGFloat
         let bottom: CGFloat
         let centerX: CGFloat
+        /// The row's window: the table's width, less a little at each edge.
+        var width: CGFloat { centerX * 2 - 24 }
 
         var contentWidth: CGFloat { CGFloat(count) * cardWidth + CGFloat(max(count - 1, 0)) * gap }
         /// How far the row swipes: 0 when it fits.
-        var maxScroll: CGFloat { max(0, contentWidth - ArenaHandFanLayout.spreadWidth) }
+        var maxScroll: CGFloat { max(0, contentWidth - width) }
         /// The top of the row, its mana costs included.
         var top: CGFloat { bottom - cardHeight - costRoom }
         var centerY: CGFloat { bottom - cardHeight / 2 }
 
         func centerX(of index: Int, scroll: CGFloat) -> CGFloat {
-            let start = maxScroll > 0 ? centerX - ArenaHandFanLayout.spreadWidth / 2 - min(max(scroll, 0), maxScroll)
+            let start = maxScroll > 0 ? centerX - width / 2 - min(max(scroll, 0), maxScroll)
                                       : centerX - contentWidth / 2
             return start + cardWidth / 2 + CGFloat(index) * (cardWidth + gap)
         }
     }
 
-    static let spreadWidth: CGFloat = 416
-
     static func spread(count: Int, hand: ArenaLayout.Hand) -> Spread? {
         guard let bottom = hand.spreadBottom, count > 0 else { return nil }
         let scale: CGFloat = 0.96
         return Spread(count: count, scale: scale, cardWidth: hand.card.width * scale, cardHeight: hand.card.height * scale,
-                      gap: 8, costRoom: 20, bottom: bottom, centerX: 220)
+                      gap: 8, costRoom: 20, bottom: bottom, centerX: hand.table / 2)
     }
 
     /// Card `index` of `count` in the given posture, in design points.

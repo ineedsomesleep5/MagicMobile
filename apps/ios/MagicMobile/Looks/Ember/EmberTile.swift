@@ -267,7 +267,7 @@ enum EmberTile {
         paint(box.insetBy(dx: side * 0.21, dy: side * 0.21))
     }
     private static func icon(_ name: String, _ box: CGRect, _ color: UInt32 = EmberStyle.name) {
-        guard let image = UIImage(named: name) else { return }
+        guard let image = UIImage.ability(name) else { return }
         let fit = min(box.width / max(image.size.width, 1), box.height / max(image.size.height, 1)), size = CGSize(width: image.size.width * fit, height: image.size.height * fit)
         image.withTintColor(UIColor(cgColor: EmberStyle.cg(color)), renderingMode: .alwaysOriginal).draw(in: CGRect(x: box.midX - size.width / 2, y: box.midY - size.height / 2, width: size.width, height: size.height))
     }

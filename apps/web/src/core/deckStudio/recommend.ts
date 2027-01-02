@@ -106,11 +106,16 @@ export class DeckRecommender {
 
   /**
    * For each card in the deck, up to three that do the same job and suit this deck better, the clearest gain first: same
-   * first job, both creatures or neither, at most one mana dearer, and alike in what they do.
+   * first job, both creatures or neither, at most one mana dearer, and alike in what they do. Being played more is never enough
+   * by itself: the new card must suit the commander at least as well, do every job the old one does, and something it doesn't
+   * or for less mana.
    */
   upgrades(input: RecommendInput): Upgrade[] {
     const deck = input.deck ?? [], kept = new Set([...deck, ...input.commanders].map(front));
-    const kind = (card: CatalogueCard) => `${ROLE_REASONS.find(([key]) => card.roles.includes(key))?.[0] ?? ""}|${card.types?.includes("CREATURE")}`;
+    const kind = (card: CatalogueCard) => `${ROLE_REASONS.find(([key]) => card.roles.includes(key))?.[0] ?? (card.roles.includes("tutor") ? "cardFlow" : "")}|${card.types?.includes("CREATURE")}`;
+    // How well each card suits the commander and the plan alone, whatever the deck holds and however many people play it.
+    const bond = new Map(this.recommend({ ...input, deck: [], popular: 0, held: false, excluded: undefined }).map((r) => [front(r.card.name), r.score]));
+    const coloured = (card: CatalogueCard) => card.roles.includes("ramp") && /\badds? [^.]*(?:\{[WUBRG]\}|any (?:one )?color|any type)/i.test(card.oracleText ?? "");
     const score = new Map(this.recommend({ ...input, popular: 1, held: true, excluded: undefined }).filter(({ card }) => !isLand(card)).map((r) => [front(r.card.name), r]));
     const byKind = new Map<string, Recommendation[]>();
     for (const [name, r] of score) {
@@ -127,8 +132,10 @@ export class DeckRecommender {
       for (const r of byKind.get(kind(old.card)) ?? []) {
         const gain = r.score - old.score;
         if (gain < this.w.swapGain) break; // best first, so nothing after this gains enough
-        if ((r.card.manaValue ?? 0) > (old.card.manaValue ?? 0) + 1) continue;
+        const price = r.card.manaValue ?? 0, cost = old.card.manaValue ?? 0;
+        if (price > cost + 1 || (bond.get(front(r.card.name)) ?? 0) < (bond.get(name) ?? 0) || !old.card.roles.every((role) => r.card.roles.includes(role)) || (coloured(old.card) && !coloured(r.card))) continue;
         const theirs = this.rows.get(front(r.card.name))!.row[1];
+        if (price >= cost && theirs.every((i) => mine.has(i) || !this.features[i][2])) continue;
         const alike = theirs.reduce((sum, i) => sum + (mine.has(i) ? this.heft(i) ** 2 : 0), 0) / length / size(theirs);
         if (alike >= this.w.swapAlike) found.push({ worth: round(gain * alike), card: r.card });
       }

@@ -1493,7 +1493,7 @@ struct ArenaAbilityCard: View {
 
     var body: some View {
         let model = LookAbilityModel(source: source, name: source?.card.name ?? name ?? String(localized: "Ability"), kind: kind, text: text, size: size,
-                                     tint: source.map(ArenaCardColor.frame(for:)) ?? ArenaMenuStyle.gold, icon: icon.flatMap { UIImage(named: $0) }, loyalty: loyalty)
+                                     tint: source.map(ArenaCardColor.frame(for:)) ?? ArenaMenuStyle.gold, icon: XmageCardIcon.keywordIcons(rules: text).first?.picture, loyalty: loyalty)
         Group {
             if LookSkin.look == .today { ShowcaseAbility(model: model) } else { LookAbilityCard(model: model) }
         }
@@ -1501,7 +1501,6 @@ struct ArenaAbilityCard: View {
         .accessibilityLabel("Ability of \(source?.card.name ?? name ?? "a permanent"): \(PromptDisplayText.clean(text))")
     }
 
-    private var icon: String? { XmageCardIcon.keywordIcons(rules: text).first.flatMap { XmageCardIcon.assetName(for: $0.iconType) } }
 }
 
 /// Light that follows an ability card's outline, whatever its look cut it to: picked, or there to choose.

@@ -60,7 +60,8 @@ struct ArenaHandFan: View {
     }
     @State private var dragging: (id: String, start: CGPoint, offset: CGSize)?
     /// The spread row's swipe, in design points from its first card.
-    @State private var spreadScroll: CGFloat = 0
+    /// Pictures only: MAGICMOBILE_ARENA_HAND=spread-end starts at the last card.
+    @State private var spreadScroll: CGFloat = ProcessInfo.processInfo.environment["MAGICMOBILE_ARENA_HAND"] == "spread-end" ? 10_000 : 0
     /// A touch on the spread row: where it began and the swipe then; sideways it swipes the row, up it carries the card.
     @State private var spreadTouch: (start: CGPoint, scroll: CGFloat, swiping: Bool)?
     /// A slide over the resting or popped hand: where it began, and whether it turned out to be a sideways scrub.
@@ -95,7 +96,7 @@ struct ArenaHandFan: View {
                     if grid.maxScroll > 0 {
                         // Where the row is swiped to, as the reference's hand shows it: a thin track over the row.
                         let track = canvas.length(90)
-                        let thumb = track * ArenaHandFanLayout.spreadWidth / grid.contentWidth
+                        let thumb = track * grid.width / grid.contentWidth
                         ZStack(alignment: .leading) {
                             Capsule().fill(ArenaMenuStyle.veil(0.18)).frame(width: track, height: 3)
                             Capsule().fill(ArenaMenuStyle.gold).frame(width: thumb, height: 3)

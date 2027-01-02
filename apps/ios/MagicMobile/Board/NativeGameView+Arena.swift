@@ -131,7 +131,7 @@ extension NativeGameView {
             if snapshot.id.hasPrefix("design-preview-") {
                 switch ProcessInfo.processInfo.environment["MAGICMOBILE_ARENA_HAND"] {
                 case "open": arenaHandOpen = true
-                case "spread": arenaHandSpread = true
+                case "spread", "spread-end": arenaHandSpread = true
                 case "pop": arenaHandFocus.lifted = BoardOpponentFocus.seatHand(in: snapshot).dropFirst(3).first?.id
                 default: break
                 }
@@ -1046,6 +1046,8 @@ extension NativeGameView {
             .fixedSize()
             .position(canvas.point(layout.landscape ? CGPoint(x: 916, y: 100) : CGPoint(x: 112, y: layout.viewerMedallion.y)))
             .allowsHitTesting(false)
+            // The raised hand lies over this spot, and the signs were drawn on its cards (phone, 2027-01-02).
+            .opacity(!layout.landscape && [.raised, .spread].contains(arenaHandPosture(snapshot: snapshot)) ? 0 : 1)
         if let second = plan.secondary {
             lookButton(second, role: .second, rect: canvas.secondary)
         } else if asks == nil {

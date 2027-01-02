@@ -90,6 +90,26 @@ final class DeckRecommenderTests: XCTestCase {
         }
     }
 
+    /// Caleb's Ingris deck, TestFlight 95: Ideas took out the cards that make the commander work, for tutors. A swap is now like
+    /// for like, and in a deck that is at its bracket a Game Changer only takes the place of a card with the same job.
+    func testKeepsTheCardsTheCommanderLives() throws {
+        let recommender = try XCTUnwrap(Self.recommender), commander = "Ingris Stingerquill"
+        let rules = try JSONDecoder().decode(BracketRules.self, from: Data(contentsOf: Self.ios.appendingPathComponent("MagicMobile/Resources/commander-brackets.json")))
+        let heart = ["Master of Barbs", "Tomik, Izzet Sparkmage", "Within Range", "The Soul Stone"]
+        let own = heart + ["Samut, Hazoret's Champion", "Siege-Gang Lieutenant", "The Fire Crystal", "Professional Face-Breaker", "Reanimate", "Dark Ritual", "Phyrexian Arena",
+                           "Talisman of Indulgence", "Foreboding Ruins", "Sulfurous Springs"]
+        let deck = own + recommender.fill(.init(commanders: [commander], deck: own), rules: rules, bracket: .clash).flatMap { Array(repeating: $0.name, count: $0.quantity) }
+        let held = deck + [commander], input = DeckRecommender.Input(commanders: [commander], deck: deck, excluded: rules.blocked(at: .clash, given: rules.evaluate(cardNames: held), deck: held))
+        let better = recommender.upgrades(input), steps = recommender.stepUp(input, rules: rules, bracket: .clash, climbing: false)
+        XCTAssertTrue(Set((better + steps).map(\.card.name)).isDisjoint(with: heart), "\((better + steps).map { "\($0.card.name) -> \($0.better[0].name)" })")
+        for swap in better { XCTAssertTrue(swap.better.allSatisfy { Set(swap.card.roles).isSubset(of: $0.roles) }, swap.card.name) }
+        for swap in steps where !swap.card.name.hasSuffix("Swamp") && !swap.card.name.hasSuffix("Mountain") {
+            XCTAssertFalse(Set(swap.card.roles).isDisjoint(with: swap.better[0].roles), "\(swap.card.name) -> \(swap.better[0].name)")
+        }
+        let high = DeckRecommender.Input(commanders: [commander], deck: deck)
+        XCTAssertTrue(Set(recommender.stepUp(high, rules: rules, bracket: .unlimited).map(\.card.name)).isDisjoint(with: heart), "not even on the way up: \(recommender.stepUp(high, rules: rules, bracket: .unlimited).map { "\($0.card.name) -> \($0.better[0].name)" })")
+    }
+
     /// Aiming lower swaps out what the bracket forbids, each for a card with the same job that it allows.
     func testStepsADeckDownToALowerBracket() throws {
         let recommender = try XCTUnwrap(Self.recommender), commander = "Jadzia Dax, Living Legacy"

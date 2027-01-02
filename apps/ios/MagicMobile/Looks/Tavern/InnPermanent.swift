@@ -196,7 +196,7 @@ struct InnPermanent: View {
     @ViewBuilder func keyword(_ icon: XmageCardIcon, _ size: CGFloat) -> some View {
         if icon.textBadge != nil {
             disc(size) { Image(sign: "person.2.fill").resizable().scaledToFit() }
-        } else if let name = XmageCardIcon.assetName(for: icon.iconType), let image = UIImage(named: name) {
+        } else if let image = icon.picture {
             disc(size) { Image(uiImage: image).renderingMode(.template).resizable().scaledToFit() }
         }
     }

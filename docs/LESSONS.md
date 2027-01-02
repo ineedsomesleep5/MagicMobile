@@ -7,6 +7,22 @@ lost time to a trap, or learned how a tool or service really behaves.
 Write an entry for what the next agent would otherwise rediscover. Skip what the code, a commit
 message or another doc already makes plain. Link to that doc instead.
 
+## A swap suggestion is judged by fit, never by how many people play a card (2027-01-02)
+
+Ideas took Master of Barbs and Tomik out of Caleb's Ingris Stingerquill deck for two tutors. New and unusual cards place around 10,000th in popularity, which costs them 8 points, more than everything the
+commander adds, so "the deck's weakest card" was always its most personal one. What leaves is now chosen without popularity (`bond`, docs/DECK_HELPER.md), and a card with no helper job is never given up.
+Teaching the ranking which effects go together failed twice on real decks (Top picks found 46% → 39% and → 25%), by pairs written by hand and by pairs learned from the precons: every broad pairing pushes better cards out.
+Eight styles of commander at a low weight (`STYLES`) kept it level. Run `--measure` before believing any change there.
+
+## The engine's rules text has markup (2027-01-02)
+
+A keyword line arrives as `Toxic 1 <i>(reminder)</i>`. `XmageCardIcon.keywordIcons` removed the brackets and not the `<i></i>`, so every keyword with a reminder had no sign, for months, on cards whose
+engine icon was missing too. The pictures never showed it, because their sample cards had clean text: `MAGICMOBILE_BOARD_ABILITIES=1` is now a table with the engine's own wording.
+
+## 390 or 440 (2027-01-02)
+
+Today's board is 440 points wide and the other looks' boards 390. A width written as a number is right in one of them: the raised hand ended 26 points past the screen's edge. Take it from the layout (`hand.table`).
+
 ## A locked button that says it is open (2027-01-02)
 
 `Button {…}.disabled(true).accessibilityElement(children: .ignore)` makes a new accessibility element that no longer knows the button is disabled: the style picker's locked looks looked locked and did nothing,

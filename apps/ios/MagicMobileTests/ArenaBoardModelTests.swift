@@ -685,6 +685,20 @@ final class ArenaBoardModelTests: XCTestCase {
         XCTAssertEqual(ArenaHandPosture.resolve(.init(spread: true, boardDecision: true)), .resting, "it steps aside for a decision")
     }
 
+    /// Every upright table shows its first and its last card whole: the new looks' table is narrower than today's, and the
+    /// row was cut off at its end there (phone, 2027-01-02).
+    func testTheSpreadHandFitsEveryTable() {
+        for layout in [ArenaLayout.portraitLayout, .lookPortrait, .lookPortraitStacked] {
+            for count in 1...14 {
+                let row = ArenaHandFanLayout.spread(count: count, hand: layout.hand)!
+                let first = row.centerX(of: 0, scroll: 0) - row.cardWidth / 2
+                let last = row.centerX(of: count - 1, scroll: row.maxScroll) + row.cardWidth / 2
+                XCTAssertGreaterThanOrEqual(first, 8, "\(count) cards on \(layout.canvas.width)")
+                XCTAssertLessThanOrEqual(last, layout.canvas.width - 8, "\(count) cards on \(layout.canvas.width)")
+            }
+        }
+    }
+
     func testBoardWipeRecapNamesTheSpellAndWhatWent() {
         let deaths = (1...4).map { BoardFXEvent.leftBattlefield(cardID: "c\($0)", playerID: "a", to: .graveyard, tint: .green) }
             + [BoardFXEvent.leftBattlefield(cardID: "e", playerID: "b", to: .exile, tint: .blue)]

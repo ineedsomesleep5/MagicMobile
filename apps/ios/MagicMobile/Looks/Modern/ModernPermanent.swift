@@ -164,7 +164,7 @@ struct ModernPermanent: View {
         if icon.textBadge != nil {
             Image(sign: "person.2.fill").font(.system(size: tile.keyword * 0.72, weight: .bold)).foregroundStyle(ModernStyle.ink)
                 .frame(height: tile.keyword)
-        } else if let name = CardImageURL.xmageIconAssetName(for: icon.iconType), let image = UIImage(named: name) {
+        } else if let image = icon.picture {
             Image(uiImage: image).renderingMode(.template).resizable().scaledToFit().foregroundStyle(ModernStyle.ink)
                 .frame(width: tile.keyword, height: tile.keyword)
         }

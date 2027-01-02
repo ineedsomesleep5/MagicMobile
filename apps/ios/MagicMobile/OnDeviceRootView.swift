@@ -877,6 +877,13 @@ struct OnDeviceRootView: View {
     private var hostedContent: some View {
         reportedContent
         .task(id: versusCommanders) { await NativeDeckArtwork.shared.saveAhead(versusCommanders) }
+        // Your deck's pictures from the moment you pick it, then the AI's: the opening hand never waits for them.
+        .task(id: [selectedDeckID, activeMatch?.aiDeckID ?? ""]) {
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            let decks = [selectedDeck, activeMatch?.aiDeckID.flatMap(AIDeckPool.deck(id:))?.deckList].compactMap { $0 }
+            await NativeDeckArtwork.shared.saveDecks(decks.flatMap { $0.entries.map(\.cardName) })
+        }
         // Ember's versus page stands cut-out figures: they are made while the engine starts.
         .background { if LookSkin.look == .ember, !activeGame, setup.isBusy || setup.usingMultiplayer, !versusCommanders.isEmpty { EmberVersusAhead(you: activeMatch?.commander ?? selectedDeck?.commander?.cardName, them: versusCommanders) } }
         // The profile name is the name at every table.

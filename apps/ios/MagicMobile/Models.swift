@@ -1506,7 +1506,43 @@ struct XmageCardIcon: Decodable, Hashable {
         "lifelink": "ABILITY_LIFELINK", "double strike": "ABILITY_DOUBLE_STRIKE", "first strike": "ABILITY_FIRST_STRIKE",
         "trample": "ABILITY_TRAMPLE", "hexproof": "ABILITY_HEXPROOF", "infect": "ABILITY_INFECT",
         "indestructible": "ABILITY_INDESTRUCTIBLE", "vigilance": "ABILITY_VIGILANCE", "reach": "ABILITY_REACH",
+        "haste": "ABILITY_HASTE", "ward": "ABILITY_WARD", "shroud": "ABILITY_SHROUD", "protection": "ABILITY_PROTECTION",
+        "prowess": "ABILITY_PROWESS", "wither": "ABILITY_WITHER", "toxic": "ABILITY_TOXIC", "undying": "ABILITY_UNDYING", "persist": "ABILITY_UNDYING",
+        "fear": "ABILITY_EVASION", "intimidate": "ABILITY_EVASION", "shadow": "ABILITY_EVASION", "skulk": "ABILITY_EVASION", "horsemanship": "ABILITY_EVASION",
     ]
+
+    /// Keywords with no picture of their own; they don't hide the others on their line.
+    private static let plainKeywords: Set<String> = ["menace", "flash", "changeling", "plainswalk", "islandwalk", "swampwalk", "mountainwalk", "forestwalk"]
+
+    /// What a small card shows last: it matters for a turn, or only when you cast something.
+    private static let lastTypes: Set<String> = ["ABILITY_HASTE", "ABILITY_PROWESS"]
+
+    /// One keyword as the rules write it ("toxic 1", "ward {2}", "ward—pay 3 life", "protection from red"), or nil.
+    private static func keyword(_ part: String) -> (type: String, text: String?)? {
+        if let type = keywordTypes[part] { return (type, ["ABILITY_EVASION", "ABILITY_UNDYING"].contains(type) ? part.prefix(1).uppercased() + part.dropFirst() : nil) }
+        let head = String(part.prefix { $0.isLetter })
+        guard ["toxic", "ward", "protection", "hexproof"].contains(head), let type = keywordTypes[head] else { return nil }
+        let rest = part.dropFirst(head.count)
+        switch head {
+        case "toxic": guard Int(rest.trimmingCharacters(in: .whitespaces)) != nil else { return nil }
+        case "ward": guard rest.hasPrefix(" {") || rest.hasPrefix("—") || rest.hasPrefix("&mdash;") || rest.hasPrefix(" —") || rest.hasPrefix("-") else { return nil }
+        default: guard rest.hasPrefix(" from ") else { return nil }
+        }
+        return (type, head.prefix(1).uppercased() + head.dropFirst() + rest)
+    }
+
+    /// XMage draws Toxic with Infect's icon, and Ward and Shroud with Hexproof's. Here each has its own.
+    var named: XmageCardIcon {
+        guard ["ABILITY_INFECT", "ABILITY_HEXPROOF"].contains(iconType.uppercased()), let word = displayText?.lowercased() else { return self }
+        guard let own = ["toxic", "ward", "shroud", "protection"].first(where: word.hasPrefix), let type = Self.keywordTypes[own] else { return self }
+        return XmageCardIcon(iconType: type, resourceName: nil, category: category, text: displayText, hint: nil)
+    }
+
+    /// The number in "Toxic 2".
+    var number: Int? { iconType == "ABILITY_TOXIC" ? displayText.flatMap { Int($0.filter(\.isNumber)) } : nil }
+
+    /// What to draw: a picture in the asset catalogue, with the number to cut out of it after a dot ("xmage-icon-toxic.2").
+    var pictureName: String? { Self.assetName(for: iconType).map { name in number.map { "\(name).\($0)" } ?? name } }
 
     /// Readable name for a keyword icon ("ABILITY_DOUBLE_STRIKE" → "Double strike").
     static func keywordName(for iconType: String) -> String? {
@@ -1519,19 +1555,29 @@ struct XmageCardIcon: Decodable, Hashable {
     /// "Vigilance, trample (reminder text)". Sentences that merely mention a keyword
     /// ("Creatures you control have flying") never count. Menace is excluded: the
     /// engine projects it from the permanent's live abilities (see ViewProjector).
-    static func keywordIcons(rules: String?) -> [XmageCardIcon] {
+    static func keywordIcons(rules: String?, name: String? = nil) -> [XmageCardIcon] {
         guard let rules else { return [] }
-        var found: [String] = []
+        var found: [(type: String, text: String?)] = [], toxic = 0
+        let selves = (["{this}", "this creature"] + [name, name?.components(separatedBy: ",").first].compactMap { $0?.lowercased() }).map { $0 + " can't be blocked" }
         for rawLine in rules.split(whereSeparator: \.isNewline) {
-            let line = rawLine.replacingOccurrences(of: #"\([^)]*\)"#, with: "", options: .regularExpression)
-                .trimmingCharacters(in: .whitespaces.union(CharacterSet(charactersIn: ".")))
+            // Reminders come as "<i>(…)</i>".
+            let line = rawLine.replacingOccurrences(of: #"<[^>]*>"#, with: "", options: .regularExpression)
+                .replacingOccurrences(of: #"\([^)]*\)"#, with: "", options: .regularExpression)
+                .trimmingCharacters(in: .whitespaces.union(CharacterSet(charactersIn: "."))).replacingOccurrences(of: "’", with: "'").lowercased()
             guard !line.isEmpty else { continue }
-            let parts = line.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
-            let types = parts.compactMap { keywordTypes[$0] }
-            guard types.count == parts.count else { continue }
-            for type in types where !found.contains(type) { found.append(type) }
+            if selves.contains(line) { found.append(("ABILITY_EVASION", "Can't be blocked")); continue }
+            let parts = line.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+            let words = parts.compactMap(keyword)
+            guard words.count + parts.filter(plainKeywords.contains).count == parts.count else { continue }
+            for word in words {
+                // Each Toxic counts: a creature with toxic 1 twice gives two.
+                if word.type == "ABILITY_TOXIC" { toxic += word.text.flatMap { Int($0.filter(\.isNumber)) } ?? 0 }
+                if !found.contains(where: { $0.type == word.type }) { found.append(word) }
+            }
         }
-        return found.map { XmageCardIcon(iconType: $0, resourceName: nil, category: "ABILITY", text: nil, hint: nil) }
+        return (found.filter { !lastTypes.contains($0.type) } + found.filter { lastTypes.contains($0.type) }).map {
+            XmageCardIcon(iconType: $0.type, resourceName: nil, category: "ABILITY", text: $0.type == "ABILITY_TOXIC" ? "Toxic \(toxic)" : $0.text, hint: nil)
+        }
     }
 
     static func assetName(for iconType: String) -> String? {
@@ -1551,6 +1597,15 @@ struct XmageCardIcon: Decodable, Hashable {
         case "ABILITY_VIGILANCE": return "xmage-icon-vigilance"
         case "ABILITY_CLASS_LEVEL": return "xmage-icon-class-level"
         case "ABILITY_REACH": return "xmage-icon-reach"
+        case "ABILITY_TOXIC": return "xmage-icon-toxic"
+        case "ABILITY_WITHER": return "xmage-icon-wither"
+        case "ABILITY_HASTE": return "xmage-icon-haste"
+        case "ABILITY_WARD": return "xmage-icon-ward"
+        case "ABILITY_PROTECTION": return "xmage-icon-protection"
+        case "ABILITY_SHROUD": return "xmage-icon-shroud"
+        case "ABILITY_PROWESS": return "xmage-icon-prowess"
+        case "ABILITY_EVASION": return "xmage-icon-evasion"
+        case "ABILITY_UNDYING": return "xmage-icon-undying"
         case "OTHER_FACEDOWN": return "xmage-icon-facedown"
         case "OTHER_COST_X": return "xmage-icon-cost-x"
         case "OTHER_HAS_RESTRICTIONS": return "xmage-icon-restrictions"
@@ -1579,13 +1634,17 @@ extension ZoneCard {
                 return false
             }
             return XmageCardIcon.assetName(for: icon.iconType) != nil || icon.textBadge != nil
-        }
+        }.map(\.named)
         // XMage does not always attach keyword icons. The engine's rules text for a
         // visible permanent lists its current abilities, so a bare keyword line there
         // ("Flying", "Vigilance, trample") fills in any missing keyword icon.
         let present = Set(engine.map { $0.iconType.uppercased() })
-        let derived = XmageCardIcon.keywordIcons(rules: card.oracleText).filter { !present.contains($0.iconType) }
-        return engine + derived
+        let derived = XmageCardIcon.keywordIcons(rules: card.oracleText, name: card.name)
+        // The rules count every Toxic, so their number wins over the engine's icon.
+        let toxic = derived.first { $0.iconType == "ABILITY_TOXIC" }
+        var seen = Set<String>()
+        return (engine.map { $0.iconType == "ABILITY_TOXIC" ? toxic ?? $0 : $0 }.filter { $0.iconType != "ABILITY_TOXIC" || seen.insert($0.iconType).inserted })
+            + derived.filter { !present.contains($0.iconType) }
     }
 
     var counterBadges: [CardCounterBadge] {

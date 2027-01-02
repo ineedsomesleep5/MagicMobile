@@ -75,6 +75,18 @@ extension OnDeviceModelTests {
         XCTAssertEqual(XmageCardIcon.keywordIcons(rules: "Creatures you control have flying.\nForestwalk\nMenace"), [],
                        "mentions, unmapped keywords and engine-only menace are ignored")
         XCTAssertEqual(XmageCardIcon.keywordIcons(rules: nil), [])
+        // The engine sends reminders as "<i>(…)</i>", and no icon for most keywords (Caleb, 2027-01-02: no Toxic on Blightbelly Rat).
+        func read(_ rules: String, _ name: String? = nil) -> [String] { XmageCardIcon.keywordIcons(rules: rules, name: name).map { $0.pictureName ?? "?" } }
+        XCTAssertEqual(read("Toxic 1 <i>(Players dealt combat damage by this creature also get a poison counter.)</i>\nWhen {this} dies, proliferate."), ["xmage-icon-toxic.1"])
+        XCTAssertEqual(read("Toxic 1\nHaste\nToxic 2"), ["xmage-icon-toxic.3", "xmage-icon-haste"], "toxic adds up")
+        XCTAssertEqual(read("Infect <i>(This creature deals damage to creatures in the form of -1/-1 counters.)</i>\nBlighted Agent can't be blocked.", "Blighted Agent"),
+                       ["xmage-icon-infect", "xmage-icon-evasion"])
+        XCTAssertEqual(read("Ward {2}\nProtection from black and from red\nMenace, trample"), ["xmage-icon-ward", "xmage-icon-protection", "xmage-icon-trample"])
+        XCTAssertEqual(read("Ward—Pay 3 life.\nHexproof from blue\nProwess"), ["xmage-icon-ward", "xmage-icon-hexproof", "xmage-icon-prowess"])
+        XCTAssertEqual(read("Creatures you control can't be blocked.\nTarget creature gains haste until end of turn.\nToxic creatures you control get +1/+1."), [])
+        let sent = [("ABILITY_INFECT", "Toxic 1"), ("ABILITY_HEXPROOF", "Ward {1}"), ("ABILITY_HEXPROOF", "Shroud"), ("ABILITY_INFECT", "Infect")]
+        XCTAssertEqual(sent.map { XmageCardIcon(iconType: $0.0, resourceName: nil, category: "ABILITY", text: nil, hint: $0.1).named.iconType },
+                       ["ABILITY_TOXIC", "ABILITY_WARD", "ABILITY_SHROUD", "ABILITY_INFECT"], "the engine shares one picture between these")
 
         var identity = CardIdentity(name: "Indulgent Tormentor", typeLine: "Creature — Demon", oracleText: "Flying")
         identity.manaCost = "{3}{B}{B}"

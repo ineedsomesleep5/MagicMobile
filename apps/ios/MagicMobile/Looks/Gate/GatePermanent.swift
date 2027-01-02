@@ -183,7 +183,7 @@ struct GatePermanent: View {
     @ViewBuilder private func keyword(_ icon: XmageCardIcon) -> some View {
         if icon.textBadge != nil {
             Image(sign: "person.2.fill").font(.system(size: tile.keyword * 0.72, weight: .bold)).foregroundStyle(.white).frame(height: tile.keyword)
-        } else if let name = CardImageURL.xmageIconAssetName(for: icon.iconType), let image = UIImage(named: name) {
+        } else if let image = icon.picture {
             Image(uiImage: image).renderingMode(.template).resizable().scaledToFit().foregroundStyle(.white).frame(width: tile.keyword, height: tile.keyword)
         }
     }

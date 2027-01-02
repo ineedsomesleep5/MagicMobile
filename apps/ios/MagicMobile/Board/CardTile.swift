@@ -49,6 +49,9 @@ struct CardTile: View {
         return nil
     }
 
+    /// A printed card's own corner: a smaller one left the picture's white corners showing on a card held up.
+    private var corner: CGFloat { max(6, width * 0.05) }
+
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             Group {
@@ -90,7 +93,7 @@ struct CardTile: View {
             .saturation(card.tapped == true && !ignoreTappedRotation ? 0.3 : 1)
             .brightness(card.tapped == true && !ignoreTappedRotation ? -0.12 : 0)
             .frame(width: width, height: height)
-            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .clipShape(RoundedRectangle(cornerRadius: corner))
             .overlay { if card.card.faceDown == true { FaceDownMark(width: width) } }
 
             XmageCardIconStrip(icons: ignoreTappedRotation ? [] : card.visibleXmageIcons, cardWidth: width)
@@ -140,7 +143,7 @@ struct CardTile: View {
             }
         }
         .frame(width: width, height: height)
-        .overlay(RoundedRectangle(cornerRadius: 6).stroke(arenaHand ? .black.opacity(0.45) : strokeColor,
+        .overlay(RoundedRectangle(cornerRadius: corner).stroke(arenaHand ? .black.opacity(0.45) : strokeColor,
                                                           lineWidth: arenaHand ? 0.8 : strokeWidth))
         .overlay(alignment: .topLeading) {
             if castOffered && !pending && !arenaHand {
@@ -154,7 +157,7 @@ struct CardTile: View {
             if !arenaHand {
             Group {
             if castOffered && legal && !selected && !pending && !targetable {
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: corner + 2)
                     .stroke(LinearGradient(stops: [
                         .init(color: MagicPalette.legalEmerald, location: 0),
                         .init(color: MagicPalette.legalEmerald, location: 0.49),
@@ -165,7 +168,7 @@ struct CardTile: View {
                     .padding(-3)
                     .allowsHitTesting(false)
             } else if castOffered && !selected && !pending && !targetable {
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: corner + 2)
                     .stroke(.white.opacity(0.98), lineWidth: 2.8)
                     .shadow(color: .white.opacity(0.85), radius: 7)
                     .shadow(color: .white.opacity(0.45), radius: 14)
@@ -173,7 +176,7 @@ struct CardTile: View {
                     .allowsHitTesting(false)
             }
             if legal && !castOffered && !selected && !pending && !targetable {
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: corner + 2)
                     .stroke(MagicPalette.legalEmerald.opacity(0.92), lineWidth: max(width * 0.030, 2.1))
                     .shadow(
                         color: MagicPalette.legalEmerald.opacity(0.85),
@@ -182,7 +185,7 @@ struct CardTile: View {
                     .padding(-3)
             }
             if targetable {
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: corner + 2)
                     .stroke(Color.red.opacity(0.94), lineWidth: 2.8)
                     .shadow(color: Color.red.opacity(0.78), radius: 11)
                     .padding(-3)
@@ -197,7 +200,7 @@ struct CardTile: View {
         .modifier(HandGlowBackground(glow: arenaHandGlow))
         .rotationEffect(.degrees(card.tapped == true && !ignoreTappedRotation ? 90 : 0))
         .animation(GameBoardMotion.reduced(accessibilityReduceMotion) ? nil : .spring(response: 0.35, dampingFraction: 0.7), value: card.tapped)
-        .contentShape(RoundedRectangle(cornerRadius: 6))
+        .contentShape(RoundedRectangle(cornerRadius: corner))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(card.accessibilityLabel(zoneName: zoneName, selected: selected, legal: legal, pending: pending))
         .accessibilityIdentifier(card.accessibilityIdentifier(zoneName: zoneName))
@@ -346,6 +349,34 @@ struct FaceDownMark: View {
     }
 }
 
+extension XmageCardIcon {
+    /// Every look draws a card's abilities from this, so none of them misses one.
+    var picture: UIImage? { pictureName.flatMap(UIImage.ability) }
+}
+
+extension UIImage {
+    private static let numbered = NSCache<NSString, UIImage>()
+
+    /// An ability's sign by `XmageCardIcon.pictureName`; a number after the dot is cut out of it, so it shows in any colour.
+    static func ability(_ name: String) -> UIImage? {
+        guard let dot = name.lastIndex(of: "."), let sign = UIImage(named: String(name[..<dot])) else { return UIImage(named: name) }
+        if let made = numbered.object(forKey: name as NSString) { return made }
+        let side: CGFloat = 48, number = String(name[name.index(after: dot)...])
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 3; format.opaque = false
+        let image = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { context in
+            sign.withRenderingMode(.alwaysTemplate).withTintColor(.black).draw(in: CGRect(x: 0, y: 0, width: side, height: side))
+            let base = UIFont.systemFont(ofSize: number.count > 1 ? 22 : 29, weight: .black)
+            let words = NSAttributedString(string: number, attributes: [.font: base.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: base.pointSize) } ?? base])
+            let size = words.size()
+            context.cgContext.setBlendMode(.destinationOut)
+            words.draw(at: CGPoint(x: (side - size.width) / 2, y: side * 0.63 - size.height / 2))
+        }
+        numbered.setObject(image, forKey: name as NSString)
+        return image
+    }
+}
+
 struct XmageCardIconStrip: View {
     let icons: [XmageCardIcon]
     let cardWidth: CGFloat
@@ -360,8 +391,7 @@ struct XmageCardIconStrip: View {
                         .frame(width: iconSize + 4, height: iconSize + 4)
                         .background(MagicPalette.iron.opacity(0.9), in: Circle())
                         .accessibilityLabel("Menace: requires two or more blockers")
-                } else if let assetName = CardImageURL.xmageIconAssetName(for: icon.iconType),
-                   let image = UIImage(named: assetName) {
+                } else if let image = icon.picture {
                     Image(uiImage: image)
                         .renderingMode(.template)
                         .resizable()

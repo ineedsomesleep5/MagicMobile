@@ -496,6 +496,20 @@ enum GameBoardPreviewFixtures {
                 var permanent = card("\(seat)-preview-creature-\(number)", creature.0, "Creature", creature.1, "Development fixture permanent.", power: power)
                 permanent["tapped"] = number == 2; battlefield.append(permanent)
             }
+            // A table of keywords, as the engine writes them, for pictures of their signs.
+            if touring, ProcessInfo.processInfo.environment["MAGICMOBILE_BOARD_ABILITIES"] != nil {
+                battlefield.removeAll { ($0["instanceId"] as? String)?.contains("preview-creature") == true }
+                let shown: [(String, String, String, Int)] = index == 0
+                    ? [("Blightbelly Rat", "{1}{B}", "Toxic 1 <i>(Players dealt combat damage by this creature also get a poison counter.)</i>\nWhen {this} dies, proliferate.", 2),
+                       ("Blighted Agent", "{1}{U}", "Infect <i>(This creature deals damage to creatures in the form of -1/-1 counters.)</i>\nBlighted Agent can't be blocked.", 1),
+                       ("Tyrranax Rex", "{4}{G}{G}{G}", "Trample, ward {4}, haste\nToxic 4", 8), ("Silver Knight", "{W}{W}", "First strike, protection from red", 2)]
+                    : [("Monastery Swiftspear", "{R}", "Haste\nProwess <i>(Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)</i>", 1),
+                       ("Geralf's Messenger", "{B}{B}{B}", "Undying", 3), ("Blightsteel Colossus", "{12}", "Trample, infect, indestructible", 11), ("Simic Sky Swallower", "{5}{G}{U}", "Flying, trample\nShroud", 6)]
+                for (number, creature) in shown.enumerated() {
+                    var permanent = card("\(seat)-ability-\(number)", creature.0, "Creature", creature.1, creature.2, power: creature.3)
+                    permanent["summoningSickness"] = number == 1; battlefield.append(permanent)
+                }
+            }
             for number in 2...(crowded ? 5 : 2) {
                 battlefield.append(card("\(seat)-preview-land-\(number)", "Forest", "Basic Land — Forest", "", "{T}: Add {G}."))
             }

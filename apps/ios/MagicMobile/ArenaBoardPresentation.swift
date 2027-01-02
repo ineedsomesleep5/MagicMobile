@@ -371,8 +371,7 @@ private struct BattlefieldAbilityBadges: View {
                     if icon.textBadge == "Menace" {
                         Image(sign: "person.2.fill")
                             .font(.system(size: size * 0.72, weight: .bold))
-                    } else if let asset = XmageCardIcon.assetName(for: icon.iconType),
-                              let image = UIImage(named: asset) {
+                    } else if let image = icon.picture {
                         Image(uiImage: image).renderingMode(.template).resizable().scaledToFit()
                             .padding(2)
                     }

@@ -60,7 +60,7 @@ SUBTYPES = ['Aura', 'Equipment', 'Vehicle', 'Saga', 'Treasure', 'Food', 'Clue', 
 ASKS = re.compile(r"(?:whenever|for each|you control|spells? you cast|\bwith\b|number of|you may (?:cast|play)|sacrifice|equip|target)[^.\n]*", re.I)
 KEYWORD_LINE = re.compile(r"^[\w' ]{3,14}(?:, [\w' ]{3,14})*$")
 WEIGHTS = {'theme': .44, 'asks': 1, 'tribe': 2.1, 'tribeText': 1.75, 'anyTribe': .5, 'ownTribe': .5, 'combo': 4, 'deckCombo': 5,
-           'deck': 1.6, 'handover': .8, 'enough': 4, 'beyond': .35, 'fixing': .5, 'oneColour': -2.8, 'tapped': -.12, 'spare': -4,
+           'deck': 1.6, 'handover': .4, 'enough': 4, 'beyond': .35, 'fixing': .5, 'oneColour': -2.8, 'tapped': -.12, 'spare': -4,
            'swapGain': .8, 'swapAlike': .42}  # an upgrade: how much better it must suit the deck, and how alike the two must be
 TAG_WEIGHT = .5  # a shared Tagger tag against a shared theme
 # Fill's template, from what the app's AI decks and Wizards' precons hold: 37 lands, `special` of them not basic by number of
@@ -82,6 +82,45 @@ COLOURS = {'white': 'W', 'blue': 'U', 'black': 'B', 'red': 'R', 'green': 'G', 'c
 GROUPS = {'party': {'Cleric', 'Rogue', 'Warrior', 'Wizard'}, 'outlaw': {'Assassin', 'Mercenary', 'Pirate', 'Rogue', 'Warlock'}}
 SETTLED = 180  # days until a card's own popularity is trusted alone
 UNBANNED = {'Griselbrand', 'Sylvan Primordial'}  # 2026-12-14, newer than the bulk file of 2026-12-02
+
+
+# How a commander wins says more than the words it shares with other cards (Caleb, 2027-01-02: "everything should almost rotate
+# around your commander"). Each style: what in its text shows it (points), from how many points it counts, and what it wants.
+THIS = r"\{this\}"
+STYLES = {
+    # It wins by itself, so it wants to be bigger, safer and harder to block.
+    'voltron': ([(rf'{THIS} deals combat damage to (?:a|an|one|that)\b', 2), (r'Auras? (?:and Equipment )?attached to (?:it|\{this\})|attacks alone|\bequipped creature', 2), (r'^double strike|, double strike', 2),
+                 (rf"{THIS} gets \+|counters? on (?:it|{THIS})", 1), (rf'{THIS} attacks', 1), (r'gains double strike', 1), (r"^(?:[\w ,]*, )?(?:hexproof|shroud|indestructible|ward|protection from)|this turn, \{this\} has indestructible|has indestructible", 1),
+                 (rf"{THIS} can't be blocked|^(?:[\w ,]*, )?(?:trample|menace)", .5), (r'^(?:[\w ,]*, )?flying', .5), ('big', 1)], 2,
+                {'is:Equipment': 1.5, 'is:Aura': .6, 'tag:gives-double-strike': 1, 'tag:gives-evasion': .7, 'tag:protects-creature': .7, 'tag:quick-equip': .6, 'tag:synergy-equipment': .5, 'tag:extra-combat-phase': .5}),
+    # It pays for spells, so it wants spells, cheap ones and ones that replace themselves.
+    'spells': ([(r'(?:cast|copy)[^.]*\b(?:instant|sorcery|noncreature)\b', 1)], 1,
+               {'is:INSTANT': 1.2, 'is:SORCERY': 1.2, 'tag:cantrip': .8, 'tag:synergy-instant': .6, 'tag:synergy-sorcery': .6, 'tag:cost-reducer-instant-sorcery': .8, 'tag:copy-spell': .4}),
+    # It burns people outside combat, so it wants more of it and whatever grows from it.
+    'burn': ([(r'\bdeals? [^.]*damage to (?:each (?:opponent|player|of your opponents)|any target|that player|target (?:player|opponent))', 1)], 1,
+             {'tag:synergy-burn': 2, 'tag:damage-increaser': 2}),
+    # It multiplies or rewards attacks, so it wants creatures that do something when they attack, and another go.
+    'attacks': ([(r'attacking causes a triggered|whenever (?:you attack|(?:a|another|one or more) (?:other )?creatures? you control attacks?(?! alone))', 1)], 1,
+                {'tag:attack-trigger': .7, 'tag:extra-combat-phase': 1, 'tag:multiple-bodies': .5, 'tag:repeatable-creature-tokens': .5}),
+    # It puts costly things into play for nothing, so it wants costly things.
+    'cheat': ([(r'creature card[^.]*from your hand onto the battlefield', 1)], 1, {'stat:cmv>=6': 1}),
+    'lifegain': ([(r'whenever you gain life', 1)], 1, {'tag:repeatable-lifegain': 1.2, 'kw:lifelink': .8}),
+}
+STYLE_WEIGHT = .75
+NOT_TYPES = re.compile(r'More Than Meets the Eye', re.I)
+
+
+def styles(text, size=(None, None)):
+    """What a commander's way of winning asks for: {feature: weight}."""
+    out = {}
+    lines = [l.strip() for l in text.split('\n')]
+    for signs, least, wants in STYLES.values():
+        points = sum(worth for sign, worth in signs if ((size[0] or 0) >= 5 if sign == 'big' else any(re.search(sign, l, re.I) for l in lines)))
+        if points >= least:
+            for f, w in wants.items(): out[f] = max(out.get(f, 0), w)
+    # One that names Auras and not Equipment is dressed in Auras.
+    if 'is:Equipment' in out and re.search(r'\bAura', text) and not re.search(r'\bEquip', text, re.I): out['is:Equipment'], out['is:Aura'] = .4, 1.5
+    return out
 
 
 def stat_label(stat):
@@ -306,12 +345,18 @@ class Builder:
             if re.search(r'\b' + sub, asks): wants[self.index['is:' + sub]] = 1.4 * WEIGHTS['asks']
         for i, word, _ in self.keywords:
             if re.search(r'\b' + word, asks, re.I): wants[i] = max(WEIGHTS['asks'], KEYWORD_WEIGHT * self.scarce[i])
-        named = [c for c in self.creatures if self.word[c].search(text)]
+        # A type it only makes tokens of isn't a tribe it asks for: Talrand makes Drakes and wants spells.
+        said = re.sub(r'\bcreates?\b[^.\n]*?\btokens?\b', '', NOT_TYPES.sub('', text), flags=re.I)
+        named = [c for c in self.creatures if self.word[c].search(said)]
+        for c in self.creatures:
+            if c not in named and self.word[c].search(NOT_TYPES.sub('', text)): wants[self.index['type:' + c]] = wants[self.index['names:' + c]] = WEIGHTS['ownTribe']
         for c in named: wants[self.index['type:' + c]] = WEIGHTS['tribe']; wants[self.index['names:' + c]] = WEIGHTS['tribeText']
         if named: wants[self.index['choose']] = WEIGHTS['anyTribe']
         else:
             for c in subtypes(meta):
                 if 'names:' + c in self.index and c != 'Human': wants[self.index['names:' + c]] = WEIGHTS['ownTribe']
+        for f, w in styles(plain(meta.get('oracleText')), self.sizes.get(front(name), (None, None))).items():
+            if f in self.index: wants[self.index[f]] = max(wants.get(self.index[f], 0), w * STYLE_WEIGHT)
         for stat, strength in self.wants[name].items():
             if stat in self.rare: wants[self.index['stat:' + stat]] = strength * STAT_WEIGHT * self.rare[stat]
         for pattern, features in PAYOFFS:
@@ -364,6 +409,9 @@ class Builder:
             features.append([f, labels.get(f, ''), rarity])
         return {'schemaVersion': 2, 'source': 'Card text, Scryfall popularity order, Scryfall Tagger tags (CC-BY)', 'catalogueHash': self.catalogue['catalogueHash'],
                 'weights': WEIGHTS, 'fill': FILL, 'fresh': [i for i, n in enumerate(kept) if front(n) in self.printed and (self.today - self.printed[front(n)][0]).days < SETTLED], 'reach': self.reach(), 'features': features, 'cards': rows}
+
+
+COLOURED = re.compile(r'\badds? [^.]*(?:\{[WUBRG]\}|any (?:one )?color|any type)', re.I)
 
 
 class Recommender:
@@ -465,23 +513,36 @@ class Recommender:
 
     def upgrades(self, commanders, deck, plan=()):
         """For each card in the deck, up to three that do the same job and suit this deck better, the clearest gain first:
-        same first job, both creatures or neither, at most one mana dearer, and alike in what they do."""
+        same first job, both creatures or neither, at most one mana dearer, and alike in what they do. Being played more is never
+        enough by itself (Caleb, 2027-01-02: it swapped Master of Barbs out of an Ingris deck): the new card must suit the
+        commander at least as well, do every job the old one does, and something it doesn't or for less mana."""
         w, meta = self.w, self.meta
         total = {n: sum(p.values()) for n, p in self.scores(commanders, deck, plan, held=True).items() if 'LAND' not in meta[n]['types']}
-        kind = {n: (next((j for j in self.JOBS if j in (meta[n].get('roles') or [])), ''), 'CREATURE' in meta[n]['types']) for n in total}
+        bond = {n: round(sum(p.values()) - p['popular'], 6) for n, p in self.scores(commanders, (), plan).items()}
+        kind = {n: (self.job(n), 'CREATURE' in meta[n]['types']) for n in total}
+        jobs = {n: set(meta[n].get('roles') or []) for n in total}
+        # Mana in colours is never given up for mana without.
+        fixes = {n: 'ramp' in jobs[n] and bool(COLOURED.search(meta[n].get('oracleText') or '')) for n in total}
         size = lambda n: math.sqrt(sum(self.heft(i) ** 2 for i in self.rows[front(n)][1][1])) or 1
         held, out = {front(n) for n in (*deck, *commanders)}, []
         for old in sorted({self.rows[front(n)][1][0] for n in deck if front(n) in self.rows}):
             if old not in total: continue
-            own, found = set(self.rows[front(old)][1][1]), []
+            own, found, cost = set(self.rows[front(old)][1][1]), [], meta[old].get('manaValue') or 0
             for new, score in total.items():
-                gain = score - total[old]
-                if gain < w['swapGain'] or kind[new] != kind[old] or front(new) in held or (meta[new].get('manaValue') or 0) > (meta[old].get('manaValue') or 0) + 1: continue
-                alike = sum(self.heft(i) ** 2 for i in self.rows[front(new)][1][1] if i in own) / size(old) / size(new)
+                gain, price = score - total[old], meta[new].get('manaValue') or 0
+                if gain < w['swapGain'] or kind[new] != kind[old] or front(new) in held or price > cost + 1 or bond[new] < bond[old] or not jobs[old] <= jobs[new] or (fixes[old] and not fixes[new]): continue
+                does = self.rows[front(new)][1][1]
+                if price >= cost and all(i in own for i in does if self.features[i][2]): continue
+                alike = sum(self.heft(i) ** 2 for i in does if i in own) / size(old) / size(new)
                 if alike >= w['swapAlike']: found.append((round(gain * alike, 6), new))
             found.sort(key=lambda f: (-f[0], f[1]))
             if found: out.append((found[0][0], old, [n for _, n in found[:3]]))
         return [(old, new) for _, old, new in sorted(out, key=lambda o: (-o[0], o[1]))]
+
+    def job(self, name):
+        """A card's first job; a tutor finds cards."""
+        roles = self.meta[name].get('roles') or []
+        return next((j for j in self.JOBS if j in roles), 'cardFlow' if 'tutor' in roles else '')
 
     def blocked(self, rules, bracket, deck):
         """BracketRules.blocked: the cards that would push this deck past its bracket."""

@@ -448,7 +448,7 @@ struct DeckRecommendations: View {
                 var aimed = input
                 aimed.excluded = rules.blocked(at: goal, given: rules.evaluate(cardNames: held), deck: held).union(NativeDeckDraft.basicLandNames)
                 let down = recommender.stepDown(aimed, rules: rules, bracket: goal)
-                let steps = down.isEmpty ? recommender.stepUp(aimed, rules: rules, bracket: goal) : down, taken = Set(steps.map(\.card.name))
+                let steps = down.isEmpty ? recommender.stepUp(aimed, rules: rules, bracket: goal, climbing: goal.rawValue > bracket.rawValue) : down, taken = Set(steps.map(\.card.name))
                 var stepped = Set<String>()
                 board.upgrades = steps.compactMap { item in
                     let better = item.better.filter { !stepped.contains($0.name) && (filter.isEmpty || recommender.allows($0, filter)) }

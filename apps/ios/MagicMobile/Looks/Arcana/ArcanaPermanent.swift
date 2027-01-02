@@ -115,7 +115,7 @@ struct ArcanaPermanent: View {
     private var keywords: [String] {
         let names: [String] = model.keywords.compactMap { icon in
             if icon.textBadge != nil { return "" }
-            guard icon.iconType.uppercased() != "COMMANDER", let name = CardImageURL.xmageIconAssetName(for: icon.iconType), UIImage(named: name) != nil else { return nil }
+            guard icon.iconType.uppercased() != "COMMANDER", let name = icon.pictureName, UIImage.ability(name) != nil else { return nil }
             return name
         }
         return Array(names.prefix(tile.small ? 2 : 4))

@@ -88,16 +88,16 @@ struct InkPermanent: View {
         }
     }
 
-    /// Dots rise over a creature that can't attack yet, clear of its name.
+    /// Dots rise over a creature that can't attack yet and thin out before its name: an edge there read as a line across the card.
     private var sleep: some View {
         ZStack(alignment: .bottomLeading) {
             Color(hex: InkStyle.ink).opacity(0.4)
             Image("ink-halftone").resizable().foregroundStyle(Color(hex: InkStyle.ink))
                 .frame(width: width * 4, height: height)
         }
-        .frame(width: width, height: height - nameHeight - 6, alignment: .bottomLeading)
+        .frame(width: width, height: height, alignment: .bottomLeading)
         .clipped()
-        .frame(height: height, alignment: .bottom)
+        .mask(LinearGradient(stops: [.init(color: .clear, location: nameHeight / height), .init(color: .black, location: 0.62)], startPoint: .top, endPoint: .bottom))
     }
 
     private var shownName: (text: String, size: CGFloat) {
@@ -223,7 +223,7 @@ struct InkPermanent: View {
                 Group {
                     if icon.textBadge != nil {
                         Image(sign: "person.2.fill").resizable().scaledToFit()
-                    } else if let asset = XmageCardIcon.assetName(for: icon.iconType), let image = UIImage(named: asset) {
+                    } else if let image = icon.picture {
                         Image(uiImage: image).renderingMode(.template).resizable().scaledToFit()
                     }
                 }

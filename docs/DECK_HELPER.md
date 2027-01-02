@@ -165,7 +165,12 @@ gzipped); the apps only add numbers (`DeckRecommender.swift`, `DeckRecommender.k
 - **Combos in the deck**: each card has one vote to share among its partners; a card in hundreds of combos used to pull
   every pick towards itself.
 - **Upgrades** (`upgrades`): for a card in the deck, up to three that do the same first job, are as much a creature, cost
-  at most one more, and are alike (`swapAlike`) but suit the deck clearly better (`swapGain`).
+  at most one more, and are alike (`swapAlike`) but suit the deck clearly better (`swapGain`). Being played more is never enough
+  (Caleb, 2027-01-02): the new card suits the commander at least as well without popularity (`bond`), does every job the old one
+  does, something more or for less mana, and mana in colours is never swapped for mana without.
+- **Style** (`STYLES`): how the commander wins (alone, with spells, burn, attacks, putting costly things into play, life), read from
+  its text, adds a little to what fits: a commander that fights alone gets Equipment and protection, one that pays for spells gets
+  spells. A creature type it only makes tokens of no longer counts as its tribe.
 - **Fill to 100** (`fill`, on all three apps since 2026-12-30; before that only the cards in the app's own decks): the cards
   are ranked once from the commander, the plan and what the player chose, then taken best first inside `FILL`: 37 lands with
   6 to 26 special ones by number of colours, 10 to 14 of ramp and card draw, 10 to 13 removal, 2 or 3 wipes, few cards at five
@@ -252,5 +257,7 @@ of the repo.
 
 When the player's bracket has room for more Game Changers than the deck holds, Upgrades starts with swaps that fill it
 (`DeckRecommender.stepUp`): the Game Changers this commander wants most, each for the deck's weakest card with the same job. The
-400 most played cards go last, so a Craterhoof Behemoth isn't cut for scoring low. Upgrades alone never did this: at Bracket 3 a
+400 most played cards go last, so a Craterhoof Behemoth isn't cut for scoring low. In a deck already at its bracket a Game Changer only takes the place of a card
+with the same job; only a deck on its way up also gives up its weakest helper, and never a card without a job, which is what the
+deck is about (2027-01-02). Upgrades alone never did this: at Bracket 3 a
 Bracket 2 deck got the same swaps as before. Web and Android don't have it yet.

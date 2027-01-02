@@ -78,68 +78,68 @@
    "Warren Soultrader",
    "Ashnod's Altar",
    "Pitiless Plunderer",
-   "Black Market Connections",
    "Bolas's Citadel",
+   "Black Market Connections",
    "Reanimate",
    "Blood Artist",
    "Fellwar Stone",
    "Thought Vessel",
+   "Viscera Seer",
    "Accursed Marauder",
+   "Victimize",
+   "Deadly Dispute",
    "Toxic Deluge",
-   "Plague Belcher",
-   "Lost Monarch of Ifnir",
-   "Zulaport Cutthroat",
    "Tomb Tyrant",
    "Reliquary Tower",
-   "Viscera Seer",
-   "Victimize",
-   "Vampiric Tutor",
-   "Deadly Dispute",
    "Braids, Arisen Nightmare",
+   "Yawgmoth, Thran Physician",
+   "Zulaport Cutthroat",
+   "Vampiric Tutor",
    "Dark Ritual",
+   "Plague Belcher",
+   "Bastion of Remembrance",
    "Phyrexian Reclamation",
    "Feed the Swarm",
    "Dreadhorde Invasion",
-   "Bastion of Remembrance",
+   "Lost Monarch of Ifnir",
    "Swiftfoot Boots",
-   "Yawgmoth, Thran Physician",
+   "Village Rites",
+   "Liliana, Dreadhorde General",
    "Demonic Tutor",
    "Lightning Greaves",
-   "Liliana, Dreadhorde General",
-   "Rot Hulk",
-   "Mikaeus, the Unhallowed",
-   "Relentless Dead",
-   "Liliana, Untouched by Death",
-   "Shepherd of Rot",
-   "Gempalm Polluter",
    "Malakir Rebirth",
-   "Village Rites"
+   "Mirkwood Bats",
+   "Crowded Crypt",
+   "Liliana, Untouched by Death",
+   "Plumb the Forbidden",
+   "Exsanguinate",
+   "Bitterblossom"
   ],
   "picks": [
    "Phyrexian Altar",
    "Warren Soultrader",
    "Tomb Tyrant",
+   "Ashnod's Altar",
+   "Liliana, Untouched by Death",
    "Plague Belcher",
    "Gempalm Polluter",
    "Lost Monarch of Ifnir",
-   "Liliana, Untouched by Death",
-   "Shepherd of Rot",
-   "Ashnod's Altar",
-   "Rot Hulk",
-   "Relentless Dead",
    "Fell Stinger",
-   "Ravenous Rotbelly",
-   "Hancock, Ghoulish Mayor",
-   "Corpse Augur",
-   "Pitiless Plunderer",
+   "Shepherd of Rot",
    "Bolas's Citadel",
-   "Unbreathing Horde",
-   "Liliana, the Last Hope",
-   "The Ghoul, Gunslinger",
-   "Dreadhorde Invasion",
+   "Ravenous Rotbelly",
+   "Rot Hulk",
+   "Thornbite Staff",
+   "Relentless Dead",
+   "Pitiless Plunderer",
    "Corpse Harvester",
+   "Liliana, the Last Hope",
+   "Corpse Augur",
    "Death-Priest of Myrkul",
-   "Crowded Crypt"
+   "Hancock, Ghoulish Mayor",
+   "Dreadhorde Invasion",
+   "Crowded Crypt",
+   "Yawgmoth, Thran Physician"
   ],
   "lands": [
    "Reliquary Tower",
@@ -149,27 +149,20 @@
    "Cabal Coffers",
    "Field of the Dead",
    "Ancient Tomb",
-   "Urborg, Tomb of Yawgmoth",
-   "Temple of the False God",
+   "Scavenger Grounds",
    "Urza's Saga",
-   "Unholy Grotto",
-   "Scavenger Grounds"
+   "Temple of the False God",
+   "Urborg, Tomb of Yawgmoth",
+   "Buried Ruin"
   ],
-  "score": 0.9023,
+  "score": 2.5734,
   "upgrades": [
    [
     "Charcoal Diamond",
     [
-     "Fellwar Stone",
      "Phyrexian Altar",
-     "Thought Vessel"
-    ]
-   ],
-   [
-    "Razorlash Transmogrant",
-    [
-     "Reassembling Skeleton",
-     "Nether Traitor"
+     "Fellwar Stone",
+     "Crowded Crypt"
     ]
    ],
    [
@@ -201,7 +194,7 @@
     [
      "Read the Bones",
      "Plumb the Forbidden",
-     "Ad Nauseam"
+     "The One Ring"
     ]
    ],
    [
@@ -212,27 +205,27 @@
     ]
    ],
    [
-    "Wight of Precinct Six",
-    [
-     "Unbreathing Horde"
-    ]
-   ],
-   [
     "Withering Torment",
     [
      "Feed the Swarm"
     ]
    ],
    [
-    "Cemetery Recruitment",
+    "Wight of Precinct Six",
     [
-     "Phyrexian Reclamation"
+     "Unbreathing Horde"
     ]
    ],
    [
-    "Open the Graves",
+    "Patchwork Banner",
     [
-     "Bastion of Remembrance"
+     "Fellwar Stone"
+    ]
+   ],
+   [
+    "Consuming Corruption",
+    [
+     "Defile"
     ]
    ]
   ],
@@ -269,42 +262,42 @@
    "Combos with Gravecrawler",
    "Combos with Gravecrawler",
    "Combos with Carrion Feeder",
-   "Gets you mana sooner",
    "Combos with Carrion Feeder",
+   "Gets you mana sooner",
    "Fits your colors",
    "Combos with Carrion Feeder",
    "Gets you mana sooner",
    "Gets you mana sooner",
-   "On theme: Zombie",
+   "Combos with Gravecrawler",
+   "Answers a threat",
+   "Combos with Carrion Feeder",
+   "Gets you mana sooner",
    "Clears the table",
-   "Combos with Carrion Feeder",
-   "On theme: Zombie",
-   "Combos with Gravecrawler",
-   "On theme: Zombie",
+   "Turns creatures into value",
    "A land that does more",
+   "Finds more cards",
+   "Combos with Gray Merchant of Asphodel",
    "Combos with Gravecrawler",
-   "Combos with Carrion Feeder",
    "Fits your colors",
    "Gets you mana sooner",
-   "Finds more cards",
-   "Gets you mana sooner",
+   "Combos with Carrion Feeder",
+   "Combos with Gravecrawler",
    "Finds more cards",
    "Answers a threat",
    "Fits your colors",
-   "Combos with Gravecrawler",
+   "Finds more cards",
    "Keeps your team safe",
-   "Combos with Gray Merchant of Asphodel",
+   "Finds more cards",
+   "Clears the table",
    "Fits your colors",
    "Keeps your team safe",
-   "Clears the table",
-   "Combos with Carrion Feeder",
-   "Combos with Carrion Feeder",
-   "On theme: Zombie",
-   "Combos with Carrion Feeder",
-   "On theme: Zombie",
-   "On theme: Zombie",
    "Keeps your team safe",
-   "Finds more cards"
+   "Uses sacrifice",
+   "Gets you mana sooner",
+   "Combos with Carrion Feeder",
+   "Finds more cards",
+   "Fits your colors",
+   "Makes tokens"
   ]
  },
  {
@@ -1768,16 +1761,25 @@
    "drain"
   ],
   "top": [
-   "Sol Ring",
    "Swords to Plowshares",
+   "Sol Ring",
    "Command Tower",
+   "Path to Exile",
+   "Counterspell",
+   "An Offer You Can't Refuse",
    "Exotic Orchard",
    "Watery Grave",
    "Arcane Signet",
-   "Path to Exile",
-   "Counterspell",
+   "Archmage Emeritus",
+   "Anguished Unmaking",
+   "Brainstorm",
    "Hallowed Fountain",
+   "Dark Ritual",
+   "Reanimate",
+   "Negate",
    "Godless Shrine",
+   "Arcane Denial",
+   "Dovin's Veto",
    "Glacial Fortress",
    "Sunken Hollow",
    "Caves of Koilos",
@@ -1786,54 +1788,45 @@
    "Talisman of Dominance",
    "Underground River",
    "Drowned Catacomb",
-   "An Offer You Can't Refuse",
    "Prairie Stream",
    "Adarkar Wastes",
+   "Feed the Swarm",
+   "Fierce Guardianship",
+   "Cyclonic Rift",
    "Path of Ancestry",
    "Swiftfoot Boots",
+   "Swan Song",
+   "Archmage of Runes",
    "Arcane Sanctum",
-   "Archmage Emeritus",
-   "Lightning Greaves",
-   "Morphic Pool",
-   "Talisman of Progress",
-   "Talisman of Hierarchy",
-   "Evolving Wilds",
-   "Anguished Unmaking",
-   "Raffine's Tower",
-   "Esper Sentinel",
-   "Dark Ritual",
-   "Reanimate",
-   "Negate",
-   "Mystic Remora",
-   "Sea of Clouds",
-   "Vault of Champions",
-   "Kambal, Consul of Allocation"
+   "Ponder",
+   "Dirgur Focusmage",
+   "Toxic Deluge"
   ],
   "picks": [
-   "Tanufel Rimespeaker",
    "Dirgur Focusmage",
    "Leitmotif Composer",
+   "Tanufel Rimespeaker",
+   "Archmage of Runes",
    "Faramir, Steward of Gondor",
+   "Archmage Emeritus",
+   "Ugin's Binding",
    "Kozilek's Unsealing",
    "Brinelin, the Moon Kraken",
+   "Conciliator's Duelist",
    "Galvanic Giant",
+   "G'raha Tia, Scion Reborn",
+   "Circle of Power",
+   "Swords to Plowshares",
    "Demonlord Belzenlok",
    "Thryx, the Sudden Storm",
    "Runo Stromkirk",
    "Zhulodok, Void Gorger",
+   "Massacre Girl, Most Wanted",
    "Conduit of Ruin",
    "Bloodthirsty Conqueror",
-   "Papalymo Totolymo",
-   "Treasure Mage",
-   "Archmage Emeritus",
-   "Kambal, Consul of Allocation",
-   "Ugin's Binding",
-   "Oloro, Ageless Ascetic",
-   "Queza, Augur of Agonies",
-   "Sheoldred, the Apocalypse",
-   "Exquisite Blood",
-   "Gray Merchant of Asphodel",
-   "G'raha Tia, Scion Reborn"
+   "Emet-Selch of the Third Seat",
+   "Exsanguinate",
+   "Case of the Ransacked Lab"
   ],
   "lands": [
    "Command Tower",
@@ -1849,19 +1842,15 @@
    "Drowned Catacomb",
    "Prairie Stream"
   ],
-  "score": 0.0,
+  "score": 0.847,
   "upgrades": [],
   "fill": [
-   [
-    "Sol Ring",
-    1
-   ],
    [
     "Swords to Plowshares",
     1
    ],
    [
-    "Arcane Signet",
+    "Sol Ring",
     1
    ],
    [
@@ -1873,15 +1862,11 @@
     1
    ],
    [
-    "Talisman of Dominance",
-    1
-   ],
-   [
     "An Offer You Can't Refuse",
     1
    ],
    [
-    "Swiftfoot Boots",
+    "Arcane Signet",
     1
    ],
    [
@@ -1889,23 +1874,11 @@
     1
    ],
    [
-    "Lightning Greaves",
-    1
-   ],
-   [
-    "Talisman of Progress",
-    1
-   ],
-   [
-    "Talisman of Hierarchy",
-    1
-   ],
-   [
     "Anguished Unmaking",
     1
    ],
    [
-    "Esper Sentinel",
+    "Brainstorm",
     1
    ],
    [
@@ -1921,7 +1894,87 @@
     1
    ],
    [
+    "Arcane Denial",
+    1
+   ],
+   [
+    "Dovin's Veto",
+    1
+   ],
+   [
+    "Talisman of Dominance",
+    1
+   ],
+   [
+    "Feed the Swarm",
+    1
+   ],
+   [
+    "Swiftfoot Boots",
+    1
+   ],
+   [
+    "Swan Song",
+    1
+   ],
+   [
+    "Archmage of Runes",
+    1
+   ],
+   [
+    "Ponder",
+    1
+   ],
+   [
+    "Dirgur Focusmage",
+    1
+   ],
+   [
+    "Toxic Deluge",
+    1
+   ],
+   [
+    "Exsanguinate",
+    1
+   ],
+   [
+    "Lightning Greaves",
+    1
+   ],
+   [
+    "Talisman of Progress",
+    1
+   ],
+   [
+    "Generous Gift",
+    1
+   ],
+   [
+    "Talisman of Hierarchy",
+    1
+   ],
+   [
+    "G'raha Tia, Scion Reborn",
+    1
+   ],
+   [
+    "Esper Sentinel",
+    1
+   ],
+   [
+    "Frantic Search",
+    1
+   ],
+   [
     "Mystic Remora",
+    1
+   ],
+   [
+    "Void Rend",
+    1
+   ],
+   [
+    "Night's Whisper",
     1
    ],
    [
@@ -1937,7 +1990,7 @@
     1
    ],
    [
-    "Arcane Denial",
+    "Preordain",
     1
    ],
    [
@@ -1945,11 +1998,15 @@
     1
    ],
    [
-    "Dovin's Veto",
+    "Opt",
     1
    ],
    [
     "Blood Artist",
+    1
+   ],
+   [
+    "Damn",
     1
    ],
    [
@@ -1969,15 +2026,19 @@
     1
    ],
    [
-    "Feed the Swarm",
-    1
-   ],
-   [
     "Lotho, Corrupt Shirriff",
     1
    ],
    [
-    "Brainstorm",
+    "Supreme Verdict",
+    1
+   ],
+   [
+    "Emet-Selch of the Third Seat",
+    1
+   ],
+   [
+    "Victimize",
     1
    ],
    [
@@ -1993,18 +2054,6 @@
     1
    ],
    [
-    "Skullclamp",
-    1
-   ],
-   [
-    "Black Market Connections",
-    1
-   ],
-   [
-    "Oloro, Ageless Ascetic",
-    1
-   ],
-   [
     "Zulaport Cutthroat",
     1
    ],
@@ -2013,35 +2062,23 @@
     1
    ],
    [
-    "Swan Song",
-    1
-   ],
-   [
     "Kambal, Profiteering Mayor",
     1
    ],
    [
-    "Morbid Opportunist",
+    "Talrand, Sky Summoner",
     1
    ],
    [
-    "Toxic Deluge",
+    "Akroma's Will",
     1
    ],
    [
-    "Exsanguinate",
+    "Malakir Rebirth",
     1
    ],
    [
-    "Generous Gift",
-    1
-   ],
-   [
-    "G'raha Tia, Scion Reborn",
-    1
-   ],
-   [
-    "Papalymo Totolymo",
+    "Debt to the Deathless",
     1
    ],
    [
@@ -2049,51 +2086,7 @@
     1
    ],
    [
-    "Baleful Strix",
-    1
-   ],
-   [
     "Cruel Celebrant",
-    1
-   ],
-   [
-    "Frantic Search",
-    1
-   ],
-   [
-    "Mirkwood Bats",
-    1
-   ],
-   [
-    "Dirgur Focusmage",
-    1
-   ],
-   [
-    "Void Rend",
-    1
-   ],
-   [
-    "Syr Konrad, the Grim",
-    1
-   ],
-   [
-    "Bloodthirsty Conqueror",
-    1
-   ],
-   [
-    "Bastion of Remembrance",
-    1
-   ],
-   [
-    "Runo Stromkirk",
-    1
-   ],
-   [
-    "Propaganda",
-    1
-   ],
-   [
-    "Supreme Verdict",
     1
    ],
    [
@@ -2182,24 +2175,20 @@
    ],
    [
     "Island",
-    5
+    6
    ],
    [
     "Swamp",
-    8
+    7
    ]
   ],
   "fillHigh": [
-   [
-    "Sol Ring",
-    1
-   ],
    [
     "Swords to Plowshares",
     1
    ],
    [
-    "Arcane Signet",
+    "Sol Ring",
     1
    ],
    [
@@ -2208,6 +2197,46 @@
    ],
    [
     "Counterspell",
+    1
+   ],
+   [
+    "An Offer You Can't Refuse",
+    1
+   ],
+   [
+    "Arcane Signet",
+    1
+   ],
+   [
+    "Archmage Emeritus",
+    1
+   ],
+   [
+    "Anguished Unmaking",
+    1
+   ],
+   [
+    "Brainstorm",
+    1
+   ],
+   [
+    "Dark Ritual",
+    1
+   ],
+   [
+    "Reanimate",
+    1
+   ],
+   [
+    "Negate",
+    1
+   ],
+   [
+    "Arcane Denial",
+    1
+   ],
+   [
+    "Dovin's Veto",
     1
    ],
    [
@@ -2219,7 +2248,15 @@
     1
    ],
    [
-    "An Offer You Can't Refuse",
+    "Feed the Swarm",
+    1
+   ],
+   [
+    "Fierce Guardianship",
+    1
+   ],
+   [
+    "Cyclonic Rift",
     1
    ],
    [
@@ -2227,7 +2264,31 @@
     1
    ],
    [
-    "Archmage Emeritus",
+    "Swan Song",
+    1
+   ],
+   [
+    "Archmage of Runes",
+    1
+   ],
+   [
+    "Ponder",
+    1
+   ],
+   [
+    "Dirgur Focusmage",
+    1
+   ],
+   [
+    "Toxic Deluge",
+    1
+   ],
+   [
+    "Demonic Tutor",
+    1
+   ],
+   [
+    "Exsanguinate",
     1
    ],
    [
@@ -2239,11 +2300,15 @@
     1
    ],
    [
+    "Generous Gift",
+    1
+   ],
+   [
     "Talisman of Hierarchy",
     1
    ],
    [
-    "Anguished Unmaking",
+    "G'raha Tia, Scion Reborn",
     1
    ],
    [
@@ -2251,19 +2316,19 @@
     1
    ],
    [
-    "Dark Ritual",
-    1
-   ],
-   [
-    "Reanimate",
-    1
-   ],
-   [
-    "Negate",
+    "Frantic Search",
     1
    ],
    [
     "Mystic Remora",
+    1
+   ],
+   [
+    "Vampiric Tutor",
+    1
+   ],
+   [
+    "Night's Whisper",
     1
    ],
    [
@@ -2279,15 +2344,11 @@
     1
    ],
    [
-    "Arcane Denial",
+    "Preordain",
     1
    ],
    [
     "Faramir, Steward of Gondor",
-    1
-   ],
-   [
-    "Dovin's Veto",
     1
    ],
    [
@@ -2303,6 +2364,10 @@
     1
    ],
    [
+    "Mystical Tutor",
+    1
+   ],
+   [
     "Queza, Augur of Agonies",
     1
    ],
@@ -2311,23 +2376,19 @@
     1
    ],
    [
-    "Feed the Swarm",
-    1
-   ],
-   [
     "Lotho, Corrupt Shirriff",
     1
    ],
    [
-    "Fierce Guardianship",
+    "Supreme Verdict",
     1
    ],
    [
-    "Cyclonic Rift",
+    "Emet-Selch of the Third Seat",
     1
    ],
    [
-    "Brainstorm",
+    "Victimize",
     1
    ],
    [
@@ -2343,18 +2404,6 @@
     1
    ],
    [
-    "Skullclamp",
-    1
-   ],
-   [
-    "Black Market Connections",
-    1
-   ],
-   [
-    "Oloro, Ageless Ascetic",
-    1
-   ],
-   [
     "Zulaport Cutthroat",
     1
    ],
@@ -2367,71 +2416,15 @@
     1
    ],
    [
-    "Swan Song",
-    1
-   ],
-   [
     "Kambal, Profiteering Mayor",
     1
    ],
    [
-    "Morbid Opportunist",
-    1
-   ],
-   [
-    "Toxic Deluge",
+    "Talrand, Sky Summoner",
     1
    ],
    [
     "Exquisite Blood",
-    1
-   ],
-   [
-    "Demonic Tutor",
-    1
-   ],
-   [
-    "Exsanguinate",
-    1
-   ],
-   [
-    "Generous Gift",
-    1
-   ],
-   [
-    "G'raha Tia, Scion Reborn",
-    1
-   ],
-   [
-    "Princess Irulan Corrino",
-    1
-   ],
-   [
-    "Baleful Strix",
-    1
-   ],
-   [
-    "Cruel Celebrant",
-    1
-   ],
-   [
-    "Frantic Search",
-    1
-   ],
-   [
-    "Mirkwood Bats",
-    1
-   ],
-   [
-    "Syr Konrad, the Grim",
-    1
-   ],
-   [
-    "Vampiric Tutor",
-    1
-   ],
-   [
-    "Bastion of Remembrance",
     1
    ],
    [
@@ -2516,28 +2509,37 @@
    ],
    [
     "Plains",
-    4
+    3
    ],
    [
     "Island",
-    5
+    7
    ],
    [
     "Swamp",
-    8
+    7
    ]
   ],
   "reasons": [
-   "Gets you mana sooner",
    "Combos with Vito",
+   "Gets you mana sooner",
    "Makes all your colors",
+   "Answers a threat",
+   "Answers a threat",
+   "Rewards your spells",
    "Makes all your colors",
    "Makes two of your colors",
    "Gets you mana sooner",
-   "Answers a threat",
-   "Answers a threat",
+   "Rewards your spells",
+   "Drains life",
+   "Finds more cards",
    "Makes two of your colors",
+   "Gets you mana sooner",
+   "Drains life",
+   "Rewards your spells",
    "Makes two of your colors",
+   "Answers a threat",
+   "Rewards your spells",
    "Makes two of your colors",
    "Makes two of your colors",
    "Makes two of your colors",
@@ -2546,28 +2548,19 @@
    "Gets you mana sooner",
    "Makes two of your colors",
    "Makes two of your colors",
-   "Rewards your spells",
    "Makes two of your colors",
    "Makes two of your colors",
-   "Makes all your colors",
-   "Keeps your team safe",
-   "Makes all your colors",
-   "Rewards your spells",
-   "Keeps your team safe",
-   "Makes two of your colors",
-   "Gets you mana sooner",
-   "Gets you mana sooner",
-   "Makes all your colors",
-   "Drains life",
-   "Makes all your colors",
-   "Rewards your spells",
-   "Gets you mana sooner",
    "Drains life",
    "Rewards your spells",
+   "Clears the table",
+   "Makes all your colors",
+   "Keeps your team safe",
+   "Answers a threat",
    "Rewards your spells",
-   "Makes two of your colors",
-   "Makes two of your colors",
-   "Drains life"
+   "Makes all your colors",
+   "Finds more cards",
+   "Rewards your spells",
+   "Clears the table"
   ]
  },
  {
@@ -5664,69 +5657,69 @@
    "Siege-Gang Lieutenant",
    "Goblin Electromancer",
    "Blasphemous Act",
+   "Swiftfoot Boots",
+   "Lightning Greaves",
    "General Kreat, the Boltbringer",
    "Professional Face-Breaker",
-   "Sol Ring",
-   "Stormcatch Mentor",
-   "Hobgoblin Bandit Lord",
-   "Spawn-Gang Commander",
-   "Command Tower",
-   "Guttersnipe",
-   "Niv-Mizzet, Parun",
-   "Lightning Bolt",
-   "Storm-Kiln Artist",
    "Breath of Fury",
+   "Stormcatch Mentor",
+   "Sol Ring",
+   "Hobgoblin Bandit Lord",
+   "Guttersnipe",
+   "Command Tower",
+   "Storm-Kiln Artist",
+   "Niv-Mizzet, Parun",
+   "Goblin Chirurgeon",
+   "Lightning Bolt",
    "Dragon Tempest",
+   "Ral, Monsoon Mage",
    "Phyrexian Altar",
    "Broadside Bombardiers",
-   "Ral, Monsoon Mage",
-   "Goblin Chirurgeon",
-   "Swiftfoot Boots",
    "Shivan Reef",
-   "Exotic Orchard",
-   "Lightning Greaves",
    "Battle Cry Goblin",
+   "Exotic Orchard",
    "The Locust God",
-   "Terror of the Peaks",
    "Howlsquad Heavy",
+   "Toggo, Goblin Weaponsmith",
+   "Terror of the Peaks",
+   "Dropkick Bomber",
+   "Spawn-Gang Commander",
    "Arcane Signet",
+   "Warstorm Surge",
    "Steam Vents",
    "Counterspell",
-   "Warstorm Surge",
-   "Sulfur Falls",
    "An Offer You Can't Refuse",
+   "Sulfur Falls",
    "Vivi Ornitier",
    "Scourge of Valkas",
-   "Chaos Warp",
-   "Ashnod's Altar",
    "The Fire Crystal",
-   "Ghyrson Starn, Kelermorph"
+   "Chaos Warp"
   ],
   "picks": [
    "Siege-Gang Lieutenant",
-   "Spawn-Gang Commander",
+   "Breath of Fury",
    "General Kreat, the Boltbringer",
    "Hobgoblin Bandit Lord",
-   "Breath of Fury",
+   "Dropkick Bomber",
    "Broadside Bombardiers",
+   "Goblin Chirurgeon",
+   "Spawn-Gang Commander",
+   "Toggo, Goblin Weaponsmith",
    "Ib Halfheart, Goblin Tactician",
    "Battle Cry Goblin",
    "Goblin Sledder",
    "Goblin Lookout",
-   "Dropkick Bomber",
-   "Goblin Chirurgeon",
    "Goblin Electromancer",
    "Goblin Grenade",
+   "Searing Touch",
    "Howlsquad Heavy",
    "Fanatical Firebrand",
    "Stadium Headliner",
-   "Searing Touch",
    "Searslicer Goblin",
    "Krenko, Baron of Tin Street",
    "Mogg Fanatic",
-   "Toggo, Goblin Weaponsmith",
-   "Dragon Tempest",
-   "Pia and Kiran Nalaar"
+   "Thornbite Staff",
+   "Ral, Monsoon Mage"
   ],
   "lands": [
    "Command Tower",
@@ -5742,7 +5735,7 @@
    "Myriad Landscape",
    "Fabled Passage"
   ],
-  "score": 2.9955,
+  "score": 3.0468,
   "upgrades": [],
   "fill": [
    [
@@ -5758,15 +5751,23 @@
     1
    ],
    [
+    "Swiftfoot Boots",
+    1
+   ],
+   [
+    "Lightning Greaves",
+    1
+   ],
+   [
     "Professional Face-Breaker",
     1
    ],
    [
-    "Sol Ring",
+    "Stormcatch Mentor",
     1
    ],
    [
-    "Stormcatch Mentor",
+    "Sol Ring",
     1
    ],
    [
@@ -5778,15 +5779,15 @@
     1
    ],
    [
-    "Spawn-Gang Commander",
-    1
-   ],
-   [
     "Guttersnipe",
     1
    ],
    [
     "Niv-Mizzet, Parun",
+    1
+   ],
+   [
+    "Goblin Chirurgeon",
     1
    ],
    [
@@ -5798,27 +5799,23 @@
     1
    ],
    [
-    "Broadside Bombardiers",
-    1
-   ],
-   [
     "Ral, Monsoon Mage",
     1
    ],
    [
-    "Goblin Chirurgeon",
+    "Broadside Bombardiers",
     1
    ],
    [
-    "Swiftfoot Boots",
-    1
-   ],
-   [
-    "Lightning Greaves",
+    "Toggo, Goblin Weaponsmith",
     1
    ],
    [
     "Terror of the Peaks",
+    1
+   ],
+   [
+    "Dropkick Bomber",
     1
    ],
    [
@@ -5842,7 +5839,15 @@
     1
    ],
    [
+    "The Fire Crystal",
+    1
+   ],
+   [
     "Krenko, Tin Street Kingpin",
+    1
+   ],
+   [
+    "Third Path Iconoclast",
     1
    ],
    [
@@ -5850,19 +5855,7 @@
     1
    ],
    [
-    "The Fire Crystal",
-    1
-   ],
-   [
     "Goblin Lookout",
-    1
-   ],
-   [
-    "Dropkick Bomber",
-    1
-   ],
-   [
-    "Third Path Iconoclast",
     1
    ],
    [
@@ -5874,31 +5867,7 @@
     1
    ],
    [
-    "Glaring Fleshraker",
-    1
-   ],
-   [
-    "Veyran, Voice of Duality",
-    1
-   ],
-   [
     "Inspired Skypainter",
-    1
-   ],
-   [
-    "Talisman of Creativity",
-    1
-   ],
-   [
-    "Anger",
-    1
-   ],
-   [
-    "Coruscation Mage",
-    1
-   ],
-   [
-    "Agate Instigator",
     1
    ],
    [
@@ -5906,7 +5875,27 @@
     1
    ],
    [
+    "Firion, Wild Rose Warrior",
+    1
+   ],
+   [
+    "Veyran, Voice of Duality",
+    1
+   ],
+   [
+    "Goblin King",
+    1
+   ],
+   [
+    "Talisman of Creativity",
+    1
+   ],
+   [
     "Ragavan, Nimble Pilferer",
+    1
+   ],
+   [
+    "Reckless Fireweaver",
     1
    ],
    [
@@ -5914,11 +5903,15 @@
     1
    ],
    [
-    "The Locust God",
+    "Exalted Flamer of Tzeentch",
     1
    ],
    [
-    "Exalted Flamer of Tzeentch",
+    "The Reaver Cleaver",
+    1
+   ],
+   [
+    "The Locust God",
     1
    ],
    [
@@ -5930,11 +5923,11 @@
     1
    ],
    [
-    "Mind Stone",
+    "Tellah, Great Sage",
     1
    ],
    [
-    "Tellah, Great Sage",
+    "Skullclamp",
     1
    ],
    [
@@ -6016,6 +6009,14 @@
     1
    ],
    [
+    "Swiftfoot Boots",
+    1
+   ],
+   [
+    "Lightning Greaves",
+    1
+   ],
+   [
     "General Kreat, the Boltbringer",
     1
    ],
@@ -6024,7 +6025,7 @@
     1
    ],
    [
-    "Sol Ring",
+    "Breath of Fury",
     1
    ],
    [
@@ -6032,11 +6033,11 @@
     1
    ],
    [
-    "Hobgoblin Bandit Lord",
+    "Sol Ring",
     1
    ],
    [
-    "Spawn-Gang Commander",
+    "Hobgoblin Bandit Lord",
     1
    ],
    [
@@ -6044,7 +6045,15 @@
     1
    ],
    [
+    "Storm-Kiln Artist",
+    1
+   ],
+   [
     "Niv-Mizzet, Parun",
+    1
+   ],
+   [
+    "Goblin Chirurgeon",
     1
    ],
    [
@@ -6052,15 +6061,11 @@
     1
    ],
    [
-    "Storm-Kiln Artist",
-    1
-   ],
-   [
-    "Breath of Fury",
-    1
-   ],
-   [
     "Dragon Tempest",
+    1
+   ],
+   [
+    "Ral, Monsoon Mage",
     1
    ],
    [
@@ -6072,22 +6077,6 @@
     1
    ],
    [
-    "Ral, Monsoon Mage",
-    1
-   ],
-   [
-    "Goblin Chirurgeon",
-    1
-   ],
-   [
-    "Swiftfoot Boots",
-    1
-   ],
-   [
-    "Lightning Greaves",
-    1
-   ],
-   [
     "Battle Cry Goblin",
     1
    ],
@@ -6096,11 +6085,19 @@
     1
    ],
    [
+    "Howlsquad Heavy",
+    1
+   ],
+   [
+    "Toggo, Goblin Weaponsmith",
+    1
+   ],
+   [
     "Terror of the Peaks",
     1
    ],
    [
-    "Howlsquad Heavy",
+    "Dropkick Bomber",
     1
    ],
    [
@@ -6112,10 +6109,6 @@
     1
    ],
    [
-    "Ashnod's Altar",
-    1
-   ],
-   [
     "The Fire Crystal",
     1
    ],
@@ -6124,7 +6117,23 @@
     1
    ],
    [
+    "Ashnod's Altar",
+    1
+   ],
+   [
+    "Urabrask",
+    1
+   ],
+   [
     "Krenko, Tin Street Kingpin",
+    1
+   ],
+   [
+    "Third Path Iconoclast",
+    1
+   ],
+   [
+    "Frostcliff Siege",
     1
    ],
    [
@@ -6136,35 +6145,7 @@
     1
    ],
    [
-    "Dropkick Bomber",
-    1
-   ],
-   [
-    "Third Path Iconoclast",
-    1
-   ],
-   [
     "Enthusiastic Mechanaut",
-    1
-   ],
-   [
-    "Frostcliff Siege",
-    1
-   ],
-   [
-    "Anger",
-    1
-   ],
-   [
-    "Glaring Fleshraker",
-    1
-   ],
-   [
-    "Veyran, Voice of Duality",
-    1
-   ],
-   [
-    "Urabrask",
     1
    ],
    [
@@ -6172,7 +6153,19 @@
     1
    ],
    [
-    "Talisman of Creativity",
+    "Kaza, Roil Chaser",
+    1
+   ],
+   [
+    "Veyran, Voice of Duality",
+    1
+   ],
+   [
+    "Firion, Wild Rose Warrior",
+    1
+   ],
+   [
+    "Anger",
     1
    ],
    [
@@ -6180,11 +6173,11 @@
     1
    ],
    [
-    "Rhystic Study",
+    "Exalted Flamer of Tzeentch",
     1
    ],
    [
-    "Exalted Flamer of Tzeentch",
+    "Rhystic Study",
     1
    ],
    [
@@ -6253,52 +6246,52 @@
    ],
    [
     "Island",
-    4
+    5
    ],
    [
     "Mountain",
-    18
+    17
    ]
   ],
   "reasons": [
    "Answers a threat",
    "Makes spells cheaper",
    "Makes spells cheaper",
+   "Keeps your team safe",
+   "Combos with Goblin Bombardment",
    "Deals damage",
    "Pays off when it connects",
-   "Gets you mana sooner",
-   "Makes spells cheaper",
-   "Answers a threat",
-   "Answers a threat",
-   "Makes all your colors",
-   "Rewards your spells",
-   "Rewards your spells",
-   "Answers a threat",
-   "Combos with Magnus the Red",
    "Combos with Goblin Warchief",
+   "Makes spells cheaper",
+   "Gets you mana sooner",
    "Answers a threat",
-   "Combos with Krenko",
+   "Rewards your spells",
+   "Makes all your colors",
+   "Combos with Magnus the Red",
+   "Rewards your spells",
+   "Keeps your team safe",
+   "Answers a threat",
    "Answers a threat",
    "Makes spells cheaper",
-   "Keeps your team safe",
-   "Keeps your team safe",
+   "Combos with Krenko",
+   "Answers a threat",
    "Makes all your colors",
-   "Makes all your colors",
-   "Combos with Goblin Bombardment",
    "Makes tokens",
+   "Makes all your colors",
    "Combos with Purphoros",
-   "Answers a threat",
    "Combos with Krenko",
+   "Answers a threat",
+   "Answers a threat",
+   "Deals damage",
+   "Answers a threat",
    "Gets you mana sooner",
-   "Makes all your colors",
-   "Answers a threat",
    "Answers a threat",
    "Makes all your colors",
+   "Answers a threat",
    "Rewards your spells",
+   "Makes all your colors",
    "Rewards your spells",
    "Answers a threat",
-   "Answers a threat",
-   "Combos with Krenko",
    "Combos with Krenko",
    "Answers a threat"
   ]
@@ -6323,12 +6316,12 @@
   "plan": [],
   "top": [
    "Sol Ring",
-   "Rampant Growth",
    "Birds of Paradise",
+   "Rampant Growth",
    "Kodama's Reach",
    "Farseek",
-   "Arcane Signet",
    "Llanowar Elves",
+   "Arcane Signet",
    "Mossborn Hydra",
    "Nature's Lore",
    "Primal Vigor",
@@ -6356,12 +6349,12 @@
    "Tireless Provisioner",
    "Lotus Cobra",
    "Avenger of Zendikar",
-   "Rogue's Passage",
    "Primordial Hydra",
+   "Rogue's Passage",
    "The Great Henge",
    "Boseiju, Who Endures",
-   "Scythecat Cub",
-   "Invigorating Surge"
+   "Invigorating Surge",
+   "Scythecat Cub"
   ],
   "picks": [
    "Primal Vigor",
@@ -6369,9 +6362,9 @@
    "Bristly Bill, Spine Sower",
    "Hydra's Growth",
    "Court of Garenbrig",
-   "Innkeeper's Talent",
    "Incubation Druid",
    "Invigorating Surge",
+   "Innkeeper's Talent",
    "Gyre Sage",
    "The Earth Crystal",
    "Primordial Hydra",
@@ -6383,9 +6376,9 @@
    "Ozolith, the Shattered Spire",
    "Biogenic Upgrade",
    "Voracious Hydra",
+   "Marwyn, the Nurturer",
    "Sazh Katzroy",
    "Hulk, Strongest There Is",
-   "Marwyn, the Nurturer",
    "Lily Bowen, Raging Grandma",
    "Ornery Tumblewagg"
   ],
@@ -6398,12 +6391,12 @@
    "Mosswort Bridge",
    "Temple of the False God",
    "Urza's Saga",
-   "Yavimaya, Cradle of Growth",
    "Command Tower",
    "Oran-Rief, the Vastwood",
+   "Yavimaya, Cradle of Growth",
    "Shifting Woodland"
   ],
-  "score": 1.3091,
+  "score": 1.3683,
   "upgrades": [],
   "fill": [
    [
@@ -6411,11 +6404,11 @@
     1
    ],
    [
-    "Rampant Growth",
+    "Birds of Paradise",
     1
    ],
    [
-    "Birds of Paradise",
+    "Rampant Growth",
     1
    ],
    [
@@ -6427,11 +6420,11 @@
     1
    ],
    [
-    "Arcane Signet",
+    "Llanowar Elves",
     1
    ],
    [
-    "Llanowar Elves",
+    "Arcane Signet",
     1
    ],
    [
@@ -6511,11 +6504,11 @@
     1
    ],
    [
-    "Scythecat Cub",
+    "Invigorating Surge",
     1
    ],
    [
-    "Invigorating Surge",
+    "Scythecat Cub",
     1
    ],
    [
@@ -6539,7 +6532,7 @@
     1
    ],
    [
-    "Eternal Witness",
+    "Snakeskin Veil",
     1
    ],
    [
@@ -6547,7 +6540,7 @@
     1
    ],
    [
-    "Snakeskin Veil",
+    "Eternal Witness",
     1
    ],
    [
@@ -6583,11 +6576,11 @@
     1
    ],
    [
-    "Nature's Claim",
+    "Steelbane Hydra",
     1
    ],
    [
-    "Steelbane Hydra",
+    "Nature's Claim",
     1
    ],
    [
@@ -6649,11 +6642,11 @@
     1
    ],
    [
-    "Rampant Growth",
+    "Birds of Paradise",
     1
    ],
    [
-    "Birds of Paradise",
+    "Rampant Growth",
     1
    ],
    [
@@ -6665,11 +6658,11 @@
     1
    ],
    [
-    "Arcane Signet",
+    "Llanowar Elves",
     1
    ],
    [
-    "Llanowar Elves",
+    "Arcane Signet",
     1
    ],
    [
@@ -6749,11 +6742,11 @@
     1
    ],
    [
-    "Scythecat Cub",
+    "Invigorating Surge",
     1
    ],
    [
-    "Invigorating Surge",
+    "Scythecat Cub",
     1
    ],
    [
@@ -6777,7 +6770,7 @@
     1
    ],
    [
-    "Eternal Witness",
+    "Snakeskin Veil",
     1
    ],
    [
@@ -6785,7 +6778,7 @@
     1
    ],
    [
-    "Snakeskin Veil",
+    "Eternal Witness",
     1
    ],
    [
@@ -6825,11 +6818,11 @@
     1
    ],
    [
-    "Nature's Claim",
+    "Steelbane Hydra",
     1
    ],
    [
-    "Steelbane Hydra",
+    "Nature's Claim",
     1
    ],
    [
@@ -6916,8 +6909,8 @@
    "Combos with Doubling Season",
    "Combos with Doubling Season",
    "Grows with counters",
-   "A land that does more",
    "Grows with counters",
+   "A land that does more",
    "Gets you mana sooner",
    "A land that does more",
    "Grows with counters",

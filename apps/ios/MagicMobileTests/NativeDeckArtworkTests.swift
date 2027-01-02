@@ -293,6 +293,32 @@ final class NativeDeckArtworkTests: XCTestCase {
         XCTAssertEqual(boardHit, small)
     }
 
+    /// The opening hand waits for no card (Caleb, 2027-01-02): a deck's addresses come in one answer and its pictures side by side.
+    func testADecksPicturesComeSideBySide() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let was = UserDefaults.standard.object(forKey: NativeArtworkPreference.key)
+        defer { UserDefaults.standard.set(was, forKey: NativeArtworkPreference.key) }
+        let store = NativeAssetStore(directory: directory, availableBytes: { _ in Int64.max })
+        SlowPictureProtocol.bytes = try png(width: 672, height: 936)
+        SlowPictureProtocol.reset()
+        let artwork = NativeDeckArtwork(cache: URLCache(memoryCapacity: 0, diskCapacity: 0), protocolClasses: [SlowPictureProtocol.self], assetStore: store)
+        let names = (1...20).map { "Test Card \($0)" }, transport = CollectionFixture()
+        UserDefaults.standard.set(false, forKey: NativeArtworkPreference.key)
+        await artwork.saveDecks(names, transport: transport)
+        XCTAssertEqual(SlowPictureProtocol.hosts.count, 0, "nothing without the player's yes")
+        UserDefaults.standard.set(true, forKey: NativeArtworkPreference.key)
+        let start = Date()
+        await artwork.saveDecks(names + names, transport: transport)
+        XCTAssertLessThan(Date().timeIntervalSince(start), 4, "twenty pictures at one a second took twenty seconds")
+        XCTAssertEqual(SlowPictureProtocol.hosts, Array(repeating: "cards.scryfall.io", count: 20))
+        XCTAssertGreaterThan(SlowPictureProtocol.most, 1); XCTAssertLessThanOrEqual(SlowPictureProtocol.most, NativeDeckArtwork.picturesAtOnce)
+        for name in names { let saved = await store.image(key: NativeAssetStore.cardKey(name), quality: .high); XCTAssertNotNil(saved, name) }
+        await artwork.saveDecks(names, transport: transport)
+        let asked = await transport.asked
+        XCTAssertEqual(asked, 1, "a saved deck asks for nothing")
+        XCTAssertEqual(SlowPictureProtocol.hosts.count, 20)
+    }
     func testDeckCoverCropPreservesTheOriginalCard() throws {
         let data = try png(width: 488, height: 680)
         let full = try XCTUnwrap(NativeDeckArtwork.decodedImage(data, variant: .board))
@@ -461,6 +487,45 @@ private final class LiveArtworkFixtureProtocol: URLProtocol {
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Self.bytes)
         client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() {}
+}
+
+/// Answers Scryfall's /cards/collection for any names.
+private actor CollectionFixture: DeckStudioScryfallHTTP {
+    private(set) var asked = 0
+    func send(_ request: URLRequest) async throws -> Data {
+        asked += 1
+        let body = try JSONSerialization.jsonObject(with: request.httpBody ?? Data()) as? [String: [[String: String]]]
+        let cards = (body?["identifiers"] ?? []).enumerated().map { index, card -> [String: Any] in
+            let uris = Dictionary(uniqueKeysWithValues: ["thumb", "grid", "display", "small", "normal", "large"].map { ($0, "https://cards.scryfall.io/\($0)/front/\(index).webp") })
+            return ["id": UUID().uuidString, "name": card["name"] ?? "", "layout": "normal", "type_line": "Creature", "oracle_text": "", "image_uris": uris]
+        }
+        return try JSONSerialization.data(withJSONObject: ["object": "list", "data": cards, "not_found": []])
+    }
+}
+
+/// A picture takes a tenth of a second; counts how many travel at once.
+private final class SlowPictureProtocol: URLProtocol {
+    static var bytes = Data()
+    private static let lock = NSLock()
+    private static var now = 0
+    private(set) static var most = 0
+    private(set) static var hosts: [String] = []
+    static func reset() { lock.lock(); (now, most, hosts) = (0, 0, []); lock.unlock() }
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        Self.lock.lock()
+        Self.hosts.append(request.url?.host ?? ""); Self.now += 1; Self.most = max(Self.most, Self.now)
+        Self.lock.unlock()
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.1) { [self] in
+            Self.lock.lock(); Self.now -= 1; Self.lock.unlock()
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "image/png"])!
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: Self.bytes)
+            client?.urlProtocolDidFinishLoading(self)
+        }
     }
     override func stopLoading() {}
 }

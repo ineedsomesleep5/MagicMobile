@@ -271,12 +271,15 @@ final class DeckRecommender: @unchecked Sendable {
     }
 
     /// For each card in the deck, up to three that do the same job and suit this deck better, the clearest gain first: same
-    /// first job, both creatures or neither, at most one mana dearer, and alike in what they do.
+    /// first job, both creatures or neither, at most one mana dearer, and alike in what they do. Being played more is never
+    /// enough by itself (Caleb, 2027-01-02: it swapped Master of Barbs out of an Ingris deck): the new card must suit the
+    /// commander at least as well, do every job the old one does, and something it doesn't or for less mana.
     func upgrades(_ input: Input) -> [Upgrade] {
         var asked = input
         (asked.popular, asked.held, asked.excluded) = (1, true, [])
         let kept = Set((input.deck + input.commanders).map(frontFace)), (least, close) = (weights["swapGain"] ?? 0, weights["swapAlike"] ?? 1)
-        func kind(_ card: Card) -> String { "\(Self.roleReasons.first { card.roles.contains($0.0) }?.0 ?? "")|\(card.types?.contains("CREATURE") == true)" }
+        func kind(_ card: Card) -> String { "\(Self.job(card))|\(card.types?.contains("CREATURE") == true)" }
+        let bond = bond(input)
         func size(_ features: [Int]) -> Double { let size = features.reduce(0.0) { $0 + heft($1) * heft($1) }.squareRoot(); return size == 0 ? 1 : size }
         var score: [String: Pick] = [:], byKind: [String: [Pick]] = [:]
         for pick in recommend(asked) where !isLand(pick.card) {
@@ -287,12 +290,15 @@ final class DeckRecommender: @unchecked Sendable {
         var out: [(worth: Double, upgrade: Upgrade)] = []
         for name in Set(input.deck.map(frontFace)) {
             guard let old = score[name], let own = row(name)?.features else { continue }
-            let mine = Set(own), length = size(own)
+            let mine = Set(own), length = size(own), cost = Double(old.card.manaValue ?? 0), jobs = Set(old.card.roles), coloured = Self.makesColours(old.card)
             var found: [(worth: Double, card: Card)] = []
             for pick in byKind[kind(old.card)] ?? [] {
                 let gain = pick.score - old.score
                 if gain < least { break } // best first, so nothing after this gains enough
-                guard Double(pick.card.manaValue ?? 0) <= Double(old.card.manaValue ?? 0) + 1, let theirs = row(pick.card.name)?.features else { continue }
+                let price = Double(pick.card.manaValue ?? 0)
+                guard price <= cost + 1, (bond[frontFace(pick.card.name)] ?? 0) >= (bond[name] ?? 0), jobs.isSubset(of: pick.card.roles),
+                      !coloured || Self.makesColours(pick.card), let theirs = row(pick.card.name)?.features,
+                      price < cost || theirs.contains(where: { features[$0].rarity != 0 && !mine.contains($0) }) else { continue }
                 let alike = theirs.reduce(0.0) { $0 + (mine.contains($1) ? heft($1) * heft($1) : 0) } / length / size(theirs)
                 if alike >= close { found.append(((gain * alike * 1e6).rounded() / 1e6, pick.card)) }
             }
@@ -302,11 +308,31 @@ final class DeckRecommender: @unchecked Sendable {
         return out.sorted { $0.worth != $1.worth ? $0.worth > $1.worth : $0.upgrade.card.name.utf16.lexicographicallyPrecedes($1.upgrade.card.name.utf16) }.map(\.upgrade)
     }
 
+    /// How well each card suits the commander and the plan alone, whatever the deck holds and however many people play it.
+    private func bond(_ input: Input) -> [String: Double] {
+        var alone = input
+        (alone.deck, alone.popular, alone.held, alone.excluded) = ([], 0, false, [])
+        return Dictionary(recommend(alone).map { (frontFace($0.card.name), $0.score) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// A card's first job; a tutor finds cards.
+    private static func job(_ card: Card) -> String {
+        roleReasons.first { card.roles.contains($0.0) }?.0 ?? (card.roles.contains("tutor") ? "cardFlow" : "")
+    }
+
+    /// Mana in colours is never given up for mana without.
+    private static func makesColours(_ card: Card) -> Bool {
+        card.roles.contains("ramp") && (card.oracleText ?? "").range(of: #"\badds? [^.]*(?:\{[WUBRG]\}|any (?:one )?color|any type)"#, options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
     /// Swaps that take the deck up to `bracket` (Caleb, 2026-12-30: "if you wanted to take the deck to a bracket 3"): the Game
     /// Changers this commander wants most, as many as the bracket still has room for, each for the deck's weakest card
-    /// with the same job, else its weakest card of all. `input.excluded` already leaves out what the bracket forbids. Further
+    /// with the same job. Only a deck on its way up (`climbing`) also gives up its weakest helper, and never a card with no
+    /// job but its own, which is what the deck is about: in a deck that is where
+    /// it should be, a tutor never takes the place of a card that does something else. Weak is what suits the commander and the
+    /// deck least, never what few people play. `input.excluded` already leaves out what the bracket forbids. Further
     /// Game Changers with a slot's job are its other choices.
-    func stepUp(_ input: Input, rules: BracketRules, bracket: CommanderBracket) -> [Upgrade] {
+    func stepUp(_ input: Input, rules: BracketRules, bracket: CommanderBracket, climbing: Bool = true) -> [Upgrade] {
         guard let limits = rules.limits(bracket), limits.maxGameChangers != 0 else { return [] }
         let held = rules.evaluate(cardNames: input.deck + input.commanders).gameChangers
         let room = min(6, (limits.maxGameChangers ?? held.count + 6) - held.count)
@@ -314,7 +340,7 @@ final class DeckRecommender: @unchecked Sendable {
         var asked = input
         (asked.popular, asked.held, asked.excluded) = (1, true, [])
         let kept = Set((input.deck + input.commanders).map(frontFace)), game = rules.gameChangers
-        func job(_ card: Card) -> String { isLand(card) ? "land" : Self.roleReasons.first { card.roles.contains($0.0) }?.0 ?? "" }
+        func job(_ card: Card) -> String { isLand(card) ? "land" : Self.job(card) }
         let ranked = recommend(asked)
         let wanted = ranked.prefix(400).map(\.card).filter {
             let name = frontFace($0.name)
@@ -322,7 +348,10 @@ final class DeckRecommender: @unchecked Sendable {
         }
         // The deck's own cards, weakest first. A card everyone plays (a Craterhoof scores low where nothing asks for it) goes
         // last, and a Game Changer it already runs stays.
-        let own = ranked.reversed().map(\.card).filter { kept.contains(frontFace($0.name)) && !game.contains(frontFace($0.name)) && !isLand($0) }
+        let bond = bond(input)
+        asked.popular = 0
+        let own = recommend(asked).map { ($0.card, $0.score + (bond[frontFace($0.card.name)] ?? 0)) }.sorted { $0.1 < $1.1 }.map(\.0)
+            .filter { kept.contains(frontFace($0.name)) && !game.contains(frontFace($0.name)) && !isLand($0) }
         func known(_ card: Card) -> Int { place[frontFace(card.name)] ?? .max }
         func staple(_ card: Card) -> Bool { known(card) < Self.gemsAfter }
         var weak = own.filter { !staple($0) } + own.filter { staple($0) && known($0) >= 400 } + own.filter { known($0) < 400 }
@@ -331,7 +360,8 @@ final class DeckRecommender: @unchecked Sendable {
             let work = job(card)
             if out.count < room {
                 let basic = work == "land" ? input.deck.first(where: NativeDeckDraft.basicLandNames.contains).flatMap { place[$0] }.map { cards[$0] } : nil
-                guard let old = basic ?? weak.first(where: { job($0) == work && !staple($0) }) ?? weak.first else { continue }
+                let same = weak.filter { job($0) == work && known($0) >= 400 }
+                guard let old = basic ?? (work.isEmpty ? nil : same.first { Set($0.roles).isSubset(of: card.roles) } ?? same.first) ?? (climbing ? weak.first { !job($0).isEmpty } : nil) else { continue }
                 weak.removeAll { $0.name == old.name }
                 out.append(Upgrade(card: old, better: [card])); jobs.append(work)
             } else if let slot = jobs.indices.first(where: { jobs[$0] == work && out[$0].better.count < 3 }) {
@@ -349,7 +379,7 @@ final class DeckRecommender: @unchecked Sendable {
         var asked = input
         // What the bracket forbids stays out even once the deck has room again: a card swapped out must not come back.
         (asked.popular, asked.excluded) = (1, input.excluded.union(over).union(rules.gameChangers).union(rules.fastMana).union(rules.massLandDenial).union(rules.extraTurns))
-        func job(_ card: Card) -> String { isLand(card) ? "land" : Self.roleReasons.first { card.roles.contains($0.0) }?.0 ?? "" }
+        func job(_ card: Card) -> String { isLand(card) ? "land" : Self.job(card) }
         var picks = recommend(asked).map(\.card)
         return over.compactMap { name in
             guard let index = place[frontFace(name)], let old = cards[index] else { return nil }

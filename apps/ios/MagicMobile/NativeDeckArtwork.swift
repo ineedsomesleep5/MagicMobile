@@ -30,7 +30,11 @@ actor NativeDeckArtwork {
     private var tokenBusy = Set<String>()
     private var tokenRetryAfter: [String: TimeInterval] = [:]
     private var networkBusy = false
+    /// The pictures on their way, by the address asked for: a second view waits for the first one's answer.
+    private var arriving = Set<URL>()
     private var thumbnailsInFlight = 0
+    private var picturesInFlight = 0
+    static let picturesAtOnce = 5
     private var nextRequestAt: TimeInterval = 0
     private var blockedUntil: TimeInterval = 0
     init(cache: URLCache = URLCache(memoryCapacity: 8 * 1024 * 1024,
@@ -188,6 +192,28 @@ actor NativeDeckArtwork {
             }
         }
     }
+    /// Saves the large picture of every card a game is about to show, so the opening hand is there when it is dealt. All their
+    /// addresses come in one or two answers, then the pictures a few at a time, in the order given. Only with live images on; a card
+    /// already saved costs nothing, and one with a chosen printing is `prefetchChosenArt`'s.
+    func saveDecks(_ names: [String], transport: any DeckStudioScryfallHTTP = DeckStudioScryfallHTTPTransport()) async {
+        guard UserDefaults.standard.bool(forKey: NativeArtworkPreference.key) else { return }
+        var missing: [String] = [], seen = Set<String>()
+        for name in names where seen.insert(NativeAssetStore.cardKey(name)).inserted && CardArtChoices.shared.selection(forName: name) == nil {
+            if await assetStore.image(key: NativeAssetStore.cardKey(name)) == nil { missing.append(name) }
+        }
+        guard !missing.isEmpty, !Task.isCancelled,
+              let found = try? await NativeArtworkCatalogue.load(names: missing, includeTokens: false, transport: transport, budget: requestBudget) else { return }
+        await withTaskGroup(of: Void.self) { group in
+            for (index, name) in missing.enumerated() {
+                if index >= Self.picturesAtOnce - 1 { await group.next() }
+                guard !Task.isCancelled, let address = found.imageURL(name: name, size: NativeArtworkQuality.high.imageSizeString) else { continue }
+                group.addTask(priority: .utility) { [self] in
+                    guard let data = try? await downloadImage(name: name, quality: .high, imageURL: address) else { return }
+                    try? await assetStore.save(data, key: NativeAssetStore.cardKey(name), quality: .high, announce: false)
+                }
+            }
+        }
+    }
     /// Saves a few cards' large pictures before the page that shows them, one at a time. Only with live images on.
     func saveAhead(_ names: [String]) async {
         guard UserDefaults.standard.bool(forKey: NativeArtworkPreference.key) else { return }
@@ -235,11 +261,16 @@ actor NativeDeckArtwork {
     private func imageData(request original: URLRequest, variant: Variant, allowNetwork: Bool) async throws -> Data? {
         if let data = cachedData(for: original, variant: variant) { return data }
         guard allowNetwork else { return nil }
-        while networkBusy { try await Task.sleep(for: .milliseconds(10)) }
+        guard let address = original.url else { throw ArtworkError.invalidInput }
+        while arriving.contains(address) { try await Task.sleep(for: .milliseconds(10)) }
         try Task.checkCancellation()
-        networkBusy = true
-        defer { networkBusy = false }
         if let data = cachedData(for: original, variant: variant) { return data }
+        arriving.insert(address)
+        defer { arriving.remove(address) }
+        // Scryfall's API answers one question at a time. Its image host has no such limit, so the pictures themselves come side by
+        // side (Caleb, 2027-01-02: an opening hand took a second a card).
+        var asking = false, fetching = false
+        defer { if asking { networkBusy = false }; if fetching { picturesInFlight -= 1 } }
         let configuration = URLSessionConfiguration.ephemeral
         if let protocolClasses { configuration.protocolClasses = protocolClasses }
         configuration.httpCookieStorage = nil; configuration.httpShouldSetCookies = false
@@ -251,8 +282,17 @@ actor NativeDeckArtwork {
         return try await withTaskCancellationHandler {
             var request = original
             for hop in 0...5 {
-                try await reserveRequest()
-                if request.url?.host?.lowercased() == "api.scryfall.com" {
+                if request.url?.host?.lowercased() == "cards.scryfall.io" {
+                    if asking { asking = false; networkBusy = false }
+                    while !fetching, picturesInFlight >= Self.picturesAtOnce { try await Task.sleep(for: .milliseconds(10)) }
+                    try Task.checkCancellation()
+                    guard ProcessInfo.processInfo.systemUptime >= blockedUntil else { throw ArtworkError.rateLimited }
+                    if !fetching { fetching = true; picturesInFlight += 1 }
+                } else {
+                    while !asking, networkBusy { try await Task.sleep(for: .milliseconds(10)) }
+                    try Task.checkCancellation()
+                    asking = true; networkBusy = true
+                    try await reserveRequest()
                     do { try await requestBudget.reserve() }
                     catch is CancellationError { throw CancellationError() }
                     catch { throw ArtworkError.rateLimited }

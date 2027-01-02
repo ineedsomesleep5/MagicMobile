@@ -242,13 +242,18 @@ class DeckRecommender(text: String, private val card: (String) -> CardInfo?, pri
 
     /**
      * For each card in the deck, up to three that do the same job and suit this deck better, the clearest gain first: same
-     * first job, both creatures or neither, at most one mana dearer, and alike in what they do.
+     * first job, both creatures or neither, at most one mana dearer, and alike in what they do. Being played more is never enough
+     * by itself: the new card must suit the commander at least as well, do every job the old one does, and something it doesn't
+     * or for less mana.
      */
     fun upgrades(input: Input): List<Upgrade> {
         val kept = (input.deck + input.commanders).mapTo(HashSet(), ::frontOf)
         val least = weights["swapGain"] ?: 0.0; val close = weights["swapAlike"] ?: 1.0
-        fun kind(card: CardInfo) = ROLES.firstOrNull { card.roles.orEmpty().contains(it.first) }?.first to card.types.orEmpty().contains("CREATURE")
+        fun kind(card: CardInfo) = (ROLES.firstOrNull { card.roles.orEmpty().contains(it.first) }?.first ?: if ("tutor" in card.roles.orEmpty()) "cardFlow" else null) to card.types.orEmpty().contains("CREATURE")
         fun size(own: IntArray) = sqrt(own.sumOf { heft(it) * heft(it) }).let { if (it == 0.0) 1.0 else it }
+        // How well each card suits the commander and the plan alone, whatever the deck holds and however many people play it.
+        val bond = recommend(input.copy(deck = emptyList(), popular = 0.0, held = false, excluded = emptySet())).associate { frontOf(it.card.name) to it.score }
+        fun coloured(card: CardInfo) = "ramp" in card.roles.orEmpty() && COLOURED.containsMatchIn(card.rules.orEmpty())
         val score = HashMap<String, Pick>(); val byKind = HashMap<Pair<String?, Boolean>, MutableList<Pick>>()
         for (pick in recommend(input.copy(popular = 1.0, held = true, excluded = emptySet()))) {
             if (isLand(pick.card)) continue
@@ -262,8 +267,10 @@ class DeckRecommender(text: String, private val card: (String) -> CardInfo?, pri
             for (pick in byKind[kind(old.card)].orEmpty()) {
                 val gain = pick.score - old.score
                 if (gain < least) break // best first, so nothing after this gains enough
-                if ((pick.card.manaValue ?: 0.0) > (old.card.manaValue ?: 0.0) + 1) continue
+                val price = pick.card.manaValue ?: 0.0; val cost = old.card.manaValue ?: 0.0
+                if (price > cost + 1 || (bond[frontOf(pick.card.name)] ?: 0.0) < (bond[name] ?: 0.0) || !pick.card.roles.orEmpty().containsAll(old.card.roles.orEmpty()) || (coloured(old.card) && !coloured(pick.card))) continue
                 val theirs = row(pick.card.name)?.features ?: continue
+                if (price >= cost && theirs.all { it in mine || features[it].rarity == 0.0 }) continue
                 val alike = theirs.sumOf { if (it in mine) heft(it) * heft(it) else 0.0 } / length / size(theirs)
                 if (alike >= close) found += Math.round(gain * alike * 1e6) / 1e6 to pick.card
             }
@@ -301,6 +308,8 @@ class DeckRecommender(text: String, private val card: (String) -> CardInfo?, pri
     private fun IntArray?.orEmpty(): List<Int> = this?.toList() ?: emptyList()
 
     private companion object {
+        /** Mana in colours is never given up for mana without. */
+        private val COLOURED = Regex("""\badds? [^.]*(?:\{[WUBRG]\}|any (?:one )?color|any type)""", RegexOption.IGNORE_CASE)
         /** "Hidden gems" are past this many places in the popularity order. */
         const val GEMS_AFTER = 1500
         val JOBS = listOf("ramp", "cardFlow", "interaction", "boardWipe")

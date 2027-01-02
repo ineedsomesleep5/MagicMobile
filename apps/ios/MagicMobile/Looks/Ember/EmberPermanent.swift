@@ -57,7 +57,7 @@ struct EmberPermanent: View {
             face.signs = model.keywords.compactMap { icon in
                 if icon.iconType.uppercased() == "COMMANDER" { return nil }
                 if icon.textBadge != nil { return .init(icon: LookGlyph.asset("person.2.fill", look: .ember) ?? "") }
-                return CardImageURL.xmageIconAssetName(for: icon.iconType).map { .init(icon: $0) }
+                return icon.pictureName.map { .init(icon: $0) }
             }
         }
         face.counters = model.counters.map { badge in
