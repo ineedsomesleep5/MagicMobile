@@ -129,6 +129,9 @@ Words drawn inside the stage's `Canvas` can't use a look's views, so "Mirelle is
 from its card and ended behind it (`BoardFXShow.nameSpot`, `testACommandersNameIsNeverBehindItsCard`). A film fixture that plays on to the result must call
 `LookSkin.use(playing:)` each time it draws, as the app does, or a light look's page shows night letters on paper.
 
+"First strike" was the last plain tag: it isn't a moment but an event of its own, so the sweep for the others missed it (`BoardFXStage.notices` carries it now). And a sign that two
+states share keeps its identity when its words change: "Your turn" jumped to the other side of the table as it faded, until the turn banner got an `.id` of player and turn.
+
 ## A mark that shows twice: look for the board it was first made for (2027-01-01)
 
 Night and the storm count lay on the opponent's life in every new look. `boardPhasePresentation` (`Board/NativeGameView.swift`) hangs them under the classic board's top bar

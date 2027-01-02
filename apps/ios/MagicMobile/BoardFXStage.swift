@@ -54,7 +54,7 @@ struct BoardFXStage: View {
                 for fx in running { drawNumbers(fx, among: running, size: size, in: &context) }
                 drawName(running, size: size, in: &context)
             }
-            if LookSkin.look != .today, running.contains(where: { if case .moment = $0.fx.event { true } else { false } }) {
+            if LookSkin.look != .today, running.contains(where: { if case .moment = $0.fx.event { true } else { $0.fx.event == .firstStrikeBeat } }) {
                 GeometryReader { proxy in
                     ForEach(notices(running, size: proxy.size)) { BoardFXNotice(notice: $0) }
                 }
@@ -542,7 +542,7 @@ struct BoardFXStage: View {
             let color = total > 0 ? Color(red: 0.45, green: 1, blue: 0.55) : total < 0 ? Color(red: 0.78, green: 0.5, blue: 1) : BoardFXPainter.gold
             change([power, toughness].map { $0 < 0 ? "\($0)" : "+\($0)" }.joined(separator: "/"), color: color, good: total >= 0, on: rect, card: subject(id),
                    item: item, in: &context)
-        case .firstStrikeBeat:
+        case .firstStrikeBeat where !Self.saysFirstStrike:
             BoardFXPainter.banner("First strike", at: anchors.stackPoint, color: BoardFXPainter.attackRed, progress: p, in: &context)
         default: return
         }
