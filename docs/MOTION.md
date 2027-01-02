@@ -188,6 +188,8 @@ A defeat (`quiet`) has no heat and no splash in any look. Reduce Motion: fades o
 **A gold card as it turns** (`SceneBurst`, 1.3 s at most): Classic its circle of warm light; Modern one thin line round its edge; Ink a star as it stands on its edge, two rings and one warm flash; Ember a star, two gold rings, sparks and the card's name on its foot for a moment; Arcana leaf laid down both edges with a few glints;
 Tavern brass dust from under it; Observatory seven small stars joined by a fine line; The Gate a crack of light behind it.
 
+**A gold card from a pack, Ember alone** (`EmberPullStage`): the page behind the cards breaks into gold rays from that card and keeps them while the pack lies open; "Gold!" stands over the page's head for 2 s. Reduce Motion: the rays stand still, no word.
+
 **Only Ink and Ember** (`manner.bursts`): white heat, the star, rings that run out from a deed, short strokes and splashes, a shaking board. Everywhere else a deed is answered by a soft light that spreads. The bent ring, the whirl's wet ring and the ring of a heavy
 hit are matter, not comic signs, and stay in every look.
 

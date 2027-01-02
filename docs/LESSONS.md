@@ -7,6 +7,14 @@ lost time to a trap, or learned how a tool or service really behaves.
 Write an entry for what the next agent would otherwise rediscover. Skip what the code, a commit
 message or another doc already makes plain. Link to that doc instead.
 
+## Ember's last round (2027-01-01)
+
+- **Something that must stand on the first frame is made before the page, not by it.** Cached for the second time only, the versus figures still came 3 s late the first time.
+- **A page that fades by itself spoils the sweep that takes it away.** Home stepped back to nothing when `brandAmbientMotion` went off, which also happens when Decks opens: the stripes came over bare ground.
+- **A removal transition can play twice.** With a second page change right after the first, SwiftUI showed the page already swept away for one frame; `LookPageLeaving` remembers that it is gone.
+- **`drawHierarchy` shows a SwiftUI `Canvas` late or displaced.** A flash that seems to hang in a film made in the Mac window has to be judged in a simulator's film.
+- `heavy.sh` is not re-entrant: a script that takes the lock itself, started through `heavy.sh`, waits for itself and blocks everybody.
+
 ## A drawn background takes no touch, so the tile under it must (2027-01-01)
 
 "The commander's pop-up won't open" in Tavern, and the same in Ink, Ember and Observatory. Every look draws its rows, chips and panels with `.allowsHitTesting(false)`, and a plain button takes
