@@ -525,7 +525,8 @@ private struct EmberPullWord: View {
     var body: some View {
         if !reduceMotion {
             let words = EmberStyle.loud(String(localized: "Gold") + "!")
-            LookBigWord(text: words, delay: BoardFXSceneArt.edge + 0.1) { EmberLine(text: words, size: 92, fill: .gold, align: .center) }
+            LookBigWord(text: words, delay: BoardFXSceneArt.edge + 0.1) { EmberLine(text: words, size: 58, fill: .gold, align: .center) }
+                // As high as the page's own head, so it neither leaves the screen nor lies on a card.
                 .rotationEffect(.degrees(-3)).padding(.top, 2).scaleEffect(gone ? 1.08 : 1).opacity(gone ? 0 : 1)
                 .onAppear { withAnimation(.easeIn(duration: 0.22).delay(1.9)) { gone = true } }
                 .allowsHitTesting(false).accessibilityHidden(true)
