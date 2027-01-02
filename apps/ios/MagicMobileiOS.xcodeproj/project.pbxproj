@@ -464,6 +464,7 @@
 		A191BF4444403B5DB715619D /* DeckShowcase.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2837C80F9BBC632E27BD4EA /* DeckShowcase.swift */; };
 		A1EB8BCA1D5440E2D4CC3912 /* GameLogPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF0CBD72B102EF72829ECBE6 /* GameLogPresentationTests.swift */; };
 		A20659EAE934ECFC35E63068 /* FigureFitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B44FCAD44C71A931A2F26AA7 /* FigureFitTests.swift */; };
+		A2398AF899DAC2000D571C2D /* LookReveal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5159BC4D80E4AB0C3C804A64 /* LookReveal.swift */; };
 		A259D91733A49FDF75EF2170 /* LookManner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32449DCAB9FD82DAF8F11861 /* LookManner.swift */; };
 		A282AB4C1F3FF4580DE77777 /* GrimoirePageCurl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 988DBFFA77578C5DFCF416B0 /* GrimoirePageCurl.swift */; };
 		A291A2BCB1C5B68DDD056800 /* DeckStudioRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBA64811675FC3884DD08546 /* DeckStudioRootView.swift */; };
@@ -527,6 +528,7 @@
 		B8E607669FB987F6D7DCB12B /* EmberInk.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26244E0CFC8A53D2096B1D8E /* EmberInk.swift */; };
 		B9C204367A644D4365AAA00C /* DeckLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = E13EC4CC09BB14F446DB7424 /* DeckLibrary.swift */; };
 		BAD316118A2584822658C4A4 /* arena-worlds.json in Resources */ = {isa = PBXBuildFile; fileRef = 0E3F7175401E06C60F4CAD3B /* arena-worlds.json */; };
+		BB3E2B4234015E364C2C1E01 /* MagicMobilePreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30B50566AB454C2DF6A8B068 /* MagicMobilePreferences.swift */; };
 		BB54C2D0E45BFDC268603A95 /* LookFonts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BB89D7E5C4232A19DC096BA /* LookFonts.swift */; };
 		BBDA821D25FAC873E808E8AF /* LessonsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62C29FB055AE475249ED3370 /* LessonsTests.swift */; };
 		BBE7355E96F2A8A4915D1881 /* PackDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38DABC9D22751C0F9998F91D /* PackDraft.swift */; };
@@ -889,6 +891,7 @@
 		2F739FE1E372F766BD52623A /* NativeGameView+Arena.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NativeGameView+Arena.swift"; sourceTree = "<group>"; };
 		2F7B404EDED6811A80CCAEB1 /* DeckRecommender.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckRecommender.swift; sourceTree = "<group>"; };
 		2FAE8D14DDFA63ED106A270E /* ModernPortrait.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModernPortrait.swift; sourceTree = "<group>"; };
+		30B50566AB454C2DF6A8B068 /* MagicMobilePreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MagicMobilePreferences.swift; sourceTree = "<group>"; };
 		314B60B2900E2BFA136E9059 /* steal.m4a */ = {isa = PBXFileReference; path = steal.m4a; sourceTree = "<group>"; };
 		32449DCAB9FD82DAF8F11861 /* LookManner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookManner.swift; sourceTree = "<group>"; };
 		325A347B3CF808C7166B7925 /* DeckStudioReleaseUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckStudioReleaseUITests.swift; sourceTree = "<group>"; };
@@ -977,6 +980,7 @@
 		511505348524C12C4E7EC72C /* DeckStudioImportScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckStudioImportScreen.swift; sourceTree = "<group>"; };
 		5136C9292B869D7E29490913 /* GuidedGameViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuidedGameViews.swift; sourceTree = "<group>"; };
 		513E5F47134E12013F399F3B /* FreezeLogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FreezeLogTests.swift; sourceTree = "<group>"; };
+		5159BC4D80E4AB0C3C804A64 /* LookReveal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookReveal.swift; sourceTree = "<group>"; };
 		51B5AF7492D21E0C2C1E553D /* EmberPermanent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmberPermanent.swift; sourceTree = "<group>"; };
 		52675A4B893111AF5AE3938C /* ModernMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModernMotion.swift; sourceTree = "<group>"; };
 		53BF08AF69F028BC3F182CD3 /* Anton-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Anton-Regular.ttf"; sourceTree = "<group>"; };
@@ -1671,6 +1675,7 @@
 				BAE92D428007DFE50A0A8EEE /* LookParts.swift */,
 				1171D8B6CBBAE14FB76D7420 /* LookPicker.swift */,
 				711EB6387A03B2AA28ECA13E /* LookPlain.swift */,
+				5159BC4D80E4AB0C3C804A64 /* LookReveal.swift */,
 				C1B40F4BB2347976A360F2D5 /* LookSigns.swift */,
 				03D41BDAB9A358B6A79A062D /* LookSkin.swift */,
 				3CF0127F5522CC75236F94F0 /* LookTint.swift */,
@@ -1851,6 +1856,7 @@
 				0B5FAC89E8BC853CE8337308 /* LookTour.swift */,
 				ABC7582C9646B73124076299 /* MagicMobile.entitlements */,
 				69B2CFE17C03F7A7CC6CFEC3 /* MagicMobileApp.swift */,
+				30B50566AB454C2DF6A8B068 /* MagicMobilePreferences.swift */,
 				15669FE6462D0317D021E8F1 /* MagicMotion.swift */,
 				6872434C0866DDE9DEF3FB8C /* Models.swift */,
 				EC59DF6DAF645D3903444F08 /* MultiplayerD20View.swift */,
@@ -3126,6 +3132,7 @@
 				94A6A0E6338A826B5D55F5BA /* LookParts.swift in Sources */,
 				FFF1F72956A7DAEB9787D106 /* LookPicker.swift in Sources */,
 				BD93573E1FD51F3973B5DF05 /* LookPlain.swift in Sources */,
+				A2398AF899DAC2000D571C2D /* LookReveal.swift in Sources */,
 				6A41996DF7BB192FD4BC1A2F /* LookSigns.swift in Sources */,
 				7B3EFCEF5CA1C414A4BE61BB /* LookSkin.swift in Sources */,
 				66708E9CF44C2ACD2AB0367D /* LookTint.swift in Sources */,
@@ -3133,6 +3140,7 @@
 				D2A3020B3846DFB2EDF9C7D2 /* LookWell.swift in Sources */,
 				DBFA7DA35C8AE8C0F15844F6 /* LookWorlds.swift in Sources */,
 				752C5EFA30A506F19E13681B /* MagicMobileApp.swift in Sources */,
+				BB3E2B4234015E364C2C1E01 /* MagicMobilePreferences.swift in Sources */,
 				89516B98F936428BEFE1EC88 /* MagicMotion.swift in Sources */,
 				FA25D5E08ADA99546B3F593B /* MainMenuViews.swift in Sources */,
 				8C6E5F754F495DF627F5735D /* ManaAndStackViews.swift in Sources */,
@@ -3556,7 +3564,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 94;
+				CURRENT_PROJECT_VERSION = 95;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = 82HPAY85M8;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -3641,7 +3649,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 94;
+				CURRENT_PROJECT_VERSION = 95;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 82HPAY85M8;
 				ENABLE_NS_ASSERTIONS = NO;
