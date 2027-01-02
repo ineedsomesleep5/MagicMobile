@@ -1629,6 +1629,8 @@ struct NativeGameView: View {
                     let extra = boardFX.extraTurn == snapshot.turn
                     BoardTurnBanner(title: snapshot.isViewer(active) ? (extra ? "Your extra turn" : "Your turn") : "\(snapshot.playerLabel(active))’s \(extra ? "extra " : "")turn",
                                     turn: snapshot.displayTurn, isViewer: snapshot.isViewer(active))
+                        // A turn that passes before the sign has gone: the old one fades on its own side, and the next comes in from the start.
+                        .id("\(active)|\(snapshot.turn)")
                         .environment(\.tavernBoard, isTavernBoard)
                         .environment(\.arenaBoard, isArenaBoard).environment(\.look, boardLook).environment(\.cardDesign, cardDesign)
                         // Leaves by shrinking up toward the top bar's turn label.

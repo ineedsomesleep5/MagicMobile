@@ -1,4 +1,4 @@
-# Seven looks in one app
+# Eight looks in one app
 
 Caleb, 2026-12-31: all six new looks go into the real game, "the entire game and menu and everything", to swap between in the menu and test on a phone, and today's look
 stays as the seventh ("what we have now isn't bad, and maybe after testing I want to take some of that stuff into it"). Ink is his favourite so far; Ink, Arcana and Modern are
@@ -49,6 +49,19 @@ Android and the web follow once Caleb has chosen: the kit's numbers and images a
 - 2026-12-31: six looks designed through eight rounds with Caleb; approved layout on Ink and Modern; plan written.
 
 - 2027-01-01: **Ember**, the eighth look. Caleb on the night study: "I like the tavern one you made but I want you to full dive in this style". Tavern stays as it was.
+- 2027-01-01: **Tavern's fire, candles, lantern and mug in real 3D**. Caleb on TestFlight 92: "could use 3d models so the fire looks alive".
+
+## Tavern's 3D things (2027-01-01)
+
+Hearth fire with logs, candlesticks, lantern, mug and the table's candle are our own models in the painted room (`Looks/Tavern/Inn3D*.swift`, `Inn3D.metal`).
+
+- **Each thing has a transparent layer of its own size** (`Inn3D`), so a page pays for the candle and not for the wall. One clock moves them all (`Inn3DClock`): 30 steps a
+  second in the menus, 24 on the table, half of that on a warm phone or in Low Power Mode. It stops with Reduce Motion, when nobody has touched the page for a while, in the
+  background, and under a full-screen page (`tableCovered`).
+- **The light on the paint is a picture** (`Inn3DGlow`, added with plus lighter) that trembles with its flame. The paintings behind hold no flames or glow of their own.
+- **Making them:** `scripts/looks/inn3d.py` in Blender models and bakes, `scripts/looks/inn3d_pack.py` puts the result into the asset catalog (3.8 MB).
+- A `UIImageView` or `MTKView` inside a representable answers `sizeThatFits` with the proposal, or it grows to its picture's size and the glow lands beside its flame.
+- Heat and frame time on a phone are not measured yet.
 
 ## Ember (2027-01-01)
 

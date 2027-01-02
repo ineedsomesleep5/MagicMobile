@@ -80,11 +80,15 @@ struct EmberVersusAhead: View {
     let them: [String]
 
     var body: some View {
-        ForEach([(you, EmberLikeness.Night.teal)].compactMap { name, night in name.map { ($0, night) } } + them.map { ($0, .plum) }, id: \.0) { name, night in
-            EmberLikenessReader(name: name, night: night, stands: false) { EmberLikeness.keep($0, name, night) }
-        }
+        // Yours and theirs apart: both may bring the same commander.
+        if let you { reader(you, .teal) }
+        ForEach(Array(Set(them)).sorted(), id: \.self) { reader($0, .plum) }
         // A game that opens without the page (one taken up again) needs none of them.
         .onDisappear { Task { try? await Task.sleep(for: .seconds(8)); EmberLikeness.ahead = [:] } }
+    }
+
+    private func reader(_ name: String, _ night: EmberLikeness.Night) -> some View {
+        EmberLikenessReader(name: name, night: night, stands: false) { EmberLikeness.keep($0, name, night) }
     }
 }
 

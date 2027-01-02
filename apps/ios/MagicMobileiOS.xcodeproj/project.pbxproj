@@ -20,6 +20,7 @@
 		037F8C88A7F2DD19D445DEE4 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6872434C0866DDE9DEF3FB8C /* Models.swift */; };
 		03BAD9B9261A9DA7DB38BEE5 /* arrive-artifact.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 6E8B5A7480ED49E9D8B2ED38 /* arrive-artifact.m4a */; };
 		03CDFCBECD5FE428AFFF8861 /* CompactZoneInspectorOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3D43D6AE4849A5B1D13071C /* CompactZoneInspectorOverlay.swift */; };
+		0403334457AA76BB4FFEFB6B /* Inn3DProp.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD4310ACC04AAAB944ED3818 /* Inn3DProp.swift */; };
 		04064B54F9BBB055CDCF24AF /* creature-orc-2.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 4FA65A678760DD6C5A2B45CF /* creature-orc-2.m4a */; };
 		0417272246FB7EB84925C302 /* ModernPack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29073059DC02E2BAF7945968 /* ModernPack.swift */; };
 		04904BF7137DA224A148A82E /* InkPhase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FC0B3A075FE95F8D22DF4A3 /* InkPhase.swift */; };
@@ -67,6 +68,7 @@
 		14B364D37FBC652A4CCB6900 /* creature-dragon-2.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 907D02328E35C81004D79776 /* creature-dragon-2.m4a */; };
 		14E990A561B698DEDDA9BA11 /* world-volcano.caf in Resources */ = {isa = PBXBuildFile; fileRef = D9402C41C99FCA2F62E74EC8 /* world-volcano.caf */; };
 		150DED07D491019D3269DA2F /* NativePresentationRefinementUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C12E7391A9F7D253D9DC0B6C /* NativePresentationRefinementUITests.swift */; };
+		15A57C63FE265C7AA0C67C9E /* Inn3DView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5874F1F77D502566B399F58F /* Inn3DView.swift */; };
 		15C04550E4BE5776187A2D88 /* EmberFigure.swift in Sources */ = {isa = PBXBuildFile; fileRef = D51558CE2A95A63F47A0752B /* EmberFigure.swift */; };
 		15EB9C2DEE0EE6312E62B91E /* SourceSerif4-Variable.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 3F115A72318220840B79B9C4 /* SourceSerif4-Variable.ttf */; };
 		1698C02BBE1D6C7066A48520 /* counter.caf in Resources */ = {isa = PBXBuildFile; fileRef = 97833FE1555BEBD1F63EA0F1 /* counter.caf */; };
@@ -290,6 +292,7 @@
 		6176CB3883151CEE8D98E43A /* FriendsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCDF573C9C2AF26B8ED8BFC /* FriendsView.swift */; };
 		61B42F6979982FEBF28CB231 /* OFL-alegreyasans.txt in Resources */ = {isa = PBXBuildFile; fileRef = B2C294298D6C83DACE17F919 /* OFL-alegreyasans.txt */; };
 		61F5B891E8E0825CA2B5D615 /* creature-squirrel-3.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 9891F94100E2B6BE7A5D5E3E /* creature-squirrel-3.m4a */; };
+		6210CF647DF0F6D519863652 /* Inn3DModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE674A1C48E55670451EA342 /* Inn3DModel.swift */; };
 		624B70F9F878BA27CDCE9231 /* card-faces.json in Resources */ = {isa = PBXBuildFile; fileRef = 5F62526212E9ABF9E44CEAAD /* card-faces.json */; };
 		625B15F7BA0A612080B18B1F /* ui-tap.caf in Resources */ = {isa = PBXBuildFile; fileRef = 0BDDDE9538ED2F22D45B76A2 /* ui-tap.caf */; };
 		62CE2C1B4CB0351D06237B48 /* creature-ooze-1.m4a in Resources */ = {isa = PBXBuildFile; fileRef = BECF9F07DCDB840391CAD32A /* creature-ooze-1.m4a */; };
@@ -654,6 +657,7 @@
 		E7BF1E121E3EFF9D543B55FF /* FeedbackView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 034BD765EC5311B508C17975 /* FeedbackView.swift */; };
 		E7FCF06FA6DE25588E4F2FC4 /* BoardFXStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 072F9B13F9E8267A6C52657C /* BoardFXStage.swift */; };
 		E818FEA4B24A1A603A22CB8B /* HoldCardInspection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91D6B06A533852AF9D9B5D4A /* HoldCardInspection.swift */; };
+		E93183E30D140C1269367A68 /* Inn3D.metal in Sources */ = {isa = PBXBuildFile; fileRef = 2888E48EDCD41C31983F3200 /* Inn3D.metal */; };
 		E952B115A203AB0B583625C6 /* creature-faerie-2.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 154696A71584233FEE1E6739 /* creature-faerie-2.m4a */; };
 		E96474AFA6BB611DE8F82B14 /* DeckRecommender.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F7B404EDED6811A80CCAEB1 /* DeckRecommender.swift */; };
 		E9656A432C04D996755F0395 /* DeckStudioEDHRECView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D46DC26B21BA71ACE6F42A6 /* DeckStudioEDHRECView.swift */; };
@@ -859,6 +863,7 @@
 		274EF69ADFB66AEE52869FF0 /* InkDecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InkDecks.swift; sourceTree = "<group>"; };
 		27782E6F9232B4B6BA28D7E5 /* cast-instant.m4a */ = {isa = PBXFileReference; path = "cast-instant.m4a"; sourceTree = "<group>"; };
 		27FE55659DD959A488BEC2CC /* ShowcaseCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowcaseCard.swift; sourceTree = "<group>"; };
+		2888E48EDCD41C31983F3200 /* Inn3D.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = Inn3D.metal; sourceTree = "<group>"; };
 		28C2A7BF15DD600FBCC0EDAB /* land-forest.m4a */ = {isa = PBXFileReference; path = "land-forest.m4a"; sourceTree = "<group>"; };
 		29073059DC02E2BAF7945968 /* ModernPack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModernPack.swift; sourceTree = "<group>"; };
 		297EB7757E01BC0F4D26FE23 /* ArenaDecksUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArenaDecksUITests.swift; sourceTree = "<group>"; };
@@ -990,6 +995,7 @@
 		57CCC8D8CFFD96DEFA45872E /* CardInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardInspector.swift; sourceTree = "<group>"; };
 		58022487E5CA39B4D09E0879 /* GrimoireBinderControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrimoireBinderControls.swift; sourceTree = "<group>"; };
 		58115D7DEADFA0C935448038 /* ArenaMomentsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArenaMomentsTests.swift; sourceTree = "<group>"; };
+		5874F1F77D502566B399F58F /* Inn3DView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Inn3DView.swift; sourceTree = "<group>"; };
 		58D050F76646C26B69A4656F /* DeckStudioDesignTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckStudioDesignTokens.swift; sourceTree = "<group>"; };
 		592630ACFEBA2C259D86A03A /* OnDeviceYieldPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceYieldPolicyTests.swift; sourceTree = "<group>"; };
 		596DD22EE93138299473D1A0 /* FriendMessagesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendMessagesTests.swift; sourceTree = "<group>"; };
@@ -1277,6 +1283,7 @@
 		BE0A797ABBDF9E267ACCA95E /* GatePile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GatePile.swift; sourceTree = "<group>"; };
 		BE33787FEF67050A91E0F09A /* InnRoom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InnRoom.swift; sourceTree = "<group>"; };
 		BE5FD46961088A1EE5028054 /* ProfileHistoryUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileHistoryUITests.swift; sourceTree = "<group>"; };
+		BE674A1C48E55670451EA342 /* Inn3DModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Inn3DModel.swift; sourceTree = "<group>"; };
 		BE914C853603511CB0B4CCA9 /* ui-error.caf */ = {isa = PBXFileReference; path = "ui-error.caf"; sourceTree = "<group>"; };
 		BE967BFD323D148326EE5E7A /* RecentTables.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentTables.swift; sourceTree = "<group>"; };
 		BECB4B59E70D8C7063BFC5DA /* GatePages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GatePages.swift; sourceTree = "<group>"; };
@@ -1323,6 +1330,7 @@
 		CCBF8AF9B0D80FC26AD7B336 /* PlayPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayPage.swift; sourceTree = "<group>"; };
 		CCCB62A192C1DF5E084F4AF0 /* CardPrintingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardPrintingTests.swift; sourceTree = "<group>"; };
 		CD3743B873A194C909945D05 /* creature-human.m4a */ = {isa = PBXFileReference; path = "creature-human.m4a"; sourceTree = "<group>"; };
+		CD4310ACC04AAAB944ED3818 /* Inn3DProp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Inn3DProp.swift; sourceTree = "<group>"; };
 		CDB9846C2175210129AC92F1 /* GuidedGameTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuidedGameTests.swift; sourceTree = "<group>"; };
 		CDD402067A40406D1E6AAE4B /* EmberControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmberControls.swift; sourceTree = "<group>"; };
 		CE1FA803C52C91DC7EF927D9 /* DeckDataTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckDataTests.swift; sourceTree = "<group>"; };
@@ -1539,6 +1547,10 @@
 		18D461426EE6D9B2ADAD2D4E /* Tavern */ = {
 			isa = PBXGroup;
 			children = (
+				2888E48EDCD41C31983F3200 /* Inn3D.metal */,
+				BE674A1C48E55670451EA342 /* Inn3DModel.swift */,
+				CD4310ACC04AAAB944ED3818 /* Inn3DProp.swift */,
+				5874F1F77D502566B399F58F /* Inn3DView.swift */,
 				33BCA16E68AE1DE41564EF0B /* InnBareCard.swift */,
 				2D2C8F931E417FBDBDAC117C /* InnCards.swift */,
 				74A0F45CCEF72D3472804D56 /* InnCase.swift */,
@@ -3072,6 +3084,10 @@
 				B20EEA118651B2B6ACD0798B /* InkStyle.swift in Sources */,
 				FC288722CEE81326EF6DAF64 /* InkTable.swift in Sources */,
 				3063289BAED6CC4D9A56258F /* InkWorld.swift in Sources */,
+				E93183E30D140C1269367A68 /* Inn3D.metal in Sources */,
+				6210CF647DF0F6D519863652 /* Inn3DModel.swift in Sources */,
+				0403334457AA76BB4FFEFB6B /* Inn3DProp.swift in Sources */,
+				15A57C63FE265C7AA0C67C9E /* Inn3DView.swift in Sources */,
 				8BB4C18BCF346304AEE81701 /* InnBareCard.swift in Sources */,
 				728720974D4621ECA28B42F5 /* InnCards.swift in Sources */,
 				4798CC9DA2F94F46D102EBB5 /* InnCase.swift in Sources */,
