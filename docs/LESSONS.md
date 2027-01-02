@@ -13,6 +13,8 @@ message or another doc already makes plain. Link to that doc instead.
 - **A page that fades by itself spoils the sweep that takes it away.** Home stepped back to nothing when `brandAmbientMotion` went off, which also happens when Decks opens: the stripes came over bare ground.
 - **A removal transition can play twice.** With a second page change right after the first, SwiftUI showed the page already swept away for one frame; `LookPageLeaving` remembers that it is gone.
 - **`drawHierarchy` shows a SwiftUI `Canvas` late or displaced.** A flash that seems to hang in a film made in the Mac window has to be judged in a simulator's film.
+- **A Mac copy of the app writes into this account's own Library.** It is not sandboxed: a card picture it saved made `NativeDeckArtworkTests` fail (8 failures, "35742 bytes") though no code had changed. Start such a copy, or
+  the tests, with `CFFIXED_USER_HOME` set to a folder of its own.
 - `heavy.sh` is not re-entrant: a script that takes the lock itself, started through `heavy.sh`, waits for itself and blocks everybody.
 
 ## A drawn background takes no touch, so the tile under it must (2027-01-01)
