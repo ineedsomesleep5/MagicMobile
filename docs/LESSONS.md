@@ -797,6 +797,11 @@ contradicting one.
 
 ## Native engine and releases
 
+- **`asc` that hangs is asking for the keychain (2027-01-01).** `asc builds list` stood still with no output and no network while the Mac's screen was locked. The key's keychain item trusts `asc` by its
+  exact `cdhash`, so a newer `asc` may have to be allowed again: only the person at the Mac can, with "Always Allow" and their password (never type it for them). Archive, export and upload use the key file and go on
+  without it; only the distribution needs `asc`. Don't start the controller's distribution before `asc` answers (a failure there is recorded as "uncertain"), and don't repeat the call while it waits: prompts can pile
+  up, and one whose process is gone does nothing when answered. Keep one request waiting, and distribute when it returns.
+
 - 2026-12-02 (Claude, TestFlight 80): asc 7.10 answers `builds beta-app-review-submission view` for a build with no
   submission with exit 0 and `{"data": null}` (the error text moved to stderr), so the distribution step stopped as
   "uncertain" before adding groups. **Fix / rule:** `distribute-testflight-groups.sh` reads an empty lookup whose
