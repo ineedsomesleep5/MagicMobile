@@ -409,6 +409,8 @@ struct LookResultModel {
     let landed: Bool
     /// The phone on its side: the picture has the left of the page and the words the right. Nil upright.
     var aside: Aside?
+    /// The clock's height over the page.
+    var above: CGFloat = 0
     /// Upright: where the numbers begin, once they are there.
     var numbers: CGFloat?
 

@@ -210,8 +210,10 @@ struct EmberHero: View {
                     .emberFly(x: from.width, y: from.height, at: 0.05, for: 0.42, pace: pace).id(name)
                 }
             } else if name == nil { panel }
-            // A picture that is late finds its plate there already; the page never has a hole.
-            if waits, found == nil {
+            // A picture that is late finds its plate there already; the page never has a hole. Here but not cut out yet, it stands in its frame.
+            if waits, found == nil, picture != nil {
+                panel.transition(.opacity)
+            } else if waits, found == nil {
                 let box = scene.panel
                 ZStack {
                     EmberPlate(slant: 16, edge: EmberStyle.edge(!against), line: 3, drop: Color(hex: against ? EmberStyle.cyan : EmberStyle.magenta))
@@ -226,7 +228,7 @@ struct EmberHero: View {
             // One that is kept comes at once, and a plate before it would only flicker.
             try? await Task.sleep(for: .milliseconds(90))
             if !Task.isCancelled { waits = true }
-            try? await Task.sleep(for: .milliseconds(700))
+            try? await Task.sleep(for: .seconds(4))
             if !Task.isCancelled { withAnimation(.easeOut(duration: 0.2)) { empty = true } }
         }
         .background {

@@ -3349,7 +3349,7 @@ struct ArenaGameResultView: View {
             let landscape = proxy.size.width > proxy.size.height
             ZStack {
                 if !peeking, LookSkin.look != .today {
-                    lookResult(proxy.size).frame(width: proxy.size.width).transition(.opacity)
+                    lookResult(proxy.size, above: max(safeArea.insets.top, proxy.safeAreaInsets.top)).frame(width: proxy.size.width).transition(.opacity)
                 } else if !peeking {
                     backdrop(landscape: landscape).transition(.opacity)
                     VStack(spacing: 0) {
@@ -3408,7 +3408,8 @@ struct ArenaGameResultView: View {
     }
 
     /// The new looks: the look's own scene, and the word right over what it brought you; on a phone on its side they stand beside each other.
-    private func lookResult(_ size: CGSize) -> some View {
+    /// `above`: the clock's height, read out here. Inside a layer that ignores the safe area it reads 0.
+    private func lookResult(_ size: CGSize, above: CGFloat) -> some View {
         let result: LookResultModel.Outcome = switch outcome {
         case .victory: .victory
         case .defeat: .defeat
@@ -3420,7 +3421,7 @@ struct ArenaGameResultView: View {
         let big = LookBigWord(text: word, quiet: result == .defeat, delay: LookSkin.look.manner.page * 0.85) { LookResultWord(word: word, outcome: result, scale: aside == nil ? 1 : 0.84) }
             .modifier(LookResultHalo(outcome: result)).accessibilityAddTraits(.isHeader)
         return ZStack(alignment: aside == nil ? .center : .topLeading) {
-            LookResultGround(model: LookResultModel(outcome: result, figure: hero.card?.card.name ?? hero.name, card: hero.card, landed: landed || reduceMotion, aside: aside, numbers: numbersTop))
+            LookResultGround(model: LookResultModel(outcome: result, figure: hero.card?.card.name ?? hero.name, card: hero.card, landed: landed || reduceMotion, aside: aside, above: above, numbers: numbersTop))
             if let aside {
                 VStack(spacing: 0) {
                     Spacer(minLength: 0)
@@ -3444,7 +3445,7 @@ struct ArenaGameResultView: View {
                 // Ember's word stands over the figure's head.
                 if ember {
                     GeometryReader { proxy in
-                        let plan = EmberResultPlan(size: proxy.size, above: max(safeArea.insets.top, proxy.safeAreaInsets.top))
+                        let plan = EmberResultPlan(size: proxy.size, above: above)
                         big.frame(width: plan.word.width, height: plan.word.height)
                             .rotationEffect(.degrees(-EmberResultPlan.lean)).offset(x: plan.word.minX, y: plan.word.minY)
                     }

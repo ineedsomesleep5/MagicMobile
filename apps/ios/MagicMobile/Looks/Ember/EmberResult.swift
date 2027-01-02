@@ -5,14 +5,13 @@ import SwiftUI
 struct EmberResultGround: View {
     let model: LookResultModel
     @Environment(\.magicReduceMotion) private var reduceMotion
-    @Environment(\.arenaSafeArea) private var safeArea
     @State private var turned = false
 
     private var won: Bool { model.outcome == .victory }
 
     var body: some View {
         GeometryReader { proxy in
-            scene(proxy.size, model.aside.map { EmberResultPlan.beside($0.words, in: proxy.size) } ?? EmberResultPlan(size: proxy.size, above: max(safeArea.insets.top, proxy.safeAreaInsets.top), numbers: model.numbers ?? proxy.size.height * 0.7).scene)
+            scene(proxy.size, model.aside.map { EmberResultPlan.beside($0.words, in: proxy.size) } ?? EmberResultPlan(size: proxy.size, above: model.above, numbers: model.numbers ?? proxy.size.height * 0.7).scene)
         }
     }
 
