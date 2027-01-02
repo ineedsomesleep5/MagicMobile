@@ -77,6 +77,10 @@ try {
   await db.exec(await readFile(new URL('./game_heat.sql', import.meta.url), 'utf8'));
   await db.exec(await migration('20261203120000_season_pass_trophy.sql'));
   await db.exec(await readFile(new URL('./season_pass_trophy.sql', import.meta.url), 'utf8'));
+
+  // The pass counted on the server, and XP given by hand (Caleb, 2027-01-01).
+  await db.exec(await migration('20270102051747_season_pass_server.sql'));
+  await db.exec(await readFile(new URL('./season_pass_server.sql', import.meta.url), 'utf8'));
   await db.exec(await migration('20261203130000_table_browser.sql'));
   await db.exec(await readFile(new URL('./table_browser.sql', import.meta.url), 'utf8'));
   await db.exec(await migration('20261230180000_table_tags.sql'));
@@ -127,6 +131,7 @@ try {
   console.log('PASS PGlite: crushing losses (the AI kept 30+ life: two pips, its life kept; a close loss or no record: one; Bronze still free)');
   console.log('PASS PGlite: Diamond retune (a tier may set its AI skill; Diamond skill 6 at Power 8–9, Mythic 9.25, other tiers keep the ladder skill, tickets carry and store it, an older app\'s skill-5 win counts, skill 4 does not)');
   console.log('PASS PGlite: placements (five games, two divisions a win, Gold II at most, Platinum IV after Mythic, no seed past them, hidden from the leaderboard until placed)');
+  console.log('PASS PGlite: the season pass on the server (each season of the signed-in player, XP given by hand, the trophy, closed to other players)');
   console.log('PASS PGlite: trophies (rules read games and placements, players without a standing earn, the shelf in order with earned marks, a new row just appears)');
   console.log('PASS PGlite: heat reports (stored once, unknown numbers dropped, no player can read them, bad reports refused, newest 500 kept, rate limit, summary filters, gone with the profile)');
   console.log('PASS PGlite: season pass trophy (100 XP in the season, 2 a win and 1 otherwise, Friday-noon-to-Monday-noon UTC weekends doubled while the switch is on, earlier games ignored, helper internal)');

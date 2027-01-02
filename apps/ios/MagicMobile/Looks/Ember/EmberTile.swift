@@ -307,18 +307,18 @@ enum EmberTile {
 
     private static func land(_ cg: CGContext, _ face: Face, _ art: EmberFigure?, unit: CGFloat) {
         let box = CGRect(x: 3, y: 3, width: 60, height: 76.5), window = EmberWindow.land.rect, enamel = EmberStyle.enamel(face.tint)
-        let outline = CGPath(roundedRect: box, cornerWidth: 8.5, cornerHeight: 8.5, transform: nil), glass = CGPath(roundedRect: window, cornerWidth: 5, cornerHeight: 5, transform: nil)
+        let outline = CGPath(roundedRect: box, cornerWidth: 8.5, cornerHeight: 8.5, transform: nil), glass = CGPath(roundedRect: window, cornerWidth: 6.4, cornerHeight: 6.4, transform: nil)
         let rim = { (shade: CGFloat) in [EmberStyle.mix(enamel[0], 0x120B1C, shade), EmberStyle.mix(enamel[1], 0x120B1C, shade)] }
         if face.count > 1 {
             for step in [2, 1] as [CGFloat] {
                 cg.saveGState(); cg.translateBy(x: step * 2.4, y: -step * 2.4)
-                cg.ember(stroke: outline, EmberStyle.ink, 2.8); cg.ember(fill: outline, rim(0.45), from: box.origin, to: CGPoint(x: 0, y: box.maxY))
+                cg.ember(stroke: outline, EmberStyle.ink, 1.9); cg.ember(fill: outline, rim(0.45), from: box.origin, to: CGPoint(x: 0, y: box.maxY))
                 cg.restoreGState()
             }
         }
         cg.saveGState()
         cg.setShadow(offset: CGSize(width: 0, height: 2 * unit), blur: 4 * unit, color: EmberStyle.cg(0x03010A, 0.7))
-        cg.ember(stroke: outline, EmberStyle.ink, 2.8)
+        cg.ember(stroke: outline, EmberStyle.ink, 1.9)
         cg.restoreGState()
         cg.ember(fill: outline, rim(0), from: box.origin, to: CGPoint(x: 0, y: box.maxY))
         cg.saveGState(); cg.addPath(glass); cg.clip()
@@ -327,7 +327,7 @@ enum EmberTile {
             if let art { draw(cg, art.back, in: window) } else if !face.name.isEmpty { word(cg, face.name, window) }
         }
         cg.restoreGState()
-        cg.ember(stroke: glass, EmberStyle.ink, 1.6)
+        cg.ember(stroke: glass, EmberStyle.ink, 1)
         if face.tapped { dim(cg) }
         for (index, counter) in face.counters.prefix(2).enumerated() { chip(cg, counter.text, right: 63, middle: 14 + CGFloat(index) * 15, high: 14, kind: counter.kind) }
         guard face.count > 1 else { return }

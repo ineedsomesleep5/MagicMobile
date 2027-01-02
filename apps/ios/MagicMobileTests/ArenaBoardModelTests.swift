@@ -14,7 +14,10 @@ final class ArenaBoardModelTests: XCTestCase {
 
     func testBoardModeDefaultsToArena() {
         XCTAssertEqual(BoardMode.resolved("arena"), .arena)
-        XCTAssertEqual(BoardMode.resolved("hearth"), .hearth)
+        // Hearth is Classic's own table; every other look, the default one too, has the Arena's alone.
+        XCTAssertEqual(BoardMode.resolved("hearth", look: .today), .hearth)
+        for look in AppLook.allCases where look != .today { XCTAssertEqual(BoardMode.resolved("hearth", look: look), .arena) }
+        XCTAssertNotEqual(AppLook.defaultValue, AppLook.today.rawValue)
         XCTAssertEqual(BoardMode.resolved("tavern"), .arena)
         XCTAssertEqual(BoardMode.resolved(""), .arena)
         XCTAssertEqual(BoardMode.defaultValue, "arena")

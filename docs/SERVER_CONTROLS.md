@@ -124,6 +124,19 @@ values ('pass-2027-02', '<Season> Pass', 'Reach 100 XP on the <Season> season pa
 
 Turning `doubleWeekends` off stops double XP in the apps and in the trophy's count at once.
 
+### Season pass (live 2027-01-01, `20270102051747_season_pass_server.sql`)
+
+The server counts each player's pass XP from their saved games (`mm_award_pass_xp`, the trophy's rule) and adds what was given by
+hand (`pass_grants`, one row a player and season). The iPhone app (TestFlight 95) asks for it with the awards (`mm_my_pass`) and shows
+whichever is higher, its own count or the server's, so a new phone finds the pass and the looks it gave again. An older app ignores it.
+
+```sql
+select public.mm_pass_grant('<username>', 100, 'why');               -- this season; returns the player's XP now
+select public.mm_pass_grant('<username>', 20, 'why', '2027-02');     -- another season; a second gift for a season replaces the first
+```
+
+It gives the season's trophy at once when the XP reaches it. Only the server can call it. Caleb has 46 on top of 54 (2026-11), for every look.
+
 Filters for `games`, all optional: `mode` (`quick`, `ranked`, `casual`), `result` (`win`, `loss`, `draw`), `maxTurns`, `minTurns`,
 `maxSeconds`, `minColors`, `human` (`true` for games against people only).
 

@@ -53,6 +53,20 @@ final class LookTourUITests: XCTestCase {
     func testObservatoryTouch() { touches("observatory", then: "modern") }
     func testGateTouch() { touches("gate", then: "observatory") }
 
+    /// What a new player has: the app in Modern, Ink beside it, and the others waiting on the season pass.
+    func testNewPlayersLooksTouch() {
+        let steps = [Step("look", "page:settings:look", 7)]
+        start("modern", steps, pinned: false, earned: true)
+        Thread.sleep(forTimeInterval: steps[0].wait)
+        XCTAssertTrue(any("settings.look.modern").waitForExistence(timeout: 10)); capture("new player looks")
+        XCTAssertTrue(any("settings.look.modern").isSelected, "Modern is where everyone starts")
+        XCTAssertTrue(any("settings.look.ink").isEnabled, "Ink is everyone's")
+        XCTAssertFalse(any("settings.look.today").exists, "Classic is put away")
+        for look in ["arcana", "tavern", "ember", "observatory", "gate"] { XCTAssertFalse(any("settings.look.\(look)").isEnabled, "\(look) is won on the pass") }
+        touch(any("settings.look.ink")); Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(any("settings.look.ink").isSelected); capture("new player in Ink")
+    }
+
     /// A picture's name, and the step that shows it.
     private struct Step { let name: String, step: String, wait: TimeInterval
         init(_ name: String, _ step: String, _ wait: TimeInterval = 3.5) { self.name = name; self.step = step; self.wait = wait }
@@ -331,13 +345,14 @@ final class LookTourUITests: XCTestCase {
     // MARK: Walking
 
     /// pinned: the look is a launch argument, which nothing in the app can change. A test that chooses another look starts unpinned.
-    private func start(_ look: String, _ steps: [Step], pinned: Bool = true) {
+    private func start(_ look: String, _ steps: [Step], pinned: Bool = true, earned: Bool = false) {
         app = XCUIApplication()
         UITestHarness.configure(app, preview: nil, extraArguments: [
             "-magicmobile.boardMode", "arena", "-magicmobile.draft.enabled", "YES", "-magicmobile.deckArtworkNetworkEnabled", "YES",
             "-deckStudio.cards.layout.v1", "Grid",
         ] + (pinned ? ["-magicmobile.look", look] : []))
-        if !pinned { app.launchEnvironment["MAGICMOBILE_UI_TEST_LOOK"] = look }
+        // A test starts with every look open; this one with what the pass has given.
+        if earned { app.launchEnvironment["MAGICMOBILE_UI_TEST_LOOKS"] = "earned" } else if !pinned { app.launchEnvironment["MAGICMOBILE_UI_TEST_LOOK"] = look }
         app.launchEnvironment.removeValue(forKey: "MAGICMOBILE_FORCE_CARD_PLACEHOLDERS")
         app.launchEnvironment["MAGICMOBILE_UI_TEST_SOCIAL"] = "1"
         // Where the heads are in the pictures of this tour: Vision can't see them in the Simulator (Looks/ArtHeads.swift).

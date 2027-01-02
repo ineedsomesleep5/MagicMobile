@@ -48,6 +48,7 @@ struct ObservatoryPermanent: View {
         .frame(width: model.size.width, height: model.size.height)
         .overlay(alignment: .bottomTrailing) { if model.stats != nil { lens } }
         .clipShape(shape)
+        .overlay { LookGilt(outline: shape, model: model) }
         .overlay(alignment: .top) { if !model.isLand { heading } }
         .overlay(alignment: .topTrailing) { if !model.isLand { counters } }
         .overlay(alignment: .bottomTrailing) { if model.isLand { landCount } else { stats } }

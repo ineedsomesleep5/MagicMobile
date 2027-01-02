@@ -164,7 +164,7 @@ struct NativeGameView: View {
     /// Pay and a short notice in the caption (Auto Pay stopping, say).
     @AppStorage(BoardMode.key) var boardMode = BoardMode.defaultValue
     /// The look the player chose (docs/THEMES.md). Sideways, `arenaBoard` still draws today's.
-    @AppStorage(AppLook.key) var lookChoice = AppLook.today.rawValue
+    @AppStorage(AppLook.key) var lookChoice = AppLook.defaultValue
     var boardLook: AppLook { AppLook.resolved(lookChoice) }
     @AppStorage(CardDesign.key) var cardDesign = CardDesign.look
     @AppStorage(CardFramesPreference.hearthKey) var hearthCardFrames = CardFramesPreference.hearthDefault

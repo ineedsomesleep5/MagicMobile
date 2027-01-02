@@ -197,6 +197,6 @@ struct AwardCeremonyHost: ViewModifier {
                     AwardCeremony(award: award, isNew: true) { account.markAwardSeen(award) }.id(award.id).transition(.opacity)
                 }
             }
-            .task(id: "\(account.phase == .ready)|\(busy)") { if !busy { await account.refreshAwards() } }
+            .task(id: "\(account.phase == .ready)|\(busy)") { if !busy { await account.refreshAwards(); await account.refreshPass() } }
     }
 }

@@ -7,6 +7,12 @@ lost time to a trap, or learned how a tool or service really behaves.
 Write an entry for what the next agent would otherwise rediscover. Skip what the code, a commit
 message or another doc already makes plain. Link to that doc instead.
 
+## A thing on the table is seen from above, like the cards (2027-01-01)
+
+Tavern's candle was a good 3D model and still looked wrong ("it's not sitting right"): it was seen from 50 degrees while the cards and the felt are seen straight down, and its shadow lay beside it. A prop
+on a board stands at 70 degrees or more, with a dark, tight shadow right round its foot and a wide soft one under it, and its light is centred on its flame. To try a pose in seconds without the app, compile
+`Inn3DProp.swift` and `Inn3DModel.swift` with a small `SCNRenderer` main and `xcrun -sdk macosx metal`.
+
 ## A modifier round the game must not branch on the look (2027-01-01)
 
 `lookProgress()` returned `self` for Classic and a styled view for every other look. It stands round the whole game, so leaving or choosing Classic in the middle of a game made a new
@@ -796,6 +802,11 @@ contradicting one.
   `pgrep -f '^java .*AICalibration'`.
 
 ## Native engine and releases
+
+- **`asc` that hangs is asking for the keychain (2027-01-01).** `asc builds list` stood still with no output and no network while the Mac's screen was locked. The key's keychain item trusts `asc` by its
+  exact `cdhash`, so a newer `asc` may have to be allowed again: only the person at the Mac can, with "Always Allow" and their password (never type it for them). Archive, export and upload use the key file and go on
+  without it; only the distribution needs `asc`. Don't start the controller's distribution before `asc` answers (a failure there is recorded as "uncertain"), and don't repeat the call while it waits: prompts can pile
+  up, and one whose process is gone does nothing when answered. Keep one request waiting, and distribute when it returns.
 
 - 2026-12-02 (Claude, TestFlight 80): asc 7.10 answers `builds beta-app-review-submission view` for a build with no
   submission with exit 0 and `{"data": null}` (the error text moved to stderr), so the distribution step stopped as
@@ -1949,3 +1960,8 @@ contradicting one.
   glows too. A commander's name on the board is light type (`BoardFXShowStage.named`), which vanishes on a yellow flash: a look with such a flash hands over its own letters (`BoardFXSurface.name`), as high as a
   line of type, or the words under it run into it. `ember-candle` is painted cut off by the screen's edge, so it must stand at x = 0, and its flame is not in the picture's middle.
   A new member of `LookManner` has to be looked for where the others are compared (`== .slam`): no compiler finds those.
+- **A prize has to show in every look.** The pass's gilded foil and gilded deck were drawn for today's board only, so they did nothing in the seven new looks. `LookGilt` takes the look's own outline
+  (`\.lookGold`, set by the row your permanents stand in). A new prize is checked in every look before it goes on the pass.
+- **Small copies of a full-art card cut off their edges.** Below about 124 points wide the card's name, pips and numbers need the compact drawing (`ShowcaseFace.drawn`), or a grid of four columns
+  pushes them outside.
+- **A tiled painting with joints near the screen's edge looks like a broken line that comes and goes while scrolling.** The Gate's walls are plain plaster now: no straight joints behind text that scrolls.

@@ -16,9 +16,9 @@ struct EmberPanel: View {
             .background { EmberPlateShape(slant: slant).fill(.black.opacity(0.01)).shadow(color: Color(hex: EmberStyle.ink, opacity: 0.9), radius: slip ? 7 : 16, y: slip ? 3 : 8) }
     }
 
-    /// Green plays, as on the table of the design; gold is an ability, orange pays, cold light is a target, red attacks, blue blocks.
+    /// Cold light plays and green is a land alone (Caleb, 2027-01-01); gold is an ability, orange pays, cold light with a line is a target, red attacks, blue blocks.
     static let signals = LookSignals(
-        playable: Color(hex: 0x40FF80), land: Color(hex: 0x40FF80), ability: Color(hex: 0xFFD060), payable: Color(hex: 0xFF9A3C),
+        playable: Color(hex: EmberStyle.cyan), land: Color(hex: 0x40FF80), ability: Color(hex: 0xFFD060), payable: Color(hex: 0xFF9A3C),
         target: Color(hex: EmberStyle.cyan), selected: Color(hex: EmberStyle.yellow), attacking: Color(hex: 0xFF3A44), blocking: Color(hex: 0x6F9BFF),
         source: Color(hex: EmberStyle.gold), mine: Color(hex: EmberStyle.cyan), theirs: Color(hex: EmberStyle.magenta))
 }

@@ -29,13 +29,13 @@ struct FigureFit: Equatable {
 
     /// Where art of this shape lies to fill a window whose corner is 0,0: the head in the middle across and a little above it in height,
     /// as far as the art's edges allow, and from up to `closer` times as near when it stands at the art's side. Without a head `band` says
-    /// which part shows when the window is wider than the art: 0 its top, 1 its foot.
-    static func cover(_ ratio: CGFloat, window: CGSize, head: CGPoint?, band: CGFloat = 0.5, closer: CGFloat = 1.25) -> CGRect {
+    /// which part shows when the window is wider than the art: 0 its top, 1 its foot. `eye` is where the head belongs, in shares of the window.
+    static func cover(_ ratio: CGFloat, window: CGSize, head: CGPoint?, band: CGFloat = 0.5, closer: CGFloat = 1.25, eye: CGPoint = CGPoint(x: 0.5, y: 0.42)) -> CGRect {
         let ratio = ratio > 0 && ratio.isFinite ? ratio : 1.37, high = max(window.height, window.width / ratio)
         guard let head else { return CGRect(x: (window.width - high * ratio) / 2, y: (window.height - high) * band, width: high * ratio, height: high) }
-        let tall = high * nearer(head.x, art: high * ratio, left: 0, right: window.width, middle: window.width / 2, closer: closer), wide = tall * ratio
-        return CGRect(x: min(0, max(window.width - wide, window.width / 2 - wide * head.x)),
-                      y: min(0, max(window.height - tall, window.height * 0.42 - tall * head.y)), width: wide, height: tall)
+        let tall = high * nearer(head.x, art: high * ratio, left: 0, right: window.width, middle: window.width * eye.x, closer: closer), wide = tall * ratio
+        return CGRect(x: min(0, max(window.width - wide, window.width * eye.x - wide * head.x)),
+                      y: min(0, max(window.height - tall, window.height * eye.y - tall * head.y)), width: wide, height: tall)
     }
 
     /// How much larger art that must reach from `left` to `right` has to be for its head to come near the middle: from 1 to `closer`.

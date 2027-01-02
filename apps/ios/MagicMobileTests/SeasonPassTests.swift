@@ -1,8 +1,8 @@
 @testable import MagicMobile
 import XCTest
 
-/// The season pass: XP from this season's games, the seven rewards and the tables they give, what is kept, the result's
-/// gain, the sleeve choice and each deck's own look (web test/seasonPass.test.ts).
+/// The season pass: XP from this season's games, the rewards and the looks they give, what is kept, the result's
+/// gain, the sleeve choice and each deck's own sleeve (web test/seasonPass.test.ts).
 final class SeasonPassTests: XCTestCase {
     private var defaults: UserDefaults!
     private let suite = "SeasonPassTests"
@@ -53,39 +53,77 @@ final class SeasonPassTests: XCTestCase {
         XCTAssertEqual(SeasonPass.gameXP(outcome: .draw, date: wednesday, doubleWeekends: true, calendar: calendar), 1)
     }
 
-    func testReachesSevenRewardsFromTenToAHundredXP() {
-        XCTAssertEqual(SeasonPass.rewards.map(\.at), [10, 20, 25, 35, 50, 75, 100])
+    func testReachesItsRewardsFromTenToAHundredXP() {
+        XCTAssertEqual(SeasonPass.rewards.map(\.at), [10, 15, 25, 35, 50, 65, 75, 90, 100])
+        XCTAssertEqual(SeasonPass.rewards.map(\.reward), SeasonPass.Reward.allCases)
         XCTAssertEqual(SeasonPass.progress(wins(13), now: wednesday, doubleWeekends: true, calendar: calendar).reached,
-                       [.sleeve, .tableVolcano, .gilded])
-        XCTAssertEqual(SeasonPass.progress(wins(50), now: wednesday, doubleWeekends: true, calendar: calendar).reached.count, 7)
+                       [.sleeve, .observatory, .gilded])
+        XCTAssertEqual(SeasonPass.progress(wins(50), now: wednesday, doubleWeekends: true, calendar: calendar).reached.count, 9)
     }
 
-    func testLetsYouPickTheTablesThePassGaveYou() {
-        let all = ["walnut", "radio-night", "utopia", "halloween", "volcano"]
-        XCTAssertEqual(SeasonPass.ownedTables(all, progress: nil, in: defaults), [])
-        let ten = SeasonPass.progress(wins(10), now: wednesday, doubleWeekends: true, calendar: calendar)
-        XCTAssertEqual(SeasonPass.ownedTables(all, progress: ten, in: defaults), ["walnut", "volcano"])
-        SeasonPass.keep(SeasonPass.progress(wins(18), now: wednesday, doubleWeekends: true, calendar: calendar), in: defaults)
-        XCTAssertEqual(SeasonPass.ownedTables(all, progress: nil, in: defaults), ["walnut", "utopia", "volcano"])
-        SeasonPass.keep(SeasonPass.progress(wins(25), now: wednesday, doubleWeekends: true, calendar: calendar), in: defaults)
-        XCTAssertEqual(SeasonPass.ownedTables(all, progress: nil, in: defaults), all)
+    /// Modern and Ink are everyone's; the pass gives the others, for good, and a stored look the player doesn't have shows as Modern.
+    func testLooksAreWonOnThePass() {
+        XCTAssertEqual(SeasonPass.looks(in: defaults), [])
+        SeasonPass.keep(progress("2026-11", points: 50), in: defaults)
+        XCTAssertEqual(SeasonPass.looks(in: defaults), [.observatory, .arcana, .gate])
+        SeasonPass.keep(progress("2027-02", points: 100), in: defaults)
+        XCTAssertEqual(SeasonPass.looks(in: defaults).union(AppLook.free), AppLook.built)
+        XCTAssertEqual(AppLook.built.subtracting(AppLook.free), Set(SeasonPass.rewards.compactMap(\.reward.look)), "Every look that isn't free is on the pass")
+        XCTAssertEqual(AppLook.allCases.map(SeasonPass.unlockAt), [nil, nil, nil, 35, 65, 90, 15, 50])
     }
 
-    func testNamesTheXPEachTableUnlocksAt() {
-        XCTAssertEqual(["walnut", "volcano", "utopia", "radio-night", "halloween"].map(SeasonPass.tableUnlockAt), [20, 20, 35, 50, 50])
+    /// A phone that kept the old tables keeps its foils and sleeves, and the tables mean nothing now.
+    func testRewardsOfTheOldTrackAreReadWithoutTheTables() {
+        defaults.set(["sleeve:2026-11": "2026-11", "tableVolcano": "2026-11", "gilded": "2026-11", "tables": "2026-11"], forKey: SeasonPass.rewardsKey)
+        XCTAssertTrue(SeasonPass.has(.gilded, in: defaults))
+        XCTAssertEqual(SeasonPass.looks(in: defaults), [])
+        XCTAssertEqual(SeasonPass.keep(progress("2026-11", points: 54), in: defaults), [.observatory, .arcana, .gate], "Only what is new waits for a ceremony")
+    }
+
+    // MARK: The server's count
+
+    private func server(_ json: String) -> [String: Int]? { ServerPass.parse(Data(json.utf8)) }
+
+    func testTheServersCountIsTakenWhereItIsHigher() throws {
+        let pass = ServerPass(defaults: defaults), seasons = try XCTUnwrap(server(#"[{"season": "2026-11", "points": 154}]"#))
+        pass.take(seasons, player: "one", now: wednesday)
+        XCTAssertEqual(progress("2026-11", points: 12).raised(to: pass.seasons["2026-11"]).points, 154)
+        XCTAssertEqual(progress("2026-11", points: 200).raised(to: pass.seasons["2026-11"]).points, 200)
+        XCTAssertEqual(progress("2027-02", points: 3).raised(to: pass.seasons["2027-02"]).points, 3)
+        XCTAssertEqual(SeasonPass.looks(in: defaults), [], "This season's rewards wait for their ceremony")
+    }
+
+    /// A new phone gets back what earlier seasons gave, without a ceremony for each.
+    func testEarlierSeasonsComeBackFromTheServer() {
+        ServerPass(defaults: defaults).take(["2026-11": 40, "2027-02": 2], player: "one", now: calendar.date(from: DateComponents(year: 2027, month: 2, day: 5))!)
+        XCTAssertEqual(SeasonPass.looks(in: defaults), [.observatory, .arcana])
+        XCTAssertEqual(SeasonPass.sleeves(in: defaults), ["2026-11"])
+    }
+
+    func testAFinishedGameCountsBeforeTheServerHasIt() {
+        let pass = ServerPass(defaults: defaults)
+        pass.add(2, season: "2026-11")
+        XCTAssertEqual(pass.seasons, [:], "Without the server this phone's own count stands")
+        pass.take(["2026-11": 20], player: "one", now: wednesday)
+        pass.add(2, season: "2026-11")
+        pass.take(["2026-11": 20], player: "one", now: wednesday)
+        XCTAssertEqual(pass.seasons, ["2026-11": 22], "An answer from before the game doesn't take it back")
+        pass.take(["2026-11": 4], player: "two", now: wednesday)
+        XCTAssertEqual(pass.seasons, ["2026-11": 4], "Another player's count is their own")
+        XCTAssertNil(server(#"{"message": "no such function"}"#))
     }
 
     func testRewardsAreKeptOnceAndSleevesBySeason() {
-        XCTAssertTrue(SeasonPass.keep(progress("2026-11", points: 26), in: defaults))
-        XCTAssertFalse(SeasonPass.keep(progress("2026-11", points: 26), in: defaults))
+        XCTAssertEqual(SeasonPass.keep(progress("2026-11", points: 26), in: defaults), [.sleeve, .observatory, .gilded])
+        XCTAssertEqual(SeasonPass.keep(progress("2026-11", points: 26), in: defaults), [])
         XCTAssertTrue(SeasonPass.has(.gilded, in: defaults))
-        XCTAssertFalse(SeasonPass.has(.tables, in: defaults))
-        XCTAssertTrue(SeasonPass.keep(progress("2027-02", points: 10), in: defaults))
+        XCTAssertFalse(SeasonPass.has(.gate, in: defaults))
+        XCTAssertEqual(SeasonPass.keep(progress("2027-02", points: 10), in: defaults), [.sleeve])
         XCTAssertEqual(SeasonPass.sleeves(in: defaults), ["2027-02", "2026-11"])
         // Reached this season counts as owned before it is kept.
         XCTAssertFalse(SeasonPass.has(.livingSleeve, in: defaults))
-        XCTAssertTrue(SeasonPass.owns(.tables, progress("2027-02", points: 50), in: defaults))
-        XCTAssertFalse(SeasonPass.owns(.tables, progress("2027-02", points: 49), in: defaults))
+        XCTAssertTrue(SeasonPass.owns(.gate, progress("2027-02", points: 50), in: defaults))
+        XCTAssertFalse(SeasonPass.owns(.gate, progress("2027-02", points: 49), in: defaults))
     }
 
     func testTheResultShowsTheXPAGameEarnedTowardTheNextReward() {
@@ -100,14 +138,15 @@ final class SeasonPassTests: XCTestCase {
         XCTAssertTrue(weekend.doubled)
         XCTAssertNil(weekend.reached)
         XCTAssertEqual(weekend.span?.from, 10)
-        XCTAssertEqual(weekend.span?.to, 20)
+        XCTAssertEqual(weekend.span?.to, 15)
         XCTAssertNil(SeasonPass.gain(before: 100, outcome: .win, date: wednesday, doubleWeekends: false, calendar: calendar).span)
     }
 
     func testTheTrackFillsBetweenPrizes() {
         XCTAssertEqual(SeasonPass.trackFill(0), 0)
         XCTAssertEqual(SeasonPass.trackFill(10), SeasonPass.prizeSpot(0), accuracy: 1e-9)
-        XCTAssertEqual(SeasonPass.trackFill(15), (SeasonPass.prizeSpot(0) + SeasonPass.prizeSpot(1)) / 2, accuracy: 1e-9)
+        XCTAssertEqual(SeasonPass.trackFill(20), (SeasonPass.prizeSpot(1) + SeasonPass.prizeSpot(2)) / 2, accuracy: 1e-9)
+        XCTAssertEqual(SeasonPass.trackFill(12), SeasonPass.prizeSpot(0) * 0.6 + SeasonPass.prizeSpot(1) * 0.4, accuracy: 1e-9)
         XCTAssertEqual(SeasonPass.trackFill(100), 1)
     }
 
@@ -128,16 +167,16 @@ final class SeasonPassTests: XCTestCase {
         let looks = DeckLooks(defaults: defaults)
         let earned = ["2027-02", "2026-11"]
         XCTAssertEqual(looks.sleeve(deckID: "local:a", earned: earned, collectionChoice: nil), "2027-02")
-        looks.set("local:a", sleeve: "2026-11", table: "wasteland")
-        XCTAssertEqual(looks.get("local:a"), DeckLooks.Look(sleeve: "2026-11", table: "wasteland"))
+        looks.set("local:a", sleeve: "2026-11")
+        XCTAssertEqual(looks.sleeve("local:a"), "2026-11")
         XCTAssertEqual(looks.sleeve(deckID: "local:a", earned: earned, collectionChoice: nil), "2026-11")
         looks.set("local:a", sleeve: "off")
         XCTAssertNil(looks.sleeve(deckID: "local:a", earned: earned, collectionChoice: "2027-02"))
         // A season no longer held falls back to the Collection's choice.
         looks.set("local:a", sleeve: "2020-05")
         XCTAssertEqual(looks.sleeve(deckID: "local:a", earned: earned, collectionChoice: "2026-11"), "2026-11")
-        looks.set("local:a", sleeve: .some(nil), table: .some(nil))
-        XCTAssertEqual(looks.get("local:a"), DeckLooks.Look(sleeve: nil, table: nil))
+        looks.set("local:a", sleeve: nil)
+        XCTAssertNil(looks.sleeve("local:a"))
         XCTAssertNil(defaults.dictionary(forKey: DeckLooks.key)?["local:a"])
     }
 
@@ -145,8 +184,9 @@ final class SeasonPassTests: XCTestCase {
         XCTAssertEqual(SeasonPass.nextReward(3)?.reward, .sleeve)
         XCTAssertEqual(SeasonPass.nextReward(3)?.title, "Season Sleeve")
         XCTAssertEqual(SeasonPass.nextReward(3)?.left, 7)
-        XCTAssertEqual(SeasonPass.nextReward(10)?.reward, .tableVolcano)
-        XCTAssertEqual(SeasonPass.nextReward(10)?.left, 10)
+        XCTAssertEqual(SeasonPass.nextReward(10)?.reward, .observatory)
+        XCTAssertEqual(SeasonPass.nextReward(10)?.title, "Observatory")
+        XCTAssertEqual(SeasonPass.nextReward(10)?.left, 5)
         XCTAssertEqual(SeasonPass.nextReward(99)?.reward, .gildedDeck)
         XCTAssertEqual(SeasonPass.nextReward(99)?.left, 1)
         XCTAssertNil(SeasonPass.nextReward(100))

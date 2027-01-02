@@ -41,8 +41,11 @@ struct ShowcaseFace<Art: View>: View {
     var sideCost = false
     @ViewBuilder let art: () -> Art
 
+    /// A look writes nothing smaller than 13 points: under this width a full card's words ran out over its head and its foot, so it shows
+    /// its art, cost, name and stats (Caleb, 2027-01-01).
+    private var drawn: Style { style == .full && LookSkin.look != .today && width < 124 ? .compact : style }
     private var tall: CGFloat { height ?? width * ShowcaseCard.aspect }
-    private var unit: CGFloat { width / (style == .full ? 171 : 104) }
+    private var unit: CGFloat { width / (drawn == .full ? 171 : 104) }
     private var ink: ShowcaseInk { ShowcaseInk(facts.colors) }
     /// Below this size live text can't be read, so a small card shows fewer words instead of smaller ones.
     private func type(_ size: CGFloat, least: CGFloat) -> CGFloat { max(size * unit, least) }
@@ -51,32 +54,32 @@ struct ShowcaseFace<Art: View>: View {
         let legendary = facts.typeLine?.contains("Legendary") == true
         return ShowcaseText.lines(facts.rules ?? "").map { ShowcaseText.named($0, facts.name, legendary: legendary) }
     }
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: style == .art || style == .named ? width * 0.1 : (style == .full ? 11 : 8) * unit, style: .continuous) }
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: drawn == .art || drawn == .named ? width * 0.1 : (drawn == .full ? 11 : 8) * unit, style: .continuous) }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             ink.ground
-            art().frame(width: width, height: tall * (style == .full ? 0.56 : style == .compact ? 0.82 : 1))
-            if style == .named {
+            art().frame(width: width, height: tall * (drawn == .full ? 0.56 : drawn == .compact ? 0.82 : 1))
+            if drawn == .named {
                 LinearGradient(stops: [.init(color: .clear, location: 0.3), .init(color: ink.ground.opacity(0.95), location: 0.72)], startPoint: .top, endPoint: .bottom)
                 Text(ShowcaseText.short(facts.name)).font(ArenaMenuStyle.title(fitted(ShowcaseText.short(facts.name), max(6.5, width * 0.19), width - 3))).lineSpacing(-1).lineLimit(3).minimumScaleFactor(0.7)
                     .multilineTextAlignment(.center).foregroundStyle(ArenaMenuStyle.onArt).shadow(color: .black, radius: 1)
                     .padding(.horizontal, 1.5).padding(.bottom, 3)
                     .frame(width: width, height: tall, alignment: .bottom)
-            } else if style != .art {
-                LinearGradient(stops: style == .full
+            } else if drawn != .art {
+                LinearGradient(stops: drawn == .full
                                ? [.init(color: .black.opacity(0.4), location: 0), .init(color: .clear, location: 0.16), .init(color: .clear, location: 0.28), .init(color: ink.ground, location: 0.55)]
                                : [.init(color: .clear, location: 0.4), .init(color: ink.ground, location: 0.8)], startPoint: .top, endPoint: .bottom)
             }
-            switch style {
+            switch drawn {
             case .full: full
             case .compact: compact
             case .named, .art: EmptyView()
             }
         }
-        .frame(width: width, height: tall)
+        .frame(width: width, height: tall, alignment: .top)
         .clipShape(shape)
-        .overlay(shape.strokeBorder(style == .full ? ink.accent.opacity(0.45) : .white.opacity(0.28), lineWidth: 1))
+        .overlay(shape.strokeBorder(drawn == .full ? ink.accent.opacity(0.45) : .white.opacity(0.28), lineWidth: 1))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(facts.label)
     }
@@ -111,7 +114,7 @@ struct ShowcaseFace<Art: View>: View {
     /// a ten-symbol cost (Progenitus) shrinks to fit (Caleb, 2026-12-30: "cards that have a crap ton of mana pips").
     private func costColumn(_ size: CGFloat) -> some View {
         let symbols = ShowcaseText.symbols(facts.cost), columns = symbols.count > 4 ? 2 : 1, rows = (symbols.count + columns - 1) / columns
-        let edge = max(3, 6 * unit), room = tall * (style == .full ? 0.42 : 0.6) - edge
+        let edge = max(3, 6 * unit), room = tall * (drawn == .full ? 0.42 : 0.6) - edge
         let fitted = min(size, room / CGFloat(max(1, rows)) - 1.5)
         return HStack(alignment: .top, spacing: 1.5) {
             ForEach(0..<columns, id: \.self) { column in
@@ -127,15 +130,57 @@ struct ShowcaseFace<Art: View>: View {
     private var compact: some View {
         ZStack(alignment: .topLeading) {
             costColumn(18 * unit)
-            HStack(alignment: .lastTextBaseline, spacing: 4) {
-                Text(ShowcaseText.short(facts.name)).font(ArenaMenuStyle.title(fitted(ShowcaseText.short(facts.name), type(13.5, least: 9), width - 16 * unit - (facts.stats == nil ? 0 : 34 * unit)))).lineLimit(3).minimumScaleFactor(0.8).shadow(color: ink.ground, radius: 2)
-                Spacer(minLength: 0)
-                if let stats = facts.stats { Text(stats).font(ArenaMenuStyle.title(type(15, least: 10))).fixedSize() }
+            let name = ShowcaseText.short(facts.name), size = fitted(name, type(13.5, least: 9), width - 16 * unit - 1)
+            NameRoundStats(space: size * 0.24) {
+                ForEach(Array(name.split(separator: " ").enumerated()), id: \.offset) { Text($1).font(ArenaMenuStyle.title(size)).lineLimit(1).shadow(color: ink.ground, radius: 2) }
+                if let stats = facts.stats { Text(stats).font(ArenaMenuStyle.title(type(15, least: 10))).fixedSize().layoutValue(key: NameRoundStats.Stats.self, value: true) }
             }
             .foregroundStyle(ArenaMenuStyle.onArt)
             .padding(.horizontal, 8 * unit).padding(.bottom, 8 * unit)
             .frame(maxHeight: .infinity, alignment: .bottom)
         }
+    }
+}
+
+/// A small card's name, a word at a time over the whole width, with the stats at the end of its last line: a long name keeps its words
+/// whole. Stats that don't fit there stand on a line of their own.
+private struct NameRoundStats: Layout {
+    struct Stats: LayoutValueKey { static let defaultValue = false }
+    let space: CGFloat
+
+    private func lines(_ views: Subviews, _ width: CGFloat) -> (words: [[Int]], stats: Int?, apart: Bool) {
+        var lines = [[Int]](), used = CGFloat.zero, stats: Int?
+        for (index, view) in views.enumerated() {
+            if view[Stats.self] { stats = index; continue }
+            let wide = view.sizeThatFits(.unspecified).width
+            if lines.isEmpty || used + space + wide > width { lines.append([index]); used = wide } else { lines[lines.count - 1].append(index); used += space + wide }
+        }
+        return (lines, stats, stats.map { used + 2 * space + views[$0].sizeThatFits(.unspecified).width > width } ?? false)
+    }
+    private func step(_ views: Subviews, _ line: [Int]) -> CGFloat { (line.first.map { views[$0].sizeThatFits(.unspecified).height } ?? 0) * 0.94 }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? 80, plan = lines(subviews, width)
+        return CGSize(width: width, height: plan.words.reduce(0) { $0 + step(subviews, $1) } + (plan.apart ? plan.stats.map { subviews[$0].sizeThatFits(.unspecified).height * 0.9 } ?? 0 : 0))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let plan = lines(subviews, bounds.width)
+        var y = bounds.minY
+        for line in plan.words {
+            var x = bounds.minX
+            for index in line {
+                let size = subviews[index].sizeThatFits(.unspecified)
+                subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(width: min(size.width, bounds.width), height: size.height))
+                x += size.width + space
+            }
+            y += step(subviews, line)
+        }
+        guard let stats = plan.stats else { return }
+        // On the last line both stand on one baseline.
+        let size = subviews[stats].sizeThatFits(.unspecified), base = { (index: Int) in subviews[index].dimensions(in: .unspecified)[VerticalAlignment.firstTextBaseline] }
+        let top = plan.apart ? bounds.maxY - size.height : plan.words.last?.first.map { y - step(subviews, plan.words[plan.words.count - 1]) + base($0) - base(stats) } ?? bounds.minY
+        subviews[stats].place(at: CGPoint(x: bounds.maxX - size.width, y: top), proposal: .unspecified)
     }
 }
 

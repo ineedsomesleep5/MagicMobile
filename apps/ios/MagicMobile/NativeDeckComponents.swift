@@ -365,6 +365,7 @@ struct NativeCardArtworkView<Placeholder: View>: View {
     @ViewBuilder let placeholder: (_ loading: Bool, _ failed: Bool) -> Placeholder
     @AppStorage(NativeArtworkPreference.key) private var remoteArtwork = false
     @Environment(\.artBand) private var band
+    @Environment(\.artEye) private var eye
     @State private var artwork: UIImage?
     @State private var completedRequest: Request?
     @State private var failedRequest: Request?
@@ -443,7 +444,7 @@ struct NativeCardArtworkView<Placeholder: View>: View {
         Group {
             if let shown {
                 let picture = Image(uiImage: shown).resizable().aspectRatio(contentMode: contentMode)
-                if artOnly, contentMode == .fill { FocusedArt(head: ArtFocus.head(shown), band: band) { picture } } else { picture }
+                if artOnly, contentMode == .fill { FocusedArt(head: ArtFocus.head(shown), band: band, eye: eye) { picture } } else { picture }
             } else {
                 placeholder(permitted && remoteArtwork && completedRequest != request && failedRequest != request,
                             permitted && failedRequest == request)

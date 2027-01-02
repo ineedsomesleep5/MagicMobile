@@ -48,8 +48,6 @@ struct ArenaPlayPanelModel {
     /// "easy", "medium" or "hard" (the AI's deck by Power, its skill set with it), or "advanced" (the controls below).
     var quickLevel: Binding<String>
     var startingPlayer: Binding<String>
-    /// The tables the season pass gave (SeasonPass.ownedTables): Quick Match and Ranked offer only these.
-    var ownedTables: [String] = []
     // Ranked
     var rank: RankState
     var canSearchPeople: Bool
@@ -112,25 +110,20 @@ struct ArenaPlayPanelModel {
 }
 
 
-/// The table for a game you set up yourself: Random, or one by name. Hearth keeps its own table, so this shows only on Arena.
+/// The table for a game you set up yourself: Random, or one by name. Only today's look has these; every other plays on its own table.
 struct ArenaTableRow: View {
-    /// The tables offered (ArenaTableTheme raw values): every one for Advanced and the Custom Table, the season pass's
-    /// own in Quick Match and Ranked.
-    var tables: [String]? = nil
     @AppStorage(ArenaTableDraw.pickKey) private var pick = ArenaTableDraw.random
     @AppStorage(BoardMode.key) private var mode = BoardMode.defaultValue
 
     var body: some View {
-        // A new look plays on its own table.
         if BoardMode.resolved(mode) == .arena, LookSkin.look == .today {
-            let offered = ArenaTableTheme.allCases.filter { tables?.contains($0.rawValue) ?? true }
-            let chosen = ArenaTableTheme(rawValue: pick).flatMap { offered.contains($0) ? $0 : nil }
+            let chosen = ArenaTableTheme(rawValue: pick)
             TavernMenu(arrowEdge: .top, scrollHeight: 300, scrollAnchor: AnyHashable(pick)) {
                 TavernMenuItem(title: String(localized: "Random"), systemImage: chosen == nil ? "diamond.fill" : nil) {
                     pick = ArenaTableDraw.random
                 }
                 .id(AnyHashable(ArenaTableDraw.random))
-                ForEach(offered) { table in
+                ForEach(ArenaTableTheme.allCases) { table in
                     TavernMenuItem(title: table.title, systemImage: table == chosen ? "diamond.fill" : nil) { pick = table.rawValue }
                         .id(AnyHashable(table.rawValue))
                 }

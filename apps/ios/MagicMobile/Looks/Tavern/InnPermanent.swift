@@ -26,11 +26,15 @@ struct InnPermanent: View {
         return "inn-slim-\(kind)"
     }
 
+    @Environment(\.lookGold) private var gold
+
     var body: some View {
         ZStack {
             if !phasedOut {
                 InnLight(outline: outline, size: model.size, kind: .glow(blur: tile.slim ? 5 : 8), color: .black.opacity(0.6)).offset(x: tile.slim ? 1 : 2, y: tile.slim ? 2 : 4)
                 light
+                // A chosen or attacking card's own rim is brighter and covers it.
+                if gold.edge, !model.isLand, lit?.rim == nil { InnLight(outline: outline, size: model.size, kind: .rim(tile.slim ? 1.25 : 1.75), color: LookGold.color) }
             }
             if piled { behind }
             if model.isLand { land } else if plain { bareCard } else { card }
@@ -70,7 +74,7 @@ struct InnPermanent: View {
             Group {
                 if model.isLand {
                     let shape = RoundedRectangle(cornerRadius: tile.landCorner, style: .continuous)
-                    shape.fill(InnStyle.landBorder(model.tint)).overlay(shape.fill(Color(hex: InnStyle.shade, opacity: 0.2 + 0.14 * Double(index))))
+                    shape.fill(InnStyle.landMetal(model.tint)).overlay(shape.fill(Color(hex: InnStyle.shade, opacity: 0.2 + 0.14 * Double(index))))
                         .overlay(shape.strokeBorder(InnStyle.outline, lineWidth: 0.75))
                 } else if plain {
                     bareBehind(index)
@@ -90,6 +94,7 @@ struct InnPermanent: View {
         let title = shownName
         return ZStack {
             picture(title)
+            LookGilt(outline: RoundedRectangle(cornerRadius: model.size.width * 0.07, style: .continuous).inset(by: model.size.width * 0.03), model: model, line: false)
             Image(frameName).resizable().colorMultiply(dimmed ? Color(white: 0.66) : .white)
         }
         .frame(width: model.size.width, height: model.size.height)
@@ -246,7 +251,7 @@ struct InnPermanent: View {
             TavernArtCrop(card: model.card, zoneName: model.zoneName, copyTag: false).frame(width: model.size.width, height: model.size.height)
             if dimmed { Color.black.opacity(0.46) }
             shape.inset(by: tile.landBorder).strokeBorder(Color(hex: 0x120A14, opacity: black ? 1 : 0.7), lineWidth: black ? 1.2 : 0.5)
-            shape.strokeBorder(InnStyle.landBorder(model.tint), lineWidth: tile.landBorder)
+            shape.strokeBorder(InnStyle.landMetal(model.tint), lineWidth: tile.landBorder)
             if dimmed { shape.strokeBorder(Color.black.opacity(0.16), lineWidth: tile.landBorder) }
         }
         .frame(width: model.size.width, height: model.size.height)

@@ -340,6 +340,7 @@ struct BattlefieldRow: View {
                 withAnimation(GameBoardMotion.reduced(reduceMotion) ? nil : .easeOut(duration: 0.18)) { scroll.scrollTo(group) }
             }
         }
+        .environment(\.lookGold, flipped || look == .today ? LookGold() : .yours)
         .environment(\.untapWave, arena && !reduceMotion ? untaps.places(cards.map { ($0.instanceId, $0.tapped == true) }) : [:])
     }
 

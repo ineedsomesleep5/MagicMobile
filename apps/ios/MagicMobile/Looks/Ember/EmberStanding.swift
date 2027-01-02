@@ -116,19 +116,21 @@ struct EmberArtPanel<Over: View>: View {
     var slant: CGFloat = 10
     var art: CardArtSelection = .active
     var line: CGFloat = 2.2
+    /// The picture alone, for a frame that is there already.
+    var bare = false
     @ViewBuilder var over: () -> Over
 
     var body: some View {
         let shape = EmberPlateShape(slant: slant), edge = EmberStyle.edge(on), large = size.width > 150
         ZStack {
-            if on { EmberGlow(outline: .plate(slant: slant), size: size, kind: .glow(blur: large ? 16 : 12, spread: 2), color: edge.opacity(0.7)) }
-            shape.fill(on ? edge : Color(hex: 0x9A2260)).offset(x: size.width > 70 ? 4 : 2, y: size.width > 70 ? 5 : 2.5)
-            shape.stroke(Color(hex: EmberStyle.ink), lineWidth: line + 2.8)
+            if on, !bare { EmberGlow(outline: .plate(slant: slant), size: size, kind: .glow(blur: large ? 16 : 12, spread: 2), color: edge.opacity(0.7)) }
+            if !bare { shape.fill(on ? edge : Color(hex: 0x9A2260)).offset(x: size.width > 70 ? 4 : 2, y: size.width > 70 ? 5 : 2.5) }
+            if !bare { shape.stroke(Color(hex: EmberStyle.ink), lineWidth: line + 2.8) }
             picture.frame(width: size.width, height: size.height)
                 .overlay(Color(hex: 0x2A0F4A, opacity: on ? 0 : 0.22))
                 .overlay(LinearGradient(stops: [.init(color: Color(hex: EmberStyle.ink, opacity: 0), location: 0.45), .init(color: Color(hex: EmberStyle.ink, opacity: size.width > 70 ? 0.92 : 0.3), location: 1)], startPoint: .top, endPoint: .bottom))
                 .clipShape(shape).background(shape.fill(Color(hex: EmberStyle.night)))
-            shape.stroke(edge, lineWidth: line)
+            if !bare { shape.stroke(edge, lineWidth: line) }
         }
         .frame(width: size.width, height: size.height)
         .overlay { over() }
@@ -148,8 +150,8 @@ struct EmberArtPanel<Over: View>: View {
     }
 }
 extension EmberArtPanel where Over == EmptyView {
-    init(commander: String? = nil, shipped: ArenaHomeArt? = nil, card: ZoneCard? = nil, colors: [String] = [], size: CGSize, on: Bool = false, slant: CGFloat = 10, art: CardArtSelection = .active, line: CGFloat = 2.2) {
-        self.init(commander: commander, shipped: shipped, card: card, colors: colors, size: size, on: on, slant: slant, art: art, line: line, over: { EmptyView() })
+    init(commander: String? = nil, shipped: ArenaHomeArt? = nil, card: ZoneCard? = nil, colors: [String] = [], size: CGSize, on: Bool = false, slant: CGFloat = 10, art: CardArtSelection = .active, line: CGFloat = 2.2, bare: Bool = false) {
+        self.init(commander: commander, shipped: shipped, card: card, colors: colors, size: size, on: on, slant: slant, art: art, line: line, bare: bare, over: { EmptyView() })
     }
 }
 
@@ -211,9 +213,9 @@ struct EmberHero: View {
                 }
             } else if name == nil { panel }
             // A picture that is late finds its plate there already; the page never has a hole. Here but not cut out yet, it stands in its frame.
-            if waits, found == nil, picture != nil {
+            if waits, found == nil, frame == nil, picture != nil {
                 panel.transition(.opacity)
-            } else if waits, found == nil {
+            } else if waits, found == nil, frame == nil {
                 let box = scene.panel
                 ZStack {
                     EmberPlate(slant: 16, edge: EmberStyle.edge(!against), line: 3, drop: Color(hex: against ? EmberStyle.cyan : EmberStyle.magenta))
@@ -274,7 +276,16 @@ struct EmberHero: View {
         }
     }
 
-    private var panel: some View {
+    @ViewBuilder private var panel: some View {
+        if let frame {
+            // The art fills the frame that is there, its head in the part no word covers: a second frame inside it read as a small square (Caleb, 2027-01-01).
+            EmberArtPanel(commander: commander, shipped: shipped, card: card, colors: colors, size: frame.insetBy(dx: 1.5, dy: 1.5).size, on: !against, slant: 18, art: art, bare: true)
+                .environment(\.artEye, CGPoint(x: (scene.free.midX - frame.minX) / frame.width, y: max(0.2, (scene.free.minY + scene.free.height * 0.45 - frame.minY) / frame.height)))
+                .offset(x: frame.minX + 1.5, y: frame.minY + 1.5)
+        } else { plate }
+    }
+
+    private var plate: some View {
         let box = scene.panel
         return EmberArtPanel(commander: commander, shipped: shipped, card: card, colors: colors, size: box.size, on: !against, slant: 16, art: art, line: 3).offset(x: box.minX, y: box.minY)
     }

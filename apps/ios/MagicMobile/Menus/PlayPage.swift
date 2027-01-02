@@ -443,7 +443,6 @@ struct ArenaPlayPanel: View {
                 Text(String(localized: "Profiles are offline: an AI takes the seat, and counts the same."))
                     .font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim).fixedSize(horizontal: false, vertical: true).padding(.bottom, 6)
             }
-            if !model.ownedTables.isEmpty { ArenaTableRow(tables: model.ownedTables) }
             let season = PlayRow(title: String(localized: "Season"), value: "", identifier: "ranked.hall", action: model.rankedHall)
             let leaderboard = PlayRow(title: String(localized: "Leaderboard"), value: "", identifier: "ranked.leaderboard", action: model.leaderboard)
             if LookSkin.look == .today { season; leaderboard } else {
@@ -643,7 +642,7 @@ struct PlayQuickOptions: View {
                 .padding(.vertical, 6).accessibilityElement(children: .contain)
             }
             first
-            if tuned { tuning } else if !model.ownedTables.isEmpty { ArenaTableRow(tables: model.ownedTables) }
+            if tuned { tuning }
             PlayRow(title: String(localized: "Fine-tune the opponent"), value: tuned ? String(localized: "On") : "", symbol: tuned ? "xmark" : "slider.horizontal.3", identifier: "quick.level.advanced") {
                 withAnimation(.easeOut(duration: 0.2)) { model.quickLevel.wrappedValue = tuned ? "medium" : "advanced" }
             }

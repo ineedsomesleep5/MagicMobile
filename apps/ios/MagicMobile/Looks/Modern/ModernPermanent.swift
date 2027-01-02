@@ -44,6 +44,7 @@ struct ModernPermanent: View {
         .frame(width: model.size.width, height: model.size.height)
         .clipShape(shape)
         .overlay { if !model.isLand { shape.strokeBorder(Color(hex: 0xFFFAF0, opacity: 0.42), lineWidth: 0.75) } }
+        .overlay { LookGilt(outline: shape, model: model) }
         .overlay(alignment: .topLeading) { if !model.isLand { heading } }
         .overlay(alignment: .topTrailing) { if !model.isLand { counters } }
         .overlay(alignment: .bottomTrailing) { if model.isLand { landCount } else { stats } }

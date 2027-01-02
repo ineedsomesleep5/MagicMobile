@@ -221,7 +221,7 @@ struct GameplayOptions: View {
 /// Board: the table you play on, how much of it moves, its cards, and the season pass's looks once you have earned one.
 struct BoardOptions: View {
     @AppStorage(BoardMode.key) private var mode = BoardMode.defaultValue
-    @AppStorage(AppLook.key) private var look = AppLook.today.rawValue
+    @AppStorage(AppLook.key) private var look = AppLook.defaultValue
     @AppStorage(BoardFXLevel.key) private var effects = BoardFXLevel.defaultValue
     @AppStorage(MagicMotion.key) private var motion = MagicMotion.Setting.system.rawValue
 

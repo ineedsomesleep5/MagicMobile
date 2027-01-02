@@ -601,6 +601,7 @@ struct OnDeviceRootView: View {
         }
         .onChange(of: activeGame, initial: true) { _, _ in checkSeasonPass() }
         .onChange(of: profileRecord.matches.count) { _, _ in checkSeasonPass() }
+        .onChange(of: account.passRevision) { _, _ in checkSeasonPass() }
         .environment(\.nativeTurnControl, turnControl)
         .arenaPanel(isPresented: $showDiagnostics, fitsContent: true) { diagnosticSheet }
         .background {
@@ -1511,9 +1512,10 @@ struct OnDeviceRootView: View {
 
     // MARK: - Quick Match, Ranked, profile
 
-    /// The season pass from this phone's games (SeasonPass).
+    /// The season pass: this phone's games, or the server's count where that knows more (ServerPass).
     private var seasonPass: SeasonPass.Progress {
-        SeasonPass.progress(profileRecord.matches, doubleWeekends: AppConfigStore.shared.current.isOn("doubleWeekends"))
+        let own = SeasonPass.progress(profileRecord.matches, doubleWeekends: AppConfigStore.shared.current.isOn("doubleWeekends"))
+        return own.raised(to: ServerPass().seasons[own.season])
     }
 
     /// A reward reached for the first time is kept, and its ceremony shows once, back in the menus.
@@ -1523,24 +1525,8 @@ struct OnDeviceRootView: View {
         // A fresh Simulator has every reward of the season still to come: one would lie over the whole film of the menus.
         guard LookFilm.current == nil else { return }
         #endif
-        let progress = seasonPass
-        guard SeasonPass.keep(progress), let newest = SeasonPass.rewards.reversed().first(where: { progress.reached.contains($0.reward) }) else { return }
-        passCeremony = newest.reward
-    }
-
-    /// The tables the season pass gave (ArenaTableTheme raw values), kept or just reached.
-    private var ownedTables: [String] {
-        SeasonPass.ownedTables(ArenaTableTheme.allCases.map(\.rawValue), progress: seasonPass)
-    }
-
-    /// The table this deck wears when the season pass gave it (DeckLooks, set from its deck box).
-    private var deckOwnTable: String? {
-        DeckLooks().get(selectedDeckID).table.flatMap { ownedTables.contains($0) ? $0 : nil }
-    }
-
-    /// The table you picked when the pass gave it; Random (or none owned yet) lets the game draw its own.
-    private var ownedPick: String? {
-        ownedTables.contains(tablePick) ? tablePick : nil
+        guard let newest = SeasonPass.keep(seasonPass).last else { return }
+        passCeremony = newest
     }
 
     @ViewBuilder
@@ -1916,7 +1902,6 @@ struct OnDeviceRootView: View {
             }, set: { playModeRaw = $0.rawValue }),
             tab: $playTab,
             quickBracket: $quickBracket, quickDeckID: $quickDeckID, quickSkill: $quickSkill, quickLevel: $quickLevel, startingPlayer: $aiStartingPlayerMode,
-            ownedTables: ownedTables,
             rank: profileRecord.rank, canSearchPeople: account.rankedQueue != nil,
             search: matchmaker.isSearching ? matchmaker.phase : fixtureSearch,
             waitingFor: challenges.isWaiting ? challengeTarget?.name : nil,
@@ -2133,7 +2118,7 @@ struct OnDeviceRootView: View {
                                   opponents: opponents.map { .init(name: $0.name, commander: $0.commander, isAI: true) },
                                   opponentBracket: opponent.bracket.rawValue, aiSkill: skill, aiDeckID: nil)
         rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
-        pendingTable = deckOwnTable ?? ownedPick
+        pendingTable = nil
         showDraft = false
         openingDraft = nil
         Task {
@@ -2173,7 +2158,7 @@ struct OnDeviceRootView: View {
             if let message = setup.errorMessage { bannerError = message }
             return nil
         }
-        pendingTable = ownedPick
+        pendingTable = nil
         showDraft = false
         pendingDraftJoin = nil
         watchDraftTable()
@@ -2186,7 +2171,7 @@ struct OnDeviceRootView: View {
         activeMatch = draftMatch(mine, ai: [], others: others)
         rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
         diagnostics.beginAttempt()
-        pendingTable = ownedPick
+        pendingTable = nil
         showDraft = false
         pendingDraftJoin = nil
         setup.joinRelay(code: code, name: playerDisplayName, deck: mine.deckList, deckFormat: "draft")
@@ -2508,9 +2493,6 @@ struct OnDeviceRootView: View {
                                   opponents: [.init(name: opponent.name, commander: opponent.commander, isAI: true)],
                                   opponentBracket: opponent.bracket.rawValue, aiSkill: skill, aiDeckID: opponent.id, level: level)
         rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
-        // The season pass's third reward: you choose the table in Quick Match and Ranked, the deck's own first.
-        if let own = deckOwnTable { pendingTable = own }
-        else if pendingTable == nil, mode == .quick || mode == .ranked { pendingTable = ownedPick }
         if mode == .ranked { profileRecord.beginRankedAIGame(ticket: nil) }
         Task {
             // The server's ticket for a ranked game, so its result counts there too; its seed deals this game.
@@ -2588,8 +2570,9 @@ struct OnDeviceRootView: View {
     private func saveResult(_ match: ActiveMatch, outcome: RankOutcome, turns: Int, snapshot: GameSnapshot?, gameRecordFile: String? = nil, left: Bool = false) {
         let colors = match.colors.isEmpty ? PlayerStats.colors(manaCost: snapshot?.human?.zones.command.first?.card.manaCost) : match.colors
         let doubleWeekends = AppConfigStore.shared.current.isOn("doubleWeekends")
-        passGain = SeasonPass.gain(before: SeasonPass.progress(profileRecord.matches, doubleWeekends: doubleWeekends).points, outcome: outcome,
-                                   date: Date(), doubleWeekends: doubleWeekends)
+        let gain = SeasonPass.gain(before: seasonPass.points, outcome: outcome, date: Date(), doubleWeekends: doubleWeekends)
+        passGain = gain
+        ServerPass().add(gain.gained, season: RankLadder.season(for: Date()))
         let change = profileRecord.record(mode: match.mode, outcome: outcome, opponents: match.opponents, opponentBracket: match.opponentBracket,
                                    aiSkill: match.aiSkill, deckID: match.deckID, deckName: match.deckName, commander: match.commander,
                                    colors: colors, deckBracket: match.deckBracket, turns: turns,
@@ -3012,7 +2995,7 @@ struct OnDeviceRootView: View {
         diagnostics.beginAttempt()
         guard let deck = selectedDeck, aiPrecons.count == opponentCount else { return }
         activeMatch = nil; rankChange = nil; rankNote = nil; passGain = nil; draftPrize = nil
-        pendingTable = deckOwnTable ?? tablePick
+        pendingTable = tablePick
         let opponentDecks = aiPrecons.map(\.deckList)
         Task {
             do { playerDisplayName = try OnDeviceSetupModel.playerName(playerDisplayName) }

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The season pass made visible (Caleb, 2026-12-02: "where do the sleeves go and how do I edit them"): each reward as a
 /// prize card above the track (Arena's mastery track), the track with a notch a game, the Collection where you equip what
-/// you earned, a short ceremony the moment a reward is reached, and a deck's own sleeve and table. Rules: SeasonPass.
+/// you earned, a short ceremony the moment a reward is reached, and a deck's own sleeve. Rules: SeasonPass.
 /// Web: SeasonPassViews.tsx and SleeveFace.tsx.
 
 // MARK: - The sleeve
@@ -189,49 +189,20 @@ struct FoilCard: View {
     }
 }
 
-/// The table worlds as a small fan (the third reward).
-struct TablesFan: View {
+/// A look as its own Home, as high as a card: what the pass gives between its foils and sleeves.
+struct LookCard: View {
+    let look: AppLook
+    /// A card's width; the picture is a phone's shape and as high as the card.
     var width: CGFloat = 72
 
     var body: some View {
-        let worlds = ArenaTableTheme.allCases.filter { $0 != .walnut }
-        ZStack {
-            ForEach(Array(worlds.enumerated()), id: \.element) { index, table in
-                let offset = CGFloat(index) - CGFloat(worlds.count - 1) / 2
-                TablePlate(table: table)
-                    .frame(width: width, height: width * 0.62)
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .shadow(color: .black.opacity(0.6), radius: 6, y: 4)
-                    .rotationEffect(.degrees(Double(offset) * 9))
-                    .offset(x: offset * width * 0.16, y: abs(offset) * 4)
-            }
-        }
-        .frame(width: width * 1.5, height: width * 1.395)
-        .accessibilityHidden(true)
-    }
-}
-
-/// A table's plate as a picture, for choosing it.
-struct TablePlate: View {
-    let table: ArenaTableTheme
-
-    var body: some View {
-        Image(table.plate(landscape: true)).resizable().scaledToFill()
-    }
-}
-
-/// One table's world as a tilted plate (the 20 and 35 XP rewards), as wide as a card stands tall.
-struct TableCard: View {
-    let table: ArenaTableTheme
-    var width: CGFloat = 72
-
-    var body: some View {
-        TablePlate(table: table)
-            .frame(width: width * 1.3, height: width * 0.81)
-            .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-            .shadow(color: .black.opacity(0.6), radius: 7, y: 5)
-            .rotation3DEffect(.degrees(18), axis: (x: 1, y: 0, z: 0))
-            .frame(width: width * 1.3, height: width * 1.395)
+        let high = width * 1.395, shape = RoundedRectangle(cornerRadius: high * 0.075, style: .continuous)
+        Image("look-\(look.rawValue)").resizable().interpolation(.high).aspectRatio(390 / 844, contentMode: .fit)
+            .frame(height: high)
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(Color.black.opacity(0.55), lineWidth: 1))
+            .shadow(color: .black.opacity(0.55), radius: 7, y: 5)
+            .frame(width: width, height: high)
             .accessibilityHidden(true)
     }
 }
@@ -281,15 +252,13 @@ private struct PrizeArt: View {
         case .livingSleeve: SleeveCard(season: season, width: width, living: true)
         case .gilded: FoilCard(commander: commander, gilded: true, width: width)
         case .gildedDeck: GildedDeck(commander: commander, width: width)
-        case .tables: TablesFan(width: width * 0.74)
-        case .tableVolcano: TableCard(table: .volcano, width: width)
-        case .tableUtopia: TableCard(table: .utopia, width: width)
+        case .observatory, .arcana, .gate, .tavern, .ember: if let look = reward.look { LookCard(look: look, width: width) }
         }
     }
 }
 
 /// A gold disc with a tick (earned) or a dark one with a padlock (still to reach), on a prize's corner.
-private struct PrizeSeal: View {
+struct PrizeSeal: View {
     let earned: Bool
 
     var body: some View {
@@ -308,7 +277,7 @@ private struct PrizeSeal: View {
 
 // MARK: - The pass on the Ranked hall
 
-/// Seven prizes over a plain bar of XP: they stand evenly apart and the XP between two fills the gap between them; the ones
+/// The prizes over a plain bar of XP: they stand evenly apart and the XP between two fills the gap between them; the ones
 /// reached glow, the others say how much XP is left. On a phone the row scrolls, opened at the next prize. Collection opens
 /// what you've earned.
 struct SeasonPassTrack: View {
@@ -416,14 +385,13 @@ struct SeasonPassTrack: View {
 
 // MARK: - Collection
 
-/// The Collection: what the pass gave you and what you wear. Sleeves (one a season, or none) and their light, the
-/// commander's finish, the deck's finish, and the table you play on in Quick Match and Ranked. Choices stay on this
+/// The Collection: what the pass gave you and what you wear. The app's look, sleeves (one a season, or none) and their light, the
+/// commander's finish and the deck's finish. Choices stay on this
 /// phone. Opened from Ranked, Profile or a ceremony.
 struct SeasonCollectionView: View {
     let progress: SeasonPass.Progress
     let commander: String?
     let back: () -> Void
-    @AppStorage(ArenaTableDraw.pickKey) private var tablePick = ArenaTableDraw.random
     @State private var sleeveChoice = SeasonPass.sleeveChoice()
     @State private var gildedOn = MagicMobilePreferences.current.object(forKey: SeasonPass.gildedKey) as? Bool != false
     @State private var livingOn = MagicMobilePreferences.current.object(forKey: SeasonPass.livingKey) as? Bool != false
@@ -437,28 +405,26 @@ struct SeasonCollectionView: View {
     var body: some View {
         let earned = SeasonPass.sleeves()
         let wearing = SeasonPass.chosenSleeve(earned, choice: sleeveChoice)
-        let owned = SeasonPass.ownedTables(ArenaTableTheme.allCases.map(\.rawValue), progress: progress)
         let look = Look(sleeve: wearing, living: owns(.livingSleeve) && livingOn, gilded: owns(.gilded) && gildedOn,
-                        gildedDeck: owns(.gildedDeck) && gildedDeckOn,
-                        table: owned.contains(tablePick) ? ArenaTableTheme(rawValue: tablePick) : nil)
+                        gildedDeck: owns(.gildedDeck) && gildedDeckOn)
         let wide = verticalSize == .compact
         // Upright a look's own head names the page and leads back.
         TavernLobbyPage(title: wide || LookSkin.look == .today ? String(localized: "Collection") : "", backTitle: String(localized: "Ranked"), back: back,
                         showsBack: wide || LookSkin.look == .today, contentWidth: wide ? 920 : nil) {
             if wide {
                 HStack(alignment: .top, spacing: 22) {
-                    VStack(alignment: .leading, spacing: 26) { cards(earned: earned, look: look); tables(look, owned: owned) }
+                    VStack(alignment: .leading, spacing: 26) { looks; cards(earned: earned, look: look) }
                     preview(look, wide: true).frame(width: 300)
                 }
             } else {
                 preview(look, wide: false)
-                VStack(alignment: .leading, spacing: 26) { cards(earned: earned, look: look); tables(look, owned: owned) }.padding(.top, 10)
+                VStack(alignment: .leading, spacing: 26) { looks; cards(earned: earned, look: look) }.padding(.top, 10)
             }
         }
         .accessibilityIdentifier("collection")
     }
 
-    private struct Look { let sleeve: String?; let living: Bool; let gilded: Bool; let gildedDeck: Bool; let table: ArenaTableTheme? }
+    private struct Look { let sleeve: String?; let living: Bool; let gilded: Bool; let gildedDeck: Bool }
 
     @ViewBuilder
     private func cards(earned: [String], look: Look) -> some View {
@@ -513,15 +479,10 @@ struct SeasonCollectionView: View {
         }
     }
 
-    private func tables(_ look: Look, owned: [String]) -> some View {
+    private var looks: some View {
         VStack(alignment: .leading, spacing: 12) {
-            PassHeading(text: String(localized: "Table"))
-            TableChoices(options: ([ArenaTableDraw.random] + ArenaTableTheme.allCases.map(\.rawValue)).map(Optional.some),
-                         selection: look.table?.rawValue ?? ArenaTableDraw.random,
-                         lockedAt: { option in
-                             guard let option, option != ArenaTableDraw.random, !owned.contains(option) else { return nil }
-                             return SeasonPass.tableUnlockAt(option)
-                         }, idPrefix: "collection.table") { tablePick = $0 ?? ArenaTableDraw.random }
+            PassHeading(text: String(localized: "Look"))
+            LookPicker()
         }
     }
 
@@ -533,21 +494,14 @@ struct SeasonCollectionView: View {
         }
     }
 
-    /// What you wear, on your table and the table's name under it: the sleeved library beside your commander's finish. Upright
-    /// the table runs to the page's edges and sinks into it.
+    /// What you wear: the sleeved library beside your commander's finish.
     private func preview(_ look: Look, wide: Bool) -> some View {
-        let table = look.table?.title ?? String(localized: "Random table"), sleeve = look.sleeve.map(SeasonPass.sleeveName) ?? String(localized: "No sleeve")
+        let sleeve = look.sleeve.map(SeasonPass.sleeveName) ?? String(localized: "No sleeve")
         let finish = look.gildedDeck ? String(localized: "Gilded deck") : look.gilded ? String(localized: "Gilded foil") : String(localized: "Foil")
-        return VStack(spacing: wide ? 10 : 0) {
-            LookStage(table: look.table ?? .walnut, sleeve: look.sleeve, living: look.living, commander: commander,
-                      gilded: look.gilded, gilt: look.gildedDeck,
-                      finishTitle: finish, card: wide ? 92 : 112, bleeds: !wide)
-                .padding(.horizontal, wide ? 0 : -16)
-            Text(table).font(ArenaMenuStyle.title(17)).foregroundStyle(ArenaMenuStyle.gold)
-        }
-        .frame(maxWidth: .infinity)
+        return LookStage(sleeve: look.sleeve, living: look.living, commander: commander, gilded: look.gilded, gilt: look.gildedDeck,
+                         finishTitle: finish, card: wide ? 92 : 112)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel([String(localized: "Wearing"), sleeve, finish, table].joined(separator: ", "))
+        .accessibilityLabel([String(localized: "Wearing"), sleeve, finish].joined(separator: ", "))
     }
 
     private func wear(_ value: String) {
@@ -571,9 +525,8 @@ private struct PassHeading: View {
     }
 }
 
-/// A sleeve beside a commander on a table's plate.
+/// A sleeve beside a commander, on the page itself.
 private struct LookStage: View {
-    let table: ArenaTableTheme
     let sleeve: String?
     var living = false
     let commander: String?
@@ -581,27 +534,14 @@ private struct LookStage: View {
     var gilt = false
     let finishTitle: String
     let card: CGFloat
-    /// The table runs to the page's edges and sinks into the ground, rather than standing as a picture of its own.
-    var bleeds = false
 
     var body: some View {
         HStack(alignment: .top, spacing: card * 0.3) {
             labelled(sleeve.map(SeasonPass.sleeveName) ?? String(localized: "No sleeve")) { SleeveCard(season: sleeve, width: card, living: living) }
             labelled(finishTitle) { FoilCard(commander: commander, gilded: gilded, gilt: gilt, width: card) }
         }
-        .padding(.vertical, bleeds ? 30 : 20)
+        .padding(.vertical, 20)
         .frame(maxWidth: .infinity)
-        .background {
-            // In a new look the cards stand on its own page.
-            if LookSkin.look == .today { TablePlate(table: table).overlay {
-                if bleeds {
-                    LinearGradient(stops: [.init(color: ArenaGlass.ground, location: 0), .init(color: ArenaGlass.ground.opacity(0.15), location: 0.3),
-                                           .init(color: ArenaGlass.ground.opacity(0.35), location: 0.62), .init(color: ArenaGlass.ground, location: 1)],
-                                   startPoint: .top, endPoint: .bottom)
-                } else { LookSkin.current.light ? ArenaGlass.ground.opacity(0.6) : Color.black.opacity(0.3) }
-            } }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: bleeds ? 0 : 16, style: .continuous))
     }
 
     private func labelled<Art: View>(_ text: String, @ViewBuilder art: () -> Art) -> some View {
@@ -659,59 +599,6 @@ private struct CollectionItem<Art: View>: View {
     }
 }
 
-/// The tables to choose from as plates: Default (★, follow the Collection) when offered, Random (?), and each world.
-private struct TableChoices: View {
-    let options: [String?]
-    let selection: String?
-    /// The XP an option still unlocks at; nil when it's yours to pick.
-    let lockedAt: (String?) -> Int?
-    let idPrefix: String
-    let choose: (String?) -> Void
-
-    private func isOn(_ option: String?) -> Bool {
-        guard lockedAt(option) == nil else { return false }
-        if option == selection { return true }
-        // A pick that names no table (the Collection's "random") lights Random.
-        return option == ArenaTableDraw.random && !options.contains(nil) && ArenaTableTheme(rawValue: selection ?? "") == nil
-    }
-
-    var body: some View {
-        ScrollView(.horizontal) { HStack(alignment: .top, spacing: 14) { ForEach(options, id: \.self) { choice($0) } }.padding(.vertical, 4) }
-            .scrollIndicators(.hidden).scrollClipDisabled()
-    }
-
-    private func choice(_ option: String?) -> some View {
-        let table = option.flatMap(ArenaTableTheme.init(rawValue:)), on = isOn(option), lock = lockedAt(option)
-        return Button { GameAudio.shared.play(.uiTap); choose(option) } label: {
-            VStack(spacing: 5) {
-                plate(table, mark: option == nil ? "★" : "?")
-                    .frame(width: 140, height: 82)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .brightness(lock != nil ? -0.25 : 0)
-                    .shadow(color: on ? ArenaMenuStyle.ember.opacity(0.55) : .clear, radius: 12)
-                    .overlay(alignment: .topTrailing) { if lock != nil { PrizeSeal(earned: false).offset(x: 6, y: -6) } }
-                    .padding(.bottom, 6)
-                Text(option == nil ? String(localized: "Default") : table?.title ?? String(localized: "Random"))
-                    .font(ArenaMenuStyle.font(14, .semibold)).foregroundStyle(on ? ArenaMenuStyle.bright : lock != nil ? ArenaMenuStyle.dim : ArenaMenuStyle.text)
-                if let lock { Text(String(localized: "At \(lock) XP")).font(ArenaMenuStyle.font(13, .medium)).foregroundStyle(ArenaMenuStyle.dim) }
-                else { ChosenBar(on: on) }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(BrandPressStyle())
-        .disabled(lock != nil)
-        .accessibilityLabel(option == nil ? String(localized: "Default table") : table?.title ?? String(localized: "Random table"))
-        .accessibilityAddTraits(on ? [.isSelected] : [])
-        .accessibilityIdentifier("\(idPrefix).\(option ?? "default")")
-    }
-
-    @ViewBuilder private func plate(_ table: ArenaTableTheme?, mark: String) -> some View {
-        if let table { TablePlate(table: table) } else {
-            ArenaMenuStyle.veil(0.07).overlay { Text(mark).font(ArenaMenuStyle.title(32)).foregroundStyle(ArenaMenuStyle.gold) }
-        }
-    }
-}
-
 // MARK: - The ceremony
 
 /// A reward reached: the prize turns in on its own light, its name, and where it shows.
@@ -721,6 +608,7 @@ struct PassCeremony: View {
     let commander: String?
     let close: () -> Void
     let openCollection: () -> Void
+    @AppStorage(AppLook.key) private var chosenLook = AppLook.defaultValue
     @State private var shown = false
     @Environment(\.magicReduceMotion) private var reduceMotion
     /// Compact height: the phone held sideways.
@@ -730,14 +618,15 @@ struct PassCeremony: View {
         let title = reward == .sleeve ? SeasonPass.sleeveName(season) : SeasonPass.title(reward)
         let note = switch reward {
         case .sleeve: String(localized: "Your library wears it in every game.")
-        case .tableVolcano, .tableUtopia: String(localized: "Pick it in Quick Match and Ranked.")
+        case .observatory, .arcana, .gate, .tavern, .ember: ""
         case .gilded: String(localized: "Your commander's foil turns to gold.")
-        case .tables: String(localized: "Pick any table in Quick Match and Ranked.")
         case .livingSleeve: String(localized: "Your sleeve's light now moves.")
         case .gildedDeck: String(localized: "Gold on every card you play, and the season's trophy on your profile.")
         }
         Group {
-            if LookSkin.look == .today {
+            if let look = reward.look {
+                LookReveal(look: look, commander: commander, kicker: String(localized: "Season pass reward"), close: close) { close(); chosenLook = look.rawValue }
+            } else if LookSkin.look == .today {
                 ZStack {
                     ArenaGlass.ground.opacity(0.95).ignoresSafeArea()
                     RadialGradient(colors: [ArenaMenuStyle.gold.opacity(0.32), Color(red: 1, green: 0.5, blue: 0.2).opacity(0.08), .clear],
@@ -755,7 +644,7 @@ struct PassCeremony: View {
             } else {
                 // The card's corners stay inside the ring.
                 LookMomentStage(kind: .rise, tint: ArenaMenuStyle.gold, landed: shown, title: String(localized: "Season pass reward")) {
-                    prize(width: 146)
+                    GeometryReader { ring in prize(width: ring.size.width * 0.54).frame(width: ring.size.width, height: ring.size.height) }
                 } words: { _ in words(title, note: note) } foot: { choices }
             }
         }
@@ -798,23 +687,21 @@ struct PassCeremony: View {
 
 // MARK: - A deck's own look
 
-/// A deck's own sleeve and table, from its deck box (Caleb, 2026-12-02: "edit your sleeve and mat in the deck tab"):
-/// each "Default" to follow the Collection. Saved at once (DeckLooks); games with this deck wear them.
+/// A deck's own sleeve, from its deck box (Caleb, 2026-12-02: "edit your sleeve and mat in the deck tab"): "Default" follows the
+/// Collection. Saved at once (DeckLooks); games with this deck wear it.
 struct DeckLookSheet: View {
     let deckID: String
     let deckName: String
     let commander: String?
     let progress: SeasonPass.Progress
     let close: () -> Void
-    @State private var look = DeckLooks.Look()
+    @State private var own: String?
 
     var body: some View {
         let looks = DeckLooks()
         let earned = SeasonPass.sleeves()
         let collection = SeasonPass.sleeveChoice()
         let wearing = looks.sleeve(deckID: deckID, earned: earned, collectionChoice: collection)
-        let owned = SeasonPass.ownedTables(ArenaTableTheme.allCases.map(\.rawValue), progress: progress)
-        let shownTable = look.table.flatMap { owned.contains($0) ? ArenaTableTheme(rawValue: $0) : nil } ?? .walnut
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top) {
                 Text(deckName).font(ArenaMenuStyle.title(27)).foregroundStyle(ArenaMenuStyle.text).lineLimit(2).minimumScaleFactor(0.7)
@@ -824,17 +711,10 @@ struct DeckLookSheet: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    LookStage(table: shownTable, sleeve: wearing, commander: commander, gilded: false, finishTitle: String(localized: "Commander"), card: 96)
+                    LookStage(sleeve: wearing, commander: commander, gilded: false, finishTitle: String(localized: "Commander"), card: 96)
                     PassHeading(text: String(localized: "Sleeve")).padding(.top, 14)
                     ScrollView(.horizontal) { sleeveItems(earned: earned, collection: collection) }
                         .scrollIndicators(.hidden).scrollClipDisabled()
-                    PassHeading(text: String(localized: "Table")).padding(.top, 14)
-                    TableChoices(options: [nil, ArenaTableDraw.random] + ArenaTableTheme.allCases.map(\.rawValue), selection: look.table,
-                                 lockedAt: { option in
-                                     guard let option else { return nil }
-                                     if option == ArenaTableDraw.random { return owned.isEmpty ? SeasonPass.rewardAt(.tableVolcano) : nil }
-                                     return owned.contains(option) ? nil : SeasonPass.tableUnlockAt(option)
-                                 }, idPrefix: "decklook.table") { table in change(table: .some(table)) }
                 }
                 .padding(.horizontal, 20).padding(.bottom, 24)
             }
@@ -851,9 +731,9 @@ struct DeckLookSheet: View {
             PageVeil(haze: 0.5).ignoresSafeArea()
                 .onTapGesture(perform: close).accessibilityHidden(true)
         }
-        .onAppear { look = looks.get(deckID) }
+        .onAppear { own = looks.sleeve(deckID) }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(String(localized: "\(deckName): sleeve and table"))
+        .accessibilityLabel(String(localized: "\(deckName): sleeve"))
         .accessibilityIdentifier("decklook")
     }
 
@@ -873,16 +753,15 @@ struct DeckLookSheet: View {
     }
 
     private func sleeveItem(_ value: String?, _ title: String, face: String?) -> some View {
-        CollectionItem(title: title, on: look.sleeve == value, id: "decklook.sleeve.\(value ?? "default")") { change(sleeve: .some(value)) } art: {
+        CollectionItem(title: title, on: own == value, id: "decklook.sleeve.\(value ?? "default")") { change(value) } art: {
             SleeveCard(season: face, width: 76, moving: false)
         }
     }
 
-    private func change(sleeve: String?? = .none, table: String?? = .none) {
+    private func change(_ sleeve: String?) {
         GameAudio.shared.play(.uiTap)
-        let looks = DeckLooks()
-        looks.set(deckID, sleeve: sleeve, table: table)
-        look = looks.get(deckID)
+        DeckLooks().set(deckID, sleeve: sleeve)
+        own = sleeve
     }
 }
 
