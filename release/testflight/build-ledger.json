@@ -5,7 +5,7 @@
   "nextBuildFloor": "5000000000",
   "lastPreparedBuild": "95",
   "lastInstalledBuild": "2026091501",
-  "lastUploadedBuild": "94",
+  "lastUploadedBuild": "95",
   "uploads": [
     {
       "build": "2026062701",
@@ -833,6 +833,13 @@
       "uploadedAt": "2027-01-02T04:24:55.420Z",
       "deliveryUuid": "1ca6e284-46eb-4eef-a736-44b66c807b62",
       "ipaPath": "build_output/testflight/native-release.Zphzkk/export/MagicMobile.ipa"
+    },
+    {
+      "build": "95",
+      "marketingVersion": "0.1.1",
+      "uploadedAt": "2027-01-02T07:16:38.014Z",
+      "deliveryUuid": "282dc09f-7aa0-46ef-8f99-fdac11aba38a",
+      "ipaPath": "build_output/testflight/native-release.FpZEY0/export/MagicMobile.ipa"
     }
   ],
   "lastPreparedAt": "2027-01-02T06:06:01.000Z",
