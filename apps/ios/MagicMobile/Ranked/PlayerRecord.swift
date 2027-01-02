@@ -477,7 +477,7 @@ final class PlayerRecordStore: ObservableObject {
     /// UI tests: MAGICMOBILE_UI_TEST_RANK=<tier>-<division>-<pips>[-<streak>] sets the standing, and
     /// MAGICMOBILE_UI_TEST_MATCHES=<n> adds sample history.
     func applyUITestSeed(_ environment: [String: String]) {
-        if SocialFixtures.isActive {
+        if SocialFixtures.hasHistory {
             let fixture = SocialFixtures.matches(now: now(), season: rank.season)
             matches = fixture.matches
             rank = fixture.rank

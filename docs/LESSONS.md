@@ -7,6 +7,12 @@ lost time to a trap, or learned how a tool or service really behaves.
 Write an entry for what the next agent would otherwise rediscover. Skip what the code, a commit
 message or another doc already makes plain. Link to that doc instead.
 
+## A locked button that says it is open (2027-01-02)
+
+`Button {…}.disabled(true).accessibilityElement(children: .ignore)` makes a new accessibility element that no longer knows the button is disabled: the style picker's locked looks looked locked and did nothing,
+but VoiceOver and `XCUIElement.isEnabled` had them open. A `Button` is one element already, so give it a label and a value and leave `accessibilityElement` out. Also: `MAGICMOBILE_UI_TEST_SOCIAL=1` is a player
+with 36 games and most of the season pass, whose prize page covers the first screen. A test about a new player takes `MAGICMOBILE_UI_TEST_SOCIAL=new`.
+
 ## A thing on the table is seen from above, like the cards (2027-01-01)
 
 Tavern's candle was a good 3D model and still looked wrong ("it's not sitting right"): it was seen from 50 degrees while the cards and the felt are seen straight down, and its shadow lay beside it. A prop
